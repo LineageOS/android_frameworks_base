@@ -28,11 +28,13 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageManager.NameNotFoundException;
 import android.os.Binder;
 import android.os.UserHandle;
 import android.util.ArrayMap;
 import android.util.Slog;
 import android.util.SparseArray;
+import android.util.SparseIntArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -145,6 +147,64 @@ final class ComputerControlConsentController {
             result.putAll(targetMap);
             return result;
         }
+    }
+
+    /**
+     * Returns a map of agent UID to target UIDs and their corresponding consent states
+     * across all users.
+     */
+    @NonNull
+    SparseArray<SparseIntArray> getComputerControlConsentStates() {
+        final SparseArray<ArrayMap<String, ArrayMap<String, Integer>>> consentsCopy =
+                new SparseArray<>();
+        synchronized (mPerAgentUserConsents) {
+            for (int i = 0; i < mPerAgentUserConsents.size(); i++) {
+                final int agentUid = mPerAgentUserConsents.keyAt(i);
+                final Map<String, Map<String, Integer>> agentMap =
+                        mPerAgentUserConsents.valueAt(i);
+                final ArrayMap<String, ArrayMap<String, Integer>> agentMapCopy =
+                        new ArrayMap<>(agentMap.size());
+                for (Map.Entry<String, Map<String, Integer>> entry : agentMap.entrySet()) {
+                    final ArrayMap<String, Integer> targetCopy = new ArrayMap<>();
+                    targetCopy.putAll(entry.getValue());
+                    agentMapCopy.put(entry.getKey(), targetCopy);
+                }
+                consentsCopy.put(agentUid, agentMapCopy);
+            }
+        }
+
+        final SparseArray<SparseIntArray> result = new SparseArray<>();
+        for (int i = 0; i < consentsCopy.size(); i++) {
+            final int agentUid = consentsCopy.keyAt(i);
+            final int userId = UserHandle.getUserId(agentUid);
+            final PackageManager pm = getPackageManagerForUser(userId);
+            final ArrayMap<String, ArrayMap<String, Integer>> agentMap = consentsCopy.valueAt(i);
+            final SparseIntArray mergedTargetMap = new SparseIntArray();
+            for (int j = 0; j < agentMap.size(); j++) {
+                final ArrayMap<String, Integer> targetMap = agentMap.valueAt(j);
+                for (int k = 0; k < targetMap.size(); k++) {
+                    final String targetPkg = targetMap.keyAt(k);
+                    final int consent = targetMap.valueAt(k);
+                    try {
+                        // Resolve target package name to UID for the same user as the agent.
+                        final int targetUid = pm.getPackageUid(targetPkg, 0);
+                        final int existingConsent = mergedTargetMap.get(targetUid, -1);
+                        if (existingConsent == -1) {
+                            mergedTargetMap.put(targetUid, consent);
+                        } else {
+                            mergedTargetMap.put(targetUid, Math.max(existingConsent, consent));
+                        }
+                    } catch (NameNotFoundException e) {
+                        Slog.w(TAG, "Target package not found: " + targetPkg + " for user "
+                                + userId, e);
+                    }
+                }
+            }
+            if (mergedTargetMap.size() > 0) {
+                result.put(agentUid, mergedTargetMap);
+            }
+        }
+        return result;
     }
 
     /** Sets the consent state for the agent to automate the target app. */

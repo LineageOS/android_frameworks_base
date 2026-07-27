@@ -178,6 +178,7 @@ package android {
     field public static final String MANAGE_DEVICE_POLICY_CERTIFICATES = "android.permission.MANAGE_DEVICE_POLICY_CERTIFICATES";
     field public static final String MANAGE_DEVICE_POLICY_COMMON_CRITERIA_MODE = "android.permission.MANAGE_DEVICE_POLICY_COMMON_CRITERIA_MODE";
     field @FlaggedApi("android.view.contentprotection.flags.manage_device_policy_enabled") public static final String MANAGE_DEVICE_POLICY_CONTENT_PROTECTION = "android.permission.MANAGE_DEVICE_POLICY_CONTENT_PROTECTION";
+    field @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public static final String MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION = "android.permission.MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION";
     field public static final String MANAGE_DEVICE_POLICY_DEBUGGING_FEATURES = "android.permission.MANAGE_DEVICE_POLICY_DEBUGGING_FEATURES";
     field public static final String MANAGE_DEVICE_POLICY_DEFAULT_SMS = "android.permission.MANAGE_DEVICE_POLICY_DEFAULT_SMS";
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_developer_options") public static final String MANAGE_DEVICE_POLICY_DEVELOPER_OPTIONS = "android.permission.MANAGE_DEVICE_POLICY_DEVELOPER_OPTIONS";
@@ -8749,6 +8750,7 @@ package android.app.admin {
     method @NonNull public java.util.Set<String> getCrossProfilePackages(@NonNull android.content.ComponentName);
     method @NonNull @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILE_INTERACTION, conditional=true) public java.util.List<String> getCrossProfileWidgetProviders(@Nullable android.content.ComponentName);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCK_CREDENTIALS, conditional=true) public int getCurrentFailedPasswordAttempts();
+    method @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") @Nullable @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION, conditional=true) public android.app.admin.dataleakprevention.DataLeakPreventionRules getDataLeakPreventionRules();
     method @Nullable public java.util.List<String> getDelegatePackages(@NonNull android.content.ComponentName, @NonNull String);
     method @NonNull public java.util.List<String> getDelegatedScopes(@Nullable android.content.ComponentName, @NonNull String);
     method public CharSequence getDeviceOwnerLockScreenInfo();
@@ -8924,6 +8926,7 @@ package android.app.admin {
     method @Deprecated public void setCrossProfileContactsSearchDisabled(@NonNull android.content.ComponentName, boolean);
     method public void setCrossProfilePackages(@NonNull android.content.ComponentName, @NonNull java.util.Set<String>);
     method @FlaggedApi("android.app.admin.flags.cross_profile_widget_provider_bulk_apis") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILE_INTERACTION, conditional=true) public void setCrossProfileWidgetProviders(@NonNull java.util.Set<String>);
+    method @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION, conditional=true) public void setDataLeakPreventionRules(@Nullable android.app.admin.dataleakprevention.DataLeakPreventionRules);
     method public void setDefaultDialerApplication(@NonNull String);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_DEFAULT_SMS, conditional=true) public void setDefaultSmsApplication(@Nullable android.content.ComponentName, @NonNull String);
     method public void setDelegatedScopes(@NonNull android.content.ComponentName, @NonNull String, @NonNull java.util.List<String>);
@@ -9307,29 +9310,6 @@ package android.app.admin {
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class PolicyIdentifier<T> {
     method @NonNull public static <U> android.app.admin.PolicyIdentifier<U> createForTesting(@NonNull String);
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> BLUETOOTH_SHARING;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_ALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_DISALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_easter_eggs") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> EASTER_EGGS;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_easter_eggs") public static final int EASTER_EGGS_ALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_easter_eggs") public static final int EASTER_EGGS_DISALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_factory_reset") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> FACTORY_RESET;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_factory_reset") public static final int FACTORY_RESET_ALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_factory_reset") public static final int FACTORY_RESET_DISALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_lockscreen_message") @NonNull public static final android.app.admin.PolicyIdentifier<String> LOCKSCREEN_MESSAGE;
-    field @FlaggedApi("android.app.admin.flags.managed_esim_outgoing_transfer_policy") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> MANAGED_ESIM_OUTGOING_TRANSFER;
-    field @FlaggedApi("android.app.admin.flags.managed_esim_outgoing_transfer_policy") public static final int MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.managed_esim_outgoing_transfer_policy") public static final int MANAGED_ESIM_OUTGOING_TRANSFER_DISALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> SCREEN_CAPTURE;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") public static final int SCREEN_CAPTURE_ALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") public static final int SCREEN_CAPTURE_DISALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_user_configured_vpn") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> USER_CONFIGURED_VPN;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_user_configured_vpn") public static final int USER_CONFIGURED_VPN_ALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_user_configured_vpn") public static final int USER_CONFIGURED_VPN_DISALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> WIFI_NETWORK_SELECTION;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") public static final int WIFI_NETWORK_SELECTION_MANAGED_ONLY = 3; // 0x3
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") public static final int WIFI_NETWORK_SELECTION_MANAGED_WHEN_AVAILABLE = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") public static final int WIFI_NETWORK_SELECTION_NO_RESTRICTION = 1; // 0x1
   }
 
   public abstract class PolicyUpdateReceiver extends android.content.BroadcastReceiver {
@@ -9408,6 +9388,7 @@ package android.app.admin {
     field public static final int TAG_CERT_AUTHORITY_REMOVED = 210030; // 0x3346e
     field public static final int TAG_CERT_VALIDATION_FAILURE = 210033; // 0x33471
     field public static final int TAG_CRYPTO_SELF_TEST_COMPLETED = 210031; // 0x3346f
+    field @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public static final int TAG_DATA_LEAK_PREVENTION_EVENT = 210048; // 0x33480
     field public static final int TAG_KEYGUARD_DISABLED_FEATURES_SET = 210021; // 0x33465
     field public static final int TAG_KEYGUARD_DISMISSED = 210006; // 0x33456
     field public static final int TAG_KEYGUARD_DISMISS_AUTH_ATTEMPT = 210007; // 0x33457
@@ -9449,6 +9430,7 @@ package android.app.admin {
   public static final class SecurityLog.SecurityEvent implements android.os.Parcelable {
     method public int describeContents();
     method public Object getData();
+    method @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") @NonNull public <T> T getData(@NonNull Class<T>);
     method public long getId();
     method public int getLogLevel();
     method public int getTag();
@@ -9525,6 +9507,101 @@ package android.app.admin {
     field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.WifiSsidPolicy> CREATOR;
     field public static final int WIFI_SSID_POLICY_TYPE_ALLOWLIST = 0; // 0x0
     field public static final int WIFI_SSID_POLICY_TYPE_DENYLIST = 1; // 0x1
+  }
+
+}
+
+package android.app.admin.dataleakprevention {
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class AppDestinationMatcher implements android.app.admin.dataleakprevention.DestinationMatcher android.os.Parcelable {
+    ctor public AppDestinationMatcher(@NonNull int[], @NonNull android.app.admin.dataleakprevention.AppMatcher);
+    method public int describeContents();
+    method @NonNull public android.app.admin.dataleakprevention.AppMatcher getAppMatcher();
+    method @NonNull public int[] getUserAffiliatedStates();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.AppDestinationMatcher> CREATOR;
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class AppMatcher implements android.os.Parcelable {
+    ctor public AppMatcher(@NonNull java.util.List<String>);
+    method public int describeContents();
+    method @NonNull public java.util.List<String> getPackageNames();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.AppMatcher> CREATOR;
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class AppSourceMatcher implements android.os.Parcelable android.app.admin.dataleakprevention.SourceMatcher {
+    ctor public AppSourceMatcher(@NonNull android.app.admin.dataleakprevention.AppMatcher);
+    method public int describeContents();
+    method @NonNull public android.app.admin.dataleakprevention.AppMatcher getAppMatcher();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.AppSourceMatcher> CREATOR;
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class DataLeakPreventionRule implements android.os.Parcelable {
+    method public int describeContents();
+    method @Nullable public android.app.admin.dataleakprevention.DestinationMatcher getDestinationMatcher();
+    method @NonNull public android.app.admin.dataleakprevention.EnforcementAction getEnforcementAction();
+    method @NonNull public String getRuleId();
+    method @Nullable public android.app.admin.dataleakprevention.SourceMatcher getSourceMatcher();
+    method @Nullable public android.app.admin.dataleakprevention.TransferActionMatcher getTransferActionMatcher();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.DataLeakPreventionRule> CREATOR;
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public static final class DataLeakPreventionRule.Builder {
+    ctor public DataLeakPreventionRule.Builder(@NonNull String, @NonNull android.app.admin.dataleakprevention.EnforcementAction);
+    method @NonNull public android.app.admin.dataleakprevention.DataLeakPreventionRule build();
+    method @NonNull public android.app.admin.dataleakprevention.DataLeakPreventionRule.Builder setDestinationMatcher(@Nullable android.app.admin.dataleakprevention.DestinationMatcher);
+    method @NonNull public android.app.admin.dataleakprevention.DataLeakPreventionRule.Builder setSourceMatcher(@Nullable android.app.admin.dataleakprevention.SourceMatcher);
+    method @NonNull public android.app.admin.dataleakprevention.DataLeakPreventionRule.Builder setTransferActionMatcher(@Nullable android.app.admin.dataleakprevention.TransferActionMatcher);
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class DataLeakPreventionRules implements android.os.Parcelable {
+    ctor public DataLeakPreventionRules(@NonNull java.util.List<android.app.admin.dataleakprevention.DataLeakPreventionRule>);
+    method public int describeContents();
+    method @NonNull public java.util.List<android.app.admin.dataleakprevention.DataLeakPreventionRule> getRules();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.DataLeakPreventionRules> CREATOR;
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public interface DestinationMatcher {
+    field public static final int USER_AFFILIATED_STATE_AFFILIATED = 2; // 0x2
+    field public static final int USER_AFFILIATED_STATE_OTHER = 3; // 0x3
+    field public static final int USER_AFFILIATED_STATE_SELF = 1; // 0x1
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class EnforcementAction implements android.os.Parcelable {
+    ctor public EnforcementAction(int, boolean);
+    method public int describeContents();
+    method public int getVerdict();
+    method public boolean isReportingEnabled();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.EnforcementAction> CREATOR;
+    field public static final int VERDICT_ALLOWED = 1; // 0x1
+    field public static final int VERDICT_BLOCKED = 2; // 0x2
+    field public static final int VERDICT_REDACTED = 3; // 0x3
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public interface SourceMatcher {
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class TransferAction implements android.os.Parcelable {
+    ctor public TransferAction(int);
+    method public int describeContents();
+    method public int getActionType();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field public static final int ACTION_TYPE_DATA_TRANSFER = 1; // 0x1
+    field public static final int ACTION_TYPE_SCREEN_CAPTURE = 2; // 0x2
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.TransferAction> CREATOR;
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class TransferActionMatcher implements android.os.Parcelable {
+    ctor public TransferActionMatcher(@NonNull java.util.List<android.app.admin.dataleakprevention.TransferAction>);
+    method public int describeContents();
+    method @NonNull public java.util.List<android.app.admin.dataleakprevention.TransferAction> getTransferActions();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.TransferActionMatcher> CREATOR;
   }
 
 }
@@ -9713,21 +9790,9 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> BLUETOOTH_SHARING;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_ALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_DISALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> CELLULAR_DATA_USAGE;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") public static final int CELLULAR_DATA_USAGE_DISABLED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_cellular_data_usage") public static final int CELLULAR_DATA_USAGE_USER_CHOICE = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_reset") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> NETWORK_RESET;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_reset") public static final int NETWORK_RESET_ALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_reset") public static final int NETWORK_RESET_DISALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.physical_sim_policy") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> PHYSICAL_SIM;
-    field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final int PHYSICAL_SIM_ALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final int PHYSICAL_SIM_DISALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_usb_data_signaling") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> USB_DATA_SIGNALING;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_usb_data_signaling") public static final int USB_DATA_SIGNALING_ALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_usb_data_signaling") public static final int USB_DATA_SIGNALING_DISALLOWED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> USB_FILE_TRANSFER;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_ALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_DISALLOWED = 2; // 0x2
   }
 
   @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final class DeviceConnectivityManagement.MobileNetworks {
@@ -9801,17 +9866,17 @@ package android.app.admin.policy {
 
 package android.app.appfunctions {
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") public interface AppFunction {
+  public interface AppFunction {
     method public void onExecuteAppFunction(@NonNull android.app.appfunctions.ExecuteAppFunctionRequest, @NonNull android.os.CancellationSignal, @NonNull android.os.OutcomeReceiver<android.app.appfunctions.ExecuteAppFunctionResponse, android.app.appfunctions.AppFunctionException>);
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") public final class AppFunctionActivityId implements android.os.Parcelable {
+  public final class AppFunctionActivityId implements android.os.Parcelable {
     method public int describeContents();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.appfunctions.AppFunctionActivityId> CREATOR;
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") public final class AppFunctionActivityState implements android.os.Parcelable {
+  public final class AppFunctionActivityState implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public android.app.appfunctions.AppFunctionActivityId getActivityId();
     method @NonNull public android.util.ArraySet<android.app.appfunctions.AppFunctionName> getFunctionNames();
@@ -9846,14 +9911,14 @@ package android.app.appfunctions {
   public final class AppFunctionManager {
     method @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void executeAppFunction(@NonNull android.app.appfunctions.ExecuteAppFunctionRequest, @NonNull java.util.concurrent.Executor, @NonNull android.os.CancellationSignal, @NonNull android.os.OutcomeReceiver<android.app.appfunctions.ExecuteAppFunctionResponse, android.app.appfunctions.AppFunctionException>);
     method @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void executeAppFunction(@NonNull android.app.AppInteractionSession, @NonNull android.app.appfunctions.ExecuteAppFunctionRequest, @NonNull java.util.concurrent.Executor, @NonNull android.os.CancellationSignal, @NonNull android.os.OutcomeReceiver<android.app.appfunctions.ExecuteAppFunctionResponse, android.app.appfunctions.AppFunctionException>);
-    method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void getAppFunctionActivityStates(@NonNull java.util.Set<android.app.appfunctions.AppFunctionActivityId>, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<java.util.List<android.app.appfunctions.AppFunctionActivityState>, Exception>);
-    method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void getAppFunctionStates(@NonNull java.util.List<android.app.appfunctions.AppFunctionName>, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<java.util.List<android.app.appfunctions.AppFunctionState>, Exception>);
+    method @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void getAppFunctionActivityStates(@NonNull java.util.Set<android.app.appfunctions.AppFunctionActivityId>, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<java.util.List<android.app.appfunctions.AppFunctionActivityState>, Exception>);
+    method @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void getAppFunctionStates(@NonNull java.util.List<android.app.appfunctions.AppFunctionName>, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<java.util.List<android.app.appfunctions.AppFunctionState>, Exception>);
     method @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void isAppFunctionEnabled(@NonNull String, @NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Boolean, Exception>);
     method public void isAppFunctionEnabled(@NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Boolean, Exception>);
-    method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @NonNull @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public android.app.appfunctions.AppFunctionObservation observeAppFunctions(@NonNull java.util.concurrent.Executor, @NonNull android.app.appfunctions.AppFunctionObserver);
-    method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @NonNull public android.app.appfunctions.AppFunctionRegistration registerAppFunction(@NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.app.appfunctions.AppFunction);
-    method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @NonNull public android.app.appfunctions.AppFunctionRegistration registerAppFunctions(@NonNull java.util.List<android.app.appfunctions.RegisterAppFunctionRequest>);
-    method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void searchAppFunctions(@NonNull android.app.appfunctions.AppFunctionSearchSpec, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<java.util.List<android.app.appfunctions.AppFunctionMetadata>, Exception>);
+    method @NonNull @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public android.app.appfunctions.AppFunctionObservation observeAppFunctions(@NonNull java.util.concurrent.Executor, @NonNull android.app.appfunctions.AppFunctionObserver);
+    method @NonNull public android.app.appfunctions.AppFunctionRegistration registerAppFunction(@NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.app.appfunctions.AppFunction);
+    method @NonNull public android.app.appfunctions.AppFunctionRegistration registerAppFunctions(@NonNull java.util.List<android.app.appfunctions.RegisterAppFunctionRequest>);
+    method @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void searchAppFunctions(@NonNull android.app.appfunctions.AppFunctionSearchSpec, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<java.util.List<android.app.appfunctions.AppFunctionMetadata>, Exception>);
     method public void setAppFunctionEnabled(@NonNull String, int, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, Exception>);
     field public static final int APP_FUNCTION_STATE_DEFAULT = 0; // 0x0
     field public static final int APP_FUNCTION_STATE_DISABLED = 2; // 0x2
@@ -9861,7 +9926,7 @@ package android.app.appfunctions {
     field @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public static final String PROPERTY_SUPPORT_APP_FUNCTION_USER_CONTROL = "android.app.appfunctions.PROPERTY_SUPPORTS_APP_FUNCTION_USER_CONTROL";
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") public final class AppFunctionMetadata implements android.os.Parcelable {
+  public final class AppFunctionMetadata implements android.os.Parcelable {
     method public int describeContents();
     method @FlaggedApi("android.app.appfunctions.flags.enable_restricting_function_callers") public int getAccessLevel();
     method @NonNull public android.app.appsearch.GenericDocument getMetadataDocument();
@@ -9890,7 +9955,7 @@ package android.app.appfunctions {
     field public static final int SCOPE_GLOBAL = 0; // 0x0
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") public final class AppFunctionName implements android.os.Parcelable {
+  public final class AppFunctionName implements android.os.Parcelable {
     ctor public AppFunctionName(@NonNull String, @NonNull String);
     method public int describeContents();
     method @NonNull public String getFunctionIdentifier();
@@ -9899,16 +9964,16 @@ package android.app.appfunctions {
     field @NonNull public static final android.os.Parcelable.Creator<android.app.appfunctions.AppFunctionName> CREATOR;
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") public interface AppFunctionObservation {
+  public interface AppFunctionObservation {
     method public void cancel();
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") public interface AppFunctionObserver {
+  public interface AppFunctionObserver {
     method public void onAppFunctionMetadataChanged(@NonNull java.util.Set<String>);
     method public void onAppFunctionStatesChanged(@NonNull java.util.Set<android.app.appfunctions.AppFunctionName>);
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") public final class AppFunctionPackageMetadata implements android.os.Parcelable {
+  public final class AppFunctionPackageMetadata implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public android.app.appsearch.GenericDocument getMetadataDocument();
     method @NonNull public String getPackageName();
@@ -9917,11 +9982,11 @@ package android.app.appfunctions {
     field public static final String PROPERTY_TOP_LEVEL_DOCUMENTS = "topLevelMetadataDocuments";
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") public interface AppFunctionRegistration {
+  public interface AppFunctionRegistration {
     method public void unregister();
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") public final class AppFunctionSchemaMetadata implements android.os.Parcelable {
+  public final class AppFunctionSchemaMetadata implements android.os.Parcelable {
     ctor public AppFunctionSchemaMetadata(@NonNull String, @NonNull String, long);
     method public int describeContents();
     method @NonNull public String getCategory();
@@ -9931,7 +9996,7 @@ package android.app.appfunctions {
     field @NonNull public static final android.os.Parcelable.Creator<android.app.appfunctions.AppFunctionSchemaMetadata> CREATOR;
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") public final class AppFunctionSearchSpec implements android.os.Parcelable {
+  public final class AppFunctionSearchSpec implements android.os.Parcelable {
     method public int describeContents();
     method @Nullable public java.util.Set<android.app.appfunctions.AppFunctionName> getFunctionNames();
     method public long getMinSchemaVersion();
@@ -9943,7 +10008,7 @@ package android.app.appfunctions {
     field @NonNull public static final android.os.Parcelable.Creator<android.app.appfunctions.AppFunctionSearchSpec> CREATOR;
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") public static final class AppFunctionSearchSpec.Builder {
+  public static final class AppFunctionSearchSpec.Builder {
     ctor public AppFunctionSearchSpec.Builder();
     method @NonNull public android.app.appfunctions.AppFunctionSearchSpec build();
     method @NonNull public android.app.appfunctions.AppFunctionSearchSpec.Builder setFunctionNames(@Nullable java.util.Set<android.app.appfunctions.AppFunctionName>);
@@ -9961,7 +10026,7 @@ package android.app.appfunctions {
     field @NonNull public static final String SERVICE_INTERFACE = "android.app.appfunctions.AppFunctionService";
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") public final class AppFunctionState implements android.os.Parcelable {
+  public final class AppFunctionState implements android.os.Parcelable {
     method public int describeContents();
     method @Nullable public android.util.ArraySet<android.app.appfunctions.AppFunctionActivityId> getActivityIds();
     method @NonNull public android.app.appfunctions.AppFunctionName getFunctionName();
@@ -9981,7 +10046,7 @@ package android.app.appfunctions {
 
   public final class ExecuteAppFunctionRequest implements android.os.Parcelable {
     method public int describeContents();
-    method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @Nullable public android.app.appfunctions.AppFunctionActivityId getActivityId();
+    method @Nullable public android.app.appfunctions.AppFunctionActivityId getActivityId();
     method @FlaggedApi("android.app.appfunctions.flags.enable_app_interaction_api") @Nullable public android.app.AppInteractionAttribution getAttribution();
     method @NonNull public android.os.Bundle getExtras();
     method @NonNull public String getFunctionIdentifier();
@@ -9992,10 +10057,10 @@ package android.app.appfunctions {
   }
 
   public static final class ExecuteAppFunctionRequest.Builder {
-    ctor @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") public ExecuteAppFunctionRequest.Builder(@NonNull android.app.appfunctions.AppFunctionName);
+    ctor public ExecuteAppFunctionRequest.Builder(@NonNull android.app.appfunctions.AppFunctionName);
     ctor public ExecuteAppFunctionRequest.Builder(@NonNull String, @NonNull String);
     method @NonNull public android.app.appfunctions.ExecuteAppFunctionRequest build();
-    method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @NonNull public android.app.appfunctions.ExecuteAppFunctionRequest.Builder setActivityId(@Nullable android.app.appfunctions.AppFunctionActivityId);
+    method @NonNull public android.app.appfunctions.ExecuteAppFunctionRequest.Builder setActivityId(@Nullable android.app.appfunctions.AppFunctionActivityId);
     method @FlaggedApi("android.app.appfunctions.flags.enable_app_interaction_api") @NonNull public android.app.appfunctions.ExecuteAppFunctionRequest.Builder setAttribution(@NonNull android.app.AppInteractionAttribution);
     method @NonNull public android.app.appfunctions.ExecuteAppFunctionRequest.Builder setExtras(@NonNull android.os.Bundle);
     method @NonNull public android.app.appfunctions.ExecuteAppFunctionRequest.Builder setParameters(@NonNull android.app.appsearch.GenericDocument);
@@ -10014,7 +10079,7 @@ package android.app.appfunctions {
     field public static final String PROPERTY_RETURN_VALUE = "androidAppfunctionsReturnValue";
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") public final class RegisterAppFunctionRequest {
+  public final class RegisterAppFunctionRequest {
     ctor public RegisterAppFunctionRequest(@NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.app.appfunctions.AppFunction);
     method @NonNull public android.app.appfunctions.AppFunction getAppFunction();
     method @NonNull public java.util.concurrent.Executor getExecutor();
@@ -45852,7 +45917,7 @@ package android.service.voice {
     method public void closeSystemDialogs();
     method public void dump(String, java.io.FileDescriptor, java.io.PrintWriter, String[]);
     method public void finish();
-    method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @NonNull public android.app.appfunctions.AppFunctionActivityId getAppFunctionActivityId(@NonNull android.service.voice.VoiceInteractionSession.ActivityId);
+    method @NonNull public android.app.appfunctions.AppFunctionActivityId getAppFunctionActivityId(@NonNull android.service.voice.VoiceInteractionSession.ActivityId);
     method public android.content.Context getContext();
     method public int getDisabledShowContext();
     method public android.view.LayoutInflater getLayoutInflater();

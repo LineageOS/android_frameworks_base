@@ -22,7 +22,6 @@ import android.content.res.Resources;
 import android.text.TextUtils;
 
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.server.display.feature.DisplayManagerFlags;
 
 import java.util.Collections;
 import java.util.List;
@@ -186,8 +185,7 @@ public class SensorData {
      * Loads temperature sensor data from given display config.
      * If empty or null config given default to (Type: SKIN, Name: null)
      */
-    public static SensorData loadTempSensorConfig(DisplayManagerFlags flags,
-            DisplayConfiguration config) {
+    public static SensorData loadTempSensorConfig(DisplayConfiguration config) {
         SensorDetails sensorDetails = config.getTempSensor();
         if (sensorDetails == null) {
             return loadTempSensorUnspecifiedConfig();

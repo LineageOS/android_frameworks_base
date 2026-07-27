@@ -15,17 +15,11 @@
  */
 package android.app.appfunctions;
 
-import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS;
-
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
-import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.IBinder;
 import android.os.Parcel;
 import android.os.Parcelable;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
 import java.util.Objects;
 
 /**
@@ -43,7 +37,6 @@ import java.util.Objects;
  *
  * @see AppFunctionMetadata#SCOPE_ACTIVITY
  */
-@FlaggedApi(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
 public final class AppFunctionActivityId implements Parcelable {
     @NonNull private final IBinder mAssistToken;
 

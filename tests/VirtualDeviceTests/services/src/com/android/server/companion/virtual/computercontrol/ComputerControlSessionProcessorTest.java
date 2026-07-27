@@ -86,6 +86,8 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
+import android.util.SparseArray;
+import android.util.SparseIntArray;
 import android.view.Display;
 import android.view.Surface;
 import android.view.WindowManager;
@@ -928,6 +930,21 @@ public class ComputerControlSessionProcessorTest {
         assertEquals(consents, result);
         verify(mConsentController).getUserConsents(
                 ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME);
+    }
+
+    @Test
+    public void getComputerControlConsentStates_delegatesToConsentController() {
+        SparseArray<SparseIntArray> consents = new SparseArray<>();
+        SparseIntArray inner = new SparseIntArray();
+        inner.put(20001, ComputerControlConsentManager.ALLOWED);
+        consents.put(ATTRIBUTION_SOURCE.getUid(), inner);
+        when(mConsentController.getComputerControlConsentStates()).thenReturn(consents);
+
+        SparseArray<SparseIntArray> result =
+                mProcessor.getComputerControlConsentStates();
+
+        assertEquals(consents, result);
+        verify(mConsentController).getComputerControlConsentStates();
     }
 
     @Test

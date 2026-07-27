@@ -17,22 +17,12 @@
 package android.app.admin;
 
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING;
-import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DISALLOW_FACTORY_RESET;
-import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_EASTER_EGGS;
-import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_LOCKSCREEN_MESSAGE;
-import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API;
-import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN;
-import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
-import android.annotation.IntDef;
 import android.annotation.NonNull;
-import android.app.admin.flags.Flags;
-import com.android.internal.annotations.VisibleForTesting;
 
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
+import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * Represents a type safe identifier for a policy. Use it as a key for {@link
@@ -46,8 +36,8 @@ import java.lang.annotation.RetentionPolicy;
  *     new PolicyIdentifier<>("POLICY_NAME");
  * }</pre>
  *
- * <p>Currently policy definitions are restricted to fields of {@link PolicyIdentifier}. This
- * restriction might be lifted in the future.
+ * <p>Currently policy definitions are restricted to the {@code android.app.admin.policy} namespace.
+ * This restriction might be lifted in the future.
  *
  * @param <T> Represents the type of the value that is associated with this identifier.
  */
@@ -57,7 +47,7 @@ public final class PolicyIdentifier<T> {
 
     /**
      * Create an instance of PolicyIdentifier. Should only be used to create the static definitions
-     * below.
+     * in the {@code android.app.admin.policy} namespace.
      *
      * <p><b>This API should only be invoked to create the static policy definitions inside the
      * android.app.admin.policy namespace. Nobody else should invoke this constructor!</b>
@@ -106,190 +96,4 @@ public final class PolicyIdentifier<T> {
     public String toString() {
         return mId;
     }
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_DISALLOW_FACTORY_RESET)
-    public static final int FACTORY_RESET_DISALLOWED = 1;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_DISALLOW_FACTORY_RESET)
-    public static final int FACTORY_RESET_ALLOWED = 2;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"FACTORY_RESET_"},
-            value = {
-                FACTORY_RESET_DISALLOWED,
-                FACTORY_RESET_ALLOWED,
-            })
-    public @interface FactoryResetValue {}
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_DISALLOW_FACTORY_RESET)
-    @NonNull
-    public static final PolicyIdentifier<Integer> FACTORY_RESET =
-            new PolicyIdentifier<>("FACTORY_RESET");
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API)
-    public static final int SCREEN_CAPTURE_DISALLOWED = 1;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API)
-    public static final int SCREEN_CAPTURE_ALLOWED = 2;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"SCREEN_CAPTURE_"},
-            value = {
-                SCREEN_CAPTURE_DISALLOWED,
-                SCREEN_CAPTURE_ALLOWED,
-            })
-    public @interface ScreenCaptureValue {}
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API)
-    @NonNull
-    public static final PolicyIdentifier<Integer> SCREEN_CAPTURE =
-            new PolicyIdentifier<>("SCREEN_CAPTURE");
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_LOCKSCREEN_MESSAGE)
-    @NonNull
-    public static final PolicyIdentifier<String> LOCKSCREEN_MESSAGE =
-            new PolicyIdentifier<>("LOCK_SCREEN_MESSAGE");
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_BLUETOOTH_SHARING)
-    public static final int BLUETOOTH_SHARING_DISALLOWED = 1;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_BLUETOOTH_SHARING)
-    public static final int BLUETOOTH_SHARING_ALLOWED = 2;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"BLUETOOTH_SHARING_"},
-            value = {
-                BLUETOOTH_SHARING_DISALLOWED,
-                BLUETOOTH_SHARING_ALLOWED,
-            })
-    public @interface BluetoothSharingValue {}
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_BLUETOOTH_SHARING)
-    @NonNull
-    public static final PolicyIdentifier<Integer> BLUETOOTH_SHARING =
-            new PolicyIdentifier<>("BLUETOOTH_SHARING");
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(Flags.FLAG_MANAGED_ESIM_OUTGOING_TRANSFER_POLICY)
-    public static final int MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED = 1;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(Flags.FLAG_MANAGED_ESIM_OUTGOING_TRANSFER_POLICY)
-    public static final int MANAGED_ESIM_OUTGOING_TRANSFER_DISALLOWED = 2;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"MANAGED_ESIM_OUTGOING_TRANSFER_"},
-            value = {
-                MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED,
-                MANAGED_ESIM_OUTGOING_TRANSFER_DISALLOWED
-            })
-    public @interface ManagedEsimOutgoingTransfer {}
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(Flags.FLAG_MANAGED_ESIM_OUTGOING_TRANSFER_POLICY)
-    @NonNull
-    public static final PolicyIdentifier<Integer> MANAGED_ESIM_OUTGOING_TRANSFER =
-            new PolicyIdentifier<>("MANAGED_ESIM_OUTGOING_TRANSFER");
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION)
-    public static final int WIFI_NETWORK_SELECTION_NO_RESTRICTION = 1;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION)
-    public static final int WIFI_NETWORK_SELECTION_MANAGED_WHEN_AVAILABLE = 2;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION)
-    public static final int WIFI_NETWORK_SELECTION_MANAGED_ONLY = 3;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"WIFI_NETWORK_SELECTION_"},
-            value = {
-                WIFI_NETWORK_SELECTION_NO_RESTRICTION,
-                WIFI_NETWORK_SELECTION_MANAGED_WHEN_AVAILABLE,
-                WIFI_NETWORK_SELECTION_MANAGED_ONLY,
-            })
-    public @interface WifiNetworkSelectionValue {}
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION)
-    @NonNull
-    public static final PolicyIdentifier<Integer> WIFI_NETWORK_SELECTION =
-            new PolicyIdentifier<>("WIFI_NETWORK_SELECTION");
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN)
-    public static final int USER_CONFIGURED_VPN_DISALLOWED = 1;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN)
-    public static final int USER_CONFIGURED_VPN_ALLOWED = 2;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"USER_CONFIGURED_VPN_"},
-            value = {
-                USER_CONFIGURED_VPN_DISALLOWED,
-                USER_CONFIGURED_VPN_ALLOWED,
-            })
-    public @interface UserConfiguredVpnValue {}
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN)
-    @NonNull
-    public static final PolicyIdentifier<Integer> USER_CONFIGURED_VPN =
-            new PolicyIdentifier<>("USER_CONFIGURED_VPN");
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_EASTER_EGGS)
-    public static final int EASTER_EGGS_DISALLOWED = 1;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_EASTER_EGGS)
-    public static final int EASTER_EGGS_ALLOWED = 2;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"EASTER_EGGS_"},
-            value = {
-                EASTER_EGGS_DISALLOWED,
-                EASTER_EGGS_ALLOWED,
-            })
-    public @interface EasterEggsValue {}
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_EASTER_EGGS)
-    @NonNull
-    public static final PolicyIdentifier<Integer> EASTER_EGGS =
-            new PolicyIdentifier<>("EASTER_EGGS");
 }

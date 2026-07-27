@@ -14,7 +14,16 @@
  * limitations under the License.
  */
 
-package android.app.admin.dataleakprevention;
+package com.android.systemui.agenticon.domain.interactor
 
-/** @hide */
-parcelable DataLeakPrevention;
+import android.app.PendingIntent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+
+class FakeIconSceneInteractor : IconSceneInteractor {
+    override var clickIntent by mutableStateOf<PendingIntent?>(null)
+    override var icon by mutableStateOf<UntrustedIconModel?>(null)
+    override var shouldLoopAnimation by mutableStateOf<Boolean?>(null)
+}

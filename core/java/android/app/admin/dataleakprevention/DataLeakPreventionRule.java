@@ -16,7 +16,7 @@
 
 package android.app.admin.dataleakprevention;
 
-import android.annotation.Hide;
+import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -26,65 +26,105 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import java.util.Objects;
 
 /** The condition and action logic unit for DLP. */
-@Hide
+@FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
 @RavenwoodKeepWholeClass
 public final class DataLeakPreventionRule implements Parcelable {
+    // LINT.IfChange
+
     private final String mRuleId;
     private final @Nullable SourceMatcher mSourceMatcher;
     private final @Nullable DestinationMatcher mDestinationMatcher;
     private final @Nullable TransferActionMatcher mTransferActionMatcher;
     private final EnforcementAction mEnforcement;
 
-    // SourceMatcher and DestinationMatcher are nullable to allow for rules that apply to all
-    // sources or all destinations.
-    public DataLeakPreventionRule(
-            @NonNull String ruleId,
-            @Nullable SourceMatcher sourceMatcher,
-            @Nullable DestinationMatcher destinationMatcher,
-            @Nullable TransferActionMatcher transferActionMatcher,
-            @NonNull EnforcementAction enforcement) {
-        if (ruleId == null || ruleId.isEmpty()) {
-            throw new IllegalArgumentException("ruleId cannot be null or empty");
-        }
-        mRuleId = ruleId;
-        mSourceMatcher = sourceMatcher;
-        mDestinationMatcher = destinationMatcher;
-        mTransferActionMatcher = transferActionMatcher;
-        mEnforcement = Objects.requireNonNull(enforcement);
+    private DataLeakPreventionRule(Builder builder) {
+        mRuleId = builder.mRuleId;
+        mSourceMatcher = builder.mSourceMatcher;
+        mDestinationMatcher = builder.mDestinationMatcher;
+        mTransferActionMatcher = builder.mTransferActionMatcher;
+        mEnforcement = builder.mEnforcementAction;
+        validateRedactActionApplicability();
     }
 
     private DataLeakPreventionRule(Parcel in) {
-        mRuleId = in.readString8();
-        if (mRuleId == null || mRuleId.isEmpty()) {
-            throw new IllegalArgumentException("ruleId cannot be null or empty");
+        mRuleId = Objects.requireNonNull(in.readString8(), "ruleId cannot be null");
+        if (mRuleId.isEmpty()) {
+            throw new IllegalArgumentException("ruleId cannot be empty");
         }
-        mSourceMatcher = in.readTypedObject(SourceMatcher.CREATOR);
-        mDestinationMatcher = in.readTypedObject(DestinationMatcher.CREATOR);
+        mSourceMatcher =
+                in.readParcelable(SourceMatcher.class.getClassLoader(), SourceMatcher.class);
+        mDestinationMatcher =
+                in.readParcelable(
+                        DestinationMatcher.class.getClassLoader(), DestinationMatcher.class);
         mTransferActionMatcher = in.readTypedObject(TransferActionMatcher.CREATOR);
-        mEnforcement = in.readTypedObject(EnforcementAction.CREATOR);
-        Objects.requireNonNull(mEnforcement);
+        mEnforcement =
+                Objects.requireNonNull(
+                        in.readTypedObject(EnforcementAction.CREATOR),
+                        "enforcementAction cannot be null");
+        validateRedactActionApplicability();
     }
 
+    private void validateRedactActionApplicability() {
+        if (mEnforcement.getVerdict() == EnforcementAction.VERDICT_REDACTED) {
+            if (mTransferActionMatcher == null
+                    || mTransferActionMatcher.getTransferActions().isEmpty()) {
+                throw new IllegalArgumentException(
+                        "VERDICT_REDACTED is only applicable to ACTION_TYPE_SCREEN_CAPTURE");
+            }
+            for (TransferAction action : mTransferActionMatcher.getTransferActions()) {
+                if (action.getActionType() != TransferAction.ACTION_TYPE_SCREEN_CAPTURE) {
+                    throw new IllegalArgumentException(
+                            "VERDICT_REDACTED is only applicable to ACTION_TYPE_SCREEN_CAPTURE");
+                }
+            }
+        }
+    }
+
+    /**
+     * Returns the rule ID.
+     *
+     * @return the rule ID
+     */
     @NonNull
     public String getRuleId() {
         return mRuleId;
     }
 
+    /**
+     * Returns the source matcher, or null if any source matcher is allowed.
+     *
+     * @return the source matcher, or null if any source matcher is allowed.
+     */
     @Nullable
     public SourceMatcher getSourceMatcher() {
         return mSourceMatcher;
     }
 
+    /**
+     * Returns the destination matcher, or null if any destination matcher is allowed.
+     *
+     * @return the destination matcher, or null if any destination matcher is allowed.
+     */
     @Nullable
     public DestinationMatcher getDestinationMatcher() {
         return mDestinationMatcher;
     }
 
+    /**
+     * Returns the transfer action matcher, or null if any transfer action matcher is allowed.
+     *
+     * @return the transfer action matcher, or null if any transfer action matcher is allowed.
+     */
     @Nullable
     public TransferActionMatcher getTransferActionMatcher() {
         return mTransferActionMatcher;
     }
 
+    /**
+     * Returns the enforcement action.
+     *
+     * @return the enforcement action
+     */
     @NonNull
     public EnforcementAction getEnforcementAction() {
         return mEnforcement;
@@ -131,12 +171,31 @@ public final class DataLeakPreventionRule implements Parcelable {
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeString8(mRuleId);
-        dest.writeTypedObject(mSourceMatcher, flags);
-        dest.writeTypedObject(mDestinationMatcher, flags);
+        if (mSourceMatcher == null) {
+            dest.writeParcelable(null, flags);
+        } else if (mSourceMatcher instanceof AppSourceMatcher appSourceMatcher) {
+            dest.writeParcelable(appSourceMatcher, flags);
+        } else {
+            throw new IllegalArgumentException(
+                    "Unsupported SourceMatcher type: " + mSourceMatcher.getClass());
+        }
+
+        if (mDestinationMatcher == null) {
+            dest.writeParcelable(null, flags);
+        } else if (mDestinationMatcher instanceof AppDestinationMatcher appDestinationMatcher) {
+            dest.writeParcelable(appDestinationMatcher, flags);
+        } else {
+            throw new IllegalArgumentException(
+                    "Unsupported DestinationMatcher type: " + mDestinationMatcher.getClass());
+        }
+
         dest.writeTypedObject(mTransferActionMatcher, flags);
         dest.writeTypedObject(mEnforcement, flags);
     }
 
+    /**
+     * @see Parcelable.Creator
+     */
     @NonNull
     public static final Parcelable.Creator<DataLeakPreventionRule> CREATOR =
             new Parcelable.Creator<DataLeakPreventionRule>() {
@@ -150,4 +209,89 @@ public final class DataLeakPreventionRule implements Parcelable {
                     return new DataLeakPreventionRule[size];
                 }
             };
+
+    /** Builder for {@link DataLeakPreventionRule}. */
+    @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public static final class Builder {
+        private final String mRuleId;
+        private final EnforcementAction mEnforcementAction;
+        private SourceMatcher mSourceMatcher;
+        private DestinationMatcher mDestinationMatcher;
+        private TransferActionMatcher mTransferActionMatcher;
+
+        /**
+         * Creates a new Builder.
+         *
+         * @param ruleId a unique identifier for the rule.
+         * @param enforcementAction the action to take when the conditions match.
+         */
+        public Builder(@NonNull String ruleId, @NonNull EnforcementAction enforcementAction) {
+            mRuleId = Objects.requireNonNull(ruleId, "ruleId cannot be null");
+            if (ruleId.isEmpty()) {
+                throw new IllegalArgumentException("ruleId cannot be empty");
+            }
+            mEnforcementAction =
+                    Objects.requireNonNull(enforcementAction, "enforcementAction cannot be null");
+        }
+
+        /**
+         * Sets the source matcher.
+         *
+         * @param sourceMatcher criteria for the source of the data, or null if any source matcher
+         *     is allowed.
+         * @return this builder.
+         */
+        @NonNull
+        public Builder setSourceMatcher(@Nullable SourceMatcher sourceMatcher) {
+            if (sourceMatcher != null && !(sourceMatcher instanceof AppSourceMatcher)) {
+                throw new IllegalArgumentException(
+                        "sourceMatcher must be an instance of AppSourceMatcher");
+            }
+            mSourceMatcher = sourceMatcher;
+            return this;
+        }
+
+        /**
+         * Sets the destination matcher.
+         *
+         * @param destinationMatcher criteria for the destination of the data, or null if any
+         *     destination matcher is allowed.
+         * @return this builder.
+         */
+        @NonNull
+        public Builder setDestinationMatcher(@Nullable DestinationMatcher destinationMatcher) {
+            if (destinationMatcher != null
+                    && !(destinationMatcher instanceof AppDestinationMatcher)) {
+                throw new IllegalArgumentException(
+                        "destinationMatcher must be an instance of AppDestinationMatcher");
+            }
+            mDestinationMatcher = destinationMatcher;
+            return this;
+        }
+
+        /**
+         * Sets the transfer action matcher.
+         *
+         * @param transferActionMatcher criteria for the transfer action, or null if any transfer
+         *     action matcher is allowed.
+         * @return this builder.
+         */
+        @NonNull
+        public Builder setTransferActionMatcher(
+                @Nullable TransferActionMatcher transferActionMatcher) {
+            mTransferActionMatcher = transferActionMatcher;
+            return this;
+        }
+
+        /**
+         * Builds a new {@link DataLeakPreventionRule} instance.
+         *
+         * @return the built rule.
+         */
+        @NonNull
+        public DataLeakPreventionRule build() {
+            return new DataLeakPreventionRule(this);
+        }
+    }
+    // LINT.ThenChange(//depot/googleplex-android/frameworks/base/services/devicepolicy/java/com/android/server/devicepolicy/DataLeakPreventionRulesSerializer.java)
 }

@@ -260,7 +260,7 @@ final class LogicalDisplay {
         mDisplayInfoCache = displayInfoCache;
 
         // No need to initialize mCanHostTasks here; it's handled in
-        // DisplayManagerService#setupLogicalDisplay().
+        // DisplayManagerService#setupLogicalDisplayLocked().
     }
 
     public void setDevicePositionLocked(int position) {

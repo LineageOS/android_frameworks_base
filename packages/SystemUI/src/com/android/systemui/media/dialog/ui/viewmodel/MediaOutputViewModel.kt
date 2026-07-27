@@ -19,6 +19,7 @@ package com.android.systemui.media.dialog.ui.viewmodel
 import android.app.WallpaperColors
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Icon
 import android.media.RouteListingPreference.Item.SELECTION_BEHAVIOR_GO_TO_APP
 import android.media.RouteListingPreference.Item.SELECTION_BEHAVIOR_NONE
@@ -27,6 +28,8 @@ import android.media.RoutingSessionInfo
 import android.media.session.MediaSession
 import android.os.UserHandle
 import android.util.Log
+import androidx.core.graphics.drawable.toBitmap
+import androidx.core.graphics.drawable.toDrawable
 import com.android.internal.logging.InstanceId
 import com.android.media.flags.Flags
 import com.android.settingslib.R as SettingslibR
@@ -34,6 +37,8 @@ import com.android.settingslib.media.LocalMediaManager.MediaDeviceState.STATE_CO
 import com.android.settingslib.media.LocalMediaManager.MediaDeviceState.STATE_CONNECTING_FAILED
 import com.android.settingslib.media.LocalMediaManager.MediaDeviceState.STATE_GROUPING
 import com.android.settingslib.volume.data.repository.AudioSharingRepository
+import com.android.systemui.common.shared.model.Icon as SysUiIcon
+import com.android.systemui.common.shared.model.asIcon
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.lifecycle.HydratedActivatable
@@ -170,15 +175,16 @@ constructor(
 
     private val uiMetadataFlow: Flow<UiMediaMetadata?> =
         combine(
-            mediaSessionRepository.getMediaSessionState(packageName, token, userHandle),
-            mediaNotificationRepository.getNotificationIconsFlow(packageName, userHandle),
-        ) { mediaSessionState, notificationIcons ->
-            createUiMetadata(
-                mediaSessionState.metadata,
-                mediaSessionState.isStopped,
-                notificationIcons,
-            )
-        }
+                mediaSessionRepository.getMediaSessionState(packageName, token, userHandle),
+                mediaNotificationRepository.getNotificationIconsFlow(packageName, userHandle),
+            ) { mediaSessionState, notificationIcons ->
+                createUiMetadata(
+                    mediaSessionState.metadata,
+                    mediaSessionState.isStopped,
+                    notificationIcons,
+                )
+            }
+            .flowOn(backgroundDispatcher)
 
     private val mediaItemListFlow: Flow<List<MediaItem>> =
         combine(
@@ -412,10 +418,9 @@ constructor(
         }
     }
 
-    private fun containsMutingExpectedDevice(devices: List<MediaDeviceModel>): Boolean =
-        devices.any {
-            it.isMutingExpectedDevice
-        }
+    private fun containsMutingExpectedDevice(devices: List<MediaDeviceModel>): Boolean {
+        return devices.any { it.isMutingExpectedDevice }
+    }
 
     private fun getDeviceStatusIcon(deviceModel: MediaDeviceModel): Int? =
         if (deviceModel.state == STATE_CONNECTING_FAILED) {
@@ -639,30 +644,40 @@ constructor(
     ): UiMediaMetadata? {
         if (metadata == null) return null
 
-        // TODO: b/517346596 - Explore applying corner radius via Compose (Modifier.clip or
-        // graphicsLayer) in the View layer to ensure resolution-independent, hardware-accelerated
-        // rounded corners.
-        val albumArt: Icon? =
-            metadata.albumArt?.let { bitmap -> Icon.createWithBitmap(bitmap) }
-                ?: notificationIcons?.largeIcon
+        val albumArtIcon =
+            if (metadata.albumArt != null) {
+                metadata.albumArt.toDrawable(context.resources).asIcon()
+            } else {
+                convertToSysUiIcon(notificationIcons?.largeIcon)
+            }
 
         return UiMediaMetadata(
             title = metadata.title,
             subtitle = metadata.subtitle,
-            albumArt = albumArt,
+            albumArt = albumArtIcon,
             appIcon = getAppIcon(notificationIcons),
             isStopped = isStopped,
         )
     }
 
-    private fun getIconBitmap(icon: Icon?): Bitmap? =
-        icon?.takeIf { it.type == Icon.TYPE_BITMAP || it.type == Icon.TYPE_ADAPTIVE_BITMAP }?.bitmap
+    private fun getIconBitmap(icon: SysUiIcon?): Bitmap? {
+        if (icon !is SysUiIcon.Loaded || icon.resId != null) return null
+        val drawable = icon.drawable
+        return if (drawable is BitmapDrawable) {
+            drawable.bitmap
+        } else {
+            val width = drawable.intrinsicWidth.takeIf { it > 0 } ?: 1
+            val height = drawable.intrinsicHeight.takeIf { it > 0 } ?: 1
+            drawable.toBitmap(width, height)
+        }
+    }
 
     private fun getWallpaperColors(bitmap: Bitmap?): WallpaperColors? =
         if (bitmap == null || useSystemColors) null else WallpaperColors.fromBitmap(bitmap)
 
-    private fun getAppIcon(notificationIcons: NotificationIcons?): Icon? {
-        return notificationIcons?.smallIcon ?: getAppSourceIconFromPackage()
+    private fun getAppIcon(notificationIcons: NotificationIcons?): SysUiIcon? {
+        val frameworkIcon = notificationIcons?.smallIcon ?: getAppSourceIconFromPackage()
+        return convertToSysUiIcon(frameworkIcon)
     }
 
     private fun getAppSourceIconFromPackage(): Icon? {
@@ -684,6 +699,29 @@ constructor(
             Log.w(TAG, "Failed to load app source icon for $packageName", e)
             null
         }
+    }
+
+    private fun convertToSysUiIcon(icon: Icon?): SysUiIcon? {
+        if (icon == null) return null
+        // Only load drawables for safe icon types (bitmap, adaptive bitmap, resource) to avoid
+        // loading unsafe content (e.g. URI-based icons) which may cause crashes or security issues.
+        val isSafe =
+            icon.type == Icon.TYPE_BITMAP ||
+                icon.type == Icon.TYPE_ADAPTIVE_BITMAP ||
+                icon.type == Icon.TYPE_RESOURCE
+        if (!isSafe) return null
+
+        return icon
+            .loadDrawable(context)
+            ?.asIcon(
+                resId = icon.takeIf { it.type == Icon.TYPE_RESOURCE }?.resId,
+                resPackage = icon.takeIf { it.type == Icon.TYPE_RESOURCE }?.resPackage,
+            )
+    }
+
+    /** Selects a device for input routing by its unique ID. */
+    fun selectDeviceById(deviceId: String) {
+        inputDeviceRepository?.selectDeviceById(deviceId)
     }
 
     private fun launchBluetoothPairing() {

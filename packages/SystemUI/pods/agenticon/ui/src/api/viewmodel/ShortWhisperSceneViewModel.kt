@@ -17,6 +17,7 @@
 package com.android.systemui.agenticon.ui.viewmodel
 
 import android.content.Context
+import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
@@ -34,12 +35,8 @@ interface ShortWhisperSceneViewModel {
 
     val currentTimeout: Duration
 
-    /**
-     * Launches the intent for the whisper, which should show the agent UI.
-     *
-     * TODO: b/514310130 - Send on-screen coordinates of clicked agent whisper.
-     */
-    fun launchAgentIntent()
+    /** Launches the click action for the whisper, which should show the agent UI. */
+    fun launchAgentClickAction(bounds: Rect? = null)
 
     /**
      * Loads the background asset and the text color that will best contrast with it on the

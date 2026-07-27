@@ -142,8 +142,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
                 val newFlags =
                     when (result) {
                         REQUEST_ACCESS_RESULT_ALLOWED -> ACCESS_FLAG_USER_GRANTED
-                        REQUEST_ACCESS_RESULT_ONE_TIME ->
-                            ACCESS_FLAG_USER_GRANTED or ACCESS_FLAG_ONE_TIME
+                        REQUEST_ACCESS_RESULT_ONE_TIME -> ACCESS_FLAG_ONE_TIME
                         else -> ACCESS_FLAG_USER_DENIED
                     }
                 updateAccessFlags(

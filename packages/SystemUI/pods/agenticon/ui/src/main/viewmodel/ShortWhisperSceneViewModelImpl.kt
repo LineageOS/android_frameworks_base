@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.ui.viewmodel
 import android.app.WallpaperColors
 import android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT
 import android.content.Context
+import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.Color
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
@@ -33,7 +34,6 @@ import com.android.systemui.dagger.qualifiers.UiBackground
 import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
-import com.android.systemui.plugins.ActivityStarter
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
@@ -44,7 +44,7 @@ class ShortWhisperSceneViewModelImpl
 @Inject
 constructor(
     private val interactor: ShortWhisperSceneInteractor,
-    private val activityStarter: ActivityStarter,
+    private val agentIconViewModelHelper: AgentIconViewModelHelper,
     private val imageLoader: ImageLoader,
     @UiBackground private val uiBackgroundCoroutineContext: CoroutineContext,
     @AgentIconLog logBuffer: LogBuffer,
@@ -63,11 +63,11 @@ constructor(
     override val currentTimeout: Duration
         get() = interactor.currentTimeout ?: (AgentIconInteractor.TASK_WHISPER_DURATION + 5.seconds)
 
-    override fun launchAgentIntent() {
+    override fun launchAgentClickAction(bounds: Rect?) {
         interactor.clickAction?.let {
             when (it) {
                 is EventClickAction.PendingIntent ->
-                    activityStarter.postStartActivityDismissingKeyguard(it.pendingIntent)
+                    agentIconViewModelHelper.launchAgentIntent(it.pendingIntent, bounds)
                 is EventClickAction.Callback -> it.callback.invoke()
             }
         }

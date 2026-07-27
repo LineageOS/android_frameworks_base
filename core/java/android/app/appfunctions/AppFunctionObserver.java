@@ -15,9 +15,6 @@
  */
 package android.app.appfunctions;
 
-import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS;
-
-import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 
@@ -27,7 +24,6 @@ import java.util.Set;
  * Interface for observing changes to app functions provided to {@link
  * AppFunctionManager#observeAppFunctions}.
  */
-@FlaggedApi(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
 @SuppressLint("CallbackName")
 public interface AppFunctionObserver {
     /**

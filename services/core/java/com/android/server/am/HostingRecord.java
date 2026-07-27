@@ -137,8 +137,7 @@ public final class HostingRecord {
     private final boolean mIsPcc;
     @Nullable private final String mAction;
     @NonNull private final String mTriggerType;
-    // This field indicates if the process should be spawned from the Native App Zygote. This is
-    // enabled only if the flag {@link android.os.Flags#nativeAppZygote} is enabled.
+    // This field indicates if the process should be spawned from the Native App Zygote.
     private final boolean mIsNativeService;
     private final int mCallerUid;
     @Nullable private final String mCallerProcessName;

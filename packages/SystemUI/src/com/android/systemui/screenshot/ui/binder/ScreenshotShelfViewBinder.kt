@@ -173,13 +173,7 @@ constructor(private val buttonViewBinder: ActionButtonViewBinder) {
         layoutInflater: LayoutInflater,
     ) {
         val actionsContainer: LinearLayout = view.requireViewById(R.id.screenshot_actions)
-        val visibleActions =
-            actions.filter {
-                it.visible &&
-                    (animationState == AnimationState.ENTRANCE_COMPLETE ||
-                        animationState == AnimationState.ENTRANCE_REVEAL ||
-                        it.showDuringEntrance)
-            }
+        val visibleActions = actions.filter { it.visible }
 
         if (visibleActions.isNotEmpty()) {
             view.requireViewById<View>(R.id.actions_container_background).visibility = View.VISIBLE

@@ -4864,6 +4864,14 @@
         android:protectionLevel="internal|role"
         android:featureFlag="android.app.admin.flags.physical_sim_policy" />
 
+    <!-- Allows an application to manage the data leak prevention policy.
+        <p>Protection level: internal|role
+        @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    -->
+    <permission android:name="android.permission.MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION"
+        android:protectionLevel="internal|role"
+        android:featureFlag="android.app.dataleakprevention.flags.enable_data_leak_prevention" />
+
     <!-- Allows an application to access EnhancedConfirmationManager.
         @SystemApi
         @FlaggedApi("android.permission.flags.enhanced_confirmation_mode_apis_enabled")

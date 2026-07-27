@@ -85,7 +85,6 @@ import com.android.server.DisplayThread;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.accessibility.Flags;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.pm.UserManagerService;
 import com.android.server.twilight.TwilightListener;
 import com.android.server.twilight.TwilightManager;
@@ -170,12 +169,10 @@ public final class ColorDisplayService extends SystemService {
     private static final int SETTINGS_ENABLED_VALUE = 1;
     private static final int SETTINGS_DISABLED_VALUE = 0;
 
-    private final DisplayManagerFlags mDisplayManagerFlags = new DisplayManagerFlags();
-
     @VisibleForTesting
     final DisplayWhiteBalanceTintController mDisplayWhiteBalanceTintController =
             new DisplayWhiteBalanceTintController(
-                    LocalServices.getService(DisplayManagerInternal.class), mDisplayManagerFlags);
+                    LocalServices.getService(DisplayManagerInternal.class));
     private final NightDisplayTintController mNightDisplayTintController =
             new NightDisplayTintController();
     private final TintController mGlobalSaturationTintController =

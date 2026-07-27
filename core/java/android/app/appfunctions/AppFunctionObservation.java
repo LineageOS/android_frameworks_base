@@ -15,17 +15,12 @@
  */
 package android.app.appfunctions;
 
-import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS;
-
-import android.annotation.FlaggedApi;
-
 /**
  * Result of {@link AppFunctionManager#observeAppFunctions}.
  *
  * <p>The caller should retain a reference to this object and call {@link #cancel} when receiving
  * updates to app functions is no longer required.
  */
-@FlaggedApi(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
 public interface AppFunctionObservation {
     /**
      * Stops the observation previously started using {@link AppFunctionManager#observeAppFunctions}

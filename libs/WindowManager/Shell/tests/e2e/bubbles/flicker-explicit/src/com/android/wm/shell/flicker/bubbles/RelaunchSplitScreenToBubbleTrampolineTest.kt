@@ -99,6 +99,7 @@ class RelaunchSplitScreenToBubbleTrampolineTest :
                 tearDownAfterTransition = {
                     runningApp.exit(wmHelper)
                     testApp2.exit(wmHelper)
+                    tapl.launcherProcessInfo.removeAllBubbles()
                 },
             )
     }

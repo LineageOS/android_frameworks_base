@@ -234,7 +234,6 @@ import com.android.server.display.brightness.BrightnessOverride;
 import com.android.server.display.brightness.BrightnessRangeOverride;
 import com.android.server.display.config.SensorData;
 import com.android.server.display.feature.DeviceConfigParameterProvider;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.layout.Layout;
 import com.android.server.display.mode.DisplayModeDirector;
@@ -688,7 +687,6 @@ public final class DisplayManagerService extends SystemService {
 
     private final DeviceConfigParameterProvider mConfigParameterProvider;
 
-    private final DisplayManagerFlags mFlags;
 
     private final DisplayNotificationManager mDisplayNotificationManager;
     private final ExternalDisplayStatsService mExternalDisplayStatsService;
@@ -736,7 +734,6 @@ public final class DisplayManagerService extends SystemService {
         Looper displayThreadLooper = DisplayThread.get().getLooper();
         mInjector = injector;
         mContext = context;
-        mFlags = injector.getFlags();
         mHandler = new DisplayManagerHandler(displayThreadLooper);
         mHandlerExecutor = new HandlerExecutor(mHandler);
         mUiHandler = UiThread.getHandler();
@@ -768,7 +765,7 @@ public final class DisplayManagerService extends SystemService {
                         com.android.internal.R.integer.config_defaultExternalDisplayPosition),
                 this::shouldIncludeDefaultDisplayInTopology,
                 topologyChangedCallback, new HandlerExecutor(mHandler), mSyncRoot,
-                backupManager::dataChanged, mFlags,
+                backupManager::dataChanged,
                 displayId -> getDisplayInfoInternal(displayId, Process.myUid()),
                 this::getDisplayDeviceInfoInternal);
         Predicate<DisplayInfo> isDisplayAllowedInTopoogy =
@@ -784,12 +781,12 @@ public final class DisplayManagerService extends SystemService {
                     }
                 },  () -> scheduleTraversalLocked(false));
         mLogicalDisplayMapper = new LogicalDisplayMapper(mContext, foldSettingProvider,
-                mDisplayDeviceRepo, new LogicalDisplayListener(), mSyncRoot, mHandler, mFlags,
+                mDisplayDeviceRepo, new LogicalDisplayListener(), mSyncRoot, mHandler,
                 isDisplayAllowedInTopoogy,
                 mDisplayTopologyCoordinator::lookUpUniqueIdOfDefaultSecondaryDisplay,
                 mDisplayInfoCache, mModeRequestManager);
         mDisplayModeDirector = new DisplayModeDirector(
-                context, mHandler, mFlags, mDisplayDeviceConfigProvider, mModeRequestManager);
+                context, mHandler, mDisplayDeviceConfigProvider, mModeRequestManager);
         mBrightnessSynchronizer = new BrightnessSynchronizer(mContext, displayThreadLooper);
         Resources resources = mContext.getResources();
         mDefaultDisplayDefaultColorMode = mContext.getResources().getInteger(
@@ -820,7 +817,7 @@ public final class DisplayManagerService extends SystemService {
                 mExternalDisplayStatsService);
         mExternalDisplayPolicy = new ExternalDisplayPolicy(new ExternalDisplayPolicyInjector());
         mPluginManager =
-                new PluginManager(context, new PluginProviderDependencyInjector() , mFlags);
+                new PluginManager(context, new PluginProviderDependencyInjector());
         mSecondaryDisplayPolicy =
                 new SecondaryDisplayPolicy(mContext, () -> mInjector.canEnterDesktopMode(mContext));
     }
@@ -2842,7 +2839,7 @@ public final class DisplayManagerService extends SystemService {
         synchronized (mSyncRoot) {
             // main display adapter
             registerDisplayAdapterLocked(mInjector.getLocalDisplayAdapter(mSyncRoot, mContext,
-                    mHandler, mDisplayDeviceRepo, mFlags,
+                    mHandler, mDisplayDeviceRepo,
                     mDisplayNotificationManager, mModeRequestManager));
 
             // Standalone VR devices rely on a virtual display as their primary display for
@@ -2851,7 +2848,7 @@ public final class DisplayManagerService extends SystemService {
             // early apps like SetupWizard/Launcher. In particular, SUW is displayed using
             // the virtual display inside VR before any VR-specific apps even run.
             mVirtualDisplayAdapter = mInjector.getVirtualDisplayAdapter(mSyncRoot, mContext,
-                    mHandler, mDisplayDeviceRepo, mFlags);
+                    mHandler, mDisplayDeviceRepo);
             if (mVirtualDisplayAdapter != null) {
                 registerDisplayAdapterLocked(mVirtualDisplayAdapter);
             }
@@ -2869,7 +2866,7 @@ public final class DisplayManagerService extends SystemService {
 
     private void registerOverlayDisplayAdapterLocked() {
         registerDisplayAdapterLocked(new OverlayDisplayAdapter(
-                mSyncRoot, mContext, mHandler, mDisplayDeviceRepo, mUiHandler, mFlags,
+                mSyncRoot, mContext, mHandler, mDisplayDeviceRepo, mUiHandler,
                 mModeRequestManager));
     }
 
@@ -2879,7 +2876,7 @@ public final class DisplayManagerService extends SystemService {
                 || SystemProperties.getInt(FORCE_WIFI_DISPLAY_ENABLE, -1) == 1) {
             mWifiDisplayAdapter = new WifiDisplayAdapter(
                     mSyncRoot, mContext, mHandler, mDisplayDeviceRepo,
-                    mPersistentDataStore, mFlags);
+                    mPersistentDataStore);
             registerDisplayAdapterLocked(mWifiDisplayAdapter);
         }
     }
@@ -3535,18 +3532,62 @@ public final class DisplayManagerService extends SystemService {
 
                 if (changed.get()) {
                     mLogicalDisplayMapper.updateLogicalDisplaysLocked();
+                    boolean modeSwitchNotNeeded = true;
                     for (ModeRequestManager.UserPreferredModeRequest request : requests) {
+                        DisplayInfo displayInfo = getDisplayInfoInternal(request.mDisplayId,
+                                Process.myUid());
                         if (!mModeRequestManager.infoUpdated(request.mDisplayId,
                                 displayId -> getDisplayInfoInternal(displayId, Process.myUid()))) {
                             mModeRequestManager.cancelAndRollback();
                             break;
                         }
+                        modeSwitchNotNeeded = modeSwitchNotNeeded
+                                && userPreferredModeSelected(displayInfo);
+                    }
+                    if (modeSwitchNotNeeded) {
+                        mModeRequestManager.clearRequests();
                     }
                 } else {
                     mModeRequestManager.clearRequests();
                 }
             }
         }
+    }
+
+    private boolean userPreferredModeSelected(DisplayInfo displayInfo) {
+        if (displayInfo == null) {
+            return false;
+        }
+        Display.Mode[] supportedModes = displayInfo.supportedModes;
+        int userPreferredModeId = displayInfo.userPreferredModeId;
+        int activeModeId = displayInfo.modeId;
+        // same mode
+        if (userPreferredModeId == activeModeId) {
+            return true;
+        }
+
+        Display.Mode userPreferredMode = null;
+        Display.Mode activeMode = null;
+
+        for (int i = 0; i < supportedModes.length; i++) {
+            Display.Mode currentMode = supportedModes[i];
+            if (currentMode.getModeId() == userPreferredModeId) {
+                userPreferredMode = currentMode;
+            }
+            if (currentMode.getModeId() == activeModeId) {
+                activeMode = currentMode;
+            }
+            if (activeMode != null && userPreferredMode != null) {
+                break;
+            }
+        }
+
+        if (activeMode != null && userPreferredMode != null) {
+            // if active mode is parent of requested mode - no mode switch will happen
+            return activeMode.getModeId() == userPreferredMode.getParentModeId();
+        }
+
+        return false;
     }
 
     @GuardedBy("mSyncRoot")
@@ -4657,7 +4698,6 @@ public final class DisplayManagerService extends SystemService {
         mPluginManager.dump(ipw);
 
         pw.println();
-        mFlags.dump(pw);
     }
 
     private static float[] getFloatArray(TypedArray array) {
@@ -4764,20 +4804,17 @@ public final class DisplayManagerService extends SystemService {
     @VisibleForTesting
     static class Injector {
         VirtualDisplayAdapter getVirtualDisplayAdapter(SyncRoot syncRoot, Context context,
-                Handler handler, DisplayAdapter.Listener displayAdapterListener,
-                DisplayManagerFlags flags) {
-            return new VirtualDisplayAdapter(syncRoot, context, handler, displayAdapterListener,
-                    flags);
+                Handler handler, DisplayAdapter.Listener displayAdapterListener) {
+            return new VirtualDisplayAdapter(syncRoot, context, handler, displayAdapterListener);
         }
 
         LocalDisplayAdapter getLocalDisplayAdapter(SyncRoot syncRoot, Context context,
                 Handler handler, DisplayAdapter.Listener displayAdapterListener,
-                DisplayManagerFlags flags,
                 DisplayNotificationManager displayNotificationManager,
                                                    ModeRequestManager modeRequestManager) {
 
             return new LocalDisplayAdapter(syncRoot, context, handler, displayAdapterListener,
-                    flags, displayNotificationManager, modeRequestManager);
+                    displayNotificationManager, modeRequestManager);
         }
 
         ModeRequestManager getModeRequestManager(Looper looper,
@@ -4815,9 +4852,6 @@ public final class DisplayManagerService extends SystemService {
             return  IMediaProjectionManager.Stub.asInterface(b);
         }
 
-        DisplayManagerFlags getFlags() {
-            return new DisplayManagerFlags();
-        }
 
         DisplayPowerController getDisplayPowerController(Context context,
                 DisplayPowerController.Injector injector,
@@ -4825,10 +4859,10 @@ public final class DisplayManagerService extends SystemService {
                 SensorManager sensorManager, DisplayBlanker blanker, LogicalDisplay logicalDisplay,
                 BrightnessTracker brightnessTracker, BrightnessSetting brightnessSetting,
                 Runnable onBrightnessChangeRunnable, HighBrightnessModeMetadata hbmMetadata,
-                boolean bootCompleted, DisplayManagerFlags flags, PluginManager pluginManager) {
+                boolean bootCompleted, PluginManager pluginManager) {
             return new DisplayPowerController(context, injector, callbacks, handler, sensorManager,
                     blanker, logicalDisplay, brightnessTracker, brightnessSetting,
-                    onBrightnessChangeRunnable, hbmMetadata, bootCompleted, flags, pluginManager);
+                    onBrightnessChangeRunnable, hbmMetadata, bootCompleted, pluginManager);
         }
 
         boolean isDesktopModeSupportedOnInternalDisplay(Context context) {
@@ -4857,12 +4891,12 @@ public final class DisplayManagerService extends SystemService {
                 BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                 Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
                 Executor topologyChangeExecutor, DisplayManagerService.SyncRoot syncRoot,
-                Runnable topologySavedCallback, DisplayManagerFlags flags,
+                Runnable topologySavedCallback,
                 DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                 DisplayDeviceInfoProvider displayDeviceInfoProvider) {
             return new DisplayTopologyCoordinator(isExtendedDisplayAllowed, defaultPositionProvider,
                     shouldIncludeDefaultDisplayInTopology, onTopologyChangedCallback,
-                    topologyChangeExecutor, syncRoot, topologySavedCallback, flags,
+                    topologyChangeExecutor, syncRoot, topologySavedCallback,
                     displayInfoProvider, displayDeviceInfoProvider);
         }
     }
@@ -4926,7 +4960,7 @@ public final class DisplayManagerService extends SystemService {
         displayPowerController = mInjector.getDisplayPowerController(
                 mContext, /* injector= */ null, mDisplayPowerCallbacks, mPowerHandler,
                 mSensorManager, mDisplayBlanker, display, mBrightnessTracker, brightnessSetting,
-                () -> handleBrightnessChange(display), hbmMetadata, mBootCompleted, mFlags,
+                () -> handleBrightnessChange(display), hbmMetadata, mBootCompleted,
                 mPluginManager);
         mDisplayPowerControllers.append(display.getDisplayIdLocked(), displayPowerController);
         return displayPowerController;
@@ -7905,14 +7939,6 @@ public final class DisplayManagerService extends SystemService {
                     Context.THERMAL_SERVICE));
         }
 
-        /**
-         * @return display manager flags.
-         */
-        @Override
-        @NonNull
-        public DisplayManagerFlags getFlags() {
-            return mFlags;
-        }
 
         /**
          * @return Logical display mapper.

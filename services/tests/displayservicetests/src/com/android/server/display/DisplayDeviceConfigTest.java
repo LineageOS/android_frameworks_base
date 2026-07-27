@@ -69,7 +69,6 @@ import com.android.server.display.config.IdleScreenRefreshRateTimeoutLuxThreshol
 import com.android.server.display.config.RefreshRateData;
 import com.android.server.display.config.SupportedModeData;
 import com.android.server.display.config.ThermalStatus;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.feature.flags.Flags;
 
 import org.junit.Before;
@@ -125,9 +124,6 @@ public final class DisplayDeviceConfigTest {
     @Mock
     private Resources mResources;
 
-    @Mock
-    private DisplayManagerFlags mFlags;
-
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
@@ -141,8 +137,7 @@ public final class DisplayDeviceConfigTest {
                 .thenReturn("test_light_sensor");
         when(mResources.getBoolean(R.bool.config_automatic_brightness_available)).thenReturn(true);
 
-        mDisplayDeviceConfig = DisplayDeviceConfig.create(mContext, /* useConfigXml= */ false,
-                mFlags);
+        mDisplayDeviceConfig = DisplayDeviceConfig.create(mContext, /* useConfigXml= */ false);
 
         assertEquals(DisplayDeviceConfig.BRIGHTNESS_DEFAULT,
                 mDisplayDeviceConfig.getBrightnessDefault(), ZERO_DELTA);
@@ -1183,16 +1178,17 @@ public final class DisplayDeviceConfigTest {
 
 
         DisplayDeviceConfig config = DisplayDeviceConfig.createWithoutDefaultValues(
-                productDirectory, vendorDirectory, mContext, stableId, port, false, mFlags);
+                productDirectory, vendorDirectory, mContext, stableId, port, false);
         assertEquals("PhysicalIdFilename", config.getName());
 
         // Delete the stable file, port file should be chosen
         assertTrue(new File(ddcDirectory, stableFilename).delete());
         config = DisplayDeviceConfig.createWithoutDefaultValues(productDirectory, vendorDirectory,
-                mContext, stableId, port, false, mFlags);
+                mContext, stableId, port, false);
         assertEquals("PortFilename", config.getName());
 
     }
+
     private void createConfigFile(File dir, String name, String contentName) throws IOException {
         File configFile = new File(dir, name);
         configFile.getParentFile().mkdirs();
@@ -2128,7 +2124,7 @@ public final class DisplayDeviceConfigTest {
     private void setupDisplayDeviceConfigFromDisplayConfigFile(String content) throws IOException {
         Path tempFile = Files.createTempFile("display_config", ".tmp");
         Files.write(tempFile, content.getBytes(StandardCharsets.UTF_8));
-        mDisplayDeviceConfig = new DisplayDeviceConfig(mContext, mFlags);
+        mDisplayDeviceConfig = new DisplayDeviceConfig(mContext);
         mDisplayDeviceConfig.initFromFile(tempFile.toFile());
     }
 
@@ -2212,8 +2208,7 @@ public final class DisplayDeviceConfigTest {
                 R.integer.config_screenBrightnessCapForWearBedtimeMode))
                 .thenReturn(35);
 
-        mDisplayDeviceConfig = DisplayDeviceConfig.create(mContext, /* useConfigXml= */ true,
-                mFlags);
+        mDisplayDeviceConfig = DisplayDeviceConfig.create(mContext, /* useConfigXml= */ true);
     }
 
     @Test

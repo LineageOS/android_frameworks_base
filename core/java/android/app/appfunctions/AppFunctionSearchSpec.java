@@ -18,9 +18,7 @@ package android.app.appfunctions;
 import static android.app.appfunctions.AppFunctionMetadata.PROPERTY_SCOPE;
 import static android.app.appfunctions.AppFunctionMetadata.scopeToScopeXmlValue;
 import static android.app.appfunctions.AppFunctionStaticMetadataHelper.getDocumentIdForAppFunction;
-import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -41,7 +39,6 @@ import java.util.Set;
  *
  * <p>A search will be performed using a logical AND operation across all provided criteria.
  */
-@FlaggedApi(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
 public final class AppFunctionSearchSpec implements Parcelable {
     @NonNull
     public static final Creator<AppFunctionSearchSpec> CREATOR =

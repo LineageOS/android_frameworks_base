@@ -27,7 +27,6 @@ import com.android.server.display.ModeRequestManager
 import com.android.server.display.config.RefreshRateData
 import com.android.server.display.config.SupportedModeData
 import com.android.server.display.config.createRefreshRateData
-import com.android.server.display.feature.DisplayManagerFlags
 import com.android.server.display.mode.DisplayModeDirector.DisplayDeviceConfigProvider
 import com.android.server.testutils.TestHandler
 import com.google.common.truth.Truth.assertThat
@@ -58,7 +57,6 @@ class BrightnessObserverTest {
 
     private lateinit var spyContext: Context
     private val mockInjector = mock<DisplayModeDirector.Injector>()
-    private val mockFlags = mock<DisplayManagerFlags>()
     private val mockDeviceConfig = mock<DisplayDeviceConfig>()
     private val mockDisplayDeviceConfigProvider = mock<DisplayDeviceConfigProvider>()
     private val mockModeRequestManager = mock<ModeRequestManager>()
@@ -75,7 +73,7 @@ class BrightnessObserverTest {
     fun testLowLightBlockingZoneVotes(@TestParameter testCase: LowLightTestCase) {
         setUpLowBrightnessZone()
         val displayModeDirector = DisplayModeDirector(
-                spyContext, testHandler, mockInjector, mockFlags,
+                spyContext, testHandler, mockInjector,
             mockDisplayDeviceConfigProvider, mockModeRequestManager)
         whenever(mockDeviceConfig.isArrSupportEnabled).thenReturn(testCase.arrSupported)
         whenever(mockDeviceConfig.refreshRateData).thenReturn(testCase.refreshRateData)
@@ -84,7 +82,7 @@ class BrightnessObserverTest {
         displayModeDirector.defaultDisplayDeviceUpdated(mockDeviceConfig)
 
         val brightnessObserver = displayModeDirector.BrightnessObserver(
-                spyContext, testHandler, mockInjector, mockFlags)
+                spyContext, testHandler, mockInjector)
         // set mRefreshRateChangeable to true
         brightnessObserver.onRefreshRateSettingChangedLocked(0.0f, 120.0f)
         brightnessObserver.updateBlockingZoneThresholds(mockDeviceConfig, false)

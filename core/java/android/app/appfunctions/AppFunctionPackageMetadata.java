@@ -15,11 +15,8 @@
  */
 package android.app.appfunctions;
 
-import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS;
-
 import static java.util.Objects.requireNonNull;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.appsearch.GenericDocument;
@@ -30,7 +27,6 @@ import java.util.List;
 import java.util.Objects;
 
 /** Contains metadata about a package providing app functions. */
-@FlaggedApi(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
 public final class AppFunctionPackageMetadata implements AbstractAppFunctionMetadata, Parcelable {
 
     @NonNull

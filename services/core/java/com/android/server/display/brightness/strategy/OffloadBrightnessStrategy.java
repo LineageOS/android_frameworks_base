@@ -22,7 +22,6 @@ import com.android.server.display.DisplayBrightnessState;
 import com.android.server.display.brightness.BrightnessReason;
 import com.android.server.display.brightness.StrategyExecutionRequest;
 import com.android.server.display.brightness.StrategySelectionNotifyRequest;
-import com.android.server.display.feature.DisplayManagerFlags;
 
 import java.io.PrintWriter;
 
@@ -33,10 +32,8 @@ import java.io.PrintWriter;
 public class OffloadBrightnessStrategy implements DisplayBrightnessStrategy {
 
     private float mOffloadScreenBrightness;
-    private final DisplayManagerFlags mDisplayManagerFlags;
 
-    public OffloadBrightnessStrategy(DisplayManagerFlags displayManagerFlags) {
-        mDisplayManagerFlags = displayManagerFlags;
+    public OffloadBrightnessStrategy() {
         mOffloadScreenBrightness = PowerManager.BRIGHTNESS_INVALID_FLOAT;
     }
 

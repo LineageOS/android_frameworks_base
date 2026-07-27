@@ -116,8 +116,7 @@ constructor(
                 AppCompatResources.getDrawable(context, R.drawable.ic_screenshot_share),
                 null,
                 context.resources.getString(R.string.screenshot_share_description),
-            ),
-            showDuringEntrance = true,
+            )
         ) {
             debugLog(LogConfig.DEBUG_ACTIONS) { "Share tapped" }
             uiEventLogger.log(SCREENSHOT_SHARE_TAPPED, 0, request.packageNameString)
@@ -143,8 +142,7 @@ constructor(
                     AppCompatResources.getDrawable(context, R.drawable.ic_content_copy),
                     null,
                     context.resources.getString(R.string.screenshot_copy_description),
-                ),
-                showDuringEntrance = true,
+                )
             ) {
                 debugLog(LogConfig.DEBUG_ACTIONS) { "Copy tapped" }
                 uiEventLogger.log(SCREENSHOT_COPY_TAPPED, 0, request.packageNameString)
@@ -160,8 +158,7 @@ constructor(
                     AppCompatResources.getDrawable(context, R.drawable.ic_screenshot_edit),
                     null,
                     context.resources.getString(R.string.screenshot_edit_description),
-                ),
-                showDuringEntrance = true,
+                )
             ) {
                 debugLog(LogConfig.DEBUG_ACTIONS) { "Edit tapped" }
                 uiEventLogger.log(SCREENSHOT_EDIT_TAPPED, 0, request.packageNameString)
@@ -182,8 +179,7 @@ constructor(
                     AppCompatResources.getDrawable(context, R.drawable.ic_screen_capture_folder),
                     null,
                     context.resources.getString(R.string.screenshot_open_in_folder_description),
-                ),
-                showDuringEntrance = true,
+                )
             ) {
                 debugLog(LogConfig.DEBUG_ACTIONS) { "Open tapped" }
                 uiEventLogger.log(SCREENSHOT_OPEN_TAPPED, 0, request.packageNameString)
@@ -204,8 +200,7 @@ constructor(
                     AppCompatResources.getDrawable(context, R.drawable.ic_screenshot_delete),
                     null,
                     context.resources.getString(R.string.screenshot_delete_description),
-                ),
-                showDuringEntrance = true,
+                )
             ) {
                 debugLog(LogConfig.DEBUG_ACTIONS) { "Delete tapped" }
                 uiEventLogger.log(ScreenshotEvent.SCREENSHOT_DELETE_TAPPED)
@@ -232,8 +227,7 @@ constructor(
                         AppCompatResources.getDrawable(context, R.drawable.ic_screenshot_scroll),
                         null,
                         context.resources.getString(R.string.screenshot_scroll_label),
-                    ),
-                    showDuringEntrance = true,
+                    )
                 ) {
                     onDeferrableActionTapped { result -> onScrollClick?.invoke(result.uri) }
                 }

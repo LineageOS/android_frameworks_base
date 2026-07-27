@@ -34,9 +34,6 @@ class WindowDecorationsImpl(
     private val appHandleNotifier: AppHandleNotifier,
     @ShellMainThreadImmediate private val mainScopeImmediate: CoroutineScope,
 ) : WindowDecorations {
-    override fun onStatusBarHoverChanged(displayId: Int, hovered: Boolean, x: Float, y: Float) {
-        mainScopeImmediate.launch { viewModel.onStatusBarHoverChanged(displayId, hovered, x, y) }
-    }
 
     override fun addAppHandlePositionListener(
         sysuiExecutor: Executor,

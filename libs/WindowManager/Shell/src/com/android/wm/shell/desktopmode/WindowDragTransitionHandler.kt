@@ -17,6 +17,7 @@ package com.android.wm.shell.desktopmode
 
 import android.os.IBinder
 import android.view.SurfaceControl
+import android.view.WindowManager.TRANSIT_CHANGE
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
@@ -38,9 +39,19 @@ import com.android.wm.shell.transition.Transitions
  * transition).
  */
 class WindowDragTransitionHandler(
+    private val transitions: Transitions,
     private val multiDisplayDragMoveIndicatorController: MultiDisplayDragMoveIndicatorController,
     private val interactionJankMonitor: InteractionJankMonitor,
 ) : Transitions.TransitionHandler {
+
+    private val pendingTransitions = mutableMapOf<IBinder, Int>()
+
+    fun startTransition(wct: WindowContainerTransaction, taskId: Int): IBinder {
+        val transition = transitions.startTransition(TRANSIT_CHANGE, wct, this)
+        pendingTransitions[transition] = taskId
+        return transition
+    }
+
     override fun handleRequest(
         transition: IBinder,
         request: TransitionRequestInfo,
@@ -55,6 +66,7 @@ class WindowDragTransitionHandler(
         finishTransaction: SurfaceControl.Transaction,
         finishCallback: Transitions.TransitionFinishCallback,
     ): Boolean {
+        pendingTransitions.remove(transition)
         for (change in info.changes) {
             val sc = change.leash
             val endBounds = change.endAbsBounds
@@ -90,14 +102,13 @@ class WindowDragTransitionHandler(
         finishTransaction: SurfaceControl.Transaction?,
     ) {
         // Cleans up drag indicators when a transition is consumed or aborted.
-        // TODO: b/444066236 - Track pending transitions to clear indicators for the correct task.
-        // The taskId is not available in this callback, so we must dispose of all indicators
-        // across all displays. This has a known side effect: in the rare edge case that a user is
-        // dragging multiple windows simultaneously and one drag transition aborts, the indicators
-        // for all dragged windows will be removed. This is an acceptable trade-off due to the low
-        // probability of this scenario.
-        finishTransaction?.let {
-            multiDisplayDragMoveIndicatorController.disposeAllIndicators(finishTransaction)
+        val taskId = pendingTransitions.remove(transition)
+        val t = finishTransaction ?: SurfaceControl.Transaction()
+        if (taskId != null) {
+            multiDisplayDragMoveIndicatorController.onDragEnd(taskId, t)
+        }
+        if (finishTransaction == null) {
+            t.apply()
         }
         interactionJankMonitor.cancel(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE)
         interactionJankMonitor.cancel(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE)

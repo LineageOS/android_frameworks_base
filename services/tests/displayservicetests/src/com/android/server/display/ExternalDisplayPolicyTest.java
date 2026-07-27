@@ -50,7 +50,6 @@ import com.android.server.display.feature.flags.Flags;
 import org.junit.Rule;
 
 import com.android.server.display.DisplayManagerService.SyncRoot;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.notifications.DisplayNotificationManager;
 import com.android.server.testutils.TestHandler;
 
@@ -97,8 +96,6 @@ public class ExternalDisplayPolicyTest {
             /*status=*/ Temperature.THROTTLING_EMERGENCY);
     @Mock
     private ExternalDisplayPolicy.Injector mMockedInjector;
-    @Mock
-    private DisplayManagerFlags mMockedFlags;
     @Mock
     private LogicalDisplayMapper mMockedLogicalDisplayMapper;
     @Mock

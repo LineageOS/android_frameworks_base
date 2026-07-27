@@ -16,6 +16,7 @@
 package com.android.server.notification;
 
 import static android.Manifest.permission.STATUS_BAR_SERVICE;
+import static android.app.Flags.FLAG_NM_UPDATABLE_NAS;
 import static android.app.Flags.nmContextualDisplayLaunch;
 import static android.app.NotificationManager.SUPPORTED_NAS_ADJUSTMENT_KEYS_CHANGED;
 import static android.app.NotificationRule.Action.PRIMARY_ACTION_BUNDLE;
@@ -289,6 +290,7 @@ public class NotificationAssistantsTest extends UiServiceTestCase {
         NotificationExtensionAtoms.registerAllExtensions(mRegistry);
 
         mAssistants = mNm.mAssistants;
+        mAssistants.mDefaultFromConfig = null;
 
         // set up managed services (NAS for each of mZero and mSecondary)
         when(mAssistantZero.asBinder()).thenReturn(mock(IBinder.class));
@@ -742,6 +744,108 @@ public class NotificationAssistantsTest extends UiServiceTestCase {
         verify(mNm, times(1)).setDefaultAssistantForUser(eq(mZero.id));
         assertEquals(new ArraySet<>(), mAssistants.getDefaultComponents());
     }
+
+    @Test
+    @EnableFlags(FLAG_NM_UPDATABLE_NAS)
+    public void testUpdateAssistantIfConfigChanged_oldDefaultReplacedWithNewDefault()
+            throws Exception {
+        ComponentName oldDefault = ComponentName.unflattenFromString("package/old.default");
+        ComponentName newDefault = ComponentName.unflattenFromString("package/new.default");
+
+        ArraySet<ComponentName> validAssistants = new ArraySet<>(
+                Arrays.asList(oldDefault, newDefault));
+        doReturn(validAssistants).when(mAssistants).queryPackageForServices(any(), anyInt(),
+                anyInt());
+        when(mPm.getServiceInfo(any(), anyInt())).thenAnswer(invocation -> {
+            ComponentName cn = invocation.getArgument(0);
+            ServiceInfo si = new ServiceInfo();
+            si.packageName = cn.getPackageName();
+            si.name = cn.getClassName();
+            si.permission = Manifest.permission.BIND_NOTIFICATION_ASSISTANT_SERVICE;
+            return si;
+        });
+
+        doReturn(true).when(mNm).canUseManagedServices(any(), any(), any());
+        for (UserInfo u : mUsers) {
+            mNm.setNASMigrationDone(u.id);
+        }
+
+        mAssistants.clearDefaults();
+        mAssistants.addDefaultComponentOrPackage(oldDefault.flattenToString());
+        mAssistants.setPackageOrComponentEnabled(oldDefault.flattenToString(),
+                mZero.id, true, true /*enabled*/, true /*userSet*/);
+        mAssistants.setUserSet(mZero.id, true);
+
+        when(mContext.getResources().getString(
+                com.android.internal.R.string.config_defaultAssistantAccessComponent))
+                .thenReturn(newDefault.flattenToString());
+        mAssistants.mDefaultFromConfig = null;
+
+        mAssistants.resetDefaultAssistantsIfNecessary();
+
+        verify(mNm).setNotificationAssistantAccessGrantedForUserInternal(eq(newDefault),
+                eq(mZero.id), eq(true), eq(false));
+        List<ComponentName> allowed = mAssistants.getAllowedComponents(mZero.id);
+        assertTrue(allowed.contains(newDefault));
+        assertFalse(allowed.contains(oldDefault));
+        assertEquals(new ArraySet<>(Arrays.asList(newDefault)), mAssistants.getDefaultComponents());
+    }
+
+    @Test
+    @EnableFlags(FLAG_NM_UPDATABLE_NAS)
+    public void testUpdateAssistantIfConfigChanged_customAssistantNotReplaced() {
+        ComponentName oldDefault = ComponentName.unflattenFromString("package/old.default");
+        ComponentName newDefault = ComponentName.unflattenFromString("package/new.default");
+        ComponentName customAssistant = ComponentName.unflattenFromString(
+                "package/custom.assistant");
+
+        mAssistants.clearDefaults();
+        mAssistants.addDefaultComponentOrPackage(oldDefault.flattenToString());
+        mAssistants.setPackageOrComponentEnabled(customAssistant.flattenToString(),
+                mZero.id, true, true /*enabled*/, true /*userSet*/);
+
+        doReturn(new ArraySet<>(Arrays.asList(newDefault)))
+                .when(mAssistants)
+                .queryPackageForServices(eq(newDefault.getPackageName()), anyInt(), anyInt());
+        when(mContext.getResources().getString(
+                com.android.internal.R.string.config_defaultAssistantAccessComponent))
+                .thenReturn(newDefault.flattenToString());
+        mAssistants.mDefaultFromConfig = null;
+
+        mAssistants.resetDefaultAssistantsIfNecessary();
+
+        List<ComponentName> allowed = mAssistants.getAllowedComponents(mZero.id);
+        assertTrue(allowed.contains(customAssistant));
+        assertFalse(allowed.contains(newDefault));
+        assertEquals(new ArraySet<>(Arrays.asList(newDefault)), mAssistants.getDefaultComponents());
+    }
+
+    @Test
+    @EnableFlags(FLAG_NM_UPDATABLE_NAS)
+    public void testUpdateAssistantIfConfigChanged_skipsProfileUser() {
+        ComponentName oldDefault = ComponentName.unflattenFromString("package/old.default");
+        ComponentName newDefault = ComponentName.unflattenFromString("package/new.default");
+
+        mAssistants.clearDefaults();
+        mAssistants.addDefaultComponentOrPackage(oldDefault.flattenToString());
+        mAssistants.setPackageOrComponentEnabled(oldDefault.flattenToString(),
+                mZeroManagedProfile.id, true, true /*enabled*/, true /*userSet*/);
+
+        doReturn(new ArraySet<>(Arrays.asList(newDefault)))
+                .when(mAssistants)
+                .queryPackageForServices(eq(newDefault.getPackageName()), anyInt(), anyInt());
+        when(mContext.getResources().getString(
+                com.android.internal.R.string.config_defaultAssistantAccessComponent))
+                .thenReturn(newDefault.flattenToString());
+        mAssistants.mDefaultFromConfig = null;
+
+        mAssistants.resetDefaultAssistantsIfNecessary();
+
+        List<ComponentName> allowed = mAssistants.getAllowedComponents(mZeroManagedProfile.id);
+        assertTrue(allowed.contains(oldDefault));
+        assertFalse(allowed.contains(newDefault));
+    }
+
 
     @Test
     public void testSetAdjustmentTypeSupportedState() throws Exception {

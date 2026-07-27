@@ -107,8 +107,4 @@ constructor(
     interface Factory {
         fun create(): SqueezeEffectHapticPlayer
     }
-
-    companion object {
-        private const val TAG = "SqueezeEffectHapticPlayer"
-    }
 }

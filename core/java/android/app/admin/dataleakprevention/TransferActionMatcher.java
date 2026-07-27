@@ -16,7 +16,7 @@
 
 package android.app.admin.dataleakprevention;
 
-import android.annotation.Hide;
+import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -29,11 +29,19 @@ import java.util.List;
 import java.util.Objects;
 
 /** Matcher for transfer actions. */
-@Hide
+@FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
 @RavenwoodKeepWholeClass
 public final class TransferActionMatcher implements Parcelable {
+    // LINT.IfChange
+
     private final List<TransferAction> mTransferActions;
 
+    /**
+     * Creates a {@link TransferActionMatcher}.
+     *
+     * @param transferActions the list of transfer actions to match, or empty list if any transfer
+     *     action is allowed.
+     */
     public TransferActionMatcher(@NonNull List<TransferAction> transferActions) {
         mTransferActions = new ArrayList<>(Objects.requireNonNull(transferActions));
     }
@@ -43,6 +51,13 @@ public final class TransferActionMatcher implements Parcelable {
         mTransferActions = transferActions != null ? transferActions : new ArrayList<>();
     }
 
+    /**
+     * Returns the list of transfer actions to match, or empty list if any transfer action is
+     * allowed.
+     *
+     * @return the list of transfer actions to match, or empty list if any transfer action is
+     *     allowed.
+     */
     @NonNull
     public List<TransferAction> getTransferActions() {
         return Collections.unmodifiableList(mTransferActions);
@@ -76,6 +91,9 @@ public final class TransferActionMatcher implements Parcelable {
         dest.writeTypedList(mTransferActions);
     }
 
+    /**
+     * @see Parcelable.Creator
+     */
     @NonNull
     public static final Parcelable.Creator<TransferActionMatcher> CREATOR =
             new Parcelable.Creator<TransferActionMatcher>() {
@@ -89,4 +107,5 @@ public final class TransferActionMatcher implements Parcelable {
                     return new TransferActionMatcher[size];
                 }
             };
+    // LINT.ThenChange(//depot/googleplex-android/frameworks/base/services/devicepolicy/java/com/android/server/devicepolicy/DataLeakPreventionRulesPolicySerializer.java)
 }

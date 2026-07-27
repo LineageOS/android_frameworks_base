@@ -308,11 +308,11 @@ public final class PccSandboxManager {
      * @param request The base EgressRequest containing the payload and use-case.
      * @param executor The Executor on which the callback should be invoked.
      * @param callback The callback to receive the EgressResponse containing the status.
-     * @throws SecurityException If the calling application is not running in a valid Private
-     *     Compute Core sandbox.
+     * @throws SecurityException If the calling UID is not running in a valid Private
+     *     Compute Core sandbox or the underlying feature (such as Proactive Assistance) is disabled.
      * @throws IllegalArgumentException If the {@code request} is invalid.
      * @throws IllegalStateException If the request cannot be processed due to the current state
-     *     of the system (e.g., missing consent or rate limit exceeded).
+     *     of the system (e.g. rate limit exceeded).
      * @throws NullPointerException If {@code request}, {@code executor}, or {@code callback} is
      *     {@code null}.
      */

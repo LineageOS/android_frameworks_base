@@ -34,6 +34,7 @@ import com.android.media.flags.Flags
 import com.android.settingslib.media.LocalMediaManager.MediaDeviceState
 import com.android.settingslib.media.LocalMediaManager.MediaDeviceState.STATE_CONNECTING_FAILED
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.common.shared.model.asIcon
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
@@ -266,20 +267,41 @@ class MediaOutputViewModelTest : SysuiTestCase() {
     }
 
     @Test
+    fun uiStateFlow_nullTitleEmitted_mapsTitleToNull() = testScope.runTest {
+        createViewModel()
+        val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+        runCurrent()
+        val metadata = MediaMetadata(title = null, subtitle = "Test Artist", albumArt = null)
+
+        repositoryFlow.tryEmit(MediaSessionState(metadata, isStopped = false))
+        runCurrent()
+
+        assertThat(uiState?.metadata?.title).isNull()
+    }
+
+    @Test
     fun createUiMetadata_notificationIconsEmitted_mapsIconsCorrectly() = testScope.runTest {
         createViewModel()
         val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
         val metadata = MediaMetadata(title = "Title", subtitle = "Artist", albumArt = null)
-        val mockSmallIcon = mock<Icon>()
-        val mockLargeIcon = mock<Icon>()
+        val realSmallIcon = Icon.createWithResource(mContext, android.R.drawable.ic_media_play)
+        val realLargeIcon = Icon.createWithResource(mContext, android.R.drawable.ic_media_play)
         repositoryFlow.tryEmit(MediaSessionState(metadata, isStopped = false))
         runCurrent()
 
-        iconsFlow.tryEmit(NotificationIcons(mockSmallIcon, mockLargeIcon))
+        iconsFlow.tryEmit(NotificationIcons(realSmallIcon, realLargeIcon))
         runCurrent()
 
-        assertThat(uiState?.metadata?.appIcon).isEqualTo(mockSmallIcon)
-        assertThat(uiState?.metadata?.albumArt).isEqualTo(mockLargeIcon)
+        val expectedAppIcon =
+            realSmallIcon
+                .loadDrawable(mContext)!!
+                .asIcon(resId = realSmallIcon.resId, resPackage = realSmallIcon.resPackage)
+        val expectedAlbumArt =
+            realLargeIcon
+                .loadDrawable(mContext)!!
+                .asIcon(resId = realLargeIcon.resId, resPackage = realLargeIcon.resPackage)
+        assertThat(uiState?.metadata?.appIcon).isEqualTo(expectedAppIcon)
+        assertThat(uiState?.metadata?.albumArt).isEqualTo(expectedAlbumArt)
         assertThat(uiState?.seedColors).isEmpty()
     }
 

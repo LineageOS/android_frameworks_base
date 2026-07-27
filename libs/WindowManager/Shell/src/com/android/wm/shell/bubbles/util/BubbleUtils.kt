@@ -60,6 +60,7 @@ object BubbleUtils {
                 wct.setAlwaysOnTop(token, false)
                 wct.setWindowingMode(token, WindowConfiguration.WINDOWING_MODE_UNDEFINED)
                 wct.setInterceptBackPressedOnTaskRoot(token, false)
+                wct.setTaskForceExcludedFromRecents(token, false)
             }
         } else {
             if (reparentToTda) {

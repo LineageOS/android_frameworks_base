@@ -18,11 +18,12 @@ package com.android.server.dataleakprevention.policymatcher;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import android.app.admin.dataleakprevention.AppDestinationMatcher;
 import android.app.admin.dataleakprevention.AppMatcher;
+import android.app.admin.dataleakprevention.AppSourceMatcher;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
 import android.app.admin.dataleakprevention.DestinationMatcher;
 import android.app.admin.dataleakprevention.EnforcementAction;
-import android.app.admin.dataleakprevention.SourceMatcher;
 import android.app.admin.dataleakprevention.TransferAction;
 import android.app.admin.dataleakprevention.TransferActionMatcher;
 
@@ -39,18 +40,12 @@ public class FastRuleTest {
 
     private static final String TEST_RULE_ID = "test_rule";
     private static final EnforcementAction DUMMY_ACTION =
-            new EnforcementAction(
-                    EnforcementAction.ACCESS_CONTROL_BLOCKED, EnforcementAction.REPORTING_ENABLED);
+            new EnforcementAction(EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true);
 
     @Test
     public void testMatches_allWildcards_matchesAnyEvent() {
         DataLeakPreventionRule dlpr =
-                new DataLeakPreventionRule(
-                        TEST_RULE_ID,
-                        null, // Any Source
-                        null, // Any Destination
-                        null, // Any Action
-                        DUMMY_ACTION);
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
 
         FastRule rule = new FastRule(dlpr);
 
@@ -58,7 +53,7 @@ public class FastRuleTest {
                         rule.matches(
                                 "com.any.source",
                                 "com.any.dest",
-                                DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED,
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
                                 TransferAction.ACTION_TYPE_DATA_TRANSFER))
                 .isTrue();
     }
@@ -66,12 +61,11 @@ public class FastRuleTest {
     @Test
     public void testMatches_specificSource_matchesOnlyThatSource() {
         DataLeakPreventionRule dlpr =
-                new DataLeakPreventionRule(
-                        TEST_RULE_ID,
-                        new SourceMatcher(new AppMatcher(Arrays.asList("com.org.source"))),
-                        null,
-                        null,
-                        DUMMY_ACTION);
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setSourceMatcher(
+                                new AppSourceMatcher(
+                                        new AppMatcher(Arrays.asList("com.org.source"))))
+                        .build();
 
         FastRule rule = new FastRule(dlpr);
 
@@ -79,7 +73,7 @@ public class FastRuleTest {
                         rule.matches(
                                 "com.org.source",
                                 "com.any.dest",
-                                DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED,
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
                                 TransferAction.ACTION_TYPE_DATA_TRANSFER))
                 .isTrue();
 
@@ -87,7 +81,7 @@ public class FastRuleTest {
                         rule.matches(
                                 "com.wrong.source",
                                 "com.any.dest",
-                                DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED,
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
                                 TransferAction.ACTION_TYPE_DATA_TRANSFER))
                 .isFalse();
     }
@@ -95,14 +89,12 @@ public class FastRuleTest {
     @Test
     public void testMatches_specificDestination_matchesOnlyThatDestination() {
         DataLeakPreventionRule dlpr =
-                new DataLeakPreventionRule(
-                        TEST_RULE_ID,
-                        null,
-                        new DestinationMatcher(
-                                new int[] {DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED},
-                                new AppMatcher(Arrays.asList("com.org.dest"))),
-                        null,
-                        DUMMY_ACTION);
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setDestinationMatcher(
+                                new AppDestinationMatcher(
+                                        new int[] {DestinationMatcher.USER_AFFILIATED_STATE_OTHER},
+                                        new AppMatcher(Arrays.asList("com.org.dest"))))
+                        .build();
 
         FastRule rule = new FastRule(dlpr);
 
@@ -110,32 +102,27 @@ public class FastRuleTest {
                         rule.matches(
                                 "com.any.source",
                                 "com.org.dest",
-                                DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED,
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
                                 TransferAction.ACTION_TYPE_DATA_TRANSFER))
                 .isTrue();
         assertThat(
                         rule.matches(
                                 "com.any.source",
                                 "com.wrong.dest",
-                                DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED,
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
                                 TransferAction.ACTION_TYPE_DATA_TRANSFER))
                 .isFalse();
     }
 
     @Test
-    public void testMatches_specificDestTrustedLevel_matchesOnlyThatLevel() {
+    public void testMatches_specificUserAffiliatedState_matchesOnlyThatState() {
         DataLeakPreventionRule dlpr =
-                new DataLeakPreventionRule(
-                        TEST_RULE_ID,
-                        null,
-                        new DestinationMatcher(
-                                new int[] {DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF},
-                                new AppMatcher(
-                                        Collections
-                                                .emptyList())), // Empty list acts as wildcard for
-                        // pkgs inside matcher
-                        null,
-                        DUMMY_ACTION);
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setDestinationMatcher(
+                                new AppDestinationMatcher(
+                                        new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                        new AppMatcher(Collections.emptyList())))
+                        .build();
 
         FastRule rule = new FastRule(dlpr);
 
@@ -143,32 +130,37 @@ public class FastRuleTest {
                         rule.matches(
                                 "com.any.source",
                                 "com.any.dest",
-                                DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF,
+                                DestinationMatcher.USER_AFFILIATED_STATE_SELF,
                                 TransferAction.ACTION_TYPE_DATA_TRANSFER))
                 .isTrue();
         assertThat(
                         rule.matches(
                                 "com.any.source",
                                 "com.any.dest",
-                                DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED,
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isFalse();
+        assertThat(
+                        rule.matches(
+                                "com.any.source",
+                                "com.any.dest",
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
                                 TransferAction.ACTION_TYPE_DATA_TRANSFER))
                 .isFalse();
     }
 
     @Test
-    public void testMatches_multipleDestTrustedLevels_matchesAnyOfThoseLevels() {
+    public void testMatches_multipleUserAffiliatedState_matchesAnyOfThoseState() {
         DataLeakPreventionRule dlpr =
-                new DataLeakPreventionRule(
-                        TEST_RULE_ID,
-                        null,
-                        new DestinationMatcher(
-                                new int[] {
-                                    DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF,
-                                    DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED
-                                },
-                                new AppMatcher(Collections.emptyList())),
-                        null,
-                        DUMMY_ACTION);
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setDestinationMatcher(
+                                new AppDestinationMatcher(
+                                        new int[] {
+                                            DestinationMatcher.USER_AFFILIATED_STATE_SELF,
+                                            DestinationMatcher.USER_AFFILIATED_STATE_OTHER
+                                        },
+                                        new AppMatcher(Collections.emptyList())))
+                        .build();
 
         FastRule rule = new FastRule(dlpr);
 
@@ -176,14 +168,21 @@ public class FastRuleTest {
                         rule.matches(
                                 "com.any.source",
                                 "com.any.dest",
-                                DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF,
+                                DestinationMatcher.USER_AFFILIATED_STATE_SELF,
                                 TransferAction.ACTION_TYPE_DATA_TRANSFER))
                 .isTrue();
         assertThat(
                         rule.matches(
                                 "com.any.source",
                                 "com.any.dest",
-                                DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED,
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isTrue();
+        assertThat(
+                        rule.matches(
+                                "com.any.source",
+                                "com.any.dest",
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
                                 TransferAction.ACTION_TYPE_DATA_TRANSFER))
                 .isTrue();
     }
@@ -191,15 +190,14 @@ public class FastRuleTest {
     @Test
     public void testMatches_specificActionType_matchesOnlyThatAction() {
         DataLeakPreventionRule dlpr =
-                new DataLeakPreventionRule(
-                        TEST_RULE_ID,
-                        null,
-                        null,
-                        new TransferActionMatcher(
-                                Arrays.asList(
-                                        new TransferAction(
-                                                TransferAction.ACTION_TYPE_SCREEN_CAPTURE))),
-                        DUMMY_ACTION);
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setTransferActionMatcher(
+                                new TransferActionMatcher(
+                                        Arrays.asList(
+                                                new TransferAction(
+                                                        TransferAction
+                                                                .ACTION_TYPE_SCREEN_CAPTURE))))
+                        .build();
 
         FastRule rule = new FastRule(dlpr);
 
@@ -207,14 +205,14 @@ public class FastRuleTest {
                         rule.matches(
                                 "com.any.source",
                                 "com.any.dest",
-                                DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED,
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
                                 TransferAction.ACTION_TYPE_SCREEN_CAPTURE))
                 .isTrue();
         assertThat(
                         rule.matches(
                                 "com.any.source",
                                 "com.any.dest",
-                                DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED,
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
                                 TransferAction.ACTION_TYPE_DATA_TRANSFER))
                 .isFalse();
     }
@@ -222,17 +220,20 @@ public class FastRuleTest {
     @Test
     public void testMatches_allConstraintsProvided_matchesOnlyExactIntersection() {
         DataLeakPreventionRule dlpr =
-                new DataLeakPreventionRule(
-                        TEST_RULE_ID,
-                        new SourceMatcher(new AppMatcher(Arrays.asList("com.org.source"))),
-                        new DestinationMatcher(
-                                new int[] {DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF},
-                                new AppMatcher(Arrays.asList("com.org.dest"))),
-                        new TransferActionMatcher(
-                                Arrays.asList(
-                                        new TransferAction(
-                                                TransferAction.ACTION_TYPE_DATA_TRANSFER))),
-                        DUMMY_ACTION);
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setSourceMatcher(
+                                new AppSourceMatcher(
+                                        new AppMatcher(Arrays.asList("com.org.source"))))
+                        .setDestinationMatcher(
+                                new AppDestinationMatcher(
+                                        new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                        new AppMatcher(Arrays.asList("com.org.dest"))))
+                        .setTransferActionMatcher(
+                                new TransferActionMatcher(
+                                        Arrays.asList(
+                                                new TransferAction(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))))
+                        .build();
 
         FastRule rule = new FastRule(dlpr);
 
@@ -240,7 +241,7 @@ public class FastRuleTest {
                         rule.matches(
                                 "com.org.source",
                                 "com.org.dest",
-                                DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF,
+                                DestinationMatcher.USER_AFFILIATED_STATE_SELF,
                                 TransferAction.ACTION_TYPE_DATA_TRANSFER))
                 .isTrue();
 
@@ -249,7 +250,7 @@ public class FastRuleTest {
                         rule.matches(
                                 "com.wrong.source",
                                 "com.org.dest",
-                                DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF,
+                                DestinationMatcher.USER_AFFILIATED_STATE_SELF,
                                 TransferAction.ACTION_TYPE_DATA_TRANSFER))
                 .isFalse();
 
@@ -258,7 +259,7 @@ public class FastRuleTest {
                         rule.matches(
                                 "com.org.source",
                                 "com.wrong.dest",
-                                DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF,
+                                DestinationMatcher.USER_AFFILIATED_STATE_SELF,
                                 TransferAction.ACTION_TYPE_DATA_TRANSFER))
                 .isFalse();
 
@@ -267,7 +268,7 @@ public class FastRuleTest {
                         rule.matches(
                                 "com.org.source",
                                 "com.org.dest",
-                                DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED,
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
                                 TransferAction.ACTION_TYPE_DATA_TRANSFER))
                 .isFalse();
 
@@ -276,7 +277,7 @@ public class FastRuleTest {
                         rule.matches(
                                 "com.org.source",
                                 "com.org.dest",
-                                DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF,
+                                DestinationMatcher.USER_AFFILIATED_STATE_SELF,
                                 TransferAction.ACTION_TYPE_SCREEN_CAPTURE))
                 .isFalse();
     }
@@ -284,12 +285,7 @@ public class FastRuleTest {
     @Test
     public void testMatchesSourceAndActionType_allWildcards_matchesAnyEvent() {
         DataLeakPreventionRule dlpr =
-                new DataLeakPreventionRule(
-                        TEST_RULE_ID,
-                        null, // Any Source
-                        null, // Any Destination
-                        null, // Any Action
-                        DUMMY_ACTION);
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
 
         FastRule rule = new FastRule(dlpr);
 
@@ -302,12 +298,11 @@ public class FastRuleTest {
     @Test
     public void testMatchesSourceAndActionType_specificSource_matchesOnlyThatSource() {
         DataLeakPreventionRule dlpr =
-                new DataLeakPreventionRule(
-                        TEST_RULE_ID,
-                        new SourceMatcher(new AppMatcher(Arrays.asList("com.org.source"))),
-                        null,
-                        null,
-                        DUMMY_ACTION);
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setSourceMatcher(
+                                new AppSourceMatcher(
+                                        new AppMatcher(Arrays.asList("com.org.source"))))
+                        .build();
 
         FastRule rule = new FastRule(dlpr);
 
@@ -324,15 +319,14 @@ public class FastRuleTest {
     @Test
     public void testMatchesSourceAndActionType_specificAction_matchesOnlyThatAction() {
         DataLeakPreventionRule dlpr =
-                new DataLeakPreventionRule(
-                        TEST_RULE_ID,
-                        null,
-                        null,
-                        new TransferActionMatcher(
-                                Arrays.asList(
-                                        new TransferAction(
-                                                TransferAction.ACTION_TYPE_SCREEN_CAPTURE))),
-                        DUMMY_ACTION);
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setTransferActionMatcher(
+                                new TransferActionMatcher(
+                                        Arrays.asList(
+                                                new TransferAction(
+                                                        TransferAction
+                                                                .ACTION_TYPE_SCREEN_CAPTURE))))
+                        .build();
 
         FastRule rule = new FastRule(dlpr);
 
@@ -349,14 +343,12 @@ public class FastRuleTest {
     @Test
     public void testMatchesSourceAndActionType_ignoresDestination() {
         DataLeakPreventionRule dlpr =
-                new DataLeakPreventionRule(
-                        TEST_RULE_ID,
-                        null,
-                        new DestinationMatcher(
-                                new int[] {DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF},
-                                new AppMatcher(Arrays.asList("com.org.dest"))),
-                        null,
-                        DUMMY_ACTION);
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setDestinationMatcher(
+                                new AppDestinationMatcher(
+                                        new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                        new AppMatcher(Arrays.asList("com.org.dest"))))
+                        .build();
 
         FastRule rule = new FastRule(dlpr);
 
@@ -370,89 +362,75 @@ public class FastRuleTest {
     @Test
     public void testMatchesDestination_allWildcards_matchesAnyEvent() {
         DataLeakPreventionRule dlpr =
-                new DataLeakPreventionRule(
-                        TEST_RULE_ID,
-                        null, // Any Source
-                        null, // Any Destination
-                        null, // Any Action
-                        DUMMY_ACTION);
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
 
         FastRule rule = new FastRule(dlpr);
 
         assertThat(
                         rule.matchesDestination(
-                                "com.any.dest", DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED))
+                                "com.any.dest", DestinationMatcher.USER_AFFILIATED_STATE_OTHER))
                 .isTrue();
     }
 
     @Test
     public void testMatchesDestination_specificDestination_matchesOnlyThatDestination() {
         DataLeakPreventionRule dlpr =
-                new DataLeakPreventionRule(
-                        TEST_RULE_ID,
-                        null,
-                        new DestinationMatcher(
-                                new int[] {DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED},
-                                new AppMatcher(Arrays.asList("com.org.dest"))),
-                        null,
-                        DUMMY_ACTION);
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setDestinationMatcher(
+                                new AppDestinationMatcher(
+                                        new int[] {DestinationMatcher.USER_AFFILIATED_STATE_OTHER},
+                                        new AppMatcher(Arrays.asList("com.org.dest"))))
+                        .build();
 
         FastRule rule = new FastRule(dlpr);
 
         assertThat(
                         rule.matchesDestination(
-                                "com.org.dest", DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED))
+                                "com.org.dest", DestinationMatcher.USER_AFFILIATED_STATE_OTHER))
                 .isTrue();
         assertThat(
                         rule.matchesDestination(
-                                "com.wrong.dest",
-                                DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED))
+                                "com.wrong.dest", DestinationMatcher.USER_AFFILIATED_STATE_OTHER))
                 .isFalse();
     }
 
     @Test
-    public void testMatchesDestination_specificDestTrustedLevel_matchesOnlyThatLevel() {
+    public void testMatchesDestination_specificUserAffiliatedState_matchesOnlyThatState() {
         DataLeakPreventionRule dlpr =
-                new DataLeakPreventionRule(
-                        TEST_RULE_ID,
-                        null,
-                        new DestinationMatcher(
-                                new int[] {DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF},
-                                new AppMatcher(Collections.emptyList())),
-                        null,
-                        DUMMY_ACTION);
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setDestinationMatcher(
+                                new AppDestinationMatcher(
+                                        new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                        new AppMatcher(Collections.emptyList())))
+                        .build();
 
         FastRule rule = new FastRule(dlpr);
 
         assertThat(
                         rule.matchesDestination(
-                                "com.any.dest", DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF))
+                                "com.any.dest", DestinationMatcher.USER_AFFILIATED_STATE_SELF))
                 .isTrue();
         assertThat(
                         rule.matchesDestination(
-                                "com.any.dest", DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED))
+                                "com.any.dest", DestinationMatcher.USER_AFFILIATED_STATE_OTHER))
                 .isFalse();
     }
 
     @Test
     public void testMatchesDestination_ignoresSourceAndAction() {
         DataLeakPreventionRule dlpr =
-                new DataLeakPreventionRule(
-                        TEST_RULE_ID,
-                        new SourceMatcher(new AppMatcher(Arrays.asList("com.org.source"))),
-                        null,
-                        new TransferActionMatcher(
-                                Arrays.asList(
-                                        new TransferAction(
-                                                TransferAction.ACTION_TYPE_SCREEN_CAPTURE))),
-                        DUMMY_ACTION);
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setSourceMatcher(
+                                new AppSourceMatcher(
+                                        new AppMatcher(Arrays.asList("com.org.source"))))
+                        .build();
 
         FastRule rule = new FastRule(dlpr);
 
         // MatchesDestination should return true regardless of source and action constraints
         assertThat(
                         rule.matchesDestination(
-                                "com.any.dest", DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED))
+                                "com.any.dest", DestinationMatcher.USER_AFFILIATED_STATE_SELF))
                 .isTrue();
     }
 }

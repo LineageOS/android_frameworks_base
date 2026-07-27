@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.ui.composable
 
+import android.graphics.Rect
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.Drawable
@@ -30,13 +31,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toAndroidRect
+import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -65,11 +72,17 @@ fun ContentScope.IconScene(
     iconColor: Color,
     modifier: Modifier = Modifier,
 ) {
+    var modifiableBounds by remember { mutableStateOf<Rect?>(null) }
+    val bounds by rememberUpdatedState(modifiableBounds)
+
     AgentIconContent(
         viewModel = viewModel,
         iconColor = iconColor,
         modifier =
-            modifier.element(AgentIconStl.Elements.Icon).clickable { viewModel.launchAgentIntent() },
+            modifier
+                .element(AgentIconStl.Elements.Icon)
+                .onLayoutRectChanged { modifiableBounds = it.boundsInScreen.toAndroidRect() }
+                .clickable { viewModel.launchAgentClickAction(bounds) },
     )
 }
 

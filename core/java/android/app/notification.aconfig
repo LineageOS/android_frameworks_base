@@ -367,6 +367,13 @@ flag {
 }
 
 flag {
+  name: "nm_updatable_nas"
+  namespace: "notifications"
+  description: "Guards updating the notification assistant name to the one defined in config_defaultAssistantAccessComponent"
+  bug: "36606480"
+}
+
+flag {
   name: "notification_expansion_optional"
   namespace: "systemui"
   description: "Experiment to restore the pre-S behavior where standard notifications are not expandable unless they have actions."

@@ -36,13 +36,12 @@ class ScreenshotViewModelTest : SysuiTestCase() {
         assertThat(viewModel.actions.value).isEmpty()
 
         var onClickCalled = false
-        viewModel.addAction(appearance, true) { onClickCalled = true }
+        viewModel.addAction(appearance) { onClickCalled = true }
 
         assertThat(viewModel.actions.value).hasSize(1)
 
         val added = viewModel.actions.value[0]
         assertThat(added.appearance).isEqualTo(appearance)
-        assertThat(added.showDuringEntrance).isTrue()
 
         // Verify click invokes onClick callback when not animating
         added.onClicked?.invoke()
@@ -52,9 +51,9 @@ class ScreenshotViewModelTest : SysuiTestCase() {
     @Test
     fun testRemoveAction() {
         val viewModel = ScreenshotViewModel()
-        val firstId = viewModel.addAction(ActionButtonAppearance(null, "", ""), false, {})
+        val firstId = viewModel.addAction(ActionButtonAppearance(null, "", ""), {})
         var onClickCalled = false
-        val secondId = viewModel.addAction(appearance, false) { onClickCalled = true }
+        val secondId = viewModel.addAction(appearance) { onClickCalled = true }
 
         assertThat(viewModel.actions.value).hasSize(2)
         assertThat(firstId).isNotEqualTo(secondId)
@@ -65,7 +64,6 @@ class ScreenshotViewModelTest : SysuiTestCase() {
 
         val remaining = viewModel.actions.value[0]
         assertThat(remaining.appearance).isEqualTo(appearance)
-        assertThat(remaining.showDuringEntrance).isFalse()
 
         // Verify click invokes onClick callback when not animating
         remaining.onClicked?.invoke()
@@ -76,7 +74,7 @@ class ScreenshotViewModelTest : SysuiTestCase() {
     fun testUpdateActionLabel() {
         val viewModel = ScreenshotViewModel()
         var onClickCalled = false
-        val id = viewModel.addAction(appearance, false) { onClickCalled = true }
+        val id = viewModel.addAction(appearance) { onClickCalled = true }
         val otherLabel = "Other"
 
         viewModel.updateActionLabel(id, otherLabel)
@@ -115,7 +113,7 @@ class ScreenshotViewModelTest : SysuiTestCase() {
         viewModel.setIsAnimating(true)
 
         var actionClicked = false
-        viewModel.addAction(appearance, true) { actionClicked = true }
+        viewModel.addAction(appearance) { actionClicked = true }
 
         val action = viewModel.actions.value[0]
 

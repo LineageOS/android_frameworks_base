@@ -16,7 +16,7 @@
 
 package com.android.systemui.media.dialog.ui.model
 
-import android.graphics.drawable.Icon
+import com.android.systemui.common.shared.model.Icon
 
 /** Data of the currently playing media. */
 data class UiMediaMetadata(

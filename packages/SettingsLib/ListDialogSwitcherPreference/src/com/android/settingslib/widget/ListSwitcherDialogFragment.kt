@@ -23,6 +23,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
@@ -184,6 +185,13 @@ class ListSwitcherDialogFragment : DialogFragment() {
                 endIconView.visibility = View.GONE
             }
             itemView.setOnClickListener { itemListener(item) }
+
+            itemView.accessibilityDelegate = object : View.AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.isSelected = (item.endIcon != null)
+                }
+            }
         }
     }
 

@@ -27,6 +27,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CAMERA;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_COMMON_CRITERIA_MODE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CONTENT_PROTECTION;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEFAULT_SMS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_INPUT_METHODS;
@@ -106,6 +107,7 @@ import android.app.Activity;
 import android.app.IServiceConnection;
 import android.app.KeyguardManager;
 import android.app.admin.SecurityLog.SecurityEvent;
+import android.app.admin.dataleakprevention.DataLeakPreventionRules;
 import android.app.admin.flags.Flags;
 import android.app.admin.metadata.PolicyTransportValueConvertor;
 import android.app.compat.CompatChanges;
@@ -3977,6 +3979,10 @@ public class DevicePolicyManager {
     @TestApi
     public static final int OPERATION_SET_APP_FUNCTIONS_POLICY = 42;
 
+    @TestApi
+    @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public static final int OPERATION_SET_DATA_LEAK_PREVENTION_RULES = 43;
+
     private static final String PREFIX_OPERATION = "OPERATION_";
 
     @Hide
@@ -4022,7 +4028,8 @@ public class DevicePolicyManager {
             OPERATION_SET_RESTRICTIONS_PROVIDER,
             OPERATION_UNINSTALL_CA_CERT,
             OPERATION_SET_CONTENT_PROTECTION_POLICY,
-            OPERATION_SET_APP_FUNCTIONS_POLICY
+            OPERATION_SET_APP_FUNCTIONS_POLICY,
+            OPERATION_SET_DATA_LEAK_PREVENTION_RULES
     })
     @Retention(RetentionPolicy.SOURCE)
     public static @interface DevicePolicyOperation {
@@ -19751,5 +19758,42 @@ public class DevicePolicyManager {
                 }
             }
         }
+    }
+
+    /**
+     * Sets the data leak prevention rules.
+     *
+     * @param policy The data leak prevention rules to set.
+     */
+    @RequiresPermission(value = MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION, conditional = true)
+    @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void setDataLeakPreventionRules(@Nullable DataLeakPreventionRules policy) {
+        throwIfParentInstance("setDataLeakPreventionRules");
+        if (mService != null) {
+            try {
+                mService.setDataLeakPreventionRules(mContext.getPackageName(), policy);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+    }
+
+    /**
+     * Returns the current data leak prevention rules.
+     *
+     * @return The resolved data leak prevention rules.
+     */
+    @RequiresPermission(value = MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION, conditional = true)
+    @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public @Nullable DataLeakPreventionRules getDataLeakPreventionRules() {
+        throwIfParentInstance("getDataLeakPreventionRules");
+        if (mService != null) {
+            try {
+                return mService.getDataLeakPreventionRules(mContext.getPackageName());
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+        return null;
     }
 }

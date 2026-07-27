@@ -539,7 +539,6 @@ public abstract class DisplayDevice {
     }
 
     private DisplayDeviceConfig loadDisplayDeviceConfig() {
-        return DisplayDeviceConfig.create(mContext, /* useConfigXml= */ false,
-                mDisplayAdapter.getFeatureFlags());
+        return DisplayDeviceConfig.create(mContext, /* useConfigXml= */ false);
     }
 }

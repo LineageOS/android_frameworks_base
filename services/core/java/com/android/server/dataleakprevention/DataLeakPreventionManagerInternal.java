@@ -19,7 +19,7 @@ package com.android.server.dataleakprevention;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
-import android.app.admin.dataleakprevention.DataLeakPrevention;
+import android.app.admin.dataleakprevention.DataLeakPreventionRules;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
 import android.content.ClipData;
 import android.content.Intent;
@@ -45,8 +45,8 @@ public abstract class DataLeakPreventionManagerInternal {
      * @param userId the ID of the user whose policy changed
      * @param policy the new Data Leak Prevention policy
      */
-    public abstract void onDataLeakPreventionPolicyChanged(
-            @UserIdInt int userId, @NonNull DataLeakPrevention policy);
+    public abstract void onDataLeakPreventionRulesPolicyChanged(
+            @UserIdInt int userId, @NonNull DataLeakPreventionRules policy);
 
     /**
      * Checks drag and drop action against Data Leak Prevention policies. Returns true if the action

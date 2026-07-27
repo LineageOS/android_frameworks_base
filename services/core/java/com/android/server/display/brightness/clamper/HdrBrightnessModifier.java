@@ -45,7 +45,6 @@ import com.android.server.display.DisplayDeviceConfig;
 import com.android.server.display.brightness.BrightnessReason;
 import com.android.server.display.config.HdrBrightnessData;
 import com.android.server.display.config.SensorData;
-import com.android.server.display.feature.DisplayManagerFlags;
 import com.android.server.display.plugin.PluginManager;
 import com.android.server.display.plugin.PluginType;
 import com.android.server.display.plugin.types.HdrBoostOverride;
@@ -88,7 +87,6 @@ public class HdrBrightnessModifier implements BrightnessStateModifier,
     private final Handler mHandler;
     private final BrightnessClamperController.ClamperChangeListener mClamperChangeListener;
     private final Injector mInjector;
-    private final DisplayManagerFlags mFlags;
     private final Runnable mDebouncer;
 
     // display token for HDRLayerListener subscription
@@ -125,19 +123,18 @@ public class HdrBrightnessModifier implements BrightnessStateModifier,
     private float mHdrBrightnessBoostLevel = 1;
     private final HdrSettingsObserver mHdrSettingsObserver;
 
-    HdrBrightnessModifier(Handler handler, Context context, DisplayManagerFlags flags,
+    HdrBrightnessModifier(Handler handler, Context context,
             PluginManager pluginManager,
             BrightnessClamperController.ClamperChangeListener clamperChangeListener,
             BrightnessClamperController.DisplayDeviceData displayData) {
-        this(new Handler(handler.getLooper()), flags, clamperChangeListener,
+        this(new Handler(handler.getLooper()), clamperChangeListener,
                 new Injector(context, pluginManager), displayData);
     }
 
     @VisibleForTesting
-    HdrBrightnessModifier(Handler handler, DisplayManagerFlags flags,
+    HdrBrightnessModifier(Handler handler,
             BrightnessClamperController.ClamperChangeListener clamperChangeListener,
             Injector injector, BrightnessClamperController.DisplayDeviceData displayData) {
-        mFlags = flags;
         mHandler = handler;
         mClamperChangeListener = clamperChangeListener;
         mInjector = injector;

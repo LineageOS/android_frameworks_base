@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.data.repository
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.EventModel
@@ -49,12 +50,16 @@ class ShortWhisperSceneRepository @Inject constructor() {
     var currentTimeout by mutableStateOf<Duration?>(null)
         private set
 
-    fun setToTaskEvent(event: EventModel<*>, timeout: Duration) {
+    var isShowingTaskWhisper by mutableStateOf<Boolean?>(null)
+        private set
+
+    fun setToEvent(event: EventModel<*>, timeout: Duration) {
         mainContent = event.mainContent
         background = event.background
         clickAction = event.clickAction
         contentDescription = event.contentDescription
         currentTimeout = timeout
+        isShowingTaskWhisper = event is AgentTaskEventModel
     }
 
     fun clearWhisper() {
@@ -63,5 +68,6 @@ class ShortWhisperSceneRepository @Inject constructor() {
         clickAction = null
         contentDescription = null
         currentTimeout = null
+        isShowingTaskWhisper = false
     }
 }

@@ -32,12 +32,14 @@ import android.os.PersistableBundle;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Manages the SQLite database operations for PCC audit logs, including table creation, database
@@ -62,6 +64,9 @@ class SqliteAuditLogDatabase implements AutoCloseable {
     private int mInsertCountSinceLastCheck = 0;
     private static final int DB_SIZE_CHECK_INTERVAL = 10;
     private static final double DB_EVICTION_PERCENTAGE = 0.10;
+
+    private static final long RETENTION_MODE_ALL_MILLIS = TimeUnit.HOURS.toMillis(12);
+    private static final long RETENTION_MODE_LIMITED_MILLIS = TimeUnit.HOURS.toMillis(72);
 
     private static final String KEY_IS_LIMITED_DATA = "is_limited_data";
     private static final String KEY_FEATURE = "feature";
@@ -134,7 +139,7 @@ class SqliteAuditLogDatabase implements AutoCloseable {
     /**
      * Estimate the size on disk using page size and count.
      *
-     * @return true if the size is larger than {@link mMaxSize}
+     * @return true if the size is larger than {@link #mMaxSize}
      */
     @GuardedBy("mLock")
     private boolean shouldTrim(SQLiteDatabase db) {
@@ -145,9 +150,17 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         return mCachedDbSize >= mMaxSize;
     }
 
-    /** Delete the {@link DB_EVICTION_PERCENTAGE}% oldest entries */
+    /**
+     * Purge obsolete data based on retention policy and then, if still over capacity, delete the
+     * {@link DB_EVICTION_PERCENTAGE} oldest entries.
+     */
     @GuardedBy("mLock")
     private void trim(SQLiteDatabase db) {
+        deleteObsoleteData(db);
+        if (!shouldTrim(db)) {
+            return;
+        }
+
         long totalRows = DatabaseUtils.queryNumEntries(db, SqliteAuditLogSchema.TABLE_NAME);
         int rowsToDelete = (int) Math.ceil(totalRows * DB_EVICTION_PERCENTAGE);
         if (rowsToDelete > 0) {
@@ -516,6 +529,37 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         synchronized (mLock) {
             File dbFile = new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME);
             return dbFile.exists() ? dbFile.length() : 0;
+        }
+    }
+
+    /**
+     * Deletes rows given their individual retention period ({@link #RETENTION_MODE_ALL_MILLIS}
+     * for data in "All" mode, {@link #RETENTION_MODE_LIMITED_MILLIS} for data in "Limited" mode).
+     */
+    @VisibleForTesting
+    void deleteObsoleteData(SQLiteDatabase db) {
+        long now = System.currentTimeMillis();
+        long cutoffAll = now - RETENTION_MODE_ALL_MILLIS;
+        long cutoffLimited = now - RETENTION_MODE_LIMITED_MILLIS;
+
+        String whereClause = "(" + SqliteAuditLogSchema.COLUMN_IS_LIMITED_DATA + " = ? AND "
+                + SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS + " < ?)"
+                + " OR (" + SqliteAuditLogSchema.COLUMN_IS_LIMITED_DATA + " = ? AND "
+                + SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS + " < ?)";
+
+        String[] whereArgs = new String[] {
+            "0",
+            String.valueOf(cutoffAll),
+            "1",
+            String.valueOf(cutoffLimited)
+        };
+
+        int deletedRows = db.delete(SqliteAuditLogSchema.TABLE_NAME, whereClause, whereArgs);
+        if (deletedRows > 0) {
+            Log.d(TAG, "Deleted " + deletedRows + " obsolete audit log entries.");
+            synchronized (mLock) {
+                mCachedDbSize = -1;
+            }
         }
     }
 

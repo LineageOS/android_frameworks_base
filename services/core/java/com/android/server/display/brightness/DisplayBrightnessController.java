@@ -35,13 +35,12 @@ import com.android.internal.display.BrightnessSynchronizer;
 import com.android.server.display.AutomaticBrightnessController;
 import com.android.server.display.BrightnessMappingStrategy;
 import com.android.server.display.BrightnessSetting;
-import com.android.server.display.DisplayBrightnessState;
 import com.android.server.display.DisplayDeviceConfig;
+import com.android.server.display.DisplayBrightnessState;
 import com.android.server.display.ScreenOffBrightnessSensorController;
 import com.android.server.display.brightness.strategy.AutoBrightnessFallbackStrategy;
 import com.android.server.display.brightness.strategy.AutomaticBrightnessStrategy;
 import com.android.server.display.brightness.strategy.DisplayBrightnessStrategy;
-import com.android.server.display.feature.DisplayManagerFlags;
 
 import java.io.PrintWriter;
 
@@ -135,16 +134,16 @@ public final class DisplayBrightnessController {
     public DisplayBrightnessController(Context context, int displayId,
             float defaultScreenBrightness, BrightnessSetting brightnessSetting,
             Runnable onBrightnessChangeRunnable, HandlerExecutor brightnessChangeExecutor,
-            DisplayManagerFlags flags, DisplayDeviceConfig config) {
+            DisplayDeviceConfig config) {
         this(context, new Injector(), displayId, defaultScreenBrightness, brightnessSetting,
-                onBrightnessChangeRunnable, brightnessChangeExecutor, flags, config);
+                onBrightnessChangeRunnable, brightnessChangeExecutor, config);
     }
 
     @VisibleForTesting
     DisplayBrightnessController(Context context, Injector injector, int displayId,
             float defaultScreenBrightness, BrightnessSetting brightnessSetting,
             Runnable onBrightnessChangeRunnable, HandlerExecutor brightnessChangeExecutor,
-            DisplayManagerFlags flags, DisplayDeviceConfig config) {
+            DisplayDeviceConfig config) {
         mDisplayId = displayId;
         // TODO: b/186428377 update brightness setting when display changes
         mBrightnessSetting = brightnessSetting;
@@ -156,7 +155,7 @@ public final class DisplayBrightnessController {
         mCurrentMinBrightness = PowerManager.BRIGHTNESS_MIN;
         mOnBrightnessChangeRunnable = onBrightnessChangeRunnable;
         mDisplayBrightnessStrategySelector = injector.getDisplayBrightnessStrategySelector(context,
-                displayId, flags, config);
+                displayId, config);
         mBrightnessChangeExecutor = brightnessChangeExecutor;
         mPersistBrightnessNitsForDefaultDisplay = context.getResources().getBoolean(
                 com.android.internal.R.bool.config_persistBrightnessNitsForDefaultDisplay);
@@ -688,9 +687,9 @@ public final class DisplayBrightnessController {
     @VisibleForTesting
     static class Injector {
         DisplayBrightnessStrategySelector getDisplayBrightnessStrategySelector(Context context,
-                int displayId, DisplayManagerFlags flags, DisplayDeviceConfig config) {
+                int displayId, DisplayDeviceConfig config) {
             return new DisplayBrightnessStrategySelector(context, /* injector= */ null, displayId,
-                    flags, config);
+                    config);
         }
     }
 

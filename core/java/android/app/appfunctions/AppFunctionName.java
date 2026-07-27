@@ -15,11 +15,8 @@
  */
 package android.app.appfunctions;
 
-import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS;
-
 import static java.util.Objects.requireNonNull;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -34,7 +31,6 @@ import java.util.Objects;
  * <p>See {@link AppFunctionMetadata#getName} for how to define and retrieve the identifier for a
  * given app function.
  */
-@FlaggedApi(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
 public final class AppFunctionName implements Parcelable {
     @NonNull
     public static final Creator<AppFunctionName> CREATOR =

@@ -34,7 +34,6 @@ import com.android.wm.shell.startingsurface.StartingSurface
 import com.android.wm.shell.sysui.ShellInterface
 import com.android.wm.shell.taskview.TaskViewFactory
 import com.android.wm.shell.windowdecor.WindowDecorations
-import com.android.wm.shell.windowdecor.caption.apphandle.AppHandles
 import dagger.BindsInstance
 import java.util.Optional
 
@@ -86,8 +85,6 @@ interface BaseWMComponent {
     fun getDesktopMode(): Optional<DesktopMode>
 
     fun getAppZoomOut(): Optional<AppZoomOut>
-
-    fun getAppHandles(): Optional<AppHandles>
 
     fun getScrollToTop(): Optional<ScrollToTop>
 

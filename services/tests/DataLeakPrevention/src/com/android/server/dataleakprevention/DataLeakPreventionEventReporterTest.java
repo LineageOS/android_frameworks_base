@@ -18,6 +18,7 @@ package com.android.server.dataleakprevention;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import android.app.admin.dataleakprevention.AppDestinationMatcher;
 import android.app.admin.dataleakprevention.AppMatcher;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
 import android.app.admin.dataleakprevention.DestinationMatcher;
@@ -103,16 +104,15 @@ public class DataLeakPreventionEventReporterTest {
 
     @Test
     public void testBuildClipboardEvent_correctlyPopulatesDlpEvent() {
-        EnforcementAction action =
-                new EnforcementAction(
-                        EnforcementAction.ACCESS_CONTROL_BLOCKED,
-                        EnforcementAction.REPORTING_ENABLED);
+        EnforcementAction action = new EnforcementAction(EnforcementAction.VERDICT_BLOCKED, true);
         DestinationMatcher destMatcher =
-                new DestinationMatcher(
-                        new int[] {DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF},
+                new AppDestinationMatcher(
+                        new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
                         new AppMatcher(Arrays.asList("com.example.target")));
         DataLeakPreventionRule rule =
-                new DataLeakPreventionRule("rule123", null, destMatcher, null, action);
+                new DataLeakPreventionRule.Builder("rule123", action)
+                        .setDestinationMatcher(destMatcher)
+                        .build();
 
         Instant eventTime = Instant.ofEpochMilli(123456789);
         ClipData clipData = ClipData.newPlainText("label", "hello world");
@@ -125,7 +125,8 @@ public class DataLeakPreventionEventReporterTest {
                         rule,
                         "com.example.source",
                         "com.example.target",
-                        clipData);
+                        clipData,
+                        null);
 
         assertThat(event).isNotNull();
         assertThat(event.getUserId()).isEqualTo(42);
@@ -174,7 +175,7 @@ public class DataLeakPreventionEventReporterTest {
         ClipData clipData = ClipData.newPlainText("label", testText);
 
         DataTransferPayload payload =
-                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData);
+                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData, null);
 
         assertThat(payload).isNotNull();
         List<DataTransferItem> items = payload.getItems();
@@ -204,7 +205,7 @@ public class DataLeakPreventionEventReporterTest {
         description.setExtras(extras);
 
         DataTransferPayload payload =
-                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData);
+                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData, null);
 
         assertThat(payload).isNotNull();
         List<DataTransferItem> items = payload.getItems();
@@ -225,7 +226,7 @@ public class DataLeakPreventionEventReporterTest {
         ClipData clipData = ClipData.newRawUri("label", uri);
 
         DataTransferPayload payload =
-                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData);
+                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData, null);
 
         assertThat(payload).isNotNull();
         List<DataTransferItem> items = payload.getItems();
@@ -246,7 +247,7 @@ public class DataLeakPreventionEventReporterTest {
         ClipData clipData = ClipData.newIntent("label", intent);
 
         DataTransferPayload payload =
-                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData);
+                DataLeakPreventionEventReporter.computeClipDataTransferPayload(clipData, null);
 
         assertThat(payload).isNotNull();
         List<DataTransferItem> items = payload.getItems();
