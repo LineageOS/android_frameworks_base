@@ -162,6 +162,7 @@ import com.android.server.power.batterysaver.BatterySaverPolicy;
 import com.android.server.power.batterysaver.BatterySaverStateMachine;
 import com.android.server.power.batterysaver.BatterySavingStats;
 import com.android.server.power.feature.flags.Flags;
+import com.android.server.privatecompute.PccSandboxManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
 import dalvik.annotation.optimization.NeverCompile;
@@ -366,6 +367,7 @@ public final class PowerManagerService extends SystemService
 
     private LightsManager mLightsManager;
     private BatteryManagerInternal mBatteryManagerInternal;
+    private PccSandboxManagerInternal mPccSandboxManagerInternal;
     private DisplayManagerInternal mDisplayManagerInternal;
     private DisplayManager mDisplayManager;
     private IBatteryStats mBatteryStats;
@@ -1445,6 +1447,7 @@ public final class PowerManagerService extends SystemService
             mDisplayManagerInternal = getLocalService(DisplayManagerInternal.class);
             mPolicy = getLocalService(WindowManagerPolicy.class);
             mBatteryManagerInternal = getLocalService(BatteryManagerInternal.class);
+            mPccSandboxManagerInternal = getLocalService(PccSandboxManagerInternal.class);
             mDisplayManager = mContext.getSystemService(DisplayManager.class);
             mWindowManagerInternal =  getLocalService(WindowManagerInternal.class);
             mAttentionDetector.systemReady(mContext);
@@ -6349,6 +6352,20 @@ public final class PowerManagerService extends SystemService
             return setPowerModeInternal(mode, enabled);
         }
 
+        private boolean isWakelockRequestByRestrictedPccUid(
+                int callingUid, @Nullable String packageName, String operationName) {
+            if (android.app.privatecompute.flags.Flags.enablePccAssistantEgress()) {
+                if (mPccSandboxManagerInternal != null
+                        && mPccSandboxManagerInternal.isRestrictedPccUid(callingUid, packageName)) {
+                    String packageSuffix = packageName != null ? " for package " + packageName : "";
+                    Slog.w(TAG, operationName + ": Wakelock request by restricted PCC UID "
+                            + callingUid + packageSuffix + " is silently ignored based on policy.");
+                    return true;
+                }
+            }
+            return false;
+        }
+
         @Override // Binder call
         @RequiresPermission(value = android.Manifest.permission.TURN_SCREEN_ON, conditional = true)
         public void acquireWakeLock(IBinder lock, int flags, String tag, String packageName,
@@ -6363,6 +6380,11 @@ public final class PowerManagerService extends SystemService
             PowerManager.validateWakeLockParameters(flags, tag);
 
             mContext.enforceCallingOrSelfPermission(android.Manifest.permission.WAKE_LOCK, null);
+
+            if (isWakelockRequestByRestrictedPccUid(Binder.getCallingUid(), packageName,
+                    "acquireWakeLock")) {
+                return;
+            }
             if ((flags & PowerManager.DOZE_WAKE_LOCK) != 0) {
                 mContext.enforceCallingOrSelfPermission(
                         android.Manifest.permission.DEVICE_POWER, null);
@@ -6431,6 +6453,11 @@ public final class PowerManagerService extends SystemService
 
             mContext.enforceCallingOrSelfPermission(android.Manifest.permission.WAKE_LOCK, null);
 
+            if (isWakelockRequestByRestrictedPccUid(Binder.getCallingUid(), /* packageName= */ null,
+                    "releaseWakeLock")) {
+                return;
+            }
+
             if ((flags & PowerManager.PARTIAL_SLEEP_WAKE_LOCK) != 0) {
                 mContext.enforceCallingOrSelfPermission(
                         android.Manifest.permission.ACQUIRE_SLEEP_LOCK, null);
@@ -6477,6 +6504,11 @@ public final class PowerManagerService extends SystemService
             }
 
             mContext.enforceCallingOrSelfPermission(android.Manifest.permission.WAKE_LOCK, null);
+
+            if (isWakelockRequestByRestrictedPccUid(Binder.getCallingUid(), /* packageName= */ null,
+                    "updateWakeLockWorkSource")) {
+                return;
+            }
             if (ws != null && !ws.isEmpty()) {
                 mContext.enforceCallingOrSelfPermission(
                         android.Manifest.permission.UPDATE_DEVICE_STATS, null);
@@ -6502,6 +6534,11 @@ public final class PowerManagerService extends SystemService
             mContext.enforceCallingOrSelfPermission(android.Manifest.permission.WAKE_LOCK, null);
 
             final int callingUid = Binder.getCallingUid();
+            if (isWakelockRequestByRestrictedPccUid(callingUid, /* packageName= */ null,
+                    "updateWakeLockCallback")) {
+                return;
+            }
+
             final long ident = Binder.clearCallingIdentity();
             try {
                 updateWakeLockCallbackInternal(lock, callback, callingUid);
