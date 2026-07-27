@@ -30,6 +30,7 @@ import static android.app.AppOpsManager.OP_POST_PROMOTED_NOTIFICATIONS;
 import static android.app.AppOpsManager.OP_RECEIVE_SENSITIVE_NOTIFICATIONS;
 import static android.app.Flags.nmContextualDisplayLaunch;
 import static android.app.Flags.nmRemoveMustHaveFlags;
+import static android.app.Flags.nmUpdatableNas;
 import static android.app.Flags.refactorModesCode;
 import static android.app.Notification.BubbleMetadata.FLAG_SUPPRESS_NOTIFICATION;
 import static android.app.Notification.EXTRA_APP_SUMMARIZATION;
@@ -14172,6 +14173,7 @@ public class NotificationManagerService extends SystemService {
                 ComponentName assistantCn = ComponentName
                         .unflattenFromString(assistants.valueAt(i));
                 String packageName = assistants.valueAt(i);
+
                 if (assistantCn != null) {
                     packageName = assistantCn.getPackageName();
                 }
@@ -14869,6 +14871,37 @@ public class NotificationManagerService extends SystemService {
                     Slog.d(TAG, "Approving default notification assistant for user " + userId);
                     setDefaultAssistantForUser(userId);
                 }
+            }
+
+            if (nmUpdatableNas()) {
+                updateAssistantIfConfigChanged();
+            }
+        }
+
+        private void updateAssistantIfConfigChanged() {
+            ComponentName newDefaultAssistant = getDefaultFromConfig();
+            ArraySet<ComponentName> oldDefaults = getDefaultComponents();
+
+            if (newDefaultAssistant != null && !oldDefaults.contains(newDefaultAssistant)) {
+                final List<UserInfo> activeUsers = mUm.getAliveUsers();
+                for (UserInfo userInfo : activeUsers) {
+                    int userId = userInfo.getUserHandle().getIdentifier();
+                    if (isProfileUser(userInfo)) {
+                        continue;
+                    }
+                    ComponentName currentAssistant = CollectionUtils.firstOrNull(
+                                getAllowedComponents(userId));
+
+                    if (currentAssistant != null && oldDefaults.contains(currentAssistant)
+                            && !currentAssistant.equals(newDefaultAssistant)) {
+                        Slog.i(TAG, "Replacing old default assistant " + currentAssistant
+                                + " with new default " + newDefaultAssistant
+                                + " for user " + userId);
+                        setNotificationAssistantAccessGrantedForUserInternal(newDefaultAssistant,
+                                    userId, true, false);
+                    }
+                }
+                resetDefaultFromConfig();
             }
         }
 
