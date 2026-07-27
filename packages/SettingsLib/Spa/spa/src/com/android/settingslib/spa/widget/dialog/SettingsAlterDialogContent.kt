@@ -61,6 +61,7 @@ fun SettingsAlertDialogContent(
     icon: @Composable (() -> Unit)? = {
         Icon(Icons.Default.WarningAmber, contentDescription = null)
     },
+    modifier: Modifier = Modifier.width(getDialogWidth()),
     text: @Composable (() -> Unit)?,
 ) {
     SettingsAlertDialogContent(
@@ -74,7 +75,7 @@ fun SettingsAlertDialogContent(
             }
         },
         icon = icon,
-        modifier = Modifier.width(getDialogWidth()),
+        modifier = modifier,
         title =
             title?.let {
                 { Text(it, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }
