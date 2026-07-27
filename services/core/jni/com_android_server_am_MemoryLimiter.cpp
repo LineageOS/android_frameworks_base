@@ -15,6 +15,8 @@
  */
 
 #define ATRACE_TAG ATRACE_TAG_ACTIVITY_MANAGER
+#define ATRACE_MEMORYLIMITER_UID_TRACK "MemoryLimiter (packages)"
+#define ATRACE_MEMORYLIMITER_PID_TRACK "MemoryLimiter (processes)"
 #define LOG_TAG "MemoryLimiter"
 
 #include <android-base/file.h>
@@ -22,6 +24,7 @@
 #include <android-base/unique_fd.h>
 #include <core_jni_helpers.h>
 #include <cutils/misc.h>
+#include <cutils/trace.h>
 #include <dirent.h>
 #include <errno.h>
 #include <inttypes.h>
@@ -566,15 +569,28 @@ public:
 
     // Set the "event" flag based on the limit.
     void setExceeded(MonitoredLimit type) {
+        bool isUidLimiter = mPid == 0;
         switch (type) {
             case MonitoredLimit::kUnknown:
                 break;
             case MonitoredLimit::kMemoryHigh:
+                ATRACE_ASYNC_FOR_TRACK_BEGIN(isUidLimiter ? ATRACE_MEMORYLIMITER_UID_TRACK
+                                                          : ATRACE_MEMORYLIMITER_PID_TRACK,
+                                             isUidLimiter ? StrCat("package ", std::to_string(mUid),
+                                                                   " in red zone")
+                                                                    .c_str()
+                                                          : StrCat("process ", std::to_string(mPid),
+                                                                   " in red zone")
+                                                                    .c_str(),
+                                             isUidLimiter ? mUid : mPid);
                 mMemWatcher.mTriggered = true;
                 break;
             case MonitoredLimit::kSwapMax:
                 break;
             case MonitoredLimit::kAnonSwap:
+                ATRACE_ASYNC_FOR_TRACK_END(isUidLimiter ? ATRACE_MEMORYLIMITER_UID_TRACK
+                                                        : ATRACE_MEMORYLIMITER_PID_TRACK,
+                                           isUidLimiter ? mUid : mPid);
                 mAnonSwapTriggered = true;
                 break;
         }
@@ -770,8 +786,28 @@ public:
     void onLimitExceeded(Limiter const& target, MonitoredLimit type) {
         JNIEnv* env;
         if (mVm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) == JNI_OK) {
+            bool isUidLimiter = target.getPid() == 0;
+            int32_t cookie = isUidLimiter ? static_cast<int32_t>(target.getUid()) | 0x40000000
+                                          : static_cast<int32_t>(target.getPid()) | 0x40000000;
+
+            // This doesn't necessarily need to be async, but there aren't any
+            // non-async trace functions for emitting to a named track.
+            ATRACE_ASYNC_FOR_TRACK_BEGIN(isUidLimiter ? ATRACE_MEMORYLIMITER_UID_TRACK
+                                                      : ATRACE_MEMORYLIMITER_PID_TRACK,
+                                         isUidLimiter ? StrCat("onLimitExceeded() uid=",
+                                                               std::to_string(target.getUid()))
+                                                                .c_str()
+                                                      : StrCat("onLimitExceeded() pid=",
+                                                               std::to_string(target.getPid()))
+                                                                .c_str(),
+                                         cookie);
+
             env->CallVoidMethod(mLimiter, mLimitExceeded, target.getPid(), target.getUid(), type,
                                 target.getLimitValue(type), target.getToken());
+
+            ATRACE_ASYNC_FOR_TRACK_END(isUidLimiter ? ATRACE_MEMORYLIMITER_UID_TRACK
+                                                    : ATRACE_MEMORYLIMITER_PID_TRACK,
+                                       cookie);
         } else {
             ALOGE("GetEnv() failed");
         }
@@ -1093,6 +1129,11 @@ private:
                             break;
                         case AnonSwapState::kCold:
                             ALOGI_IF(mTestMode, "process %s recovering", p.toString().c_str());
+                            bool isUidLimiter = p.getPid() == 0;
+                            ATRACE_ASYNC_FOR_TRACK_END(isUidLimiter
+                                                               ? ATRACE_MEMORYLIMITER_UID_TRACK
+                                                               : ATRACE_MEMORYLIMITER_PID_TRACK,
+                                                       isUidLimiter ? p.getUid() : p.getPid());
                             p.watch(mInotifyFd, mWdMap, mStatistics);
                             p.resetLimits();
                             break;
