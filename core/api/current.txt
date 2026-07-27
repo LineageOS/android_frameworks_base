@@ -9388,6 +9388,7 @@ package android.app.admin {
     field public static final int TAG_CERT_AUTHORITY_REMOVED = 210030; // 0x3346e
     field public static final int TAG_CERT_VALIDATION_FAILURE = 210033; // 0x33471
     field public static final int TAG_CRYPTO_SELF_TEST_COMPLETED = 210031; // 0x3346f
+    field @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public static final int TAG_DATA_LEAK_PREVENTION_EVENT = 210048; // 0x33480
     field public static final int TAG_KEYGUARD_DISABLED_FEATURES_SET = 210021; // 0x33465
     field public static final int TAG_KEYGUARD_DISMISSED = 210006; // 0x33456
     field public static final int TAG_KEYGUARD_DISMISS_AUTH_ATTEMPT = 210007; // 0x33457
@@ -9429,6 +9430,7 @@ package android.app.admin {
   public static final class SecurityLog.SecurityEvent implements android.os.Parcelable {
     method public int describeContents();
     method public Object getData();
+    method @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") @NonNull public <T> T getData(@NonNull Class<T>);
     method public long getId();
     method public int getLogLevel();
     method public int getTag();

@@ -29,9 +29,22 @@ import static android.app.admin.SecurityLog.TAG_USER_LOGOUT;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.junit.Assert.assertThrows;
+
+import android.app.admin.SecurityLog;
 import android.app.admin.SecurityLog.SecurityEvent;
+import android.app.admin.dataleakprevention.reporting.AppDestination;
+import android.app.admin.dataleakprevention.reporting.AppEntity;
+import android.app.admin.dataleakprevention.reporting.AppSource;
+import android.app.admin.dataleakprevention.reporting.DataLeakPreventionEvent;
+import android.app.admin.dataleakprevention.reporting.DataLeakPreventionEventCodec;
+import android.app.admin.dataleakprevention.reporting.DataTransferPayload;
+import android.app.admin.dataleakprevention.reporting.Destination;
+import android.app.admin.dataleakprevention.reporting.Enforcement;
+import android.app.admin.dataleakprevention.reporting.TransferAction;
 import android.os.Parcel;
 import android.os.UserHandle;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.text.TextUtils;
 import android.util.EventLog;
 import android.util.EventLog.Event;
@@ -40,6 +53,7 @@ import androidx.test.runner.AndroidJUnit4;
 
 import junit.framework.AssertionFailedError;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -56,6 +70,9 @@ import java.util.List;
  */
 @RunWith(AndroidJUnit4.class)
 public class SecurityEventTest extends DpmTestBase {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Test
     public void testSecurityEventId() throws Exception {
@@ -181,6 +198,128 @@ public class SecurityEventTest extends DpmTestBase {
         assertThat(event.getData()).isEqualTo(UserHandle.of(UserHandle.USER_NULL));
         assertThat(event.redact(UserHandle.USER_NULL)).isNotNull();
         assertThat(event.redact(10)).isNotNull();
+    }
+
+    @Test
+    public void testSecurityEventGetData_ValidType_ReturnsCastedPayload() throws Exception {
+        SecurityEvent event = createEvent(() -> {
+            EventLog.writeEvent(TAG_ADB_SHELL_CMD, 12345);
+        }, TAG_ADB_SHELL_CMD);
+
+        Integer result = event.getData(Integer.class);
+        assertThat(result).isEqualTo(12345);
+    }
+
+    @Test
+    public void testSecurityEventGetData_InvalidType_ThrowsClassCastException() throws Exception {
+        SecurityEvent event = createEvent(() -> {
+            EventLog.writeEvent(TAG_ADB_SHELL_CMD, "test_string");
+        }, TAG_ADB_SHELL_CMD);
+
+        assertThrows(ClassCastException.class, () -> {
+            event.getData(Integer.class);
+        });
+    }
+
+    @Test
+    public void testDataLeakPreventionEvent_encodeDecodeRoundtrip() throws Exception {
+        mSetFlagsRule.enableFlags(
+                android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION);
+        // Construct a valid DLP event matching the exact codec test templates
+        List<AppEntity> sourceApps = new ArrayList<>();
+        sourceApps.add(new AppEntity("com.test.app1"));
+
+        DataLeakPreventionEvent originalEvent = new DataLeakPreventionEvent.Builder()
+                .setTimestamp(java.time.Instant.ofEpochMilli(12345L))
+                .setUserId(10)
+                .setRuleId("test-rule")
+                .setSource(new AppSource(sourceApps))
+                .setTransferAction(new TransferAction(TransferAction.ACTION_TYPE_COPY_PASTE))
+                .setDestination(new AppDestination(new AppEntity("com.test.dest"),
+                        Destination.USER_AFFILIATED_STATE_SELF))
+                .setPayload(new DataTransferPayload(new ArrayList<>()))
+                .setEnforcement(new Enforcement(Enforcement.VERDICT_BLOCKED))
+                .build();
+
+        // Emits the event to the live EventLog buffer and parses it back!
+        SecurityEvent event = createEvent(() -> {
+            EventLog.writeEvent(SecurityLog.TAG_DATA_LEAK_PREVENTION_EVENT,
+                    DataLeakPreventionEventCodec.encode(originalEvent));
+        }, SecurityLog.TAG_DATA_LEAK_PREVENTION_EVENT);
+
+        DataLeakPreventionEvent decodedEvent = event.getData(DataLeakPreventionEvent.class);
+
+        // Assert identical values. DataLeakPreventionEvent already implements equals.
+        assertThat(decodedEvent).isEqualTo(originalEvent);
+    }
+
+    @Test
+    public void testDataLeakPreventionEvent_encodeDecodeRoundtripWithNullByte() throws Exception {
+        mSetFlagsRule.enableFlags(
+                android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION);
+
+        List<AppEntity> sourceApps = new ArrayList<>();
+        sourceApps.add(new AppEntity("com.test.app1\0withnull"));
+
+        android.app.admin.dataleakprevention.reporting.PlainTextItem plainTextItem =
+                new android.app.admin.dataleakprevention.reporting.PlainTextItem.Builder()
+                .setSizeBytes(100L)
+                .setSha256Hash(new byte[] { 1, 0, 3, 0, 5, 6, 7 })
+                .setSensitive(true)
+                .build();
+
+        List<android.app.admin.dataleakprevention.reporting.DataTransferItem> items =
+                new ArrayList<>();
+        items.add(plainTextItem);
+        DataTransferPayload payload = new DataTransferPayload(items);
+
+        DataLeakPreventionEvent originalEvent = new DataLeakPreventionEvent.Builder()
+                .setTimestamp(java.time.Instant.ofEpochMilli(12345L))
+                .setUserId(10)
+                .setRuleId("test-rule\0-id")
+                .setSource(new AppSource(sourceApps))
+                .setTransferAction(new TransferAction(TransferAction.ACTION_TYPE_COPY_PASTE))
+                .setDestination(new AppDestination(new AppEntity("com.test.dest"),
+                        Destination.USER_AFFILIATED_STATE_SELF))
+                .setPayload(payload)
+                .setEnforcement(new Enforcement(Enforcement.VERDICT_BLOCKED))
+                .build();
+
+        SecurityEvent event = createEvent(() -> {
+            EventLog.writeEvent(SecurityLog.TAG_DATA_LEAK_PREVENTION_EVENT,
+                    DataLeakPreventionEventCodec.encode(originalEvent));
+        }, SecurityLog.TAG_DATA_LEAK_PREVENTION_EVENT);
+
+        DataLeakPreventionEvent decodedEvent = event.getData(DataLeakPreventionEvent.class);
+
+        assertThat(decodedEvent).isEqualTo(originalEvent);
+    }
+
+    @Test
+    public void testDataLeakPreventionEvent_oversizedPayloadThrows() throws Exception {
+        mSetFlagsRule.enableFlags(
+                android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION);
+        // Construct a massive string of 4000+ characters to guarantee byte limits are exceeded
+        String giantString = new String(new char[4500]).replace('\0', 'A');
+
+        List<AppEntity> sourceApps = new ArrayList<>();
+        sourceApps.add(new AppEntity("com.test.app1"));
+
+        DataLeakPreventionEvent giantEvent = new DataLeakPreventionEvent.Builder()
+                .setTimestamp(java.time.Instant.ofEpochMilli(12345L))
+                .setUserId(10)
+                .setRuleId(giantString)
+                .setSource(new AppSource(sourceApps))
+                .setTransferAction(new TransferAction(TransferAction.ACTION_TYPE_COPY_PASTE))
+                .setDestination(new AppDestination(new AppEntity("com.test.dest"),
+                        Destination.USER_AFFILIATED_STATE_SELF))
+                .setPayload(new DataTransferPayload(new ArrayList<>()))
+                .setEnforcement(new Enforcement(Enforcement.VERDICT_BLOCKED))
+                .build();
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            SecurityLog.writeDataLeakPreventionEvent(giantEvent);
+        });
     }
 
     /**
