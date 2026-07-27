@@ -595,6 +595,18 @@ static void android_view_ThreadedRenderer_notifyFramePending(JNIEnv* env, jobjec
     proxy->notifyFramePending();
 }
 
+static void android_view_ThreadedRenderer_notifyNoFrame(JNIEnv* env, jobject clazz,
+                                                        jlong proxyPtr) {
+    RenderProxy* proxy = reinterpret_cast<RenderProxy*>(proxyPtr);
+    proxy->notifyNoFrame();
+}
+
+static void android_view_ThreadedRenderer_notifyFrameVsyncId(JNIEnv* env, jobject clazz,
+                                                             jlong proxyPtr, jlong vsyncId) {
+    RenderProxy* proxy = reinterpret_cast<RenderProxy*>(proxyPtr);
+    proxy->notifyFrameVsyncId(vsyncId);
+}
+
 static void android_view_ThreadedRenderer_dumpProfileInfo(JNIEnv* env, jobject clazz,
         jlong proxyPtr, jobject javaFileDescriptor, jint dumpFlags) {
     RenderProxy* proxy = reinterpret_cast<RenderProxy*>(proxyPtr);
@@ -1241,6 +1253,8 @@ static const JNINativeMethod gMethods[] = {
         {"nFence", "(J)V", (void*)android_view_ThreadedRenderer_fence},
         {"nStopDrawing", "(J)V", (void*)android_view_ThreadedRenderer_stopDrawing},
         {"nNotifyFramePending", "(J)V", (void*)android_view_ThreadedRenderer_notifyFramePending},
+        {"nNotifyNoFrame", "(J)V", (void*)android_view_ThreadedRenderer_notifyNoFrame},
+        {"nNotifyFrameVsyncId", "(JJ)V", (void*)android_view_ThreadedRenderer_notifyFrameVsyncId},
         {"nDumpProfileInfo", "(JLjava/io/FileDescriptor;I)V",
          (void*)android_view_ThreadedRenderer_dumpProfileInfo},
         {"nDumpGlobalProfileInfo", "(Ljava/io/FileDescriptor;I)V",

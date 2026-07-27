@@ -799,6 +799,7 @@ public final class ViewRootImpl implements ViewParent,
      */
     @Deprecated
     public boolean mTraversalScheduled;
+    private boolean mDrawnThisTraversal;
     private final ViewInvalidationTracer mInvalidationTracer = new ViewInvalidationTracer();
     /**
      * Tracks the traversal scheduling state and active sync barrier token.
@@ -3392,6 +3393,18 @@ public final class ViewRootImpl implements ViewParent,
         }
     }
 
+    void notifyRendererOfNoFrame() {
+        if (mAttachInfo.mThreadedRenderer != null) {
+            mAttachInfo.mThreadedRenderer.notifyNoFrame();
+        }
+    }
+
+    void notifyRendererOfFrameVsyncId(long vsyncId) {
+        if (mAttachInfo.mThreadedRenderer != null) {
+            mAttachInfo.mThreadedRenderer.notifyFrameVsyncId(vsyncId);
+        }
+    }
+
     /**
      * Notifies the HardwareRenderer of an expensive upcoming frame, to
      * allow better handling of power and scheduling requirements.
@@ -3546,6 +3559,7 @@ public final class ViewRootImpl implements ViewParent,
                             Choreographer.CALLBACK_TRAVERSAL, mTraversalCallback);
                 } catch (Throwable ignore) {}
                 mTraversalScheduled = false;
+                notifyRendererOfNoFrame();
                 break;
             }
         }
@@ -3587,7 +3601,12 @@ public final class ViewRootImpl implements ViewParent,
         if (hasBarrierToRemove) {
             removeSyncBarrier(barrier);
             mTraversalScheduled = false;
+            mDrawnThisTraversal = false;
+            notifyRendererOfFrameVsyncId(mChoreographer.getVsyncId());
             performTraversals(frameTimeNanos);
+            if (!mDrawnThisTraversal) {
+                notifyRendererOfNoFrame();
+            }
         }
     }
 
@@ -6594,6 +6613,7 @@ public final class ViewRootImpl implements ViewParent,
 
                 long timeNs = SystemClock.uptimeNanos();
                 mAttachInfo.mThreadedRenderer.draw(mView, mAttachInfo, this);
+                mDrawnThisTraversal = true;
 
                 // Only trigger once per {@link ViewRootImpl} instance.
                 if (mRenderThreadDrawStartTimeNs == -1) {
