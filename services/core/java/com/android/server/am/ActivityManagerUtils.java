@@ -15,6 +15,8 @@
  */
 package com.android.server.am;
 
+import static android.os.Process.INVALID_UID;
+
 import android.app.ActivityThread;
 import android.content.ContentResolver;
 import android.provider.Settings;
@@ -124,5 +126,18 @@ public class ActivityManagerUtils {
         final int hash = getUnsignedHashCached(packageName) ^ getAndroidIdHash();
 
         return (((double) hash) / Integer.MAX_VALUE) <= rate;
+    }
+
+    /**
+     * Returns the defining UID of the hosting record. If the defining UID is invalid
+     * (i.e. <= 0) or the hosting record is null, falls back to the host package uid
+     * (i.e. app.info.uid). If app is null, returns {@link android.os.Process#INVALID_UID}.
+     */
+    public static int getDefiningUidOrFallback(ProcessRecord app) {
+        final HostingRecord hr = app != null ? app.getHostingRecord() : null;
+        final int definingUid = hr != null ? hr.getDefiningUid() : INVALID_UID;
+        return definingUid != INVALID_UID
+                ? definingUid
+                : (app != null ? app.info.uid : INVALID_UID);
     }
 }

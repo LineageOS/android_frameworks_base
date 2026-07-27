@@ -22,8 +22,10 @@ import static android.os.PerfettoCategories.PROC_LIFECYCLE_CATEGORY;
 import static android.os.PerfettoCategories.PROC_LIFECYCLE_TRACK_NAME;
 import static android.os.Process.THREAD_PRIORITY_BACKGROUND;
 
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.DEFINING_UID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.HAS_FOREGROUND_SERVICES;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.IMPORTANCE;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.PACKAGE_UID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.PID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.PROCESS_NAME;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.REASON;
@@ -35,6 +37,7 @@ import static com.android.internal.FrameworksBaseTrackEventOuterClass.Frameworks
 import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_PROCESSES;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_AM;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_WITH_CLASS_NAME;
+import static com.android.server.am.ActivityManagerUtils.getDefiningUidOrFallback;
 
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.Nullable;
@@ -1087,7 +1090,9 @@ public final class AppExitInfoTracker {
         if (info.getRss() != 0) {
             builder = builder.addField(RSS_KB, info.getRss());
         }
-        builder.addField(UID, info.getPackageUid())
+        builder.addField(UID, info.getRealUid())
+                .addField(PACKAGE_UID, info.getPackageUid())
+                .addField(DEFINING_UID, info.getDefiningUid())
                 .addField(PID, info.getPid())
                 .addField(PROCESS_NAME, info.getProcessName())
                 .addField(REASON, info.getReason())
@@ -1205,13 +1210,11 @@ public final class AppExitInfoTracker {
         }
 
         synchronized (mService.mProcLock) {
-            final int definingUid = app.getHostingRecord() != null
-                    ? app.getHostingRecord().getDefiningUid() : 0;
             info.setPid(app.getPid());
             info.setStartSeq(startSeq);
             info.setRealUid(app.uid);
             info.setPackageUid(app.info.uid);
-            info.setDefiningUid(definingUid > 0 ? definingUid : app.info.uid);
+            info.setDefiningUid(getDefiningUidOrFallback(app));
             info.setProcessName(app.processName);
             info.setConnectionGroup(app.mServices.getConnectionGroup());
             info.setPackageName(app.info.packageName);

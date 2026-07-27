@@ -143,9 +143,12 @@ import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.INVALID_DISPLAY;
 
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.BIND_APPLICATION_DELAY_MS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.CALLER_UID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.DEFINING_UID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.HOSTING_NAME;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.HOSTING_TYPE;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.HOSTING_ZYGOTE_VARIANT;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.PACKAGE_UID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.PID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.PROCESS_NAME;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStartEvent.PROCESS_START_DELAY_MS;
@@ -208,6 +211,7 @@ import static com.android.server.am.ActivityManagerDebugConfig.POSTFIX_SERVICE;
 import static com.android.server.am.ActivityManagerDebugConfig.POSTFIX_UID_OBSERVERS;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_AM;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_WITH_CLASS_NAME;
+import static com.android.server.am.ActivityManagerUtils.getDefiningUidOrFallback;
 import static com.android.server.am.AppProfiler.TAG_PSS;
 import static com.android.server.am.CachedAppOptimizer.getUnfreezeReasonCodeFromOomAdjReason;
 import static com.android.server.am.Flags.FLAG_GET_PACKAGE_NAMES_FOR_PID_API;
@@ -4330,7 +4334,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 @SuppressWarnings("GuardedBy")
                 final boolean handled = mProcessList.handleDyingAppDeathLocked(app, pid);
                 if (handled) {
-                    traceBinderDiedEvent(app.processName, app.info.uid, pid, getAppStartSeq(app));
+                    traceBinderDiedEvent(app.processName, app.uid, pid, getAppStartSeq(app));
                 } else {
                     isSpurious = true;
                 }
@@ -4381,7 +4385,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 app.forEachConnectionHost((host) -> enqueueOomAdjTargetLocked(host));
             }
 
-            traceBinderDiedEvent(app.processName, app.info.uid, pid, getAppStartSeq(app));
+            traceBinderDiedEvent(app.processName, app.uid, pid, getAppStartSeq(app));
 
             EventLogTags.writeAmProcDied(app.userId, pid, app.processName, setAdj,
                     setProcState);
@@ -4403,7 +4407,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                     "Process " + app.processName + " (pid " + pid
                             + ") has died and restarted (pid " + app.getPid() + ").", app.info.uid);
 
-            traceBinderDiedEvent(app.processName, app.info.uid, pid, getAppStartSeq(app));
+            traceBinderDiedEvent(app.processName, app.uid, pid, getAppStartSeq(app));
 
             EventLogTags.writeAmProcDied(app.userId, app.getPid(), app.processName,
                     setAdj, setProcState);
@@ -5598,7 +5602,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                         PROC_LIFECYCLE_TRACK_NAME.hashCode(), PROC_LIFECYCLE_TRACK_NAME)
                 .beginProto()
                 .beginNested(PROCESS_START_EVENT)
-                .addField(UID, app.info.uid)
+                .addField(UID, app.uid)
                 .addField(PID, pid)
                 .addField(PROCESS_NAME, app.processName)
                 .addField(START_SEQ_ID, getAppStartSeq(app))
@@ -5994,7 +5998,10 @@ public class ActivityManagerService extends IActivityManager.Stub
                             PROC_LIFECYCLE_TRACK_NAME.hashCode(), PROC_LIFECYCLE_TRACK_NAME)
                     .beginProto()
                     .beginNested(PROCESS_START_EVENT)
-                    .addField(UID, app.info.uid)
+                    .addField(UID, app.uid)
+                    .addField(PACKAGE_UID, app.info.uid)
+                    .addField(CALLER_UID, hostingRecord.getCallerUid())
+                    .addField(DEFINING_UID, getDefiningUidOrFallback(app))
                     .addField(PID, pid)
                     .addField(BIND_APPLICATION_DELAY_MS, bindApplicationDelay)
                     .addField(PROCESS_START_DELAY_MS, startDelay)
