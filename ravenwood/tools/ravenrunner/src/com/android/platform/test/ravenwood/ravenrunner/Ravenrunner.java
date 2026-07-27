@@ -639,6 +639,10 @@ public class Ravenrunner {
                 return false;
             }
 
+            if (passed == 0 && failed == 0 && skipped == 0) {
+                return true;
+            }
+
             String passedLabel = color("PASSED", passed > 0 ? ANSI_BOLD_GREEN : ANSI_GRAY);
             String failedLabel = color("FAILED", failed > 0 ? ANSI_BOLD_RED : ANSI_GRAY);
             String skippedLabel = color("SKIPPED", skipped > 0 ? ANSI_BOLD_YELLOW : ANSI_GRAY);
@@ -1299,6 +1303,10 @@ public class Ravenrunner {
                     sCrashedClasses.add(moduleName + ":" + className);
                 }
                 return false;
+            }
+
+            if (passed == 0 && failed == 0 && skipped == 0) {
+                return (exitCode == 0);
             }
 
             // Print class summary
