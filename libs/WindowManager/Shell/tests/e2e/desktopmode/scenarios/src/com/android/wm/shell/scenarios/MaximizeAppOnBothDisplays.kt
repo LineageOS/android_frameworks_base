@@ -19,6 +19,7 @@ package com.android.wm.shell.scenarios
 import android.app.Instrumentation
 import android.graphics.Rect
 import android.hardware.display.DisplayManager
+import android.tools.helpers.DesktopUtils
 import android.tools.traces.parsers.WindowManagerStateHelper
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.WindowInsets
@@ -60,6 +61,7 @@ abstract class MaximizeAppOnBothDisplays(
     @Before
     fun setup() {
         val externalDisplayId = connectedDisplayRule.setupTestDisplay()
+        DesktopUtils.clearAllDesks(instrumentation)
         wmHelper.StateSyncBuilder().withDesktopModeOnDisplay(externalDisplayId).waitForAndVerify()
 
         testApp.enterDesktopMode(wmHelper, device)
