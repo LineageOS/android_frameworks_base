@@ -21,6 +21,8 @@ import android.os.PerfettoCategories;
 import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.Trace;
+import android.ravenwood.annotation.RavenwoodIgnore;
+import android.ravenwood.annotation.RavenwoodKeepPartialClass;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.view.flags.Flags;
@@ -39,6 +41,7 @@ import java.util.function.LongSupplier;
  * be spotted in a Perfetto trace.
  */
 @Hide
+@RavenwoodKeepPartialClass(comment = "leak detector is disabled for now", bug = 539663939)
 public class AnimationLeakDetector {
     private static final String TAG = "AnimationLeakDetector";
 
@@ -115,6 +118,7 @@ public class AnimationLeakDetector {
      * {@link Flags#animationLeakDetection()} aconfig flag, but can be force-enabled (bypassing the
      * flag) for local debugging via {@link #DEBUG_LEAKS_FORCE_ENABLE_KEY}.
      */
+    @RavenwoodIgnore(comment = "leak detector is disabled for now", bug = 539663939)
     static boolean isEnabled() {
         return Flags.animationLeakDetection()
                 || SystemProperties.getBoolean(DEBUG_LEAKS_FORCE_ENABLE_KEY, false);
