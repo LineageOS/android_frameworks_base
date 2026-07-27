@@ -6549,11 +6549,9 @@ public final class ActiveServices {
                     }
                 }
                 if ((r.serviceInfo.flags & ServiceInfo.FLAG_USE_APP_ZYGOTE) != 0) {
-                    boolean isNativeService =
-                            android.os.Flags.nativeAppZygote() && r.mIsNativeIsolated;
                     hostingRecord = HostingRecord.byAppZygote(hostingType, r.instanceName,
                             r.definingPackageName,
-                            r.definingUid, r.serviceInfo.processName, isNativeService,
+                            r.definingUid, r.serviceInfo.processName, r.mIsNativeIsolated,
                             r.mRecentCallingUid, r.getRecentCallerProcessName());
                 }
             }

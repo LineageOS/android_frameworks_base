@@ -2945,7 +2945,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.os.Flags.FLAG_NATIVE_APP_ZYGOTE)
     public void testCreateAppZygoteForProcessIfNeeded_managedAndNative() throws Exception {
         final int appUid = 10001;
         final String packageName = "com.test.app";
