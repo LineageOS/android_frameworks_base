@@ -4450,7 +4450,7 @@ public class SettingsProvider extends ContentProvider {
 
         @VisibleForTesting
         final class UpgradeController {
-            private static final int SETTINGS_VERSION = 237;
+            private static final int SETTINGS_VERSION = 238;
 
             private final int mUserId;
             private final int mDeviceId;
@@ -5974,13 +5974,13 @@ public class SettingsProvider extends ContentProvider {
                     final Setting magnificationCapabilities =
                             secureSettings.getSettingLocked(
                                     Secure.ACCESSIBILITY_MAGNIFICATION_CAPABILITY);
-                    final boolean supportMagnificationArea =
-                            resources.getBoolean(
-                                    com.android.internal.R.bool.config_magnification_area);
-                    final String supportShowPrompt = supportMagnificationArea ? "1" : "0";
+                    final boolean supportWindowMagnification =
+                            packageManager.hasSystemFeature(
+                                    PackageManager.FEATURE_WINDOW_MAGNIFICATION);
+                    final String supportShowPrompt = supportWindowMagnification ? "1" : "0";
                     if (magnificationCapabilities.isNull()) {
                         final int capability =
-                                supportMagnificationArea ? resources.getInteger(
+                                supportWindowMagnification ? resources.getInteger(
                                         R.integer.def_accessibility_magnification_capabilities)
                                         : Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN;
                         secureSettings.insertSettingLocked(
@@ -7157,6 +7157,45 @@ public class SettingsProvider extends ContentProvider {
                                 SettingsState.SYSTEM_PACKAGE_NAME);
                     }
                     currentVersion = 237;
+                }
+
+                if (currentVersion == 237) {
+                    // Version 238: Correct magnification capabilities and mode for devices
+                    // that don't support window magnification.
+                    if (!packageManager.hasSystemFeature(
+                            PackageManager.FEATURE_WINDOW_MAGNIFICATION)) {
+                        final Setting magnificationCapabilities =
+                                secureSettings.getSettingLocked(
+                                        Secure.ACCESSIBILITY_MAGNIFICATION_CAPABILITY);
+                        if (!magnificationCapabilities.isNull()
+                                && !String.valueOf(
+                                        Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN)
+                                                .equals(magnificationCapabilities.getValue())) {
+                            secureSettings.insertSettingLocked(
+                                    Secure.ACCESSIBILITY_MAGNIFICATION_CAPABILITY,
+                                    String.valueOf(
+                                            Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN),
+                                    null,
+                                    false /* makeDefault */,
+                                    SettingsState.SYSTEM_PACKAGE_NAME);
+                        }
+                        final Setting magnificationMode =
+                                secureSettings.getSettingLocked(
+                                        Secure.ACCESSIBILITY_MAGNIFICATION_MODE);
+                        if (!magnificationMode.isNull()
+                                && !String.valueOf(
+                                        Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN)
+                                                .equals(magnificationMode.getValue())) {
+                            secureSettings.insertSettingLocked(
+                                    Secure.ACCESSIBILITY_MAGNIFICATION_MODE,
+                                    String.valueOf(
+                                            Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN),
+                                    null,
+                                    false /* makeDefault */,
+                                    SettingsState.SYSTEM_PACKAGE_NAME);
+                        }
+                    }
+                    currentVersion = 238;
                 }
 
                 // vXXX: Add new settings above this point.

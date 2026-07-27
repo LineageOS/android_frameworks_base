@@ -158,8 +158,6 @@ public class AccessibilityUserState {
     private int mInteractiveUiTimeout = 0;
     private int mLastSentClientState = -1;
 
-    /** {@code true} if the device config supports window magnification. */
-    private final boolean mSupportWindowMagnification;
     // The magnification modes on displays.
     private final SparseIntArray mMagnificationModes = new SparseIntArray();
     // The magnification capabilities used to know magnification mode could be switched.
@@ -191,13 +189,14 @@ public class AccessibilityUserState {
     private final Map<ComponentName, ComponentName> mA11yActivityToTileService = new ArrayMap<>();
 
     private Context mContext;
+    private final boolean mWindowMagnificationSupported;
 
     @SoftKeyboardShowMode
     private int mSoftKeyboardShowMode = SHOW_MODE_AUTO;
 
     boolean isValidMagnificationModeLocked(int displayId) {
         final int mode = getMagnificationModeLocked(displayId);
-        if (!mSupportWindowMagnification
+        if (!mWindowMagnificationSupported
                 && mode == Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW) {
             return false;
         }
@@ -213,6 +212,8 @@ public class AccessibilityUserState {
             @NonNull Object lock) {
         mUserId = userId;
         mContext = context;
+        mWindowMagnificationSupported = mContext.getPackageManager().hasSystemFeature(
+                PackageManager.FEATURE_WINDOW_MAGNIFICATION);
         mServiceInfoChangeListener = serviceInfoChangeListener;
         mUiAutomationManager = new UiAutomationManager(lock, mUserId);
         mFocusStrokeWidthDefaultValue = mContext.getResources().getDimensionPixelSize(
@@ -221,9 +222,6 @@ public class AccessibilityUserState {
                 R.color.accessibility_focus_highlight_color);
         mFocusStrokeWidth = mFocusStrokeWidthDefaultValue;
         mFocusColor = mFocusColorDefaultValue;
-        mSupportWindowMagnification = mContext.getResources().getBoolean(
-                R.bool.config_magnification_area) && mContext.getPackageManager().hasSystemFeature(
-                PackageManager.FEATURE_WINDOW_MAGNIFICATION);
 
         mShortcutTargets.put(HARDWARE, new ArraySet<>());
         mShortcutTargets.put(SOFTWARE, new ArraySet<>());

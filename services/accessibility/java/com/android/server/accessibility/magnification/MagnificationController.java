@@ -18,7 +18,6 @@ package com.android.server.accessibility.magnification;
 
 import static android.accessibilityservice.MagnificationConfig.MAGNIFICATION_MODE_FULLSCREEN;
 import static android.accessibilityservice.MagnificationConfig.MAGNIFICATION_MODE_WINDOW;
-import static android.content.pm.PackageManager.FEATURE_WINDOW_MAGNIFICATION;
 import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_ALL;
 import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN;
 import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_NONE;
@@ -33,6 +32,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.Region;
@@ -102,6 +102,7 @@ public class MagnificationController implements MagnificationConnectionManager.C
     private final PointF mTempPoint = new PointF();
     private final Object mLock;
     private final Context mContext;
+    private final boolean mWindowMagnificationSupported;
     @GuardedBy("mLock")
     private final SparseArray<DisableMagnificationCallback>
             mMagnificationEndRunnableSparseArray = new SparseArray();
@@ -111,8 +112,6 @@ public class MagnificationController implements MagnificationConnectionManager.C
     private MagnificationConnectionManager mMagnificationConnectionManager;
     private int mMagnificationCapabilities = ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN;
     private boolean mMagnificationPanelButtonEnabled = true;
-    /** Whether the platform supports window magnification feature. */
-    private final boolean mSupportWindowMagnification;
     private final MagnificationScaleStepProvider mScaleStepProvider;
     private final MagnificationPanStepProvider mPanStepProvider;
 
@@ -319,14 +318,14 @@ public class MagnificationController implements MagnificationConnectionManager.C
         mAms = ams;
         mLock = lock;
         mContext = context;
+        mWindowMagnificationSupported = mContext.getPackageManager().hasSystemFeature(
+                PackageManager.FEATURE_WINDOW_MAGNIFICATION);
         mScaleProvider = scaleProvider;
         mBackgroundExecutor = backgroundExecutor;
         mHandler = new Handler(looper);
         mSystemClock = new MagnificationSystemClock();
         LocalServices.getService(WindowManagerInternal.class)
                 .getAccessibilityController().setUiChangesForAccessibilityCallbacks(this);
-        mSupportWindowMagnification = context.getPackageManager().hasSystemFeature(
-                FEATURE_WINDOW_MAGNIFICATION);
         mScaleStepProvider = new DefaultMagnificationScaleStepProvider();
         mPanStepProvider = new DefaultMagnificationPanStepProvider(mContext);
     }
@@ -601,8 +600,8 @@ public class MagnificationController implements MagnificationConnectionManager.C
     }
 
     /** Returns {@code true} if the platform supports window magnification feature. */
-    public boolean supportWindowMagnification() {
-        return mSupportWindowMagnification;
+    public boolean isWindowMagnificationSupported() {
+        return mWindowMagnificationSupported;
     }
 
     /**

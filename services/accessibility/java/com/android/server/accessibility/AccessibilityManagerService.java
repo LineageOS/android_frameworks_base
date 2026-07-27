@@ -4670,10 +4670,6 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     }
 
     private void updateMagnificationConnectionIfNeeded(AccessibilityUserState userState) {
-        if (!mMagnificationController.supportWindowMagnification()) {
-            return;
-        }
-
         // Magnification connection should not be requested for visible background users.
         // (b/332222893)
         if (mUmi.isVisibleBackgroundFullUser(userState.mUserId)) {
@@ -7055,9 +7051,15 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         Slog.w(LOG_TAG, "displayId " + displayId + ", invalid magnification mode:"
                 + userState.getMagnificationModeLocked(displayId));
         final int capabilities = userState.getMagnificationCapabilitiesLocked();
-        userState.setMagnificationModeLocked(displayId, capabilities);
+        int fallbackMode = capabilities;
+        if (fallbackMode == Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_ALL
+                || (fallbackMode == Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW
+                        && !mMagnificationController.isWindowMagnificationSupported())) {
+            fallbackMode = Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN;
+        }
+        userState.setMagnificationModeLocked(displayId, fallbackMode);
         if (displayId == Display.DEFAULT_DISPLAY) {
-            persistMagnificationModeSettingsLocked(capabilities);
+            persistMagnificationModeSettingsLocked(fallbackMode);
         }
         return true;
     }

@@ -35,15 +35,15 @@ import static org.mockito.Mockito.when;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.pm.IPackageManager;
+import android.content.pm.PackageManager;
 import android.os.Looper;
 import android.os.SystemConfigManager;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.provider.Settings;
 import android.util.MathUtils;
 
 import androidx.test.core.app.ApplicationProvider;
-
-import android.provider.Settings;
 
 import com.android.internal.display.BrightnessUtils;
 
@@ -113,6 +113,15 @@ public class UpgradeControllerTest {
     @Mock
     private SettingsState.Setting mKeyboardVibrationEnabledSetting;
 
+    @Mock
+    private PackageManager mMockPackageManager;
+
+    @Mock
+    private SettingsState.Setting mMagnificationCapabilitiesSetting;
+
+    @Mock
+    private SettingsState.Setting mMagnificationModeSetting;
+
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
@@ -137,6 +146,16 @@ public class UpgradeControllerTest {
         when(mSecureSettings.getSettingLocked(Settings.Secure.ADAPTIVE_CONNECTIVITY_ENABLED))
                 .thenReturn(mAdaptiveConnectivitySetting);
         when(mAdaptiveConnectivitySetting.isNull()).thenReturn(true);
+
+        when(mContext.getPackageManager()).thenReturn(mMockPackageManager);
+        when(mSecureSettings.getSettingLocked(
+                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CAPABILITY))
+                .thenReturn(mMagnificationCapabilitiesSetting);
+        when(mSecureSettings.getSettingLocked(
+                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE))
+                .thenReturn(mMagnificationModeSetting);
+        when(mMagnificationCapabilitiesSetting.isNull()).thenReturn(true);
+        when(mMagnificationModeSetting.isNull()).thenReturn(true);
 
         mSettingsRegistry.injectSettings(mSystemSettings, SETTINGS_TYPE_SYSTEM, USER_ID, DEVICE_ID);
         mSettingsRegistry.injectSettings(mSecureSettings, SETTINGS_TYPE_SECURE, USER_ID, DEVICE_ID);
@@ -327,6 +346,72 @@ public class UpgradeControllerTest {
                 eq("0"),
                 /* tag= */ any(),
                 /* makeDefault= */ eq(true),
+                /* packageName= */ eq(SettingsState.SYSTEM_PACKAGE_NAME));
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testUpgrade_windowMagnificationSupported() {
+        when(mMockPackageManager.hasSystemFeature(
+                PackageManager.FEATURE_WINDOW_MAGNIFICATION)).thenReturn(true);
+
+        mUpgradeController.upgradeIfNeededLocked();
+
+        // When window magnification is supported, upgrade initializes default capabilities.
+        int defaultCapabilities = mContext.getResources().getInteger(
+                R.integer.def_accessibility_magnification_capabilities);
+        verify(mSecureSettings).insertSettingLocked(
+                eq(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CAPABILITY),
+                eq(String.valueOf(defaultCapabilities)),
+                /* tag= */ any(),
+                /* makeDefault= */ eq(true),
+                /* packageName= */ eq(SettingsState.SYSTEM_PACKAGE_NAME));
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testUpgrade_windowMagnificationUnsupported() {
+        when(mMockPackageManager.hasSystemFeature(
+                PackageManager.FEATURE_WINDOW_MAGNIFICATION)).thenReturn(false);
+
+        mUpgradeController.upgradeIfNeededLocked();
+
+        // When window magnification is unsupported, upgrade sets default capability to fullscreen.
+        verify(mSecureSettings).insertSettingLocked(
+                eq(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CAPABILITY),
+                eq(String.valueOf(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN)),
+                /* tag= */ any(),
+                /* makeDefault= */ eq(true),
+                /* packageName= */ eq(SettingsState.SYSTEM_PACKAGE_NAME));
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testUpgrade_windowMagnificationUnsupported_resetsInvalidMode() {
+        when(mMockPackageManager.hasSystemFeature(
+                PackageManager.FEATURE_WINDOW_MAGNIFICATION)).thenReturn(false);
+        when(mMagnificationCapabilitiesSetting.isNull()).thenReturn(false);
+        when(mMagnificationCapabilitiesSetting.getValue()).thenReturn(
+                String.valueOf(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW));
+        when(mMagnificationModeSetting.isNull()).thenReturn(false);
+        when(mMagnificationModeSetting.getValue()).thenReturn(
+                String.valueOf(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW));
+
+        mUpgradeController.upgradeIfNeededLocked();
+
+        // On devices without window magnification support, any existing window capability
+        // or mode settings are corrected and forced back to fullscreen.
+        verify(mSecureSettings).insertSettingLocked(
+                eq(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CAPABILITY),
+                eq(String.valueOf(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN)),
+                /* tag= */ any(),
+                /* makeDefault= */ eq(false),
+                /* packageName= */ eq(SettingsState.SYSTEM_PACKAGE_NAME));
+        verify(mSecureSettings).insertSettingLocked(
+                eq(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE),
+                eq(String.valueOf(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN)),
+                /* tag= */ any(),
+                /* makeDefault= */ eq(false),
                 /* packageName= */ eq(SettingsState.SYSTEM_PACKAGE_NAME));
     }
 }

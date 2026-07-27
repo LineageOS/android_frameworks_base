@@ -21,6 +21,8 @@ import static android.accessibilityservice.MagnificationConfig.MAGNIFICATION_MOD
 import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN;
 import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -81,6 +83,7 @@ public class MagnificationProcessorTest {
                 mMockFullScreenMagnificationController);
         when(mMockMagnificationController.getMagnificationConnectionManager()).thenReturn(
                 mMockMagnificationConnectionManager);
+        when(mMockMagnificationController.isWindowMagnificationSupported()).thenReturn(true);
         mMagnificationProcessor = new MagnificationProcessor(mMockMagnificationController);
     }
 
@@ -460,6 +463,20 @@ public class MagnificationProcessorTest {
                 .setActivated(false).build();
         assertFalse(mMagnificationProcessor.setMagnificationConfig(
                         TEST_DISPLAY, config, false, SERVICE_ID));
+    }
+
+    @Test
+    public void setMagnificationConfig_windowModeNotSupported_returnFalse() {
+        when(mMockMagnificationController.isWindowMagnificationSupported()).thenReturn(false);
+        final MagnificationConfig config = new MagnificationConfig.Builder()
+                .setMode(MAGNIFICATION_MODE_WINDOW)
+                .setScale(TEST_SCALE)
+                .build();
+
+        final boolean result = mMagnificationProcessor.setMagnificationConfig(
+                TEST_DISPLAY, config, true, SERVICE_ID);
+
+        assertThat(result).isFalse();
     }
 
     private void setMagnificationActivated(int displayId, int configMode) {
