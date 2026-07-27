@@ -41,6 +41,8 @@ public final class InstallSourceInfo implements Parcelable {
 
     @Nullable private final int mPackageSource;
 
+    @Nullable private final String mOriginalInstallerPackageName;
+
     @Hide
     public InstallSourceInfo(@Nullable String initiatingPackageName,
             @Nullable SigningInfo initiatingPackageSigningInfo,
@@ -55,12 +57,24 @@ public final class InstallSourceInfo implements Parcelable {
             @Nullable SigningInfo initiatingPackageSigningInfo,
             @Nullable String originatingPackageName, @Nullable String installingPackageName,
             @Nullable String updateOwnerPackageName, int packageSource) {
+        this(initiatingPackageName, initiatingPackageSigningInfo, originatingPackageName,
+                installingPackageName, updateOwnerPackageName, packageSource,
+                null /* originalInstallerPackageName */);
+    }
+
+    @Hide
+    public InstallSourceInfo(@Nullable String initiatingPackageName,
+            @Nullable SigningInfo initiatingPackageSigningInfo,
+            @Nullable String originatingPackageName, @Nullable String installingPackageName,
+            @Nullable String updateOwnerPackageName, int packageSource,
+            @Nullable String originalInstallerPackageName) {
         mInitiatingPackageName = initiatingPackageName;
         mInitiatingPackageSigningInfo = initiatingPackageSigningInfo;
         mOriginatingPackageName = originatingPackageName;
         mInstallingPackageName = installingPackageName;
         mUpdateOwnerPackageName = updateOwnerPackageName;
         mPackageSource = packageSource;
+        mOriginalInstallerPackageName = originalInstallerPackageName;
     }
 
     @Override
@@ -77,6 +91,7 @@ public final class InstallSourceInfo implements Parcelable {
         dest.writeString(mInstallingPackageName);
         dest.writeString8(mUpdateOwnerPackageName);
         dest.writeInt(mPackageSource);
+        dest.writeString8(mOriginalInstallerPackageName);
     }
 
     private InstallSourceInfo(Parcel source) {
@@ -86,6 +101,7 @@ public final class InstallSourceInfo implements Parcelable {
         mInstallingPackageName = source.readString();
         mUpdateOwnerPackageName = source.readString8();
         mPackageSource = source.readInt();
+        mOriginalInstallerPackageName = source.readString8();
     }
 
     /**
@@ -179,8 +195,7 @@ public final class InstallSourceInfo implements Parcelable {
      */
     @FlaggedApi(Flags.FLAG_GET_INSTALL_SOURCE_INFO_FOR_SESSION)
     public @Nullable String getOriginalInstallerPackageName() {
-        // TODO(b/485810863): Implement method
-        return null;
+        return mOriginalInstallerPackageName;
     }
 
     @NonNull
