@@ -7,6 +7,26 @@ package {
     default_applicable_licenses: ["frameworks_base_license"],
 }
 
+apklite_parse_test_apks = [
+    ":CtsAdminApp",
+    ":CtsStaticSharedLibConsumerApp1",
+    ":CtsStaticSharedLibConsumerApp3",
+    ":CtsStaticSharedLibProviderApp1",
+    ":CtsInstallerCujTestRegisteredAppStoreApp",
+    ":CtsInstallerCujTestRegisteredAppStoreMissingPermissionApp",
+    ":CtsInstallerCujTestRegisteredAppStoreLowTargetSdkApp",
+    ":CtsInstallerCujTestRegisteredAppStoreMissingReceiverApp",
+    ":CtsInstallerCujTestRegisteredAppStoreMissingLauncherApp",
+    ":CtsInstallerCujTestRegisteredAppStoreMissingShowAppInfoApp",
+    ":CtsInstallerCujTestRegisteredAppStoreMissingSessionDetailsApp",
+    ":CtsInstallerCujTestRegisteredAppStoreMissingPostNotificationsApp",
+    ":CtsInstallerCujTestRegisteredAppStoreMissingInstallPermissionsApp",
+    ":HelloWorldSdk1",
+    ":HelloWorldUsingSdk1And2",
+    ":HelloWorldUsingSdk1AndSdk1",
+    ":HelloWorldUsingSdkMalformedNegativeVersion",
+]
+
 filegroup {
     name: "FrameworksCoreTests-aidl",
     srcs: [
@@ -147,27 +167,10 @@ android_test {
         ":BinderFrozenStateChangeCallbackTestApp",
         ":BinderProxyCountingTestApp",
         ":BinderProxyCountingTestService",
-        ":CtsAdminApp",
-        ":CtsStaticSharedLibConsumerApp1",
-        ":CtsStaticSharedLibConsumerApp3",
-        ":CtsStaticSharedLibProviderApp1",
-        ":CtsInstallerCujTestRegisteredAppStoreApp",
-        ":CtsInstallerCujTestRegisteredAppStoreMissingPermissionApp",
-        ":CtsInstallerCujTestRegisteredAppStoreLowTargetSdkApp",
-        ":CtsInstallerCujTestRegisteredAppStoreMissingReceiverApp",
-        ":CtsInstallerCujTestRegisteredAppStoreMissingLauncherApp",
-        ":CtsInstallerCujTestRegisteredAppStoreMissingShowAppInfoApp",
-        ":CtsInstallerCujTestRegisteredAppStoreMissingSessionDetailsApp",
-        ":CtsInstallerCujTestRegisteredAppStoreMissingPostNotificationsApp",
-        ":CtsInstallerCujTestRegisteredAppStoreMissingInstallPermissionsApp",
-        ":HelloWorldSdk1",
-        ":HelloWorldUsingSdk1And2",
-        ":HelloWorldUsingSdk1AndSdk1",
-        ":HelloWorldUsingSdkMalformedNegativeVersion",
         ":NoUpdateAppWidgetTestApp",
         ":com.android.cts.helpers.aosp",
         ":ResApkBadXml",
-    ],
+    ] + apklite_parse_test_apks,
 }
 
 // Rules to copy all the test apks to the intermediate raw resource directory
@@ -324,6 +327,26 @@ android_ravenwood_test {
     ],
     resource_zips: [":FrameworksCoreTests_apks_as_resources"],
     sdk_version: "core_platform",
+}
+
+android_ravenwood_test {
+    name: "ApkLiteParseTestsRavenwood",
+    // Explicitly disable resource building so that we can actually test AndroidManifest.xml
+    // parsing without the ravenwood runtime itself parsing manifests.
+    build_resources: false,
+    srcs: [
+        "src/android/content/pm/parsing/ApkLiteParseUtilsTest.java",
+    ],
+    static_libs: [
+        "android.permission.flags-aconfig-java",
+        "androidx.annotation_annotation",
+        "androidx.test.ext.junit",
+        "androidx.test.rules",
+        "junit",
+        "truth",
+        "flag-junit",
+    ],
+    java_resources: apklite_parse_test_apks,
 }
 
 test_module_config {

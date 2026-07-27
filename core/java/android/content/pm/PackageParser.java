@@ -82,6 +82,7 @@ import android.os.Trace;
 import android.os.UserHandle;
 import android.os.storage.StorageManager;
 import android.permission.PermissionManager;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -158,6 +159,7 @@ import java.util.UUID;
  * the core/services parsing subpackages. Or for a quick parse of a provided APK, use
  * {@link PackageManager#getPackageArchiveInfo(String, int)}.
  */
+@RavenwoodKeepWholeClass
 @Hide
 @Deprecated
 public class PackageParser {
@@ -1978,6 +1980,7 @@ public class PackageParser {
                 com.android.internal.R.styleable.AndroidManifest_targetSandboxVersion,
                 PARSE_DEFAULT_TARGET_SANDBOX);
         pkg.applicationInfo.targetSandboxVersion = targetSandboxVersion;
+        sa.recycle();
 
         /* Set the global "on SD card" flag */
         if ((flags & PARSE_EXTERNAL_STORAGE) != 0) {

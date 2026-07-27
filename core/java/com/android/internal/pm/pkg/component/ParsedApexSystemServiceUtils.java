@@ -23,6 +23,7 @@ import android.content.pm.parsing.result.ParseResult;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.content.res.XmlResourceParser;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.text.TextUtils;
 
 import org.xmlpull.v1.XmlPullParserException;
@@ -30,6 +31,7 @@ import org.xmlpull.v1.XmlPullParserException;
 import java.io.IOException;
 
 /** @hide */
+@RavenwoodKeepWholeClass
 public class ParsedApexSystemServiceUtils {
 
     @NonNull

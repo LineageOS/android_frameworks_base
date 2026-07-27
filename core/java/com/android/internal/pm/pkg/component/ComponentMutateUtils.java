@@ -18,6 +18,7 @@ package com.android.internal.pm.pkg.component;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Contains mutation methods so that code doesn't have to cast to the Impl. Meant to eventually
@@ -25,6 +26,7 @@ import android.annotation.Nullable;
  *
  * @hide
  */
+@RavenwoodKeepWholeClass
 public class ComponentMutateUtils {
 
     public static void setMaxAspectRatio(@NonNull ParsedActivity activity, int resizeMode,

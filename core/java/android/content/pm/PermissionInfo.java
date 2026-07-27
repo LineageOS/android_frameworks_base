@@ -29,7 +29,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
-import android.permission.flags.Flags;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.text.TextUtils;
 
 import com.android.internal.util.CollectionUtils;
@@ -47,6 +47,7 @@ import java.util.Set;
  * known to the system.  This corresponds to information collected from the
  * AndroidManifest.xml's &lt;permission&gt; tags.
  */
+@RavenwoodKeepWholeClass
 public class PermissionInfo extends PackageItemInfo implements Parcelable {
     /**
      * A normal application value for {@link #protectionLevel}, corresponding

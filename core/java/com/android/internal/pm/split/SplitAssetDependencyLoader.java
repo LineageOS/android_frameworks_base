@@ -22,6 +22,7 @@ import android.content.pm.split.SplitDependencyLoader;
 import android.content.res.ApkAssets;
 import android.content.res.AssetManager;
 import android.os.Build;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.SparseArray;
 
 import com.android.internal.pm.pkg.parsing.ParsingPackageUtils;
@@ -38,6 +39,7 @@ import java.util.Collections;
  * is to be used when an application opts-in to isolated split loading.
  * @hide
  */
+@RavenwoodKeepWholeClass
 public class SplitAssetDependencyLoader extends SplitDependencyLoader<IllegalArgumentException>
         implements SplitAssetLoader {
     private final String[] mSplitPaths;

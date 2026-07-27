@@ -75,6 +75,8 @@ import android.os.ServiceManager;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.permission.flags.Flags;
+import android.ravenwood.annotation.RavenwoodKeepPartialClass;
+import android.ravenwood.annotation.RavenwoodKeepStaticInitializer;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -100,6 +102,8 @@ import java.util.Set;
  */
 @SystemApi
 @SystemService(Context.PERMISSION_SERVICE)
+@RavenwoodKeepPartialClass
+@RavenwoodKeepStaticInitializer(comment = "PackageManager uses static fields in this class")
 public final class PermissionManager {
     private static final String LOG_TAG = PermissionManager.class.getName();
 

@@ -44,6 +44,7 @@ import android.content.pm.ValidPurposeInfo;
 import android.os.Debug;
 import android.os.PatternMatcher;
 import android.os.UserHandle;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.DebugUtils;
 import android.util.Slog;
 
@@ -78,6 +79,7 @@ import java.util.List;
  * @hide
  **/
 // TODO(b/317215254): refactor coped code from PackageInfoUtils
+@RavenwoodKeepWholeClass
 public class PackageInfoCommonUtils {
 
     private static final String TAG = ParsingUtils.TAG;

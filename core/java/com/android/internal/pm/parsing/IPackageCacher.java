@@ -15,11 +15,14 @@
  */
 package com.android.internal.pm.parsing;
 
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
 import com.android.internal.pm.parsing.pkg.ParsedPackage;
 
 import java.io.File;
 
 /** @hide */
+@RavenwoodKeepWholeClass
 public interface IPackageCacher {
 
     /**
