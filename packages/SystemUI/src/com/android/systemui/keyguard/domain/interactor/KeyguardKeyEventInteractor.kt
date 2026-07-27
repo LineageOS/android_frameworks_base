@@ -28,11 +28,14 @@ import com.android.systemui.media.controls.util.MediaSessionLegacyHelperWrapper
 import com.android.systemui.plugins.ActivityStarter.OnDismissAction
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.power.domain.interactor.PowerInteractor
+import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.shade.ShadeController
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.StatusBarState
 import com.android.systemui.statusbar.phone.StatusBarKeyguardViewManager
+import dagger.Lazy
 import javax.inject.Inject
 
 /** Handles key events arriving when the keyguard is showing or device is dozing. */
@@ -49,6 +52,7 @@ constructor(
     private val deviceEntryInteractor: DeviceEntryInteractor,
     private val powerInteractor: PowerInteractor,
     private val keyguardMediaKeyInteractor: KeyguardMediaKeyInteractor,
+    private val sceneInteractor: Lazy<SceneInteractor>,
 ) {
 
     fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -142,6 +146,9 @@ constructor(
         when (statusBarStateController.state) {
             StatusBarState.SHADE -> return false
             StatusBarState.SHADE_LOCKED -> {
+                if (isBouncerShowing()) {
+                    return false
+                }
                 shadeController.animateCollapseShadeForced()
                 return true
             }
@@ -172,5 +179,13 @@ constructor(
 
     private fun isDeviceAwake(): Boolean {
         return powerInteractor.detailedWakefulness.value.isAwake()
+    }
+
+    private fun isBouncerShowing(): Boolean {
+        return if (SceneContainerFlag.isEnabled) {
+            Overlays.Bouncer in sceneInteractor.get().currentOverlaysAsState
+        } else {
+            statusBarKeyguardViewManager.isBouncerShowing()
+        }
     }
 }
