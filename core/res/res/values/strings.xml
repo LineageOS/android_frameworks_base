@@ -7479,4 +7479,18 @@
     <string name="ras_gained_detail_terms">See store terms, policies &amp; support</string>
     <!-- Button text to close the RAS gained dialog [CHAR LIMIT=15] -->
     <string name="ras_dialog_button_got_it">Got it</string>
+
+    <!-- PCC Egress Reminder Notification Strings -->
+    <!-- App name substitute for the privacy reminder notification, appearing in the notification header [CHAR LIMIT=30] -->
+    <string name="pcc_egress_reminder_substitute_app_name">Security &amp; privacy</string>
+
+    <!-- Title for the notification reminding the user about data egress via Proactive Assistance [CHAR LIMIT=50] -->
+    <string name="pcc_egress_reminder_title">Proactive assistance data</string>
+
+    <!-- Content text for the notification.
+         %1$s is the name of the assistant (e.g., Google, Gemini). [CHAR LIMIT=150] -->
+    <string name="pcc_egress_reminder_text">Proactive assistance is on, data from your apps is shared with <xliff:g id="assistant_name" example="Google">%1$s</xliff:g> for suggestions</string>
+
+    <!-- Action button label to permanently disable future privacy reminders [CHAR LIMIT=30] -->
+    <string name="pcc_egress_reminder_action_do_not_show_again">Don\'t show again</string>
 </resources>
