@@ -42,6 +42,7 @@ import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
 import static android.view.WindowManager.LayoutParams.TYPE_BASE_APPLICATION;
 import static android.view.WindowManager.LayoutParams.TYPE_INPUT_METHOD;
 import static android.view.WindowManager.LayoutParams.TYPE_INPUT_METHOD_DIALOG;
+import static android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL;
 import static android.view.WindowManager.LayoutParams.TYPE_NOTIFICATION_SHADE;
 import static android.view.WindowManager.LayoutParams.TYPE_SCREENSHOT;
 import static android.view.WindowManager.LayoutParams.TYPE_TOAST;
@@ -3245,6 +3246,24 @@ public class WindowManagerServiceTests extends WindowTestsBase {
 
         // Verify focus remains on freeform window
         assertEquals(freeformWin, display.mCurrentFocus);
+    }
+
+    @Test
+    public void testOnPointerDownOutsideFocus_nonFocusableWindow_movesDisplayToTop() {
+        final DisplayContent secondaryDisplay = createNewDisplay();
+
+        mDefaultDisplay.mCurrentFocus = newWindowBuilder("primaryWin",
+                TYPE_BASE_APPLICATION).build();
+        assertEquals(mDefaultDisplay, mWm.mRoot.getTopFocusedDisplayContent());
+
+        final WindowState navBarWin = newWindowBuilder("navBarWin",
+                TYPE_NAVIGATION_BAR_PANEL).setDisplay(secondaryDisplay).build();
+        mWm.mInputToWindowMap.put(navBarWin.mInputChannelToken, navBarWin);
+
+        mWm.mInputManagerCallback.onPointerDownOutsideFocus(navBarWin.mInputChannelToken);
+        waitUntilHandlersIdle();
+
+        assertEquals(secondaryDisplay, mWm.mRoot.getTopFocusedDisplayContent());
     }
 
     @Test

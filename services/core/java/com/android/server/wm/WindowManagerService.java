@@ -9920,9 +9920,16 @@ public class WindowManagerService extends IWindowManager.Stub
     }
 
     private void onPointerDownOutsideFocusLocked(InputTarget t, boolean fromHandler) {
-        if (t == null || !t.receiveFocusFromTapOutside()) {
-            // If the window that received the input event cannot receive keys, don't move the
-            // display it's on to the top since that window won't be able to get focus anyway.
+        if (t == null) {
+            return;
+        }
+        if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+            // Even if the window that received the input event cannot receive keys
+            // (e.g. Navbar / Statusbar), focus should move to the display it's currently on,
+            // so that display focus shifts without forcing window focus onto the container.
+            moveDisplayToTopInternal(t.getDisplayId());
+        }
+        if (!t.receiveFocusFromTapOutside()) {
             return;
         }
 
