@@ -197,7 +197,6 @@ public class Button extends TextView {
         return Button.class.getName();
     }
 
-    @FlaggedApi(FLAG_ENABLE_ARROW_ICON_ON_HOVER_WHEN_CLICKABLE)
     @Override
     public PointerIcon onResolvePointerIcon(MotionEvent event, int pointerIndex) {
         // By default the pointer icon is an arrow. More specifically, when the pointer icon is set

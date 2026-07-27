@@ -349,7 +349,6 @@ public abstract class ContentCaptureConversationEvent {
          */
         @Override
         @Deprecated
-        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
         @NonNull
         public Instant getTimestamp() {
             return super.getTimestamp();
@@ -450,7 +449,6 @@ public abstract class ContentCaptureConversationEvent {
          */
         @Override
         @Deprecated
-        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
         @NonNull
         public Instant getTimestamp() {
             return super.getTimestamp();
@@ -572,7 +570,6 @@ public abstract class ContentCaptureConversationEvent {
          */
         @Override
         @Deprecated
-        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
         @NonNull
         public Instant getTimestamp() {
             return super.getTimestamp();
@@ -716,7 +713,6 @@ public abstract class ContentCaptureConversationEvent {
          */
         @Override
         @Deprecated
-        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
         @NonNull
         public Instant getTimestamp() {
             return super.getTimestamp();
