@@ -704,7 +704,7 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
     }
 
     @Test
-    public void onUserSwitching_setsTheme() {
+    public void onUserChanging_setsTheme() {
         // Setup users with different colors
         WallpaperColors mainColors = new WallpaperColors(Color.valueOf(Color.RED), null, null);
         WallpaperColors secondaryColors =
@@ -717,7 +717,7 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
         // When changing users
         clearInvocations(mThemeOverlayApplier);
         when(mUserTracker.getUserId()).thenReturn(USER_SECONDARY);
-        mUserTrackerCallback.getValue().onUserChanged(USER_SECONDARY, mContext);
+        mUserTrackerCallback.getValue().onUserChanging(USER_SECONDARY, mContext);
 
         ArgumentCaptor<Map<String, OverlayIdentifier>> themeOverlays =
                 ArgumentCaptor.forClass(Map.class);
@@ -1053,12 +1053,12 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
                 .thenReturn(true);
         when(mHeadlessSystemUserMode.isHeadlessSystemUserMode()).thenReturn(true);
 
-        // 1. Trigger onUserChanged (which gets deferred)
+        // 1. Trigger onUserChanging (which gets deferred)
         clearInvocations(mThemeOverlayApplier);
         when(mUserManager.isUserUnlockingOrUnlocked(eq(UserHandle.of(USER_SECONDARY))))
                 .thenReturn(false);
         when(mUserTracker.getUserId()).thenReturn(USER_SECONDARY);
-        mUserTrackerCallback.getValue().onUserChanged(USER_SECONDARY, mContext);
+        mUserTrackerCallback.getValue().onUserChanging(USER_SECONDARY, mContext);
         verify(mThemeOverlayApplier, never())
                 .applyCurrentUserOverlays(any(), any(), anyInt(), any(), any());
 
