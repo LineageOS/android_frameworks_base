@@ -127,9 +127,9 @@ public class AutofillInlineRequestHintTest {
                                 requestTimestamp,
                                 activityComponent,
                                 focusedId,
+                                autofillValue,
                                 inlineSuggestionsRequest,
                                 mFakeBinder)
-                        .setAutofillValue(autofillValue)
                         .setFillEventHistory(fillEventHistory)
                         .build();
 
@@ -174,9 +174,9 @@ public class AutofillInlineRequestHintTest {
                                 requestTimestamp,
                                 activityComponent,
                                 focusedId,
+                                autofillValue,
                                 inlineSuggestionsRequest,
                                 mFakeBinder)
-                        .setAutofillValue(autofillValue)
                         .setFillEventHistory(fillEventHistory)
                         .build();
 

@@ -97,158 +97,162 @@ class AugmentedAutofillRendererServiceTest : SysuiTestCase() {
     }
 
     @Test
-    fun testOnRender_displayInsight() = kosmos.runTest {
-        val title = "test title"
-        val subtitle = "test subtitle"
-        val publishedContextInsight =
-            DisplayInsight.Builder(
-                    InsightDisplayDetails.Builder(title).setSubtitle(subtitle).build()
+    fun testOnRender_displayInsight() =
+        kosmos.runTest {
+            val title = "test title"
+            val subtitle = "test subtitle"
+            val publishedContextInsight =
+                DisplayInsight.Builder(
+                        InsightDisplayDetails.Builder(title).setSubtitle(subtitle).build()
+                    )
+                    .addOriginHint(
+                        PublishedContextHint.Builder(
+                                AUTOFILL_INLINE_REQUEST_HINT,
+                                generateSignedHintKey(),
+                            )
+                            .build()
+                    )
+                    .build()
+                    .fakePublish()
+            val renderToken = RenderToken(UUID.randomUUID(), null)
+            underTest.onRender(publishedContextInsight, renderToken)
+
+            val datasetCaptor = argumentCaptor<MutableList<Dataset>>()
+            verify(autofillManager)
+                .notifySystemInlineSuggestions(eq(SESSION_ID), datasetCaptor.capture())
+            val datasets = datasetCaptor.firstValue
+            assertThat(datasets).hasSize(1)
+
+            // Title and subtitle are included in the generated dataset.
+            val sliceItems = datasets.first().getFieldInlinePresentation(0)!!.slice.items
+            assertThat(sliceItems.stream().anyMatch { it.text.toString() == title }).isTrue()
+            assertThat(sliceItems.stream().anyMatch { it.text.toString() == subtitle }).isTrue()
+
+            // Attribution intent is attached and has correct info.
+            val actionItems =
+                sliceItems.stream().filter { it.format == SliceItem.FORMAT_ACTION }.toList()
+            assertThat(actionItems).hasSize(1)
+            val actionItem = actionItems.first().action
+            assertThat(actionItem).isNotNull()
+            assertThat(actionItem.isBroadcast).isTrue()
+            val actionIntent = actionItem.intent
+            assertThat(actionIntent.action)
+                .isEqualTo(AutofillAttributionStartable.ACTION_ATTRIBUTION_TRIGGERED)
+            assertThat(actionIntent.`package`).isEqualTo(context.packageName)
+
+            assertThat(
+                    actionIntent
+                        .getParcelableExtra(
+                            EXTRA_AUTOFILL_INSIGHT,
+                            PublishedContextInsightWrapper::class.java,
+                        )!!
+                        .publishedContextInsight
+                        .insight
                 )
-                .addOriginHint(
-                    PublishedContextHint.Builder(
-                            AUTOFILL_INLINE_REQUEST_HINT,
-                            generateSignedHintKey(),
-                        )
-                        .build()
-                )
-                .build()
-                .fakePublish()
-        val renderToken = RenderToken(UUID.randomUUID(), null)
-        underTest.onRender(publishedContextInsight, renderToken)
+                .isEqualTo(publishedContextInsight.insight)
+            assertThat(actionIntent.getParcelableExtra(EXTRA_RENDER_TOKEN, RenderToken::class.java))
+                .isEqualTo(renderToken)
+        }
 
-        val datasetCaptor = argumentCaptor<MutableList<Dataset>>()
-        verify(autofillManager)
-            .notifySystemInlineSuggestions(eq(SESSION_ID), datasetCaptor.capture())
-        val datasets = datasetCaptor.firstValue
-        assertThat(datasets).hasSize(1)
-
-        // Title and subtitle are included in the generated dataset.
-        val sliceItems = datasets.first().getFieldInlinePresentation(0)!!.slice.items
-        assertThat(sliceItems.stream().anyMatch { it.text.toString() == title }).isTrue()
-        assertThat(sliceItems.stream().anyMatch { it.text.toString() == subtitle }).isTrue()
-
-        // Attribution intent is attached and has correct info.
-        val actionItems =
-            sliceItems.stream().filter { it.format == SliceItem.FORMAT_ACTION }.toList()
-        assertThat(actionItems).hasSize(1)
-        val actionItem = actionItems.first().action
-        assertThat(actionItem).isNotNull()
-        assertThat(actionItem.isBroadcast).isTrue()
-        val actionIntent = actionItem.intent
-        assertThat(actionIntent.action)
-            .isEqualTo(AutofillAttributionStartable.ACTION_ATTRIBUTION_TRIGGERED)
-        assertThat(actionIntent.`package`).isEqualTo(context.packageName)
-
-        assertThat(
-                actionIntent
-                    .getParcelableExtra(
-                        EXTRA_AUTOFILL_INSIGHT,
-                        PublishedContextInsightWrapper::class.java,
-                    )!!
-                    .publishedContextInsight
-                    .insight
+    @Test
+    fun testOnRender_bundleInsight_returnsEmptyDatasets() =
+        kosmos.runTest {
+            underTest.onRender(
+                BundleInsight.Builder()
+                    .addOriginHint(
+                        PublishedContextHint.Builder(
+                                AUTOFILL_INLINE_REQUEST_HINT,
+                                generateSignedHintKey(),
+                            )
+                            .build()
+                    )
+                    .build()
+                    .fakePublish(),
+                RenderToken(UUID.randomUUID(), null),
             )
-            .isEqualTo(publishedContextInsight.insight)
-        assertThat(actionIntent.getParcelableExtra(EXTRA_RENDER_TOKEN, RenderToken::class.java))
-            .isEqualTo(renderToken)
-    }
+
+            // An empty list of datasets is returned for a BundleInsight.
+            val datasetCaptor = argumentCaptor<MutableList<Dataset>>()
+            verify(autofillManager)
+                .notifySystemInlineSuggestions(eq(SESSION_ID), datasetCaptor.capture())
+            assertThat(datasetCaptor.firstValue).hasSize(0)
+        }
 
     @Test
-    fun testOnRender_bundleInsight_returnsEmptyDatasets() = kosmos.runTest {
-        underTest.onRender(
-            BundleInsight.Builder()
-                .addOriginHint(
-                    PublishedContextHint.Builder(
-                            AUTOFILL_INLINE_REQUEST_HINT,
-                            generateSignedHintKey(),
-                        )
-                        .build()
-                )
-                .build()
-                .fakePublish(),
-            RenderToken(UUID.randomUUID(), null),
-        )
+    fun testOnRender_displayInsight_withInlineSuggestionHints() =
+        kosmos.runTest {
+            val inlineSuggestionHints = arrayOf("inline_hint1", "inline_hint2")
+            val bundleHint =
+                BundleHint.Builder()
+                    .setDataBundle(
+                        Bundle().also {
+                            it.putStringArray(
+                                AutofillRendererService.KEY_INLINE_SUGGESTIONS_HINTS,
+                                arrayOf("inline_hint1", "inline_hint2"),
+                            )
+                        }
+                    )
+                    .build()
+            underTest.onRender(
+                DisplayInsight.Builder(InsightDisplayDetails.Builder("title").build())
+                    .addOriginHint(
+                        PublishedContextHint.Builder(
+                                AUTOFILL_INLINE_REQUEST_HINT,
+                                generateSignedHintKey(),
+                            )
+                            .build()
+                    )
+                    .addOriginHint(
+                        PublishedContextHint.Builder(bundleHint, generateSignedHintKey()).build()
+                    )
+                    .build()
+                    .fakePublish(),
+                RenderToken(UUID.randomUUID(), null),
+            )
 
-        // An empty list of datasets is returned for a BundleInsight.
-        val datasetCaptor = argumentCaptor<MutableList<Dataset>>()
-        verify(autofillManager)
-            .notifySystemInlineSuggestions(eq(SESSION_ID), datasetCaptor.capture())
-        assertThat(datasetCaptor.firstValue).hasSize(0)
-    }
-
-    @Test
-    fun testOnRender_displayInsight_withInlineSuggestionHints() = kosmos.runTest {
-        val inlineSuggestionHints = arrayOf("inline_hint1", "inline_hint2")
-        val bundleHint =
-            BundleHint.Builder()
-                .setDataBundle(
-                    Bundle().also {
-                        it.putStringArray(
-                            AutofillRendererService.KEY_INLINE_SUGGESTIONS_HINTS,
-                            arrayOf("inline_hint1", "inline_hint2"),
-                        )
-                    }
-                )
-                .build()
-        underTest.onRender(
-            DisplayInsight.Builder(InsightDisplayDetails.Builder("title").build())
-                .addOriginHint(
-                    PublishedContextHint.Builder(
-                            AUTOFILL_INLINE_REQUEST_HINT,
-                            generateSignedHintKey(),
-                        )
-                        .build()
-                )
-                .addOriginHint(
-                    PublishedContextHint.Builder(bundleHint, generateSignedHintKey()).build()
-                )
-                .build()
-                .fakePublish(),
-            RenderToken(UUID.randomUUID(), null),
-        )
-
-        val datasetCaptor = argumentCaptor<MutableList<Dataset>>()
-        verify(autofillManager)
-            .notifySystemInlineSuggestions(eq(SESSION_ID), datasetCaptor.capture())
-        assertThat(datasetCaptor.firstValue).hasSize(1)
-        assertThat(datasetCaptor.firstValue.first().getFieldInlinePresentation(0)!!.slice.hints)
-            .containsExactly(*inlineSuggestionHints)
-    }
+            val datasetCaptor = argumentCaptor<MutableList<Dataset>>()
+            verify(autofillManager)
+                .notifySystemInlineSuggestions(eq(SESSION_ID), datasetCaptor.capture())
+            assertThat(datasetCaptor.firstValue).hasSize(1)
+            assertThat(datasetCaptor.firstValue.first().getFieldInlinePresentation(0)!!.slice.hints)
+                .containsExactly(*inlineSuggestionHints)
+        }
 
     @Test
-    fun testOnRender_displayInsight_withDatasetIds() = kosmos.runTest {
-        val expectedDatasetId = "test dataset ID"
-        val bundleHint =
-            BundleHint.Builder()
-                .setDataBundle(
-                    Bundle().also {
-                        it.putString(AutofillRendererService.KEY_DATASET_ID, expectedDatasetId)
-                    }
-                )
-                .build()
-        underTest.onRender(
-            DisplayInsight.Builder(InsightDisplayDetails.Builder("title").build())
-                .addOriginHint(
-                    PublishedContextHint.Builder(
-                            AUTOFILL_INLINE_REQUEST_HINT,
-                            generateSignedHintKey(),
-                        )
-                        .build()
-                )
-                .addOriginHint(
-                    PublishedContextHint.Builder(bundleHint, generateSignedHintKey()).build()
-                )
-                .build()
-                .fakePublish(),
-            RenderToken(UUID.randomUUID(), null),
-        )
+    fun testOnRender_displayInsight_withDatasetIds() =
+        kosmos.runTest {
+            val expectedDatasetId = "test dataset ID"
+            val bundleHint =
+                BundleHint.Builder()
+                    .setDataBundle(
+                        Bundle().also {
+                            it.putString(AutofillRendererService.KEY_DATASET_ID, expectedDatasetId)
+                        }
+                    )
+                    .build()
+            underTest.onRender(
+                DisplayInsight.Builder(InsightDisplayDetails.Builder("title").build())
+                    .addOriginHint(
+                        PublishedContextHint.Builder(
+                                AUTOFILL_INLINE_REQUEST_HINT,
+                                generateSignedHintKey(),
+                            )
+                            .build()
+                    )
+                    .addOriginHint(
+                        PublishedContextHint.Builder(bundleHint, generateSignedHintKey()).build()
+                    )
+                    .build()
+                    .fakePublish(),
+                RenderToken(UUID.randomUUID(), null),
+            )
 
-        val datasetCaptor = argumentCaptor<MutableList<Dataset>>()
-        verify(autofillManager)
-            .notifySystemInlineSuggestions(eq(SESSION_ID), datasetCaptor.capture())
-        assertThat(datasetCaptor.firstValue).hasSize(1)
-        assertThat(datasetCaptor.firstValue.first().id).isEqualTo(expectedDatasetId)
-    }
+            val datasetCaptor = argumentCaptor<MutableList<Dataset>>()
+            verify(autofillManager)
+                .notifySystemInlineSuggestions(eq(SESSION_ID), datasetCaptor.capture())
+            assertThat(datasetCaptor.firstValue).hasSize(1)
+            assertThat(datasetCaptor.firstValue.first().id).isEqualTo(expectedDatasetId)
+        }
 
     @Test
     fun testOnRender_bundleInsight_remoteApp_doesNotTriggerNotifySystemInlineSuggestions() =
@@ -292,10 +296,10 @@ class AugmentedAutofillRendererServiceTest : SysuiTestCase() {
                     Instant.now(),
                     ComponentName("test_package", "test_component"),
                     AutofillId(0),
+                    AutofillValue.forText("test"),
                     INLINE_SUGGESTIONS_REQUEST,
                     Binder(),
                 )
-                .setAutofillValue(AutofillValue.forText("test"))
                 .build()
 
         /** Generates a key to use when signing hints. */
