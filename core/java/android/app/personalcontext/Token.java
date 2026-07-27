@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 The Android Open Source Project
+ * Copyright 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,13 +14,13 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext;
+package android.app.personalcontext;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
-import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.service.personalcontext.Flags;
 import android.service.personalcontext.hint.ContextHint;
 
 import androidx.annotation.NonNull;
@@ -34,8 +34,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * specific renderer associated with this token. If included in an insight, indicates the insight
  * should only be sent to the specific renderer associated with this token.
  */
-@SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+@Hide
 public final class Token implements Parcelable {
     private static final AtomicLong ID_SEQUENCE = new AtomicLong(0);
 
@@ -95,5 +95,27 @@ public final class Token implements Parcelable {
     @Override
     public String toString() {
         return "Token{" + mId + "}";
+    }
+
+    @Hide
+    public Token(long id) {
+        mId = id;
+    }
+
+    @Hide
+    public long getId() {
+        return mId;
+    }
+
+    /**
+     * Converts this app-side {@link Token} instance to its service-side counterpart
+     * {@link android.service.personalcontext.Token}.
+     *
+     * @return a new service-side Token instance with the same ID
+     */
+    @Hide
+    @NonNull
+    public android.service.personalcontext.Token toServicePersonalContextPackageToken() {
+        return new android.service.personalcontext.Token(mId);
     }
 }

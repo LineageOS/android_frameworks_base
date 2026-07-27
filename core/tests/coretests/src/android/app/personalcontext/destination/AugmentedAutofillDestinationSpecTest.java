@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.destination;
+package android.app.personalcontext.destination;
 
-import static android.service.personalcontext.destination.AugmentedAutofillDestinationSpec.KEY_DISPLAY_DETAILS;
+import static android.app.personalcontext.destination.AugmentedAutofillDestinationSpec.KEY_DISPLAY_DETAILS;
 
 import static com.google.common.truth.Truth.assertThat;
 

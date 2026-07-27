@@ -1,5 +1,5 @@
 /*
- * Copyright 2025 The Android Open Source Project
+ * Copyright 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,14 +14,12 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext;
+package android.app.personalcontext;
 
 import static java.util.Objects.requireNonNull;
 
-import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.Nullable;
-import android.annotation.SystemApi;
-import android.annotation.TestApi;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.service.personalcontext.hint.ContextHint;
@@ -38,8 +36,7 @@ import java.util.UUID;
  * specific renderer associated with this token. If included in an insight, indicates the insight
  * should only be sent to the specific renderer associated with this token.
  */
-@SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@Hide
 public final class RenderToken implements Parcelable, Comparable<RenderToken> {
     /**
      * Unique identifier for this token.
@@ -64,7 +61,7 @@ public final class RenderToken implements Parcelable, Comparable<RenderToken> {
      *                            PersonalContext service.
      * @param tag An optional value that can be associated with the token for future identification.
      */
-    @TestApi
+    @Hide
     public RenderToken(@NonNull UUID rendererComponentId, @Nullable String tag) {
         mId = UUID.randomUUID();
         mRendererComponentId = requireNonNull(rendererComponentId);
@@ -143,5 +140,25 @@ public final class RenderToken implements Parcelable, Comparable<RenderToken> {
     @Override
     public int hashCode() {
         return Objects.hash(mId, mRendererComponentId, mTag);
+    }
+
+    @Hide
+    public RenderToken(@NonNull UUID id, @NonNull UUID rendererComponentId, @Nullable String tag) {
+        mId = requireNonNull(id);
+        mRendererComponentId = requireNonNull(rendererComponentId);
+        mTag = tag;
+    }
+
+    /**
+     * Converts this app-side {@link RenderToken} instance to its service-side counterpart
+     * {@link android.service.personalcontext.RenderToken}.
+     *
+     * @return a new service-side RenderToken instance with the same tag, ID, and component ID
+     */
+    @Hide
+    @NonNull
+    public android.service.personalcontext.RenderToken
+            toServicePersonalContextPackageRenderToken() {
+        return new android.service.personalcontext.RenderToken(mId, mRendererComponentId, mTag);
     }
 }

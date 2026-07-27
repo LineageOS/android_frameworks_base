@@ -15,7 +15,6 @@
  */
 
 package com.android.server.personalcontext.component.client;
-
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -28,6 +27,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
+import android.app.personalcontext.IOpCallback;
+import android.app.personalcontext.destination.ContextDestination;
+import android.app.personalcontext.destination.UnknownDestinationSpec;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
@@ -40,10 +42,7 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.PersonalContextManager;
-import android.service.personalcontext.destination.ContextDestination;
-import android.service.personalcontext.destination.UnknownDestinationSpec;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.insight.ContextInsight;
@@ -78,7 +77,6 @@ import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
-
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class ServiceClientUnderstanderTest {

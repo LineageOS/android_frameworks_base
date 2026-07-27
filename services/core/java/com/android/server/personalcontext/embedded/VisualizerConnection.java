@@ -15,18 +15,17 @@
  */
 
 package com.android.server.personalcontext.embedded;
-
 import static android.service.personalcontext.embedded.InsightSurfaceSessionException.ERROR_FAILED_TO_CREATE_SESSION;
 
 import android.annotation.Hide;
 import android.annotation.RequiresNoPermission;
+import android.app.personalcontext.IOpCallback;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.os.IBinder;
 import android.os.RemoteException;
-import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.embedded.IInsightSurfaceVisualizer;
 import android.service.personalcontext.embedded.IVisualizationResult;
@@ -49,7 +48,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
-
 /**
  * A connection to an insight surface visualizer service.
  */
@@ -233,7 +231,7 @@ public class VisualizerConnection {
                 mVisualizer.createVisualizationForClient(
                         new ContextInsightWrapper(insight),
                         client,
-                        renderToken,
+                        RenderToken.toApp(renderToken),
                         new IVisualizationResult.Stub() {
                             @RequiresNoPermission
                             @Override

@@ -29,8 +29,8 @@ import static org.mockito.Mockito.verify;
 import static java.util.Collections.emptyList;
 
 import android.app.PendingIntent;
+import android.app.personalcontext.destination.UnknownDestinationSpec;
 import android.service.personalcontext.RenderToken;
-import android.service.personalcontext.destination.UnknownDestinationSpec;
 import android.service.personalcontext.embedded.IInsightVisualizer;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHintTestUtils;

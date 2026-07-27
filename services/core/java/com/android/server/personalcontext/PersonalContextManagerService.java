@@ -119,6 +119,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -1733,8 +1734,15 @@ public class PersonalContextManagerService extends SystemService {
         public void publishTriggeringHint(
                 PersonalContextManagerMetadata metadata,
                 List<ContextHintWrapper> hints,
-                List<RenderToken> renderTokens,
+                List<android.app.personalcontext.RenderToken> renderTokens,
                 List<ContextHintWrapper> attributionHints) {
+            final List<android.service.personalcontext.RenderToken> serviceRenderTokens =
+                    renderTokens == null
+                            ? List.of()
+                            : renderTokens.stream()
+                                    .filter(Objects::nonNull)
+                                    .map(android.service.personalcontext.RenderToken::toService)
+                                    .toList();
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         metadata,
@@ -1747,8 +1755,7 @@ public class PersonalContextManagerService extends SystemService {
                                         callingUid,
                                         metadata.getPackageName(),
                                         ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
-                                        new HashSet<>(
-                                                renderTokens == null ? List.of() : renderTokens),
+                                        new HashSet<>(serviceRenderTokens),
                                         Collections.emptySet(),
                                         ContextHintWrapper.unwrapInto(attributionHints,
                                                 new HashSet<>()));
@@ -1758,8 +1765,7 @@ public class PersonalContextManagerService extends SystemService {
                                         callingUid,
                                         metadata.getPackageName(),
                                         ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
-                                        new HashSet<>(
-                                                renderTokens == null ? List.of() : renderTokens),
+                                        new HashSet<>(serviceRenderTokens),
                                         ContextHintWrapper.unwrapInto(attributionHints,
                                                 new HashSet<>()));
                             }
@@ -1783,8 +1789,7 @@ public class PersonalContextManagerService extends SystemService {
                                         callingUid,
                                         metadata.getPackageName(),
                                         ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
-                                        new HashSet<>(
-                                                renderTokens == null ? List.of() : renderTokens),
+                                        new HashSet<>(serviceRenderTokens),
                                         Collections.emptySet(),
                                         ContextHintWrapper.unwrapInto(attributionHints,
                                                 new HashSet<>()));
@@ -1794,8 +1799,7 @@ public class PersonalContextManagerService extends SystemService {
                                         callingUid,
                                         metadata.getPackageName(),
                                         ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
-                                        new HashSet<>(
-                                                renderTokens == null ? List.of() : renderTokens),
+                                        new HashSet<>(serviceRenderTokens),
                                         ContextHintWrapper.unwrapInto(attributionHints,
                                                 new HashSet<>()));
                             }
@@ -1950,8 +1954,8 @@ public class PersonalContextManagerService extends SystemService {
 
         @PermissionManuallyEnforced
         @Override
-        public Token mintToken() {
-            return new Token();
+        public android.app.personalcontext.Token mintToken() {
+            return android.service.personalcontext.Token.toApp(new Token());
         }
 
         @PermissionManuallyEnforced

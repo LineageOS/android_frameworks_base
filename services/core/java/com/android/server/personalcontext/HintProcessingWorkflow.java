@@ -19,9 +19,9 @@ import static java.util.Collections.emptySet;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.app.personalcontext.destination.ContextDestination;
+import android.app.personalcontext.destination.EmbeddedDestinationSpec;
 import android.content.ComponentName;
-import android.service.personalcontext.destination.ContextDestination;
-import android.service.personalcontext.destination.EmbeddedDestinationSpec;
 import android.service.personalcontext.embedded.IInsightVisualizer;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.insight.ContextInsight;

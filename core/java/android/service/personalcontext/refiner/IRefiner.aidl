@@ -18,7 +18,7 @@ package android.service.personalcontext.refiner;
 
 import android.os.Bundle;
 import android.os.ParcelUuid;
-import android.service.personalcontext.IOpCallback;
+import android.app.personalcontext.IOpCallback;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.insight.interaction.InsightEvent;

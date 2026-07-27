@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.destination;
+package android.app.personalcontext.destination;
 
 import android.annotation.Hide;
 import android.os.Parcel;

@@ -25,6 +25,9 @@ import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SystemApi;
 import android.app.Service;
+import android.app.personalcontext.IOpCallback;
+import android.app.personalcontext.destination.ContextDestination;
+import android.app.personalcontext.util.BinderRequestProcessor;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
@@ -33,9 +36,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.ParcelUuid;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.PersonalContextManager;
-import android.service.personalcontext.destination.ContextDestination;
 import android.service.personalcontext.embedded.InsightVisualizerBinder;
 import android.service.personalcontext.embedded.InsightVisualizerSession;
 import android.service.personalcontext.hint.ContextHint;
@@ -53,7 +54,6 @@ import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
 import android.service.personalcontext.refiner.IRefineCallbackLegacy;
 import android.service.personalcontext.refiner.IRefinerLegacy;
-import android.service.personalcontext.util.BinderRequestProcessor;
 import android.util.SparseArray;
 
 import java.util.ArrayList;
@@ -65,7 +65,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
-
 /**
  * This is the base class for understander services to implement, handling service details.
  *

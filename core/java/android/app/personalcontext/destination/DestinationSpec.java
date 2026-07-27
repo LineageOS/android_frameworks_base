@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.destination;
+package android.app.personalcontext.destination;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
@@ -55,6 +55,8 @@ public abstract class DestinationSpec {
             PersonalContextManager.DESTINATION_REMOTE_AUTOFILL;
     static final int DESTINATION_SPEC_TYPE_AUGMENTED_AUTOFILL =
             PersonalContextManager.DESTINATION_AUGMENTED_AUTOFILL;
+    static final int DESTINATION_SPEC_TYPE_EMBEDDED =
+            PersonalContextManager.DESTINATION_EMBEDDED;
 
     private final int mType;
 

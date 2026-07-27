@@ -17,6 +17,8 @@
 package com.android.server.personalcontext.component.builtin;
 import android.annotation.Hide;
 import android.app.assist.ActivityId;
+import android.app.personalcontext.IOpCallback;
+import android.app.personalcontext.destination.ScreenWhisperDestinationSpec;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -26,9 +28,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
-import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.builtin.IScreenWhisperBridge;
-import android.service.personalcontext.destination.ScreenWhisperDestinationSpec;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.text.TextUtils;
@@ -49,7 +49,6 @@ import com.android.server.personalcontext.component.client.BaseServiceClientComp
 
 import java.util.UUID;
 import java.util.concurrent.Executors;
-
 /** Renderer that forwards to an external Screen Whisper bridge in SystemUI. */
 @Hide
 public final class ScreenWhisperRenderer

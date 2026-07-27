@@ -18,7 +18,7 @@ package android.service.personalcontext.attribution;
 
 import android.service.personalcontext.insight.interaction.AttributionDetails;
 import android.service.personalcontext.insight.InsightDisplayDetails;
-import android.service.personalcontext.IOpCallback;
+import android.app.personalcontext.IOpCallback;
 
 /** @hide */
 oneway interface IAttributionHandler {

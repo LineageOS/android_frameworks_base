@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext;
+package android.app.personalcontext;
 
 /**
  * A way to signal back asynchronously that the requested operation is done.

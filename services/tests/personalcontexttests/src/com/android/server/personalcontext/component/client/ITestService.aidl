@@ -16,11 +16,11 @@
 
 package com.android.server.personalcontext.component.client;
 
+import android.app.personalcontext.RenderToken;
 import android.os.ParcelUuid;
+import android.app.personalcontext.IOpCallback;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.renderer.IGetFilterCallback;
-import android.service.personalcontext.RenderToken;
-import android.service.personalcontext.IOpCallback;
 
 oneway interface ITestService {
     void runOp(in ParcelUuid componentId, in IOpCallback opCallback);

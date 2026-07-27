@@ -16,11 +16,11 @@
 
 package android.service.personalcontext.embedded;
 
+import android.app.personalcontext.RenderToken;
+import android.app.personalcontext.IOpCallback;
 import android.service.personalcontext.embedded.IVisualizationResult;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.insight.ContextInsightWrapper;
-import android.service.personalcontext.IOpCallback;
-import android.service.personalcontext.RenderToken;
 import android.view.SurfaceControlViewHost;
 
 /**

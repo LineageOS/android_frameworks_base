@@ -15,7 +15,6 @@
  */
 
 package android.service.personalcontext.renderer;
-
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertThrows;
@@ -23,18 +22,18 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import android.app.PendingIntent;
+import android.app.personalcontext.IOpCallback;
+import android.app.personalcontext.testutil.FakeExecutor;
 import android.content.Intent;
 import android.os.IBinder;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
-import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.InsightFilter;
 import android.service.personalcontext.insight.PublishedContextInsight;
-import android.service.personalcontext.testutil.FakeExecutor;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -46,7 +45,6 @@ import org.junit.runner.RunWith;
 import org.mockito.Answers;
 
 import java.util.UUID;
-
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class InsightRendererServiceTest {
@@ -104,7 +102,7 @@ public class InsightRendererServiceTest {
         final IOpCallback callback = mock(IOpCallback.Stub.class);
         renderer.render(new ParcelUuid(UUID.randomUUID()),
                 new ContextInsightWrapper(insight),
-                renderToken,
+                RenderToken.toApp(renderToken),
                 callback);
         mFakeExecutor.runAll();
         verify(callback).signalCompletion();
@@ -170,7 +168,7 @@ public class InsightRendererServiceTest {
         final IOpCallback callback = mock(IOpCallback.Stub.class);
         renderer.renderWithFeedback(new ParcelUuid(UUID.randomUUID()),
                 new ContextInsightWrapper(insight),
-                renderToken,
+                RenderToken.toApp(renderToken),
                 feedbackActivity,
                 callback);
         mFakeExecutor.runAll();
@@ -226,7 +224,7 @@ public class InsightRendererServiceTest {
         final IOpCallback callback = mock(IOpCallback.Stub.class);
         renderer.renderWithFeedback(new ParcelUuid(UUID.randomUUID()),
                 new ContextInsightWrapper(insight),
-                renderToken,
+                RenderToken.toApp(renderToken),
                 feedbackActivity,
                 callback);
         mFakeExecutor.runAll();

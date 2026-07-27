@@ -827,11 +827,18 @@ public final class PersonalContextManager {
             @NonNull List<ContextHint> hints,
             @Nullable List<RenderToken> renderTokens,
             @Nullable List<ContextHint> attributionHints) {
+        List<android.app.personalcontext.RenderToken> appRenderTokens = null;
+        if (renderTokens != null) {
+            appRenderTokens = new ArrayList<>();
+            for (RenderToken token : renderTokens) {
+                appRenderTokens.add(RenderToken.toApp(token));
+            }
+        }
         try {
             mService.publishTriggeringHint(
                     mMetadata,
                     ContextHintWrapper.wrapList(hints),
-                    renderTokens,
+                    appRenderTokens,
                     ContextHintWrapper.wrapList(attributionHints));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
@@ -982,8 +989,6 @@ public final class PersonalContextManager {
      * Registers a client to receive embedded surfaces.
      *
      * @param clientInfo the {@link InsightSurfaceClientInfo} object for the client
-     * @param hints a list of {@link ContextHint}s from the client used to trigger a new refiner
-     *              workflow
      */
     @Hide
     @UserHandleAware(
@@ -1023,7 +1028,7 @@ public final class PersonalContextManager {
     @NonNull
     public Token mintToken() {
         try {
-            return mService.mintToken();
+            return Token.toService(mService.mintToken());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

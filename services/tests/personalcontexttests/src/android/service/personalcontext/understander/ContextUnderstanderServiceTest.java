@@ -21,6 +21,13 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import android.app.personalcontext.IOpCallback;
+import android.app.personalcontext.destination.CatchAllDestinationSpec;
+import android.app.personalcontext.destination.ContextDestination;
+import android.app.personalcontext.destination.EmbeddedDestinationSpec;
+import android.app.personalcontext.destination.LegacyRenderTokenDestinationSpec;
+import android.app.personalcontext.destination.NotificationDestinationSpec;
+import android.app.personalcontext.destination.UnknownDestinationSpec;
 import android.content.Intent;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
@@ -28,14 +35,7 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.RenderToken;
-import android.service.personalcontext.destination.CatchAllDestinationSpec;
-import android.service.personalcontext.destination.ContextDestination;
-import android.service.personalcontext.destination.EmbeddedDestinationSpec;
-import android.service.personalcontext.destination.LegacyRenderTokenDestinationSpec;
-import android.service.personalcontext.destination.NotificationDestinationSpec;
-import android.service.personalcontext.destination.UnknownDestinationSpec;
 import android.service.personalcontext.embedded.InsightVisualizerBinder;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
@@ -62,7 +62,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 @EnableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS)

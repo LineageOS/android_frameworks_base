@@ -15,7 +15,6 @@
  */
 
 package android.service.personalcontext.embedded;
-
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -24,16 +23,16 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.personalcontext.IOpCallback;
+import android.app.personalcontext.RenderToken;
+import android.app.personalcontext.testutil.FakeExecutor;
 import android.content.Context;
 import android.content.Intent;
 import android.os.IBinder;
 import android.os.RemoteException;
-import android.service.personalcontext.IOpCallback;
-import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.PublishedContextInsight;
-import android.service.personalcontext.testutil.FakeExecutor;
 import android.view.Display;
 import android.view.SurfaceControlViewHost;
 import android.view.View;
@@ -51,7 +50,6 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.util.UUID;
-
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class InsightSurfaceVisualizerServiceTest {
@@ -127,7 +125,7 @@ public class InsightSurfaceVisualizerServiceTest {
         public View onCreateEmbeddedView(
                 @NonNull Context context,
                 @NonNull PublishedContextInsight insights,
-                @NonNull RenderToken renderToken,
+                @NonNull android.service.personalcontext.RenderToken renderToken,
                 @NonNull InsightSurfaceClientInfo client) {
             mMonitor.onCreateEmbeddedView(client);
             return mView;

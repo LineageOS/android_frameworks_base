@@ -15,12 +15,13 @@
  */
 
 package android.service.personalcontext.refiner;
-
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.app.Service;
+import android.app.personalcontext.IOpCallback;
+import android.app.personalcontext.util.BinderRequestProcessor;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
@@ -30,7 +31,6 @@ import android.os.Looper;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
@@ -39,14 +39,12 @@ import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.insight.interaction.InsightEvent;
-import android.service.personalcontext.util.BinderRequestProcessor;
 
 import androidx.annotation.NonNull;
 
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executor;
-
 /**
  * This is the base class for refiner services to implement, handling service details.
  *

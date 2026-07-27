@@ -15,18 +15,18 @@
  */
 
 package android.service.personalcontext.understander;
-
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import android.app.personalcontext.IOpCallback;
+import android.app.personalcontext.testutil.FakeExecutor;
 import android.content.Context;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
-import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHintTestUtils;
@@ -38,7 +38,6 @@ import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.refiner.IRefineCallbackLegacy;
 import android.service.personalcontext.refiner.IRefinerLegacy;
-import android.service.personalcontext.testutil.FakeExecutor;
 
 import androidx.annotation.NonNull;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -57,7 +56,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
-
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 @DisableFlags(android.service.personalcontext.Flags.FLAG_SURFACE_BASED_WORKFLOWS)

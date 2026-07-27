@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext;
+package android.app.personalcontext;
 
 import static com.google.common.truth.Truth.assertThat;
 

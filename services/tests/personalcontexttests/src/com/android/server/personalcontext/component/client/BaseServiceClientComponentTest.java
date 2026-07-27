@@ -15,7 +15,6 @@
  */
 
 package com.android.server.personalcontext.component.client;
-
 import static com.android.server.personalcontext.component.client.BaseServiceClientComponent.UNBIND_TIMEOUT_MS;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -31,6 +30,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import android.app.personalcontext.IOpCallback;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -46,7 +46,6 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.IOpCallback;
 import android.util.Slog;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -68,7 +67,6 @@ import java.util.Queue;
 import java.util.Stack;
 import java.util.UUID;
 import java.util.concurrent.Executor;
-
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class BaseServiceClientComponentTest {

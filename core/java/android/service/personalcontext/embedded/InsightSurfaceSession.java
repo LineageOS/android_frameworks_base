@@ -15,19 +15,18 @@
  */
 
 package android.service.personalcontext.embedded;
-
 import static android.service.personalcontext.embedded.ClientUpdateException.UPDATE_ERROR_DECLINED_BY_VISUALIZER;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.SystemApi;
+import android.app.personalcontext.IOpCallback;
 import android.content.Context;
 import android.os.Bundle;
 import android.os.OutcomeReceiver;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.PersonalContextManager;
 import android.util.Log;
 import android.view.SurfaceControlViewHost;
@@ -38,7 +37,6 @@ import androidx.annotation.Nullable;
 import com.android.internal.annotations.VisibleForTesting;
 
 import java.lang.ref.WeakReference;
-
 /**
  * This class represents an open session between an {@link InsightSurfaceClient} and an
  * {@link InsightSurfaceVisualizerService}. InsightSurfaceSession is essentially a wrapper around a

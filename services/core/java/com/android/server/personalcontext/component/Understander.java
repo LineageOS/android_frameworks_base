@@ -18,8 +18,8 @@ package com.android.server.personalcontext.component;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.personalcontext.destination.ContextDestination;
 import android.content.ComponentName;
-import android.service.personalcontext.destination.ContextDestination;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 

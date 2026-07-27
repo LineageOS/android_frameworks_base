@@ -18,6 +18,7 @@ package com.android.systemui.personalcontext
 
 import android.app.PendingIntent
 import android.app.Service
+import android.app.personalcontext.destination.AugmentedAutofillDestinationSpec
 import android.app.slice.Slice
 import android.content.Context
 import android.content.Intent
@@ -28,7 +29,6 @@ import android.service.autofill.Field
 import android.service.autofill.InlinePresentation
 import android.service.personalcontext.builtin.IAutofillInsightConverterService
 import android.service.personalcontext.builtin.InlineAutofillData
-import android.service.personalcontext.destination.AugmentedAutofillDestinationSpec
 import android.service.personalcontext.insight.BundleInsight
 import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.insight.ContextInsightWrapper

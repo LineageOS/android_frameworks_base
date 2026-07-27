@@ -15,7 +15,6 @@
  */
 
 package android.service.personalcontext.renderer;
-
 import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
 
 import android.annotation.FlaggedApi;
@@ -23,6 +22,9 @@ import android.annotation.SdkConstant;
 import android.annotation.SystemApi;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.app.personalcontext.IOpCallback;
+import android.app.personalcontext.RenderToken;
+import android.app.personalcontext.util.BinderRequestProcessor;
 import android.content.Intent;
 import android.os.Handler;
 import android.os.HandlerExecutor;
@@ -30,19 +32,15 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.ParcelUuid;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.IOpCallback;
-import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.InsightFilter;
 import android.service.personalcontext.insight.PublishedContextInsight;
-import android.service.personalcontext.util.BinderRequestProcessor;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.util.UUID;
 import java.util.concurrent.Executor;
-
 /**
  * The base insight renderer service, which is a service responsible for rendering {@link
  * PublishedContextInsight}s to the user as suggestions or other actionable items. This is an
@@ -116,12 +114,12 @@ public abstract class InsightRendererService extends Service {
      * @throws IllegalStateException if {@link #onConnected()} has not yet been called
      */
     @NonNull
-    public final RenderToken mintRenderToken(@Nullable String tag) {
+    public final android.service.personalcontext.RenderToken mintRenderToken(@Nullable String tag) {
         if (mComponentId == null) {
             throw new IllegalStateException(
                     "RenderTokens can not be minted until after onConnected has been called");
         }
-        return new RenderToken(mComponentId, tag);
+        return new android.service.personalcontext.RenderToken(mComponentId, tag);
     }
 
     /**
@@ -132,12 +130,12 @@ public abstract class InsightRendererService extends Service {
      * @throws IllegalStateException if {@link #onConnected()} has not yet been called
      */
     @NonNull
-    public final RenderToken mintRenderToken() {
+    public final android.service.personalcontext.RenderToken mintRenderToken() {
         if (mComponentId == null) {
             throw new IllegalStateException(
                     "RenderTokens can not be minted until after onConnected has been called");
         }
-        return new RenderToken(mComponentId, null);
+        return new android.service.personalcontext.RenderToken(mComponentId, null);
     }
 
     private void configure(UUID componentId) {
@@ -190,7 +188,7 @@ public abstract class InsightRendererService extends Service {
      * @param renderToken the {@link RenderToken} that was used to select this renderer
      */
     public abstract void onRender(@NonNull PublishedContextInsight insight,
-            @NonNull RenderToken renderToken);
+            @NonNull android.service.personalcontext.RenderToken renderToken);
 
     /**
      * This method will be called when the given
@@ -208,7 +206,7 @@ public abstract class InsightRendererService extends Service {
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public void onRender(
             @NonNull PublishedContextInsight insight,
-            @NonNull RenderToken renderToken,
+            @NonNull android.service.personalcontext.RenderToken renderToken,
             @Nullable PendingIntent feedbackActivity) {
         onRender(insight, renderToken);
     }
@@ -231,7 +229,10 @@ public abstract class InsightRendererService extends Service {
             mRequestProcessor.execute(
                     new BinderRequestProcessor.ExecutionParams.Builder<InsightRendererService>(
                             opCallback, serviceInstance ->
-                            serviceInstance.onRender(publishedInsight, renderToken)
+                            serviceInstance.onRender(
+                                    publishedInsight,
+                                    android.service.personalcontext.RenderToken
+                                            .toService(renderToken))
                     ).setComponentId(componentId).build());
         }
 
@@ -245,7 +246,10 @@ public abstract class InsightRendererService extends Service {
                     new BinderRequestProcessor.ExecutionParams.Builder<InsightRendererService>(
                             opCallback, serviceInstance ->
                             serviceInstance.onRender(
-                                    publishedInsight, renderToken, feedbackActivity)
+                                    publishedInsight,
+                                    android.service.personalcontext.RenderToken
+                                            .toService(renderToken),
+                                    feedbackActivity)
                     ).setComponentId(componentId).build());
         }
 

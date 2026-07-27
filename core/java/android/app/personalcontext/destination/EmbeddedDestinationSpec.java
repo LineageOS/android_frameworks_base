@@ -14,31 +14,24 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.destination;
+package android.app.personalcontext.destination;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.service.personalcontext.insight.ContextInsight;
 
-/**
- * Destination spec for insights that will be rendered in the whisper.
- */
+/** Destination spec for embedded visualizations. */
 @Hide
-public final class ScreenWhisperDestinationSpec extends DestinationSpec {
-    public static final ScreenWhisperDestinationSpec INSTANCE = new ScreenWhisperDestinationSpec();
+public final class EmbeddedDestinationSpec extends DestinationSpec {
+    public static final EmbeddedDestinationSpec INSTANCE = new EmbeddedDestinationSpec();
 
-    private ScreenWhisperDestinationSpec() {
-        super(DESTINATION_SPEC_TYPE_SCREEN_WHISPER);
+    private EmbeddedDestinationSpec() {
+        super(DESTINATION_SPEC_TYPE_EMBEDDED);
     }
 
-    /**
-     * Validates a {@link ContextInsight}.
-     * @return {@code true} if the insight is valid for this kind of destination.
-     */
+    /** Validates a {@link ContextInsight}. Unused for embedded CUJs as no insight is expected. */
     @Override
     public boolean validate(@NonNull ContextInsight insight) {
-        // TODO(b/510874345): Implement validation for Screen Whisper insights.
-        // For now, accept any insight.
-        return true;
+        return false;
     }
 }

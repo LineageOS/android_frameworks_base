@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package android.service.personalcontext.testutil;
+package android.app.personalcontext.testutil;
 
 import java.util.ArrayDeque;
 import java.util.Queue;

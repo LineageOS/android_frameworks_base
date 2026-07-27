@@ -14,22 +14,21 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.util;
-
+package android.app.personalcontext.util;
 import android.annotation.Hide;
 import android.annotation.Nullable;
+import android.app.personalcontext.IOpCallback;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
-import android.service.personalcontext.IOpCallback;
 import android.util.Log;
 
 import java.lang.ref.WeakReference;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.Executor;
-
 /**
  * This class helps properly manage binder requests across PersonalContext in a consistent fashion.
+ *
  * @param <T> The type of entity that should be made available to request, most often the service.
  */
 @Hide
@@ -39,6 +38,7 @@ public class BinderRequestProcessor<T> {
     public interface Initializer<T> {
         /**
          * Invoked when the service should be initialized
+         *
          * @param service the service that is being initialized
          * @param identifier the initialization identifier
          */
@@ -73,50 +73,55 @@ public class BinderRequestProcessor<T> {
 
     /**
      * Interface for running ops within {@link #execute(UUID, OperationHandler, IOpCallback)}
+     *
      * @param <T> type of entity to provide to the handler.
      */
     public interface OperationHandler<T> {
         /**
          * Called to run ops.
+         *
          * @throws Exception
          */
         void handle(T serviceInstance) throws Exception;
     }
 
-    /**
-     * Invoked to execute the specified handler
-     */
-    public final void execute(ExecutionParams<T> params)
-            throws IllegalStateException {
-        mExecutor.execute(() -> {
-            try {
-                final T service = getServiceOrThrow();
-                if (!Objects.equals(params.getComponentId(), mInitializedComponentId)) {
-                    if (mInitializedComponentId != null) {
-                        Log.w(TAG, "Re-initializing component " + mInitializedComponentId + " -> "
-                                + params.getComponentId());
+    /** Invoked to execute the specified handler */
+    public final void execute(ExecutionParams<T> params) throws IllegalStateException {
+        mExecutor.execute(
+                () -> {
+                    try {
+                        final T service = getServiceOrThrow();
+                        if (!Objects.equals(params.getComponentId(), mInitializedComponentId)) {
+                            if (mInitializedComponentId != null) {
+                                Log.w(
+                                        TAG,
+                                        "Re-initializing component "
+                                                + mInitializedComponentId
+                                                + " -> "
+                                                + params.getComponentId());
+                            }
+                            if (mInitializer != null) {
+                                mInitializer.onInitialize(service, params.getComponentId());
+                            }
+                            mInitializedComponentId = params.getComponentId();
+                        }
+                        params.getHandler().handle(service);
+                    } catch (Exception e) {
+                        // Runnables cannot throw all exceptions, repackaging to throw
+                        throw new RuntimeException(e);
+                    } finally {
+                        try {
+                            params.getCallback().signalCompletion();
+                        } catch (RemoteException e) {
+                            Log.e(TAG, "could not signal completion", e);
+                        }
                     }
-                    if (mInitializer != null) {
-                        mInitializer.onInitialize(service, params.getComponentId());
-                    }
-                    mInitializedComponentId = params.getComponentId();
-                }
-                params.getHandler().handle(service);
-            } catch (Exception e) {
-                // Runnables cannot throw all exceptions, repackaging to throw
-                throw new RuntimeException(e);
-            } finally {
-                try {
-                    params.getCallback().signalCompletion();
-                } catch (RemoteException e) {
-                    Log.e(TAG, "could not signal completion", e);
-                }
-            }
-        });
+                });
     }
 
     /**
      * Builder for {@link BinderRequestProcessor}.
+     *
      * @param <T> The target type accessed through the processor
      */
     public static class Builder<T> {
@@ -148,6 +153,7 @@ public class BinderRequestProcessor<T> {
 
     /**
      * Parameters for executing an operation on the {@link BinderRequestProcessor}.
+     *
      * @param <T> The target type accessed through the processor
      */
     public static class ExecutionParams<T> {
@@ -186,6 +192,7 @@ public class BinderRequestProcessor<T> {
 
         /**
          * Builder for {@link ExecutionParams}.
+         *
          * @param <T> The target type accessed through the processor
          */
         public static class Builder<T> {

@@ -15,7 +15,7 @@
  */
 
 package com.android.server.personalcontext.component.builtin;
-import android.service.personalcontext.destination.ContextDestination;
+import android.app.personalcontext.destination.ContextDestination;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.HintInvalidationHint;
