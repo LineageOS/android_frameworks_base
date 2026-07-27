@@ -317,6 +317,7 @@ class NotificationEntryAdapter(
     }
 
     override fun hasMatchingRule(): Boolean {
+        // TODO(b/491797576): update to HighlightsSectionUi when functionality is migrated
         if (!NmContextualDisplayLaunch.isEnabled) {
             return false
         }

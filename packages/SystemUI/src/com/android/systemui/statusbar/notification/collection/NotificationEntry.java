@@ -88,6 +88,7 @@ import com.android.systemui.statusbar.notification.row.NotificationGuts;
 import com.android.systemui.statusbar.notification.row.shared.HeadsUpStatusBarModel;
 import com.android.systemui.statusbar.notification.row.shared.NotificationContentModel;
 import com.android.systemui.statusbar.notification.shared.LaunchNewFsiOnUpdate;
+import com.android.systemui.statusbar.notification.stack.shared.HighlightsSectionUi;
 
 import kotlinx.coroutines.flow.MutableStateFlow;
 import kotlinx.coroutines.flow.StateFlow;
@@ -1163,6 +1164,17 @@ public final class NotificationEntry extends ListEntry {
             summarization = getRanking() != null ? getRanking().getSummarization() : null;
         }
         return summarization != null ? summarization.toString() : null;
+    }
+
+    /**
+     * Gets the ID of the highest priority matching notification rule for this entry, or 0 if none
+     * exists (or if the feature is not enabled).
+     */
+    public int getHighestPriorityMatchingRule() {
+        if (HighlightsSectionUi.isEnabled()) {
+            return getRanking() != null ? getRanking().getHighestPriorityMatchingRule() : 0;
+        }
+        return 0;
     }
 
     /** Information about a suggestion that is being edited. */

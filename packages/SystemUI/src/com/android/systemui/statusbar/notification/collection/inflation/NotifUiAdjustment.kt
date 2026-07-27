@@ -41,6 +41,7 @@ internal constructor(
     val summarization: String?,
     val isBundled: Boolean,
     val isPromotedNotifShowingFutureTime: Boolean,
+    val highestPriorityMatchingRule: Int,
 ) {
     companion object {
         @JvmStatic
@@ -62,6 +63,8 @@ internal constructor(
                 oldAdjustment.isBundled != newAdjustment.isBundled -> true
                 oldAdjustment.isPromotedNotifShowingFutureTime !=
                     newAdjustment.isPromotedNotifShowingFutureTime -> true
+                oldAdjustment.highestPriorityMatchingRule !=
+                    newAdjustment.highestPriorityMatchingRule -> true
                 else -> false
             }
 

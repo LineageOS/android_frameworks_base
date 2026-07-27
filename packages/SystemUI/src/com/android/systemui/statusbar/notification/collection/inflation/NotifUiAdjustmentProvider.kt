@@ -23,7 +23,6 @@ import android.os.Handler
 import android.os.HandlerExecutor
 import android.os.UserHandle
 import android.provider.Settings.Secure.SHOW_NOTIFICATION_SNOOZE
-
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.settings.UserTracker
@@ -159,5 +158,6 @@ constructor(
             isBundled = entry.isBundled,
             isPromotedNotifShowingFutureTime =
                 isPromotedNotifShowingFutureTime(entry.sbn.notification),
+            highestPriorityMatchingRule = entry.highestPriorityMatchingRule,
         )
 }

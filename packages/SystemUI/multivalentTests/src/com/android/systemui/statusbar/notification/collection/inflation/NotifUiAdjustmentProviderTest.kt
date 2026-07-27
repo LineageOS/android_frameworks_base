@@ -19,6 +19,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationChannel.SOCIAL_MEDIA_ID
 import android.app.NotificationManager.IMPORTANCE_LOW
+import android.app.NotificationRule
 import android.database.ContentObserver
 import android.os.Handler
 import android.platform.test.annotations.DisableFlags
@@ -27,8 +28,8 @@ import android.provider.Settings.Secure.SHOW_NOTIFICATION_SNOOZE
 import android.testing.TestableLooper.RunWithLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.statusbar.NotificationLockscreenUserManager
 import com.android.systemui.statusbar.NotificationLockscreenUserManager.REDACTION_TYPE_NONE
@@ -39,6 +40,7 @@ import com.android.systemui.statusbar.notification.collection.NotificationEntryB
 import com.android.systemui.statusbar.notification.collection.listbuilder.NotifSection
 import com.android.systemui.statusbar.notification.collection.provider.SectionStyleProvider
 import com.android.systemui.statusbar.notification.collection.render.GroupMembershipManager
+import com.android.systemui.statusbar.notification.stack.shared.HighlightsSectionUi
 import com.android.systemui.statusbar.policy.SensitiveNotificationProtectionController
 import com.android.systemui.util.mockito.any
 import com.android.systemui.util.mockito.eq
@@ -49,7 +51,6 @@ import com.android.systemui.util.settings.SecureSettings
 import com.android.systemui.util.time.FakeSystemClock
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -402,5 +403,83 @@ class NotifUiAdjustmentProviderTest : SysuiTestCase() {
         systemClock.advanceTime(2000)
         val newAdjustment = adjustmentProvider.calculateAdjustment(newEntry)
         assertThat(NotifUiAdjustment.needReinflate(adjustment, newAdjustment)).isTrue()
+    }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME, HighlightsSectionUi.FLAG_NAME)
+    fun highestMatchingPriorityRule_highlighted_needsReinflation() {
+        // when: no matching rule prior
+        val rb = RankingBuilder(entry.ranking)
+        rb.setHighestPriorityMatchingRule(0)
+        entry.ranking = rb.build()
+        val oldAdjustment = adjustmentProvider.calculateAdjustment(entry)
+
+        // and: new adjustment has matching highlight rule
+        val rb2 = RankingBuilder(entry.ranking)
+        rb2.setHighestPriorityMatchingRule(NotificationRule.RESERVED_ID_IMPORTANT_NOTIFICATIONS)
+        entry.ranking = rb2.build()
+        val newAdjustment = adjustmentProvider.calculateAdjustment(entry)
+
+        // then: needs reinflation
+        assertThat(newAdjustment).isNotEqualTo(oldAdjustment)
+        assertThat(NotifUiAdjustment.needReinflate(oldAdjustment, newAdjustment)).isTrue()
+    }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME, HighlightsSectionUi.FLAG_NAME)
+    fun highestMatchingPriorityRule_unhighlighted_needsReinflation() {
+        // when: notification matches highlight rule
+        val rb = RankingBuilder(entry.ranking)
+        rb.setHighestPriorityMatchingRule(NotificationRule.RESERVED_ID_IMPORTANT_NOTIFICATIONS)
+        entry.ranking = rb.build()
+        val oldAdjustment = adjustmentProvider.calculateAdjustment(entry)
+
+        // and: new adjustment has no matching rule
+        val rb2 = RankingBuilder(entry.ranking)
+        rb2.setHighestPriorityMatchingRule(0)
+        entry.ranking = rb2.build()
+        val newAdjustment = adjustmentProvider.calculateAdjustment(entry)
+
+        // then: needs reinflation
+        assertThat(newAdjustment).isNotEqualTo(oldAdjustment)
+        assertThat(NotifUiAdjustment.needReinflate(oldAdjustment, newAdjustment)).isTrue()
+    }
+
+    @Test
+    @EnableFlags(NmContextualDisplayLaunch.FLAG_NAME, HighlightsSectionUi.FLAG_NAME)
+    fun highestMatchingPriorityRule_unchanged_doesNotNeedReinflation() {
+        // when: notification matches highlight rule
+        val rb = RankingBuilder(entry.ranking)
+        rb.setHighestPriorityMatchingRule(NotificationRule.RESERVED_ID_IMPORTANT_NOTIFICATIONS)
+        entry.ranking = rb.build()
+        val oldAdjustment = adjustmentProvider.calculateAdjustment(entry)
+
+        // and: new adjustment still matches highlight rule
+        val rb2 = RankingBuilder(entry.ranking)
+        rb2.setHighestPriorityMatchingRule(NotificationRule.RESERVED_ID_IMPORTANT_NOTIFICATIONS)
+        entry.ranking = rb2.build()
+        val newAdjustment = adjustmentProvider.calculateAdjustment(entry)
+
+        // then: no need for reinflation
+        assertThat(NotifUiAdjustment.needReinflate(oldAdjustment, newAdjustment)).isFalse()
+    }
+
+    @Test
+    @DisableFlags(NmContextualDisplayLaunch.FLAG_NAME, HighlightsSectionUi.FLAG_NAME)
+    fun highestMatchingPriorityRule_flagsOff_doesNotNeedReinflation() {
+        // when: no matching rule prior
+        val rb = RankingBuilder(entry.ranking)
+        rb.setHighestPriorityMatchingRule(0)
+        entry.ranking = rb.build()
+        val oldAdjustment = adjustmentProvider.calculateAdjustment(entry)
+
+        // and: new adjustment has matching highlight rule
+        val rb2 = RankingBuilder(entry.ranking)
+        rb2.setHighestPriorityMatchingRule(NotificationRule.RESERVED_ID_IMPORTANT_NOTIFICATIONS)
+        entry.ranking = rb2.build()
+        val newAdjustment = adjustmentProvider.calculateAdjustment(entry)
+
+        // because flags are off, does not need reinflation
+        assertThat(NotifUiAdjustment.needReinflate(oldAdjustment, newAdjustment)).isFalse()
     }
 }
