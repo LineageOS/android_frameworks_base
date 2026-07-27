@@ -70,6 +70,8 @@ constructor(private val interactor: BundleInteractor) :
 
     override var shouldShowBlur by mutableStateOf(false)
 
+    override var blurAlpha by mutableFloatStateOf(1f)
+
     override fun onHeaderClicked() {
         val targetScene =
             when (state?.currentScene) {
