@@ -925,6 +925,11 @@ public class Transitions implements RemoteCallable<Transitions>,
     public void onTransitionReady(@NonNull IBinder transitionToken, @NonNull TransitionInfo info,
             @NonNull SurfaceControl.Transaction t, @NonNull SurfaceControl.Transaction finishT) {
         if (com.android.window.flags.Flags.transitMixpatcherBase()) {
+            // Update the global focus state first so that any observers processing this
+            // transition can query the correct, up-to-date focus state.
+            if (com.android.window.flags.Flags.enableDesktopFocusObserverPipelineFix()) {
+                mFocusTransitionObserver.updateFocusState(info);
+            }
             mMixpatcher.onTransitionReady(transitionToken, info, t, finishT);
             return;
         }
