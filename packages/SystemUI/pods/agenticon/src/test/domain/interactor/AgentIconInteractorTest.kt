@@ -48,6 +48,7 @@ import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Ignore
 import org.junit.Test
@@ -190,7 +191,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun setAgentTask_null_resetsToDefault() = kosmos.runTest {
+    fun hasTaskState_setAgentTaskNull_resetsToDefaultIcon() = kosmos.runTest {
         enableAgentIconSetting()
         underTest.setDefaultAgentState(package1DefaultState)
 
@@ -201,8 +202,10 @@ class AgentIconInteractorTest : SysuiTestCase() {
         val update = AgentTaskUpdateModel(state = state, event = null)
         underTest.setAgentTask(update)
 
+        // WHEN a null update is sent
         val outcome = underTest.setAgentTask(null)
 
+        // THEN the icon goes back to the default icon state
         assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
         assertThat(iconSceneRepository.clickIntent).isEqualTo(package1DefaultState.clickAction)
         assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
@@ -211,6 +214,142 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(outcome.wasStateChanged).isTrue()
         assertThat(outcome.wasEventShown).isFalse()
     }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun hasShortTaskWhisper_setAgentTaskNull_resetsToDefaultIcon() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val event =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = "Event Text"),
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+        val update = AgentTaskUpdateModel(state = null, event = event)
+
+        val eventUpdateDeferred = testScope.async { underTest.setAgentTask(update) }
+        runCurrent()
+
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text")
+
+        // WHEN a null update is sent
+        val clearUpdateOutcome = underTest.setAgentTask(null)
+
+        // THEN the event update is completed because it was superseded, and the cancellation
+        // indicates that it was shown
+        assertThat(eventUpdateDeferred.isCompleted).isTrue()
+        val firstResult = eventUpdateDeferred.await() as SetAgentTaskResultModel.Outcome
+        assertThat(firstResult.wasStateChanged).isFalse()
+        assertThat(firstResult.wasEventShown).isTrue()
+
+        // THEN the whisper is hidden
+        assertThat(shortWhisperSceneRepository.mainContent).isNull()
+
+        // THEN the default icon state is shown
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+        assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
+        assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
+
+        // THEN the clear update gets its outcome
+        assertThat(clearUpdateOutcome).isInstanceOf(SetAgentTaskResultModel.Outcome::class.java)
+        clearUpdateOutcome as SetAgentTaskResultModel.Outcome
+        assertThat(clearUpdateOutcome.wasStateChanged).isFalse()
+        assertThat(clearUpdateOutcome.wasEventShown).isFalse()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun hasStateAndEvent_setAgentTaskNull_resetsToDefaultIcon() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val state = AgentTaskStateModel(icon = addIcon, clickAction = fakeClickAction)
+        val event =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = "Event Text"),
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+        val update = AgentTaskUpdateModel(state = state, event = event)
+
+        val stateAndEventUpdateDeferred = testScope.async { underTest.setAgentTask(update) }
+        runCurrent()
+
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text")
+
+        // WHEN a null update is sent
+        val clearUpdateOutcome = underTest.setAgentTask(null)
+
+        // THEN the state & event update is completed because it was superseded, and the
+        // cancellation indicates that ONLY the event was shown
+        assertThat(stateAndEventUpdateDeferred.isCompleted).isTrue()
+        val firstResult = stateAndEventUpdateDeferred.await() as SetAgentTaskResultModel.Outcome
+        assertThat(firstResult.wasStateChanged).isFalse()
+        assertThat(firstResult.wasEventShown).isTrue()
+
+        // THEN the whisper is hidden
+        assertThat(shortWhisperSceneRepository.mainContent).isNull()
+
+        // THEN the DEFAULT icon state is shown (not custom task state)
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+        assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
+        assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
+
+        // THEN the clear update gets its outcome
+        assertThat(clearUpdateOutcome).isInstanceOf(SetAgentTaskResultModel.Outcome::class.java)
+        clearUpdateOutcome as SetAgentTaskResultModel.Outcome
+        assertThat(clearUpdateOutcome.wasStateChanged).isFalse()
+        assertThat(clearUpdateOutcome.wasEventShown).isFalse()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun hasContextualEvent_setAgentTaskNull_keepsContextualEvent_thenGoesBackToDefaultIcon() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            // Set a custom task state
+            val state = AgentTaskStateModel(icon = addIcon, clickAction = fakeClickAction)
+            underTest.setAgentTask(AgentTaskUpdateModel(state = state, event = null))
+
+            // Set a contextual event
+            val event =
+                AgentContextualEventModel(
+                    mainContent = EventMainContentModel(text = "Contextual Event Text"),
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                )
+
+            val eventUpdateDeferred = testScope.async { underTest.publishContextualEvent(event) }
+            runCurrent()
+
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+            assertThat(shortWhisperSceneRepository.mainContent?.text)
+                .isEqualTo("Contextual Event Text")
+            assertThat(eventUpdateDeferred.isCompleted).isFalse()
+
+            // WHEN a null task update is sent
+            underTest.setAgentTask(null)
+
+            // THEN the contextual event continues to show
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+            assertThat(shortWhisperSceneRepository.mainContent?.text)
+                .isEqualTo("Contextual Event Text")
+
+            // WHEN the contextual event times out
+            advanceTimeBy(AgentIconInteractor.CONTEXTUAL_WHISPER_DURATION)
+            runCurrent()
+
+            // THEN the DEFAULT icon state is shown (not custom task state)
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
+            assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
+
+            // THEN the contextual event outcome is completed
+            assertThat(eventUpdateDeferred.isCompleted).isTrue()
+        }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
@@ -340,7 +479,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(iconSceneRepository.icon).isEqualTo(addIcon)
         assertThat(iconSceneRepository.isShowingDefaultState).isFalse()
 
-        underTest.clearAgentTask()
+        underTest.clearAllCustomAgentState(reason = "Test invocation")
 
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
         assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
@@ -747,7 +886,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
                     clickAction = EventClickAction.PendingIntent(fakeClickAction),
                 )
             val update = AgentTaskUpdateModel(state = state, event = event)
-            testScope.async { underTest.setAgentTask(update) }
+            testScope.launch { underTest.setAgentTask(update) }
             runCurrent()
 
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
@@ -937,7 +1076,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 mainContent = EventMainContentModel(text = "test"),
                 clickAction = EventClickAction.PendingIntent(fakeClickAction),
             )
-        testScope.async {
+        testScope.launch {
             underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = event))
         }
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)

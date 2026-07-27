@@ -247,7 +247,7 @@ private fun setUpAgentIcon(
                                     Modifier.combinedClickable(
                                             onClick = {},
                                             onLongClick = {
-                                                agentIconSceneViewModel.launchAgentIntent()
+                                                agentIconSceneViewModel.launchAgentClickAction()
                                             },
                                             // TODO: b/515407627 - Provide onLongClickLabel once we
                                             // determine how much information can be shared on

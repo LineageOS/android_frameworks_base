@@ -85,7 +85,7 @@ constructor(
             transitionToDefaultStateIcon()
         } else {
             logger.i({ "Agent Icon setting disabled; clearing UI state." }) {}
-            clearAgentTask()
+            clearAllCustomAgentState()
         }
     }
 
@@ -109,7 +109,7 @@ constructor(
 
         if (!isAgentIconSettingEnabled) {
             logger.i({ "User has disabled Agent Icon setting; returning early." }) {}
-            clearAgentTask()
+            clearAllCustomAgentState()
             launchTransitionToScene(AgentIconStl.Scenes.Gone)
             return
         }
@@ -125,16 +125,16 @@ constructor(
         if (newDefaultState == null) {
             logger.i({ "Default state changed to null; clearing UI" }) {}
             // Without a default state, the agent UI isn't supported at all, so clear it.
-            clearAgentTask()
+            clearAllCustomAgentState()
             launchTransitionToScene(AgentIconStl.Scenes.Gone)
         } else if (oldDefaultState == null) {
             logger.i({ "Default state newly not null; showing UI" }) {}
             // The agent newly supports the agent UI; show the default state.
             transitionToDefaultStateIcon()
         } else if (oldDefaultState.packageName != newDefaultState.packageName) {
-            // The current agent app has changed; clear any old on-demand tasks.
+            // The current agent app has changed; clear old state.
             logger.i({ "Default state changed packages; updating to new default" }) {}
-            clearAgentTask()
+            clearAllCustomAgentState()
             transitionToDefaultStateIcon()
         } else {
             // The agent app itself hasn't changed, but the default state has
@@ -167,6 +167,7 @@ constructor(
         }
 
         return if (request == null) {
+            clearTaskWhisper()
             val stateChanged = transitionToDefaultStateIcon()
             SetAgentTaskResultModel.Outcome(wasStateChanged = stateChanged, wasEventShown = false)
         } else {
@@ -237,7 +238,7 @@ constructor(
             }
         val timeout = duration.withWhisperTimeout()
 
-        shortWhisperSceneRepository.setToTaskEvent(event, timeout)
+        shortWhisperSceneRepository.setToEvent(event, timeout)
 
         // If there was a previous whisper showing, cancel it. But since the whisper showed for at
         // least some period of time, cancel it with wasEventShown=true.
@@ -339,8 +340,8 @@ constructor(
         }
     }
 
-    override fun clearAgentTask() {
-        clearTaskWhisper()
+    override fun clearAllCustomAgentState(reason: String) {
+        clearWhisper()
 
         if (isAgentIconSettingEnabled && defaultState != null) {
             transitionToDefaultStateIcon()
@@ -350,11 +351,24 @@ constructor(
         }
     }
 
-    private fun clearTaskWhisper() {
+    private fun clearWhisper() {
         shortWhisperSceneRepository.clearWhisper()
+        cancelCurrentWhisper()
+    }
+
+    private fun clearTaskWhisper() {
+        if (shortWhisperSceneRepository.isShowingTaskWhisper == true) {
+            shortWhisperSceneRepository.clearWhisper()
+            cancelCurrentWhisper()
+        }
+    }
+
+    private fun cancelCurrentWhisper() {
         whisperTimeoutJob?.cancel(
             WhisperCancellationException(
-                SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
+                // If the whisperTimeoutJob existed, then the whisper was previously showing.
+                // `wasEventShown` should be true in that case.
+                SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = true)
             )
         )
         whisperTimeoutJob = null

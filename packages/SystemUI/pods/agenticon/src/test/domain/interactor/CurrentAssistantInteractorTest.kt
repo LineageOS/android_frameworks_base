@@ -100,6 +100,8 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
         assertThat(defaultState).isNotNull()
         assertThat(defaultState!!.packageName).isEqualTo(ASSISTANT_APP_PACKAGE)
         assertThat(defaultState.icon.contentDescription).isEqualTo(ASSISTANT_APP_LABEL)
+
+        assertThat(defaultState.clickAction!!.isImmutable).isFalse()
     }
 
     @Test

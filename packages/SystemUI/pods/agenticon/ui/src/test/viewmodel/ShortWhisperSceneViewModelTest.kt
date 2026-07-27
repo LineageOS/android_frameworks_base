@@ -16,8 +16,11 @@
 
 package com.android.systemui.agenticon.ui.viewmodel
 
+import android.app.PendingIntent
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
+import android.graphics.Rect
 import android.graphics.drawable.Icon
 import androidx.compose.ui.graphics.Color
 import androidx.core.graphics.createBitmap
@@ -26,17 +29,22 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.domain.interactor.fakeShortWhisperSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.shortWhisperSceneInteractor
+import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.model.WhisperBackground
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.plugins.activityStarter
 import com.android.systemui.res.R
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.verify
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -45,9 +53,41 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
 
     private val Kosmos.underTest by Kosmos.Fixture { shortWhisperSceneViewModelImpl }
 
+    private val clickIntent by lazy {
+        PendingIntent.getActivity(
+            context,
+            0,
+            Intent("test_whisper_action"),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
     @Before
     fun setUp() {
         kosmos.shortWhisperSceneInteractor = kosmos.fakeShortWhisperSceneInteractor
+    }
+
+    @Test
+    fun launchAgentClickAction_withBounds_launchesClickActionWithSourceBounds() = kosmos.runTest {
+        val bounds = Rect(15, 25, 35, 45)
+        fakeShortWhisperSceneInteractor.clickAction = EventClickAction.PendingIntent(clickIntent)
+
+        underTest.launchAgentClickAction(bounds)
+
+        val fillInIntentCaptor = argumentCaptor<Intent>()
+        verify(activityStarter)
+            .postStartActivityDismissingKeyguard(eq(clickIntent), fillInIntentCaptor.capture())
+        assertThat(fillInIntentCaptor.firstValue.sourceBounds).isEqualTo(bounds)
+    }
+
+    @Test
+    fun launchAgentClickAction_withoutBounds_launchesClickAction() = kosmos.runTest {
+        fakeShortWhisperSceneInteractor.clickAction = EventClickAction.PendingIntent(clickIntent)
+
+        underTest.launchAgentClickAction()
+
+        verify(activityStarter)
+            .postStartActivityDismissingKeyguard(eq(clickIntent), eq<Intent?>(null))
     }
 
     @Test

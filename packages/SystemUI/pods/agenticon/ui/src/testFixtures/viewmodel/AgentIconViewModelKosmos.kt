@@ -26,10 +26,13 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.plugins.activityStarter
 
+val Kosmos.agentIconViewModelHelper by Kosmos.Fixture {
+    AgentIconViewModelHelper(activityStarter = activityStarter)
+}
 val Kosmos.iconSceneViewModelImpl by Kosmos.Fixture {
     IconSceneViewModelImpl(
         interactor = iconSceneInteractor,
-        activityStarter = activityStarter,
+        agentIconViewModelHelper = agentIconViewModelHelper,
         imageLoader = imageLoader,
         uiBackgroundCoroutineContext = backgroundCoroutineContext,
         egressInteractor = agentEgressInteractor,
@@ -47,7 +50,7 @@ val Kosmos.iconSceneViewModelFactory by Kosmos.Fixture {
 val Kosmos.shortWhisperSceneViewModelImpl by Kosmos.Fixture {
     ShortWhisperSceneViewModelImpl(
         interactor = shortWhisperSceneInteractor,
-        activityStarter = activityStarter,
+        agentIconViewModelHelper = agentIconViewModelHelper,
         imageLoader = imageLoader,
         uiBackgroundCoroutineContext = backgroundCoroutineContext,
         logBuffer = agentIconLogger,
