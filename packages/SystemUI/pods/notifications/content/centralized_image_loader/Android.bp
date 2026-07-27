@@ -64,8 +64,10 @@ android_library {
     defaults: ["sysui_testlib"],
     package_name: "com.android.systemui.notifications.content.centralizedimageloader",
     static_libs: [
+        // go/keep-sorted start
+        "com.android.systemui.graphics_api",
         "com.android.systemui.notifications.content.centralizedimageloader_api",
         "com.android.systemui.notifications.content.centralizedimageloader_main",
-        "com.android.systemui.graphics_api",
+        // go/keep-sorted end
     ],
 }

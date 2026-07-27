@@ -17,3 +17,5 @@ import pathlib
 POD_DIRECTORIES = {
     "com.android.systemui.": pathlib.Path("frameworks/base/packages/SystemUI/pods"),
 }
+
+LINT_DISABLE_PREFIX = "pod-lint-disable:"
