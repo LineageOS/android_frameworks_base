@@ -16,7 +16,7 @@
 
 package android.app.admin.dataleakprevention;
 
-import android.annotation.Hide;
+import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -29,11 +29,19 @@ import java.util.List;
 import java.util.Objects;
 
 /** Matcher for applications. */
-@Hide
+@FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
 @RavenwoodKeepWholeClass
 public final class AppMatcher implements Parcelable {
+    // LINT.IfChange
+
     private final List<String> mPackageNames;
 
+    /**
+     * Creates an {@link AppMatcher} that matches the given package names.
+     *
+     * @param packageNames the list of package names to match, or empty list if any package name is
+     *     allowed.
+     */
     public AppMatcher(@NonNull List<String> packageNames) {
         mPackageNames = new ArrayList<>(Objects.requireNonNull(packageNames));
     }
@@ -43,6 +51,11 @@ public final class AppMatcher implements Parcelable {
         mPackageNames = packageNames != null ? packageNames : new ArrayList<>();
     }
 
+    /**
+     * Returns the list of package names to match, or empty list if any package name is allowed.
+     *
+     * @return the list of package names to match, or empty list if any package name is allowed.
+     */
     @NonNull
     public List<String> getPackageNames() {
         return Collections.unmodifiableList(mPackageNames);
@@ -76,6 +89,9 @@ public final class AppMatcher implements Parcelable {
         dest.writeStringList(mPackageNames);
     }
 
+    /**
+     * @see Parcelable.Creator
+     */
     @NonNull
     public static final Parcelable.Creator<AppMatcher> CREATOR =
             new Parcelable.Creator<AppMatcher>() {
@@ -89,4 +105,5 @@ public final class AppMatcher implements Parcelable {
                     return new AppMatcher[size];
                 }
             };
+    // LINT.ThenChange(//depot/googleplex-android/frameworks/base/services/devicepolicy/java/com/android/server/devicepolicy/DataLeakPreventionRulesPolicySerializer.java)
 }

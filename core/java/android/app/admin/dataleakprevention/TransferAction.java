@@ -16,6 +16,7 @@
 
 package android.app.admin.dataleakprevention;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -29,19 +30,35 @@ import java.lang.annotation.RetentionPolicy;
 import java.util.Objects;
 
 /** Specific data movement types. */
-@Hide
+@FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
 @RavenwoodKeepWholeClass
 public final class TransferAction implements Parcelable {
+    // LINT.IfChange
 
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({ACTION_TYPE_DATA_TRANSFER, ACTION_TYPE_SCREEN_CAPTURE})
     public @interface ActionType {}
 
+    /**
+     * Indicates a data transfer action, including copy and paste, drag and drop, intent sharing,
+     * and file transfer.
+     */
     public static final int ACTION_TYPE_DATA_TRANSFER = 1;
+
+    /**
+     * Indicates a screen capture action, including taking a screenshot, recording the screen, or
+     * sharing the screen.
+     */
     public static final int ACTION_TYPE_SCREEN_CAPTURE = 2;
 
     private final @ActionType int mActionType;
 
+    /**
+     * Creates a {@link TransferAction}.
+     *
+     * @param actionType the action type.
+     */
     public TransferAction(@ActionType int actionType) {
         checkActionType(actionType);
         mActionType = actionType;
@@ -58,6 +75,11 @@ public final class TransferAction implements Parcelable {
         }
     }
 
+    /**
+     * Returns the action type.
+     *
+     * @return the action type
+     */
     public @ActionType int getActionType() {
         return mActionType;
     }
@@ -90,6 +112,9 @@ public final class TransferAction implements Parcelable {
         dest.writeInt(mActionType);
     }
 
+    /**
+     * @see Parcelable.Creator
+     */
     @NonNull
     public static final Parcelable.Creator<TransferAction> CREATOR =
             new Parcelable.Creator<TransferAction>() {
@@ -103,4 +128,5 @@ public final class TransferAction implements Parcelable {
                     return new TransferAction[size];
                 }
             };
+    // LINT.ThenChange(//depot/googleplex-android/frameworks/base/services/devicepolicy/java/com/android/server/devicepolicy/DataLeakPreventionRulesSerializer.java)
 }

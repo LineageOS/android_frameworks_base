@@ -225,6 +225,10 @@ public final class DevicePolicyIdentifiers {
     @FlaggedApi(android.app.admin.flags.Flags.FLAG_COMMON_CRITERIA_MODE_COEXISTENCE)
     public static final String COMMON_CRITERIA_MODE_POLICY = "commonCriteriaMode";
 
+    /** String identifier for {@link DevicePolicyManager#setDataLeakPreventionRules}. */
+    @Hide
+    public static final String DATA_LEAK_PREVENTION_RULES_POLICY = "dataLeakPreventionRules";
+
     @Hide
     public static final String USER_RESTRICTION_PREFIX = "userRestriction_";
 

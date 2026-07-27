@@ -141,10 +141,10 @@ final class DataLeakPreventionEventReporter {
     }
 
     private static Enforcement computeEnforcement(@NonNull EnforcementAction action) {
-        switch (action.getAccessControl()) {
-            case EnforcementAction.ACCESS_CONTROL_BLOCKED:
+        switch (action.getVerdict()) {
+            case EnforcementAction.VERDICT_BLOCKED:
                 return new Enforcement(Enforcement.VERDICT_BLOCKED);
-            case EnforcementAction.ACCESS_CONTROL_REDACTED:
+            case EnforcementAction.VERDICT_REDACTED:
                 return new Enforcement(Enforcement.VERDICT_REDACTED);
             default:
                 return new Enforcement(Enforcement.VERDICT_ALLOWED);

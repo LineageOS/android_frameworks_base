@@ -16,6 +16,7 @@
 
 package android.app.admin.dataleakprevention;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -29,56 +30,77 @@ import java.lang.annotation.RetentionPolicy;
 import java.util.Objects;
 
 /** Represents the outcome of a rule match. */
-@Hide
+@FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
 @RavenwoodKeepWholeClass
 public final class EnforcementAction implements Parcelable {
+    // LINT.IfChange
 
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
-    @IntDef({ACCESS_CONTROL_ALLOWED, ACCESS_CONTROL_BLOCKED, ACCESS_CONTROL_REDACTED})
-    public @interface AccessControl {}
+    @IntDef({VERDICT_ALLOWED, VERDICT_BLOCKED, VERDICT_REDACTED})
+    public @interface Verdict {}
 
-    public static final int ACCESS_CONTROL_ALLOWED = 1;
-    public static final int ACCESS_CONTROL_BLOCKED = 2;
-    public static final int ACCESS_CONTROL_REDACTED = 3;
+    /** Allows matching Data Leak Prevention rules. */
+    public static final int VERDICT_ALLOWED = 1;
 
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef({REPORTING_DISABLED, REPORTING_ENABLED})
-    public @interface Reporting {}
+    /** Blocks matching Data Leak Prevention rules. */
+    public static final int VERDICT_BLOCKED = 2;
 
-    public static final int REPORTING_DISABLED = 1;
-    public static final int REPORTING_ENABLED = 2;
+    /**
+     * Redacts matching Data Leak Prevention rules.
+     *
+     * This typically indicates that the data was partially redacted prior to the transfer.
+     * Currently, this is only applicable to screen capture events.
+     */
+    public static final int VERDICT_REDACTED = 3;
 
     /** The default enforcement action. Permits the data leak event and does not report it. */
+    @NonNull
+    @Hide
     public static final EnforcementAction DEFAULT_ALLOW =
-            new EnforcementAction(ACCESS_CONTROL_ALLOWED, REPORTING_DISABLED);
+            new EnforcementAction(VERDICT_ALLOWED, /* reportingEnabled= */ false);
 
-    private final @AccessControl int mAccessControl;
-    private final @Reporting int mReporting;
+    private final @Verdict int mVerdict;
+    private final boolean mReportingEnabled;
 
-    public EnforcementAction(@AccessControl int accessControl, @Reporting int reporting) {
-        if (accessControl != ACCESS_CONTROL_ALLOWED
-                && accessControl != ACCESS_CONTROL_BLOCKED
-                && accessControl != ACCESS_CONTROL_REDACTED) {
-            throw new IllegalArgumentException("Invalid access control: " + accessControl);
+    /**
+     * Creates an {@link EnforcementAction}.
+     *
+     * @param verdict the verdict of the enforcement action, one of {@link #VERDICT_ALLOWED},
+     *     {@link #VERDICT_BLOCKED}, or {@link #VERDICT_REDACTED}.
+     * @param reportingEnabled whether reporting is enabled for this action.
+     */
+    public EnforcementAction(@Verdict int verdict, boolean reportingEnabled) {
+        if (verdict != VERDICT_ALLOWED
+                && verdict != VERDICT_BLOCKED
+                && verdict != VERDICT_REDACTED) {
+            throw new IllegalArgumentException("Invalid verdict: " + verdict);
         }
-        if (reporting != REPORTING_DISABLED && reporting != REPORTING_ENABLED) {
-            throw new IllegalArgumentException("Invalid reporting: " + reporting);
-        }
-        mAccessControl = accessControl;
-        mReporting = reporting;
+        mVerdict = verdict;
+        mReportingEnabled = reportingEnabled;
     }
 
     private EnforcementAction(Parcel in) {
-        mAccessControl = in.readInt();
-        mReporting = in.readInt();
+        mVerdict = in.readInt();
+        mReportingEnabled = in.readBoolean();
     }
 
-    public @AccessControl int getAccessControl() {
-        return mAccessControl;
+    /**
+     * Returns the verdict of the enforcement action.
+     *
+     * @return the verdict of the enforcement action.
+     */
+    public @Verdict int getVerdict() {
+        return mVerdict;
     }
 
-    public @Reporting int getReporting() {
-        return mReporting;
+    /**
+     * Returns whether reporting is enabled for this enforcement action.
+     *
+     * @return {@code true} if reporting is enabled, {@code false} otherwise
+     */
+    public boolean isReportingEnabled() {
+        return mReportingEnabled;
     }
 
     @Override
@@ -86,20 +108,20 @@ public final class EnforcementAction implements Parcelable {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         EnforcementAction that = (EnforcementAction) o;
-        return mAccessControl == that.mAccessControl && mReporting == that.mReporting;
+        return mVerdict == that.mVerdict && mReportingEnabled == that.mReportingEnabled;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mAccessControl, mReporting);
+        return Objects.hash(mVerdict, mReportingEnabled);
     }
 
     @Override
     public String toString() {
-        return "EnforcementAction {mAccessControl="
-                + mAccessControl
-                + ", mReporting="
-                + mReporting
+        return "EnforcementAction {mVerdict="
+                + mVerdict
+                + ", mReportingEnabled="
+                + mReportingEnabled
                 + "}";
     }
 
@@ -110,10 +132,13 @@ public final class EnforcementAction implements Parcelable {
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        dest.writeInt(mAccessControl);
-        dest.writeInt(mReporting);
+        dest.writeInt(mVerdict);
+        dest.writeBoolean(mReportingEnabled);
     }
 
+    /**
+     * @see Parcelable.Creator
+     */
     @NonNull
     public static final Parcelable.Creator<EnforcementAction> CREATOR =
             new Parcelable.Creator<EnforcementAction>() {
@@ -127,4 +152,5 @@ public final class EnforcementAction implements Parcelable {
                     return new EnforcementAction[size];
                 }
             };
+    // LINT.ThenChange(//depot/googleplex-android/frameworks/base/services/devicepolicy/java/com/android/server/devicepolicy/DataLeakPreventionRulesPolicySerializer.java)
 }

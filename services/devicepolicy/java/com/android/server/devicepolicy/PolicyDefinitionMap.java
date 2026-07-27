@@ -21,6 +21,7 @@ import static com.android.server.devicepolicy.PolicyDefinition.AUDIT_LOGGING;
 import static com.android.server.devicepolicy.PolicyDefinition.COMMON_CRITERIA_MODE;
 import static com.android.server.devicepolicy.PolicyDefinition.CONTENT_SAFETY_APPS;
 import static com.android.server.devicepolicy.PolicyDefinition.CROSS_PROFILE_WIDGET_PROVIDER;
+import static com.android.server.devicepolicy.PolicyDefinition.DATA_LEAK_PREVENTION_RULES;
 import static com.android.server.devicepolicy.PolicyDefinition.GENERIC_ACCOUNT_MANAGEMENT_DISABLED;
 import static com.android.server.devicepolicy.PolicyDefinition.GENERIC_APPLICATION_HIDDEN;
 import static com.android.server.devicepolicy.PolicyDefinition.GENERIC_APPLICATION_RESTRICTIONS;
@@ -193,6 +194,11 @@ public class PolicyDefinitionMap {
                 DevicePolicyIdentifiers.COMMON_CRITERIA_MODE_POLICY, COMMON_CRITERIA_MODE);
         policyDefinitions.put(
                 ApplicationManagement.CONTENT_SAFETY_APPS.getId(), CONTENT_SAFETY_APPS);
+        if (android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()) {
+            policyDefinitions.put(
+                    DevicePolicyIdentifiers.DATA_LEAK_PREVENTION_RULES_POLICY,
+                    DATA_LEAK_PREVENTION_RULES);
+        }
 
         // User Restriction Policies
         Map<String, Integer> userRestrictionFlags = new HashMap<>();

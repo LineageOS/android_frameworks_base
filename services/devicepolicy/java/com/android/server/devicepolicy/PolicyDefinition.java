@@ -33,6 +33,7 @@ import android.app.admin.PackagePolicyKey;
 import android.app.admin.PolicyIdentifier;
 import android.app.admin.PolicyKey;
 import android.app.admin.PolicyValue;
+import android.app.admin.dataleakprevention.DataLeakPreventionRules;
 import android.app.admin.flags.Flags;
 import android.app.admin.policy.ApplicationManagement;
 import android.content.ComponentName;
@@ -407,6 +408,14 @@ public final class PolicyDefinition<V> {
                     new PackageSetUnion(),
                     PolicyEnforcerCallbacks::setContentRestrictionApps,
                     new PackageSetPolicySerializer());
+
+    static final PolicyDefinition<DataLeakPreventionRules> DATA_LEAK_PREVENTION_RULES =
+            new PolicyDefinition<>(
+                    new NoArgsPolicyKey(DevicePolicyIdentifiers.DATA_LEAK_PREVENTION_RULES_POLICY),
+                    new LeastRecent<>(),
+                    POLICY_FLAG_LOCAL_ONLY_POLICY,
+                    PolicyEnforcerCallbacks::noOp, // TODO(b/526482849): Add enforcer callback
+                    new DataLeakPreventionRulesPolicySerializer());
 
     private final PolicyKey mPolicyKey;
     private final ResolutionMechanism<V> mResolutionMechanism;

@@ -29,6 +29,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CAMERA;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_COMMON_CRITERIA_MODE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CONTENT_PROTECTION;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_INPUT_METHODS;
@@ -343,6 +344,8 @@ import android.app.admin.DevicePolicyManagerLiteInternal;
 import android.app.admin.DevicePolicySafetyChecker;
 import android.app.admin.DevicePolicyState;
 import android.app.admin.DevicePolicyStringResource;
+import android.app.admin.dataleakprevention.DataLeakPreventionRules;
+import android.app.admin.dataleakprevention.DataLeakPreventionRulesPolicyValue;
 import android.app.admin.FactoryResetProtectionPolicy;
 import android.app.admin.FullyManagedDeviceProvisioningParams;
 import android.app.admin.IAuditLogEventsCallback;
@@ -25375,5 +25378,39 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             mPolicyCallbackManager.removeResolvedPerUserPolicyCallback(
                     handler.getKey(), callback);
         }
+    }
+
+    @Override
+    public void setDataLeakPreventionRules(
+            String callerPackageName,
+            @Nullable DataLeakPreventionRules policy) {
+        if (!android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()) {
+            return;
+        }
+
+        CallerIdentity caller = getCallerIdentity(callerPackageName);
+        checkCanExecuteOrThrowUnsafe(DevicePolicyManager.OPERATION_SET_DATA_LEAK_PREVENTION_RULES);
+        mPermissions.enforce(MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION, caller);
+
+        mDevicePolicyEngine.setOrRemoveLocalPolicy(
+                PolicyDefinition.DATA_LEAK_PREVENTION_RULES,
+                getEnforcingAdmin(caller),
+                caller.getUserId(),
+                policy == null ? null : new DataLeakPreventionRulesPolicyValue(policy));
+    }
+
+    @Override
+    public @Nullable DataLeakPreventionRules getDataLeakPreventionRules(String callerPackageName) {
+        if (!android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()) {
+            return null;
+        }
+
+        CallerIdentity caller = getCallerIdentity(callerPackageName);
+        mPermissions.enforceCanQuery(MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION, caller);
+
+        return mDevicePolicyEngine.getLocalPolicySetByAdmin(
+                PolicyDefinition.DATA_LEAK_PREVENTION_RULES,
+                getEnforcingAdmin(caller),
+                caller.getUserId());
     }
 }

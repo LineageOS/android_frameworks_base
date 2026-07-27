@@ -8750,6 +8750,7 @@ package android.app.admin {
     method @NonNull public java.util.Set<String> getCrossProfilePackages(@NonNull android.content.ComponentName);
     method @NonNull @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILE_INTERACTION, conditional=true) public java.util.List<String> getCrossProfileWidgetProviders(@Nullable android.content.ComponentName);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCK_CREDENTIALS, conditional=true) public int getCurrentFailedPasswordAttempts();
+    method @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") @Nullable @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION, conditional=true) public android.app.admin.dataleakprevention.DataLeakPreventionRules getDataLeakPreventionRules();
     method @Nullable public java.util.List<String> getDelegatePackages(@NonNull android.content.ComponentName, @NonNull String);
     method @NonNull public java.util.List<String> getDelegatedScopes(@Nullable android.content.ComponentName, @NonNull String);
     method public CharSequence getDeviceOwnerLockScreenInfo();
@@ -8925,6 +8926,7 @@ package android.app.admin {
     method @Deprecated public void setCrossProfileContactsSearchDisabled(@NonNull android.content.ComponentName, boolean);
     method public void setCrossProfilePackages(@NonNull android.content.ComponentName, @NonNull java.util.Set<String>);
     method @FlaggedApi("android.app.admin.flags.cross_profile_widget_provider_bulk_apis") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILE_INTERACTION, conditional=true) public void setCrossProfileWidgetProviders(@NonNull java.util.Set<String>);
+    method @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION, conditional=true) public void setDataLeakPreventionRules(@Nullable android.app.admin.dataleakprevention.DataLeakPreventionRules);
     method public void setDefaultDialerApplication(@NonNull String);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_DEFAULT_SMS, conditional=true) public void setDefaultSmsApplication(@Nullable android.content.ComponentName, @NonNull String);
     method public void setDelegatedScopes(@NonNull android.content.ComponentName, @NonNull String, @NonNull java.util.List<String>);
@@ -9526,6 +9528,101 @@ package android.app.admin {
     field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.WifiSsidPolicy> CREATOR;
     field public static final int WIFI_SSID_POLICY_TYPE_ALLOWLIST = 0; // 0x0
     field public static final int WIFI_SSID_POLICY_TYPE_DENYLIST = 1; // 0x1
+  }
+
+}
+
+package android.app.admin.dataleakprevention {
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class AppDestinationMatcher implements android.app.admin.dataleakprevention.DestinationMatcher android.os.Parcelable {
+    ctor public AppDestinationMatcher(@NonNull int[], @NonNull android.app.admin.dataleakprevention.AppMatcher);
+    method public int describeContents();
+    method @NonNull public android.app.admin.dataleakprevention.AppMatcher getAppMatcher();
+    method @NonNull public int[] getUserAffiliatedStates();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.AppDestinationMatcher> CREATOR;
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class AppMatcher implements android.os.Parcelable {
+    ctor public AppMatcher(@NonNull java.util.List<String>);
+    method public int describeContents();
+    method @NonNull public java.util.List<String> getPackageNames();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.AppMatcher> CREATOR;
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class AppSourceMatcher implements android.os.Parcelable android.app.admin.dataleakprevention.SourceMatcher {
+    ctor public AppSourceMatcher(@NonNull android.app.admin.dataleakprevention.AppMatcher);
+    method public int describeContents();
+    method @NonNull public android.app.admin.dataleakprevention.AppMatcher getAppMatcher();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.AppSourceMatcher> CREATOR;
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class DataLeakPreventionRule implements android.os.Parcelable {
+    method public int describeContents();
+    method @Nullable public android.app.admin.dataleakprevention.DestinationMatcher getDestinationMatcher();
+    method @NonNull public android.app.admin.dataleakprevention.EnforcementAction getEnforcementAction();
+    method @NonNull public String getRuleId();
+    method @Nullable public android.app.admin.dataleakprevention.SourceMatcher getSourceMatcher();
+    method @Nullable public android.app.admin.dataleakprevention.TransferActionMatcher getTransferActionMatcher();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.DataLeakPreventionRule> CREATOR;
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public static final class DataLeakPreventionRule.Builder {
+    ctor public DataLeakPreventionRule.Builder(@NonNull String, @NonNull android.app.admin.dataleakprevention.EnforcementAction);
+    method @NonNull public android.app.admin.dataleakprevention.DataLeakPreventionRule build();
+    method @NonNull public android.app.admin.dataleakprevention.DataLeakPreventionRule.Builder setDestinationMatcher(@Nullable android.app.admin.dataleakprevention.DestinationMatcher);
+    method @NonNull public android.app.admin.dataleakprevention.DataLeakPreventionRule.Builder setSourceMatcher(@Nullable android.app.admin.dataleakprevention.SourceMatcher);
+    method @NonNull public android.app.admin.dataleakprevention.DataLeakPreventionRule.Builder setTransferActionMatcher(@Nullable android.app.admin.dataleakprevention.TransferActionMatcher);
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class DataLeakPreventionRules implements android.os.Parcelable {
+    ctor public DataLeakPreventionRules(@NonNull java.util.List<android.app.admin.dataleakprevention.DataLeakPreventionRule>);
+    method public int describeContents();
+    method @NonNull public java.util.List<android.app.admin.dataleakprevention.DataLeakPreventionRule> getRules();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.DataLeakPreventionRules> CREATOR;
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public interface DestinationMatcher {
+    field public static final int USER_AFFILIATED_STATE_AFFILIATED = 2; // 0x2
+    field public static final int USER_AFFILIATED_STATE_OTHER = 3; // 0x3
+    field public static final int USER_AFFILIATED_STATE_SELF = 1; // 0x1
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class EnforcementAction implements android.os.Parcelable {
+    ctor public EnforcementAction(int, boolean);
+    method public int describeContents();
+    method public int getVerdict();
+    method public boolean isReportingEnabled();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.EnforcementAction> CREATOR;
+    field public static final int VERDICT_ALLOWED = 1; // 0x1
+    field public static final int VERDICT_BLOCKED = 2; // 0x2
+    field public static final int VERDICT_REDACTED = 3; // 0x3
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public interface SourceMatcher {
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class TransferAction implements android.os.Parcelable {
+    ctor public TransferAction(int);
+    method public int describeContents();
+    method public int getActionType();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field public static final int ACTION_TYPE_DATA_TRANSFER = 1; // 0x1
+    field public static final int ACTION_TYPE_SCREEN_CAPTURE = 2; // 0x2
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.TransferAction> CREATOR;
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class TransferActionMatcher implements android.os.Parcelable {
+    ctor public TransferActionMatcher(@NonNull java.util.List<android.app.admin.dataleakprevention.TransferAction>);
+    method public int describeContents();
+    method @NonNull public java.util.List<android.app.admin.dataleakprevention.TransferAction> getTransferActions();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.TransferActionMatcher> CREATOR;
   }
 
 }

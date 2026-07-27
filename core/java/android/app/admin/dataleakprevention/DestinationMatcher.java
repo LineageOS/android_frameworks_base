@@ -16,118 +16,30 @@
 
 package android.app.admin.dataleakprevention;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
-import android.annotation.NonNull;
-import android.annotation.Nullable;
-import android.os.Parcel;
-import android.os.Parcelable;
-import android.ravenwood.annotation.RavenwoodKeepWholeClass;
-
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
-import java.util.Arrays;
-import java.util.Objects;
 
-/** Defines destination criteria for DLP. */
-@Hide
-@RavenwoodKeepWholeClass
-public final class DestinationMatcher implements Parcelable {
-
+/** Base interface for defining destination criteria for Data Leak Prevention. */
+@FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+public interface DestinationMatcher {
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
-    @IntDef({TRUSTED_MANAGED_LEVEL_SELF, TRUSTED_MANAGED_LEVEL_UNTRUSTED})
-    public @interface DestinationTrustedManagedLevel {}
+    @IntDef({
+        USER_AFFILIATED_STATE_SELF,
+        USER_AFFILIATED_STATE_AFFILIATED,
+        USER_AFFILIATED_STATE_OTHER,
+    })
+    public @interface UserAffiliatedState {}
 
-    // Destination user is the same as the managed source user.
-    public static final int TRUSTED_MANAGED_LEVEL_SELF = 1;
-    // Destination user is different from the managed source user.
-    public static final int TRUSTED_MANAGED_LEVEL_UNTRUSTED = 2;
+    /** Indicates the source and destination users are the same. */
+    public static final int USER_AFFILIATED_STATE_SELF = 1;
 
-    // The trust relationship with the source, default to match ANY if empty.
-    // trustedLevels would consider match if any value of the list matches.
-    private final @NonNull int[] mTrustedLevels;
-    private final AppMatcher mAppMatcher;
+    /** Indicates the source and destination users are affiliated. */
+    public static final int USER_AFFILIATED_STATE_AFFILIATED = 2;
 
-    public DestinationMatcher(
-            @NonNull @DestinationTrustedManagedLevel int[] trustedLevels,
-            @NonNull AppMatcher appMatcher) {
-        mTrustedLevels = Objects.requireNonNull(trustedLevels).clone();
-        for (int level : mTrustedLevels) {
-            checkTrustedLevel(level);
-        }
-        mAppMatcher = Objects.requireNonNull(appMatcher);
-    }
-
-    private DestinationMatcher(Parcel in) {
-        mTrustedLevels = Objects.requireNonNull(in.createIntArray());
-        for (int level : mTrustedLevels) {
-            checkTrustedLevel(level);
-        }
-        mAppMatcher = in.readTypedObject(AppMatcher.CREATOR);
-        Objects.requireNonNull(mAppMatcher);
-    }
-
-    private void checkTrustedLevel(@DestinationTrustedManagedLevel int level) {
-        if (level != TRUSTED_MANAGED_LEVEL_SELF && level != TRUSTED_MANAGED_LEVEL_UNTRUSTED) {
-            throw new IllegalArgumentException("Invalid trusted level: " + level);
-        }
-    }
-
-    @NonNull
-    public @DestinationTrustedManagedLevel int[] getDestinationTrustedManagedLevels() {
-        return mTrustedLevels.clone();
-    }
-
-    @NonNull
-    public AppMatcher getAppMatcher() {
-        return mAppMatcher;
-    }
-
-    @Override
-    public boolean equals(@Nullable Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        DestinationMatcher that = (DestinationMatcher) o;
-        return Arrays.equals(mTrustedLevels, that.mTrustedLevels)
-                && Objects.equals(mAppMatcher, that.mAppMatcher);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(Arrays.hashCode(mTrustedLevels), mAppMatcher);
-    }
-
-    @Override
-    public String toString() {
-        return "DestinationMatcher {mTrustedLevels="
-                + Arrays.toString(mTrustedLevels)
-                + ", mAppMatcher="
-                + mAppMatcher
-                + "}";
-    }
-
-    @Override
-    public int describeContents() {
-        return 0;
-    }
-
-    @Override
-    public void writeToParcel(@NonNull Parcel dest, int flags) {
-        dest.writeIntArray(mTrustedLevels);
-        dest.writeTypedObject(mAppMatcher, flags);
-    }
-
-    @NonNull
-    public static final Parcelable.Creator<DestinationMatcher> CREATOR =
-            new Parcelable.Creator<DestinationMatcher>() {
-                @Override
-                public DestinationMatcher createFromParcel(Parcel in) {
-                    return new DestinationMatcher(in);
-                }
-
-                @Override
-                public DestinationMatcher[] newArray(int size) {
-                    return new DestinationMatcher[size];
-                }
-            };
+    /** Indicates the source and destination users are different and also not affiliated. */
+    public static final int USER_AFFILIATED_STATE_OTHER = 3;
 }
