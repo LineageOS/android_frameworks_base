@@ -23,6 +23,7 @@ import androidx.test.filters.SmallTest
 import com.android.internal.logging.InstanceId
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.media.dialog.MediaOutputDialogDelegate
+import com.android.systemui.media.dialog.MediaSwitchingType
 import com.android.systemui.media.dialog.ui.viewmodel.MediaOutputViewModel
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.phone.SystemUIDialog
@@ -64,7 +65,10 @@ class MediaOutputSwitcherDialogDelegateTest : SysuiTestCase() {
         window.stub { on { attributes } doReturn layoutParams }
     }
 
-    private fun createDelegate(withListener: Boolean = false) {
+    private fun createDelegate(
+        withListener: Boolean = false,
+        mediaSwitchingType: MediaSwitchingType? = null,
+    ) {
         delegate =
             MediaOutputSwitcherDialogDelegate(
                 context = mContext,
@@ -73,7 +77,7 @@ class MediaOutputSwitcherDialogDelegateTest : SysuiTestCase() {
                 packageName = null,
                 token = null,
                 userHandle = android.os.UserHandle.CURRENT,
-                mediaSwitchingType = null,
+                mediaSwitchingType = mediaSwitchingType,
                 useSystemColors = false,
                 aboveStatusBar = false,
                 systemUIDialogFactory = systemUIDialogFactory,
@@ -125,5 +129,35 @@ class MediaOutputSwitcherDialogDelegateTest : SysuiTestCase() {
                 dialogDelegate = eq(delegate),
                 isTransient = eq(false),
             )
+    }
+
+    @Test
+    fun onCreate_mediaSwitchingTypeOutput_setsTitleToOutput() {
+        createDelegate(mediaSwitchingType = MediaSwitchingType.OUTPUT)
+        delegate.createDialog()
+        val savedInstanceState = Bundle()
+        delegate.onCreate(dialog, savedInstanceState)
+
+        verify(dialog).setTitle(R.string.media_output_dialog_accessibility_title)
+    }
+
+    @Test
+    fun onCreate_mediaSwitchingTypeInput_setsTitleToInput() {
+        createDelegate(mediaSwitchingType = MediaSwitchingType.INPUT)
+        delegate.createDialog()
+        val savedInstanceState = Bundle()
+        delegate.onCreate(dialog, savedInstanceState)
+
+        verify(dialog).setTitle(R.string.media_input_dialog_accessibility_title)
+    }
+
+    @Test
+    fun onCreate_mediaSwitchingTypeAll_setsTitleToOutputAndInput() {
+        createDelegate(mediaSwitchingType = MediaSwitchingType.ALL)
+        delegate.createDialog()
+        val savedInstanceState = Bundle()
+        delegate.onCreate(dialog, savedInstanceState)
+
+        verify(dialog).setTitle(R.string.media_output_and_input_dialog_accessibility_title)
     }
 }

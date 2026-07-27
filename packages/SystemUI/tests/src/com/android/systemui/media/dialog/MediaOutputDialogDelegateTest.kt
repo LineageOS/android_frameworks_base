@@ -77,6 +77,7 @@ class MediaOutputDialogDelegateTest : SysuiTestCase() {
                 on { getColorScheme() } doReturn mockedColorScheme
                 on { getStopButtonStringRes() } doReturn
                     R.string.media_output_dialog_button_stop_casting
+                on { mediaSwitchingType } doReturn MediaSwitchingType.OUTPUT
             }
 
         val kosmos = testKosmos()
@@ -509,6 +510,45 @@ class MediaOutputDialogDelegateTest : SysuiTestCase() {
         mediaOutputDialogDelegate = createDelegate()
         val dialog = mediaOutputDialogDelegate.createDialog()
         assertThat(mediaOutputDialogDelegate.shouldStashTaskbar(dialog)).isFalse()
+    }
+
+    @Test
+    fun onCreate_mediaSwitchingTypeOutput_setsTitleToOutput() {
+        mediaSwitchingController.stub {
+            on { mediaSwitchingType } doReturn MediaSwitchingType.OUTPUT
+        }
+        mediaOutputDialogDelegate = createDelegate()
+        val dialog = mediaOutputDialogDelegate.createDialog()
+        mediaOutputDialogDelegate.onCreate(dialog, Bundle())
+
+        assertThat(dialog.window?.attributes?.title.toString())
+            .isEqualTo(mContext.getString(R.string.media_output_dialog_accessibility_title))
+    }
+
+    @Test
+    fun onCreate_mediaSwitchingTypeInput_setsTitleToInput() {
+        mediaSwitchingController.stub {
+            on { mediaSwitchingType } doReturn MediaSwitchingType.INPUT
+        }
+        mediaOutputDialogDelegate = createDelegate()
+        val dialog = mediaOutputDialogDelegate.createDialog()
+        mediaOutputDialogDelegate.onCreate(dialog, Bundle())
+
+        assertThat(dialog.window?.attributes?.title.toString())
+            .isEqualTo(mContext.getString(R.string.media_input_dialog_accessibility_title))
+    }
+
+    @Test
+    fun onCreate_mediaSwitchingTypeAll_setsTitleToOutputAndInput() {
+        mediaSwitchingController.stub { on { mediaSwitchingType } doReturn MediaSwitchingType.ALL }
+        mediaOutputDialogDelegate = createDelegate()
+        val dialog = mediaOutputDialogDelegate.createDialog()
+        mediaOutputDialogDelegate.onCreate(dialog, Bundle())
+
+        assertThat(dialog.window?.attributes?.title.toString())
+            .isEqualTo(
+                mContext.getString(R.string.media_output_and_input_dialog_accessibility_title)
+            )
     }
 
     private fun createDelegate(
