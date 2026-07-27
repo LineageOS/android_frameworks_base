@@ -120,7 +120,8 @@ public class LocalTaskStore {
             return ((AppOpsManager) mContext.getSystemService(Context.APP_OPS_SERVICE))
                             .checkOpNoThrow(
                                     AppOpsManager.OP_CONTINUE_ACROSS_DEVICES,
-                                    mContext.getPackageManager().getPackageUid(packageName, 0),
+                                    mContext.getPackageManager()
+                                            .getPackageUidAsUser(packageName, mUserId),
                                     packageName)
                     != AppOpsManager.MODE_IGNORED;
         } catch (NameNotFoundException e) {
