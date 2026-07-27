@@ -850,7 +850,7 @@ public final class ComputerControlSessionProcessor {
     private boolean isAgentForeground(
             @NonNull ComputerControlSessionRequest request, int deviceId) {
         if (request.crossDeviceAuthenticatedMessage() != null) {
-            return request.crossDeviceAuthenticatedMessage().getWasCallingPackageInForeground();
+            return request.crossDeviceAuthenticatedMessage().isCallingPackageInForeground();
         }
         return isUidForeground(request.ownerUid(), deviceId);
     }

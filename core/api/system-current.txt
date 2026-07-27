@@ -14593,7 +14593,7 @@ package android.security.authenticationpolicy {
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage getCallingPackage();
     method @NonNull public android.companion.DeviceId getSourceDeviceId();
     method @NonNull public java.time.Instant getTimestamp();
-    method public boolean getWasCallingPackageInForeground();
+    method public boolean isCallingPackageInForeground();
     method public boolean isDeviceLocked();
     method public boolean isDeviceSecure();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
@@ -14604,10 +14604,10 @@ package android.security.authenticationpolicy {
     ctor public CrossDeviceAuthenticatedMessage.Builder(@NonNull android.companion.DeviceId);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage build();
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setCallingPackage(@NonNull android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage);
+    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setCallingPackageInForeground(boolean);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setDeviceLocked(boolean);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setDeviceSecure(boolean);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setTimestamp(@NonNull java.time.Instant);
-    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setWasCallingPackageInForeground(boolean);
   }
 
   @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final class CrossDeviceAuthenticatedMessage.CallingPackage implements android.os.Parcelable {
