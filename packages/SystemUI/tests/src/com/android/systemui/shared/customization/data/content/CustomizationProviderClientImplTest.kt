@@ -16,17 +16,18 @@
 
 package com.android.systemui.shared.customization.data.content
 
-import android.content.ContentResolver
-import android.content.Context
 import android.content.Intent
 import android.database.MatrixCursor
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
+import android.testing.TestableContentResolver
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.shared.Flags.FLAG_APP_LAUNCH_QUICK_AFFORDANCES
 import com.android.systemui.shared.Flags.FLAG_ENABLE_LOCKSCREEN_SHORTCUT_ENABLEMENT_DIALOG_CUSTOMIZATION
+import com.android.systemui.shared.customization.data.content.CustomizationProviderContract as Contract
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -39,9 +40,9 @@ import org.mockito.Mock
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import com.android.systemui.shared.customization.data.content.CustomizationProviderContract as Contract
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
@@ -50,18 +51,38 @@ class CustomizationProviderClientImplTest : SysuiTestCase() {
 
     @get:Rule val setFlagsRule = SetFlagsRule()
 
-    @Mock private lateinit var mockContext: Context
-    @Mock private lateinit var contentResolver: ContentResolver
+    @Mock private lateinit var contentResolver: TestableContentResolver
 
     private lateinit var underTest: CustomizationProviderClientImpl
+
+    private val ALL_COLUMNS =
+        arrayOf(
+            Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ID,
+            Contract.LockScreenQuickAffordances.AffordanceTable.Columns.NAME,
+            Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ICON,
+            Contract.LockScreenQuickAffordances.AffordanceTable.Columns.IS_ENABLED,
+            Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ENABLEMENT_EXPLANATION,
+            Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ENABLEMENT_ACTION_TEXT,
+            Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ENABLEMENT_ACTION_INTENT,
+            Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                .ENABLEMENT_ACTION_CANCEL_INTENT,
+            Contract.LockScreenQuickAffordances.AffordanceTable.Columns.CONFIGURE_INTENT,
+            Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ENABLEMENT_TITLE,
+            Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ICON_PACKAGE_NAME,
+            Contract.LockScreenQuickAffordances.AffordanceTable.Columns.DELETE_TITLE,
+            Contract.LockScreenQuickAffordances.AffordanceTable.Columns.DELETE_DESCRIPTION,
+            Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                .DELETE_CONFIRMATION_ACTION_INTENT,
+        )
 
     @Before
     fun setUp() {
         MockitoAnnotations.initMocks(this)
-        whenever(mockContext.contentResolver).thenReturn(contentResolver)
+        val spyContext = spy(mContext)
+        whenever(spyContext.contentResolver).thenReturn(contentResolver)
         underTest =
             CustomizationProviderClientImpl(
-                context = mockContext,
+                context = spyContext,
                 backgroundDispatcher = UnconfinedTestDispatcher(),
             )
     }
@@ -75,28 +96,12 @@ class CustomizationProviderClientImplTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_LOCKSCREEN_SHORTCUT_ENABLEMENT_DIALOG_CUSTOMIZATION)
+    @DisableFlags(
+        FLAG_ENABLE_LOCKSCREEN_SHORTCUT_ENABLEMENT_DIALOG_CUSTOMIZATION,
+        FLAG_APP_LAUNCH_QUICK_AFFORDANCES,
+    )
     fun queryAffordances_flagOff_enablementDialogCustomizationsNull() = runTest {
-        val cursor =
-            MatrixCursor(
-                arrayOf(
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ID,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.NAME,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ICON,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.IS_ENABLED,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns
-                        .ENABLEMENT_EXPLANATION,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns
-                        .ENABLEMENT_ACTION_TEXT,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns
-                        .ENABLEMENT_ACTION_INTENT,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns
-                        .ENABLEMENT_ACTION_CANCEL_INTENT,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.CONFIGURE_INTENT,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ENABLEMENT_TITLE,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ICON_PACKAGE_NAME,
-                )
-            )
+        val cursor = MatrixCursor(ALL_COLUMNS)
         cursor.addRow(
             arrayOf<Any?>(
                 "id",
@@ -110,6 +115,9 @@ class CustomizationProviderClientImplTest : SysuiTestCase() {
                 null,
                 "Title",
                 "iconPackageName",
+                null,
+                null,
+                null,
             )
         )
         whenever(contentResolver.query(any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()))
@@ -138,26 +146,7 @@ class CustomizationProviderClientImplTest : SysuiTestCase() {
     @Test
     @EnableFlags(FLAG_ENABLE_LOCKSCREEN_SHORTCUT_ENABLEMENT_DIALOG_CUSTOMIZATION)
     fun queryAffordances_flagOn_enablementDialogCustomizationsParsed() = runTest {
-        val cursor =
-            MatrixCursor(
-                arrayOf(
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ID,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.NAME,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ICON,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.IS_ENABLED,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns
-                        .ENABLEMENT_EXPLANATION,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns
-                        .ENABLEMENT_ACTION_TEXT,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns
-                        .ENABLEMENT_ACTION_INTENT,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns
-                        .ENABLEMENT_ACTION_CANCEL_INTENT,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.CONFIGURE_INTENT,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ENABLEMENT_TITLE,
-                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ICON_PACKAGE_NAME,
-                )
-            )
+        val cursor = MatrixCursor(ALL_COLUMNS)
         cursor.addRow(
             arrayOf<Any?>(
                 "id",
@@ -171,6 +160,9 @@ class CustomizationProviderClientImplTest : SysuiTestCase() {
                 null,
                 "Title",
                 "iconPackageName",
+                null,
+                null,
+                null,
             )
         )
         whenever(contentResolver.query(any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()))
@@ -183,5 +175,62 @@ class CustomizationProviderClientImplTest : SysuiTestCase() {
         assertThat(affordance.enablementTitle).isEqualTo("Title")
         assertThat(affordance.enablementCancelIntent?.toUri(Intent.URI_INTENT_SCHEME))
             .isEqualTo("intent:#Intent;action=cancel;end")
+    }
+
+    @Test
+    @EnableFlags(FLAG_APP_LAUNCH_QUICK_AFFORDANCES)
+    fun queryAffordances_deletionCustomizationsParsed() = runTest {
+        val cursor = MatrixCursor(ALL_COLUMNS)
+        cursor.addRow(
+            arrayOf<Any?>(
+                "id_1",
+                "name 1",
+                1,
+                1,
+                "Explanation 1",
+                "Action 1",
+                null,
+                null,
+                null,
+                null,
+                null,
+                "Delete title 1",
+                "Delete description 1",
+                "intent:#Intent;action=delete;S.extra_key=key_1;end",
+            )
+        )
+        cursor.addRow(
+            arrayOf<Any?>(
+                "id_2",
+                "name 2",
+                2,
+                1,
+                "Explanation 2",
+                "Action 2",
+                null,
+                null,
+                null,
+                null,
+                null,
+                "Delete title 2",
+                "Delete description 2",
+                "intent:#Intent;action=delete;S.extra_key=key_2;end",
+            )
+        )
+        whenever(contentResolver.query(any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()))
+            .thenReturn(cursor)
+
+        val affordances = underTest.queryAffordances()
+
+        assertThat(affordances).hasSize(2)
+        val affordance1 = affordances[0]
+        val affordance2 = affordances[1]
+        assertThat(affordance1.deleteTitle).isEqualTo("Delete title 1")
+        assertThat(affordance1.deleteDescription).isEqualTo("Delete description 1")
+        assertThat(affordance1.deleteConfirmationActionIntent).isNotNull()
+
+        assertThat(affordance2.deleteTitle).isEqualTo("Delete title 2")
+        assertThat(affordance2.deleteDescription).isEqualTo("Delete description 2")
+        assertThat(affordance2.deleteConfirmationActionIntent).isNotNull()
     }
 }
