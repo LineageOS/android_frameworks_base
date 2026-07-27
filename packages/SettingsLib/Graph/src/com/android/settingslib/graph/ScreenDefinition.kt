@@ -37,7 +37,7 @@ data class ScreenDefinition(
     val permissions: PermissionRequirement?,
     val preconditions: Set<PreconditionRelation>,
     val elements: List<ScreenElement> = emptyList(),
-    val sensitivity: Int = 1, // Sensitivity.LEVEL_LOW
+    val sensitivity: Int = 0,
     val tags: Set<String> = emptySet()
 ) 
 

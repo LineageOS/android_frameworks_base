@@ -36,12 +36,14 @@ data class PreferenceDefinition(
      * Clear text explaining the purpose of this preference.
      */
     val purpose: String,
-
     /**
      * Set of preconditions required to read the value of this preference.
      */
-    val readPreconditions: Set<PreconditionRelation>,
-
+    val accessPreconditions: Set<PreconditionRelation>,
+    /**
+     * Set of preconditions required to read the value of this preference.
+     */
+    val getPreconditions: Set<PreconditionRelation>,
     /**
      * Set of preconditions required to write/modify the value of this preference.
      */
@@ -76,12 +78,12 @@ data class PreferenceDefinition(
      * Android permission requirements required to write/modify this preference.
      */
     val writePermissions: PermissionRequirement? = null,
-
     /**
      * The user scope of this preference. Can be one of [USER_SCOPE_UNKNOWN], [USER_SCOPE_DEVICE],
      * [USER_SCOPE_PROFILE_GROUP], or [USER_SCOPE_USER].
      */
-    val userScope: Int
+    val userScope: Int,
+    val setWarning: String? = null
 ) {
     companion object {
         /**
@@ -104,4 +106,4 @@ data class PreferenceDefinition(
          */
         const val USER_SCOPE_USER = 3
     }
-} 
+}
