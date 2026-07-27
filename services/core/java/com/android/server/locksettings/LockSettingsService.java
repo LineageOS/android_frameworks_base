@@ -614,7 +614,13 @@ public class LockSettingsService extends ILockSettings.Stub {
         public SyntheticPasswordManager getSyntheticPasswordManager(
                 LockSettingsStorage storage, KeyStore keyStore) {
             return new SyntheticPasswordManager(
-                    getContext(), storage, getUserManager(), new PasswordSlotManager(), keyStore);
+                    getContext(),
+                    storage,
+                    getUserManager(),
+                    new PasswordSlotManager(),
+                    keyStore,
+                    this::getSystemTime,
+                    this::getTimeSinceBoot);
         }
 
         public RebootEscrowManager getRebootEscrowManager(RebootEscrowManager.Callbacks callbacks,

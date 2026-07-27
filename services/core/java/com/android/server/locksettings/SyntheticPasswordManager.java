@@ -73,6 +73,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.nio.ByteBuffer;
 import java.security.KeyStore;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -80,6 +81,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * A class that manages a user's synthetic password (SP) ({@link #SyntheticPassword}), along with a
@@ -390,17 +392,24 @@ class SyntheticPasswordManager {
     private final RemoteCallbackList<IWeakEscrowTokenRemovedListener> mListeners =
             new RemoteCallbackList<>();
 
+    private final Supplier<Instant> mSystemTime;
+    private final Supplier<Duration> mTimeSinceBoot;
+
     SyntheticPasswordManager(
             Context context,
             LockSettingsStorage storage,
             UserManager userManager,
             PasswordSlotManager passwordSlotManager,
-            KeyStore keyStore) {
+            KeyStore keyStore,
+            Supplier<Instant> systemTime,
+            Supplier<Duration> timeSinceBoot) {
         mContext = context;
         mStorage = storage;
         mUserManager = userManager;
         mPasswordSlotManager = passwordSlotManager;
         mKeyStore = keyStore;
+        mSystemTime = systemTime;
+        mTimeSinceBoot = timeSinceBoot;
     }
 
     private boolean isDeviceProvisioned() {

@@ -148,20 +148,26 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
     private static final int INVALID_SPBLOB_VERSION = 99;
     private static final int INVALID_PROTECTOR_TYPE = 99;
 
+    private MockSyntheticPasswordManager createMockSyntheticPasswordManager() {
+        return new MockSyntheticPasswordManager(
+                mContext,
+                mStorage,
+                mUserManager,
+                mPasswordSlotManager,
+                mKeyStoreRule.getKeyStore(),
+                () -> mInjector.getSystemTime(),
+                () -> mInjector.getTimeSinceBoot());
+    }
+
     @Test
     public void testNoneLskfBasedProtector() throws RemoteException {
         final int USER_ID = 10;
-        MockSyntheticPasswordManager manager =
-                new MockSyntheticPasswordManager(
-                        mContext,
-                        mStorage,
-                        mUserManager,
-                        mPasswordSlotManager,
-                        mKeyStoreRule.getKeyStore());
+        MockSyntheticPasswordManager manager = createMockSyntheticPasswordManager();
         SyntheticPassword sp = manager.newSyntheticPassword(USER_ID);
         assertFalse(lskfGatekeeperHandleExists(USER_ID));
-        long protectorId = manager.createLskfBasedProtector(mGateKeeperService,
-                LockscreenCredential.createNone(), sp, USER_ID);
+        long protectorId =
+                manager.createLskfBasedProtector(
+                        mGateKeeperService, LockscreenCredential.createNone(), sp, USER_ID);
         assertFalse(lskfGatekeeperHandleExists(USER_ID));
         assertFalse(manager.hasPasswordData(protectorId, USER_ID));
         assertFalse(manager.hasPasswordMetrics(protectorId, USER_ID));
@@ -177,17 +183,11 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
         final int USER_ID = 10;
         final LockscreenCredential password = newPassword("user-password");
         final LockscreenCredential badPassword = newPassword("bad-password");
-        MockSyntheticPasswordManager manager =
-                new MockSyntheticPasswordManager(
-                        mContext,
-                        mStorage,
-                        mUserManager,
-                        mPasswordSlotManager,
-                        mKeyStoreRule.getKeyStore());
+        MockSyntheticPasswordManager manager = createMockSyntheticPasswordManager();
         SyntheticPassword sp = manager.newSyntheticPassword(USER_ID);
         assertFalse(lskfGatekeeperHandleExists(USER_ID));
-        long protectorId = manager.createLskfBasedProtector(mGateKeeperService, password, sp,
-                USER_ID);
+        long protectorId =
+                manager.createLskfBasedProtector(mGateKeeperService, password, sp, USER_ID);
         assertTrue(lskfGatekeeperHandleExists(USER_ID));
         assertTrue(manager.hasPasswordData(protectorId, USER_ID));
         assertTrue(manager.hasPasswordMetrics(protectorId, USER_ID));
@@ -948,17 +948,11 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
     public void testStorePinLengthOnDisk() {
         int userId = 1;
         LockscreenCredential lockscreenCredentialPin = LockscreenCredential.createPin("123456");
-        MockSyntheticPasswordManager manager =
-                new MockSyntheticPasswordManager(
-                        mContext,
-                        mStorage,
-                        mUserManager,
-                        mPasswordSlotManager,
-                        mKeyStoreRule.getKeyStore());
+        MockSyntheticPasswordManager manager = createMockSyntheticPasswordManager();
         SyntheticPassword sp = manager.newSyntheticPassword(userId);
-        long protectorId = manager.createLskfBasedProtector(mGateKeeperService,
-                lockscreenCredentialPin, sp,
-                userId);
+        long protectorId =
+                manager.createLskfBasedProtector(
+                        mGateKeeperService, lockscreenCredentialPin, sp, userId);
         PasswordMetrics passwordMetrics =
                 PasswordMetrics.computeForCredential(lockscreenCredentialPin);
         boolean result = manager.refreshPinLengthOnDisk(passwordMetrics, protectorId, userId);

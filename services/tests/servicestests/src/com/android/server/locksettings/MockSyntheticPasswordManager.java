@@ -27,6 +27,8 @@ import java.security.KeyStore;
 import java.security.NoSuchAlgorithmException;
 import java.security.spec.InvalidKeySpecException;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.function.Supplier;
 
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
@@ -42,8 +44,17 @@ public class MockSyntheticPasswordManager extends SyntheticPasswordManager {
             LockSettingsStorage storage,
             UserManager userManager,
             PasswordSlotManager passwordSlotManager,
-            KeyStore keyStore) {
-        super(context, storage, userManager, passwordSlotManager, keyStore);
+            KeyStore keyStore,
+            Supplier<Instant> systemTime,
+            Supplier<Duration> timeSinceBoot) {
+        super(
+                context,
+                storage,
+                userManager,
+                passwordSlotManager,
+                keyStore,
+                systemTime,
+                timeSinceBoot);
     }
 
     @Override
