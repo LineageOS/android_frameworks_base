@@ -70,10 +70,10 @@ android:layout_height="match_parent">
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:visibility="gone"
-        app:layout_constraintTop_toTopOf="@id/panel"
-        app:layout_constraintBottom_toBottomOf="@id/panel"
+        app:layout_constraintBottom_toTopOf="@id/bottomGuideline"
+        app:layout_constraintEnd_toEndOf="@id/panel"
         app:layout_constraintStart_toStartOf="@id/panel"
-        app:layout_constraintEnd_toEndOf="@id/panel" />
+        app:layout_constraintTop_toTopOf="@+id/topGuideline"/>
 
     <ViewStub
         android:id="@+id/biometric_prompt_udfps_accessibility_overlay"
