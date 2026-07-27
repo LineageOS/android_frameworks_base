@@ -695,6 +695,23 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         return (pageCount - freelistCount) * mCachedPageSize;
     }
 
+    /** Returns the logical size of the database in bytes. */
+    long getLogicalSizeBytes() {
+        synchronized (mLock) {
+            File dbFile = new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME);
+            if (!dbFile.exists()) {
+                return 0L;
+            }
+            try {
+                SQLiteDatabase db = mSqliteHelper.getReadableDatabase();
+                return estimateDbSizeOnDisk(db);
+            } catch (SQLiteException e) {
+                Log.e(TAG, "Failed to get database size", e);
+                return 0L;
+            }
+        }
+    }
+
     /** Returns the timestamp of the last audit log entry, or 0 if empty. */
     long getLastEntryTimestamp() {
         synchronized (mLock) {
