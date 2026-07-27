@@ -15,7 +15,6 @@
  */
 package android.app.appfunctions;
 
-import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS;
 import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_RESTRICTING_FUNCTION_CALLERS;
 
 import android.annotation.FlaggedApi;
@@ -62,7 +61,6 @@ import java.util.Objects;
  * <p>See {@link AppFunctionManager#getAppFunctionStates} for details on retrieving the runtime
  * state of the app functions.
  */
-@FlaggedApi(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
 public final class AppFunctionMetadata implements AbstractAppFunctionMetadata, Parcelable {
 
     /**

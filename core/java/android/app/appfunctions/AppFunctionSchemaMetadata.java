@@ -15,11 +15,8 @@
  */
 package android.app.appfunctions;
 
-import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS;
-
 import static java.util.Objects.requireNonNull;
 
-import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -32,7 +29,6 @@ import java.util.Objects;
  *
  * <p>Returned from {@link AppFunctionMetadata#getSchemaMetadata}.
  */
-@FlaggedApi(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
 public final class AppFunctionSchemaMetadata implements Parcelable {
     @NonNull
     public static final Creator<AppFunctionSchemaMetadata> CREATOR =

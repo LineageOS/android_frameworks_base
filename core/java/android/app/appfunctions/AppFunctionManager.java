@@ -20,9 +20,8 @@ import static android.app.appfunctions.AppFunctionException.ERROR_DISABLED;
 import static android.app.appfunctions.AppFunctionException.ERROR_SYSTEM_ERROR;
 import static android.app.appfunctions.AppFunctionManagerHelper.buildCancellationSignal;
 import static android.app.appfunctions.AppFunctionManagerHelper.executionExceptionToErrorCode;
-import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS;
 
-import android.app.AppInteractionSession;
+
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
@@ -34,6 +33,7 @@ import android.annotation.RequiresPermission;
 import android.annotation.SystemService;
 import android.annotation.UserHandleAware;
 import android.app.Activity;
+import android.app.AppInteractionSession;
 import android.app.Service;
 import android.app.appfunctions.AppFunctionManagerHelper.AppFunctionNotFoundException;
 import android.app.appsearch.AppSearchManager;
@@ -48,9 +48,7 @@ import android.os.SystemClock;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
-
 import com.android.internal.annotations.GuardedBy;
-
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
@@ -321,7 +319,6 @@ public final class AppFunctionManager {
      * @param executor The executor to run the callback.
      * @param callback The callback to receive the function state result.
      */
-    @FlaggedApi(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
     @RequiresPermission(
             anyOf = {
                 Manifest.permission.EXECUTE_APP_FUNCTIONS,
@@ -401,7 +398,6 @@ public final class AppFunctionManager {
      * @param callback The callback to receive the list of activity states.
      * @see android.service.voice.VoiceInteractionSession#getAppFunctionActivityId
      */
-    @FlaggedApi(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
     @RequiresPermission(
             anyOf = {
                 Manifest.permission.EXECUTE_APP_FUNCTIONS,
@@ -481,7 +477,6 @@ public final class AppFunctionManager {
      * @param executor The executor to run the callback.
      * @param callback The callback to receive the search results.
      */
-    @FlaggedApi(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
     @RequiresPermission(
             anyOf = {
                 Manifest.permission.EXECUTE_APP_FUNCTIONS,
@@ -561,7 +556,6 @@ public final class AppFunctionManager {
      * @param appFunctionObserver the observer to receive updates to registered app functions.
      * @return An {@link AppFunctionObservation} used to cancel this observation.
      */
-    @FlaggedApi(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
     @RequiresPermission(
             anyOf = {
                 Manifest.permission.EXECUTE_APP_FUNCTIONS,
@@ -715,7 +709,6 @@ public final class AppFunctionManager {
      *     registered from a non-Activity context.
      */
     @NonNull
-    @FlaggedApi(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
     public AppFunctionRegistration registerAppFunction(
             @NonNull String functionIdentifier,
             @NonNull Executor executor,
@@ -760,7 +753,6 @@ public final class AppFunctionManager {
      *     application-level XML assets or the {@code requests} list is empty.
      */
     @NonNull
-    @FlaggedApi(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
     public AppFunctionRegistration registerAppFunctions(
             @NonNull List<RegisterAppFunctionRequest> requests) {
         if (requests.isEmpty()) {
@@ -884,7 +876,6 @@ public final class AppFunctionManager {
      * @param callerDescription A description of the caller, used for logging.
      */
     @Hide
-    @FlaggedApi(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
     public void unregisterAllAppFunctions(@NonNull String callerDescription) {
         Objects.requireNonNull(callerDescription);
         AppFunctionRegistry registry;

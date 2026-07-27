@@ -16,10 +16,6 @@
 
 package android.app.appfunctions;
 
-import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS;
-
-import android.annotation.FlaggedApi;
-
 /**
  * Result of {@link AppFunctionManager#registerAppFunction}.
  *
@@ -30,7 +26,6 @@ import android.annotation.FlaggedApi;
  * <p>Failing to unregister the app function can lead to memory leaks and unexpected behavior, as
  * the system will continue to hold a reference to the {@link AppFunction} object.
  */
-@FlaggedApi(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
 public interface AppFunctionRegistration {
     /**
      * Unregisters the app function previously registered with {@link
