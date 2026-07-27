@@ -23,15 +23,11 @@ import com.android.systemui.statusbar.notification.collection.PipelineEntry
 import com.android.systemui.statusbar.notification.collection.coordinator.dagger.CoordinatorScope
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifSectioner
 import com.android.systemui.statusbar.notification.collection.render.NodeController
-import com.android.systemui.statusbar.notification.dagger.HighlightsHeader
 import javax.inject.Inject
 
 /** Coordinator for the highlights section, derived from NotificationAssistantService adjustment. */
 @CoordinatorScope
-class HighlightsCoordinator
-@Inject
-constructor(@HighlightsHeader private val highlightsHeaderController: NodeController) :
-    Coordinator {
+class HighlightsCoordinator @Inject constructor() : Coordinator {
 
     val highlightsSectioner =
         object : NotifSectioner("Highlights", BUCKET_HIGHLIGHTS) {
@@ -40,8 +36,8 @@ constructor(@HighlightsHeader private val highlightsHeaderController: NodeContro
                     NotificationManager.IMPORTANCE_MAX
             }
 
-            override fun getHeaderNodeController(): NodeController {
-                return highlightsHeaderController
+            override fun getHeaderNodeController(): NodeController? {
+                return null
             }
         }
 
