@@ -203,6 +203,36 @@ class ExpandableTest : SysuiTestCase() {
             var internalController = controller!!.createTransitionController()
             internalController.onTransitionAnimationStart(isExpandingFullyAbove = true)
             assertThat(expandable.shouldBeVisible(default = true)).isTrue()
+            internalController.onTransitionAnimationProgress(
+                state =
+                    TransitionAnimator.State(
+                            left = 0,
+                            top = 0,
+                            right = 100,
+                            bottom = 100,
+                            topCornerRadius = 40f,
+                            bottomCornerRadius = 40f,
+                        )
+                        .apply { visible = false },
+                progress = 0.5f,
+                linearProgress = 0.5f,
+            )
+            assertThat(expandable.shouldBeVisible(default = true)).isTrue()
+            internalController.onTransitionAnimationProgress(
+                state =
+                    TransitionAnimator.State(
+                            left = 0,
+                            top = 0,
+                            right = 100,
+                            bottom = 100,
+                            topCornerRadius = 40f,
+                            bottomCornerRadius = 40f,
+                        )
+                        .apply { visible = true },
+                progress = 0.5f,
+                linearProgress = 0.5f,
+            )
+            assertThat(expandable.shouldBeVisible(default = true)).isTrue()
             internalController.onTransitionAnimationEnd(isExpandingFullyAbove = true)
             assertThat(expandable.shouldBeVisible(default = true)).isTrue()
 
@@ -210,6 +240,36 @@ class ExpandableTest : SysuiTestCase() {
             assertThat(expandable.shouldBeVisible(default = true)).isFalse()
             internalController = controller!!.createTransitionController()
             internalController.onTransitionAnimationStart(isExpandingFullyAbove = true)
+            assertThat(expandable.shouldBeVisible(default = true)).isFalse()
+            internalController.onTransitionAnimationProgress(
+                state =
+                    TransitionAnimator.State(
+                            left = 0,
+                            top = 0,
+                            right = 100,
+                            bottom = 100,
+                            topCornerRadius = 40f,
+                            bottomCornerRadius = 40f,
+                        )
+                        .apply { visible = false },
+                progress = 0.5f,
+                linearProgress = 0.5f,
+            )
+            assertThat(expandable.shouldBeVisible(default = true)).isFalse()
+            internalController.onTransitionAnimationProgress(
+                state =
+                    TransitionAnimator.State(
+                            left = 0,
+                            top = 0,
+                            right = 100,
+                            bottom = 100,
+                            topCornerRadius = 40f,
+                            bottomCornerRadius = 40f,
+                        )
+                        .apply { visible = true },
+                progress = 0.5f,
+                linearProgress = 0.5f,
+            )
             assertThat(expandable.shouldBeVisible(default = true)).isTrue()
             internalController.onTransitionAnimationStart(isExpandingFullyAbove = true)
             assertThat(expandable.shouldBeVisible(default = true)).isTrue()
@@ -399,12 +459,11 @@ class ExpandableTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
-    fun testVisibilityOverrides() =
-        kosmos.runTest {
-            expandable.markWaitingToAnimateIn()
-            assertThat(expandable.shouldBeVisible(default = true)).isFalse()
+    fun testVisibilityOverrides() = kosmos.runTest {
+        expandable.markWaitingToAnimateIn()
+        assertThat(expandable.shouldBeVisible(default = true)).isFalse()
 
-            expandable.resetVisibilityOverrides()
-            assertThat(expandable.shouldBeVisible(default = true)).isTrue()
-        }
+        expandable.resetVisibilityOverrides()
+        assertThat(expandable.shouldBeVisible(default = true)).isTrue()
+    }
 }

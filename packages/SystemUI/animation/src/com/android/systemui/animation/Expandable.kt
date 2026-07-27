@@ -244,9 +244,15 @@ private class ExpandableImpl(
                 override fun createTransitionController(): TransitionAnimator.Controller {
                     val delegate = containerController.createTransitionController()
                     return object : TransitionAnimator.Controller by delegate {
-                        override fun onTransitionAnimationStart(isExpandingFullyAbove: Boolean) {
-                            delegate.onTransitionAnimationStart(isExpandingFullyAbove)
-                            if (isTarget) shouldBeInvisibleForAnimation = false
+                        override fun onTransitionAnimationProgress(
+                            state: TransitionAnimator.State,
+                            progress: Float,
+                            linearProgress: Float,
+                        ) {
+                            delegate.onTransitionAnimationProgress(state, progress, linearProgress)
+                            if (isTarget && state.visible && shouldBeInvisibleForAnimation) {
+                                shouldBeInvisibleForAnimation = false
+                            }
                         }
 
                         override fun onTransitionAnimationEnd(isExpandingFullyAbove: Boolean) {
