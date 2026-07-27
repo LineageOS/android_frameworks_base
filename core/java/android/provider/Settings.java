@@ -798,6 +798,22 @@ public final class Settings {
             "android.settings.PRIVACY_SETTINGS";
 
     /**
+     * Activity Action: Show Privacy Compute Core (PCC) audit log dashboard.
+     * <p>
+     * In some cases, a matching Activity may not exist, so ensure you
+     * safeguard against this.
+     * <p>
+     * Input: Nothing.
+     * <p>
+     * Output: Nothing.
+     */
+    @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    @SystemApi
+    @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
+    public static final String ACTION_PRIVATE_COMPUTE_CORE_AUDIT_LOG_DASHBOARD =
+            "android.settings.PRIVATE_COMPUTE_CORE_AUDIT_LOG_DASHBOARD";
+
+    /**
      * Activity Action: Show privacy controls sub-page, i.e. privacy (camera/mic) toggles and more.
      * <p>
      * In some cases, a matching Activity may not exist, so ensure you
