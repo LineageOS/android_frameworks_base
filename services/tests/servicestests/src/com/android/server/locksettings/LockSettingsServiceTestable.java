@@ -39,6 +39,7 @@ import com.android.server.security.authenticationpolicy.SecureLockDeviceServiceI
 
 import java.security.KeyStore;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -73,6 +74,7 @@ public class LockSettingsServiceTestable extends LockSettingsService {
         private SecureLockDeviceServiceInternal mSecureLockDeviceServiceInternal;
         private UserManagerInternal mUserManagerInternal;
         private DevicePolicyManagerInternal mDevicePolicyManagerInternal;
+        private Instant mSystemTime;
         private Duration mTimeSinceBoot;
         private KeyStore mKeyStore;
         Runnable mInvalidateLockoutEndTimeCacheMock;
@@ -198,6 +200,18 @@ public class LockSettingsServiceTestable extends LockSettingsService {
         @Override
         public KeyStore getKeyStore() {
             return mKeyStore;
+        }
+
+        void setSystemTime(Instant systemTime) {
+            mSystemTime = systemTime;
+        }
+
+        @Override
+        public Instant getSystemTime() {
+            if (mSystemTime != null) {
+                return mSystemTime;
+            }
+            return super.getSystemTime();
         }
 
         void setTimeSinceBoot(Duration time) {

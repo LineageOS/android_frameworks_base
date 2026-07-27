@@ -178,6 +178,7 @@ import java.security.UnrecoverableKeyException;
 import java.security.cert.CertificateException;
 import java.text.SimpleDateFormat;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.Enumeration;
@@ -673,6 +674,10 @@ public class LockSettingsService extends ILockSettings.Stub {
 
         public boolean isHeadlessSystemUserMode() {
             return UserManager.isHeadlessSystemUserMode();
+        }
+
+        public Instant getSystemTime() {
+            return Instant.ofEpochMilli(System.currentTimeMillis());
         }
 
         public Duration getTimeSinceBoot() {
