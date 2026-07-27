@@ -18,6 +18,7 @@ package com.android.wm.shell.hierarchy.containers
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.RectF
 import android.os.Binder
 import android.view.SurfaceControl
@@ -124,12 +125,13 @@ class ViewOverlayContainer(
         // Update the configuration to match the parent container
         if (props.config.diff(parentConfig) != 0) {
             ProtoLog.v(WM_SHELL_MODES, "Updating view overlay from config changes: %s", name)
+            val bounds = Rect(props.config.windowConfiguration.bounds)
             props.config.setTo(parentConfig)
+            props.config.windowConfiguration.setBounds(bounds)
 
             // Update the config of the embedded view hierarchy & relayout to pick up the changes
             windowlessWM!!.setConfiguration(props.config)
             viewHost.relayout(getLayoutParams(parent!!))
-            updateSurfaceFromPropertyChanges()
         }
     }
 

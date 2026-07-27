@@ -22,6 +22,7 @@ import android.view.WindowManager
 import android.window.TaskCreationParams
 import android.window.WindowContainerTransaction
 import com.android.wm.shell.hierarchy.containers.Container
+import com.android.wm.shell.hierarchy.containers.ViewOverlayContainer
 import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
 
 /**
@@ -107,6 +108,9 @@ class SplitHierarchyManager(
      *         {@code false} otherwise.
      */
     fun isSplitNodeRoot(candidateNodeRoot: Container, displayRoot: Container): Boolean {
+        if (candidateNodeRoot is ViewOverlayContainer) {
+            return false
+        }
         if (candidateNodeRoot.parent == displayRoot) {
             return true
         }
