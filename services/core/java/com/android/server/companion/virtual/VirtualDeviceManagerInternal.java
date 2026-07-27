@@ -27,6 +27,8 @@ import android.content.Intent;
 import android.hardware.display.IVirtualDisplayCallback;
 import android.os.LocaleList;
 import android.util.ArraySet;
+import android.util.SparseArray;
+import android.util.SparseIntArray;
 import android.window.DisplayWindowPolicyController;
 
 import java.util.List;
@@ -365,4 +367,18 @@ public abstract class VirtualDeviceManagerInternal {
      * @param restricted {@code true} to restrict the ops, {@code false} to allow.
      */
     public abstract void setAppOpsRestricted(int deviceId, int[] opCodes, boolean restricted);
+
+    /**
+     * Provides a map of agent UID to target UIDs and their corresponding explicit consent states
+     * across all users.
+     *
+     * <p>The consent state values are defined in
+     * {@link android.companion.virtual.computercontrol.ComputerControlConsentManager}
+     *
+     * @see android.companion.virtual.computercontrol.ComputerControlConsentManager#ALLOWED
+     * @see android.companion.virtual.computercontrol.ComputerControlConsentManager#DEFAULT
+     * @see android.companion.virtual.computercontrol.ComputerControlConsentManager#NOT_ALLOWED
+     */
+    @NonNull
+    public abstract SparseArray<SparseIntArray> getComputerControlConsentStates();
 }
