@@ -76,6 +76,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.security.InvalidAlgorithmParameterException;
 import java.security.InvalidKeyException;
 import java.security.KeyStoreException;
@@ -343,6 +345,36 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
                 mService.getSavedUserLockscreenKnowledgeFactorChangedUserHandle());
         assertEquals(ACCESS_KEYGUARD_SECURE_STORAGE,
                 mService.getSavedUserLockscreenKnowledgeFactorChangedPermission());
+    }
+
+    @Test
+    @DisableFlags(android.security.Flags.FLAG_ENABLE_PREVIOUS_CREDENTIAL)
+    public void testSetLockCredential_dumpContainsNewProtector_flagOff() throws Exception {
+        testSetLockCredential_dumpContainsNewProtectorInternal();
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_ENABLE_PREVIOUS_CREDENTIAL)
+    public void testSetLockCredential_dumpContainsNewProtector() throws Exception {
+        testSetLockCredential_dumpContainsNewProtectorInternal();
+    }
+
+    private void testSetLockCredential_dumpContainsNewProtectorInternal() throws RemoteException {
+        mSpManager.enableWeaver();
+        final LockscreenCredential oldPassword = newPassword("old-password");
+        setCredential(PRIMARY_USER_ID, oldPassword);
+
+        final LockscreenCredential newPassword = newPassword("new-password");
+        setCredential(PRIMARY_USER_ID, newPassword, oldPassword);
+        final long protectorId = mService.getCurrentLskfBasedProtectorId(PRIMARY_USER_ID);
+
+        StringWriter stringWriter = new StringWriter();
+        PrintWriter writer = new PrintWriter(stringWriter);
+        mService.dump(/* fd= */ null, writer, /* args= */ new String[0]);
+
+        String dumpStr = stringWriter.toString();
+        assertThat(dumpStr)
+                .contains(TextUtils.formatSimple("LSKF-based SP protector ID: %016x", protectorId));
     }
 
     @Test

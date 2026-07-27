@@ -156,6 +156,7 @@ import com.android.server.SystemService;
 import com.android.server.locksettings.LockSettingsStorage.PersistentData;
 import com.android.server.locksettings.SyntheticPasswordManager.AuthenticationResult;
 import com.android.server.locksettings.SyntheticPasswordManager.CreatedLskfBasedProtectorIds;
+import com.android.server.locksettings.SyntheticPasswordManager.PreviousLskfBasedProtectorData;
 import com.android.server.locksettings.SyntheticPasswordManager.TokenType;
 import com.android.server.locksettings.recoverablekeystore.RecoverableKeyStoreManager;
 import com.android.server.pm.UserManagerInternal;
@@ -3346,6 +3347,18 @@ public class LockSettingsService extends ILockSettings.Stub {
         }
     }
 
+    private long getPreviousLskfBasedProtectorId(long currentProtectorId, int userId) {
+        if (!android.security.Flags.enablePreviousCredential()) {
+            return getLong(PREV_LSKF_BASED_PROTECTOR_ID_KEY, 0, userId);
+        }
+        PreviousLskfBasedProtectorData previousLskfBasedProtectorData =
+                mSpManager.loadPreviousLskfBasedProtectorData(currentProtectorId, userId);
+        if (previousLskfBasedProtectorData == null) {
+            return SyntheticPasswordManager.NULL_PROTECTOR_ID;
+        }
+        return previousLskfBasedProtectorData.protectorId();
+    }
+
     @VisibleForTesting
     long getCurrentLskfBasedProtectorId(int userId) {
         return getLong(CURRENT_LSKF_BASED_PROTECTOR_ID_KEY,
@@ -3949,12 +3962,17 @@ public class LockSettingsService extends ILockSettings.Stub {
             pw.println("User " + userId);
             pw.increaseIndent();
             synchronized (mSpManager) {
-                pw.println(TextUtils.formatSimple("LSKF-based SP protector ID: %016x",
-                        getCurrentLskfBasedProtectorId(userId)));
-                pw.println(TextUtils.formatSimple(
-                            "LSKF last changed: %s (previous protector: %016x)",
-                            timestampToString(getLong(LSKF_LAST_CHANGED_TIME_KEY, 0, userId)),
-                            getLong(PREV_LSKF_BASED_PROTECTOR_ID_KEY, 0, userId)));
+                final long currentProtectorId = getCurrentLskfBasedProtectorId(userId);
+                final long prevProtectorId =
+                        getPreviousLskfBasedProtectorId(currentProtectorId, userId);
+                pw.println(
+                        TextUtils.formatSimple(
+                                "LSKF-based SP protector ID: %016x", currentProtectorId));
+                pw.println(
+                        TextUtils.formatSimple(
+                                "LSKF last changed: %s (previous protector: %016x)",
+                                timestampToString(getLong(LSKF_LAST_CHANGED_TIME_KEY, 0, userId)),
+                                prevProtectorId));
             }
             try {
                 pw.println(TextUtils.formatSimple("SID: %016x",
