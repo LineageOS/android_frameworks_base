@@ -51,8 +51,6 @@ import com.android.server.pm.pkg.PackageState
 class AppInteractionAccessPolicy : Policy() {
     private val persistence = AppInteractionAccessPersistence()
 
-    private val upgrade = AppInteractionAccessUpgrade(this)
-
     @Volatile var listener: OnAppInteractionAccessFlagsChangedListener? = null
 
     fun GetStateScope.checkAccess(interactorAppId: Int, targetAppId: Int, userId: Int): Int {
@@ -347,8 +345,6 @@ class AppInteractionAccessPolicy : Policy() {
         userId: Int,
         version: Int,
     ) {
-        // TODO(b/522802210): re-enable once upgrade strategy finalized
-        // with(upgrade) { upgradePackageState(packageState, userId, version) }
     }
 
     override fun BinaryXmlPullParser.parseUserState(state: MutableAccessState, userId: Int) {
