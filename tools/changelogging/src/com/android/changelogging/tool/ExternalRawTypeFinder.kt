@@ -83,7 +83,7 @@ class ExternalRawTypeFinder(private val project: Project) : AbstractRawTypeFinde
                                     fieldTypeFqn = "int",
                                     proto =
                                         listOf(
-                                            "android.internal.perfetto.protos.Rect.RectProto.LEFT"
+                                            "com.android.internal.tracing.winscope.protos.Rect.RectProto.LEFT"
                                         ),
                                 ),
                                 RawType.Field(
@@ -91,7 +91,7 @@ class ExternalRawTypeFinder(private val project: Project) : AbstractRawTypeFinde
                                     fieldTypeFqn = "int",
                                     proto =
                                         listOf(
-                                            "android.internal.perfetto.protos.Rect.RectProto.TOP"
+                                            "com.android.internal.tracing.winscope.protos.Rect.RectProto.TOP"
                                         ),
                                 ),
                                 RawType.Field(
@@ -99,7 +99,7 @@ class ExternalRawTypeFinder(private val project: Project) : AbstractRawTypeFinde
                                     fieldTypeFqn = "int",
                                     proto =
                                         listOf(
-                                            "android.internal.perfetto.protos.Rect.RectProto.RIGHT"
+                                            "com.android.internal.tracing.winscope.protos.Rect.RectProto.RIGHT"
                                         ),
                                 ),
                                 RawType.Field(
@@ -107,7 +107,7 @@ class ExternalRawTypeFinder(private val project: Project) : AbstractRawTypeFinde
                                     fieldTypeFqn = "int",
                                     proto =
                                         listOf(
-                                            "android.internal.perfetto.protos.Rect.RectProto.BOTTOM"
+                                            "com.android.internal.tracing.winscope.protos.Rect.RectProto.BOTTOM"
                                         ),
                                 ),
                             ),
@@ -121,7 +121,7 @@ class ExternalRawTypeFinder(private val project: Project) : AbstractRawTypeFinde
                                     fieldTypeFqn = "int",
                                     proto =
                                         listOf(
-                                            "android.internal.perfetto.protos.Point.PointProto.X"
+                                            "com.android.internal.tracing.winscope.protos.Point.PointProto.X"
                                         ),
                                 ),
                                 RawType.Field(
@@ -129,7 +129,7 @@ class ExternalRawTypeFinder(private val project: Project) : AbstractRawTypeFinde
                                     fieldTypeFqn = "int",
                                     proto =
                                         listOf(
-                                            "android.internal.perfetto.protos.Point.PointProto.Y"
+                                            "com.android.internal.tracing.winscope.protos.Point.PointProto.Y"
                                         ),
                                 ),
                             ),

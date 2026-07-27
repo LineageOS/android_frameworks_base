@@ -22,6 +22,25 @@ object Config {
             NonInstrumentableType(
                 fqn = "android.graphics.Insets",
                 changeTracking = ChangeTracking.Immutable,
+                fields =
+                    listOf(
+                        NonInstrumentableType.Field(
+                            "left",
+                            "com.android.internal.tracing.winscope.protos.Insets.InsetsProto.LEFT",
+                        ),
+                        NonInstrumentableType.Field(
+                            "top",
+                            "com.android.internal.tracing.winscope.protos.Insets.InsetsProto.TOP",
+                        ),
+                        NonInstrumentableType.Field(
+                            "right",
+                            "com.android.internal.tracing.winscope.protos.Insets.InsetsProto.RIGHT",
+                        ),
+                        NonInstrumentableType.Field(
+                            "bottom",
+                            "com.android.internal.tracing.winscope.protos.Insets.InsetsProto.BOTTOM",
+                        ),
+                    ),
             ),
             NonInstrumentableType(
                 fqn = "android.graphics.Rect",
@@ -48,19 +67,19 @@ object Config {
                     listOf(
                         NonInstrumentableType.Field(
                             "left",
-                            "android.internal.perfetto.protos.Rect.RectProto.LEFT",
+                            "com.android.internal.tracing.winscope.protos.Rect.RectProto.LEFT",
                         ),
                         NonInstrumentableType.Field(
                             "top",
-                            "android.internal.perfetto.protos.Rect.RectProto.TOP",
+                            "com.android.internal.tracing.winscope.protos.Rect.RectProto.TOP",
                         ),
                         NonInstrumentableType.Field(
                             "right",
-                            "android.internal.perfetto.protos.Rect.RectProto.RIGHT",
+                            "com.android.internal.tracing.winscope.protos.Rect.RectProto.RIGHT",
                         ),
                         NonInstrumentableType.Field(
                             "bottom",
-                            "android.internal.perfetto.protos.Rect.RectProto.BOTTOM",
+                            "com.android.internal.tracing.winscope.protos.Rect.RectProto.BOTTOM",
                         ),
                     ),
             ),
@@ -74,11 +93,11 @@ object Config {
                     listOf(
                         NonInstrumentableType.Field(
                             "x",
-                            "android.internal.perfetto.protos.Point.PointProto.X",
+                            "com.android.internal.tracing.winscope.protos.Point.PointProto.X",
                         ),
                         NonInstrumentableType.Field(
                             "y",
-                            "android.internal.perfetto.protos.Point.PointProto.Y",
+                            "com.android.internal.tracing.winscope.protos.Point.PointProto.Y",
                         ),
                     ),
             ),

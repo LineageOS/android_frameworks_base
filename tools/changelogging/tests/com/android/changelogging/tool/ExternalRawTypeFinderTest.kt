@@ -322,13 +322,17 @@ class ExternalRawTypeFinderTest : TestBase() {
                                 fieldTypeFqn = "int",
                                 fieldName = "x",
                                 proto =
-                                    listOf("android.internal.perfetto.protos.Point.PointProto.X"),
+                                    listOf(
+                                        "com.android.internal.tracing.winscope.protos.Point.PointProto.X"
+                                    ),
                             ),
                             RawType.Field(
                                 fieldTypeFqn = "int",
                                 fieldName = "y",
                                 proto =
-                                    listOf("android.internal.perfetto.protos.Point.PointProto.Y"),
+                                    listOf(
+                                        "com.android.internal.tracing.winscope.protos.Point.PointProto.Y"
+                                    ),
                             ),
                         ),
                 ),
@@ -340,25 +344,33 @@ class ExternalRawTypeFinderTest : TestBase() {
                                 fieldTypeFqn = "int",
                                 fieldName = "left",
                                 proto =
-                                    listOf("android.internal.perfetto.protos.Rect.RectProto.LEFT"),
+                                    listOf(
+                                        "com.android.internal.tracing.winscope.protos.Rect.RectProto.LEFT"
+                                    ),
                             ),
                             RawType.Field(
                                 fieldTypeFqn = "int",
                                 fieldName = "top",
                                 proto =
-                                    listOf("android.internal.perfetto.protos.Rect.RectProto.TOP"),
+                                    listOf(
+                                        "com.android.internal.tracing.winscope.protos.Rect.RectProto.TOP"
+                                    ),
                             ),
                             RawType.Field(
                                 fieldTypeFqn = "int",
                                 fieldName = "right",
                                 proto =
-                                    listOf("android.internal.perfetto.protos.Rect.RectProto.RIGHT"),
+                                    listOf(
+                                        "com.android.internal.tracing.winscope.protos.Rect.RectProto.RIGHT"
+                                    ),
                             ),
                             RawType.Field(
                                 fieldTypeFqn = "int",
                                 fieldName = "bottom",
                                 proto =
-                                    listOf("android.internal.perfetto.protos.Rect.RectProto.BOTTOM"),
+                                    listOf(
+                                        "com.android.internal.tracing.winscope.protos.Rect.RectProto.BOTTOM"
+                                    ),
                             ),
                         ),
                 ),
