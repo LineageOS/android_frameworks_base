@@ -29,7 +29,6 @@ import android.os.IBinder;
 import android.util.Slog;
 import android.view.SurfaceControl;
 import android.view.WindowManager;
-import android.view.WindowManager.TransitionType;
 import android.window.TransitionInfo;
 import android.window.TransitionRequestInfo;
 import android.window.WindowContainerTransaction;
@@ -41,7 +40,6 @@ import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.util.LatencyTracker;
 import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig;
 import com.android.wm.shell.desktopmode.animation.EnterDesktopTaskAnimator;
-import com.android.wm.shell.shared.TransitionUtil;
 import com.android.wm.shell.shared.desktopmode.DesktopConfig;
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource;
 import com.android.wm.shell.transition.Transitions;
@@ -110,6 +108,7 @@ public class EnterDesktopTaskTransitionHandler implements Transitions.Transition
      * @param wct WindowContainerTransaction for transition
      * @return the token representing the started transition
      */
+    @NonNull
     public IBinder moveToDesktop(
             @NonNull WindowContainerTransaction wct,
             DesktopModeTransitionSource transitionSource
