@@ -48,7 +48,7 @@ constructor(
     val isSmartspaceEnabled: Boolean = smartspaceController.isEnabled
 
     /** Whether the weather area is available and enabled. */
-    val isWeatherEnabled: Flow<Boolean> = smartspaceInteractor.isWeatherEnabled
+    val isWeatherEnabled: StateFlow<Boolean> = smartspaceInteractor.isWeatherEnabled
 
     @Deprecated("Remove after flexiglass ships")
     /** Whether the date area should be visible. */
