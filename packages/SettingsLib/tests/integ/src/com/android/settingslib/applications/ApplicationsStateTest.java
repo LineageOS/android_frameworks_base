@@ -16,12 +16,15 @@
 
 package com.android.settingslib.applications;
 
+import static android.os.UserHandle.USER_SYSTEM;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import android.content.pm.ApplicationInfo;
+import android.os.UserHandle;
 import android.os.UserManager;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -382,5 +385,41 @@ public class ApplicationsStateTest {
         mEntry.mProfileType = UserManager.USER_TYPE_PROFILE_PRIVATE;
         assertThat(ApplicationsState.FILTER_PERSONAL.filterApp(mEntry)).isFalse();
         assertThat(ApplicationsState.FILTER_PRIVATE_PROFILE.filterApp(mEntry)).isTrue();
+    }
+
+    @Test
+    public void testFilterNotHsuUser() {
+        mEntry.info.uid = UserHandle.getUid(USER_SYSTEM, 1000);
+        assertThat(ApplicationsState.FILTER_NOT_HSU_USER.filterApp(mEntry)).isFalse();
+
+        mEntry.info.uid = UserHandle.getUid(10, 1000);
+        assertThat(ApplicationsState.FILTER_NOT_HSU_USER.filterApp(mEntry)).isTrue();
+    }
+
+    @Test
+    public void testFilterPersonal_hsuUserApp_returnsTrue() {
+        mEntry.info.uid = UserHandle.getUid(USER_SYSTEM, 1000);
+        mEntry.showInPersonalTab = false;
+        mEntry.mProfileType = UserManager.USER_TYPE_FULL_SYSTEM;
+
+        assertThat(ApplicationsState.FILTER_PERSONAL.filterApp(mEntry)).isTrue();
+    }
+
+    @Test
+    public void testFilterPersonal_hsuUserApp_withNullProfileType_returnsTrue() {
+        mEntry.info.uid = UserHandle.getUid(USER_SYSTEM, 1000);
+        mEntry.showInPersonalTab = false;
+        mEntry.mProfileType = null;
+
+        assertThat(ApplicationsState.FILTER_PERSONAL.filterApp(mEntry)).isTrue();
+    }
+
+    @Test
+    public void testFilterPersonal_nonHsuApp_returnsFalseWhenNotShowInPersonalTab() {
+        mEntry.info.uid = UserHandle.getUid(10, 1000);
+        mEntry.showInPersonalTab = false;
+        mEntry.mProfileType = UserManager.USER_TYPE_FULL_SYSTEM;
+
+        assertThat(ApplicationsState.FILTER_PERSONAL.filterApp(mEntry)).isFalse();
     }
 }
