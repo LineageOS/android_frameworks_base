@@ -957,13 +957,13 @@
             android:exported="true" />
 
         <service
-            android:name=".dreams.DreamOverlayService"
+            android:name=".dreams.DreamOverlayServiceLegacy"
             android:enabled="false"
             android:exported="true"
             android:singleUser="true" />
 
         <service
-            android:name=".dreams.DreamOverlayServiceRefactor"
+            android:name=".dreams.SysUiDreamOverlayService"
             android:enabled="false"
             android:exported="true"
             android:singleUser="true" />

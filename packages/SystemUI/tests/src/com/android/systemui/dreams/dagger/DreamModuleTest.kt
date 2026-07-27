@@ -22,8 +22,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.dreams.DreamOverlayService
-import com.android.systemui.dreams.DreamOverlayServiceRefactor
+import com.android.systemui.dreams.DreamOverlayServiceLegacy
+import com.android.systemui.dreams.SysUiDreamOverlayService
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,13 +36,13 @@ class DreamModuleTest : SysuiTestCase() {
     @EnableFlags(Flags.FLAG_DREAM_OVERLAY_UDF)
     fun providesDreamOverlayService_flagEnabled_returnsRefactoredComponent() {
         val componentName = DreamModule.providesDreamOverlayService(context)
-        assertThat(componentName.className).isEqualTo(DreamOverlayServiceRefactor::class.java.name)
+        assertThat(componentName.className).isEqualTo(SysUiDreamOverlayService::class.java.name)
     }
 
     @Test
     @DisableFlags(Flags.FLAG_DREAM_OVERLAY_UDF)
     fun providesDreamOverlayService_flagDisabled_returnsLegacyComponent() {
         val componentName = DreamModule.providesDreamOverlayService(context)
-        assertThat(componentName.className).isEqualTo(DreamOverlayService::class.java.name)
+        assertThat(componentName.className).isEqualTo(DreamOverlayServiceLegacy::class.java.name)
     }
 }

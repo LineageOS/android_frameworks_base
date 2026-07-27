@@ -130,7 +130,7 @@ import platform.test.runner.parameterized.Parameters
 @SmallTest
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 @RunWith(ParameterizedAndroidJunit4::class)
-class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
+class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCase() {
     private val mFakeSystemClock = FakeSystemClock()
     private val mMainExecutor = FakeExecutor(mFakeSystemClock)
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
@@ -183,7 +183,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
     private lateinit var mCommunalInteractor: CommunalInteractor
     private lateinit var environmentComponents: EnvironmentComponents
 
-    private lateinit var mService: DreamOverlayService
+    private lateinit var mService: DreamOverlayServiceLegacy
 
     private lateinit var mGestureInteractor: GestureInteractor
 
@@ -290,7 +290,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         with(kosmos) {
             mGestureInteractor = spy(gestureInteractor)
             mService =
-                DreamOverlayService(
+                DreamOverlayServiceLegacy(
                     mContext,
                     mLifecycleOwner,
                     mMainExecutor,
@@ -351,9 +351,10 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
             false, /*shouldShowComplication*/
         )
         mMainExecutor.runAllReady()
-        verify(mUiEventLogger).log(DreamOverlayService.DreamOverlayEvent.DREAM_OVERLAY_ENTER_START)
         verify(mUiEventLogger)
-            .log(DreamOverlayService.DreamOverlayEvent.DREAM_OVERLAY_COMPLETE_START)
+            .log(DreamOverlayServiceLegacy.DreamOverlayEvent.DREAM_OVERLAY_ENTER_START)
+        verify(mUiEventLogger)
+            .log(DreamOverlayServiceLegacy.DreamOverlayEvent.DREAM_OVERLAY_COMPLETE_START)
     }
 
     @Test
@@ -372,7 +373,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         verify(mWindowManager).addView(any(), any())
     }
 
-    // Validates that {@link DreamOverlayService} properly handles the case where the dream's
+    // Validates that {@link DreamOverlayServiceLegacy} properly handles the case where the dream's
     // window is no longer valid by the time start is called.
     @Test
     fun testInvalidWindowAddStart() {
@@ -395,7 +396,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         verify(mStateController).setEntryAnimationsFinished(false)
         verify(mStateController, never()).isOverlayActive = true
         verify(mUiEventLogger, never())
-            .log(DreamOverlayService.DreamOverlayEvent.DREAM_OVERLAY_COMPLETE_START)
+            .log(DreamOverlayServiceLegacy.DreamOverlayEvent.DREAM_OVERLAY_COMPLETE_START)
         verify(mDreamOverlayCallbackController, never()).onStartDream()
     }
 
@@ -912,7 +913,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         verify(mDreamOverlayCallback).onRedirectWake(false)
     }
 
-    // Tests that the bouncer closes when DreamOverlayService is told that the dream is coming
+    // Tests that the bouncer closes when DreamOverlayServiceLegacy is told that the dream is coming
     // to
     // the front.
     @Test
@@ -935,7 +936,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         verify(mScrimController).expand(any())
     }
 
-    // Tests that glanceable hub is hidden when DreamOverlayService is told that the dream is
+    // Tests that glanceable hub is hidden when DreamOverlayServiceLegacy is told that the dream is
     // coming to the front.
     @Test
     @DisableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
@@ -956,7 +957,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         assertThat(communalRepository.currentScene.value).isEqualTo(CommunalScenes.Blank)
     }
 
-    // Tests that system dialogs (e.g. notification shade) closes when DreamOverlayService is
+    // Tests that system dialogs (e.g. notification shade) closes when DreamOverlayServiceLegacy is
     // told
     // that the dream is coming to the front.
     @Test
