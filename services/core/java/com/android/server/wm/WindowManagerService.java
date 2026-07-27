@@ -9258,11 +9258,23 @@ public class WindowManagerService extends IWindowManager.Stub
         public boolean isSensitiveContentProtectionEnabled(int displayId) {
             synchronized (mGlobalLock) {
                 final DisplayContent displayContent = mRoot.getDisplayContent(displayId);
-                if (displayContent == null) {
-                    return false;
+                if (displayContent != null) {
+                    return mDisplayWindowSettings.isSensitiveContentProtectionEnabledLocked(
+                            displayContent);
                 }
-                return mDisplayWindowSettings.isSensitiveContentProtectionEnabledLocked(
-                        displayContent);
+                final DisplayInfo displayInfo =
+                        mDisplayManagerInternal.getDisplayInfo(displayId);
+                if (displayInfo != null) {
+                    final boolean enabled = mDisplayWindowSettings
+                            .isSensitiveContentProtectionEnabledLocked(displayInfo);
+                    if (enabled) {
+                        Slog.d(TAG_WM, "isSensitiveContentProtectionEnabled: "
+                                + "DisplayContent is null, using DisplayInfo fallback "
+                                + "for displayId=" + displayId);
+                    }
+                    return enabled;
+                }
+                return false;
             }
         }
 

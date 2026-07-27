@@ -640,6 +640,26 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
 
     @Test
     @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void testIsSensitiveContentProtectionEnabledLockedWithDisplayInfo() {
+        final DisplayInfo info = mSecondaryDisplay.getDisplayInfo();
+
+        // Default is false
+        assertFalse(mDisplayWindowSettings
+                .isSensitiveContentProtectionEnabledLocked(info));
+
+        // Enable it
+        mDisplayWindowSettings.setSensitiveContentProtectionEnabledLocked(info, true);
+        assertTrue(mDisplayWindowSettings
+                .isSensitiveContentProtectionEnabledLocked(info));
+
+        // Disable it
+        mDisplayWindowSettings.setSensitiveContentProtectionEnabledLocked(info, false);
+        assertFalse(mDisplayWindowSettings
+                .isSensitiveContentProtectionEnabledLocked(info));
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
     public void testLowestExcludedLayer() {
         final IWindowId windowId = mock(IWindowId.class);
         final IBinder binder = mock(IBinder.class);
