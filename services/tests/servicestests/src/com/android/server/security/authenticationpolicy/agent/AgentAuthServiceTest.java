@@ -345,7 +345,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
                 createDeviceBuilder()
                     .setPackageName(TEST_PACKAGE)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDevicePc(false)
                     .setDeviceWatch(true)
@@ -381,7 +381,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(deviceId)
                     .setCallingPackage(callingPackage)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(info.getTimestamp())
                     .setDeviceSecure(true)
                     .setDeviceLocked(false)
@@ -400,7 +400,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
                 createDeviceBuilder()
                     .setPackageName(TEST_PACKAGE)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .build();
         final byte[] expectedPayload = new byte[]{1, 2, 3};
@@ -481,7 +481,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
                 createDeviceBuilder()
                     .setPackageName(TEST_PACKAGE)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(past)
                     .setDevicePc(false)
                     .setDeviceWatch(true)
@@ -511,7 +511,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
                 createDeviceBuilder()
                     .setPackageName("different.package")
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDevicePc(false)
                     .setDeviceWatch(true)
@@ -542,7 +542,7 @@ public class AgentAuthServiceTest {
                 createDeviceBuilder()
                     .setPackageName("different.package")
                     .setCallingPackageAliases(List.of(TEST_PACKAGE))
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDevicePc(false)
                     .setDeviceWatch(true)
@@ -558,7 +558,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDeviceSecure(true)
                     .setDeviceLocked(false)
@@ -582,7 +582,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
                 createDeviceBuilder()
                     .setPackageName(TEST_PACKAGE)
-                    .setWasCallingPackageInForeground(false)
+                    .setCallingPackageInForeground(false)
                     .setTimestamp(Instant.now(mClock))
                     .setDevicePc(false)
                     .setDeviceWatch(true)
@@ -612,7 +612,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
                 createDeviceBuilder()
                     .setPackageName(TEST_PACKAGE)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDevicePc(false)
                     .setDeviceWatch(true)
@@ -628,7 +628,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDeviceSecure(true)
                     .setDeviceLocked(false)
@@ -645,7 +645,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
         assertThat(result).isNotNull();
         assertThat(result.getCallingPackage()).isEqualTo(callingPackage);
-        assertThat(result.getWasCallingPackageInForeground()).isTrue();
+        assertThat(result.isCallingPackageInForeground()).isTrue();
         assertThat(result.getTimestamp()).isEqualTo(Instant.now(mClock));
         assertThat(result.isDeviceSecure()).isTrue();
         assertThat(result.isDeviceLocked()).isFalse();
@@ -656,7 +656,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
                 createDeviceBuilder()
                     .setPackageName(TEST_PACKAGE)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDevicePc(false)
                     .setDeviceWatch(true)
@@ -686,7 +686,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
                 createDeviceBuilder()
                     .setPackageName(TEST_PACKAGE)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDevicePc(true)
                     .setDeviceWatch(false)
@@ -702,7 +702,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDeviceSecure(true)
                     .setDeviceLocked(false)
@@ -719,7 +719,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
         assertThat(result).isNotNull();
         assertThat(result.getCallingPackage()).isEqualTo(callingPackage);
-        assertThat(result.getWasCallingPackageInForeground()).isTrue();
+        assertThat(result.isCallingPackageInForeground()).isTrue();
         assertThat(result.getTimestamp()).isEqualTo(Instant.now(mClock));
         assertThat(result.isDeviceSecure()).isTrue();
         assertThat(result.isDeviceLocked()).isFalse();
@@ -730,7 +730,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
                 createDeviceBuilder()
                     .setPackageName(TEST_PACKAGE)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDevicePc(true)
                     .setDeviceWatch(false)
@@ -763,7 +763,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
                 createDeviceBuilder()
                     .setPackageName(TEST_PACKAGE)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDevicePc(false)
                     .setDeviceWatch(false)
@@ -779,7 +779,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDeviceSecure(true)
                     .setDeviceLocked(false)
@@ -796,7 +796,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
         assertThat(result).isNotNull();
         assertThat(result.getCallingPackage()).isEqualTo(callingPackage);
-        assertThat(result.getWasCallingPackageInForeground()).isTrue();
+        assertThat(result.isCallingPackageInForeground()).isTrue();
         assertThat(result.getTimestamp()).isEqualTo(Instant.now(mClock));
         assertThat(result.isDeviceSecure()).isTrue();
         assertThat(result.isDeviceLocked()).isFalse();
@@ -811,7 +811,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
                 createDeviceBuilder()
                     .setPackageName(TEST_PACKAGE)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDevicePc(false)
                     .setDeviceWatch(false)
@@ -827,7 +827,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDeviceSecure(false)
                     .setDeviceLocked(false)
@@ -844,7 +844,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
         assertThat(result).isNotNull();
         assertThat(result.getCallingPackage()).isEqualTo(callingPackage);
-        assertThat(result.getWasCallingPackageInForeground()).isTrue();
+        assertThat(result.isCallingPackageInForeground()).isTrue();
         assertThat(result.getTimestamp()).isEqualTo(Instant.now(mClock));
         assertThat(result.isDeviceSecure()).isFalse();
         assertThat(result.isDeviceLocked()).isFalse();
@@ -858,7 +858,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
                 createDeviceBuilder()
                     .setPackageName(TEST_PACKAGE)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDevicePc(false)
                     .setDeviceWatch(false)
@@ -888,7 +888,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
                 createDeviceBuilder()
                     .setPackageName(TEST_PACKAGE)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDevicePc(false)
                     .setDeviceWatch(false)
@@ -920,7 +920,7 @@ public class AgentAuthServiceTest {
                 createDeviceBuilder()
                     .setPackageName(TEST_PACKAGE)
                     .setCurrentSignatures(List.of(differentSignature))
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDevicePc(false)
                     .setDeviceWatch(true)
@@ -956,7 +956,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
                 createDeviceBuilder()
                     .setPackageName(TEST_PACKAGE)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDevicePc(false)
                     .setDeviceWatch(true)
@@ -1008,7 +1008,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
                 createDeviceBuilder()
                     .setPackageName(originalPackage)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDevicePc(false)
                     .setDeviceWatch(true)
@@ -1024,7 +1024,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDeviceSecure(true)
                     .setDeviceLocked(false)
@@ -1065,7 +1065,7 @@ public class AgentAuthServiceTest {
                 .setCurrentSignatures(List.of(TEST_SIGNATURE_2))
                 .setSignatureSchemeVersion(SigningDetails.SignatureSchemeVersion.JAR)
                 .setTimestamp(Instant.now(mClock))
-                .setWasCallingPackageInForeground(true)
+                .setCallingPackageInForeground(true)
                 .setDeviceWatch(true)
                 .setDeviceSecure(true)
                 .setDeviceLocked(false)
@@ -1077,7 +1077,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(info.getTimestamp())
                     .setDeviceSecure(true)
                     .setDeviceLocked(false)
@@ -1116,7 +1116,7 @@ public class AgentAuthServiceTest {
                 .setPastSignatures(List.of(TEST_SIGNATURE_2, TEST_SIGNATURE))
                 .setSignatureSchemeVersion(SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3)
                 .setTimestamp(Instant.now(mClock))
-                .setWasCallingPackageInForeground(true)
+                .setCallingPackageInForeground(true)
                 .setDeviceWatch(true)
                 .setDeviceSecure(true)
                 .setDeviceLocked(false)
@@ -1128,7 +1128,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(info.getTimestamp())
                     .setDeviceSecure(true)
                     .setDeviceLocked(false)
@@ -1166,7 +1166,7 @@ public class AgentAuthServiceTest {
                 .setPastSignatures(List.of(TEST_SIGNATURE_2, TEST_SIGNATURE))
                 .setSignatureSchemeVersion(SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3)
                 .setTimestamp(Instant.now(mClock))
-                .setWasCallingPackageInForeground(true)
+                .setCallingPackageInForeground(true)
                 .setDeviceWatch(true)
                 .setDeviceSecure(true)
                 .setDeviceLocked(false)
@@ -1178,7 +1178,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(info.getTimestamp())
                     .setDeviceSecure(true)
                     .setDeviceLocked(false)
@@ -1219,7 +1219,7 @@ public class AgentAuthServiceTest {
                 .setPastSignatures(List.of(sigOld2, TEST_SIGNATURE_2))
                 .setSignatureSchemeVersion(SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3)
                 .setTimestamp(Instant.now(mClock))
-                .setWasCallingPackageInForeground(true)
+                .setCallingPackageInForeground(true)
                 .setDeviceWatch(true)
                 .setDeviceSecure(true)
                 .setDeviceLocked(false)
@@ -1258,7 +1258,7 @@ public class AgentAuthServiceTest {
                 .setCurrentSignatures(List.of(TEST_SIGNATURE, TEST_SIGNATURE_2))
                 .setSignatureSchemeVersion(SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V2)
                 .setTimestamp(Instant.now(mClock))
-                .setWasCallingPackageInForeground(true)
+                .setCallingPackageInForeground(true)
                 .setDeviceWatch(true)
                 .setDeviceSecure(true)
                 .setDeviceLocked(false)
@@ -1271,7 +1271,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(info.getTimestamp())
                     .setDeviceSecure(true)
                     .setDeviceLocked(false)
@@ -1308,7 +1308,7 @@ public class AgentAuthServiceTest {
                 .setCurrentSignatures(List.of(TEST_SIGNATURE))
                 .setSignatureSchemeVersion(SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V2)
                 .setTimestamp(Instant.now(mClock))
-                .setWasCallingPackageInForeground(true)
+                .setCallingPackageInForeground(true)
                 .setDeviceWatch(true)
                 .setDeviceSecure(true)
                 .setDeviceLocked(false)
@@ -1347,7 +1347,7 @@ public class AgentAuthServiceTest {
                 .setCurrentSignatures(List.of(TEST_SIGNATURE_2))
                 .setSignatureSchemeVersion(SigningDetails.SignatureSchemeVersion.JAR)
                 .setTimestamp(Instant.now(mClock))
-                .setWasCallingPackageInForeground(true)
+                .setCallingPackageInForeground(true)
                 .setDeviceWatch(true)
                 .setDeviceSecure(true)
                 .setDeviceLocked(false)
@@ -1368,7 +1368,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticatedMessage expectedMsg =
                 new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(info.getTimestamp())
                     .setDeviceSecure(true)
                     .setDeviceLocked(false)
@@ -1405,7 +1405,7 @@ public class AgentAuthServiceTest {
                 .setCurrentSignatures(List.of(TEST_SIGNATURE_2))
                 .setSignatureSchemeVersion(SigningDetails.SignatureSchemeVersion.JAR)
                 .setTimestamp(Instant.now(mClock))
-                .setWasCallingPackageInForeground(true)
+                .setCallingPackageInForeground(true)
                 .setDeviceWatch(true)
                 .setDeviceSecure(true)
                 .setDeviceLocked(false)
@@ -1453,7 +1453,7 @@ public class AgentAuthServiceTest {
                 .setCurrentSignatures(List.of(TEST_SIGNATURE_2))
                 .setSignatureSchemeVersion(SigningDetails.SignatureSchemeVersion.JAR)
                 .setTimestamp(Instant.now(mClock))
-                .setWasCallingPackageInForeground(true)
+                .setCallingPackageInForeground(true)
                 .setDeviceWatch(true)
                 .setDeviceSecure(true)
                 .setDeviceLocked(false)
@@ -1501,7 +1501,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
                 createDeviceBuilder()
                     .setPackageName(TEST_PACKAGE)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDevicePc(false)
                     .setDeviceWatch(false)
@@ -1514,7 +1514,7 @@ public class AgentAuthServiceTest {
                     .setCallingPackage(
                         new CrossDeviceAuthenticatedMessage.CallingPackage(
                             TEST_PACKAGE, createSigningDetails(List.of(TEST_SIGNATURE))))
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDeviceSecure(false)
                     .setDeviceLocked(false)
@@ -1611,7 +1611,7 @@ public class AgentAuthServiceTest {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
                 createDeviceBuilder()
                     .setPackageName(TEST_PACKAGE)
-                    .setWasCallingPackageInForeground(true)
+                    .setCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDevicePc(false)
                     .setDeviceWatch(true)

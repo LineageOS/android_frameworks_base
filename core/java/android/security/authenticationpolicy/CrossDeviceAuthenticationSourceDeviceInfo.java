@@ -45,7 +45,6 @@ import java.util.UUID;
  */
 @TestApi
 @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
-@SuppressLint("MissingGetterMatchingBuilder")
 // LINT.IfChange
 public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelable {
     private static final String TAG = "CrossDeviceAuthenticationSourceDeviceInfo";
@@ -57,7 +56,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
     private final int mSignatureSchemeVersion;
     private final List<String> mCallingPackageAliases;
     private final List<String> mRoles;
-    private final boolean mWasCallingPackageInForeground;
+    private final boolean mCallingPackageIsInForeground;
     private final Instant mTimestamp;
     private final boolean mIsPc;
     private final boolean mIsWatch;
@@ -74,7 +73,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
             int signatureSchemeVersion,
             @NonNull List<String> callingPackageAliases,
             @NonNull List<String> roles,
-            boolean wasCallingPackageInForeground,
+            boolean callingPackageIsInForeground,
             @NonNull Instant timestamp,
             boolean isPc,
             boolean isWatch,
@@ -89,7 +88,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         mSignatureSchemeVersion = signatureSchemeVersion;
         mCallingPackageAliases = List.copyOf(callingPackageAliases);
         mRoles = List.copyOf(roles);
-        mWasCallingPackageInForeground = wasCallingPackageInForeground;
+        mCallingPackageIsInForeground = callingPackageIsInForeground;
         mTimestamp = Objects.requireNonNull(timestamp);
         mIsPc = isPc;
         mIsWatch = isWatch;
@@ -107,7 +106,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         mSignatureSchemeVersion = in.readInt();
         mCallingPackageAliases = in.createStringArrayList();
         mRoles = in.createStringArrayList();
-        mWasCallingPackageInForeground = in.readBoolean();
+        mCallingPackageIsInForeground = in.readBoolean();
         mTimestamp = Instant.ofEpochMilli(in.readLong());
         mIsPc = in.readBoolean();
         mIsWatch = in.readBoolean();
@@ -186,8 +185,8 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         return mRoles;
     }
 
-    public boolean wasCallingPackageInForeground() {
-        return mWasCallingPackageInForeground;
+    public boolean isCallingPackageInForeground() {
+        return mCallingPackageIsInForeground;
     }
 
     @NonNull
@@ -233,7 +232,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         dest.writeInt(mSignatureSchemeVersion);
         dest.writeStringList(mCallingPackageAliases);
         dest.writeStringList(mRoles);
-        dest.writeBoolean(mWasCallingPackageInForeground);
+        dest.writeBoolean(mCallingPackageIsInForeground);
         dest.writeLong(mTimestamp.toEpochMilli());
         dest.writeBoolean(mIsPc);
         dest.writeBoolean(mIsWatch);
@@ -258,7 +257,6 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
             };
 
     @TestApi
-    @SuppressLint("MissingGetterMatchingBuilder")
     public static final class Builder {
         private final byte[] mUuid;
         private String mPackageName = "";
@@ -267,7 +265,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         private int mSignatureSchemeVersion = 0;
         private List<String> mCallingPackageAliases = List.of();
         private List<String> mRoles = List.of();
-        private boolean mWasCallingPackageInForeground = false;
+        private boolean mCallingPackageIsInForeground = false;
         private Instant mTimestamp = Instant.now();
         private boolean mIsPc = false;
         private boolean mIsWatch = false;
@@ -321,9 +319,8 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         }
 
         @NonNull
-        @SuppressLint("MissingGetterMatchingBuilder")
-        public Builder setWasCallingPackageInForeground(boolean wasCallingPackageInForeground) {
-            mWasCallingPackageInForeground = wasCallingPackageInForeground;
+        public Builder setCallingPackageInForeground(boolean callingPackageInForeground) {
+            mCallingPackageIsInForeground = callingPackageInForeground;
             return this;
         }
 
@@ -381,7 +378,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
                     mSignatureSchemeVersion,
                     mCallingPackageAliases,
                     mRoles,
-                    mWasCallingPackageInForeground,
+                    mCallingPackageIsInForeground,
                     mTimestamp,
                     mIsPc,
                     mIsWatch,
