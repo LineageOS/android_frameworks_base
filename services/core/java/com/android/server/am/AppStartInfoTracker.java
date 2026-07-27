@@ -20,6 +20,7 @@ import static android.os.Process.THREAD_PRIORITY_BACKGROUND;
 
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_AM;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_WITH_CLASS_NAME;
+import static com.android.server.am.ActivityManagerUtils.getDefiningUidOrFallback;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -526,12 +527,10 @@ public final class AppStartInfoTracker {
             }
             return;
         }
-        final int definingUid = app.getHostingRecord() != null
-                ? app.getHostingRecord().getDefiningUid() : 0;
         start.setPid(app.getPid());
         start.setRealUid(app.uid);
         start.setPackageUid(app.info.uid);
-        start.setDefiningUid(definingUid > 0 ? definingUid : app.info.uid);
+        start.setDefiningUid(getDefiningUidOrFallback(app));
         start.setProcessName(app.processName);
         start.setPackageName(app.info.packageName);
         final WindowProcessController wpc = app.getWindowProcessController();
