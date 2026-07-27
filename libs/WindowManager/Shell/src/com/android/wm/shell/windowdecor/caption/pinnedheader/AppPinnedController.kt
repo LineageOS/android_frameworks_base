@@ -161,9 +161,9 @@ class AppPinnedController(
     override fun getCaptionWidth(): Int =
         taskInfo.getConfiguration().windowConfiguration.bounds.width()
 
-    override fun calculateValidDragArea(): Rect? {
+    override fun calculateValidDragArea(displayId: Int): Rect? {
         val taskBounds = taskInfo.configuration.windowConfiguration.bounds
-        val displayLayout = displayController.getDisplayLayout(taskInfo.displayId) ?: return Rect()
+        val displayLayout = displayController.getDisplayLayout(displayId) ?: return Rect()
         val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
 
         return Rect(

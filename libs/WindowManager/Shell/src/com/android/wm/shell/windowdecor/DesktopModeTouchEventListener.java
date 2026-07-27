@@ -818,7 +818,7 @@ public class DesktopModeTouchEventListener
                 // Tasks bounds haven't actually been updated (only its leash), so pass them to
                 // window's managing controller to allow secondary transformations (i.e. snap
                 // resizing or transforming to fullscreen) before setting new task bounds.
-                final Rect validDragArea = decoration.getValidDragArea();
+                final Rect validDragArea = decoration.getValidDragArea(e.getDisplayId());
                 final boolean needDragIndicatorCleanup;
                 if (isPinned(taskInfo)) {
                     needDragIndicatorCleanup =

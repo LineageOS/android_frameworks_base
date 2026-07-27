@@ -140,7 +140,12 @@ public class CaptionWindowDecoration extends WindowDecoration<WindowDecorLinearL
 
     @NonNull
     Rect calculateValidDragArea() {
-        final Context displayContext = mDisplayController.getDisplayContext(mTaskInfo.displayId);
+        return calculateValidDragArea(mTaskInfo.displayId);
+    }
+
+    @NonNull
+    Rect calculateValidDragArea(int displayId) {
+        final Context displayContext = mDisplayController.getDisplayContext(displayId);
         if (displayContext == null) return new Rect();
         final int leftButtonsWidth = loadDimensionPixelSize(mContext.getResources(),
                 R.dimen.caption_left_buttons_width);
@@ -157,7 +162,8 @@ public class CaptionWindowDecoration extends WindowDecoration<WindowDecorLinearL
         final int rightButtonsWidth = loadDimensionPixelSize(mContext.getResources(),
                 R.dimen.caption_right_buttons_width);
         final int taskWidth = mTaskInfo.configuration.windowConfiguration.getBounds().width();
-        final DisplayLayout layout = mDisplayController.getDisplayLayout(mTaskInfo.displayId);
+        final DisplayLayout layout = mDisplayController.getDisplayLayout(displayId);
+        if (layout == null) return new Rect();
         final int displayWidth = layout.width();
         final Rect stableBounds = new Rect();
         layout.getStableBounds(stableBounds);

@@ -2184,7 +2184,7 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     ): WindowDecorationWrapper {
         val decor = setUpMockDecorationForTask(task)
         onTaskOpening(decor.taskInfo, taskSurface)
-        whenever(decor.taskSurface).thenReturn(taskSurface)
+        doReturn(taskSurface).whenever(decor).taskSurface
         return decor
     }
 

@@ -25,6 +25,7 @@ import android.content.ComponentName
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.Rect
+import android.graphics.Region
 import android.hardware.input.InputManager
 import android.os.Handler
 import android.os.UserHandle
@@ -433,29 +434,58 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
     }
 
     protected fun setUpMockDecorationForTask(task: RunningTaskInfo): WindowDecorationWrapper {
-        val decoration = Mockito.mock(WindowDecorationWrapper::class.java)
-        if (DesktopExperienceFlags.ENABLE_WINDOW_DECORATION_REFACTOR.isTrue) {
-            whenever(
-                    mockWindowDecorFactory.fromDefaultDecoration(
-                        argThat { decor -> decor != null && decor.taskInfo == task }
+        val validDragArea = Rect(0, 60, 2560, 1600)
+
+        val spyWrapper =
+            if (DesktopExperienceFlags.ENABLE_WINDOW_DECORATION_REFACTOR.isTrue) {
+                val mockDefaultDecor = Mockito.mock(DefaultWindowDecoration::class.java)
+                whenever(mockDefaultDecor.taskInfo).thenReturn(task)
+                whenever(mockDefaultDecor.user).thenReturn(mockUserHandle)
+                whenever(mockDefaultDecor.exclusionRegion).thenReturn(Region())
+                whenever(mockDefaultDecor.getValidDragArea(anyInt())).thenReturn(validDragArea)
+
+                val spyW =
+                    spy(WindowDecorationWrapper.Factory().fromDefaultDecoration(mockDefaultDecor))
+                whenever(
+                        mockWindowDecorFactory.fromDefaultDecoration(
+                            argThat { decor ->
+                                decor != null && decor.taskInfo.taskId == task.taskId
+                            }
+                        )
                     )
-                )
-                .thenReturn(decoration)
-        } else {
-            whenever(
-                    mockWindowDecorFactory.fromDesktopDecoration(
-                        argThat { decor -> decor != null && decor.mTaskInfo.equals(task) }
+                    .thenReturn(spyW)
+                spyW
+            } else {
+                val mockDesktopDecor = Mockito.mock(DesktopModeWindowDecoration::class.java)
+                mockDesktopDecor.mTaskInfo = task
+                whenever(mockDesktopDecor.user).thenReturn(mockUserHandle)
+                whenever(mockDesktopDecor.getValidDragArea(anyInt())).thenReturn(validDragArea)
+
+                val spyW =
+                    spy(WindowDecorationWrapper.Factory().fromDesktopDecoration(mockDesktopDecor))
+                whenever(
+                        mockWindowDecorFactory.fromDesktopDecoration(
+                            argThat { decor ->
+                                decor != null &&
+                                    decor.mTaskInfo != null &&
+                                    decor.mTaskInfo.taskId == task.taskId
+                            }
+                        )
                     )
-                )
-                .thenReturn(decoration)
-        }
-        whenever(decoration.taskInfo).thenReturn(task)
-        whenever(decoration.user).thenReturn(mockUserHandle)
+                    .thenReturn(spyW)
+                spyW
+            }
+
+        doReturn(Region()).whenever(spyWrapper).exclusionRegion
+        doNothing().whenever(spyWrapper).setCaptionListeners(any(), any(), any(), any())
+        doNothing().whenever(spyWrapper).removeOnTargetCornerRadiusChangedListener(any())
+        doNothing().whenever(spyWrapper).addOnTargetCornerRadiusChangedListener(any())
+        doNothing().whenever(spyWrapper).close()
+
         if (task.windowingMode == WINDOWING_MODE_MULTI_WINDOW) {
             whenever(mockSplitScreenController.isTaskInSplitScreen(task.taskId)).thenReturn(true)
         }
-        whenever(decoration.getValidDragArea()).thenReturn(Rect(0, 60, 2560, 1600))
-        return decoration
+        return spyWrapper
     }
 
     protected fun onTaskOpening(task: RunningTaskInfo, leash: SurfaceControl = SurfaceControl()) {

@@ -172,10 +172,21 @@ abstract class WindowDecoration2<T>(
         get() = cornerRadiusPropertyAnimator.targetValue
 
     /**
-     * Used by the [DragPositioningCallback] associated with the implementing class to enforce drags
-     * ending in a valid position. Returns null if task cannot be dragged.
+     * Used by [DragPositioningCallback] to enforce drags ending in a valid position on [displayId].
+     * Returns null if the task cannot be dragged.
      */
-    abstract fun calculateValidDragArea(): Rect?
+    open fun calculateValidDragArea(displayId: Int = taskInfo.displayId): Rect? = null
+
+    /**
+     * Returns the valid drag area of the task for [displayId]. Returns cached [lastValidDragArea]
+     * if [displayId] matches the current task's display, or calculates it dynamically otherwise.
+     */
+    open fun getValidDragArea(displayId: Int = taskInfo.displayId): Rect? =
+        if (displayId == taskInfo.displayId) {
+            lastValidDragArea
+        } else {
+            calculateValidDragArea(displayId)
+        }
 
     /** Creates the correct caption controller for the [CaptionType]. */
     abstract fun createCaptionController(

@@ -137,7 +137,7 @@ abstract class CaptionController<T>(
     abstract val occludingElements: List<OccludingElement>
 
     /** Returns the valid drag area for a task or null if task cannot be dragged. */
-    open fun calculateValidDragArea(): Rect? = null
+    open fun calculateValidDragArea(displayId: Int = taskInfo.displayId): Rect? = null
 
     /** Called when a task is animating after being repositioned or resized. */
     open fun onAnimatingTaskRepositioningOrResize(animatingTaskResizeOrReposition: Boolean) {}
@@ -417,14 +417,13 @@ abstract class CaptionController<T>(
         val layers = arrayOf<SurfaceControl?>(captionSurface)
         clearExcludeLayerJob()
         if (excludeFromTaskSnapshot) {
-            setExcludeLayerJob =
-                bgScope.launch {
-                    synchronized(taskOrganizer) {
-                        if (layers[0]?.isValid == true) {
-                            taskOrganizer.setExcludeLayersFromTaskSnapshot(taskInfo.token, layers)
-                        }
+            setExcludeLayerJob = bgScope.launch {
+                synchronized(taskOrganizer) {
+                    if (layers[0]?.isValid == true) {
+                        taskOrganizer.setExcludeLayersFromTaskSnapshot(taskInfo.token, layers)
                     }
                 }
+            }
         }
     }
 

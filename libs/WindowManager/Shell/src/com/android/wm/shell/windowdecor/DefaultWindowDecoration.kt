@@ -1039,7 +1039,8 @@ constructor(
      * Returns the valid drag area for this task if the task can be dragged. Otherwise, returns
      * null.
      */
-    override fun calculateValidDragArea(): Rect? = captionController?.calculateValidDragArea()
+    override fun calculateValidDragArea(displayId: Int): Rect? =
+        captionController?.calculateValidDragArea(displayId)
 
     private fun updateExclusionRegion() {
         exclusionRegionListener.onExclusionRegionChanged(

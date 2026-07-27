@@ -141,6 +141,7 @@ class FluidResizeTaskPositionerTest : ShellTestCase() {
                 }
             )
         `when`(mockWindowDecoration.getValidDragArea()).thenReturn(VALID_DRAG_AREA)
+        `when`(mockWindowDecoration.getValidDragArea(anyInt())).thenReturn(VALID_DRAG_AREA)
         whenever(mockWindowDecoration.display).thenReturn(mockDisplay)
         whenever(mockWindowDecoration.decorWindowContext).thenReturn(mockContext)
         whenever(mockContext.resources).thenReturn(mockResources)

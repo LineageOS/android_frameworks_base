@@ -483,22 +483,21 @@ class AppHeaderController(
     /** Updates app info and creates and displays handle menu window. */
     override fun createHandleMenu(minimumInstancesFound: Boolean) {
         if (isHandleMenuActive || handleMenuCreationJob?.isActive == true) return
-        handleMenuCreationJob =
-            mainControllerScopeImmediate.launch {
-                val isBrowserApp = isBrowserApp()
-                val appToWebIntent =
-                    if (canShowAppLinks(display, desktopState)) {
-                        appToWebRepository.getAppToWebIntent(taskInfo, isBrowserApp)
-                    } else {
-                        // Skip request for assist content as it is only used for links, which are
-                        // not supported
-                        null
-                    }
-                createHandleMenu(
-                    appToWebData = HandleMenu.AppToWebData(isBrowserApp, appToWebIntent),
-                    minimumInstancesFound = minimumInstancesFound,
-                )
-            }
+        handleMenuCreationJob = mainControllerScopeImmediate.launch {
+            val isBrowserApp = isBrowserApp()
+            val appToWebIntent =
+                if (canShowAppLinks(display, desktopState)) {
+                    appToWebRepository.getAppToWebIntent(taskInfo, isBrowserApp)
+                } else {
+                    // Skip request for assist content as it is only used for links, which are
+                    // not supported
+                    null
+                }
+            createHandleMenu(
+                appToWebData = HandleMenu.AppToWebData(isBrowserApp, appToWebIntent),
+                minimumInstancesFound = minimumInstancesFound,
+            )
+        }
     }
 
     /** Creates and shows the handle menu. */
@@ -708,7 +707,7 @@ class AppHeaderController(
     }
 
     /** Returns the valid drag area for a task based on elements in the app chip. */
-    override fun calculateValidDragArea(): Rect {
+    override fun calculateValidDragArea(displayId: Int): Rect {
         val resources = decorWindowContext.resources
         val leftButtonsWidth =
             resources.getDimensionPixelSize(R.dimen.desktop_mode_app_details_width_minus_text) +
@@ -718,7 +717,7 @@ class AppHeaderController(
         val rightButtonsWidth =
             resources.getDimensionPixelSize(R.dimen.desktop_mode_right_edge_buttons_width)
         val taskWidth = taskInfo.configuration.windowConfiguration.bounds.width()
-        val layout = displayController.getDisplayLayout(taskInfo.displayId) ?: return Rect()
+        val layout = displayController.getDisplayLayout(displayId) ?: return Rect()
         val displayWidth = layout.width()
         val stableBounds = Rect()
         layout.getStableBounds(stableBounds)

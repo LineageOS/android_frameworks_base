@@ -384,7 +384,7 @@ class WindowDecoration2Tests : ShellTestCase() {
             mockTransitions,
         ) {
 
-        override fun calculateValidDragArea(): Rect? = null
+        override fun calculateValidDragArea(displayId: Int): Rect? = null
 
         override fun createCaptionController(
             captionType: CaptionController.CaptionType
