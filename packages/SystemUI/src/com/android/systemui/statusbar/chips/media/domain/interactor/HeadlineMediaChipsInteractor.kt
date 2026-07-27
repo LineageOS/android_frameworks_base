@@ -43,6 +43,7 @@ import com.android.systemui.kairos.asyncEvent
 import com.android.systemui.kairos.buildSpec
 import com.android.systemui.kairos.combine
 import com.android.systemui.kairos.emptyEvents
+import com.android.systemui.kairos.flattenStateIncrementally
 import com.android.systemui.kairos.map
 import com.android.systemui.kairos.mapCheap
 import com.android.systemui.kairos.mergeWith

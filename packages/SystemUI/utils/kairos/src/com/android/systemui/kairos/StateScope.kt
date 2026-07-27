@@ -22,9 +22,7 @@ import com.android.systemui.kairos.util.NameData
 import com.android.systemui.kairos.util.NameTag
 import com.android.systemui.kairos.util.WithPrev
 import com.android.systemui.kairos.util.flatMap
-import com.android.systemui.kairos.util.isPresent
 import com.android.systemui.kairos.util.map
-import com.android.systemui.kairos.util.mapMaybeValues
 import com.android.systemui.kairos.util.maybeOf
 import com.android.systemui.kairos.util.nameTag
 import com.android.systemui.kairos.util.plus
@@ -1053,72 +1051,6 @@ interface StateScope : TransactionScope {
     ): State<C> = combineTransactionally(this, other, transform)
 
     /**
-     * Returns an [Incremental] that reflects the state of the original [Incremental], but also adds
-     * / removes entries based on the state of the original's values.
-     */
-    fun <K, V> Incremental<K, State<Maybe<V>>>.applyStateIncrementally(): Incremental<K, V> =
-        applyStateIncrementally(
-            nameTag("Incremental.applyStateIncrementally")
-                .toNameData("Incremental.applyStateIncrementally"),
-            this,
-        )
-
-    /**
-     * Returns an [Incremental] that reflects the state of the original [Incremental], but updates
-     * entries to contain the current value of the [State] held by associated entry in the original.
-     */
-    fun <K, V> Incremental<K, State<V>>.flattenStateIncrementally(): Incremental<K, V> =
-        flattenStateIncrementally(
-            nameTag("Incremental.flattenStateIncrementally")
-                .toNameData("Incremental.flattenStateIncrementally"),
-            this,
-        )
-
-    /**
-     * Returns an [Incremental] that reflects the state of the original [Incremental], but also adds
-     * / removes entries based on the [State] returned from applying [transform] to the original's
-     * entries.
-     *
-     * ```
-     *   fun <K, V, U> Incremental<K, V>.mapIncrementalState(
-     *       transform: KairosScope.(Map.Entry<K, V>) -> State<Maybe<U>>
-     *   ): Incremental<K, U> = mapValues { transform(it) }.applyStateIncrementally()
-     * ```
-     */
-    fun <K, V, U> Incremental<K, V>.mapIncrementalState(
-        transform: KairosScope.(Map.Entry<K, V>) -> State<Maybe<U>>
-    ): Incremental<K, U> =
-        mapIncrementalState(
-            nameTag("Incremental.mapIncrementalState")
-                .toNameData("Incremental.mapIncrementalState"),
-            this,
-            transform,
-        )
-
-    /**
-     * Returns an [Incremental] that reflects the state of the original [Incremental], but also adds
-     * / removes entries based on the [State] returned from applying [transform] to the original's
-     * entries, such that entries are added when that state is `true`, and removed when `false`.
-     *
-     * ```
-     *   fun <K, V> Incremental<K, V>.filterIncrementally(
-     *       transform: KairosScope.(Map.Entry<K, V>) -> State<Boolean>
-     *   ): Incremental<K, V> = mapIncrementalState { entry ->
-     *       transform(entry).map { if (it) Maybe.present(entry.value) else Maybe.absent }
-     *   }
-     * ```
-     */
-    fun <K, V> Incremental<K, V>.filterIncrementally(
-        transform: KairosScope.(Map.Entry<K, V>) -> State<Boolean>
-    ): Incremental<K, V> =
-        filterIncrementally(
-            nameTag("Incremental.filterIncrementally")
-                .toNameData("Incremental.filterIncrementally"),
-            this,
-            transform,
-        )
-
-    /**
      * Returns an [Incremental] that samples the [Transactionals][Transactional] held by the
      * original within the same transaction that the incremental [updates].
      *
@@ -1615,66 +1547,6 @@ internal fun <A, Z> StateScope.combineTransactionally(
     states: Iterable<State<A>>,
     transform: TransactionScope.(List<A>) -> Z,
 ): State<Z> = mapTransactionally(nameData, states.combine(nameData + "combinedToList"), transform)
-
-internal fun <K, V> StateScope.flattenStateIncrementally(
-    nameData: NameData,
-    incremental: Incremental<K, State<V>>,
-): Incremental<K, V> =
-    applyStateIncrementally(
-        nameData,
-        incremental.mapValues(nameData + "wrapMaybe") { (_, v) -> v.map { maybeOf(it) } },
-    )
-
-internal fun <K, V> StateScope.applyStateIncrementally(
-    nameData: NameData,
-    incremental: Incremental<K, State<Maybe<V>>>,
-): Incremental<K, V> {
-    val additionsAndUpdates: Events<MapPatch<K, V>> =
-        mapValuesTransactionally(nameData + "getChanges", incremental) {
-                (key, newState: State<Maybe<V>>) ->
-                val initial =
-                    now.sample(nameData + { "initial[$key]" }, newState) { _, value -> value }
-                mergeLeft(nameData + { "innerChanges[$key]" }, newState.changes, initial)
-            }
-            .mergeEventsIncrementallyPromptly(nameData + "additionsAndUpdates")
-    val removals: Events<MapPatch<K, V>> =
-        incremental.updates.map(nameData + "removals") { patch ->
-            patch.mapMaybeValues { (_, value) ->
-                if (value.isPresent()) {
-                    maybeOf()
-                } else {
-                    maybeOf(maybeOf())
-                }
-            }
-        }
-    return additionsAndUpdates
-        .mergeWith(nameData + "finalChanges", removals) { flat, rem -> flat + rem }
-        .foldStateMapIncrementally(
-            deferredStateScope { incremental.sample().mapMaybeValues { (_, s) -> s.sample() } },
-            nameData,
-        )
-}
-
-internal fun <K, V, U> StateScope.mapIncrementalState(
-    nameData: NameData,
-    incremental: Incremental<K, V>,
-    transform: KairosScope.(Map.Entry<K, V>) -> State<Maybe<U>>,
-): Incremental<K, U> =
-    applyStateIncrementally(
-        nameData,
-        incremental.mapValues(nameData + "transformValues") { transform(it) },
-    )
-
-internal fun <K, V> StateScope.filterIncrementally(
-    nameData: NameData,
-    incremental: Incremental<K, V>,
-    transform: KairosScope.(Map.Entry<K, V>) -> State<Boolean>,
-): Incremental<K, V> =
-    mapIncrementalState(nameData, incremental) { entry ->
-        transform(entry).map(nameData + { "filter[key=${entry.key}]" }) {
-            if (it) maybeOf(entry.value) else maybeOf()
-        }
-    }
 
 internal fun <K, V> StateScope.sampleTransactionals(
     nameData: NameData,
