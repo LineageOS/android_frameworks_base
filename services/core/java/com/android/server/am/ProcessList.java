@@ -2043,6 +2043,8 @@ public final class ProcessList extends ProcessListInternal
             // starting this process. (We already invoked this method once when
             // the package was initially frozen through KILL_APPLICATION_MSG, so
             // it doesn't hurt to use it again.)
+            // TODO: b/521553659 - Rethink force stopping when already in the middle
+            // of a force stop.
             mService.forceStopPackageLocked(app.info.packageName, UserHandle.getAppId(app.uid),
                     false, false, true, false, false, false, app.userId, "start failure");
             return false;
