@@ -34,16 +34,9 @@ public class RavenwoodHelperBridge_ravenwood {
     }
 
     /**
-     * Called from {@link RavenwoodHelperBridge#getRavenwoodRuntimePath()}.
-     */
-    public static String getRavenwoodRuntimePath(RavenwoodHelperBridge env) {
-        return RavenwoodInternalUtils.getRavenwoodRuntimePath();
-    }
-
-    /**
      * Called from {@link RavenwoodHelperBridge#fromAddress(long)}.
      */
-    public static <T> T fromAddress(RavenwoodHelperBridge env, long address) {
+    public static <T> T fromAddress(long address) {
         return OpenJdkWorkaround.fromAddress(address);
     }
 

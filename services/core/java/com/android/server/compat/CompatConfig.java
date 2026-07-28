@@ -43,7 +43,7 @@ import com.android.internal.compat.CompatibilityOverridesToRemoveConfig;
 import com.android.internal.compat.CompatibilityRules;
 import com.android.internal.compat.IOverrideValidator;
 import com.android.internal.compat.OverrideAllowedState;
-import com.android.internal.ravenwood.RavenwoodHelperBridge;
+import com.android.modules.utils.ravenwood.RavenwoodHelper;
 import com.android.server.compat.config.Change;
 import com.android.server.compat.config.Config;
 import com.android.server.compat.overrides.ChangeOverrides;
@@ -167,8 +167,7 @@ final class CompatConfig {
     @SuppressWarnings("unused")
     private void loadConfigFiles$ravenwood() {
         final var configDir = new File(
-                RavenwoodHelperBridge.getInstance().getRavenwoodRuntimePath()
-                        + APP_COMPAT_DATA_DIR_RAVENWOOD);
+                RavenwoodHelper.getRavenwoodRuntimePath() + APP_COMPAT_DATA_DIR_RAVENWOOD);
         initConfigFromLib(configDir, (file) -> file.getName().endsWith(OVERRIDES_FILE_RAVENWOOD));
     }
 
