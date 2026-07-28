@@ -53,6 +53,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @SmallTest
@@ -94,7 +95,7 @@ public class ClockManagerTest {
                         /* title= */ "Test Clock",
                         /* description= */ "A test clock",
                         /* seedColor= */ null,
-                        /* assetNames= */ null,
+                        /* assetNames= */ List.of("asset1"),
                         /* content= */ null);
         mClockInstance = new ClockInstance(mClockDescription, /* assets= */ null);
         mCallback =
@@ -145,6 +146,36 @@ public class ClockManagerTest {
         when(mMockService.getClockInstance(USER_ID)).thenThrow(remoteException);
 
         assertThrows(RuntimeException.class, () -> mClockManager.getClockInstance());
+    }
+
+    @Test
+    public void testGetClockDescriptionFile_success() throws Exception {
+        ParcelFileDescriptor mockPfd = mock(ParcelFileDescriptor.class);
+        when(mMockService.getClockDescriptionFile(USER_ID)).thenReturn(mockPfd);
+
+        ParcelFileDescriptor result = mClockManager.getClockDescriptionFile();
+
+        assertEquals(mockPfd, result);
+        verify(mMockService).getClockDescriptionFile(USER_ID);
+    }
+
+    @Test
+    public void testGetClockDescriptionFile_serviceNotRunning() throws Exception {
+        clearGlobals();
+        ClockManager manager = mClockManagerConstructor.newInstance(null, mContext);
+
+        RuntimeException ex =
+                assertThrows(RuntimeException.class, manager::getClockDescriptionFile);
+
+        assertTrue(ex.getCause() instanceof DeadSystemException);
+    }
+
+    @Test
+    public void testGetClockDescriptionFile_remoteException() throws Exception {
+        RemoteException remoteException = new RemoteException("Test Exception");
+        when(mMockService.getClockDescriptionFile(USER_ID)).thenThrow(remoteException);
+
+        assertThrows(RuntimeException.class, () -> mClockManager.getClockDescriptionFile());
     }
 
     @Test

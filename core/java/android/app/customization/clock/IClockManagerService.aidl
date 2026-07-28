@@ -16,9 +16,9 @@
 
 package android.app.customization.clock;
 
-import android.app.customization.clock.IClockManagerCallback;
 import android.app.customization.clock.ClockDescription;
 import android.app.customization.clock.ClockInstance;
+import android.app.customization.clock.IClockManagerCallback;
 import android.content.ComponentName;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
@@ -50,6 +50,15 @@ interface IClockManagerService {
      */
     @EnforcePermission("WRITE_SECURE_SETTINGS")
     ClockInstance getClockInstance(int userId);
+
+    /**
+     * Return a file descriptor for the file that contains the clock description for the given
+     * user's clock.
+     *
+     * @hide
+     */
+    @RequiresNoPermission
+    ParcelFileDescriptor getClockDescriptionFile(int userId);
 
     /**
      * Register a listener to be notified when the user changes the system clock.

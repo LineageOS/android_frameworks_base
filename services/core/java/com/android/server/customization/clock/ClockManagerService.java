@@ -186,7 +186,7 @@ public final class ClockManagerService extends IClockManagerService.Stub {
                         "getClockInstance",
                         null /* callerPackage */);
 
-        AtomicFile atomicFile = getClockDescriptionFile(resolvedUserId);
+        AtomicFile atomicFile = getClockDescriptionAtomicFile(resolvedUserId);
 
         try (FileInputStream fileInputStream = atomicFile.openRead()) {
             TypedXmlPullParser parser = Xml.resolvePullParser(fileInputStream);
@@ -231,19 +231,33 @@ public final class ClockManagerService extends IClockManagerService.Stub {
         return null;
     }
 
-    /** Helper class to keep track of pipes and files for the background transfer thread. */
-    private static class AssetTransferTask {
-        final ParcelFileDescriptor readEnd;
-        final File tempFile;
-        final File finalFile;
-        final String assetName;
+    @RequiresNoPermission
+    @Override
+    public ParcelFileDescriptor getClockDescriptionFile(int userId) {
+        final int resolvedUserId =
+                ActivityManager.handleIncomingUser(
+                        Binder.getCallingPid(),
+                        Binder.getCallingUid(),
+                        userId,
+                        false /* allowAll */,
+                        true /* requireFull */,
+                        "getClockDescriptionFile",
+                        null /* callerPackage */);
 
-        AssetTransferTask(
-                ParcelFileDescriptor readEnd, File tempFile, File finalFile, String assetName) {
-            this.readEnd = readEnd;
-            this.tempFile = tempFile;
-            this.finalFile = finalFile;
-            this.assetName = assetName;
+        synchronized (mLock) {
+            try {
+                File dir = Environment.getDataSystemDeDirectory(resolvedUserId);
+                File file = new File(dir, CLOCK_DESCRIPTION_FILE_NAME);
+
+                if (!file.exists()) {
+                    return null;
+                }
+
+                return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+            } catch (FileNotFoundException e) {
+                Slog.w(TAG, "Error getting clock description file", e);
+            }
+            return null;
         }
     }
 
@@ -399,7 +413,7 @@ public final class ClockManagerService extends IClockManagerService.Stub {
     }
 
     private void setClockDescription(ClockDescription clockDescription, int userId) {
-        AtomicFile atomicFile = getClockDescriptionFile(userId);
+        AtomicFile atomicFile = getClockDescriptionAtomicFile(userId);
         FileOutputStream fileOutputStream = null;
 
         try {
@@ -423,7 +437,7 @@ public final class ClockManagerService extends IClockManagerService.Stub {
         }
     }
 
-    private AtomicFile getClockDescriptionFile(int userId) {
+    private AtomicFile getClockDescriptionAtomicFile(int userId) {
         File dir = Environment.getDataSystemDeDirectory(userId);
         File file = new File(dir, CLOCK_DESCRIPTION_FILE_NAME);
         return new AtomicFile(file);
@@ -467,5 +481,21 @@ public final class ClockManagerService extends IClockManagerService.Stub {
                 && !assetName.contains("..")
                 && !assetName.contains("/")
                 && !assetName.contains("\\");
+    }
+
+    /** Helper class to keep track of pipes and files for the background transfer thread. */
+    private static class AssetTransferTask {
+        final ParcelFileDescriptor readEnd;
+        final File tempFile;
+        final File finalFile;
+        final String assetName;
+
+        AssetTransferTask(
+                ParcelFileDescriptor readEnd, File tempFile, File finalFile, String assetName) {
+            this.readEnd = readEnd;
+            this.tempFile = tempFile;
+            this.finalFile = finalFile;
+            this.assetName = assetName;
+        }
     }
 }
