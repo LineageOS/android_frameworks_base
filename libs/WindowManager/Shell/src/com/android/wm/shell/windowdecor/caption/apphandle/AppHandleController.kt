@@ -174,7 +174,7 @@ class AppHandleController(
     private val showInputLayer
         // Don't show the input layer while the task is not visible otherwise it will continue
         // stealing input from the status bar even when there isn't a handle bar underneath.
-        get() = isVisibleInRecentLayout()
+        get() = taskInfo.isVisibleRequested && isVisibleInRecentLayout()
 
     override fun relayout(
         params: RelayoutParams,
