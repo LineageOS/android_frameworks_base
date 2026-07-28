@@ -29,6 +29,7 @@ import android.os.Handler;
 import android.os.Process;
 import android.os.UserHandle;
 import android.os.storage.IStorageManager;
+import android.security.KeyStoreAuthorization;
 import android.service.gatekeeper.IGateKeeperService;
 
 import com.android.server.ServiceThread;
@@ -77,6 +78,7 @@ public class LockSettingsServiceTestable extends LockSettingsService {
         private Instant mSystemTime;
         private Duration mTimeSinceBoot;
         private KeyStore mKeyStore;
+        private KeyStoreAuthorization mKeyStoreAuthorization;
         Runnable mInvalidateLockoutEndTimeCacheMock;
         private Duration mPrevCredValidityPeriodOverride = null;
 
@@ -98,6 +100,7 @@ public class LockSettingsServiceTestable extends LockSettingsService {
                 DevicePolicyManagerInternal devicePolicyManagerInternal,
                 SecureLockDeviceServiceInternal secureLockDeviceServiceInternal,
                 KeyStore keyStore,
+                KeyStoreAuthorization keyStoreAuthorization,
                 Runnable invalidateLockoutEndTimeCacheMock) {
             super(context);
             mLockSettingsStorage = storage;
@@ -114,6 +117,7 @@ public class LockSettingsServiceTestable extends LockSettingsService {
             mDevicePolicyManagerInternal = devicePolicyManagerInternal;
             mSecureLockDeviceServiceInternal = secureLockDeviceServiceInternal;
             mKeyStore = keyStore;
+            mKeyStoreAuthorization = keyStoreAuthorization;
             mInvalidateLockoutEndTimeCacheMock = invalidateLockoutEndTimeCacheMock;
         }
 
@@ -186,6 +190,11 @@ public class LockSettingsServiceTestable extends LockSettingsService {
         @Override
         public RecoverableKeyStoreManager getRecoverableKeyStoreManager() {
             return mRecoverableKeyStoreManager;
+        }
+
+        @Override
+        public KeyStoreAuthorization getKeyStoreAuthorization() {
+            return mKeyStoreAuthorization;
         }
 
         @Override

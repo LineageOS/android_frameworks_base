@@ -56,6 +56,7 @@ import android.os.UserManager;
 import android.os.storage.IStorageManager;
 import android.os.storage.StorageManager;
 import android.provider.Settings;
+import android.security.KeyStoreAuthorization;
 
 import androidx.test.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
@@ -129,6 +130,7 @@ public abstract class BaseLockSettingsServiceTests {
 
     FingerprintManager mFingerprintManager;
     FaceManager mFaceManager;
+    KeyStoreAuthorization mKeyStoreAuthorization;
     PackageManager mPackageManager;
     SecureLockDeviceServiceInternal mSecureLockDeviceServiceInternal;
     Runnable mInvalidateLockoutEndTimeCacheMock;
@@ -164,6 +166,7 @@ public abstract class BaseLockSettingsServiceTests {
 
         mFingerprintManager = mock(FingerprintManager.class);
         mFaceManager = mock(FaceManager.class);
+        mKeyStoreAuthorization = mock(KeyStoreAuthorization.class);
         mPackageManager = mock(PackageManager.class);
         mStrongAuth = mock(LockSettingsStrongAuth.class);
         mStrongAuthTracker = mock(LockSettingsService.SynchronizedStrongAuthTracker.class);
@@ -226,6 +229,7 @@ public abstract class BaseLockSettingsServiceTests {
                         mDevicePolicyManagerInternal,
                         mSecureLockDeviceServiceInternal,
                         mKeyStoreRule.getKeyStore(),
+                        mKeyStoreAuthorization,
                         mInvalidateLockoutEndTimeCacheMock);
         mInjector.setPreviousCredentialValidityPeriod(mPrevCredentialValidityPeriod);
         mService =
