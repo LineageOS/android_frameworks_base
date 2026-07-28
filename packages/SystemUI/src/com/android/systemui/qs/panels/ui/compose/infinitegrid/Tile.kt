@@ -60,7 +60,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -110,7 +109,6 @@ import com.android.systemui.qs.panels.ui.viewmodel.toUiState
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.tileimpl.QSTileImpl
 import com.android.systemui.qs.tunable.qsTileRevealTunableAsState
-import com.android.systemui.qs.ui.composable.QuickSettingsShade
 import com.android.systemui.res.R
 import kotlinx.coroutines.CoroutineScope
 import platform.test.motion.compose.values.MotionTestValueKey
@@ -193,15 +191,11 @@ fun ContentScope.Tile(
         val surfaceRevealModifier: Modifier
         val contentRevealModifier: Modifier
         if (enableRevealEffect) {
-            val marginBottom =
-                with(LocalDensity.current) { QuickSettingsShade.Dimensions.VerticalPadding.toPx() }
-
             val animatedCornerRadius by animateDpAsState(TileDefaults.tileRadius(uiState))
 
             val tunable by qsTileRevealTunableAsState()
             surfaceRevealModifier =
                 Modifier.verticalTactileSurfaceReveal(
-                    deltaY = marginBottom,
                     effectSpec =
                         remember(tunable) {
                             VerticalTactileSurfaceRevealEffect(
@@ -217,8 +211,7 @@ fun ContentScope.Tile(
                     label = tile.traceName,
                 )
 
-            contentRevealModifier =
-                Modifier.verticalFadeContentReveal(deltaY = marginBottom, label = tile.traceName)
+            contentRevealModifier = Modifier.verticalFadeContentReveal(label = tile.traceName)
         } else {
             surfaceRevealModifier = Modifier
             contentRevealModifier = Modifier
