@@ -16,15 +16,20 @@
 
 package com.android.server.pm.permission;
 
+import static com.android.server.accessibility.Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 
 import android.app.AppOpsManager;
 import android.app.PropertyInvalidatedCache;
 import android.content.AttributionSource;
+import android.content.pm.PackageManager;
 import android.os.Process;
 import android.os.UserHandle;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.runner.AndroidJUnit4;
 
@@ -32,6 +37,7 @@ import com.android.server.pm.permission.AccessCheckDelegate.AccessCheckDelegateI
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -40,6 +46,9 @@ import java.util.concurrent.atomic.AtomicReference;
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class AccessCheckDelegateTest {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private AccessCheckDelegateImpl mDelegate;
     private static final int TEST_UID_1 = 10101;
@@ -190,5 +199,31 @@ public class AccessCheckDelegateTest {
                 UserHandle.getUserId(TEST_UID_2), Process.SHELL_UID);
         assertEquals(expectedShellUid2, next.getUid());
         assertEquals(AccessCheckDelegateImpl.SHELL_PKG, next.getPackageName());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    public void testCheckPermission_secondaryUserDelegate_doesNotApplyForOtherUser() {
+        int secondaryUserId = 10;
+        int secondaryUserUid = UserHandle.getUid(secondaryUserId, TEST_UID_1);
+        mDelegate.setShellPermissionDelegate(secondaryUserUid, TEST_PKG_1,
+                new String[]{android.Manifest.permission.MANAGE_ROLLBACKS});
+
+        int resultSystem = mDelegate.checkPermission(TEST_PKG_1,
+                android.Manifest.permission.MANAGE_ROLLBACKS,
+                "default", UserHandle.USER_SYSTEM,
+                (pkg, perm, deviceId, uId) -> AccessCheckDelegateImpl.SHELL_PKG.equals(pkg)
+                        ? PackageManager.PERMISSION_GRANTED
+                        : PackageManager.PERMISSION_DENIED);
+
+        int resultAll = mDelegate.checkPermission(TEST_PKG_1,
+                android.Manifest.permission.MANAGE_ROLLBACKS,
+                "default", UserHandle.USER_ALL,
+                (pkg, perm, deviceId, uId) -> AccessCheckDelegateImpl.SHELL_PKG.equals(pkg)
+                        ? PackageManager.PERMISSION_GRANTED
+                        : PackageManager.PERMISSION_DENIED);
+
+        assertEquals(PackageManager.PERMISSION_DENIED, resultSystem);
+        assertEquals(PackageManager.PERMISSION_DENIED, resultAll);
     }
 }
