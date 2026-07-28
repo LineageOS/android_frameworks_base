@@ -92,7 +92,10 @@ class FullscreenHeaderViewHolder(
         val hasGlobalFocus: Boolean,
         val enableMaximizeLongClick: Boolean,
         val isCaptionVisible: Boolean,
+        val inFullImmersiveState: Boolean = false,
     ) : Data()
+
+    private var isTaskInFullImmersiveState: Boolean = false
 
     private val decorThemeUtil = decorThemeUtilFactory.create(context)
     private val lightColors = dynamicLightColorScheme(context)
@@ -126,6 +129,8 @@ class FullscreenHeaderViewHolder(
 
     private val a11yAnnounceTextExitFullscreen: String =
         context.getString(R.string.fullscreen_header_talkback_action_exit_fullscreen_button_text)
+    private val a11yAnnounceTextExitImmersive: String =
+        context.getString(R.string.fullscreen_header_talkback_action_exit_immersive_button_text)
     private val a11yAnnounceTextMinimizing: String =
         context.getString(R.string.desktop_mode_talkback_state_minimizing)
     private val a11yAnnounceTextClosing: String =
@@ -146,10 +151,14 @@ class FullscreenHeaderViewHolder(
             windowDecorationActions.onClose(currentTaskInfo)
         }
         exitFullscreenWindowButton.throttleFirstClicks(CLICK_DELAY) { v ->
-            windowDecorationActions.onToDesktop(
-                currentTaskInfo.taskId,
-                DesktopModeTransitionSource.FULLSCREEN_HEADER,
-            )
+            if (isTaskInFullImmersiveState) {
+                windowDecorationActions.onImmersiveOrRestore(currentTaskInfo)
+            } else {
+                windowDecorationActions.onToDesktop(
+                    currentTaskInfo.taskId,
+                    DesktopModeTransitionSource.FULLSCREEN_HEADER,
+                )
+            }
         }
         if (!Flags.enableHideMinimizeButtonInFullscreen()) {
             minimizeWindowButton.throttleFirstClicks(CLICK_DELAY) { v ->
@@ -246,10 +255,17 @@ class FullscreenHeaderViewHolder(
                                 currentTaskInfo,
                                 A11Y_ACTION_EXIT_FULLSCREEN,
                             )
-                            windowDecorationActions.onToDesktop(
-                                currentTaskInfo.taskId,
-                                DesktopModeTransitionSource.FULLSCREEN_HEADER,
-                            )
+                            if (
+                                Flags.enableFullscreenImmersiveSupport() &&
+                                    isTaskInFullImmersiveState
+                            ) {
+                                windowDecorationActions.onImmersiveOrRestore(currentTaskInfo)
+                            } else {
+                                windowDecorationActions.onToDesktop(
+                                    currentTaskInfo.taskId,
+                                    DesktopModeTransitionSource.FULLSCREEN_HEADER,
+                                )
+                            }
                         }
                     }
 
@@ -288,7 +304,15 @@ class FullscreenHeaderViewHolder(
                                 DesktopModeUiEventLogger.DesktopUiEventEnum
                                     .A11Y_ACTION_EXIT_FULLSCREEN,
                             )
-                            captionHandle.stateDescription = a11yAnnounceTextExitFullscreen
+                            captionHandle.stateDescription =
+                                if (
+                                    Flags.enableFullscreenImmersiveSupport() &&
+                                        isTaskInFullImmersiveState
+                                ) {
+                                    a11yAnnounceTextExitImmersive
+                                } else {
+                                    a11yAnnounceTextExitFullscreen
+                                }
                         }
                         R.id.action_snap_left -> {
                             desktopModeUiEventLogger.log(currentTaskInfo, A11Y_ACTION_RESIZE_LEFT)
@@ -309,10 +333,17 @@ class FullscreenHeaderViewHolder(
                                 currentTaskInfo,
                                 A11Y_ACTION_EXIT_FULLSCREEN,
                             )
-                            windowDecorationActions.onToDesktop(
-                                currentTaskInfo.taskId,
-                                DesktopModeTransitionSource.FULLSCREEN_HEADER,
-                            )
+                            if (
+                                Flags.enableFullscreenImmersiveSupport() &&
+                                    isTaskInFullImmersiveState
+                            ) {
+                                windowDecorationActions.onImmersiveOrRestore(currentTaskInfo)
+                            } else {
+                                windowDecorationActions.onToDesktop(
+                                    currentTaskInfo.taskId,
+                                    DesktopModeTransitionSource.FULLSCREEN_HEADER,
+                                )
+                            }
                         }
                     }
 
@@ -388,7 +419,13 @@ class FullscreenHeaderViewHolder(
     }
 
     override fun bindData(data: HeaderData) {
-        bindData(data.taskInfo, data.hasGlobalFocus, data.isCaptionVisible)
+        bindData(
+            data.taskInfo,
+            data.hasGlobalFocus,
+            data.isCaptionVisible,
+            data.enableMaximizeLongClick,
+            data.inFullImmersiveState,
+        )
     }
 
     /** Announces app window name as "focused" via Talkback */
@@ -411,7 +448,11 @@ class FullscreenHeaderViewHolder(
         minimizeWindowButton.contentDescription =
             context.getString(R.string.minimize_button_text, name)
         exitFullscreenWindowButton.contentDescription =
-            context.getString(R.string.exit_fullscreen_button_text, name)
+            if (Flags.enableFullscreenImmersiveSupport() && isTaskInFullImmersiveState) {
+                context.getString(R.string.exit_immersive_button_text, name)
+            } else {
+                context.getString(R.string.exit_fullscreen_button_text, name)
+            }
 
         a11yAnnounceTextFocused =
             context.getString(R.string.desktop_mode_talkback_state_focused, name)
@@ -426,8 +467,15 @@ class FullscreenHeaderViewHolder(
         taskInfo: RunningTaskInfo,
         hasGlobalFocus: Boolean,
         isCaptionVisible: Boolean,
+        enableMaximizeLongClick: Boolean,
+        inFullImmersiveState: Boolean,
     ) {
         currentTaskInfo = taskInfo
+        isTaskInFullImmersiveState = inFullImmersiveState
+        if (Flags.enableFullscreenImmersiveSupport()) {
+            val name = appNameTextView.text ?: ""
+            populateA11yStrings(name)
+        }
         val strokeWidth =
             context.resources.getDimensionPixelSize(R.dimen.desktop_mode_button_focus_stroke_width)
         val headerState =
@@ -486,8 +534,22 @@ class FullscreenHeaderViewHolder(
         // Close button
         closeWindowButton.imageTintList = colorStateList
 
-        exitFullscreenButtonView.hoverDisabled = false
-        exitFullscreenWindowButton.onLongClickListener = onLongClickListener
+        if (Flags.enableFullscreenImmersiveSupport()) {
+            if (!enableMaximizeLongClick) {
+                exitFullscreenButtonView.cancelHoverAnimation()
+            }
+            exitFullscreenButtonView.hoverDisabled = !enableMaximizeLongClick
+            exitFullscreenWindowButton.onLongClickListener =
+                if (enableMaximizeLongClick) {
+                    onLongClickListener
+                } else {
+                    // Disable long-click to open layout menu when in immersive.
+                    null
+                }
+        } else {
+            exitFullscreenButtonView.hoverDisabled = false
+            exitFullscreenWindowButton.onLongClickListener = onLongClickListener
+        }
 
         // Heavy operations that should only be run when there is a relevant change in header state
         if (lastHeaderState != headerState) {

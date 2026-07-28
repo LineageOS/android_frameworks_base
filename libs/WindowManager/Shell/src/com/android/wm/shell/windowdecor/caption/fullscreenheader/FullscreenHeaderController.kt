@@ -744,10 +744,32 @@ class FullscreenHeaderController(
         traceSection("FullscreenHeaderController#updateViewHolder") {
             val displayId = taskInfo.displayId
             val displayLayout = displayController.getDisplayLayout(displayId) ?: return@traceSection
+            val enableMaximizeLongClick =
+                !Flags.enableFullscreenImmersiveSupport() ||
+                    shouldEnableLayoutMenu(animatingTaskResizeOrReposition)
             viewHolder.bindData(
-                HeaderData(taskInfo, useFocusedStyle, true, isVisibleInRecentLayout())
+                HeaderData(
+                    taskInfo,
+                    useFocusedStyle,
+                    enableMaximizeLongClick,
+                    isVisibleInRecentLayout(),
+                    if (Flags.enableFullscreenImmersiveSupport()) inFullImmersive else false,
+                )
             )
         }
+
+    override fun onAnimatingTaskRepositioningOrResize(animatingTaskResizeOrReposition: Boolean) {
+        if (!Flags.enableFullscreenImmersiveSupport()) return
+        updateViewHolder(
+            useFocusedStyle = hasGlobalFocus,
+            animatingTaskResizeOrReposition = animatingTaskResizeOrReposition,
+        )
+    }
+
+    private fun shouldEnableLayoutMenu(animatingTaskResizeOrReposition: Boolean): Boolean {
+        val inImmersiveAndRequesting = inFullImmersive && taskInfo.requestingImmersive
+        return !animatingTaskResizeOrReposition && !inImmersiveAndRequesting
+    }
 
     override fun createCaptionView(): WindowDecorationViewHolder<HeaderData> {
         val fullscreenHeaderViewHolder =
