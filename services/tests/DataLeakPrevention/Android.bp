@@ -18,9 +18,16 @@ android_test {
         "frameworks-base-testutils",
         "truth",
         "services.core",
-        "mockito-target",
+        "mockito-target-extended-minus-junit4",
+        "mockingservicestests-utils-mockito",
+        "statsdprotolite",
+        "StatsdTestUtils",
     ],
-
+    jni_libs: [
+        "libdexmakerjvmtiagent",
+        "libstaticjvmtiagent",
+    ],
+    use_embedded_native_libs: true,
     libs: [
         "android.test.mock.stubs.system",
         "android.test.base.stubs.system",
@@ -36,4 +43,5 @@ android_ravenwood_test {
     import: {
         name: "FrameworksDataLeakPreventionTests",
     },
+    java_resource_dirs: ["FrameworksDataLeakPreventionTestsRavenwood-javares"],
 }

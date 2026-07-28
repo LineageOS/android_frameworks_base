@@ -16,15 +16,20 @@
 
 package com.android.server.dataleakprevention;
 
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.StatsManager;
 import android.app.admin.dataleakprevention.AppDestinationMatcher;
 import android.app.admin.dataleakprevention.AppMatcher;
 import android.app.admin.dataleakprevention.AppSourceMatcher;
@@ -46,21 +51,35 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.UserHandle;
+import android.stats.dataleakprevention.ActionType;
+import android.stats.dataleakprevention.CacheStatus;
+import android.util.StatsEvent;
+import android.util.StatsEventTestUtils;
+import android.util.StatsLog;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.android.internal.util.FrameworkStatsLog;
+import com.android.os.AtomsProto.Atom;
+import com.android.os.dataleakprevention.DataleakpreventionExtensionAtoms;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.dataleakprevention.policymatcher.FastRule;
 import com.android.server.wm.ActivityInterceptorCallback;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
+import com.google.protobuf.ExtensionRegistryLite;
+
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.mockito.MockitoSession;
+import org.mockito.quality.Strictness;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -1380,5 +1399,87 @@ public class DataLeakPreventionServiceTest {
             actions[i] = new TransferAction(actionTypes[i]);
         }
         return new TransferActionMatcher(Arrays.asList(actions));
+    }
+
+    @Test
+    public void testDataLeakPreventionEvaluationLatencyReportedLogged() throws Exception {
+        MockitoSession mockitoSession =
+                mockitoSession()
+                        .spyStatic(StatsLog.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
+        try {
+            setupDataTransferPolicy(true);
+            mInternalService.isCheckOnClipboardReadRequired(
+                    USER_ID_1, SOURCE_PACKAGE, createClipData(201));
+
+            ArgumentCaptor<StatsEvent> statsEventCaptor = ArgumentCaptor.forClass(StatsEvent.class);
+            verify(() -> StatsLog.write(statsEventCaptor.capture()));
+
+            StatsEvent capturedEvent = statsEventCaptor.getValue();
+            ExtensionRegistryLite registry = ExtensionRegistryLite.newInstance();
+            registry.add(
+                    DataleakpreventionExtensionAtoms.dataLeakPreventionEvaluationLatencyReported);
+            Atom atom = StatsEventTestUtils.convertToAtom(capturedEvent, registry);
+
+            assertThat(atom).isNotNull();
+            assertThat(
+                            atom.hasExtension(
+                                    DataleakpreventionExtensionAtoms
+                                            .dataLeakPreventionEvaluationLatencyReported))
+                    .isTrue();
+
+            var latReported =
+                    atom.getExtension(
+                            DataleakpreventionExtensionAtoms
+                                    .dataLeakPreventionEvaluationLatencyReported);
+            assertThat((latReported.getActionType()))
+                    .isEqualTo(ActionType.ACTION_TYPE_DATA_TRANSFER);
+            assertThat((latReported.getCacheStatus()))
+                    .isEqualTo(CacheStatus.CACHE_STATUS_MISS_CACHE);
+        } finally {
+            mockitoSession.finishMocking();
+        }
+    }
+
+    @Test
+    public void testDataLeakPreventionStatePullCallback() throws Exception {
+        StatsManager statsManager = mock(StatsManager.class);
+        when(mContext.getSystemService(StatsManager.class)).thenReturn(statsManager);
+
+        mService.initLogging();
+
+        ArgumentCaptor<StatsManager.StatsPullAtomCallback> callbackCaptor =
+                ArgumentCaptor.forClass(StatsManager.StatsPullAtomCallback.class);
+        verify(statsManager)
+                .setPullAtomCallback(
+                        eq(FrameworkStatsLog.DATA_LEAK_PREVENTION_STATE),
+                        isNull(),
+                        any(),
+                        callbackCaptor.capture());
+
+        StatsManager.StatsPullAtomCallback callback = callbackCaptor.getValue();
+        assertThat(callback).isNotNull();
+
+        setupDataTransferPolicy(true);
+
+        List<StatsEvent> events = new ArrayList<>();
+        int result = callback.onPullAtom(FrameworkStatsLog.DATA_LEAK_PREVENTION_STATE, events);
+
+        assertThat(result).isEqualTo(StatsManager.PULL_SUCCESS);
+        assertThat(events).hasSize(1);
+
+        ExtensionRegistryLite registry = ExtensionRegistryLite.newInstance();
+        registry.add(DataleakpreventionExtensionAtoms.dataLeakPreventionState);
+        Atom atom = StatsEventTestUtils.convertToAtom(events.get(0), registry);
+
+        assertThat(atom).isNotNull();
+        assertThat(atom.hasExtension(DataleakpreventionExtensionAtoms.dataLeakPreventionState))
+                .isTrue();
+        var pulledState =
+                atom.getExtension(DataleakpreventionExtensionAtoms.dataLeakPreventionState);
+        assertThat(pulledState.getManagedAndroidUserId()).isEqualTo(USER_ID_1);
+        assertThat(pulledState.getRuleCount()).isEqualTo(1);
+        assertThat(pulledState.getPolicySizeBytes()).isGreaterThan(0);
     }
 }
