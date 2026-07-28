@@ -6466,6 +6466,9 @@
 
   <java-symbol type="array" name="config_computerControlKnownSuperAgents" />
   <java-symbol type="string" name="config_computerControlReferenceDisplayPhysicalAddress" />
+  <java-symbol type="integer" name="config_computerControlVirtualDisplayWidth" />
+  <java-symbol type="integer" name="config_computerControlVirtualDisplayHeight" />
+  <java-symbol type="integer" name="config_computerControlVirtualDisplayDensityDpi" />
 
   <!-- Biometric dangling notification strings -->
   <java-symbol type="string" name="fingerprint_dangling_notification_title" />

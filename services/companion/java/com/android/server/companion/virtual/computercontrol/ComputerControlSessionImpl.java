@@ -241,8 +241,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private final int mVirtualDisplayHeight;
     private final int mVirtualDeviceId;
     private final int mMainDisplayId;
-    @Nullable
-    private final String mReferenceDisplayAddress;
+    @NonNull
+    private final ComputerControlDisplayConfig mDisplayConfig;
     private final VirtualTouchscreen mVirtualTouchscreen;
     private final VirtualDpad mVirtualDpad;
     @Nullable
@@ -568,7 +568,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             ComputerControlSessionRequest request,
             ComputerControlSessionProcessor.VirtualDeviceFactory virtualDeviceFactory,
             Consumer<ComputerControlSessionImpl> onClosedListener,
-            @Nullable String referenceDisplayAddress,
+            @NonNull ComputerControlDisplayConfig displayConfig,
             @NonNull BiConsumer<ComputerControlSessionImpl, ArraySet<String>>
                     targetPackagesConsumer) {
         this(context, DisplayManagerGlobal.getInstance(), allowlistController,
@@ -576,7 +576,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 SurfaceControl.Transaction::new, request,
                 virtualDeviceFactory, ComputerControlPendingIntentFactory.DEFAULT,
                 onClosedListener, FgThread.getExecutor(),
-                referenceDisplayAddress, Executors.newSingleThreadScheduledExecutor(),
+                displayConfig, Executors.newSingleThreadScheduledExecutor(),
                 DEFAULT_BINDER_DELEGATE, targetPackagesConsumer,
                 ComputerControlSessionImpl::cloneSurface);
     }
@@ -590,7 +590,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             ComputerControlSessionProcessor.VirtualDeviceFactory virtualDeviceFactory,
             ComputerControlPendingIntentFactory pendingIntentFactory,
             Consumer<ComputerControlSessionImpl> onClosedListener, Executor fgThreadExecutor,
-            @Nullable String referenceDisplayAddress, ScheduledExecutorService scheduler,
+            @NonNull ComputerControlDisplayConfig displayConfig,
+            ScheduledExecutorService scheduler,
             @NonNull BinderDelegate binderDelegate,
             @NonNull BiConsumer<ComputerControlSessionImpl, ArraySet<String>>
                     targetPackagesConsumer,
@@ -607,7 +608,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mRequest = request;
         mPendingIntentFactory = pendingIntentFactory;
         mPreviewIntent = request.params().getPreviewIntent();
-        mReferenceDisplayAddress = referenceDisplayAddress;
+        mDisplayConfig = displayConfig;
         mScheduler = scheduler;
         mLifecycle = new SessionLifecycle(mScheduler, mStateTransitions);
 
@@ -662,7 +663,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         final VirtualDeviceParams virtualDeviceParams = virtualDeviceParamsBuilder.build();
 
         final VirtualDisplayConfig virtualDisplayConfig = createSessionDisplayConfig(
-                UUID.randomUUID().toString(), getTargetDisplayInfo());
+                UUID.randomUUID().toString());
         final int displayWidth = virtualDisplayConfig.getWidth();
         final int displayHeight = virtualDisplayConfig.getHeight();
         mVirtualDisplayWidth = displayWidth;
@@ -796,30 +797,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         return false;
     }
 
-    private DisplayInfo getTargetDisplayInfo() {
-        if (TextUtils.isEmpty(mReferenceDisplayAddress)) {
-            Slog.i(TAG, "No configured reference display, using main display " + mMainDisplayId
-                    + " for Computer Control virtual display dimensions");
-            return mDisplayManagerGlobal.getDisplayInfo(mMainDisplayId);
-        }
-        long configAddress = Long.parseLong(mReferenceDisplayAddress);
-        int[] displayIds = mDisplayManagerGlobal.getDisplayIds(/* includeDisabled= */ true);
-        for (int i = 0; i < displayIds.length; i++) {
-            DisplayInfo info = mDisplayManagerGlobal.getDisplayInfo(displayIds[i]);
-            if (info != null && info.address != null) {
-                long physicalId = info.address.getPhysicalDisplayId();
-                if (physicalId == configAddress) {
-                    Slog.i(TAG,
-                            "Using configured reference display " + displayIds[i]
-                                    + " (physical address: " + mReferenceDisplayAddress
-                                    + ") for Computer Control virtual display dimensions");
-                    return info;
-                }
-            }
-        }
-        return mDisplayManagerGlobal.getDisplayInfo(mMainDisplayId);
-    }
-
     private void setAutofillRestriction(boolean restricted) {
         if (mAutofillManagerInternal != null && !isUserDisplay()) {
             mAutofillManagerInternal.onDisplayRestrictionChanged(mVirtualDisplayId, restricted);
@@ -828,27 +805,17 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     /**
      * Create the session's display to have the same size and density as that of the
-     * {@code refDisplayInfo} when it is in its natural orientation.
+     * configured RRO dimensions or target display when it is in its natural orientation.
      */
-    private static VirtualDisplayConfig createSessionDisplayConfig(String name,
-            DisplayInfo refDisplayInfo) {
+    private VirtualDisplayConfig createSessionDisplayConfig(String name) {
         final int displayFlags = DisplayManager.VIRTUAL_DISPLAY_FLAG_TRUSTED
                 | DisplayManager.VIRTUAL_DISPLAY_FLAG_ALWAYS_UNLOCKED;
 
-        final int displayWidth;
-        final int displayHeight;
-        if (refDisplayInfo.rotation == Surface.ROTATION_90
-                || refDisplayInfo.rotation == Surface.ROTATION_270) {
-            displayWidth = refDisplayInfo.logicalHeight;
-            displayHeight = refDisplayInfo.logicalWidth;
-        } else {
-            displayWidth = refDisplayInfo.logicalWidth;
-            displayHeight = refDisplayInfo.logicalHeight;
-        }
+        ComputerControlDisplayConfig.DisplayArgs displayArgs =
+                mDisplayConfig.loadDisplayArgs(mDisplayManagerGlobal, mMainDisplayId);
 
         return new VirtualDisplayConfig.Builder(
-                name, displayWidth, displayHeight,
-                refDisplayInfo.logicalDensityDpi)
+                name, displayArgs.width(), displayArgs.height(), displayArgs.densityDpi())
                 .setFlags(displayFlags)
                 .setIgnoreActivitySizeRestrictions(true)
                 .build();
