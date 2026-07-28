@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -27,16 +27,15 @@ import android.annotation.SuppressLint;
 import android.app.people.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.util.ArrayMap;
+import android.util.function.IntObjFunction;
+
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.BiFunction;
 
-/**
- * Utility methods for parceling objects.
- */
+/** Utility methods for parceling objects. */
 @Hide
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
 public final class ParcelUtils {
@@ -83,12 +82,12 @@ public final class ParcelUtils {
     @Hide
     @Nullable
     public static <T> T readTypedObject(
-            @NonNull Parcel in, int depth, @NonNull BiFunction<Parcel, Integer, T> parceler) {
+            @NonNull Parcel in, int depth, @NonNull IntObjFunction<Parcel, T> parceler) {
         depth = checkRecursionDepth(depth);
         if (in.readInt() == 0) {
             return null;
         }
-        return parceler.apply(in, depth);
+        return parceler.apply(depth, in);
     }
 
     /**
@@ -138,7 +137,7 @@ public final class ParcelUtils {
     @Hide
     @NonNull
     public static <T> List<T> readTypedList(
-            @NonNull Parcel in, int depth, @NonNull BiFunction<Parcel, Integer, T> parceler) {
+            @NonNull Parcel in, int depth, @NonNull IntObjFunction<Parcel, T> parceler) {
         depth = checkRecursionDepth(depth);
         int size = checkCollectionSize(in.readInt());
         if (size <= 0) {
@@ -181,15 +180,59 @@ public final class ParcelUtils {
     @Hide
     @NonNull
     public static <V> Map<Integer, V> readIntMap(
-            @NonNull Parcel in, int depth, @NonNull BiFunction<Parcel, Integer, V> parceler) {
+            @NonNull Parcel in, int depth, @NonNull IntObjFunction<Parcel, V> parceler) {
         depth = checkRecursionDepth(depth);
         int size = checkCollectionSize(in.readInt());
         if (size <= 0) {
             return Collections.emptyMap();
         }
-        Map<Integer, V> map = new HashMap<>(size);
+        Map<Integer, V> map = new ArrayMap<>(size);
         for (int i = 0; i < size; i++) {
             int key = in.readInt();
+            V val = checkNotNull(readTypedObject(in, depth, parceler), "map value cannot be null");
+            map.put(key, val);
+        }
+        return Collections.unmodifiableMap(map);
+    }
+
+    /**
+     * Writes a map of strings to typed objects to the parcel.
+     *
+     * @param map The map to write.
+     * @param out The parcel to write to.
+     * @param flags The parcel flags.
+     */
+    @Hide
+    public static <V extends Parcelable> void writeStringMap(
+            @NonNull Map<String, V> map, @NonNull Parcel out, int flags) {
+        out.writeInt(map.size());
+        for (Map.Entry<String, V> entry : map.entrySet()) {
+            out.writeString8(entry.getKey());
+            out.writeTypedObject(entry.getValue(), flags);
+        }
+    }
+
+    /**
+     * Reads a map of strings to typed objects from the parcel by the given parceler function with
+     * recursion depth check.
+     *
+     * @param in The parcel to read from.
+     * @param depth The current recursion depth.
+     * @param parceler The function for reading a typed map value from the parcel.
+     * @return An immutable map of strings to typed objects read from the parcel.
+     */
+    @Hide
+    @NonNull
+    public static <V> Map<String, V> readStringMap(
+            @NonNull Parcel in, int depth, @NonNull IntObjFunction<Parcel, V> parceler) {
+        depth = checkRecursionDepth(depth);
+        int size = checkCollectionSize(in.readInt());
+        if (size <= 0) {
+            return Collections.emptyMap();
+        }
+        Map<String, V> map = new ArrayMap<>(size);
+        for (int i = 0; i < size; i++) {
+            String key = in.readString8();
             V val = checkNotNull(readTypedObject(in, depth, parceler), "map value cannot be null");
             map.put(key, val);
         }

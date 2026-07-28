@@ -72,11 +72,11 @@ public final class Operand implements Parcelable {
     /**
      * Creates an {@link Operand} from the given parcel with recursion depth check.
      *
-     * @param in The parcel to read from.
      * @param depth The current recursion depth.
+     * @param in The parcel to read from.
      */
     @Hide
-    public Operand(@NonNull Parcel in, int depth) {
+    public Operand(int depth, @NonNull Parcel in) {
         depth = ParcelUtils.checkRecursionDepth(depth);
         mType = in.readInt();
         Object value =
@@ -184,7 +184,7 @@ public final class Operand implements Parcelable {
             new Parcelable.Creator<Operand>() {
                 @Override
                 public Operand createFromParcel(@NonNull Parcel in) {
-                    return new Operand(in, /* depth= */ 0);
+                    return new Operand(/* depth= */ 0, in);
                 }
 
                 @Override

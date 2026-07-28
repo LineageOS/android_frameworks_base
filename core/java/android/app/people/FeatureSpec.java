@@ -63,11 +63,11 @@ public final class FeatureSpec implements Parcelable {
     /**
      * Creates a {@link FeatureSpec} from the given parcel with recursion depth check.
      *
-     * @param in The parcel to read from.
      * @param depth The current recursion depth.
+     * @param in The parcel to read from.
      */
     @Hide
-    public FeatureSpec(@NonNull Parcel in, int depth) {
+    public FeatureSpec(int depth, @NonNull Parcel in) {
         depth = ParcelUtils.checkRecursionDepth(depth);
         Expression formula = ParcelUtils.readTypedObject(in, depth, Expression::new);
         mFormula = checkNotNull(formula, "formula cannot be null");
@@ -122,7 +122,7 @@ public final class FeatureSpec implements Parcelable {
             new Parcelable.Creator<FeatureSpec>() {
                 @Override
                 public FeatureSpec createFromParcel(@NonNull Parcel in) {
-                    return new FeatureSpec(in, /* depth= */ 0);
+                    return new FeatureSpec(/* depth= */ 0, in);
                 }
 
                 @Override

@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -54,7 +54,7 @@ public final class GetPeopleByIdRequest implements Parcelable {
         mParams = checkNotNull(in.readTypedObject(RequestParams.CREATOR));
         mKeys =
                 ParcelUtils.readTypedList(
-                        in, /* depth= */ 0, (p, d) -> EntityId.CREATOR.createFromParcel(p));
+                        in, /* depth= */ 0, (d, p) -> EntityId.CREATOR.createFromParcel(p));
     }
 
     /** Returns the common {@link RequestParams} of the request. */

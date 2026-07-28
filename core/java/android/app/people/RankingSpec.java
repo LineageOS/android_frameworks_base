@@ -17,6 +17,7 @@
 package android.app.people;
 
 import static com.android.internal.util.Preconditions.checkNotNull;
+import static com.android.internal.util.Preconditions.checkStringNotEmpty;
 
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
@@ -25,6 +26,7 @@ import android.annotation.SystemApi;
 import android.app.people.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.util.ArrayMap;
 import android.text.TextUtils;
 
 import java.util.ArrayList;
@@ -45,6 +47,7 @@ public final class RankingSpec implements Parcelable {
     @Nullable private final String mPredefinedSpecName;
     @NonNull private final Map<Integer, FeatureSpec> mFeatures;
     @NonNull private final List<HeuristicInferrer> mHeuristicInferrers;
+    @NonNull private final Map<String, Expression> mEntityLabelers;
 
     private RankingSpec(@NonNull Builder builder) {
         mPredefinedSpecName =
@@ -61,6 +64,11 @@ public final class RankingSpec implements Parcelable {
                                 checkNotNull(
                                         builder.mHeuristicInferrers,
                                         "heuristicInferrers cannot be null"));
+        mEntityLabelers =
+                mPredefinedSpecName != null
+                        ? Collections.emptyMap()
+                        : Collections.unmodifiableMap(
+                                checkNotNull(builder.mEntityLabelers, "labelers cannot be null"));
     }
 
     private RankingSpec(@NonNull Parcel in) {
@@ -74,6 +82,10 @@ public final class RankingSpec implements Parcelable {
                 mPredefinedSpecName != null
                         ? Collections.emptyList()
                         : ParcelUtils.readTypedList(in, /* depth= */ 0, HeuristicInferrer::new);
+        mEntityLabelers =
+                mPredefinedSpecName != null
+                        ? Collections.emptyMap()
+                        : ParcelUtils.readStringMap(in, /* depth= */ 0, Expression::new);
     }
 
     /** Returns the name of the predefined {@link RankingSpec}, or null if not specified. */
@@ -97,6 +109,17 @@ public final class RankingSpec implements Parcelable {
         return mHeuristicInferrers;
     }
 
+    /**
+     * Returns a map from label names to labelers to be applied at inference time. A labeler is
+     * represented as an {@link Expression} that evaluates to a boolean value. Given an {@link
+     * Entity}, if the labeler evaluates to true, the label name will be added to the entity
+     * (accessible via {@link Entity#getLabels()}).
+     */
+    @NonNull
+    public Map<String, Expression> getEntityLabelers() {
+        return mEntityLabelers;
+    }
+
     @Override
     public boolean equals(@Nullable Object o) {
         if (this == o) {
@@ -105,14 +128,15 @@ public final class RankingSpec implements Parcelable {
         if (o != null && o instanceof RankingSpec other) {
             return Objects.equals(mPredefinedSpecName, other.mPredefinedSpecName)
                     && Objects.equals(mFeatures, other.mFeatures)
-                    && Objects.equals(mHeuristicInferrers, other.mHeuristicInferrers);
+                    && Objects.equals(mHeuristicInferrers, other.mHeuristicInferrers)
+                    && Objects.equals(mEntityLabelers, other.mEntityLabelers);
         }
         return false;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mPredefinedSpecName, mFeatures, mHeuristicInferrers);
+        return Objects.hash(mPredefinedSpecName, mFeatures, mHeuristicInferrers, mEntityLabelers);
     }
 
     @Override
@@ -126,6 +150,7 @@ public final class RankingSpec implements Parcelable {
         if (TextUtils.isEmpty(mPredefinedSpecName)) {
             ParcelUtils.writeIntMap(mFeatures, dest, flags);
             dest.writeTypedList(mHeuristicInferrers, flags);
+            ParcelUtils.writeStringMap(mEntityLabelers, dest, flags);
         }
     }
 
@@ -150,6 +175,7 @@ public final class RankingSpec implements Parcelable {
         @Nullable private String mPredefinedSpecName = null;
         @NonNull private Map<Integer, FeatureSpec> mFeatures = Collections.emptyMap();
         @NonNull private final ArrayList<HeuristicInferrer> mHeuristicInferrers = new ArrayList<>();
+        @NonNull private final Map<String, Expression> mEntityLabelers = new ArrayMap<>();
 
         /**
          * Sets the name of a predefined {@link RankingSpec}. If set, the other fields will be
@@ -188,6 +214,24 @@ public final class RankingSpec implements Parcelable {
             for (HeuristicInferrer inferrer : heuristicInferrers) {
                 mHeuristicInferrers.add(checkNotNull(inferrer, "Cannot add null inferrer"));
             }
+            return this;
+        }
+
+        /**
+         * Adds an {@link Expression} to be used for attaching a label to an {@link Entity}. The
+         * expression must evaluate to a boolean value.
+         *
+         * @param labelerName The name of the label that may be attached to an {@link Entity}.
+         * @param expression The {@link Expression} to be evaluated on an {@link Entity} to
+         *     determine if the label should be attached to it.
+         * @return The {@link Builder} for chaining.
+         */
+        @NonNull
+        public Builder addEntityLabeler(
+                @NonNull String labelerName, @NonNull Expression expression) {
+            mEntityLabelers.put(
+                    checkStringNotEmpty(labelerName, "Label name cannot be empty"),
+                    checkNotNull(expression, "Cannot add null labeler expression"));
             return this;
         }
 
