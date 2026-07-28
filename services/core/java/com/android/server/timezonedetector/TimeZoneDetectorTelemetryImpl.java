@@ -29,8 +29,11 @@ import android.annotation.Nullable;
 import android.app.timezonedetector.ManualTimeZoneSuggestion;
 import android.app.timezonedetector.TelephonyTimeZoneSuggestion;
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageManager.NameNotFoundException;
 import android.content.res.Resources;
+import android.content.res.Resources.NotFoundException;
 import android.icu.util.TimeZone;
 import android.timezone.flags.Flags;
 import android.util.Log;
@@ -403,12 +406,12 @@ public final class TimeZoneDetectorTelemetryImpl implements TimeZoneDetectorTele
 
     private static int getPrimaryLocationTimeZoneProviderPackageUid(
             Context context, PackageManager packageManager) {
-        String packageName =
+        try {
+            String packageName =
                 context.getResources()
                         .getString(R.string.config_primaryLocationTimeZoneProviderPackageName);
-        try {
             return packageManager.getApplicationInfo(packageName, 0).uid;
-        } catch (Resources.NotFoundException | PackageManager.NameNotFoundException e) {
+        } catch (NotFoundException | NameNotFoundException e) {
             return -1;
         }
     }
@@ -452,12 +455,10 @@ public final class TimeZoneDetectorTelemetryImpl implements TimeZoneDetectorTele
             @NonNull TelephonyTimeZoneSuggestion telephonySuggestion) {
         String mcc = getMcc(telephonySuggestion);
         String mnc = getMnc(telephonySuggestion);
-        String telephonyZoneId =
-                getCanonicalTimeZoneName(
-                        telephonySuggestion == null ? null : telephonySuggestion.getZoneId());
         mTimeZoneDetectorLogger.logTimeZoneDiscrepancy(
                 /* geoLocationTimeZoneId= */ getCanonicalTimeZoneName(locationTimeZoneId),
-                /* telephonyTimeZoneId= */ getCanonicalTimeZoneName(telephonyZoneId),
+                /* telephonyTimeZoneId= */ getCanonicalTimeZoneName(
+                        telephonySuggestion.getZoneId()),
                 /* mcc= */ mcc == null ? "" : mcc,
                 /* mnc= */ mnc == null ? "" : mnc,
                 /* nitzOffsetSeconds= */ getNitzOffsetSeconds(telephonySuggestion),
