@@ -4087,7 +4087,7 @@ public class Intent implements Parcelable, Cloneable {
      */
     @Hide
     public static final String ACTION_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED =
-            "android.intent.action.USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED";
+            "com.android.internal.action.USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED";
 
     /**
      * Broadcast Action: a remote intent is to be broadcasted.
