@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.notification.stack
 
 import android.content.Context
+import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import com.android.systemui.notifications.stack.shared.PriorityBucket
 
@@ -27,6 +28,12 @@ interface SectionOverlay {
 
     /** The drawable to be rendered. */
     val drawable: Drawable
+
+    /**
+     * Composes a secondary [Shader] (e.g. [android.graphics.LinearGradient]) over the overlay using
+     * [android.graphics.PorterDuff.Mode.DST_IN]. Pass null to clear the composite shader.
+     */
+    fun setCompositeShader(shader: Shader?)
 
     /**
      * Whether the overlay is currently showing (entering, active, or exiting). False only when
