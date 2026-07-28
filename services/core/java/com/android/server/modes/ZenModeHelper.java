@@ -462,7 +462,7 @@ public class ZenModeHelper {
 
             for (ZenRule rule : config.automaticRules.values()) {
                 if (canManageAutomaticZenRule(rule, callingUid)) {
-                    rules.put(rule.id, zenRuleToAutomaticZenRule(rule));
+                    rules.put(rule.id, zenRuleToAutomaticZenRule(config.user, rule));
                 }
             }
             return rules;
@@ -471,14 +471,16 @@ public class ZenModeHelper {
 
     public AutomaticZenRule getAutomaticZenRule(UserHandle user, String id, int callingUid) {
         ZenRule rule;
+        int userId;
         synchronized (mConfigLock) {
             ZenModeConfig config = getConfigLocked(user);
             if (config == null) return null;
             rule = config.automaticRules.get(id);
+            userId = config.user;
         }
         if (rule == null) return null;
         if (canManageAutomaticZenRule(rule, callingUid)) {
-            return zenRuleToAutomaticZenRule(rule);
+            return zenRuleToAutomaticZenRule(userId, rule);
         }
         return null;
     }
@@ -1315,7 +1317,7 @@ public class ZenModeHelper {
             modified = true;
         }
 
-        String iconResName = drawableResIdToResName(rule.pkg, azr.getIconResId());
+        String iconResName = drawableResIdToResName(config.user, rule.pkg, azr.getIconResId());
         if (!Objects.equals(rule.iconResName, iconResName)) {
             rule.iconResName = iconResName;
             if (updateBitmask) {
@@ -1546,12 +1548,12 @@ public class ZenModeHelper {
         return !newEffects.equals(oldEffects);
     }
 
-    private AutomaticZenRule zenRuleToAutomaticZenRule(ZenRule rule) {
+    private AutomaticZenRule zenRuleToAutomaticZenRule(@UserIdInt int userId, ZenRule rule) {
         return new AutomaticZenRule.Builder(rule.name, rule.conditionId)
                 .setManualInvocationAllowed(rule.allowManualInvocation)
                 .setPackage(rule.pkg)
                 .setCreationTime(rule.creationTime)
-                .setIconResId(drawableResNameToResId(rule.pkg, rule.iconResName))
+                .setIconResId(drawableResNameToResId(userId, rule.pkg, rule.iconResName))
                 .setType(rule.type)
                 .setZenPolicy(rule.zenPolicy)
                 .setDeviceEffects(rule.zenDeviceEffects)
@@ -2882,12 +2884,15 @@ public class ZenModeHelper {
         }
     }
 
-    private int drawableResNameToResId(String packageName, String resourceName) {
+    private int drawableResNameToResId(@UserIdInt int userId, String packageName,
+            String resourceName) {
         if (TextUtils.isEmpty(resourceName)) {
             return 0;
         }
         try {
-            final Resources res = mPm.getResourcesForApplication(packageName);
+            Context userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+            final Resources res = userContext.getPackageManager()
+                    .getResourcesForApplication(packageName);
             return res.getIdentifier(resourceName, null, null);
         } catch (PackageManager.NameNotFoundException e) {
             Slog.w(TAG, "cannot load rule icon for pkg", e);
@@ -2895,13 +2900,16 @@ public class ZenModeHelper {
         return 0;
     }
 
-    private String drawableResIdToResName(String packageName, @DrawableRes int resId) {
+    private String drawableResIdToResName(@UserIdInt int userId, String packageName,
+            @DrawableRes int resId) {
         if (resId == 0) {
             return null;
         }
         requireNonNull(packageName);
         try {
-            final Resources res = mPm.getResourcesForApplication(packageName);
+            Context userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+            final Resources res = userContext.getPackageManager()
+                    .getResourcesForApplication(packageName);
             String resourceName = res.getResourceName(resId);
             if (resourceName != null && resourceName.length() > MAX_ICON_RESOURCE_NAME_LENGTH) {
                 Slog.e(TAG, "Resource name for ID=" + resId + " in package " + packageName
