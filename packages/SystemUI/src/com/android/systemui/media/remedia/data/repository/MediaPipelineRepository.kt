@@ -113,12 +113,12 @@ abstract class MediaPipelineRepository(
     }
 
     /** @return the old existing media data. */
-    open fun addCurrentUserMediaEntry(data: MediaData): UpdateArtInfoModel? {
+    open fun addCurrentUserMediaEntry(data: MediaData): MediaData? {
         val entries = LinkedHashMap<InstanceId, MediaData>(mutableUserEntries.value)
         val existing = mutableUserEntries.value[data.instanceId]
         entries[data.instanceId] = data
         mutableUserEntries.value = entries
-        return existing?.let { getUpdateInfoModel(it, data) }
+        return existing
     }
 
     /**
@@ -154,11 +154,13 @@ abstract class MediaPipelineRepository(
 
     abstract fun clearCurrentUserMedia()
 
-    private fun getUpdateInfoModel(old: MediaData, new: MediaData): UpdateArtInfoModel {
-        return UpdateArtInfoModel(
-            isBackgroundUpdated = !areIconsEqual(applicationContext, new.artwork, old.artwork),
-            isAppIconUpdated = !areIconsEqual(applicationContext, new.appIcon, old.appIcon),
-        )
+    protected suspend fun getUpdateInfoModel(old: MediaData, new: MediaData): UpdateArtInfoModel {
+        return withContext(backgroundDispatcher) {
+            UpdateArtInfoModel(
+                isBackgroundUpdated = !areIconsEqual(applicationContext, new.artwork, old.artwork),
+                isAppIconUpdated = !areIconsEqual(applicationContext, new.appIcon, old.appIcon),
+            )
+        }
     }
 
     private fun listenForLockscreenSettingChanges(scope: CoroutineScope): Job {

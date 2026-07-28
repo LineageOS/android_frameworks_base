@@ -189,10 +189,11 @@ constructor(
     override val isReorderingAllowed: Boolean
         get() = _isReorderingAllowed
 
-    override fun addCurrentUserMediaEntry(data: MediaData): UpdateArtInfoModel? {
-        return super.addCurrentUserMediaEntry(data).also { updateModel ->
+    override fun addCurrentUserMediaEntry(data: MediaData): MediaData? {
+        return super.addCurrentUserMediaEntry(data).also { existing ->
             applicationScope.launch {
                 mediaMutex.withLock {
+                    val updateModel = existing?.let { getUpdateInfoModel(it, data) }
                     addToSortedMediaLocked(data, updateModel)
                     if (data.canBeRemoved() && !useMediaResumption(applicationContext)) {
                         if (!isReorderingAllowed) {
@@ -676,8 +677,7 @@ constructor(
                     delay(POSITION_UPDATE_INTERVAL_MILLIS)
                     val latestMetadata = controller?.metadata
                     val latestDuration =
-                        latestMetadata?.getLong(MediaMetadata.METADATA_KEY_DURATION)
-                            ?: 0L
+                        latestMetadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
                     val playbackState = controller?.playbackState
                     val durationDesc = formatTimeContentDescription(latestDuration)
                     mediaMutex.withLock {
