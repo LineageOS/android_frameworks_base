@@ -25,6 +25,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -55,19 +56,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.dimensionResource
@@ -140,7 +137,6 @@ import javax.inject.Inject
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.yield
 
 @SysUISingleton
 class QuickSettingsShadeOverlay
@@ -306,6 +302,14 @@ private fun ContentScope.QuickSettingsContainer(
         }
 
     val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffectWithLifecycle(focusRequester) {
+        // Request focus on the content container without user interaction so that the user
+        // can press the tab key once to enter the quick settings area. Without this line, the
+        // user has to tab through unrelated views of the higher view hierarchy level.
+        focusRequester.requestFocus()
+    }
+
     var currentHeight by remember { mutableIntStateOf(0) }
 
     val currentTargetState =
@@ -314,26 +318,6 @@ private fun ContentScope.QuickSettingsContainer(
             tileDetails != null -> ShadeBodyState.TileDetails
             else -> ShadeBodyState.Default
         }
-
-    val inputMode = LocalInputModeManager.current.inputMode
-    val isContentVisible = isAlwaysComposedContentVisible()
-    val isTouchExplorationEnabled = contentViewModel.isTouchExplorationEnabled
-    LaunchedEffectWithLifecycle(
-        currentTargetState,
-        focusRequester,
-        inputMode,
-        isContentVisible,
-        isTouchExplorationEnabled,
-    ) {
-        // Request focus inside the QuickSettingsContainer on open only in keyboard mode or when
-        // TalkBack (touch exploration) is active.
-        if (isContentVisible && (inputMode == InputMode.Keyboard || isTouchExplorationEnabled)) {
-            // Yield to the coroutine dispatcher to allow the Compose layout pass to complete
-            // measuring and placing child elements on the screen before we request focus on them.
-            yield()
-            focusRequester.requestFocus()
-        }
-    }
 
     LaunchedEffectWithLifecycle(Unit) { contentViewModel.detectIsShadeTouchable() }
 
@@ -369,8 +353,7 @@ private fun ContentScope.QuickSettingsContainer(
         modifier =
             modifier
                 .focusRequester(focusRequester)
-                .focusProperties { canFocus = false }
-                .focusTarget()
+                .focusable()
                 .onLayoutRectChanged { currentHeight = it.height }
                 .semantics { paneTitle = accessibilityTitle }
                 .sysuiResTag("quick_settings_container"),
