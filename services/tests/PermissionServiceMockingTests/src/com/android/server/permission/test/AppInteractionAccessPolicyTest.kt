@@ -22,9 +22,9 @@ import android.Manifest.permission.EXECUTE_APP_FUNCTIONS
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_ALL
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_OTHER
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_USER
-import android.app.AppInteractionManager.ACCESS_FLAG_OTHER_DENIED
+import android.app.AppInteractionManager.ACCESS_FLAG_OTHER_REVOKED
 import android.app.AppInteractionManager.ACCESS_FLAG_PREGRANTED
-import android.app.AppInteractionManager.ACCESS_FLAG_USER_DENIED
+import android.app.AppInteractionManager.ACCESS_FLAG_USER_REVOKED
 import android.app.AppInteractionManager.ACCESS_FLAG_USER_GRANTED
 import android.app.appfunctions.AppFunctionService
 import android.content.IntentFilter
@@ -324,8 +324,8 @@ class AppInteractionAccessPolicyTest {
                         USER_ID_0,
                         TARGET_APP_ID,
                         USER_ID_0,
-                        ACCESS_FLAG_USER_DENIED,
-                        ACCESS_FLAG_USER_DENIED,
+                        ACCESS_FLAG_USER_REVOKED,
+                        ACCESS_FLAG_USER_REVOKED,
                     )
                     assertWithMessage(
                             "Expected an exception to be thrown when the USER_DENIED flag is set " +
@@ -340,8 +340,8 @@ class AppInteractionAccessPolicyTest {
                         USER_ID_0,
                         TARGET_APP_ID,
                         USER_ID_0,
-                        ACCESS_FLAG_OTHER_DENIED,
-                        ACCESS_FLAG_OTHER_DENIED,
+                        ACCESS_FLAG_OTHER_REVOKED,
+                        ACCESS_FLAG_OTHER_REVOKED,
                     )
                     assertWithMessage(
                             "Expected an exception to be thrown when the OTHER_DENIED flag is set " +

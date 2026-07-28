@@ -795,12 +795,12 @@ package android.app {
     method @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public void updateAccessFlags(@NonNull String, @NonNull String, int, int);
     field public static final int ACCESS_FLAG_COMPAT_GRANTED = 8; // 0x8
     field public static final int ACCESS_FLAG_ONE_TIME = 64; // 0x40
-    field public static final int ACCESS_FLAG_OTHER_DENIED = 2; // 0x2
     field public static final int ACCESS_FLAG_OTHER_GRANTED = 1; // 0x1
+    field public static final int ACCESS_FLAG_OTHER_REVOKED = 2; // 0x2
     field public static final int ACCESS_FLAG_UNREQUESTABLE = 128; // 0x80
     field public static final int ACCESS_FLAG_UPGRADE_GRANTED = 4; // 0x4
-    field public static final int ACCESS_FLAG_USER_DENIED = 32; // 0x20
     field public static final int ACCESS_FLAG_USER_GRANTED = 16; // 0x10
+    field public static final int ACCESS_FLAG_USER_REVOKED = 32; // 0x20
     field public static final String ACTION_REQUEST_APP_INTERACTION_ACCESS = "android.app.action.REQUEST_APP_INTERACTION_ACCESS";
     field public static final String EXTRA_REQUEST_APP_INTERACTION_ACCESS_RESULT = "android.app.extra.REQUEST_APP_INTERACTION_ACCESS_RESULT";
     field public static final String EXTRA_TARGET_PACKAGE_NAMES = "android.app.extra.TARGET_PACKAGE_NAMES";
