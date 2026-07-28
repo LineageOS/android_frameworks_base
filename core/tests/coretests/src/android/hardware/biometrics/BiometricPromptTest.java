@@ -762,7 +762,7 @@ public class BiometricPromptTest {
                 BiometricConstants.BIOMETRIC_SYSTEM_EVENT_TAPOUT);
         mLooper.dispatchAll();
 
-        verify(callback).onTapOutside();
+        verify(callback).onTappedOutside();
     }
 
     @EnableFlags(FLAG_EMBEDDED_BP_API)

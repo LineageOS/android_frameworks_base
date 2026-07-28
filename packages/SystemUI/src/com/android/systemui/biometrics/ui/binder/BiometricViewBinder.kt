@@ -253,7 +253,7 @@ object BiometricViewBinder {
             lifecycleScope.launch {
                 viewModel.isEmbeddedPrompt.collect { isEmbedded ->
                     if (isEmbedded) {
-                        backgroundView.setOnClickListener { legacyCallback.onTapOutside() }
+                        backgroundView.setOnClickListener { legacyCallback.onTappedOutside() }
                     }
                 }
             }
@@ -561,7 +561,7 @@ class Spaghetti(
 
         fun onFallbackOptionPressed(optionIndex: Int)
 
-        fun onTapOutside()
+        fun onTappedOutside()
     }
 
     private var lifecycleScope: CoroutineScope? = null

@@ -1416,7 +1416,7 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
          * cancel using the {@link android.os.CancellationSignal} provided when starting the
          * session.
          */
-        public void onTapOutside() {}
+        public void onTappedOutside() {}
 
         /**
          * Called when the user triggers a back gesture or back key press.
