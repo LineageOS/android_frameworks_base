@@ -355,6 +355,16 @@ flag {
 }
 
 flag {
+    name: "prevent_debugging_bypass"
+    namespace: "backstage_power"
+    description: "Restrict debugging and profiling to debuggable or profileable applications."
+    bug: "527036386"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "validate_app_zygote_pid_on_start"
     namespace: "backstage_power"
     description: "Validate app zygote PID ownership on process start asynchronously."

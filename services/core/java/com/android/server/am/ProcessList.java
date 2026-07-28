@@ -1853,7 +1853,9 @@ public final class ProcessList extends ProcessListInternal
                     }
                 }
 
-                gids = computeGidsForProcess(mountExternal, uid, permGids, externalStorageAccess);
+                final int[] finalPermGids = ArrayUtils.defeatNullable(permGids);
+                gids = computeGidsForProcess(mountExternal, uid, finalPermGids,
+                        externalStorageAccess);
             }
             app.setMountMode(mountExternal);
             checkSlow(startUptime, "startProcess: building args");
@@ -1923,11 +1925,17 @@ public final class ProcessList extends ProcessListInternal
             }
             if (mService.mNativeDebuggingApp != null
                     && mService.mNativeDebuggingApp.equals(app.processName)) {
-                // Enable all debug flags required by the native debugger.
-                runtimeFlags |= Zygote.DEBUG_ALWAYS_JIT;          // Don't interpret anything
-                runtimeFlags |= Zygote.DEBUG_GENERATE_DEBUG_INFO; // Generate debug info
-                runtimeFlags |= Zygote.DEBUG_NATIVE_DEBUGGABLE;   // Disbale optimizations
-                mService.mNativeDebuggingApp = null;
+                boolean allowNativeDebug = true;
+                if (Flags.preventDebuggingBypass()) {
+                    allowNativeDebug = Build.IS_DEBUGGABLE || app.isDebuggable();
+                }
+                if (allowNativeDebug) {
+                    // Enable all debug flags required by the native debugger.
+                    runtimeFlags |= Zygote.DEBUG_ALWAYS_JIT;          // Don't interpret anything
+                    runtimeFlags |= Zygote.DEBUG_GENERATE_DEBUG_INFO; // Generate debug info
+                    runtimeFlags |= Zygote.DEBUG_NATIVE_DEBUGGABLE;   // Disable optimizations
+                    mService.mNativeDebuggingApp = null;
+                }
             }
 
             if (app.info.isEmbeddedDexUsed()

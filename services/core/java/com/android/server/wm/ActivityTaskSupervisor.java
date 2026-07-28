@@ -695,9 +695,7 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
                     | START_FLAG_NATIVE_DEBUGGING | START_FLAG_TRACK_ALLOCATION)) != 0;
             final boolean requestProfile = profilerInfo != null;
             if (requestDebug || requestProfile) {
-                final boolean debuggable = (Build.IS_DEBUGGABLE
-                        || (aInfo.applicationInfo.flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0)
-                        && !aInfo.processName.equals("system");
+                final boolean debuggable = isAppDebuggable(aInfo);
                 if ((requestDebug && !debuggable) || (requestProfile
                         && (!debuggable && !aInfo.applicationInfo.isProfileableByShell()))) {
                     Slog.w(TAG, "Ignore debugging for non-debuggable app: " + aInfo.packageName);
@@ -734,6 +732,32 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
             }
         }
         return aInfo;
+    }
+
+    /**
+     * Determines whether the given activity/process is debuggable.
+     *
+     * <p>If the device build is itself debuggable (e.g., userdebug or eng), this always returns
+     * {@code true} except for the system process. Otherwise, it checks if the application is
+     * configured as debuggable in its manifest.
+     *
+     * @param aInfo the ActivityInfo of the activity being started.
+     * @return {@code true} if the process/activity is allowed to be debugged, {@code false}
+     * otherwise.
+     */
+    private boolean isAppDebuggable(ActivityInfo aInfo) {
+        if (aInfo.processName.equals("system")) {
+            return false;
+        }
+        if (Build.IS_DEBUGGABLE) {
+            return true;
+        }
+        // For shared processes (e.g., sharedUserId cases where multiple packages run
+        // in the same custom process name), we fall back directly to the activity's own
+        // application debuggable status. Since the security/UID boundary is shared among
+        // these apps anyway, checking the launching app's own manifest flag is both
+        // simpler and more consistent than querying other packages by process name.
+        return (aInfo.applicationInfo.flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
     }
 
     ResolveInfo resolveIntent(Intent intent, String resolvedType, int userId, int flags,

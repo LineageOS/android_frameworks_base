@@ -49,6 +49,8 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
 
+import android.app.ActivityManager;
+import android.app.ActivityManagerInternal;
 import android.app.ActivityOptions;
 import android.app.ApplicationExitInfo;
 import android.app.TaskInfo;
@@ -58,7 +60,11 @@ import android.app.role.RoleManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManagerInternal;
+import android.content.pm.ResolveInfo;
 import android.os.Binder;
+import android.os.Build;
 import android.os.ConditionVariable;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -828,5 +834,68 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
         mSupervisor.startSpecificActivity(activity, true /* andResume */, true /* checkConfig */);
 
         assertThat(activity.mDisplayContent.mFocusedApp).isNull();
+    }
+
+    @Test
+    public void testResolveActivity_appNonDebuggable_ignoresDebug() {
+        final ResolveInfo rInfo = setupResolveActivityTest(/*isAppDebuggable=*/ false);
+
+        mSupervisor.resolveActivity(new Intent(), rInfo,
+                ActivityManager.START_FLAG_DEBUG, /* profilerInfo= */ null);
+
+        if (!Build.IS_DEBUGGABLE) {
+            verify(mAtm.mAmInternal, never()).setDebugFlagsForStartingActivity(any(), anyInt(),
+                    any(), any());
+        } else {
+            verify(mAtm.mAmInternal).setDebugFlagsForStartingActivity(eq(rInfo.activityInfo),
+                    eq(ActivityManager.START_FLAG_DEBUG), any(), any());
+        }
+    }
+
+    @Test
+    public void testResolveActivity_appDebuggable_allowsDebug() {
+        final ResolveInfo rInfo = setupResolveActivityTest(/*isAppDebuggable=*/ true);
+
+        mSupervisor.resolveActivity(new Intent(), rInfo,
+                ActivityManager.START_FLAG_DEBUG, /* profilerInfo= */ null);
+
+        verify(mAtm.mAmInternal).setDebugFlagsForStartingActivity(eq(rInfo.activityInfo),
+                eq(ActivityManager.START_FLAG_DEBUG), any(), any());
+    }
+
+    /**
+     * Helper to set up resolveActivity test environment and return ResolveInfo.
+     * Sets up mock ActivityManagerInternal, resolveInfo, and target
+     * ApplicationInfo.
+     *
+     * @param isAppDebuggable whether launching application flags should include FLAG_DEBUGGABLE
+     * @return the ResolveInfo representing the launching activity
+     */
+    private ResolveInfo setupResolveActivityTest(boolean isAppDebuggable) {
+        final ActivityManagerInternal amInternal = mock(ActivityManagerInternal.class);
+        final PackageManagerInternal pmInternal = mock(PackageManagerInternal.class);
+        mAtm.mAmInternal = amInternal;
+        setFieldValue(mAtm, "mPmInternal", pmInternal);
+        doAnswer(invocation -> {
+            Object lock = invocation.getArgument(3);
+            synchronized (lock) {
+                lock.notifyAll();
+            }
+            return null;
+        }).when(amInternal).setDebugFlagsForStartingActivity(any(), anyInt(), any(), any());
+
+        final ActivityInfo aInfo = new ActivityInfo();
+        aInfo.name = "com.attacker.AttackerActivity";
+        aInfo.packageName = "com.attacker";
+        aInfo.processName = "com.target";
+        aInfo.applicationInfo = new ApplicationInfo();
+        aInfo.applicationInfo.packageName = "com.attacker";
+        aInfo.applicationInfo.flags = isAppDebuggable ? ApplicationInfo.FLAG_DEBUGGABLE : 0;
+        aInfo.applicationInfo.uid = UserHandle.getUid(0, 10123);
+
+        final ResolveInfo rInfo = new ResolveInfo();
+        rInfo.activityInfo = aInfo;
+
+        return rInfo;
     }
 }

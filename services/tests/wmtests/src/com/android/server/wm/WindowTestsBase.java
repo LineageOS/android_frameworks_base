@@ -1155,7 +1155,20 @@ public class WindowTestsBase extends SystemServiceTestsBase {
 
     static void setFieldValue(Object o, String fieldName, Object value) {
         try {
-            final Field field = o.getClass().getDeclaredField(fieldName);
+            Class<?> clazz = o.getClass();
+            Field field = null;
+            while (clazz != null) {
+                try {
+                    field = clazz.getDeclaredField(fieldName);
+                    break;
+                } catch (NoSuchFieldException e) {
+                    clazz = clazz.getSuperclass();
+                }
+            }
+            if (field == null) {
+                throw new NoSuchFieldException(
+                        "No field " + fieldName + " found in " + o.getClass());
+            }
             field.setAccessible(true);
             field.set(o, value);
         } catch (IllegalArgumentException | IllegalAccessException | NoSuchFieldException e) {
