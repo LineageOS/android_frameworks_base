@@ -33,6 +33,8 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import android.app.backup.BackupAnnotations;
+import android.app.backup.BackupRestoreEventLogger;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -118,6 +120,8 @@ public class LocaleManagerBackupRestoreTest {
     private SharedPreferences mMockDelegateAppLocalePackages;
     @Mock
     private SharedPreferences.Editor mMockSpEditor;
+    private BackupRestoreEventLogger mBackupLogger;
+    private BackupRestoreEventLogger mRestoreLogger;
 
     BroadcastReceiver mUserMonitor;
     PackageMonitor mPackageMonitor;
@@ -143,6 +147,8 @@ public class LocaleManagerBackupRestoreTest {
         mMockLocaleManagerService = mock(LocaleManagerService.class);
         mMockDelegateAppLocalePackages = mock(SharedPreferences.class);
         mMockSpEditor = mock(SharedPreferences.Editor.class);
+        mBackupLogger = new BackupRestoreEventLogger(BackupAnnotations.OperationType.BACKUP);
+        mRestoreLogger = new BackupRestoreEventLogger(BackupAnnotations.OperationType.RESTORE);
         SystemAppUpdateTracker systemAppUpdateTracker = mock(SystemAppUpdateTracker.class);
 
         doReturn(mMockPackageManager).when(mContext).getPackageManager();
@@ -188,7 +194,7 @@ public class LocaleManagerBackupRestoreTest {
         doReturn(List.of()).when(mMockPackageManager)
                 .getInstalledApplicationsAsUser(any(), anyInt());
 
-        assertNull(mBackupHelper.getBackupPayload(DEFAULT_USER_ID));
+        assertNull(mBackupHelper.getBackupPayload(DEFAULT_USER_ID, mBackupLogger));
     }
 
     @Test
@@ -196,7 +202,7 @@ public class LocaleManagerBackupRestoreTest {
         setUpLocalesForPackage(DEFAULT_PACKAGE_NAME, LocaleList.getEmptyLocaleList());
         setUpDummyAppForPackageManager(DEFAULT_PACKAGE_NAME);
 
-        assertNull(mBackupHelper.getBackupPayload(DEFAULT_USER_ID));
+        assertNull(mBackupHelper.getBackupPayload(DEFAULT_USER_ID, mBackupLogger));
     }
 
     @Test
@@ -205,8 +211,11 @@ public class LocaleManagerBackupRestoreTest {
         setUpDummyAppForPackageManager(DEFAULT_PACKAGE_NAME);
         setUpPackageNamesForSp(Collections.<String>emptySet());
 
-        byte[] payload = mBackupHelper.getBackupPayload(DEFAULT_USER_ID);
+        byte[] payload = mBackupHelper.getBackupPayload(DEFAULT_USER_ID, mBackupLogger);
         verifyPayloadForAppLocales(DEFAULT_PACKAGE_LOCALES_INFO_MAP, payload);
+        assertEquals(1, mBackupLogger.getLoggingResults().size());
+        assertEquals("app_locales:locales", mBackupLogger.getLoggingResults().get(0).getDataType());
+        assertEquals(2, mBackupLogger.getLoggingResults().get(0).getSuccessCount());
     }
 
     @Test
@@ -217,9 +226,12 @@ public class LocaleManagerBackupRestoreTest {
         Map<String, LocalesInfo> expectPackageLocalePack = Map.of(DEFAULT_PACKAGE_NAME,
                 new LocalesInfo(DEFAULT_LOCALE_TAGS, true));
 
-        byte[] payload = mBackupHelper.getBackupPayload(DEFAULT_USER_ID);
+        byte[] payload = mBackupHelper.getBackupPayload(DEFAULT_USER_ID, mBackupLogger);
 
         verifyPayloadForAppLocales(expectPackageLocalePack, payload);
+        assertEquals(1, mBackupLogger.getLoggingResults().size());
+        assertEquals("app_locales:locales", mBackupLogger.getLoggingResults().get(0).getDataType());
+        assertEquals(2, mBackupLogger.getLoggingResults().get(0).getSuccessCount());
     }
 
     @Test
@@ -228,7 +240,28 @@ public class LocaleManagerBackupRestoreTest {
         doThrow(new RemoteException("mock")).when(mMockLocaleManagerService).getApplicationLocales(
                 anyString(), anyInt());
 
-        assertNull(mBackupHelper.getBackupPayload(DEFAULT_USER_ID));
+        assertNull(mBackupHelper.getBackupPayload(DEFAULT_USER_ID, mBackupLogger));
+        assertEquals(1, mBackupLogger.getLoggingResults().size());
+        assertEquals("app_locales:locales", mBackupLogger.getLoggingResults().get(0).getDataType());
+        assertEquals(1, mBackupLogger.getLoggingResults().get(0).getFailCount());
+        assertEquals((Integer) 1, mBackupLogger.getLoggingResults().get(0)
+            .getErrors().get("remote_exception"));
+    }
+
+    @Test
+    public void
+            testBackupPayload_IllegalArgumentExceptionInGetLocales_returnsNull() throws Exception {
+        setUpDummyAppForPackageManager(DEFAULT_PACKAGE_NAME);
+        doThrow(new IllegalArgumentException("mock")).when(mMockLocaleManagerService)
+                .getApplicationLocales(
+                anyString(), anyInt());
+
+        assertNull(mBackupHelper.getBackupPayload(DEFAULT_USER_ID, mBackupLogger));
+        assertEquals(1, mBackupLogger.getLoggingResults().size());
+        assertEquals("app_locales:locales", mBackupLogger.getLoggingResults().get(0).getDataType());
+        assertEquals(1, mBackupLogger.getLoggingResults().get(0).getFailCount());
+        assertEquals((Integer) 1, mBackupLogger.getLoggingResults().get(0)
+            .getErrors().get("illegal_argument_exception"));
     }
 
     @Test
@@ -247,27 +280,36 @@ public class LocaleManagerBackupRestoreTest {
         doThrow(new RemoteException("mock")).when(mMockLocaleManagerService).getApplicationLocales(
                 eq(anotherAppInfo.packageName), anyInt());
 
-        byte[] payload = mBackupHelper.getBackupPayload(DEFAULT_USER_ID);
+        byte[] payload = mBackupHelper.getBackupPayload(DEFAULT_USER_ID, mBackupLogger);
 
         verifyPayloadForAppLocales(DEFAULT_PACKAGE_LOCALES_INFO_MAP, payload);
+        assertEquals(1, mBackupLogger.getLoggingResults().size());
+        assertEquals("app_locales:locales", mBackupLogger.getLoggingResults().get(0).getDataType());
+        assertEquals(2, mBackupLogger.getLoggingResults().get(0).getSuccessCount());
+        assertEquals(1, mBackupLogger.getLoggingResults().get(0).getFailCount());
+        assertEquals((Integer) 1, mBackupLogger.getLoggingResults().get(0)
+            .getErrors().get("remote_exception"));
     }
 
     @Test
     public void testRestore_nullPayload_nothingRestoredAndNoStageData() throws Exception {
-        mBackupHelper.stageAndApplyRestoredPayload(/* payload= */ null, DEFAULT_USER_ID);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                /* payload= */ null, DEFAULT_USER_ID, mRestoreLogger);
 
         verifyNothingRestored();
         checkStageDataDoesNotExist(DEFAULT_USER_ID);
+        assertEquals(0, mRestoreLogger.getLoggingResults().size());
     }
 
     @Test
     public void testRestore_zeroLengthPayload_nothingRestoredAndNoStageData() throws Exception {
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
-        mBackupHelper.stageAndApplyRestoredPayload(/* payload= */ out.toByteArray(),
-                DEFAULT_USER_ID);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                /* payload= */ out.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
 
         verifyNothingRestored();
         checkStageDataDoesNotExist(DEFAULT_USER_ID);
+        assertEquals(0, mRestoreLogger.getLoggingResults().size());
     }
 
     @Test
@@ -277,12 +319,64 @@ public class LocaleManagerBackupRestoreTest {
         setUpPackageInstalled(DEFAULT_PACKAGE_NAME);
         setUpLocalesForPackage(DEFAULT_PACKAGE_NAME, LocaleList.getEmptyLocaleList());
 
-        mBackupHelper.stageAndApplyRestoredPayload(out.toByteArray(), DEFAULT_USER_ID);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                out.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
 
         // Locales were restored
         verify(mMockLocaleManagerService, times(1)).setApplicationLocales(DEFAULT_PACKAGE_NAME,
                 DEFAULT_USER_ID, DEFAULT_LOCALES, false, FrameworkStatsLog
                         .APPLICATION_LOCALES_CHANGED__CALLER__CALLER_BACKUP_RESTORE);
+        assertEquals(1, mRestoreLogger.getLoggingResults().size());
+        assertEquals("app_locales:locales",
+                mRestoreLogger.getLoggingResults().get(0).getDataType());
+        assertEquals(2, mRestoreLogger.getLoggingResults().get(0).getSuccessCount());
+        checkStageDataDoesNotExist(DEFAULT_USER_ID);
+    }
+
+    @Test
+    public void testRestore_RemoteExceptionInSetLocales_logsRestoreFailed() throws Exception {
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        writeTestPayload(out, DEFAULT_PACKAGE_LOCALES_INFO_MAP);
+        setUpPackageInstalled(DEFAULT_PACKAGE_NAME);
+        setUpLocalesForPackage(DEFAULT_PACKAGE_NAME, LocaleList.getEmptyLocaleList());
+
+        doThrow(new RemoteException("mock")).when(mMockLocaleManagerService).setApplicationLocales(
+                anyString(), anyInt(), any(), anyBoolean(), anyInt());
+
+        mBackupHelper.stageAndApplyRestoredPayload(
+                out.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
+
+        assertEquals(1, mRestoreLogger.getLoggingResults().size());
+        assertEquals("app_locales:locales",
+                mRestoreLogger.getLoggingResults().get(0).getDataType());
+        assertEquals(2, mRestoreLogger.getLoggingResults().get(0).getFailCount());
+        assertEquals((Integer) 2,
+                mRestoreLogger.getLoggingResults().get(0).getErrors().get("remote_exception"));
+        checkStageDataDoesNotExist(DEFAULT_USER_ID);
+    }
+
+    @Test
+    public void
+            testRestore_IllegalArgumentExceptionInSetLocales_logsRestoreFailed() throws Exception {
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        writeTestPayload(out, DEFAULT_PACKAGE_LOCALES_INFO_MAP);
+        setUpPackageInstalled(DEFAULT_PACKAGE_NAME);
+        setUpLocalesForPackage(DEFAULT_PACKAGE_NAME, LocaleList.getEmptyLocaleList());
+
+        doThrow(new IllegalArgumentException("mock"))
+                .when(mMockLocaleManagerService).setApplicationLocales(
+                anyString(), anyInt(), any(), anyBoolean(), anyInt());
+
+        mBackupHelper.stageAndApplyRestoredPayload(
+                out.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
+
+        assertEquals(1, mRestoreLogger.getLoggingResults().size());
+        assertEquals("app_locales:locales",
+                mRestoreLogger.getLoggingResults().get(0).getDataType());
+        assertEquals(2, mRestoreLogger.getLoggingResults().get(0).getFailCount());
+        assertEquals((Integer) 2,
+                mRestoreLogger.getLoggingResults().get(0).getErrors()
+                        .get("illegal_argument_exception"));
         checkStageDataDoesNotExist(DEFAULT_USER_ID);
     }
 
@@ -294,12 +388,17 @@ public class LocaleManagerBackupRestoreTest {
         setUpLocalesForPackage(DEFAULT_PACKAGE_NAME, LocaleList.getEmptyLocaleList());
         setUpPackageNamesForSp(new ArraySet<>());
 
-        mBackupHelper.stageAndApplyRestoredPayload(out.toByteArray(), DEFAULT_USER_ID);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                out.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
 
         // Locales were restored
         verify(mMockLocaleManagerService, times(1)).setApplicationLocales(DEFAULT_PACKAGE_NAME,
                 DEFAULT_USER_ID, DEFAULT_LOCALES, false, FrameworkStatsLog
                         .APPLICATION_LOCALES_CHANGED__CALLER__CALLER_BACKUP_RESTORE);
+        assertEquals(1, mRestoreLogger.getLoggingResults().size());
+        assertEquals("app_locales:locales",
+                mRestoreLogger.getLoggingResults().get(0).getDataType());
+        assertEquals(2, mRestoreLogger.getLoggingResults().get(0).getSuccessCount());
         checkStageDataDoesNotExist(DEFAULT_USER_ID);
 
         mBackupHelper.persistLocalesModificationInfo(DEFAULT_USER_ID, DEFAULT_PACKAGE_NAME, false,
@@ -318,12 +417,17 @@ public class LocaleManagerBackupRestoreTest {
         setUpLocalesForPackage(DEFAULT_PACKAGE_NAME, LocaleList.getEmptyLocaleList());
         setUpPackageNamesForSp(new ArraySet<>());
 
-        mBackupHelper.stageAndApplyRestoredPayload(out.toByteArray(), DEFAULT_USER_ID);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                out.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
 
         // Locales were restored
         verify(mMockLocaleManagerService, times(1)).setApplicationLocales(DEFAULT_PACKAGE_NAME,
                 DEFAULT_USER_ID, DEFAULT_LOCALES, true, FrameworkStatsLog
                         .APPLICATION_LOCALES_CHANGED__CALLER__CALLER_BACKUP_RESTORE);
+        assertEquals(1, mRestoreLogger.getLoggingResults().size());
+        assertEquals("app_locales:locales",
+                mRestoreLogger.getLoggingResults().get(0).getDataType());
+        assertEquals(2, mRestoreLogger.getLoggingResults().get(0).getSuccessCount());
         checkStageDataDoesNotExist(DEFAULT_USER_ID);
 
         mBackupHelper.persistLocalesModificationInfo(DEFAULT_USER_ID, DEFAULT_PACKAGE_NAME, true,
@@ -343,7 +447,8 @@ public class LocaleManagerBackupRestoreTest {
         setUpLocalesForPackage(DEFAULT_PACKAGE_NAME, LocaleList.getEmptyLocaleList());
         setUpPackageNamesForSp(new ArraySet<>(Arrays.asList(DEFAULT_PACKAGE_NAME)));
 
-        mBackupHelper.stageAndApplyRestoredPayload(out.toByteArray(), DEFAULT_USER_ID);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                out.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
 
         // Locales were restored
         verify(mMockLocaleManagerService, times(1)).setApplicationLocales(
@@ -363,7 +468,8 @@ public class LocaleManagerBackupRestoreTest {
         writeTestPayload(out, DEFAULT_PACKAGE_LOCALES_INFO_MAP);
         setUpPackageNotInstalled(DEFAULT_PACKAGE_NAME);
 
-        mBackupHelper.stageAndApplyRestoredPayload(out.toByteArray(), DEFAULT_USER_ID);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                out.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
 
         verifyNothingRestored();
         verifyStageDataForUser(DEFAULT_PACKAGE_LOCALES_INFO_MAP,
@@ -387,7 +493,8 @@ public class LocaleManagerBackupRestoreTest {
         setUpPackageNotInstalled(pkgNameB);
         setUpLocalesForPackage(pkgNameA, LocaleList.getEmptyLocaleList());
 
-        mBackupHelper.stageAndApplyRestoredPayload(out.toByteArray(), DEFAULT_USER_ID);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                out.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
 
         verify(mMockLocaleManagerService, times(1)).setApplicationLocales(pkgNameA, DEFAULT_USER_ID,
                 LocaleList.forLanguageTags(langTagsA), true, FrameworkStatsLog
@@ -406,7 +513,8 @@ public class LocaleManagerBackupRestoreTest {
         setUpPackageInstalled(DEFAULT_PACKAGE_NAME);
         setUpLocalesForPackage(DEFAULT_PACKAGE_NAME, LocaleList.forLanguageTags("hi,mr"));
 
-        mBackupHelper.stageAndApplyRestoredPayload(out.toByteArray(), DEFAULT_USER_ID);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                out.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
 
         // Since locales are already set, we should not restore anything for it.
         verifyNothingRestored();
@@ -440,7 +548,8 @@ public class LocaleManagerBackupRestoreTest {
         setUpLocalesForPackage(pkgNameC, LocaleList.getEmptyLocaleList());
         setUpPackageNamesForSp(new ArraySet<>(Arrays.asList(pkgNameA, pkgNameB, pkgNameC)));
 
-        mBackupHelper.stageAndApplyRestoredPayload(out.toByteArray(), DEFAULT_USER_ID);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                out.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
 
         // Restore locales only for myAppB.
         verify(mMockLocaleManagerService, times(0)).setApplicationLocales(eq(pkgNameA), anyInt(),
@@ -465,7 +574,8 @@ public class LocaleManagerBackupRestoreTest {
         writeTestPayload(out, DEFAULT_PACKAGE_LOCALES_INFO_MAP);
         setUpPackageNotInstalled(DEFAULT_PACKAGE_NAME);
 
-        mBackupHelper.stageAndApplyRestoredPayload(out.toByteArray(), DEFAULT_USER_ID);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                out.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
 
         verifyStageDataForUser(DEFAULT_PACKAGE_LOCALES_INFO_MAP,
                 DEFAULT_CREATION_TIME_MILLIS, DEFAULT_USER_ID);
@@ -473,7 +583,8 @@ public class LocaleManagerBackupRestoreTest {
         final long newCreationTime = DEFAULT_CREATION_TIME_MILLIS + 100;
         setCurrentTimeMillis(newCreationTime);
 
-        mBackupHelper.stageAndApplyRestoredPayload(out.toByteArray(), DEFAULT_USER_ID);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                out.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
 
         verifyStageDataForUser(DEFAULT_PACKAGE_LOCALES_INFO_MAP,
                 newCreationTime, DEFAULT_USER_ID);
@@ -498,7 +609,8 @@ public class LocaleManagerBackupRestoreTest {
         setUpLocalesForPackage(pkgNameB, LocaleList.getEmptyLocaleList());
         setUpPackageNamesForSp(new ArraySet<>());
 
-        mBackupHelper.stageAndApplyRestoredPayload(out.toByteArray(), DEFAULT_USER_ID);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                out.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
 
         verifyNothingRestored();
 
@@ -560,7 +672,8 @@ public class LocaleManagerBackupRestoreTest {
 
         checkArchivedFileExists();
 
-        mBackupHelper.stageAndApplyRestoredPayload(out.toByteArray(), DEFAULT_USER_ID);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                out.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
 
         verifyNothingRestored();
 
@@ -606,7 +719,8 @@ public class LocaleManagerBackupRestoreTest {
         // Package is not present on the device when the SUW restore is going on.
         setUpPackageNotInstalled(DEFAULT_PACKAGE_NAME);
 
-        mBackupHelper.stageAndApplyRestoredPayload(out.toByteArray(), DEFAULT_USER_ID);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                out.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
 
         verifyNothingRestored();
         verifyStageDataForUser(DEFAULT_PACKAGE_LOCALES_INFO_MAP,
@@ -630,7 +744,8 @@ public class LocaleManagerBackupRestoreTest {
         writeTestPayload(out, DEFAULT_PACKAGE_LOCALES_INFO_MAP);
         setUpPackageNotInstalled(DEFAULT_PACKAGE_NAME);
 
-        mBackupHelper.stageAndApplyRestoredPayload(out.toByteArray(), DEFAULT_USER_ID);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                out.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
 
         verifyNothingRestored();
         verifyStageDataForUser(DEFAULT_PACKAGE_LOCALES_INFO_MAP,
@@ -642,7 +757,7 @@ public class LocaleManagerBackupRestoreTest {
         doReturn(List.of()).when(mMockPackageManager)
                 .getInstalledApplicationsAsUser(any(), anyInt());
 
-        assertNull(mBackupHelper.getBackupPayload(DEFAULT_USER_ID));
+        assertNull(mBackupHelper.getBackupPayload(DEFAULT_USER_ID, mBackupLogger));
         checkStageDataExists(DEFAULT_USER_ID);
 
         // Exactly RETENTION_PERIOD amount of time has passed so stage data should still not be
@@ -651,7 +766,7 @@ public class LocaleManagerBackupRestoreTest {
         doReturn(List.of()).when(mMockPackageManager)
                 .getInstalledApplicationsAsUser(any(), anyInt());
 
-        assertNull(mBackupHelper.getBackupPayload(DEFAULT_USER_ID));
+        assertNull(mBackupHelper.getBackupPayload(DEFAULT_USER_ID, mBackupLogger));
         checkStageDataExists(DEFAULT_USER_ID);
 
         // Retention period has now expired, stage data should be deleted.
@@ -660,7 +775,7 @@ public class LocaleManagerBackupRestoreTest {
         doReturn(List.of()).when(mMockPackageManager)
                 .getInstalledApplicationsAsUser(any(), anyInt());
 
-        assertNull(mBackupHelper.getBackupPayload(DEFAULT_USER_ID));
+        assertNull(mBackupHelper.getBackupPayload(DEFAULT_USER_ID, mBackupLogger));
         checkStageDataDoesNotExist(DEFAULT_USER_ID);
     }
 
@@ -683,7 +798,8 @@ public class LocaleManagerBackupRestoreTest {
         setUpLocalesForPackage(pkgNameA, LocaleList.getEmptyLocaleList());
         setUpLocalesForPackage(pkgNameB, LocaleList.getEmptyLocaleList());
 
-        mBackupHelper.stageAndApplyRestoredPayload(out.toByteArray(), DEFAULT_USER_ID);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                out.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
 
         verifyNothingRestored();
         verifyStageDataForUser(pkgLocalesMap, DEFAULT_CREATION_TIME_MILLIS, DEFAULT_USER_ID);
@@ -730,9 +846,10 @@ public class LocaleManagerBackupRestoreTest {
         setUpPackageNotInstalled(DEFAULT_PACKAGE_NAME);
         setUpPackageNotInstalled(anotherPackage);
 
-        mBackupHelper.stageAndApplyRestoredPayload(outDefault.toByteArray(), DEFAULT_USER_ID);
-        mBackupHelper.stageAndApplyRestoredPayload(outWorkProfile.toByteArray(),
-                WORK_PROFILE_USER_ID);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                outDefault.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                outWorkProfile.toByteArray(), WORK_PROFILE_USER_ID, mRestoreLogger);
 
         verifyNothingRestored();
         verifyStageDataForUser(DEFAULT_PACKAGE_LOCALES_INFO_MAP,
@@ -776,9 +893,10 @@ public class LocaleManagerBackupRestoreTest {
 
         checkArchivedFileExists();
 
-        mBackupHelper.stageAndApplyRestoredPayload(outDefault.toByteArray(), DEFAULT_USER_ID);
-        mBackupHelper.stageAndApplyRestoredPayload(outWorkProfile.toByteArray(),
-                WORK_PROFILE_USER_ID);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                outDefault.toByteArray(), DEFAULT_USER_ID, mRestoreLogger);
+        mBackupHelper.stageAndApplyRestoredPayload(
+                outWorkProfile.toByteArray(), WORK_PROFILE_USER_ID, mRestoreLogger);
 
         verifyNothingRestored();
         verifyStageDataForUser(DEFAULT_PACKAGE_LOCALES_INFO_MAP,

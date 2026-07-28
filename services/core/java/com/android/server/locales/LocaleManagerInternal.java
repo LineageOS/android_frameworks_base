@@ -17,7 +17,9 @@
 package com.android.server.locales;
 
 import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.backup.BackupRestoreEventLogger;
 
 /**
  * System-server internal interface to the {@link LocaleManagerService}.
@@ -27,7 +29,8 @@ public abstract class LocaleManagerInternal {
     /**
      * Returns the app-specific locales to be backed up as a data-blob.
      */
-    public abstract @Nullable byte[] getBackupPayload(int userId);
+    public abstract @Nullable byte[] getBackupPayload(int userId,
+            @NonNull BackupRestoreEventLogger logger);
 
     /**
      * Restores the app-locales that were previously backed up.
@@ -36,5 +39,6 @@ public abstract class LocaleManagerInternal {
      * present on the device. It will stage the locale data for the apps which are not installed
      * at the time this is called, to be referenced later when the app is installed.
      */
-    public abstract void stageAndApplyRestoredPayload(byte[] payload, int userId);
+    public abstract void stageAndApplyRestoredPayload(byte[] payload, int userId,
+            @NonNull BackupRestoreEventLogger logger);
 }

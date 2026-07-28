@@ -21,9 +21,11 @@ import static android.os.UserHandle.USER_NULL;
 import static com.android.server.locales.LocaleManagerService.DEBUG;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.LocaleConfig;
 import android.app.backup.BackupManager;
+import android.app.backup.BackupRestoreEventLogger;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -95,6 +97,12 @@ class LocaleManagerBackupHelper {
     private static final String STRING_SPLIT = " s:";
     private static final String KEY_STAGED_DATA_TIME = "staged_data_time";
 
+    // Identifiers for backup and restore event logger.
+    private static final String APP_LOCALES_BACKUP_KEY = "app_locales:locales";
+    private static final String ERROR_REMOTE_EXCEPTION = "remote_exception";
+    private static final String NO_LOCALES_INFO = "no_locales_info";
+    private static final String ERROR_ILLEGAL_ARGUMENT_EXCEPTION = "illegal_argument_exception";
+
     private final LocaleManagerService mLocaleManagerService;
     private final PackageManager mPackageManager;
     private final Clock mClock;
@@ -142,9 +150,10 @@ class LocaleManagerBackupHelper {
     }
 
     /**
-     * @see LocaleManagerInternal#getBackupPayload(int userId)
+     * @see LocaleManagerInternal#getBackupPayload(int userId, BackupRestoreEventLogger logger)
      */
-    public byte[] getBackupPayload(int userId) {
+    public byte[] getBackupPayload(int userId,
+            @NonNull BackupRestoreEventLogger logger) {
         if (DEBUG) {
             Slog.d(TAG, "getBackupPayload invoked for user id " + userId);
         }
@@ -156,10 +165,12 @@ class LocaleManagerBackupHelper {
         HashMap<String, LocalesInfo> pkgStates = new HashMap<>();
         for (ApplicationInfo appInfo : mPackageManager.getInstalledApplicationsAsUser(
                 PackageManager.ApplicationInfoFlags.of(0), userId)) {
+            int localesCount = 1;
             try {
                 LocaleList appLocales = mLocaleManagerService.getApplicationLocales(
                         appInfo.packageName,
                         userId);
+                localesCount = appLocales.size();
                 // Backup locales and package names for per-app locales set from a delegate
                 // selector only for apps which do have app-specific overrides.
                 if (!appLocales.isEmpty()) {
@@ -176,10 +187,18 @@ class LocaleManagerBackupHelper {
                     LocalesInfo localesInfo = new LocalesInfo(appLocales.toLanguageTags(),
                             localeSetFromDelegate);
                     pkgStates.put(appInfo.packageName, localesInfo);
+                    if (logger != null) {
+                        logger.logItemsBackedUp(APP_LOCALES_BACKUP_KEY, localesCount);
+                    }
                 }
             } catch (RemoteException | IllegalArgumentException e) {
                 Slog.e(TAG, "Exception when getting locales for package: " + appInfo.packageName,
                         e);
+                if (logger != null) {
+                    String failCause = (e instanceof RemoteException) ?
+                            ERROR_REMOTE_EXCEPTION : ERROR_ILLEGAL_ARGUMENT_EXCEPTION;
+                    logger.logItemsBackupFailed(APP_LOCALES_BACKUP_KEY, localesCount, failCause);
+                }
             }
         }
 
@@ -218,9 +237,11 @@ class LocaleManagerBackupHelper {
     }
 
     /**
-     * @see LocaleManagerInternal#stageAndApplyRestoredPayload(byte[] payload, int userId)
+     * @see LocaleManagerInternal#stageAndApplyRestoredPayload(byte[] payload, int userId,
+     *  BackupRestoreEventLogger logger)
      */
-    public void stageAndApplyRestoredPayload(byte[] payload, int userId) {
+    public void stageAndApplyRestoredPayload(byte[] payload, int userId,
+            @NonNull BackupRestoreEventLogger logger) {
         if (DEBUG) {
             Slog.d(TAG, "stageAndApplyRestoredPayload user=" + userId + " payload="
                     + (payload != null ? new String(payload, StandardCharsets.UTF_8) : null));
@@ -257,7 +278,7 @@ class LocaleManagerBackupHelper {
                 if (isPackageInstalledForUser(pkgName, userId)) {
                     removeFromArchivedPackagesInfo(userId, pkgName);
                     // Don't apply the restore if the locales have already been set for the app.
-                    checkExistingLocalesAndApplyRestore(pkgName, localesInfo, userId);
+                    checkExistingLocalesAndApplyRestore(pkgName, localesInfo, userId, logger);
                 } else {
                     // Stage the data if the app isn't installed.
                     storeStagedDataInfo(userId, pkgName, localesInfo);
@@ -265,6 +286,9 @@ class LocaleManagerBackupHelper {
                         Slog.d(TAG, "Add locales=" + localesInfo.mLocales
                                 + " fromDelegate=" + localesInfo.mSetFromDelegate
                                 + " package=" + pkgName + " for lazy restore.");
+                    }
+                    if (logger != null) {
+                        logger.logItemsRestored(APP_LOCALES_BACKUP_KEY, 1);
                     }
                 }
             }
@@ -414,21 +438,36 @@ class LocaleManagerBackupHelper {
      * case, we want to keep the user settings and discard the restore.
      */
     private void checkExistingLocalesAndApplyRestore(@NonNull String pkgName,
-            LocalesInfo localesInfo, int userId) {
+            LocalesInfo localesInfo, int userId, @Nullable BackupRestoreEventLogger logger) {
         if (localesInfo == null) {
             Slog.w(TAG, "No locales info for " + pkgName);
+            if (logger != null) {
+                logger.logItemsRestoreFailed(APP_LOCALES_BACKUP_KEY, 1, NO_LOCALES_INFO);
+            }
             return;
         }
+
+        // Calculate the number of locales for the metric log
+        int localesCount = LocaleList.forLanguageTags(localesInfo.mLocales).size();
 
         try {
             LocaleList currLocales = mLocaleManagerService.getApplicationLocales(
                     pkgName,
                     userId);
             if (!currLocales.isEmpty()) {
+                if (logger != null) {
+                    logger.logItemsRestored(APP_LOCALES_BACKUP_KEY, localesCount);
+                }
                 return;
             }
         } catch (RemoteException | IllegalArgumentException e) {
             Slog.e(TAG, "Could not check for current locales before restoring", e);
+            if (logger != null) {
+                String failCause = (e instanceof RemoteException) ?
+                    ERROR_REMOTE_EXCEPTION : ERROR_ILLEGAL_ARGUMENT_EXCEPTION;
+                logger.logItemsRestoreFailed(APP_LOCALES_BACKUP_KEY, localesCount, failCause);
+            }
+            return;
         }
 
         // Restore the locale immediately
@@ -440,8 +479,16 @@ class LocaleManagerBackupHelper {
                 Slog.d(TAG, "Restored locales=" + localesInfo.mLocales + " fromDelegate="
                         + localesInfo.mSetFromDelegate + " for package=" + pkgName);
             }
+            if (logger != null) {
+                logger.logItemsRestored(APP_LOCALES_BACKUP_KEY, localesCount);
+            }
         } catch (RemoteException | IllegalArgumentException e) {
             Slog.e(TAG, "Could not restore locales for " + pkgName, e);
+            if (logger != null) {
+                String failCause = (e instanceof RemoteException) ?
+                    ERROR_REMOTE_EXCEPTION : ERROR_ILLEGAL_ARGUMENT_EXCEPTION;
+                logger.logItemsRestoreFailed(APP_LOCALES_BACKUP_KEY, localesCount, failCause);
+            }
         }
     }
 
@@ -570,7 +617,8 @@ class LocaleManagerBackupHelper {
                 return;
             }
             LocalesInfo localesInfo = new LocalesInfo(info[0], Boolean.parseBoolean(info[1]));
-            checkExistingLocalesAndApplyRestore(packageName, localesInfo, userId);
+            checkExistingLocalesAndApplyRestore(packageName, localesInfo, userId,
+                    /* logger= */ null);
 
             // Remove the restored entry from the staged data list.
             if (!sp.edit().remove(packageName).commit()) {

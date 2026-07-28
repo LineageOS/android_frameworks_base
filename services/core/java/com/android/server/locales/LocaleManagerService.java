@@ -26,6 +26,7 @@ import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
 import android.app.ILocaleManager;
 import android.app.LocaleConfig;
+import android.app.backup.BackupRestoreEventLogger;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -165,14 +166,16 @@ public class LocaleManagerService extends SystemService {
     private final class LocaleManagerInternalImpl extends LocaleManagerInternal {
 
         @Override
-        public @Nullable byte[] getBackupPayload(int userId) {
+        public @Nullable byte[] getBackupPayload(int userId,
+                @NonNull BackupRestoreEventLogger logger) {
             checkCallerIsSystem();
-            return mBackupHelper.getBackupPayload(userId);
+            return mBackupHelper.getBackupPayload(userId, logger);
         }
 
         @Override
-        public void stageAndApplyRestoredPayload(byte[] payload, int userId) {
-            mBackupHelper.stageAndApplyRestoredPayload(payload, userId);
+        public void stageAndApplyRestoredPayload(byte[] payload, int userId,
+                @NonNull BackupRestoreEventLogger logger) {
+            mBackupHelper.stageAndApplyRestoredPayload(payload, userId, logger);
         }
 
         private void checkCallerIsSystem() {
