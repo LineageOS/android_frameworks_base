@@ -63,7 +63,6 @@ class ConversationNotificationProcessorTest : SysuiTestCase() {
 
         conversationNotificationProcessor =
             ConversationNotificationProcessor(
-                context,
                 launcherApps,
                 conversationNotificationManager,
                 summarizationDecorator,
