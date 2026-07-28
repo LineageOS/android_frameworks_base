@@ -12834,6 +12834,14 @@ public final class Settings {
                 "suppress_auto_battery_saver_suggestion";
 
         /**
+         * Whether the battery advance info settings is enabled.
+         */
+        @Hide
+        @Readable
+        public static final String BATTERY_ADVANCE_INFO_SETTINGS_ENABLED =
+                "battery_advance_info_settings_enabled";
+
+        /**
          * Whether the incompatible charger warning is disabled.
          */
         @Hide
