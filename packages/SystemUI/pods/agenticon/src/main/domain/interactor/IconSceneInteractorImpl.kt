@@ -33,4 +33,7 @@ class IconSceneInteractorImpl @Inject constructor(private val repository: IconSc
 
     override val shouldLoopAnimation: Boolean?
         get() = repository.shouldLoopAnimation
+
+    override val shouldPlayAnimation: Boolean?
+        get() = repository.shouldPlayAnimation
 }

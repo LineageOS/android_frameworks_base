@@ -23,4 +23,5 @@ interface IconSceneInteractor {
     val icon: UntrustedIconModel?
     val clickIntent: PendingIntent?
     val shouldLoopAnimation: Boolean?
+    val shouldPlayAnimation: Boolean?
 }

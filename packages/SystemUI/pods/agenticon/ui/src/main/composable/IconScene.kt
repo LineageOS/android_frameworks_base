@@ -137,45 +137,47 @@ private fun rememberIconDrawablePainter(viewModel: IconSceneViewModel): Painter 
                 )
         }
     val painter = rememberDrawablePainter(drawable)
-    val shouldLoopAnimation = viewModel.shouldLoopAnimation
-    DisposableEffect(painter, shouldLoopAnimation) {
-        val loadedDrawable = drawable
-        var animatedIconJob: Job? = null
-        if (loadedDrawable is Animatable) {
-            val animationDuration =
-                if (shouldLoopAnimation) LOOPING_ICON_ANIMATION_DURATION
-                else ICON_ANIMATION_DURATION
-            val tag = if (shouldLoopAnimation) TAG_LOOPING else TAG_ONE_SHOT
+    if (viewModel.shouldPlayAnimation) {
+        val shouldLoopAnimation = viewModel.shouldLoopAnimation
+        DisposableEffect(painter, shouldLoopAnimation) {
+            val loadedDrawable = drawable
+            var animatedIconJob: Job? = null
+            if (loadedDrawable is Animatable) {
+                val animationDuration =
+                    if (shouldLoopAnimation) LOOPING_ICON_ANIMATION_DURATION
+                    else ICON_ANIMATION_DURATION
+                val tag = if (shouldLoopAnimation) TAG_LOOPING else TAG_ONE_SHOT
 
-            // TODO: b/532500533 - If the icon is a finite animation but `shouldLoopAnimation`
-            // is true, we should re-play the finite animation until 60 seconds is reached.
-            animatedIconJob = scope.launch {
-                try {
-                    if (loadedDrawable is AnimatedVectorDrawable) {
-                        loadedDrawable.forceAnimationOnUI()
-                    } else {
-                        loadedDrawable.start()
-                    }
+                // TODO: b/532500533 - If the icon is a finite animation but `shouldLoopAnimation`
+                // is true, we should re-play the finite animation until 60 seconds is reached.
+                animatedIconJob = scope.launch {
+                    try {
+                        if (loadedDrawable is AnimatedVectorDrawable) {
+                            loadedDrawable.forceAnimationOnUI()
+                        } else {
+                            loadedDrawable.start()
+                        }
 
-                    InteractionJankMonitor.getInstance().traceJank(
-                        cuj = Cuj.CUJ_AGENT_ICON_ANIMATION,
-                        view = view,
-                        timeoutMs = (ICON_ANIMATION_DURATION * 2).inWholeMilliseconds,
-                        tag = tag,
-                    ) {
-                        delay(ICON_ANIMATION_DURATION)
-                    }
+                        InteractionJankMonitor.getInstance().traceJank(
+                            cuj = Cuj.CUJ_AGENT_ICON_ANIMATION,
+                            view = view,
+                            timeoutMs = (ICON_ANIMATION_DURATION * 2).inWholeMilliseconds,
+                            tag = tag,
+                        ) {
+                            delay(ICON_ANIMATION_DURATION)
+                        }
 
-                    val remainingDuration = animationDuration - ICON_ANIMATION_DURATION
-                    if (remainingDuration > 0.seconds) {
-                        delay(remainingDuration)
+                        val remainingDuration = animationDuration - ICON_ANIMATION_DURATION
+                        if (remainingDuration > 0.seconds) {
+                            delay(remainingDuration)
+                        }
+                    } finally {
+                        loadedDrawable.stop()
                     }
-                } finally {
-                    loadedDrawable.stop()
                 }
             }
+            onDispose { animatedIconJob?.cancel() }
         }
-        onDispose { animatedIconJob?.cancel() }
     }
     return painter
 }

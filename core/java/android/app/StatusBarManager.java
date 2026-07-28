@@ -436,6 +436,8 @@ public class StatusBarManager {
      * that as the default icon and action to launch before a call to {@link #setAgentTask} with a
      * non {@code null} {@link AgentTaskState} is made. This is effectively the default state.
      *
+     * <p>Default icons will <b>not</b> be animated, unlike icons for active tasks.
+     *
      * <p>In order to revert to this state, call {@link #setAgentTask} with a {@code null} request.
      *
      * <p>Having an activity with this {@code intent-filter} is a requirement to be able to use the

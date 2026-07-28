@@ -26,4 +26,5 @@ class FakeIconSceneInteractor : IconSceneInteractor {
     override var clickIntent by mutableStateOf<PendingIntent?>(null)
     override var icon by mutableStateOf<UntrustedIconModel?>(null)
     override var shouldLoopAnimation by mutableStateOf<Boolean?>(null)
+    override var shouldPlayAnimation by mutableStateOf<Boolean?>(null)
 }
