@@ -18,7 +18,7 @@ package com.android.systemui.accessibility;
 
 import static android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_MAGNIFICATION_OVERLAY;
 
-import static com.android.systemui.accessibility.MagnificationModeSwitch.ClickListener;
+import static com.android.systemui.accessibility.MagnificationPanelButton.ClickListener;
 
 import android.annotation.MainThread;
 import android.content.Context;
@@ -33,35 +33,37 @@ import com.android.systemui.utils.windowmanager.WindowManagerProvider;
 import javax.inject.Inject;
 
 /**
- * A class to control {@link MagnificationModeSwitch}. It shows the button UI with following
- * conditions:
+ * A class to control {@link MagnificationPanelButton}. It shows the button UI with
+ * following conditions:
  * <ol>
  *   <li> Both full-screen and window magnification mode are capable.</li>
  *   <li> The magnification scale is changed by a user.</li>
- * <ol>
+ * </ol>
+
  * The click action will be handled by {@link #mClickListenerDelegate} which opens the
  * {@link WindowMagnificationSettings} panel.
  */
 @SysUISingleton
-public class ModeSwitchesController implements ClickListener {
+public class MagnificationPanelButtonController implements ClickListener {
 
-    private final DisplayIdIndexSupplier<MagnificationModeSwitch> mSwitchSupplier;
+    private final DisplayIdIndexSupplier<MagnificationPanelButton> mButtonSupplier;
     private ClickListener mClickListenerDelegate;
 
     @Inject
-    public ModeSwitchesController(Context context, DisplayManager displayManager,
-            WindowManagerProvider windowManagerProvider) {
-        mSwitchSupplier = new SwitchSupplier(context, displayManager, this::onClick,
+    public MagnificationPanelButtonController(Context context,
+            DisplayManager displayManager, WindowManagerProvider windowManagerProvider) {
+        mButtonSupplier = new ButtonSupplier(context, displayManager, this,
                 windowManagerProvider);
     }
 
     @VisibleForTesting
-    ModeSwitchesController(DisplayIdIndexSupplier<MagnificationModeSwitch> switchSupplier) {
-        mSwitchSupplier = switchSupplier;
+    MagnificationPanelButtonController(
+            DisplayIdIndexSupplier<MagnificationPanelButton> buttonSupplier) {
+        mButtonSupplier = buttonSupplier;
     }
 
     /**
-     * Shows a button that a user can click to switch magnification mode. And the button
+     * Shows a button that a user can click to trigger magnification panel. And the button
      * would be dismissed automatically after the button is displayed for a period of time.
      *
      * @param displayId The logical display id
@@ -71,26 +73,24 @@ public class ModeSwitchesController implements ClickListener {
      */
     @MainThread
     void showButton(int displayId, int mode) {
-        final MagnificationModeSwitch magnificationModeSwitch =
-                mSwitchSupplier.get(displayId);
-        if (magnificationModeSwitch == null) {
+        final MagnificationPanelButton button = mButtonSupplier.get(displayId);
+        if (button == null) {
             return;
         }
-        magnificationModeSwitch.showButton(mode);
+        button.showButton(mode);
     }
 
     /**
-     * Removes magnification mode switch button immediately.
+     * Removes magnification panel button immediately.
      *
      * @param displayId The logical display id
      */
     void removeButton(int displayId) {
-        final MagnificationModeSwitch magnificationModeSwitch =
-                mSwitchSupplier.get(displayId);
-        if (magnificationModeSwitch == null) {
+        final MagnificationPanelButton button = mButtonSupplier.get(displayId);
+        if (button == null) {
             return;
         }
-        magnificationModeSwitch.removeButton();
+        button.removeButton();
     }
 
     /**
@@ -100,8 +100,7 @@ public class ModeSwitchesController implements ClickListener {
      */
     @MainThread
     void onConfigurationChanged(int configDiff) {
-        mSwitchSupplier.forEach(
-                switchController -> switchController.onConfigurationChanged(configDiff));
+        mButtonSupplier.forEach(button -> button.onConfigurationChanged(configDiff));
     }
 
     /**
@@ -112,7 +111,7 @@ public class ModeSwitchesController implements ClickListener {
     @MainThread
     void onDisplayRemoved(int displayId) {
         removeButton(displayId);
-        mSwitchSupplier.remove(displayId);
+        mButtonSupplier.remove(displayId);
     }
 
     @Override
@@ -126,20 +125,21 @@ public class ModeSwitchesController implements ClickListener {
         mClickListenerDelegate = clickListenerDelegate;
     }
 
-    private static class SwitchSupplier extends DisplayIdIndexSupplier<MagnificationModeSwitch> {
+    private static class ButtonSupplier
+            extends DisplayIdIndexSupplier<MagnificationPanelButton> {
 
         private final Context mContext;
         private final ClickListener mClickListener;
         private final WindowManagerProvider mWindowManagerProvider;
 
         /**
-         * Supplies the switch for the given display.
+         * Supplies the button for the given display.
          *
          * @param context        Context
          * @param displayManager DisplayManager
-         * @param clickListener The callback that will run when the switch is clicked
+         * @param clickListener The callback that will run when the button is clicked
          */
-        SwitchSupplier(Context context, DisplayManager displayManager,
+        ButtonSupplier(Context context, DisplayManager displayManager,
                 ClickListener clickListener, WindowManagerProvider windowManagerProvider) {
             super(displayManager);
             mContext = context;
@@ -148,12 +148,12 @@ public class ModeSwitchesController implements ClickListener {
         }
 
         @Override
-        protected MagnificationModeSwitch createInstance(Display display) {
+        protected MagnificationPanelButton createInstance(Display display) {
             final Context uiContext = mContext.createWindowContext(display,
                     TYPE_ACCESSIBILITY_MAGNIFICATION_OVERLAY, /* options */ null);
             final WindowManager uiWindowManager = mWindowManagerProvider
                     .getWindowManager(uiContext);
-            return new MagnificationModeSwitch(uiContext, uiWindowManager, mClickListener);
+            return new MagnificationPanelButton(uiContext, uiWindowManager, mClickListener);
         }
     }
 }
