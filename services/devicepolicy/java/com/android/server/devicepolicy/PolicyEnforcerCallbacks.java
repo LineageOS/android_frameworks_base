@@ -39,6 +39,7 @@ import android.app.admin.flags.Flags;
 import android.app.admin.policy.DateTime;
 import android.app.admin.policy.DeviceConnectivityManagement.MobileNetworks;
 import android.app.admin.policy.Reporting;
+import android.app.admin.policy.SystemPolicies;
 import android.app.usage.UsageStatsManagerInternal;
 import android.content.ComponentName;
 import android.content.Context;
@@ -301,6 +302,29 @@ public final class PolicyEnforcerCallbacks {
                                     context.getContentResolver(),
                                     Settings.Global.AUTO_TIME,
                                     enabled ? 1 : 0));
+                });
+    }
+
+    /** Enforcer callback for FIRST_USE_HINTS policy. */
+    public static CompletableFuture<Boolean> setFirstUseHints(
+            Integer policy, Context context, Integer userId, PolicyKey policyKey) {
+        if (!Flags.policyStreamliningFirstUseHints()) {
+            Slogf.w(LOG_TAG, "Trying to enforce setFirstUseHints while flag is off.");
+            return AndroidFuture.completedFuture(true);
+        }
+        return Binder.withCleanCallingIdentity(
+                () -> {
+                    Objects.requireNonNull(context);
+                    final String value =
+                            (policy != null && policy == SystemPolicies.FIRST_USE_HINTS_DISABLED)
+                                    ? "1"
+                                    : "0";
+                    return AndroidFuture.completedFuture(
+                            Settings.Secure.putStringForUser(
+                                    context.getContentResolver(),
+                                    Settings.Secure.SKIP_FIRST_USE_HINTS,
+                                    value,
+                                    userId));
                 });
     }
 
