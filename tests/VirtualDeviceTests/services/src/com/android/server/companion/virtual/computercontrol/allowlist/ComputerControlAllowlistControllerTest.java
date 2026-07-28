@@ -868,6 +868,22 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    public void getSuperAgentPackageNames_debuggableBuild_returnsConfiguredPackageNames() {
+        final List<String> superAgents = mAllowlistController.getSuperAgentPackageNames();
+
+        assertEquals(List.of(SUPER_AGENT_PACKAGE), superAgents);
+    }
+
+    @Test
+    public void getSuperAgentPackageNames_nonDebuggableBuild_returnsEmptyList() {
+        createAllowlistController(/* buildIsDebuggable */ false);
+
+        final List<String> superAgents = mAllowlistController.getSuperAgentPackageNames();
+
+        assertTrue(superAgents.isEmpty());
+    }
+
+    @Test
     public void isPackageTargetableForAutomation_notAllowlisted_returnsFalse() throws Exception {
         final String packageName = "com.not.allowlisted.target";
         preparePackage(packageName, generateSignature((byte) 1));

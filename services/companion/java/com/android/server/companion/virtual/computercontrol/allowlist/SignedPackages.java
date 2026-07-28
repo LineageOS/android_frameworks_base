@@ -20,6 +20,7 @@ import android.annotation.NonNull;
 import android.content.pm.SigningDetails;
 import android.util.Slog;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -92,6 +93,18 @@ final class SignedPackages {
         }
 
         return signingDetails.hasAncestorOrSelfWithDigest(Set.of(certificateDigest));
+    }
+
+    @NonNull
+    List<String> getPackageNames() {
+        if (mSignedPackages.isEmpty()) {
+            return Collections.emptyList();
+        }
+        final List<String> packageNames = new ArrayList<>(mSignedPackages.size());
+        for (int i = 0; i < mSignedPackages.size(); i++) {
+            packageNames.add(mSignedPackages.get(i).getPackageName());
+        }
+        return packageNames;
     }
 
     @Override

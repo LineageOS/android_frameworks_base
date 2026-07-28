@@ -231,7 +231,7 @@ public final class ComputerControlSessionProcessor {
                 : null;
         mComputerControlPackageManager = new ComputerControlPackageManager(context,
                 allowlistController, mDevicePolicyManagerInternal, mDevicePolicyManager,
-                mUserManager);
+                mUserManager, mPermissionManager);
         mDisplayConfig = ComputerControlDisplayConfig.loadFromResources(context);
     }
 

@@ -47,6 +47,17 @@ public final class ComputerControlUtils {
     private ComputerControlUtils() {}
 
     /** Returns whether the given package is a test agent. */
+    public static boolean isTestAgent(@Nullable String packageName, @UserIdInt int userId,
+            @NonNull PackageManager packageManager,
+            @NonNull PermissionManagerServiceInterface permissionManager) {
+        if (packageName == null) {
+            return false;
+        }
+        final int packageUid = getPackageUid(packageName, packageManager, userId);
+        return isTestAgent(packageUid, packageName, packageManager, permissionManager);
+    }
+
+    /** Returns whether the given package is a test agent. */
     public static boolean isTestAgent(int packageUid, @Nullable String packageName,
             @NonNull PackageManager packageManager,
             @NonNull PermissionManagerServiceInterface permissionManager) {
@@ -56,6 +67,17 @@ public final class ComputerControlUtils {
         }
         final ApplicationInfo appInfo = getApplicationInfo(packageName, packageManager);
         return appInfo != null && isPackageTestOnly(appInfo);
+    }
+
+    /** Returns the UID for the given package name and user ID. */
+    public static int getPackageUid(@NonNull String packageName,
+            @NonNull PackageManager packageManager, @UserIdInt int userId) {
+        try {
+            return packageManager.getPackageUidAsUser(packageName, userId);
+        } catch (PackageManager.NameNotFoundException e) {
+            Slog.e(TAG, "Failed to get uid for " + packageName, e);
+            return Process.INVALID_UID;
+        }
     }
 
     /** Returns whether the given UID has the {@code ACCESS_COMPUTER_CONTROL} permission. */
