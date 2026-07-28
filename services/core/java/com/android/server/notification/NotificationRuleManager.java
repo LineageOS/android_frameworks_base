@@ -1006,6 +1006,10 @@ public class NotificationRuleManager {
                             .toList();
             int highestPriorityPrimaryAction = PRIMARY_ACTION_NONE;
             for (NotificationRule rule : matchingRules) {
+                if (rule.getId() == RESERVED_ID_IMPORTANT_NOTIFICATIONS
+                        && !android.app.Flags.highlightsSectionUi()) {
+                    continue;
+                }
                 if (rule.getId() == RESERVED_ID_STATIC_BUNDLES) {
                     int adjustmentUser = ruleIdAdjustment.getUser();
                     if (!isClassificationTypeAllowed(adjustmentUser, staticBundleType)

@@ -24,6 +24,7 @@ import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIB
 import static android.app.ActivityManagerInternal.ServiceNotificationPolicy.NOT_FOREGROUND_SERVICE;
 import static android.app.ActivityManagerInternal.ServiceNotificationPolicy.SHOW_IMMEDIATELY;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
+import static android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI;
 import static android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH;
 import static android.app.Flags.FLAG_NM_UPDATABLE_NAS;
 import static android.app.Flags.FLAG_REFACTOR_MODES_CODE;
@@ -3370,7 +3371,8 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION, FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH})
+    @EnableFlags({FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION, FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH,
+            FLAG_HIGHLIGHTS_SECTION_UI})
     public void testAggregateGroups_RemoveAppSummary_onHighlight() throws Exception {
         NotificationRule rule = new NotificationRule.Builder(123,
                 new NotificationRule.Action(PRIMARY_ACTION_HIGHLIGHT)).build();
@@ -21863,7 +21865,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags({FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH, FLAG_HIGHLIGHTS_SECTION_UI})
     public void testRemoveRuleUpdatesNotification() throws Exception {
         NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
         mService.addNotification(r);
@@ -21941,7 +21943,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags({FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH, FLAG_HIGHLIGHTS_SECTION_UI})
     public void testRuleNoLongerAppliesToNotification() throws Exception {
         NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
         mService.addNotification(r);
@@ -21977,7 +21979,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags({FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH, FLAG_HIGHLIGHTS_SECTION_UI})
     public void testApplyAdjustment_notificationRules_highestPriorityMatchingRule()
             throws Exception {
         NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
@@ -22081,7 +22083,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags({FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH, FLAG_HIGHLIGHTS_SECTION_UI})
     public void testUnPrioritizingAConvoUnhighlights() throws Exception {
         final Notification ntf = getMessageStyleNotifBuilder(false, null, false, true)
                 .setChannelId(mPriorityConvoChannel.getId())
@@ -22110,7 +22112,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags({FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH, FLAG_HIGHLIGHTS_SECTION_UI})
     public void testPriorityConversationsAreHighlighted() throws Exception {
         final Notification ntf = getMessageStyleNotifBuilder(false, null, false, true)
                 .setChannelId(mPriorityConvoChannel.getId())

@@ -16,6 +16,7 @@
 package com.android.server.notification;
 
 import static android.app.Flags.nmContextualDisplayLaunch;
+import static android.app.Flags.highlightsSectionUi;
 import static android.app.Notification.CATEGORY_ALARM;
 import static android.app.NotificationRule.RESERVED_ID_PRIORITY_CONVERSATIONS;
 import static android.media.AudioAttributes.USAGE_NOTIFICATION;
@@ -113,7 +114,7 @@ public class NotificationChannelExtractor implements NotificationSignalExtractor
         // priority conversations are handled as a 'system rule', so now that we know the final
         // (system) channel for the notification, add a priority convo adjustment for priority
         // conversations
-        if (nmContextualDisplayLaunch()) {
+        if (nmContextualDisplayLaunch() && highlightsSectionUi()) {
             if (record.getChannel().isImportantConversation() && !record.getChannel().isDemoted()) {
                 addPriorityConversationRuleAdjustment(record);
             } else {
