@@ -176,7 +176,7 @@ public class BiometricNotificationService implements CoreStartable {
         intentFilter.addAction(ACTION_SHOW_FINGERPRINT_REENROLL_DIALOG);
         intentFilter.addAction(ACTION_SHOW_FACE_REENROLL_DIALOG);
         mContext.registerReceiver(mBroadcastReceiver, intentFilter,
-                Context.RECEIVER_EXPORTED_UNAUDITED);
+                Context.RECEIVER_NOT_EXPORTED);
         if (mFingerprintManager != null) {
             mFingerprintManager.registerBiometricStateListener(mFingerprintStateListener);
         }
