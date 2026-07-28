@@ -22,6 +22,7 @@ import static org.junit.Assert.assertNotSame;
 
 import android.os.LocaleList;
 import android.os.Parcel;
+import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.annotations.Presubmit;
 import android.view.WindowManager;
 
@@ -38,6 +39,7 @@ import java.util.Locale;
  */
 @Presubmit
 @RunWith(AndroidJUnit4.class)
+@DisabledOnRavenwood(blockedBy = AccessibilityWindowAttributes.class)
 public class AccessibilityWindowAttributesTest {
     private static final String TEST_WINDOW_TITLE = "test window title";
     private static final LocaleList TEST_LOCALES = new LocaleList(Locale.ROOT);

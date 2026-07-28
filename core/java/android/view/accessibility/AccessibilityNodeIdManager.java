@@ -17,16 +17,18 @@
 package android.view.accessibility;
 
 import android.annotation.Hide;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.view.View;
 
 /**
  * Note that this class is intended to be used only by {@link android.view.View} or {@link
- * AccessibilityInteractionController}. Exceptions should be carefully vetted.
+ * android.view.AccessibilityInteractionController}. Exceptions should be carefully vetted.
  *
  * <p>Exceptions: {@link AccessibilityNodeInfo.SelectionPosition#getView}: any substantial changes
  * to AccessibilityNodeIdManager should require revisiting this usage.
  */
 @Hide
+@RavenwoodKeepWholeClass
 public final class AccessibilityNodeIdManager {
     private WeakSparseArray<View> mIdsToViews = new WeakSparseArray<View>();
     private static AccessibilityNodeIdManager sIdManager;
