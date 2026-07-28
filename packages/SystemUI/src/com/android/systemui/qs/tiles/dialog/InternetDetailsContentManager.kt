@@ -444,36 +444,34 @@ constructor(
         mobileToggleDivider = contentView.findViewById(R.id.mobile_toggle_divider)
 
         // Set click listeners for mobile data related views
-        val mobileLayoutClickListener =
-            View.OnClickListener {
-                val autoSwitchNonDdsSubId: Int =
-                    internetDetailsContentController.getActiveAutoSwitchNonDdsSubId()
-                if (autoSwitchNonDdsSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
-                    showTurnOffAutoDataSwitchDialog(autoSwitchNonDdsSubId)
-                }
-                internetDetailsContentController.connectCarrierNetwork()
+        val mobileLayoutClickListener = View.OnClickListener {
+            val autoSwitchNonDdsSubId: Int =
+                internetDetailsContentController.getActiveAutoSwitchNonDdsSubId()
+            if (autoSwitchNonDdsSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+                showTurnOffAutoDataSwitchDialog(autoSwitchNonDdsSubId)
             }
+            internetDetailsContentController.connectCarrierNetwork()
+        }
         if (connectedMobileLayout != null) {
             connectedMobileLayout?.setOnClickListener(mobileLayoutClickListener)
         } else if (isFlagEnabledAndInDialog) {
             mobileNetworkLayout.setOnClickListener(mobileLayoutClickListener)
         }
 
-        val mobileToggleClickListener =
-            View.OnClickListener {
-                val isChecked = mobileDataToggle.isChecked
-                if (!isChecked && shouldShowMobileDialog()) {
-                    mobileDataToggle.isChecked = true
-                    showTurnOffMobileDialog()
-                } else if (internetDetailsContentController.isMobileDataEnabled != isChecked) {
-                    internetDetailsContentController.setMobileDataEnabled(
-                        context,
-                        defaultDataSubId,
-                        isChecked,
-                        false,
-                    )
-                }
+        val mobileToggleClickListener = View.OnClickListener {
+            val isChecked = mobileDataToggle.isChecked
+            if (!isChecked && shouldShowMobileDialog()) {
+                mobileDataToggle.isChecked = true
+                showTurnOffMobileDialog()
+            } else if (internetDetailsContentController.isMobileDataEnabled != isChecked) {
+                internetDetailsContentController.setMobileDataEnabled(
+                    context,
+                    defaultDataSubId,
+                    isChecked,
+                    false,
+                )
             }
+        }
 
         // Mobile data toggle entry
         if (turnMobileOnLayout != null) {
@@ -1035,6 +1033,11 @@ constructor(
         connectedWifiIcon.setImageDrawable(
             internetDetailsContentController.getInternetWifiDrawable(connectedWifiEntry!!)
         )
+        if (isFlagEnabledAndInDialog) {
+            wifiSettingsIcon.setColorFilter(
+                context.getColor(R.color.connected_network_primary_color)
+            )
+        }
 
         val canShareWifi =
             internetDetailsContentController.getConfiguratorQrCodeGeneratorIntentOrNull(
