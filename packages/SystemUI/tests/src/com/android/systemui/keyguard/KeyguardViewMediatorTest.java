@@ -30,6 +30,7 @@ import static com.android.systemui.keyguard.KeyguardViewMediator.DELAYED_KEYGUAR
 import static com.android.systemui.keyguard.KeyguardViewMediator.KEYGUARD_LOCK_AFTER_DELAY_DEFAULT;
 import static com.android.systemui.keyguard.KeyguardViewMediator.REBOOT_MAINLINE_UPDATE;
 import static com.android.systemui.keyguard.KeyguardViewMediator.SYS_BOOT_REASON_PROP;
+import static com.android.systemui.log.table.TableLogBufferHelperKt.logcatTableLogBuffer;
 
 import static kotlinx.coroutines.flow.FlowKt.emptyFlow;
 
@@ -305,33 +306,36 @@ public class KeyguardViewMediatorTest extends SysuiTestCase {
         when(mSelectedUserInteractor.getSelectedUserId()).thenReturn(mDefaultUserId);
         when(mProcessWrapper.isSystemUser()).thenReturn(true);
         when(mKeyguardInteractor.getDozeTimeTick()).thenReturn(emptyFlow());
-        mNotificationShadeWindowController = new NotificationShadeWindowControllerImpl(
-                mContext,
-                new FakeWindowRootViewComponent.Factory(mock(WindowRootView.class)),
-                mWindowManager,
-                mActivityManager,
-                mDozeParameters,
-                mStatusBarStateController,
-                mConfigurationController,
-                mViewMediator,
-                mKeyguardBypassController,
-                mUiMainExecutor,
-                mUiBgExecutor,
-                mColorExtractor,
-                mDumpManager,
-                mKeyguardStateController,
-                mAuthController,
-                () -> mShadeInteractor,
-                mShadeWindowLogger,
-                () -> mSelectedUserInteractor,
-                mock(UserTracker.class),
-                mKosmos.getNotificationShadeWindowModel(),
-                mKosmos::getCommunalSceneInteractor,
-                mKosmos::getSceneInteractor,
-                mKosmos.getShadeLayoutParams(),
-                mKosmos.getTopUiController(),
-                mKosmos.getKeyguardSurfaceBehindInteractor(),
-                mKosmos.getJavaAdapter());
+        mNotificationShadeWindowController =
+                new NotificationShadeWindowControllerImpl(
+                        mContext,
+                        new FakeWindowRootViewComponent.Factory(mock(WindowRootView.class)),
+                        mWindowManager,
+                        mActivityManager,
+                        mDozeParameters,
+                        mStatusBarStateController,
+                        mConfigurationController,
+                        mViewMediator,
+                        mKeyguardBypassController,
+                        mUiMainExecutor,
+                        mUiBgExecutor,
+                        mColorExtractor,
+                        mDumpManager,
+                        mKeyguardStateController,
+                        mAuthController,
+                        () -> mShadeInteractor,
+                        mShadeWindowLogger,
+                        () -> mSelectedUserInteractor,
+                        mock(UserTracker.class),
+                        mKosmos.getNotificationShadeWindowModel(),
+                        mKosmos::getCommunalSceneInteractor,
+                        mKosmos::getSceneInteractor,
+                        mKosmos.getShadeLayoutParams(),
+                        mKosmos.getTopUiController(),
+                        mKosmos.getKeyguardSurfaceBehindInteractor(),
+                        mKosmos.getJavaAdapter(),
+                        logcatTableLogBuffer(
+                                mKosmos.getClock(), "NotificationShadeWindowTableLog"));
         mFeatureFlags = new FakeFeatureFlags();
 
         DejankUtils.setImmediate(true);
