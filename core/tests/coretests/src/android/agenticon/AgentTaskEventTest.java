@@ -162,7 +162,7 @@ public class AgentTaskEventTest {
         assertEquals(ratioIcon,
                 scaledLeadingIconBitmap.getWidth() / scaledLeadingIconBitmap.getHeight());
 
-        Bitmap scaledTrailingIconBitmap = event.getLeadingIcons().getFirst().getBitmap();
+        Bitmap scaledTrailingIconBitmap = event.getTrailingIcons().getFirst().getBitmap();
         assertTrue(scaledTrailingIconBitmap.getWidth() <= maxSize);
         assertTrue(scaledTrailingIconBitmap.getHeight() <= maxSize);
         assertEquals(ratioIcon,
