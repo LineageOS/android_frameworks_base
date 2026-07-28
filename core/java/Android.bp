@@ -17,6 +17,15 @@ aidl_library {
 filegroup {
     name: "framework-core-sources",
     srcs: [
+        ":framework-core-no-changelogging-sources",
+        ":framework-core-changelogging-srcjar",
+    ],
+    visibility: ["//frameworks/base"],
+}
+
+filegroup {
+    name: "framework-core-no-changelogging-sources",
+    srcs: [
         "**/*.aidl",
         "**/*.java",
         ":framework-nfc-non-updatable-sources",
@@ -30,6 +39,7 @@ filegroup {
     ],
     // Exactly one MessageQueue.java will be added to srcs by messagequeue-gen
     exclude_srcs: [
+        ":framework-core-changelogging-sources",
         ":framework-ravenwood-sources",
         ":aisealhostservice_aidl_sources",
         ":dropboxmanager_aidl_sources",
@@ -42,7 +52,60 @@ filegroup {
         "android/npumanager/mock/**/*.java",
         "android/content/pm/webapp/mock/**/*.java",
     ],
-    visibility: ["//frameworks/base"],
+    visibility: ["//visibility:private"],
+}
+
+genrule {
+    name: "framework-core-changelogging-srcjar",
+    srcs: [
+        ":framework-core-changelogging-sources",
+    ],
+    // Srcs added to the tool's classpath to resolve types during AST analysis
+    device_common_srcs: [
+        // For @TrackedType and @TrackedField annotations
+        ":changelogging-annotations-lib",
+        // For framework annotations like @NonNull, @Hide, etc.
+        ":framework-annotations-lib",
+        // For framework types like android.graphics.Rect, java.util.List, etc.
+        ":sdk_system_current_android",
+        // For Winscope proto field IDs specified in @TrackedType and @TrackedField annotations
+        ":frameworks-base-tracing-javastream-protos",
+    ],
+    tools: [
+        "changelogging",
+    ],
+    cmd: "$(location changelogging)" +
+        select((
+            release_flag("RELEASE_WINDOWMANAGER_CHANGELOGGING"),
+            product_variable("debuggable"),
+        ), {
+            (true, true): "",
+            (default, default): " --noop",
+        }) +
+        " --emit-companion-classes" +
+        " --classpath " +
+        "$(location :changelogging-annotations-lib):" +
+        "$(location :framework-annotations-lib):" +
+        "$(location :sdk_system_current_android):" +
+        "$(location :frameworks-base-tracing-javastream-protos)" +
+        " --out-srcjar $(out) $(locations :framework-core-changelogging-sources)",
+    out: ["framework-core-changelogging.srcjar"],
+    visibility: ["//visibility:private"],
+}
+
+filegroup {
+    name: "framework-core-changelogging-sources",
+    srcs: [
+        "android/app/WindowConfiguration.java",
+        "android/content/res/Configuration.java",
+        "android/view/InsetsFlags.java",
+        "android/view/InsetsFrameProvider.java",
+        "android/view/InsetsSource.java",
+        "android/view/SurfaceControl.java",
+        "android/view/WindowManager.java",
+        "android/view/ViewGroup.java",
+    ],
+    visibility: ["//visibility:private"],
 }
 
 filegroup {
