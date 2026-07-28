@@ -42,7 +42,7 @@ import com.android.systemui.display.data.repository.createFakeDisplaySubcomponen
 import com.android.systemui.display.data.repository.displayStateRepository
 import com.android.systemui.display.data.repository.displaySubcomponentPerDisplayRepository
 import com.android.systemui.flags.andSceneContainer
-import com.android.systemui.headline.shared.HeadlineHunAnimation
+import com.android.systemui.headline.shared.EnableHeadline
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
@@ -317,7 +317,8 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
         }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME, StatusBarChipToHunAnimation.FLAG_NAME)
+    @EnableFlags(StatusBarChipToHunAnimation.FLAG_NAME)
+    @EnableHeadline
     fun visibleNotificationChipsWithBounds_animFlagOn_deviceNotEntered_boundsSet_noBounds() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
@@ -335,7 +336,7 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
 
     @Test
     @DisableFlags(StatusBarChipToHunAnimation.FLAG_NAME)
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     fun visibleNotificationChipsWithBounds_animFlagOff_deviceNotEntered_boundsSet_noBounds() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
@@ -352,7 +353,8 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
         }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME, StatusBarChipToHunAnimation.FLAG_NAME)
+    @EnableFlags(StatusBarChipToHunAnimation.FLAG_NAME)
+    @EnableHeadline
     fun visibleNotificationChipsWithBounds_animFlagOn_inFullscreenMode_boundsSet_noBounds() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
@@ -370,7 +372,7 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
 
     @Test
     @DisableFlags(StatusBarChipToHunAnimation.FLAG_NAME)
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     fun visibleNotificationChipsWithBounds_animFlagOff_inFullscreenMode_boundsSet_noBounds() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)

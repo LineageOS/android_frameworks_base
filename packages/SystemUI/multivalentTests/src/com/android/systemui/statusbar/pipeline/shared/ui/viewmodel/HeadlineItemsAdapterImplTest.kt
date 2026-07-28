@@ -26,7 +26,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.activity.data.repository.activityManagerRepository
 import com.android.systemui.activity.data.repository.fake
 import com.android.systemui.flags.EnableSceneContainer
-import com.android.systemui.headline.shared.HeadlineHunAnimation
+import com.android.systemui.headline.shared.EnableHeadline
 import com.android.systemui.headline.shared.HeadlineUmo
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
@@ -389,7 +389,7 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     fun hasVisibleHun_hasHun() = kosmos.runTest {
         val activeChips =
             listOf(
@@ -429,7 +429,7 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     fun hasVisibleHun_doesNotHaveHun() = kosmos.runTest {
         val activeChips =
             listOf(
