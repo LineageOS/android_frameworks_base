@@ -3195,7 +3195,7 @@ public final class Call {
                     }
                 }
             }
-        } catch (ClassCastException | ArrayIndexOutOfBoundsException e) {
+        } catch (ClassCastException | ArrayIndexOutOfBoundsException | IllegalArgumentException e) {
             // Unfortunately this may get raised when accessing the bundle's keyset, so we cannot
             // determine WHY a class cast exception is happening.  We had tried in the past to do
             // this down in the for loop so we could figure out which key is causing an issue.
