@@ -44,7 +44,7 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
-import com.android.systemui.communal.ui.compose.extensions.detectLongPressGesture
+import com.android.systemui.common.ui.compose.gestures.detectLongPressGesture
 import com.android.systemui.development.ui.viewmodel.BuildNumberViewModel
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R

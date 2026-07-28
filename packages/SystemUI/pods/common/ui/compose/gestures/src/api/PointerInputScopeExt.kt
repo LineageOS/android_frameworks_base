@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.communal.ui.compose.extensions
+package com.android.systemui.common.ui.compose.gestures
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
