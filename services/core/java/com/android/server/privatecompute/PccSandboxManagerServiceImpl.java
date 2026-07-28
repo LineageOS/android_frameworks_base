@@ -126,6 +126,11 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     static final String GATEWAY_EGRESS = "egress_gateway";
     static final String GATEWAY_NONE = "gateway_none";
 
+    private static final Set<Integer> LIMITED_DATA_ENTRY_TYPES = Set.of(
+            AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE,
+            AuditLogDataEntry.ENTRY_TYPE_PCC_GATEWAY_NETWORK
+    );
+
     private final Context mContext;
     private final PackageManagerInternal mPackageManagerInternal;
     private final Injector mInjector;
@@ -541,11 +546,16 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 }
                 return false;
             }
+            int auditStatus = Flags.enablePccAuditabilityUpdates()
+                    ? mInjector.getAuditModeStatus()
+                    : PccSandboxManager.STATUS_OFF;
 
+            boolean isSystemServer = callingUid == Process.SYSTEM_UID;
+            boolean isPcs = isPrivateComputeServicesUid(callingUid);
             String gatewayPackageName;
-            if (callingUid == Process.SYSTEM_UID) {
+            if (isSystemServer) {
                 gatewayPackageName = GATEWAY_EGRESS;
-            } else if (isPrivateComputeServicesUid(callingUid)) {
+            } else if (isPcs) {
                 gatewayPackageName = mInjector.getNameForUid(mContext, callingUid);
             } else if (Process.isPrivateComputeCoreUid(callingUid)) {
                 gatewayPackageName = GATEWAY_NONE;
@@ -572,19 +582,36 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                         copyBundle.getInt(
                                 AuditLogBundleKeys.ENTRY_TYPE,
                                 AuditLogDataEntry.ENTRY_TYPE_UNKNOWN);
+
                 if (entryType == AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE
-                        && callingUid != Process.SYSTEM_UID) {
+                        && !isSystemServer) {
                     throw new SecurityException(
                             "Only system server (SYSTEM_UID) can log "
                                     + "ENTRY_TYPE_PROACTIVE_ASSISTANCE entries");
                 }
-                if (callingUid == Process.SYSTEM_UID) {
+                if (isSystemServer) {
                     copyBundle.putInt(
                             AuditLogBundleKeys.ENTRY_TYPE,
                             AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE);
                     copyBundle.putInt(
                             AuditLogBundleKeys.FEATURE,
                             AuditLogDataEntry.FEATURE_PROACTIVE_ASSISTANCE);
+                    entryType = AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE;
+                }
+                if (isPcs && copyBundle.containsKey(AuditLogBundleKeys.URL)) {
+                    copyBundle.putInt(
+                            AuditLogBundleKeys.ENTRY_TYPE,
+                            AuditLogDataEntry.ENTRY_TYPE_PCC_GATEWAY_NETWORK);
+                    entryType = AuditLogDataEntry.ENTRY_TYPE_PCC_GATEWAY_NETWORK;
+                }
+
+                boolean isLimitedData = LIMITED_DATA_ENTRY_TYPES.contains(entryType);
+                copyBundle.putBoolean(SqliteAuditLogDatabase.KEY_IS_LIMITED_DATA, isLimitedData);
+
+                if (Flags.enablePccAuditabilityUpdates()
+                        && auditStatus == PccSandboxManager.STATUS_LIMITED
+                        && !isLimitedData) {
+                    continue;
                 }
                 context.writeToAuditLog(copyBundle, packageName, logUid, gatewayPackageName);
             }

@@ -75,7 +75,7 @@ class SqliteAuditLogDatabase implements AutoCloseable {
     private static final long RETENTION_MODE_ALL_MILLIS = TimeUnit.HOURS.toMillis(12);
     private static final long RETENTION_MODE_LIMITED_MILLIS = TimeUnit.HOURS.toMillis(72);
 
-    private static final String KEY_IS_LIMITED_DATA = "is_limited_data";
+    static final String KEY_IS_LIMITED_DATA = "is_limited_data";
     private static final String KEY_FEATURE = "feature";
     private static final String KEY_ENTRY_TYPE = "entry_type";
     private static final String KEY_TRIGGER = "trigger";

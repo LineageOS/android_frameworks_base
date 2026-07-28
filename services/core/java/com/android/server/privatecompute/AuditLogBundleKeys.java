@@ -34,4 +34,5 @@ final class AuditLogBundleKeys {
     static final String SESSION_ID = "session_id";
     static final String DESTINATION_UID = "destination_uid";
     static final String USER_ID = "user_id";
+    static final String URL = "url";
 }
