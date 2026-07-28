@@ -782,10 +782,6 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
             return;
         }
 
-        if (!isLoggable(tag, level)) {
-            return;
-        }
-
         String messageString = getLogcatMessageString(message);
         logToLogcat(tr, tag, level, messageString, args);
     }
@@ -805,18 +801,6 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
             message = messageString;
         }
         passToLogcat(tr, tag, level, message);
-    }
-
-    private static boolean isLoggable(@NonNull String tag, @NonNull LogLevel level) {
-        int priority = switch (level) {
-            case VERBOSE -> Log.VERBOSE;
-            case DEBUG -> Log.DEBUG;
-            case INFO -> Log.INFO;
-            case WARN -> Log.WARN;
-            case ERROR -> Log.ERROR;
-            case WTF -> Log.ASSERT;
-        };
-        return Log.isLoggable(tag, priority);
     }
 
     private void logToProto(@NonNull LogLevel level, @NonNull IProtoLogGroup logGroup,
