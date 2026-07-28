@@ -2909,10 +2909,12 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
     }
 
     private boolean isAgentTaskSettingEnabled(int userId) {
+        int defaultValue = mContext.getResources().getBoolean(
+                com.android.internal.R.bool.config_isAgentTaskSettingEnabledDefault) ? 1 : 0;
         return Settings.Secure.getIntForUser(
                 mContext.getContentResolver(),
                 Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
-                /* default= */ 1,
+                defaultValue,
                 userId
         ) != 0;
     }

@@ -550,6 +550,9 @@
     <!-- Whether the agent task feature supports launching elements. -->
     <bool name="config_doesAgentTaskFeatureSupportLaunching">true</bool>
 
+    <!-- Whether the agent task status icon setting is enabled by default. -->
+    <bool name="config_isAgentTaskSettingEnabledDefault">true</bool>
+
     <!-- If this is true, the message that USB is only being used for charging will be shown. -->
     <bool name="config_usbChargingMessage">true</bool>
 
