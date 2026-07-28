@@ -175,7 +175,7 @@ class PackageManagerAppExitReasonTest {
 
         val impl = mPms.IPackageManagerImpl()
         val observer = mock(IPackageDataObserver::class.java)
-        impl.clearApplicationUserData(TEST_PACKAGE_NAME, observer, TEST_USER_ID, false)
+        impl.clearApplicationUserData(TEST_PACKAGE_NAME, observer, TEST_USER_ID, false, false)
 
         // Process messages in TestHandler
         mMockSystem.mocks.handler.flush()

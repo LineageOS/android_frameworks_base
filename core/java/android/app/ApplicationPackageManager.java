@@ -3066,7 +3066,7 @@ public class ApplicationPackageManager extends PackageManager {
                                          IPackageDataObserver observer) {
         try {
             mPM.clearApplicationUserData(packageName, observer, getUserId(),
-                    /* restorePregrantedPermissions */ true);
+                    /* keepSystemState */ false, /* restorePregrantedPermissions */ true);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

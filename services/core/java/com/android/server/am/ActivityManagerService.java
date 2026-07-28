@@ -4564,7 +4564,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             try {
                 // Clear application user data
                 pm.clearApplicationUserData(packageName, localObserver, resolvedUserId,
-                        restorePregrantedPermissions);
+                        keepState, restorePregrantedPermissions);
 
                 if (appInfo != null) {
                     // Restore already established notification state and permission grants,
