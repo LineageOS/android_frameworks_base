@@ -1,6 +1,7 @@
 
 # Remain no owner because multiple modules may touch this file.
 per-file ContextImpl.java = *
+per-file SystemServiceRegistry.java = *
 
 # ActivityManager
 per-file ActivityManager* = file:/ACTIVITY_MANAGER_OWNERS
@@ -28,7 +29,6 @@ per-file PendingIntent* = file:/ACTIVITY_MANAGER_OWNERS
 per-file *Process* = file:/ACTIVITY_MANAGER_OWNERS
 per-file ProfilerInfo* = file:/ACTIVITY_MANAGER_OWNERS
 per-file Service* = file:/ACTIVITY_MANAGER_OWNERS
-per-file SystemServiceRegistry.java = file:/ACTIVITY_MANAGER_OWNERS
 per-file *UserSwitchObserver* = file:/ACTIVITY_MANAGER_OWNERS
 per-file UidObserver* = file:/ACTIVITY_MANAGER_OWNERS
 
