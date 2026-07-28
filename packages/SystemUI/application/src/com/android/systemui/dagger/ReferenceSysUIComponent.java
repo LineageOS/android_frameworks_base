@@ -18,6 +18,7 @@ package com.android.systemui.dagger;
 
 import com.android.systemui.bundle.aosp.PodModulePhoneAosp;
 import com.android.systemui.bundle.core.PodModuleCore;
+import com.android.systemui.bundle.legacy.PodModuleLegacy;
 import com.android.systemui.bundle.phone.PodModulePhone;
 import com.android.systemui.controls.dagger.StartControlsStartableModule;
 import com.android.systemui.display.dagger.ReferenceDisplayModule;
@@ -46,6 +47,7 @@ import dagger.Subcomponent;
             StartBinderLoggerModule.class,
             SystemUIModule.class,
             PodModuleCore.class,
+            PodModuleLegacy.class,
             PodModulePhone.class,
             PodModulePhoneAosp.class,
             SystemUICoreStartableModule.class,
