@@ -3683,13 +3683,20 @@ public class NotificationStackScrollLayout
         }
 
         for (AnimationEvent event : mAnimationEvents) {
-            if (event.animationType == AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR) {
-                mController.addActiveHun((ExpandableNotificationRow) event.mChangingView);
-            } else if (event.animationType == AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR
-                    || event.animationType
-                            == AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_DISAPPEAR) {
-                mController.removeActiveHun(
-                        ((ExpandableNotificationRow) event.mChangingView).getKey());
+            switch (event.animationType) {
+                case AnimationEvent.ANIMATION_TYPE_HEADS_UP_APPEAR:
+                case AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR:
+                case AnimationEvent.ANIMATION_TYPE_HEADS_UP_CYCLING_IN:
+                    mController.addActiveHun((ExpandableNotificationRow) event.mChangingView);
+                    break;
+                case AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR:
+                case AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_DISAPPEAR:
+                case AnimationEvent.ANIMATION_TYPE_HEADS_UP_CYCLING_OUT:
+                    mController.removeActiveHun(
+                            ((ExpandableNotificationRow) event.mChangingView).getKey());
+                    break;
+                default:
+                    break;
             }
         }
     }

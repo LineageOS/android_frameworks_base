@@ -38,6 +38,7 @@ import com.android.systemui.EventLogTags;
 import com.android.systemui.animation.Expandable;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Main;
+import com.android.systemui.headline.shared.StatusBarHeadline;
 import com.android.systemui.notifications.visualalerts.briefs.shared.NotificationBriefs;
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository;
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRowRepository;
@@ -656,6 +657,12 @@ public class HeadsUpManagerImpl
         }
         updateTopHeadsUpFlow();
         updateHeadsUpFlow();
+
+        if (StatusBarHeadline.isEnabled()) {
+            Set<String> visible = new HashSet<>(mVisibleHuns.getValue());
+            visible.add(entry.getKey());
+            mVisibleHuns.setValue(visible);
+        }
     }
 
     private PinnedStatus getNewPinnedStatusForEntry(
@@ -755,6 +762,12 @@ public class HeadsUpManagerImpl
         if (!SuppressReorderingAllowedDuringInteraction.isEnabled()
                 &&  mHeadsUpEntryMap.isEmpty()) {
             mWasTrackingHeadsUp = false;
+        }
+
+        if (StatusBarHeadline.isEnabled()) {
+            Set<String> visible = new HashSet<>(mVisibleHuns.getValue());
+            visible.remove(entry.getKey());
+            mVisibleHuns.setValue(visible);
         }
     }
 
