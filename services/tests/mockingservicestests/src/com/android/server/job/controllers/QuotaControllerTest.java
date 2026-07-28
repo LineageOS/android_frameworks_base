@@ -23,7 +23,6 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.doNothing;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.inOrder;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
-import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
 import static com.android.server.job.JobSchedulerService.ACTIVE_INDEX;
@@ -74,6 +73,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.os.BatteryManagerInternal;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.os.SystemClock;
@@ -88,6 +88,7 @@ import androidx.test.filters.LargeTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.util.ArrayUtils;
+import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.LocalServices;
 import com.android.server.PowerAllowlistInternal;
 import com.android.server.job.JobSchedulerInternal;
@@ -109,7 +110,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.mockito.InOrder;
 import org.mockito.Mock;
-import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 import org.mockito.stubbing.Answer;
 
@@ -133,7 +133,14 @@ public class QuotaControllerTest {
 
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
+    @Rule
+    public final ExtendedMockitoRule mExtendedMockitoRule = new ExtendedMockitoRule.Builder(this)
+            .spyStatic(DeviceConfig.class)
+            .mockStatic(LocalServices.class)
+            .setStrictness(Strictness.LENIENT)
+            .build();
     private QuotaController mQuotaController;
+    private HandlerThread mTestSharedThread;
     private QuotaController.QcConstants mQcConstants;
     private JobSchedulerService.Constants mConstants = new JobSchedulerService.Constants();
     private int mSourceUid;
@@ -141,8 +148,6 @@ public class QuotaControllerTest {
     private IUidObserver mUidObserver;
     private UsageStatsManagerInternal.UsageEventListener mUsageEventListener;
     DeviceConfig.Properties.Builder mDeviceConfigPropertiesBuilder;
-
-    private MockitoSession mMockingSession;
     @Mock
     private ActivityManagerInternal mActivityMangerInternal;
     @Mock
@@ -168,12 +173,8 @@ public class QuotaControllerTest {
 
     @Before
     public void setUp() {
-        mMockingSession = mockitoSession()
-                .initMocks(this)
-                .strictness(Strictness.LENIENT)
-                .spyStatic(DeviceConfig.class)
-                .mockStatic(LocalServices.class)
-                .startMocking();
+        mTestSharedThread = new HandlerThread("QuotaControllerTestThread");
+        mTestSharedThread.start();
 
         // Called in StateController constructor.
         when(mJobSchedulerService.getTestableContext()).thenReturn(mContext);
@@ -246,7 +247,8 @@ public class QuotaControllerTest {
         ArgumentCaptor<UsageStatsManagerInternal.UsageEventListener> ueListenerCaptor =
                 ArgumentCaptor.forClass(UsageStatsManagerInternal.UsageEventListener.class);
         mQuotaController = new QuotaController(mJobSchedulerService,
-                mock(BackgroundJobsController.class), mock(ConnectivityController.class));
+                mock(BackgroundJobsController.class), mock(ConnectivityController.class),
+                mTestSharedThread.getLooper());
 
         verify(mPowerAllowlistInternal)
                 .registerTempAllowlistChangeListener(taChangeCaptor.capture());
@@ -272,8 +274,13 @@ public class QuotaControllerTest {
 
     @After
     public void tearDown() {
-        if (mMockingSession != null) {
-            mMockingSession.finishMocking();
+        if (mTestSharedThread != null) {
+            mTestSharedThread.quitSafely();
+            try {
+                mTestSharedThread.join(5000);
+            } catch (InterruptedException e) {
+                // ignore
+            }
         }
     }
 
