@@ -21,7 +21,9 @@ import static android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.os.Bundle;
 import android.os.Parcelable;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -70,6 +72,19 @@ public class AppInteractionDeniedException extends AppInteractionException {
     public AppInteractionDeniedException(
             @Nullable String message, @Reason int reason) {
         super(message);
+        mReason = reason;
+    }
+
+    /**
+     * Constructor for {@link AppInteractionDeniedException}.
+     *
+     * @param message The error message.
+     * @param reason The reason for interaction denied.
+     * @param extras Additional metadata.
+     */
+    public AppInteractionDeniedException(
+            @Nullable String message, @Reason int reason, @NonNull Bundle extras) {
+        super(message, extras);
         mReason = reason;
     }
 

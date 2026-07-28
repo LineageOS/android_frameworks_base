@@ -5411,6 +5411,7 @@ package android.app {
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public class AppInteractionDeniedException extends android.app.AppInteractionException {
     ctor public AppInteractionDeniedException(@Nullable String, int);
+    ctor public AppInteractionDeniedException(@Nullable String, int, @NonNull android.os.Bundle);
     method public int getReason();
     field public static final int REASON_AUTO_DENIED = 2; // 0x2
     field public static final int REASON_UNKNOWN = 0; // 0x0
@@ -5418,6 +5419,7 @@ package android.app {
   }
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public class AppInteractionException extends Exception {
+    method @NonNull public android.os.Bundle getExtras();
   }
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionManager {
