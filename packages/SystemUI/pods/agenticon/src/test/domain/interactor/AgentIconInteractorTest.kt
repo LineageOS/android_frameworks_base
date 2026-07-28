@@ -333,12 +333,14 @@ class AgentIconInteractorTest : SysuiTestCase() {
             // Set a custom task state
             val state = AgentTaskStateModel(icon = addIcon, clickAction = fakeClickAction)
             underTest.setAgentTask(AgentTaskUpdateModel(state = state, event = null))
+            val attributionCallback = {}
 
             // Set a contextual event
             val event =
                 AgentContextualEventModel(
                     mainContent = EventMainContentModel(text = "Contextual Event Text"),
                     clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                    attributionCallback = attributionCallback,
                 )
 
             val eventUpdateDeferred = testScope.async { underTest.publishContextualEvent(event) }
@@ -347,6 +349,8 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
             assertThat(shortWhisperSceneRepository.mainContent?.text)
                 .isEqualTo("Contextual Event Text")
+            assertThat(shortWhisperSceneRepository.attributionCallback)
+                .isSameInstanceAs(attributionCallback)
             assertThat(eventUpdateDeferred.isCompleted).isFalse()
 
             // WHEN a null task update is sent
@@ -408,6 +412,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             .isEqualTo(EventClickAction.PendingIntent(fakeClickAction))
         assertThat(shortWhisperSceneRepository.contentDescription).isEqualTo("content description")
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+        assertThat(shortWhisperSceneRepository.attributionCallback).isNull()
 
         advanceTimeBy(AgentIconInteractor.TASK_WHISPER_DURATION)
         runCurrent()

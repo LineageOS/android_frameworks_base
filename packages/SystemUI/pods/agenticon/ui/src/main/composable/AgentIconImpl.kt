@@ -221,6 +221,7 @@ private fun AgentUi(
         transitions = agentIconTransitions,
         modifier = modifier,
         debugName = "AgentIcon",
+        implicitTestTags = true,
     ) {
         scene(AgentIconStl.Scenes.Gone) {
             // The gone scene needs to have the same height as the other scenes otherwise the STL

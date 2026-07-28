@@ -40,6 +40,9 @@ constructor(private val repository: ShortWhisperSceneRepository) : ShortWhisperS
     override val contentDescription: CharSequence?
         get() = repository.contentDescription
 
+    override val attributionCallback: (() -> Unit)?
+        get() = repository.attributionCallback
+
     override val currentTimeout: Duration?
         get() = repository.currentTimeout
 }

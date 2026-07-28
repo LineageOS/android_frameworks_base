@@ -33,7 +33,11 @@ interface ShortWhisperSceneViewModel {
 
     val contentDescription: CharSequence?
 
+    val attributionCallback: (() -> Unit)?
+
     val currentTimeout: Duration
+
+    val hasClickAction: Boolean
 
     /** Launches the click action for the whisper, which should show the agent UI. */
     fun launchAgentClickAction(bounds: Rect? = null)

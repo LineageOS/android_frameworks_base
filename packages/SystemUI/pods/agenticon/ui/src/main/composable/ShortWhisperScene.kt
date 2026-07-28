@@ -19,7 +19,7 @@ package com.android.systemui.agenticon.ui.composable
 import android.graphics.Rect
 import android.text.TextUtils
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -38,18 +38,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toAndroidRect
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onLayoutRectChanged
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
+import com.android.compose.modifiers.thenIf
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.ui.R
+import com.android.systemui.agenticon.ui.model.TestTags.ShortWhisperContent
 import com.android.systemui.agenticon.ui.viewmodel.ShortWhisperSceneViewModel
+import com.android.systemui.common.ui.compose.gestures.detectLongPressGesture
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 
 /**
@@ -91,7 +97,25 @@ fun ContentScope.ShortWhisperScene(
                 Modifier.height(AgentIconDimensions.WhisperHeight)
                     .align(Alignment.Center)
                     .clip(shape = MaterialTheme.shapes.extraLarge)
-                    .clickable(role = Role.Button) { viewModel.launchAgentClickAction(bounds) }
+                    .testTag(ShortWhisperContent)
+                    .thenIf(viewModel.hasClickAction) {
+                        Modifier.combinedClickable(
+                            role = Role.Button,
+                            onClick = { viewModel.launchAgentClickAction(bounds) },
+                            onLongClick = viewModel.attributionCallback,
+                        )
+                    }
+                    .thenIf(!viewModel.hasClickAction && viewModel.attributionCallback != null) {
+                        Modifier.pointerInput(Unit) {
+                                detectLongPressGesture { viewModel.attributionCallback?.invoke() }
+                            }
+                            .semantics {
+                                onLongClick {
+                                    viewModel.attributionCallback?.invoke()
+                                    true
+                                }
+                            }
+                    }
         ) {
             val (backgroundPainter, textColor) = rememberWhisperBackground(viewModel = viewModel)
             Image(
