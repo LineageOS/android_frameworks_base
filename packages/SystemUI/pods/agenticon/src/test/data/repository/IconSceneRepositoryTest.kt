@@ -67,6 +67,7 @@ class IconSceneRepositoryTest : SysuiTestCase() {
         assertThat(underTest.icon).isEqualTo(icon)
         assertThat(underTest.clickIntent).isEqualTo(fakeClickAction)
         assertThat(underTest.shouldLoopAnimation).isTrue()
+        assertThat(underTest.shouldPlayAnimation).isTrue()
         assertThat(underTest.isShowingDefaultState).isFalse()
     }
 
@@ -84,6 +85,7 @@ class IconSceneRepositoryTest : SysuiTestCase() {
         assertThat(underTest.icon).isEqualTo(icon)
         assertThat(underTest.clickIntent).isEqualTo(fakeClickAction)
         assertThat(underTest.shouldLoopAnimation).isFalse()
+        assertThat(underTest.shouldPlayAnimation).isFalse()
         assertThat(underTest.isShowingDefaultState).isTrue()
     }
 
@@ -100,12 +102,14 @@ class IconSceneRepositoryTest : SysuiTestCase() {
         assertThat(underTest.icon).isEqualTo(icon)
         assertThat(underTest.clickIntent).isEqualTo(fakeClickAction)
         assertThat(underTest.shouldLoopAnimation).isTrue()
+        assertThat(underTest.shouldPlayAnimation).isTrue()
 
         underTest.clearIcon()
 
         assertThat(underTest.icon).isNull()
         assertThat(underTest.clickIntent).isNull()
         assertThat(underTest.shouldLoopAnimation).isNull()
+        assertThat(underTest.shouldPlayAnimation).isNull()
     }
 
     @Test

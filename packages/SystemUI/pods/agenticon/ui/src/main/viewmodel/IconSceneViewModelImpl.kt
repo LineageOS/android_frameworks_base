@@ -45,6 +45,9 @@ constructor(
     override val shouldLoopAnimation: Boolean
         get() = interactor.shouldLoopAnimation ?: false
 
+    override val shouldPlayAnimation: Boolean
+        get() = interactor.shouldPlayAnimation ?: false
+
     override val isEgressShowing: Boolean
         get() = resolveShowEgress(egressInteractor.egress, interactor.icon)
 

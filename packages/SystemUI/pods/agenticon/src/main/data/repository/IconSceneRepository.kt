@@ -48,6 +48,9 @@ class IconSceneRepository @Inject constructor(@AgentIconLog logBuffer: LogBuffer
     var shouldLoopAnimation by mutableStateOf<Boolean?>(null)
         private set
 
+    var shouldPlayAnimation by mutableStateOf<Boolean?>(null)
+        private set
+
     private val _iconBounds = mutableMapOf<Int, Rect>()
 
     /**
@@ -75,6 +78,7 @@ class IconSceneRepository @Inject constructor(@AgentIconLog logBuffer: LogBuffer
         icon = taskState.icon
         clickIntent = taskState.clickAction
         shouldLoopAnimation = taskState.shouldLoopAnimation
+        shouldPlayAnimation = true
         isShowingDefaultState = false
     }
 
@@ -85,6 +89,7 @@ class IconSceneRepository @Inject constructor(@AgentIconLog logBuffer: LogBuffer
         icon = defaultState.icon
         clickIntent = defaultState.clickAction
         shouldLoopAnimation = false
+        shouldPlayAnimation = false
         isShowingDefaultState = true
     }
 
@@ -92,5 +97,6 @@ class IconSceneRepository @Inject constructor(@AgentIconLog logBuffer: LogBuffer
         icon = null
         clickIntent = null
         shouldLoopAnimation = null
+        shouldPlayAnimation = null
     }
 }

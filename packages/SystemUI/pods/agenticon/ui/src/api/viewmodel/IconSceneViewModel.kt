@@ -28,6 +28,9 @@ interface IconSceneViewModel {
     /** The icon to display */
     val icon: UntrustedIconModel?
 
+    /** True if the icon should animate at all. */
+    val shouldPlayAnimation: Boolean
+
     /** True if the icon animation should loop (for both finite & infinite animations). */
     val shouldLoopAnimation: Boolean
 
