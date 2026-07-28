@@ -134,9 +134,6 @@ class PinnedLayerHandlerTests : ShellTestCase() {
         shellDesktopState.canBeWindowDropTarget = true
         deskExitPolicy =
             DeskExitPolicy(desktopState, rootTaskDisplayAreaOrganizer, desktopUserRepositories)
-        whenever(transitions.startTransition(any(), any(), anyOrNull())).thenAnswer {
-            mock<IBinder>()
-        }
 
         pinnedLayerController =
             PinnedLayerController(

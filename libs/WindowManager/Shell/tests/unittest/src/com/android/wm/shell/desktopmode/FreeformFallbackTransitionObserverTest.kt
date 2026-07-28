@@ -17,7 +17,6 @@
 package com.android.wm.shell.desktopmode
 
 import android.graphics.Rect
-import android.os.IBinder
 import android.testing.AndroidTestingRunner
 import android.view.WindowManager.TRANSIT_OPEN
 import android.window.TransitionInfo
@@ -44,7 +43,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
-import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -95,9 +93,6 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
             }
             .whenever(transitions)
             .runOnIdle(any())
-        whenever(transitions.startTransition(any(), any(), anyOrNull())).thenAnswer {
-            mock<IBinder>()
-        }
 
         transitionObserver =
             FreeformFallbackTransitionObserver(

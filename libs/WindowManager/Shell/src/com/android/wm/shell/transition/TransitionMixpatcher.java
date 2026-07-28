@@ -359,7 +359,6 @@ public class TransitionMixpatcher {
      *                 planning the transition's animation
      * @return The started transition's token (same as {@param transition} if it was not-null)
      */
-    @NonNull
     IBinder startTransition(@Nullable IBinder transition, @WindowManager.TransitionType int type,
             @Nullable WindowContainerTransaction wct,
             @Nullable List<ITransitionPlanner> interest) {

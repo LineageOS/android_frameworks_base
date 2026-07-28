@@ -1672,7 +1672,6 @@ public class Transitions implements RemoteCallable<Transitions>,
      * @param handler if null, the transition will be dispatched to the registered set of transition
      *                handlers to be handled
      */
-    @NonNull
     public IBinder startTransition(@WindowManager.TransitionType int type,
             @NonNull WindowContainerTransaction wct, @Nullable TransitionHandler handler) {
         mMainExecutor.assertCurrentThread();
@@ -1708,7 +1707,6 @@ public class Transitions implements RemoteCallable<Transitions>,
      * Start a new transition directly and route it to the Mixpatcher with an interested set of
      * transition planners.
      */
-    @NonNull
     public IBinder startMixpatcherTransition(
             @WindowManager.TransitionType int type,
             @NonNull WindowContainerTransaction wct,
