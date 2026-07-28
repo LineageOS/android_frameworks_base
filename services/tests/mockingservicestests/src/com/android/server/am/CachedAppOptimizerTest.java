@@ -69,7 +69,6 @@ import com.android.modules.utils.testing.TestableDeviceConfig;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
 import com.android.server.am.psc.MockUtils;
-import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.wm.ActivityTaskManagerService;
@@ -141,7 +140,6 @@ public final class CachedAppOptimizerTest {
     public void setUp() {
         mSetFlagsRule.enableFlags(
                 com.android.server.am.Flags.FLAG_ZRAM_WRITEBACK_USE_ALARM_MANAGER);
-        PlatformCompatCache.resetForTesting();
         System.loadLibrary("mockingservicestestjni");
         mHandlerThread = new HandlerThread("");
         mHandlerThread.start();
@@ -193,7 +191,6 @@ public final class CachedAppOptimizerTest {
 
     @After
     public void tearDown() {
-        PlatformCompatCache.resetForTesting();
         if (mHandlerThread != null) {
             mHandlerThread.quit();
         }

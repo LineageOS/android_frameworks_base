@@ -238,7 +238,6 @@ import static com.android.server.am.psc.Constants.SERVICE_B_ADJ;
 import static com.android.server.am.psc.Constants.SYSTEM_ADJ;
 import static com.android.server.am.psc.Constants.UNKNOWN_ADJ;
 import static com.android.server.am.psc.Constants.VISIBLE_APP_ADJ;
-import static com.android.server.am.psc.PlatformCompatCache.CACHED_COMPAT_CHANGE_USE_SHORT_FGS_USAGE_INTERACTION_TIME;
 import static com.android.server.flags.Flags.disableSystemCompaction;
 import static com.android.server.net.NetworkPolicyManagerInternal.updateBlockedReasonsWithProcState;
 import static com.android.server.pm.PackageManagerService.PLATFORM_PACKAGE_NAME;
@@ -549,7 +548,6 @@ import com.android.server.am.psc.ActiveUidsInternal;
 import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.am.psc.OomAdjuster;
 import com.android.server.am.psc.OomAdjusterDebugLogger;
-import com.android.server.am.psc.PlatformCompatCache.PlatformCompatInjector;
 import com.android.server.am.psc.ProcessListInternal.ProcessChangeItem;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessStateController;
@@ -1875,21 +1873,6 @@ public class ActivityManagerService extends IActivityManager.Stub
     @Nullable
     final PlatformCompat mPlatformCompat;
 
-    private final PlatformCompatInjector mPlatformCompatInjector = new PlatformCompatInjector() {
-        @Override
-        public boolean isChangeEnabledInternalNoLogging(long changeId,
-                android.content.pm.ApplicationInfo app) {
-            return mPlatformCompat != null &&
-                    mPlatformCompat.isChangeEnabledInternalNoLogging(changeId, app);
-        }
-
-        @Override
-        public void registerListener(long changeId, Consumer<String> listener) {
-            if (mPlatformCompat != null) {
-                mPlatformCompat.registerListener(changeId, listener::accept);
-            }
-        }
-    };
 
     PackageManagerInternal mPackageManagerInt;
     PermissionManagerServiceInternal mPermissionManagerInt;
@@ -2682,7 +2665,6 @@ public class ActivityManagerService extends IActivityManager.Stub
                 .Builder(mProcessList, activeUids, oomConstants, new OomAdjusterCallback())
                 .setHandlerThread(handlerThread)
                 .setHostingTypeProvider(this)
-                .setPlatformCompatInjector(mPlatformCompatInjector)
                 .build();
         mOomAdjuster = mProcessStateController.getOomAdjuster();
 
@@ -2766,7 +2748,6 @@ public class ActivityManagerService extends IActivityManager.Stub
                 .setTopProcessChangeCallback(this::updateTopAppListeners)
                 .setProcessLruUpdater(mProcessList)
                 .setHostingTypeProvider(this)
-                .setPlatformCompatInjector(mPlatformCompatInjector)
                 .build();
         mOomAdjuster = mProcessStateController.getOomAdjuster();
 
@@ -16860,8 +16841,8 @@ public class ActivityManagerService extends IActivityManager.Stub
      * Remove the given process into a todo list.
      */
     @GuardedBy("this")
-    void removeOomAdjTargetLocked(ProcessRecord app, boolean procDied) {
-        mProcessStateController.removeUpdateTarget(app, procDied);
+    void removeOomAdjTargetLocked(ProcessRecord app) {
+        mProcessStateController.removeUpdateTarget(app);
     }
 
     /**
@@ -21125,21 +21106,18 @@ public class ActivityManagerService extends IActivityManager.Stub
                 // Must be called before updating setProcState
                 maybeUpdateUsageStatsLSP(app, oldProcState, newProcState, nowElapsed);
             } else {
-                final boolean fgsInteractionChangeEnabled = app.getCachedCompatChange(
-                        CACHED_COMPAT_CHANGE_USE_SHORT_FGS_USAGE_INTERACTION_TIME);
-                final long interactionThreshold = fgsInteractionChangeEnabled
-                        ? mConstants.USAGE_STATS_INTERACTION_INTERVAL_POST_S
-                        : mConstants.USAGE_STATS_INTERACTION_INTERVAL_PRE_S;
                 if (app.getHasReportedInteraction()) {
                     // For apps that sit around for a long time in the interactive state, we need
                     // to report this at least once a day so they don't go idle.
-                    if ((nowElapsed - app.getInteractionEventTime()) > interactionThreshold) {
+                    if ((nowElapsed - app.getInteractionEventTime())
+                            > mConstants.USAGE_STATS_INTERACTION_INTERVAL) {
                         maybeUpdateUsageStatsLSP(app, oldProcState, newProcState, nowElapsed);
                     }
                 } else {
                     // For foreground services that sit around for a long time but are not
                     // interacted with.
-                    if ((nowElapsed - app.getFgInteractionTime()) > interactionThreshold) {
+                    if ((nowElapsed - app.getFgInteractionTime())
+                            > mConstants.USAGE_STATS_INTERACTION_INTERVAL) {
                         maybeUpdateUsageStatsLSP(app, oldProcState, newProcState, nowElapsed);
                     }
                 }
@@ -21342,8 +21320,6 @@ public class ActivityManagerService extends IActivityManager.Stub
         if (mUsageStatsService == null) {
             return;
         }
-        final boolean fgsInteractionChangeEnabled = app.getCachedCompatChange(
-                CACHED_COMPAT_CHANGE_USE_SHORT_FGS_USAGE_INTERACTION_TIME);
         boolean isInteraction;
         // To avoid some abuse patterns, we are going to be careful about what we consider
         // to be an app interaction.  Being the top activity doesn't count while the display
@@ -21356,21 +21332,17 @@ public class ActivityManagerService extends IActivityManager.Stub
                 app.setFgInteractionTime(nowElapsed);
                 isInteraction = false;
             } else {
-                final long interactionTime = fgsInteractionChangeEnabled
-                        ? mConstants.SERVICE_USAGE_INTERACTION_TIME_POST_S
-                        : mConstants.SERVICE_USAGE_INTERACTION_TIME_PRE_S;
-                isInteraction = nowElapsed > app.getFgInteractionTime() + interactionTime;
+                isInteraction = nowElapsed > app.getFgInteractionTime()
+                        + mConstants.SERVICE_USAGE_INTERACTION_TIME;
             }
         } else {
             isInteraction = newProcState <= PROCESS_STATE_IMPORTANT_FOREGROUND;
             app.setFgInteractionTime(0);
         }
-        final long interactionThreshold = fgsInteractionChangeEnabled
-                ? mConstants.USAGE_STATS_INTERACTION_INTERVAL_POST_S
-                : mConstants.USAGE_STATS_INTERACTION_INTERVAL_PRE_S;
         if (isInteraction
                 && (!app.getHasReportedInteraction()
-                || (nowElapsed - app.getInteractionEventTime()) > interactionThreshold)) {
+                || (nowElapsed - app.getInteractionEventTime())
+                > mConstants.USAGE_STATS_INTERACTION_INTERVAL)) {
             app.setInteractionEventTime(nowElapsed);
             final String[] packages = app.getProcessPackageNames();
             if (packages != null) {

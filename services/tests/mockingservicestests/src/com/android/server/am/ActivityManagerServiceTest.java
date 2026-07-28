@@ -92,7 +92,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -135,10 +134,10 @@ import android.content.pm.IPackageManager;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ProcessInfo;
-import android.content.pm.UserInfo;
 import android.content.pm.ServiceInfo;
 import android.content.pm.SignedPackage;
 import android.content.pm.SigningDetails;
+import android.content.pm.UserInfo;
 import android.content.res.CompatibilityInfo;
 import android.content.res.Configuration;
 import android.graphics.Rect;
@@ -164,11 +163,14 @@ import android.os.instrumentation.IOffsetCallback;
 import android.os.instrumentation.MethodDescriptor;
 import android.os.storage.StorageManager;
 import android.permission.IPermissionManager;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DeviceConfig;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -193,8 +195,6 @@ import com.android.server.am.BroadcastController.StickyBroadcast;
 import com.android.server.am.ProcessList.IsolatedUidRange;
 import com.android.server.am.ProcessList.IsolatedUidRangeAllocator;
 import com.android.server.am.UidObserverController.ChangeRecord;
-import com.android.server.am.psc.OomAdjuster;
-import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessServiceRecordInternal;
 import com.android.server.appop.AppOpsService;
@@ -212,9 +212,6 @@ import com.android.server.wm.ActivityTaskManagerService;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
@@ -374,7 +371,6 @@ public class ActivityManagerServiceTest {
 
     @Before
     public void setUp() throws Exception {
-        PlatformCompatCache.resetForTesting();
         LocalServices.removeAllServicesForTest();
         LocalServices.addService(PackageManagerInternal.class, mPackageManagerInternal);
         LocalServices.addService(ActivityTaskManagerInternal.class, mActivityTaskManagerInternal);
@@ -428,9 +424,6 @@ public class ActivityManagerServiceTest {
         mHandler.setRunnablesToIgnore(
                 List.of(mAms.mUidObserverController.getDispatchRunnableForTest()));
 
-        OomAdjuster.Injector oomAdjInjector = spy(new OomAdjuster.Injector());
-        doReturn(true).when(oomAdjInjector).isChangeEnabled(anyInt(), any(), anyBoolean());
-        setFieldValue(OomAdjuster.class, mAms.mOomAdjuster, "mInjector", (Object) oomAdjInjector);
 
         // Required for updating DeviceConfig.
         InstrumentationRegistry.getInstrumentation()
@@ -445,9 +438,9 @@ public class ActivityManagerServiceTest {
 
         // Ensure certain services and constants are defined properly.
         assertEquals(USAGE_STATS_INTERACTION,
-                mAms.mConstants.USAGE_STATS_INTERACTION_INTERVAL_POST_S);
+                mAms.mConstants.USAGE_STATS_INTERACTION_INTERVAL);
         assertEquals(SERVICE_USAGE_INTERACTION,
-                mAms.mConstants.SERVICE_USAGE_INTERACTION_TIME_POST_S);
+                mAms.mConstants.SERVICE_USAGE_INTERACTION_TIME);
     }
 
     private static <T> void setFieldValue(Class<?> clazz, Object obj, String fieldName, T val) {
@@ -1172,7 +1165,6 @@ public class ActivityManagerServiceTest {
 
     @After
     public void tearDown() {
-        PlatformCompatCache.resetForTesting();
         if (mHandlerThread != null) {
             mHandlerThread.quit();
         }

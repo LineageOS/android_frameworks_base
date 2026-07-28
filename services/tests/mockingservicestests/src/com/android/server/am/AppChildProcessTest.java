@@ -46,7 +46,6 @@ import android.util.ArraySet;
 import com.android.dx.mockito.inline.extended.StaticMockitoSession;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
-import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.wm.ActivityTaskManagerService;
@@ -93,7 +92,6 @@ public class AppChildProcessTest {
 
     @Before
     public void setUp() {
-        PlatformCompatCache.resetForTesting();
         MockitoAnnotations.initMocks(this);
         mMockitoSession = mockitoSession()
             .spyStatic(Process.class)
@@ -126,7 +124,6 @@ public class AppChildProcessTest {
 
     @After
     public void tearDown() {
-        PlatformCompatCache.resetForTesting();
         LocalServices.removeServiceForTest(PackageManagerInternal.class);
         if (mMockitoSession != null) {
             mMockitoSession.finishMocking();

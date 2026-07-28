@@ -75,7 +75,6 @@ import androidx.test.filters.SmallTest;
 
 import com.android.server.LocalServices;
 import com.android.server.am.psc.MockUtils;
-import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.pm.AppLockPackageHelper;
@@ -189,7 +188,6 @@ public class AppLockLocalServiceTest {
 
     @Before
     public void setUp() throws Exception {
-        PlatformCompatCache.resetForTesting();
         AppLockPackageHelper.resetAppLockInternalForTesting();
         getInstrumentation().getUiAutomation().adoptShellPermissionIdentity(
                 Manifest.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE);
@@ -255,7 +253,6 @@ public class AppLockLocalServiceTest {
 
     @After
     public void tearDown() throws Exception {
-        PlatformCompatCache.resetForTesting();
         AppLockPackageHelper.resetAppLockInternalForTesting();
         LocalServices.removeServiceForTest(PackageManagerInternal.class);
         LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
