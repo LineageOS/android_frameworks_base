@@ -1018,8 +1018,7 @@ public class PccSandboxManagerServiceImplTest {
     @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testWriteToAuditLogNative_setsBinderTransactionType() throws Exception {
         when(mInjector.auditModeEnabled()).thenReturn(true);
-        when(mContext.getPackageManager()).thenReturn(mPackageManager);
-        when(mPackageManager.getNameForUid(TEST_UID)).thenReturn(TEST_PACKAGE_NAME);
+        when(mInjector.getNameForUid(mContext, TEST_UID)).thenReturn(TEST_PACKAGE_NAME);
         when(mPackageManagerInternal.isSameApp(
                         TEST_PACKAGE_NAME, TEST_UID, UserHandle.getUserId(TEST_UID)))
                 .thenReturn(true);
@@ -1845,5 +1844,128 @@ public class PccSandboxManagerServiceImplTest {
                 List.of(bundle), TEST_PACKAGE_NAME, 0, Process.SYSTEM_UID);
 
         assertFalse(bundle.containsKey(AuditLogBundleKeys.ENTRY_TYPE));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testWriteToAuditLogInternal_systemUid_setsGatewayEgress() throws Exception {
+        when(mInjector.auditModeEnabled()).thenReturn(true);
+        int targetUidForUser10 = UserHandle.PER_USER_RANGE * 10 + 1234;
+        when(mPackageManagerInternal.getPackageUid(TEST_PACKAGE_NAME, 0, 10))
+                .thenReturn(targetUidForUser10);
+        when(mInternal.isPccTrustedSystemComponent(targetUidForUser10, TEST_PACKAGE_NAME))
+                .thenReturn(true);
+        injectSyncAuditModeContextForUser(10, mAuditLogDirUser2);
+        List<PersistableBundle> data = List.of(new PersistableBundle());
+
+        boolean result =
+                mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME, 10, Process.SYSTEM_UID);
+
+        assertTrue(result);
+        mService.stopAudit();
+        when(mInjector.getCallingUid()).thenReturn(targetUidForUser10);
+        mPermissionEnforcer.grant(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA);
+        when(mPackageManager.getPackagesForUid(targetUidForUser10))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        IAuditLogDataCallback callback = mock(IAuditLogDataCallback.class);
+        mService.getAuditLogData(new AuditLogDataQuery.Builder().build(), callback);
+        ArgumentCaptor<ParceledListSlice> captor = ArgumentCaptor.forClass(ParceledListSlice.class);
+        verify(callback).onResult(captor.capture());
+        List<AuditLogDataEntry> entries = captor.getValue().getList();
+        assertEquals(1, entries.size());
+        assertEquals(
+                PccSandboxManagerServiceImpl.GATEWAY_EGRESS,
+                entries.get(0).getGatewayPackageName());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testWriteToAuditLogInternal_pccUid_setsGatewayNone() throws Exception {
+        when(mInjector.auditModeEnabled()).thenReturn(true);
+        int pccUid = Process.FIRST_PCC_UID;
+        when(mPackageManagerInternal.isSameApp(
+                        TEST_PACKAGE_NAME, pccUid, UserHandle.getUserId(pccUid)))
+                .thenReturn(true);
+        when(mInternal.isPccTrustedSystemComponent(pccUid, TEST_PACKAGE_NAME)).thenReturn(true);
+        injectSyncAuditModeContextForUser(0, mAuditLogDirUser1);
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putInt(
+                AuditLogBundleKeys.ENTRY_TYPE,
+                AuditLogDataEntry.ENTRY_TYPE_BINDER_TRANSACTION);
+        List<PersistableBundle> data = List.of(bundle);
+
+        boolean result =
+                mService.writeToAuditLogInternal(
+                        data, TEST_PACKAGE_NAME, UserHandle.getUserId(pccUid), pccUid);
+
+        assertTrue(result);
+        mService.stopAudit();
+        mPermissionEnforcer.grant(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        IAuditLogDataCallback callback = mock(IAuditLogDataCallback.class);
+        mService.getAuditLogData(new AuditLogDataQuery.Builder().build(), callback);
+        ArgumentCaptor<ParceledListSlice> captor = ArgumentCaptor.forClass(ParceledListSlice.class);
+        verify(callback).onResult(captor.capture());
+        List<AuditLogDataEntry> entries = captor.getValue().getList();
+        assertEquals(1, entries.size());
+        assertEquals(
+                PccSandboxManagerServiceImpl.GATEWAY_NONE,
+                entries.get(0).getGatewayPackageName());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testWriteToAuditLogInternal_pcsUid_resolvesGatewayPackageName() throws Exception {
+        when(mInjector.auditModeEnabled()).thenReturn(true);
+        int pcsUid = Process.FIRST_APPLICATION_UID + 100;
+        when(mPackageManagerInternal.isSameApp(
+                        TEST_PACKAGE_NAME, pcsUid, UserHandle.getUserId(pcsUid)))
+                .thenReturn(true);
+        when(mInternal.isPccTrustedSystemComponent(pcsUid, TEST_PACKAGE_NAME)).thenReturn(true);
+        when(mPackageManager.getPackagesForUid(pcsUid))
+                .thenReturn(new String[] {TEST_PACKAGE_NAME});
+        when(mPackageManager.checkPermission(
+                        android.Manifest.permission.PROVIDE_PRIVATE_COMPUTE_SERVICES,
+                        TEST_PACKAGE_NAME))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mInjector.getNameForUid(mContext, pcsUid)).thenReturn(TEST_PACKAGE_NAME);
+        injectSyncAuditModeContextForUser(0, mAuditLogDirUser1);
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putInt(
+                AuditLogBundleKeys.ENTRY_TYPE,
+                AuditLogDataEntry.ENTRY_TYPE_BINDER_TRANSACTION);
+        List<PersistableBundle> data = List.of(bundle);
+
+        boolean result =
+                mService.writeToAuditLogInternal(
+                        data, TEST_PACKAGE_NAME, UserHandle.getUserId(pcsUid), pcsUid);
+
+        assertTrue(result);
+        mService.stopAudit();
+        mPermissionEnforcer.grant(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManager.checkPermission(
+                        eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
+                        anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        IAuditLogDataCallback callback = mock(IAuditLogDataCallback.class);
+        mService.getAuditLogData(new AuditLogDataQuery.Builder().build(), callback);
+        ArgumentCaptor<ParceledListSlice> captor = ArgumentCaptor.forClass(ParceledListSlice.class);
+        verify(callback).onResult(captor.capture());
+        List<AuditLogDataEntry> entries = captor.getValue().getList();
+        assertEquals(1, entries.size());
+        assertEquals(
+                TEST_PACKAGE_NAME,
+                entries.get(0).getGatewayPackageName());
     }
 }
