@@ -1182,12 +1182,6 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 && (snapshot.checkUidPermission(
                         android.Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE,
                         mInstallerUid) == PackageManager.PERMISSION_GRANTED);
-        boolean isInstallDependencyPackagesPermissionGranted = false;
-        if (!Flags.sdkDependencyInstallerDeprecation()) {
-            isInstallDependencyPackagesPermissionGranted = (snapshot.checkUidPermission(
-                    android.Manifest.permission.INSTALL_DEPENDENCY_SHARED_LIBRARIES, mInstallerUid)
-                    == PackageManager.PERMISSION_GRANTED);
-        }
         // Also query the package uid for archived packages, so that the user confirmation
         // dialog can be displayed for updating archived apps.
         final int targetPackageUid = snapshot.getPackageUid(packageName,
@@ -1222,8 +1216,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         final boolean isPermissionGranted = isInstallPermissionGranted
                 || (isUpdatePermissionGranted && isUpdate)
                 || (isSelfUpdatePermissionGranted && isSelfUpdate)
-                || (isInstallDpcPackagesPermissionGranted && hasDeviceAdminReceiver)
-                || (isInstallDependencyPackagesPermissionGranted && isSdkOrStaticLibraryInstall);
+                || (isInstallDpcPackagesPermissionGranted && hasDeviceAdminReceiver);
         final boolean isInstallerRoot = (mInstallerUid == Process.ROOT_UID);
         final boolean isInstallerSystem = (mInstallerUid == Process.SYSTEM_UID);
         final boolean isInstallerShell = (mInstallerUid == Process.SHELL_UID);
@@ -2984,14 +2977,6 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         maybeFinishChildSessions(error, msg);
     }
 
-    private void onSessionDependencyResolveFailure(int error, String msg) {
-        Slog.e(TAG, "Failed to resolve dependency for session " + sessionId);
-        Bundle extras = appendDeveloperVerificationExtensionResponse(null);
-        // Dispatch message to remove session from PackageInstallerService.
-        dispatchSessionFinished(error, msg, extras);
-        maybeFinishChildSessions(error, msg);
-    }
-
     private void onSystemDataLoaderUnrecoverable() {
         final String packageName = getPackageName();
         if (TextUtils.isEmpty(packageName)) {
@@ -4432,58 +4417,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             return;
         }
 
-        if (!Flags.sdkDependencyInstallerDeprecation()
-                && params.isAutoInstallDependenciesEnabled
-                && !isMultiPackage()) {
-            mDependencyInstallerEnabled.set(true);
-            resolveLibraryDependenciesIfNeeded();
-        } else {
-            install();
-        }
-    }
-
-
-    private void resolveLibraryDependenciesIfNeeded() {
-        mLock.lock();
-        try {
-            List<SharedLibraryInfo> missingLibraries = new ArrayList<>();
-            try {
-                missingLibraries = mInstallDependencyHelper.getMissingSharedLibraries(mPackageLite);
-            } catch (PackageManagerException e) {
-                handleDependencyResolutionFailure(e);
-            } catch (Exception e) {
-                handleDependencyResolutionFailure(
-                        new PackageManagerException(
-                                INSTALL_FAILED_MISSING_SHARED_LIBRARY, e.getMessage()));
-            }
-
-            mMissingSharedLibraryCount.set(missingLibraries.size());
-            mInstallDependencyHelper.resolveLibraryDependenciesIfNeeded(missingLibraries,
-                    mPackageLite, mPm.snapshotComputer(), userId, mHandler,
-                    new OutcomeReceiver<>() {
-
-                        @Override
-                        public void onResult(Void result) {
-                            install();
-                        }
-
-                        @Override
-                        public void onError(@NonNull PackageManagerException e) {
-                            handleDependencyResolutionFailure(e);
-                        }
-                    });
-        } finally {
-            mLock.unlock();
-        }
-    }
-
-    private void handleDependencyResolutionFailure(@NonNull PackageManagerException e) {
-        final String completeMsg = ExceptionUtils.getCompleteMessage(e);
-        setSessionFailed(e.error, completeMsg);
-        onSessionDependencyResolveFailure(e.error, completeMsg);
-        PackageMetrics.onDependencyInstallationFailure(
-                sessionId, getPackageName(), e.error, mInstallerUid, params,
-                mMissingSharedLibraryCount.get());
+        install();
     }
 
     /**

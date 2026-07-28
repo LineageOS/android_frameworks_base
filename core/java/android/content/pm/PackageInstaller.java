@@ -224,7 +224,6 @@ public class PackageInstaller {
      *
      * @deprecated The automatic dependency installation feature is no longer supported.
      */
-    @FlaggedApi(Flags.FLAG_SDK_DEPENDENCY_INSTALLER_DEPRECATION)
     @Deprecated
     @SystemApi
     public static final String ACTION_INSTALL_DEPENDENCY =
@@ -4100,7 +4099,6 @@ public class PackageInstaller {
          * @deprecated The automatic dependency installation feature is no longer supported.
          */
         @Deprecated
-        @FlaggedApi(Flags.FLAG_SDK_DEPENDENCY_INSTALLER_DEPRECATION)
         public void setAutoInstallDependenciesEnabled(boolean enableAutoInstallDependencies) {
             isAutoInstallDependenciesEnabled = enableAutoInstallDependencies;
         }
@@ -5097,7 +5095,6 @@ public class PackageInstaller {
          * @deprecated The automatic dependency installation feature is no longer supported.
          */
         @Deprecated
-        @FlaggedApi(Flags.FLAG_SDK_DEPENDENCY_INSTALLER_DEPRECATION)
         public boolean isAutoInstallDependenciesEnabled() {
             return isAutoInstallingDependenciesEnabled;
         }

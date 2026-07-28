@@ -16,13 +16,11 @@
 
 package android.content.pm.dependencyinstaller;
 
-import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.app.Service;
 import android.content.Intent;
-import android.content.pm.Flags;
 import android.content.pm.SharedLibraryInfo;
 import android.os.IBinder;
 
@@ -52,7 +50,6 @@ import java.util.List;
  */
 @SystemApi
 @Deprecated
-@FlaggedApi(Flags.FLAG_SDK_DEPENDENCY_INSTALLER_DEPRECATION)
 public abstract class DependencyInstallerService extends Service {
 
     private IDependencyInstallerService mBinder;
