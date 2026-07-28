@@ -30,19 +30,26 @@ interface AgentIcon {
      * Renders the agent icon content, including both the state icon and the temporary event
      * whisper.
      *
-     * @param onAgentIconWidthChanged should be invoked whenever the width of the agent **icon**
-     *   changes. It should not be invoked for temporary whisper width changes. The agent icon width
-     *   value will be used to align the rest of the status bar content to make room for the agent
-     *   icon.
-     * @param onAgentIconBoundsChanged should be invoked whenever the on-screen coordinates of the
-     *   agent **icon** changes. It should not be invoked for temporary whisper size changes.
+     * @param insetStart the amount of inset spacing to apply to the start of the icon to ensure the
+     *   icon aligns with the typical status bar bounds. This is passed to the composable instead of
+     *   being applied elsewhere so that the start inset area can be clickable.
+     * @param onAgentIconWidthChangedForStatusBar should be invoked whenever the width of the agent
+     *   **icon** changes. It should not be invoked for temporary whisper width changes. This value
+     *   will be used to align the rest of the status bar content to make room for the agent icon.
+     *   This means that [insetStart] will **not** be included in the width, since we assume the
+     *   rest of the status bar content has already accounted for the inset.
+     * @param onAgentIconBoundsChangedForExternalApp should be invoked whenever the on-screen
+     *   coordinates of the agent **icon** changes. It should not be invoked for temporary whisper
+     *   size changes. This value will be used by external apps to know where on-screen the agent
+     *   icon is. [insetStart] will **not** be included in the bounds.
      */
     @Composable
     fun Content(
         viewModel: AgentIconViewModel,
         iconColor: Color,
-        onAgentIconWidthChanged: (Dp) -> Unit,
-        onAgentIconBoundsChanged: (Rect?) -> Unit,
+        insetStart: Dp,
+        onAgentIconWidthChangedForStatusBar: (Dp) -> Unit,
+        onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
         modifier: Modifier,
     )
 

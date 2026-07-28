@@ -71,8 +71,9 @@ class AgentIconTest : SysuiTestCase() {
                     .Content(
                         viewModel = viewModel,
                         iconColor = Color.Black,
-                        onAgentIconWidthChanged = {},
-                        onAgentIconBoundsChanged = {},
+                        insetStart = 0.dp,
+                        onAgentIconWidthChangedForStatusBar = {},
+                        onAgentIconBoundsChangedForExternalApp = {},
                         modifier = Modifier.fillMaxSize(),
                     )
             }
