@@ -156,9 +156,7 @@ public class MemoryLimiterTest {
     private static final long MEM_MARGIN = 100 * MB;
 
     // The limits for an FG process.
-    private static final Limits limitsFG =
-            new Limits(LIMIT_MEM * MB, LIMIT_SWAP * MB, (LIMIT_MEM + LIMIT_SWAP) * MB,
-                    MemoryLimiter.BUCKET_FOREGROUND);
+    private static final Limits limitsFG = new Limits(LIMIT_MEM * MB, LIMIT_SWAP * MB);
 
     // An Injector for testing.
     private class TestInjector extends MemoryLimiter.Injector {
