@@ -1257,11 +1257,24 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             return userActionNotTypicallyNeededResponse;
         }
 
-        if (snapshot.isInstallDisabledForPackage(getInstallerPackageName(), mInstallerUid,
-                userId)) {
-            // show the installer to account for device policy or unknown sources use cases
+        if (snapshot.isInstallDisabledByUserRestriction(userId, mInstallerUid)) {
+            // inform the installer to account for device policy use cases
             return USER_ACTION_REQUIRED;
         }
+
+        boolean isAllowedForUnknownSources = false;
+        mLock.lock();
+        try {
+            isAllowedForUnknownSources = mAllowedForUnknownSources;
+        } finally {
+            mLock.unlock();
+        }
+        if (!isAllowedForUnknownSources && snapshot.isInstallDisabledByExternalSourcesPolicy(
+                getInstallerPackageName(), mInstallerUid)) {
+            // inform the installer to account for the external sources policy.
+            return USER_ACTION_REQUIRED;
+        }
+
 
         // If the installer is a registered app store, it can silently install the package if it is
         // a new installation or it is an update that doesn't involve a switch of the installer of
