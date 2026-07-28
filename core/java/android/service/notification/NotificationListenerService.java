@@ -2220,10 +2220,11 @@ public abstract class NotificationListenerService extends Service {
         }
 
         /**
-         * @return the interaction flags for this notification which can only be set by the
-         * current agent.
+         * @return the interaction flags for this notification which can only be set by the current
+         *     agent.
          */
         @FlaggedApi(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+        @Notification.AgentTaskInteractionFlag
         public int getAgentInteractionFlags() {
             return mAgentInteractionFlags;
         }
