@@ -314,66 +314,8 @@ class ExternalRawTypeFinderTest : TestBase() {
         val expectedTypes =
             listOf(
                 RawType("android.graphics.Insets"),
-                RawType(
-                    "android.graphics.Point",
-                    fields =
-                        listOf(
-                            RawType.Field(
-                                fieldTypeFqn = "int",
-                                fieldName = "x",
-                                proto =
-                                    listOf(
-                                        "com.android.internal.tracing.winscope.protos.Point.PointProto.X"
-                                    ),
-                            ),
-                            RawType.Field(
-                                fieldTypeFqn = "int",
-                                fieldName = "y",
-                                proto =
-                                    listOf(
-                                        "com.android.internal.tracing.winscope.protos.Point.PointProto.Y"
-                                    ),
-                            ),
-                        ),
-                ),
-                RawType(
-                    "android.graphics.Rect",
-                    fields =
-                        listOf(
-                            RawType.Field(
-                                fieldTypeFqn = "int",
-                                fieldName = "left",
-                                proto =
-                                    listOf(
-                                        "com.android.internal.tracing.winscope.protos.Rect.RectProto.LEFT"
-                                    ),
-                            ),
-                            RawType.Field(
-                                fieldTypeFqn = "int",
-                                fieldName = "top",
-                                proto =
-                                    listOf(
-                                        "com.android.internal.tracing.winscope.protos.Rect.RectProto.TOP"
-                                    ),
-                            ),
-                            RawType.Field(
-                                fieldTypeFqn = "int",
-                                fieldName = "right",
-                                proto =
-                                    listOf(
-                                        "com.android.internal.tracing.winscope.protos.Rect.RectProto.RIGHT"
-                                    ),
-                            ),
-                            RawType.Field(
-                                fieldTypeFqn = "int",
-                                fieldName = "bottom",
-                                proto =
-                                    listOf(
-                                        "com.android.internal.tracing.winscope.protos.Rect.RectProto.BOTTOM"
-                                    ),
-                            ),
-                        ),
-                ),
+                RawType("android.graphics.Point"),
+                RawType("android.graphics.Rect"),
             )
 
         check(internalCode, listOf(externalInsets, externalPoint, externalRect), expectedTypes)

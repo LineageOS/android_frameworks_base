@@ -71,69 +71,9 @@ class ExternalRawTypeFinder(private val project: Project) : AbstractRawTypeFinde
     companion object {
         private val FALLBACK_TYPES =
             listOf(
-                    // Let's ignore Insets's internal fields as they are immutable, hence we don't
-                    // need to track their mutations
                     RawType("android.graphics.Insets"),
-                    RawType(
-                        "android.graphics.Rect",
-                        fields =
-                            listOf(
-                                RawType.Field(
-                                    fieldName = "left",
-                                    fieldTypeFqn = "int",
-                                    proto =
-                                        listOf(
-                                            "com.android.internal.tracing.winscope.protos.Rect.RectProto.LEFT"
-                                        ),
-                                ),
-                                RawType.Field(
-                                    fieldName = "top",
-                                    fieldTypeFqn = "int",
-                                    proto =
-                                        listOf(
-                                            "com.android.internal.tracing.winscope.protos.Rect.RectProto.TOP"
-                                        ),
-                                ),
-                                RawType.Field(
-                                    fieldName = "right",
-                                    fieldTypeFqn = "int",
-                                    proto =
-                                        listOf(
-                                            "com.android.internal.tracing.winscope.protos.Rect.RectProto.RIGHT"
-                                        ),
-                                ),
-                                RawType.Field(
-                                    fieldName = "bottom",
-                                    fieldTypeFqn = "int",
-                                    proto =
-                                        listOf(
-                                            "com.android.internal.tracing.winscope.protos.Rect.RectProto.BOTTOM"
-                                        ),
-                                ),
-                            ),
-                    ),
-                    RawType(
-                        "android.graphics.Point",
-                        fields =
-                            listOf(
-                                RawType.Field(
-                                    fieldName = "x",
-                                    fieldTypeFqn = "int",
-                                    proto =
-                                        listOf(
-                                            "com.android.internal.tracing.winscope.protos.Point.PointProto.X"
-                                        ),
-                                ),
-                                RawType.Field(
-                                    fieldName = "y",
-                                    fieldTypeFqn = "int",
-                                    proto =
-                                        listOf(
-                                            "com.android.internal.tracing.winscope.protos.Point.PointProto.Y"
-                                        ),
-                                ),
-                            ),
-                    ),
+                    RawType("android.graphics.Rect"),
+                    RawType("android.graphics.Point"),
                 )
                 .associateBy { it.classFqn }
     }
