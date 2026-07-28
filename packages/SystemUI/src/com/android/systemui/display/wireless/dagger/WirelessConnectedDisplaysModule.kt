@@ -20,10 +20,11 @@ import com.android.app.displaylib.wireless.data.NoOpWirelessDisplaysRepository
 import com.android.app.displaylib.wireless.data.WirelessDisplaysRepository
 import com.android.app.displaylib.wireless.domain.WirelessDisplaysInteractor
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.qs.tiles.impl.display.wireless.WirelessConnectedDisplaysTileModule
 import dagger.Module
 import dagger.Provides
 
-@Module
+@Module(includes = [WirelessConnectedDisplaysTileModule::class])
 object WirelessConnectedDisplaysModule {
 
     @Provides
