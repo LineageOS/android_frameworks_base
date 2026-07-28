@@ -1203,7 +1203,12 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                 ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
                         "[%d] RecentsController.merge: TRANSIT_END_RECENTS_TRANSITION",
                         mInstanceId);
-                consumeMerge(startT, finishT, finishCallback, null /* action */);
+                // To satisfy the transitions contract we need to apply start tx, but in the
+                // the correct order (ie. after the finish tx of the started/last-merged
+                // transition, but before this merged transition's finish tx), so we can merge
+                // this into the latest finish tx before that is updated.
+                mFinishTransaction.merge(startT);
+                consumeMerge(null /* startT */, finishT, finishCallback, null /* action */);
                 return;
             } else if (mPendingFinishTransition != null) {
                 // This transition is interrupting a pending finish that was already sent, so
@@ -1682,7 +1687,7 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
         /**
          * Consumes the merge of the other given transition.
          */
-        private void consumeMerge(@NonNull SurfaceControl.Transaction startT,
+        private void consumeMerge(@Nullable SurfaceControl.Transaction startT,
                 @NonNull SurfaceControl.Transaction finishT,
                 @NonNull Transitions.TransitionFinishCallback finishCallback,
                 @Nullable Runnable action) {
@@ -1690,7 +1695,9 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                     "[%d] RecentsController.merge: consuming merge", mInstanceId);
 
             // Apply the start transaction before running any actions related to the merge
-            startT.apply();
+            if (startT != null) {
+                startT.apply();
+            }
 
             // Since we're accepting the merge, update the finish transaction so that changes via
             // that transaction will be applied on top of those of the merged transitions
