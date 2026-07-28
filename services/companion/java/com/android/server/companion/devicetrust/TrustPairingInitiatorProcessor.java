@@ -326,7 +326,7 @@ public class TrustPairingInitiatorProcessor {
         // highly unlikely.
 
         if (requestOobPairing != null) {
-            if (!requestOobPairing.isBluetoothPairingRequested()) {
+            if (!requestOobPairing.isBluetoothLe()) {
                 Slog.w(TAG, "Unsupported out of band pairing type for association id=["
                         + associationId + "]");
                 if (callback != null) {

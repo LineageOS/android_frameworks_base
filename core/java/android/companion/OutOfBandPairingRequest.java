@@ -17,7 +17,6 @@ package android.companion;
 
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
-import android.annotation.SuppressLint;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -32,21 +31,21 @@ import java.util.Objects;
 @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
 public final class OutOfBandPairingRequest implements Parcelable {
 
-    private final boolean mBluetooth;
+    private final boolean mBluetoothLe;
 
     private OutOfBandPairingRequest(Builder builder) {
-        mBluetooth = builder.mBluetooth;
+        mBluetoothLe = builder.mBluetoothLe;
     }
 
     private OutOfBandPairingRequest(Parcel in) {
-        mBluetooth = in.readBoolean();
+        mBluetoothLe = in.readBoolean();
     }
 
     /**
-     * @return true if Bluetooth pairing is requested.
+     * @return true if Bluetooth LE out-of-band pairing is requested.
      */
-    public boolean isBluetoothPairingRequested() {
-        return mBluetooth;
+    public boolean isBluetoothLe() {
+        return mBluetoothLe;
     }
 
     @Override
@@ -56,7 +55,7 @@ public final class OutOfBandPairingRequest implements Parcelable {
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        dest.writeBoolean(mBluetooth);
+        dest.writeBoolean(mBluetoothLe);
     }
 
     @Override
@@ -64,18 +63,18 @@ public final class OutOfBandPairingRequest implements Parcelable {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         OutOfBandPairingRequest that = (OutOfBandPairingRequest) o;
-        return mBluetooth == that.mBluetooth;
+        return mBluetoothLe == that.mBluetoothLe;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mBluetooth);
+        return Objects.hash(mBluetoothLe);
     }
 
     @Override
     public String toString() {
         return "OutOfBandPairingRequest{"
-                + "mBluetooth=" + mBluetooth
+                + "mBluetoothLe=" + mBluetoothLe
                 + '}';
     }
 
@@ -95,14 +94,14 @@ public final class OutOfBandPairingRequest implements Parcelable {
      * A builder for creating {@link OutOfBandPairingRequest}.
      */
     public static final class Builder {
-        private boolean mBluetooth = false;
+        private boolean mBluetoothLe = false;
 
         public Builder() {}
 
         /**
-         * Sets whether Bluetooth out-of-band (OOB) pairing is requested.
+         * Sets whether Bluetooth Low Energy (LE) out-of-band (OOB) pairing is requested.
          *
-         * <p><b>Important requirements for Bluetooth OOB pairing:</b>
+         * <p><b>Important requirements for Bluetooth LE OOB pairing:</b>
          * <ul>
          *   <li><b>Transport & Connection:</b> Bluetooth OOB pairing via {@link CompanionDeviceManager}
          *       operates exclusively over Bluetooth Low Energy (LE). The remote device must be an LE
@@ -114,15 +113,15 @@ public final class OutOfBandPairingRequest implements Parcelable {
          *       before starting Bluetooth OOB pairing. {@link CompanionDeviceManager} relies on the
          *       registered {@link DeviceId} MAC address to target the correct underlying radio link
          *       during the cryptographic OOB pairing handshake.</li>
-         * </ul>
+         *   </ul>
          *
-         * @param bluetooth {@code true} to request Bluetooth out-of-band pairing, {@code false} otherwise.
+         * @param bluetoothLe {@code true} to request Bluetooth LE out-of-band pairing,
+         *                    {@code false} otherwise.
          * @return this builder instance.
          */
         @NonNull
-        @SuppressLint("MissingGetterMatchingBuilder")
-        public Builder setBluetooth(boolean bluetooth) {
-            mBluetooth = bluetooth;
+        public Builder setBluetoothLe(boolean bluetoothLe) {
+            mBluetoothLe = bluetoothLe;
             return this;
         }
 

@@ -2179,15 +2179,15 @@ public final class CompanionDeviceManager {
      *                      Association recorded by CompanionDeviceManager
      * @param requestOobPairing request for out-of-band pairing
      * @param trustTypes list of trust types to be enabled that require trust pairing
+     *                   (or an empty array if no trust types are requested)
      * @param executor the executor to use for the callback
      * @param callback the callback to be invoked for the pairing process
      */
     @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
-    @UserHandleAware
     public void requestDeviceTrustPairing(
             int associationId,
             @Nullable OutOfBandPairingRequest requestOobPairing,
-            @Nullable @TrustType int[] trustTypes,
+            @NonNull @TrustType int[] trustTypes,
             @NonNull Executor executor,
             @NonNull TrustPairingCallback callback) {
         if (mService == null) {

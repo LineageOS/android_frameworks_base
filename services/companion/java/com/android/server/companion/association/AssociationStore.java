@@ -499,11 +499,10 @@ public class AssociationStore {
         if (obfuscatedId == null) {
             return null;
         }
-        final byte[] targetBytes = obfuscatedId.getBytes(StandardCharsets.UTF_8);
         final List<AssociationInfo> associationsForUser = getAssociationsByUser(userId);
 
         for (AssociationInfo ai : associationsForUser) {
-            if (MessageDigest.isEqual(targetBytes,
+            if (MessageDigest.isEqual(obfuscatedId.getBytes(StandardCharsets.UTF_8),
                     ai.getObfuscatedId().getBytes(StandardCharsets.UTF_8))) {
                 return ai;
             }

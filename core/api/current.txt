@@ -11589,7 +11589,7 @@ package android.companion {
     method public int getId();
     method @FlaggedApi("android.companion.trust_pairing") @NonNull public String getObfuscatedId();
     method public int getSystemDataSyncFlags();
-    method @FlaggedApi("android.companion.trust_pairing") @Nullable public int[] getTrustTypes();
+    method @FlaggedApi("android.companion.trust_pairing") @NonNull public int[] getTrustTypes();
     method @FlaggedApi("android.companion.support_ai_agent") public boolean isRemoteAiAgentSupported();
     method public boolean isSelfManaged();
     method @FlaggedApi("android.companion.trust_pairing") public boolean isTrusted();
@@ -11685,7 +11685,7 @@ package android.companion {
     method @FlaggedApi("android.companion.enable_data_sync") @RequiresPermission(value="android.permission.ACCESS_COMPANION_MESSAGE_PCC", conditional=true) public boolean isSystemDataTransportAttached(int);
     method @FlaggedApi("android.companion.enable_data_sync") public void notifyActionResult(int, @NonNull android.companion.ActionResult);
     method @FlaggedApi("android.companion.unpair_associated_device") @RequiresPermission(android.Manifest.permission.BLUETOOTH_CONNECT) public boolean removeBond(int);
-    method @FlaggedApi("android.companion.trust_pairing") public void requestDeviceTrustPairing(int, @Nullable android.companion.OutOfBandPairingRequest, @Nullable int[], @NonNull java.util.concurrent.Executor, @NonNull android.companion.CompanionDeviceManager.TrustPairingCallback);
+    method @FlaggedApi("android.companion.trust_pairing") public void requestDeviceTrustPairing(int, @Nullable android.companion.OutOfBandPairingRequest, @NonNull int[], @NonNull java.util.concurrent.Executor, @NonNull android.companion.CompanionDeviceManager.TrustPairingCallback);
     method public void requestNotificationAccess(android.content.ComponentName);
     method @Deprecated @FlaggedApi("android.companion.association_verification") public void setDeviceId(int, @Nullable android.companion.DeviceId);
     method @RequiresPermission(android.Manifest.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE) public void startObservingDevicePresence(@NonNull android.companion.ObservingDevicePresenceRequest);
@@ -11814,7 +11814,7 @@ package android.companion {
 
   @FlaggedApi("android.companion.trust_pairing") public final class OutOfBandPairingRequest implements android.os.Parcelable {
     method public int describeContents();
-    method public boolean isBluetoothPairingRequested();
+    method public boolean isBluetoothLe();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.companion.OutOfBandPairingRequest> CREATOR;
   }
@@ -11822,7 +11822,7 @@ package android.companion {
   @FlaggedApi("android.companion.trust_pairing") public static final class OutOfBandPairingRequest.Builder {
     ctor public OutOfBandPairingRequest.Builder();
     method @NonNull public android.companion.OutOfBandPairingRequest build();
-    method @NonNull public android.companion.OutOfBandPairingRequest.Builder setBluetooth(boolean);
+    method @NonNull public android.companion.OutOfBandPairingRequest.Builder setBluetoothLe(boolean);
   }
 
   public final class WifiDeviceFilter implements android.companion.DeviceFilter<android.net.wifi.ScanResult> {
