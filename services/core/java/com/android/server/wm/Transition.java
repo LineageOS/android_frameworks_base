@@ -5211,9 +5211,9 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
 
             Rect cropBounds = new Rect(bounds);
             cropBounds.offsetTo(0, 0);
-            final boolean isDisplayRotation = wc.asDisplayContent() != null
-                    && wc.asDisplayContent().isRotationChanging();
-            ScreenCaptureInternal.LayerCaptureArgs captureArgs =
+            final DisplayContent dc = wc.asDisplayContent();
+            final boolean isDisplayRotation = dc != null && dc.isRotationChanging();
+            final ScreenCaptureInternal.LayerCaptureArgs.Builder captureArgsBuilder =
                     new ScreenCaptureInternal.LayerCaptureArgs.Builder(wc.getSurfaceControl())
                             .setSourceCrop(cropBounds)
                             .setSecureContentPolicy(
@@ -5223,8 +5223,12 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                             // Capture layers in the display's native color space. This avoids color
                             // conversion and helps maintain visual consistency during the
                             // transition.
-                            .setPreserveDisplayColors(true)
-                            .build();
+                            .setPreserveDisplayColors(true);
+            if (dc != null) {
+                captureArgsBuilder.setExcludeLayers(
+                        new SurfaceControl[] { dc.getPointerOverlayLayer() });
+            }
+            final ScreenCaptureInternal.LayerCaptureArgs captureArgs = captureArgsBuilder.build();
             ScreenCaptureInternal.ScreenshotHardwareBuffer screenshotBuffer =
                     ScreenCaptureInternal.captureLayers(captureArgs);
             final HardwareBuffer buffer = screenshotBuffer == null ? null
