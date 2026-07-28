@@ -50,4 +50,19 @@ interface InstallActionListener {
      * Launch the intent to open Storage Manager in Settings app.
      */
     fun sendManageAppsIntent()
+
+    /**
+     * Invoked when the user chooses to allow the current installation session from an
+     * unknown source as a one-time exception.
+     */
+    fun onAllowOnceForUnknownSources()
+
+    /**
+     * Invoked when the user grants permanent, persistent permission to the source app
+     * to install applications.
+     *
+     * This updates the installer's capabilities (e.g., updating persistent system AppOps)
+     * so that future installation requests from this source are automatically approved.
+     */
+    fun onAlwaysAllowInstallForUnknownSource()
 }

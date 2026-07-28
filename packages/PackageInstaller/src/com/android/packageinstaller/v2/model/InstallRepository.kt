@@ -48,6 +48,7 @@ import android.text.TextUtils
 import android.util.EventLog
 import android.util.Log
 import androidx.annotation.RequiresApi
+import androidx.annotation.RequiresFlag
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import com.android.packageinstaller.PackageUtil.isRegisteredAppStoreUIEnabled
@@ -76,6 +77,7 @@ import com.android.packageinstaller.v2.model.PackageUtil.isCallerSessionOwner
 import com.android.packageinstaller.v2.model.PackageUtil.isInstallPermissionGrantedOrRequested
 import com.android.packageinstaller.v2.model.PackageUtil.isPermissionGranted
 import com.android.packageinstaller.v2.model.PackageUtil.localLogv
+import com.android.packageinstaller.v2.ui.InstallLaunch
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -1322,6 +1324,32 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
         }
         return (intent.component?.let { packageManager.getComponentEnabledSetting(it) }
             != COMPONENT_ENABLED_STATE_DISABLED)
+    }
+
+    @RequiresFlag(Flags.FLAG_USE_THREE_BUTTON_SIDELOADING_APP_SCREEN)
+    fun setSessionAllowedForUnknownSources(): InstallStage? {
+        val sessionOrStagedSessionId = if (sessionId < 0) stagedSessionId else sessionId
+        if (isThreeButtonScreenEnabled(context) &&
+            Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.CINNAMON_BUN_2) {
+            packageInstaller.setSessionAllowedForUnknownSources(sessionOrStagedSessionId)
+        }
+        return maybeDeferUserConfirmation(forceSourceCheck = false)
+    }
+
+    @RequiresFlag(Flags.FLAG_USE_THREE_BUTTON_SIDELOADING_APP_SCREEN)
+    fun setCanInstallUnknownApp(): InstallStage? {
+        try {
+            appOpsManager!!.setMode(
+                AppOpsManager.OPSTR_REQUEST_INSTALL_PACKAGES,
+                callingUid,
+                callingPackage,
+                AppOpsManager.MODE_ALLOWED
+            )
+        } catch (e: PackageManager.NameNotFoundException) {
+            Log.e(LOG_TAG, "Could not find package $callingPackage", e)
+        }
+
+        return maybeDeferUserConfirmation(forceSourceCheck = false)
     }
 
     /**
