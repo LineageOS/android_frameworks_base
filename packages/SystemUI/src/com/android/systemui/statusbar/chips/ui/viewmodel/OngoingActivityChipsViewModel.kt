@@ -72,36 +72,6 @@ constructor(
     private val chipsRefiners: Set<@JvmSuppressWildcards OngoingActivityChipsRefiner>,
     @StatusBarChipsLog private val logger: LogBuffer,
 ) {
-    private enum class ChipType {
-        ScreenRecord,
-        ShareToApp,
-        CastToOtherDevice,
-        Call,
-        Notification,
-    }
-
-    /** Model that helps us internally track the various chip states from each of the types. */
-    @Deprecated("Since StatusBarChipsModernization, this isn't used anymore")
-    private sealed interface InternalChipModel {
-        /**
-         * Represents that we've internally decided to show the chip with type [type] with the given
-         * [model] information.
-         */
-        data class Active(val type: ChipType, val model: OngoingActivityChipModel.Active) :
-            InternalChipModel
-
-        /**
-         * Represents that all chip types would like to be hidden. Each value specifies *how* that
-         * chip type should get hidden.
-         */
-        data class Inactive(
-            val screenRecord: OngoingActivityChipModel.Inactive,
-            val shareToApp: OngoingActivityChipModel.Inactive,
-            val castToOtherDevice: OngoingActivityChipModel.Inactive,
-            val call: OngoingActivityChipModel.Inactive,
-            val notifs: OngoingActivityChipModel.Inactive,
-        ) : InternalChipModel
-    }
 
     private data class ChipBundle(
         val screenRecord: OngoingActivityChipModel = OngoingActivityChipModel.Inactive(),
