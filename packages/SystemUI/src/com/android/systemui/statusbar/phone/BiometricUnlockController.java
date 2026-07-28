@@ -437,7 +437,7 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
             mWakeLock = mPowerManager.newWakeLock(
                     PowerManager.PARTIAL_WAKE_LOCK, BIOMETRIC_WAKE_LOCK_NAME);
             Trace.beginSection("acquire wake-and-unlock");
-            mWakeLock.acquire();
+            mWakeLock.acquire(BIOMETRIC_WAKELOCK_TIMEOUT_MS);
             Trace.endSection();
             mLogger.i("biometric acquired, grabbing biometric wakelock");
             mHandler.postDelayed(mReleaseBiometricWakeLockRunnable,

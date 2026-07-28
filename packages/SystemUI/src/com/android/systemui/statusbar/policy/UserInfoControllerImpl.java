@@ -145,7 +145,7 @@ public class UserInfoControllerImpl implements UserInfoController {
                 res.getDimensionPixelSize(R.dimen.multi_user_avatar_keyguard_size));
 
         final Context context = currentUserContext;
-        mUserInfoTask = new AsyncTask<>() {
+        mUserInfoTask = new AsyncTask<Void, Void, UserInfoQueryResult>() {
 
             @Override
             protected UserInfoQueryResult doInBackground(Void... params) {

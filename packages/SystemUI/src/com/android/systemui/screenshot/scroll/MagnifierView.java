@@ -48,8 +48,9 @@ public class MagnifierView extends View implements CropView.CropInteractionListe
     private final Paint mShadePaint;
     private final Paint mHandlePaint;
 
-    private Path mOuterCircle;
-    private Path mInnerCircle;
+    private final Path mOuterCircle = new Path();
+    private final Path mInnerCircle = new Path();
+    private final Rect mScrimRect = new Rect();
 
     private Path mCheckerboard;
     private Paint mCheckerboardPaint;
@@ -111,9 +112,9 @@ public class MagnifierView extends View implements CropView.CropInteractionListe
     public void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
         int radius = getWidth() / 2;
-        mOuterCircle = new Path();
+        mOuterCircle.reset();
         mOuterCircle.addCircle(radius, radius, radius, Path.Direction.CW);
-        mInnerCircle = new Path();
+        mInnerCircle.reset();
         mInnerCircle.addCircle(radius, radius, radius - mBorderPx, Path.Direction.CW);
         mCheckerboard = generateCheckerboard();
     }
@@ -140,11 +141,11 @@ public class MagnifierView extends View implements CropView.CropInteractionListe
             canvas.restore();
         }
 
-        Rect scrimRect = new Rect(0, 0, getWidth(), getHeight() / 2);
+        mScrimRect.set(0, 0, getWidth(), getHeight() / 2);
         if (mCropBoundary == CropView.CropBoundary.BOTTOM) {
-            scrimRect.offset(0, getHeight() / 2);
+            mScrimRect.offset(0, getHeight() / 2);
         }
-        canvas.drawRect(scrimRect, mShadePaint);
+        canvas.drawRect(mScrimRect, mShadePaint);
 
         canvas.drawLine(0, getHeight() / 2, getWidth(), getHeight() / 2, mHandlePaint);
     }

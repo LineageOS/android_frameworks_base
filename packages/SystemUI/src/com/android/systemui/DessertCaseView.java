@@ -483,24 +483,25 @@ public class DessertCaseView extends FrameLayout {
         return (int)(frand(a, b));
     }
 
+    private final Paint mTmpPaint = new Paint();
+    private final Rect mTmpRect = new Rect();
+
     @Override
     public void onDraw(Canvas c) {
         super.onDraw(c);
         if (!DEBUG) return;
 
-        Paint pt = new Paint();
-        pt.setStyle(Paint.Style.STROKE);
-        pt.setColor(0xFFCCCCCC);
-        pt.setStrokeWidth(2.0f);
+        mTmpPaint.setStyle(Paint.Style.STROKE);
+        mTmpPaint.setColor(0xFFCCCCCC);
+        mTmpPaint.setStrokeWidth(2.0f);
 
-        final Rect check = new Rect();
         final int N = getChildCount();
         for (int i = 0; i < N; i++) {
             View stone = getChildAt(i);
 
-            stone.getHitRect(check);
+            stone.getHitRect(mTmpRect);
 
-            c.drawRect(check, pt);
+            c.drawRect(mTmpRect, mTmpPaint);
         }
     }
 

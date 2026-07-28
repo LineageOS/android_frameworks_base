@@ -39,7 +39,7 @@ constructor(
 
     fun property(namespace: String, name: String, default: Boolean): Flow<Boolean> {
         return conflatedCallbackFlow {
-                val listener = { properties: DeviceConfig.Properties ->
+                val listener = DeviceConfig.OnPropertiesChangedListener { properties ->
                     if (properties.keyset.contains(name)) {
                         trySend(properties.getBoolean(name, default))
                     }

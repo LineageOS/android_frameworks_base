@@ -433,9 +433,36 @@ android_library {
     ],
 }
 
+// List of performance-related lint checks that are particularly critical for SystemUI.
+SystemUILintPerfChecks = [
+    "DrawAllocation",
+    "HandlerLeak",
+    "ImplicitSamInstance",
+    "Overdraw",
+    "Recycle",
+    "StaticFieldLeak",
+    "UnusedResources",
+    "UseAtomic",
+    "UselessParent",
+    "UseSparseArrays",
+    "UseValueOf",
+    "Wakelock",
+    "WakelockTimeout",
+]
+
+java_defaults {
+    name: "SystemUI-lint-defaults",
+    lint: {
+        extra_check_modules: ["SystemUILintChecker"],
+        warning_checks: ["MissingApacheLicenseDetector"],
+        error_checks: SystemUILintPerfChecks,
+    },
+}
+
 // Defaults for both SystemUI-core and SystemUI-application, used while we migrate code to pods.
 java_defaults {
     name: "SystemUI-srcs-defaults",
+    defaults: ["SystemUI-lint-defaults"],
     use_resource_processor: true,
     resource_dirs: [],
     libs: [
@@ -451,8 +478,6 @@ java_defaults {
         "dagger2-compiler",
     ],
     lint: {
-        extra_check_modules: ["SystemUILintChecker"],
-        warning_checks: ["MissingApacheLicenseDetector"],
         baseline_filename: "lint-baseline.xml",
     },
     strict_deps: "error",

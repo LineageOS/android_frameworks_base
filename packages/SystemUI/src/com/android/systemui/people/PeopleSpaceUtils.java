@@ -304,8 +304,8 @@ public class PeopleSpaceUtils {
                 .filter(c -> shouldKeepConversation(c))
                 .map(c -> c.toBuilder().setLastInteractionTimestamp(
                         getLastInteraction(peopleManager, c)).build())
-                .sorted((c1, c2) -> new Long(c2.getLastInteractionTimestamp()).compareTo(
-                        new Long(c1.getLastInteractionTimestamp())))
+                .sorted((c1, c2) -> Long.compare(c2.getLastInteractionTimestamp(),
+                        c1.getLastInteractionTimestamp()))
                 .collect(Collectors.toList());
     }
 

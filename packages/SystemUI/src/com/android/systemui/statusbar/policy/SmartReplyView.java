@@ -235,6 +235,8 @@ public class SmartReplyView extends ViewGroup {
         }
     }
 
+    // TODO(b/539669861): Refactor onMeasure allocations in SmartReplyView to avoid DrawAllocation.
+    @SuppressWarnings("DrawAllocation")
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         final int targetWidth = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED

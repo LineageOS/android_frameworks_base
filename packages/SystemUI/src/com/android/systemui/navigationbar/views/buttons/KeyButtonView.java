@@ -206,6 +206,8 @@ public class KeyButtonView extends ImageView implements ButtonInterface {
         mNavBarButtonClickLogger = navBarButtonClickLogger;
     }
 
+    // TODO(b/539669861): Refactor AsyncTask to avoid StaticFieldLeak.
+    @SuppressWarnings("StaticFieldLeak")
     public void loadAsync(Icon icon) {
         new AsyncTask<Icon, Void, Drawable>() {
             @Override

@@ -53,7 +53,7 @@ constructor(
     private val override = StateChange()
     private var lastSentFlags = defaultDisplayState.flags
 
-    private val defaultFlagsChangedCallback = { _: Long, otherDisplayId: Int ->
+    private val defaultFlagsChangedCallback = SysUiState.SysUiStateCallback { _, otherDisplayId ->
         if (otherDisplayId == Display.DEFAULT_DISPLAY) {
             commitUpdate()
         }
