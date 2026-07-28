@@ -36,12 +36,14 @@ import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_THERMAL;
 import static android.companion.virtualdevice.flags.Flags.supportSingleAppMirroring;
 import static android.media.AudioManager.AUDIO_SESSION_ID_GENERATE;
 
+import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringRes;
 import android.annotation.UserIdInt;
 import android.app.Activity;
 import android.app.ActivityOptions;
+import android.app.AppOpsManager;
 import android.app.PendingIntent;
 import android.app.admin.DevicePolicyManager;
 import android.app.compat.CompatChanges;
@@ -73,6 +75,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.IntentSender;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.hardware.display.DisplayManager;
@@ -132,6 +135,7 @@ import com.android.internal.annotations.Initializer;
 import com.android.internal.annotations.SystemServerLock;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.BlockedAppStreamingActivity;
+import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.NamedLock;
 import com.android.modules.expresslog.Counter;
 import com.android.server.LocalServices;
@@ -301,6 +305,9 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
     private ArraySet<Integer> mRunningUids = new ArraySet<>();
     @GuardedBy("mVirtualDeviceLock")
     private final IntArray mRestrictedAppOps = new IntArray();
+    private final AppOpsManager mAppOps;
+    private boolean mRestoreSystemAlertWindow = false;
+    private boolean mRestoreSystemApplicationOverlay = false;
 
     // The default setting for showing the pointer on new displays.
     @GuardedBy("mVirtualDeviceLock")
@@ -619,6 +626,7 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
         mPowerManager = Objects.requireNonNull(context.getSystemService(PowerManager.class));
         mAudioManager = context.getSystemService(AudioManager.class);
         mDisplayManager = Objects.requireNonNull(context.getSystemService(DisplayManager.class));
+        mAppOps = Objects.requireNonNull(context.getSystemService(AppOpsManager.class));
 
         if (mDevicePolicies.get(POLICY_TYPE_CLIPBOARD, DEVICE_POLICY_DEFAULT)
                 != DEVICE_POLICY_DEFAULT) {
@@ -688,6 +696,12 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
         // create the audio focus environment with the VirtualDevice
         if (hasCustomAudioOutputSession()) {
             createAudioFocusEnvironment(token);
+        }
+        final long appOpsToken = Binder.clearCallingIdentity();
+        try {
+            grantTemporaryOverlayAppOpsIfNeeded();
+        } finally {
+            Binder.restoreCallingIdentity(appOpsToken);
         }
     }
 
@@ -1044,6 +1058,7 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
 
         final long ident = Binder.clearCallingIdentity();
         try {
+            revokeTemporaryOverlayAppOpsIfNeeded();
             VirtualDisplayWrapper[] virtualDisplaysToBeReleased;
             synchronized (mVirtualDeviceLock) {
                 if (mVirtualAudioController != null) {
@@ -1563,6 +1578,92 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
 
         // If the VDM owner app targets B or earlier, we rely on the role instead of the permission.
         return DEVICE_PROFILES_ALLOWING_MIRROR_DISPLAYS.contains(mDeviceProfile);
+    }
+
+    /**
+     * Temporarily elevates {@link AppOpsManager#OP_SYSTEM_ALERT_WINDOW} and
+     * {@link AppOpsManager#OP_SYSTEM_APPLICATION_OVERLAY} to {@link AppOpsManager#MODE_ALLOWED}
+     * during mirroring session initialization.
+     *
+     * <p>This ensures that virtual device owner applications (such as recording or streaming apps)
+     * can display system alert windows or receive Trusted Overlay status on primary display layers,
+     * explicitly matching {@link com.android.server.media.projection.MediaProjectionManagerService}
+     * screen capture behavior.
+     *
+     * <p>Note: This method requires that you are inside a
+     * {@link Binder#clearCallingIdentity()} / {@link Binder#restoreCallingIdentity()} block
+     * (as is done in the constructor), because elevating AppOps for another UID requires
+     * system identity.
+     */
+    private void grantTemporaryOverlayAppOpsIfNeeded() {
+        if (!Flags.supportSingleAppMirroring() || !canCreateMirrorDisplays()) {
+            return;
+        }
+        try {
+            final PackageManager pm = mContext.getPackageManager();
+            final PackageInfo packageInfo = pm.getPackageInfoAsUser(
+                    mOwnerPackageName, PackageManager.GET_PERMISSIONS,
+                    UserHandle.getUserId(mOwnerUid));
+            // Elevate SYSTEM_ALERT_WINDOW only if declared in the application manifest
+            // and currently in the default state.
+            if (ArrayUtils.contains(packageInfo.requestedPermissions,
+                    Manifest.permission.SYSTEM_ALERT_WINDOW)) {
+                final int currentMode = mAppOps.unsafeCheckOpRawNoThrow(
+                        AppOpsManager.OP_SYSTEM_ALERT_WINDOW, mOwnerUid, mOwnerPackageName);
+                if (currentMode == AppOpsManager.MODE_DEFAULT) {
+                    mAppOps.setMode(AppOpsManager.OP_SYSTEM_ALERT_WINDOW, mOwnerUid,
+                            mOwnerPackageName, AppOpsManager.MODE_ALLOWED);
+                    mRestoreSystemAlertWindow = true;
+                }
+            }
+            // Elevate SYSTEM_APPLICATION_OVERLAY unconditionally for mirroring sessions
+            // to allow Trusted Overlay status on primary display layers.
+            final int appOverlayMode = mAppOps.unsafeCheckOpRawNoThrow(
+                    AppOpsManager.OP_SYSTEM_APPLICATION_OVERLAY, mOwnerUid, mOwnerPackageName);
+            if (appOverlayMode == AppOpsManager.MODE_DEFAULT) {
+                mAppOps.setUidMode(AppOpsManager.OP_SYSTEM_APPLICATION_OVERLAY, mOwnerUid,
+                        AppOpsManager.MODE_ALLOWED);
+                mRestoreSystemApplicationOverlay = true;
+            }
+        } catch (PackageManager.NameNotFoundException e) {
+            Slog.w(TAG, "Package not found when assessing overlay permissions: "
+                    + mOwnerPackageName, e);
+        }
+    }
+
+    /**
+     * Revokes temporary overlay AppOp elevations granted during session initialization, restoring
+     * them to {@link AppOpsManager#MODE_DEFAULT}.
+     *
+     * <p>Note: This method requires that you are inside a
+     * {@link Binder#clearCallingIdentity()} / {@link Binder#restoreCallingIdentity()} block
+     * (as is done in {@link #close()}), because revoking AppOps for another UID requires
+     * system identity.
+     */
+    private void revokeTemporaryOverlayAppOpsIfNeeded() {
+        if (!Flags.supportSingleAppMirroring()) {
+            return;
+        }
+        // Restore SYSTEM_ALERT_WINDOW back to MODE_DEFAULT if we previously elevated it.
+        if (mRestoreSystemAlertWindow) {
+            final int currentMode = mAppOps.unsafeCheckOpRawNoThrow(
+                    AppOpsManager.OP_SYSTEM_ALERT_WINDOW, mOwnerUid, mOwnerPackageName);
+            if (currentMode == AppOpsManager.MODE_ALLOWED) {
+                mAppOps.setMode(AppOpsManager.OP_SYSTEM_ALERT_WINDOW, mOwnerUid,
+                        mOwnerPackageName, AppOpsManager.MODE_DEFAULT);
+            }
+            mRestoreSystemAlertWindow = false;
+        }
+        // Restore SYSTEM_APPLICATION_OVERLAY back to MODE_DEFAULT if we previously elevated it.
+        if (mRestoreSystemApplicationOverlay) {
+            final int appOverlayMode = mAppOps.unsafeCheckOpRawNoThrow(
+                    AppOpsManager.OP_SYSTEM_APPLICATION_OVERLAY, mOwnerUid, mOwnerPackageName);
+            if (appOverlayMode == AppOpsManager.MODE_ALLOWED) {
+                mAppOps.setUidMode(AppOpsManager.OP_SYSTEM_APPLICATION_OVERLAY, mOwnerUid,
+                        AppOpsManager.MODE_DEFAULT);
+            }
+            mRestoreSystemApplicationOverlay = false;
+        }
     }
 
     // MODIFY_AUDIO_ROUTING is used, though not mandated
