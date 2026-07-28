@@ -136,6 +136,16 @@ public abstract class WindowManagerInternal {
         void setUiChangesForAccessibilityCallbacks(UiChangesForAccessibilityCallbacks callbacks);
 
         /**
+         * Sets the window token that is authorized to begin an accessibility drag.
+         */
+        void setAccessibilityDragWindowToken(IBinder windowToken);
+
+        /**
+         * Sets the window token that is authorized to perform an accessibility drop.
+         */
+        void setAccessibilityDropWindowToken(IBinder windowToken);
+
+        /**
          * This interface is used by window manager to dispatch some ui change events which may
          * affect the screen accessibility features.
          */
