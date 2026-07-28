@@ -16,15 +16,11 @@
 
 package com.android.server.am;
 
-import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.PermissionManuallyEnforced;
 import android.app.IMemoryBudgetService;
 import android.os.Binder;
 import android.os.Process;
-
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
 
 /**
  * System binder service implementation for managing application dynamic memory budgets.
@@ -36,38 +32,6 @@ import java.lang.annotation.RetentionPolicy;
  */
 @android.annotation.Hide
 public class MemoryBudgetService extends IMemoryBudgetService.Stub {
-
-    // LINT.IfChange(MemoryBudgetStatus)
-    /** Operation completed successfully. */
-    public static final int STATUS_SUCCESS = 0;
-
-    /** Memory limit is disabled. */
-    public static final int STATUS_LIMIT_IS_DISABLED = -1;
-
-    /** Invalid argument passed (e.g., negative budget value). */
-    public static final int STATUS_ERROR_INVALID_ARGUMENT = -2;
-
-    /** The caller does not have the required permissions to set the budget. */
-    public static final int STATUS_ERROR_PERMISSION_DENIED = -3;
-
-    /** The requested budget exceeds either the manifest or physical system memory limit. */
-    public static final int STATUS_ERROR_EXCEEDS_LIMIT = -4;
-
-    /** Error reading the package or process budget. */
-    public static final int STATUS_ERROR_READING_BUDGET = -5;
-
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(prefix = { "STATUS_" }, value = {
-        STATUS_SUCCESS,
-        STATUS_LIMIT_IS_DISABLED,
-        STATUS_ERROR_INVALID_ARGUMENT,
-        STATUS_ERROR_PERMISSION_DENIED,
-        STATUS_ERROR_EXCEEDS_LIMIT,
-        STATUS_ERROR_READING_BUDGET,
-    })
-    public @interface MemoryBudgetStatus {}
-    // LINT.ThenChange(
-    // //frameworks/native/include/android/memory_budget_manager.h:AMemoryBudgetResult)
 
     MemoryLimiter mMemoryLimiter;
 
@@ -81,20 +45,20 @@ public class MemoryBudgetService extends IMemoryBudgetService.Stub {
         final int callingUid = Binder.getCallingUid();
 
         if (Process.isIsolatedUid(callingUid)) {
-            return STATUS_ERROR_PERMISSION_DENIED;
+            return IMemoryBudgetService.STATUS_ERROR_PERMISSION_DENIED;
         }
 
         final long identity = Binder.clearCallingIdentity();
         try {
             mMemoryLimiter.setPackageBudget(callingUid, budgetBytes);
         } catch (MemoryLimiter.InvalidLimitsException e) {
-            return STATUS_ERROR_EXCEEDS_LIMIT;
+            return IMemoryBudgetService.STATUS_ERROR_EXCEEDS_LIMIT;
         } catch (IllegalArgumentException e) {
-            return STATUS_ERROR_INVALID_ARGUMENT;
+            return IMemoryBudgetService.STATUS_ERROR_INVALID_ARGUMENT;
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
-        return STATUS_SUCCESS;
+        return IMemoryBudgetService.STATUS_SUCCESS;
     }
 
     @Override
@@ -111,13 +75,13 @@ public class MemoryBudgetService extends IMemoryBudgetService.Stub {
         try {
             mMemoryLimiter.setProcessBudget(callingPid, callingUid, budgetBytes);
         } catch (MemoryLimiter.InvalidLimitsException e) {
-            return STATUS_ERROR_EXCEEDS_LIMIT;
+            return IMemoryBudgetService.STATUS_ERROR_EXCEEDS_LIMIT;
         } catch (IllegalArgumentException e) {
-            return STATUS_ERROR_INVALID_ARGUMENT;
+            return IMemoryBudgetService.STATUS_ERROR_INVALID_ARGUMENT;
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
-        return STATUS_SUCCESS;
+        return IMemoryBudgetService.STATUS_SUCCESS;
     }
 
     @Override
@@ -126,7 +90,7 @@ public class MemoryBudgetService extends IMemoryBudgetService.Stub {
         final int callingUid = Binder.getCallingUid();
 
         if (Process.isIsolatedUid(callingUid)) {
-            return STATUS_ERROR_PERMISSION_DENIED;
+            return IMemoryBudgetService.STATUS_ERROR_PERMISSION_DENIED;
         }
 
         final long identity = Binder.clearCallingIdentity();
@@ -135,7 +99,7 @@ public class MemoryBudgetService extends IMemoryBudgetService.Stub {
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
-        return STATUS_SUCCESS;
+        return IMemoryBudgetService.STATUS_SUCCESS;
     }
 
     @Override
@@ -154,6 +118,6 @@ public class MemoryBudgetService extends IMemoryBudgetService.Stub {
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
-        return STATUS_SUCCESS;
+        return IMemoryBudgetService.STATUS_SUCCESS;
     }
 }

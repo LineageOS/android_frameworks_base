@@ -18,6 +18,27 @@ package android.app;
 
 /** @hide */
 interface IMemoryBudgetService {
+
+    // LINT.IfChange
+    /** Operation completed successfully. */
+    const int STATUS_SUCCESS = 0;
+
+    /** Memory limit is disabled. */
+    const int STATUS_LIMIT_IS_DISABLED = -1;
+
+    /** Invalid argument passed (e.g., negative budget value). */
+    const int STATUS_ERROR_INVALID_ARGUMENT = -2;
+
+    /** The caller does not have the required permissions to set the budget. */
+    const int STATUS_ERROR_PERMISSION_DENIED = -3;
+
+    /** The requested budget exceeds either the manifest or physical system memory limit. */
+    const int STATUS_ERROR_EXCEEDS_LIMIT = -4;
+
+    /** Error reading the package or process budget. */
+    const int STATUS_ERROR_READING_BUDGET = -5;
+    // LINT.ThenChange(//frameworks/native/include/android/memory_budget_manager.h:AMemoryBudgetResult)
+
     int setPackageBudget(long budgetBytes);
     int setProcessBudget(long budgetBytes);
     int clearPackageBudget();
