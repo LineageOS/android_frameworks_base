@@ -85,6 +85,17 @@ void setLayerPaths_native(JNIEnv* env, jobject clazz, jobject classLoader, jstri
     android::GraphicsEnv::getInstance().setLayerPaths(appNamespace, layerPathsChars.c_str());
 }
 
+void setExplicitAndImplicitLayerPaths_native(JNIEnv* env, jobject clazz, jobject classLoader,
+                                             jstring explicitPaths, jstring implicitPaths) {
+    android::NativeLoaderNamespace* appNamespace =
+            android::FindNativeLoaderNamespaceByClassLoader(env, classLoader);
+    ScopedUtfChars explicitPathsChars(env, explicitPaths);
+    ScopedUtfChars implicitPathsChars(env, implicitPaths);
+    android::GraphicsEnv::getInstance()
+            .setExplicitAndImplicitLayerPaths(appNamespace, explicitPathsChars.c_str(),
+                                              implicitPathsChars.c_str());
+}
+
 void setDebugLayers_native(JNIEnv* env, jobject clazz, jstring layers) {
     if (layers != nullptr) {
         ScopedUtfChars layersChars(env, layers);
@@ -138,6 +149,9 @@ const JNINativeMethod g_methods[] = {
          reinterpret_cast<void*>(setAngleInfo_native)},
         {"setLayerPaths", "(Ljava/lang/ClassLoader;Ljava/lang/String;)V",
          reinterpret_cast<void*>(setLayerPaths_native)},
+        {"setExplicitAndImplicitLayerPaths",
+         "(Ljava/lang/ClassLoader;Ljava/lang/String;Ljava/lang/String;)V",
+         reinterpret_cast<void*>(setExplicitAndImplicitLayerPaths_native)},
         {"setDebugLayers", "(Ljava/lang/String;)V", reinterpret_cast<void*>(setDebugLayers_native)},
         {"setDebugLayersGLES", "(Ljava/lang/String;)V",
          reinterpret_cast<void*>(setDebugLayersGLES_native)},
