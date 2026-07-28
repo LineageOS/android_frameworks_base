@@ -42,6 +42,7 @@ import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
 import com.android.settingslib.metadata.preferencesapi.ApiPreference
 import com.android.settingslib.metadata.preferencesapi.PreconditionConfig
 import com.android.settingslib.metadata.preferencesapi.category.Category
+import com.android.settingslib.metadata.preferencesapi.types.IntInRange
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CoroutineScope
 import org.junit.Test
@@ -258,24 +259,41 @@ class ApiPreferenceAdapterTest {
 
     @Test
     fun testAdapter_TypeMapping() {
-        // Boolean maps to AnyBoolean
+        // Boolean (object & primitive) maps to AnyBoolean
         val fakeBool = FakePreferenceWithType(Boolean::class.javaObjectType)
-        assertThat(ApiPreferenceAdapter.create(context, fakeBool).type).isEqualTo(AnyBoolean)
+        assertThat(ApiPreferenceAdapter.create(context, fakeBool).type).isEqualTo(
+            AnyBoolean
+        )
+        val fakeBoolPrimitive = FakePreferenceWithType(Boolean::class.java)
+        assertThat(ApiPreferenceAdapter.create(context, fakeBoolPrimitive).type).isEqualTo(
+            AnyBoolean
+        )
 
-        // String maps to AnyString
+        // String & CharSequence map to AnyString
         val fakeStr = FakePreferenceWithType(String::class.java)
-        assertThat(ApiPreferenceAdapter.create(context, fakeStr).type).isEqualTo(AnyString)
+        assertThat(ApiPreferenceAdapter.create(context, fakeStr).type).isEqualTo(
+            AnyString
+        )
+        val fakeCharSequence = FakePreferenceWithType(CharSequence::class.javaObjectType)
+        assertThat(ApiPreferenceAdapter.create(context, fakeCharSequence).type).isEqualTo(
+            AnyString
+        )
 
-        // Int maps to AnyInt
+        // Int (object & primitive) maps to AnyInt
         val fakeInt = FakePreferenceWithType(Int::class.javaObjectType)
-        assertThat(ApiPreferenceAdapter.create(context, fakeInt).type).isEqualTo(AnyInt)
+        assertThat(ApiPreferenceAdapter.create(context, fakeInt).type).isEqualTo(
+            AnyInt
+        )
+        val fakeIntPrimitive = FakePreferenceWithType(Int::class.java)
+        assertThat(ApiPreferenceAdapter.create(context, fakeIntPrimitive).type).isEqualTo(
+            AnyInt
+        )
 
         // IntRangeValuePreference maps dynamically to IntInRange
         val fakeIntRange = FakeIntRangePreference()
         val adapterIntRange = ApiPreferenceAdapter.create(context, fakeIntRange)
-        assertThat(adapterIntRange.type).isInstanceOf(com.android.settingslib.metadata.preferencesapi.types.IntInRange::class.java)
-        val rangeType =
-            adapterIntRange.type as com.android.settingslib.metadata.preferencesapi.types.IntInRange
+        assertThat(adapterIntRange.type).isInstanceOf(IntInRange::class.java)
+        val rangeType = adapterIntRange.type as IntInRange
         assertThat(rangeType.min).isEqualTo(10)
         assertThat(rangeType.max).isEqualTo(50)
         assertThat(rangeType.step).isEqualTo(5)
