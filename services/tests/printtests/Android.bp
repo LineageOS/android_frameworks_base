@@ -30,6 +30,7 @@ android_test {
         "androidx.test.ext.junit",
         "cts-wm-util",
         "frameworks-base-testutils",
+        "servicestests-utils",
         "services.core",
         "services.print",
         "flag-junit",
