@@ -456,7 +456,8 @@ public abstract class ActivityTaskManagerInternal implements ActiveUids.Observer
         public final @NonNull CompatibilityInfo compatibilityInfo;
         public final @NonNull Configuration configuration;
 
-        PreBindInfo(@NonNull CompatibilityInfo compatInfo, @NonNull Configuration config) {
+        @VisibleForTesting
+        public PreBindInfo(@NonNull CompatibilityInfo compatInfo, @NonNull Configuration config) {
             compatibilityInfo = compatInfo;
             configuration = config;
         }

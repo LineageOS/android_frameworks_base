@@ -1695,6 +1695,12 @@ public class ActivityManagerService extends IActivityManager.Stub
     private boolean mOrigWaitForDebugger = false;
 
     @GuardedBy("this")
+    private int mDebugUid = Process.INVALID_UID;
+
+    @GuardedBy("this")
+    private int mOrigDebugUid = Process.INVALID_UID;
+
+    @GuardedBy("this")
     boolean mAlwaysFinishActivities = false;
 
     @GuardedBy("mProcLock")
@@ -5646,28 +5652,46 @@ public class ActivityManagerService extends IActivityManager.Stub
         final BackupRecord backupTarget = mBackupTargets.get(app.userId);
         try {
             int testMode = ApplicationThreadConstants.DEBUG_OFF;
-            if (mDebugApp != null && mDebugApp.equals(processName)) {
-                if (mWaitForDebugger) {
-                    if (mSuspendUponWait) {
-                        testMode = ApplicationThreadConstants.DEBUG_SUSPEND;
+            final boolean isDebuggingApp;
+            if (Flags.preventDebuggingBypass()) {
+                isDebuggingApp = mDebugApp != null && mDebugApp.equals(processName)
+                        && (mDebugUid == Process.INVALID_UID || mDebugUid == app.uid);
+            } else {
+                isDebuggingApp = mDebugApp != null && mDebugApp.equals(processName);
+            }
+            if (isDebuggingApp) {
+                if (!Flags.preventDebuggingBypass() || Build.IS_DEBUGGABLE || app.isDebuggable()) {
+                    if (mWaitForDebugger) {
+                        if (mSuspendUponWait) {
+                            testMode = ApplicationThreadConstants.DEBUG_SUSPEND;
+                        } else {
+                            testMode = ApplicationThreadConstants.DEBUG_WAIT;
+                        }
                     } else {
-                        testMode = ApplicationThreadConstants.DEBUG_WAIT;
+                        testMode = ApplicationThreadConstants.DEBUG_ON;
                     }
-                } else {
-                    testMode = ApplicationThreadConstants.DEBUG_ON;
+                    app.setDebugging(true);
                 }
-                app.setDebugging(true);
                 if (mDebugTransient) {
                     mDebugApp = mOrigDebugApp;
                     mWaitForDebugger = mOrigWaitForDebugger;
+                    if (Flags.preventDebuggingBypass()) {
+                        mDebugUid = mOrigDebugUid;
+                    }
                 }
             }
 
             boolean enableTrackAllocation = false;
             synchronized (mProcLock) {
                 if (mTrackAllocationApp != null && mTrackAllocationApp.equals(processName)) {
-                    enableTrackAllocation = true;
-                    mTrackAllocationApp = null;
+                    if (!Flags.preventDebuggingBypass() || Build.IS_DEBUGGABLE
+                            || app.isDebuggable()) {
+                        // Passed to the app's ActivityThread via bindApplication() to enable VM
+                        // allocation tracking. Tracking is restricted to debuggable builds or apps
+                        // to prevent performance overhead in production.
+                        enableTrackAllocation = true;
+                        mTrackAllocationApp = null;
+                    }
                 }
             }
 
@@ -8536,13 +8560,35 @@ public class ActivityManagerService extends IActivityManager.Stub
         mActivityTaskManager.resumeAppSwitches();
     }
 
+    /**
+     * Configures the system to debug a specific application package.
+     *
+     * @param packageName The name of the package to be debugged. If {@code null}, clears the
+     *                    current debugging configuration.
+     * @param waitForDebugger If {@code true}, the system will suspend the application process
+     *                        startup until a debugger is attached.
+     * @param persistent If {@code true}, this setting is written to System settings and persists
+     *                   across reboots.
+     */
     public void setDebugApp(String packageName, boolean waitForDebugger,
             boolean persistent) {
-        setDebugApp(packageName, waitForDebugger, persistent, false);
+        setDebugApp(packageName, waitForDebugger, persistent, false, Process.INVALID_UID);
     }
 
+    /**
+     * Inner helper to configure debugging settings for an application package.
+     *
+     * @param packageName The name of the package to be debugged. If {@code null}, clears the
+     *                    current debugging configuration.
+     * @param waitForDebugger If {@code true}, the system will suspend the application process
+     *                        startup until a debugger is attached.
+     * @param persistent If {@code true}, this setting is written to System settings and persists
+     *                   across reboots.
+     * @param suspendUponWait If {@code true}, the primary thread will suspend upon waiting.
+     * @param uid The UID of the process to debug, or {@link Process#INVALID_UID} for any UID.
+     */
     private void setDebugApp(String packageName, boolean waitForDebugger,
-            boolean persistent, boolean suspendUponWait) {
+            boolean persistent, boolean suspendUponWait, int uid) {
         enforceCallingPermission(android.Manifest.permission.SET_DEBUG_APP,
                 "setDebugApp()");
 
@@ -8565,11 +8611,13 @@ public class ActivityManagerService extends IActivityManager.Stub
                 if (!persistent) {
                     mOrigDebugApp = mDebugApp;
                     mOrigWaitForDebugger = mWaitForDebugger;
+                    mOrigDebugUid = mDebugUid;
                 }
                 mDebugApp = packageName;
                 mWaitForDebugger = waitForDebugger;
                 mSuspendUponWait = suspendUponWait;
                 mDebugTransient = !persistent;
+                mDebugUid = uid;
                 if (packageName != null) {
                     forceStopPackageLocked(packageName, -1, false, false, true, true,
                             false, false, UserHandle.USER_ALL, "set debug app");
@@ -19114,7 +19162,8 @@ public class ActivityManagerService extends IActivityManager.Stub
                     if ((startFlags & ActivityManager.START_FLAG_DEBUG) != 0) {
                         boolean suspend =
                                 (startFlags & ActivityManager.START_FLAG_DEBUG_SUSPEND) != 0;
-                        setDebugApp(aInfo.processName, true, false, suspend);
+                        setDebugApp(aInfo.processName, true, false, suspend,
+                                aInfo.applicationInfo.uid);
                     }
 
                     if ((startFlags & ActivityManager.START_FLAG_NATIVE_DEBUGGING) != 0) {

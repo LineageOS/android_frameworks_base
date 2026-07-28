@@ -65,6 +65,7 @@ import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATI
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN;
 import static com.android.server.am.ActivityManagerInternalTest.CustomThread;
 import static com.android.server.am.ActivityManagerService.Injector;
+import static com.android.server.am.AmReflectionUtils.setField;
 import static com.android.server.am.ProcessList.NETWORK_STATE_BLOCK;
 import static com.android.server.am.ProcessList.NETWORK_STATE_NO_CHANGE;
 import static com.android.server.am.ProcessList.NETWORK_STATE_UNBLOCK;
@@ -111,6 +112,7 @@ import android.app.ApplicationThreadConstants;
 import android.app.BackgroundStartPrivileges;
 import android.app.BroadcastOptions;
 import android.app.ForegroundServiceDelegationOptions;
+import android.app.IApplicationThread;
 import android.app.IUidObserver;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -133,13 +135,17 @@ import android.content.pm.IPackageManager;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ProcessInfo;
+import android.content.pm.UserInfo;
 import android.content.pm.ServiceInfo;
 import android.content.pm.SignedPackage;
 import android.content.pm.SigningDetails;
+import android.content.res.CompatibilityInfo;
+import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.AppZygote;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -156,6 +162,7 @@ import android.os.SystemClock;
 import android.os.UserHandle;
 import android.os.instrumentation.IOffsetCallback;
 import android.os.instrumentation.MethodDescriptor;
+import android.os.storage.StorageManager;
 import android.permission.IPermissionManager;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsDisabled;
@@ -194,6 +201,7 @@ import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.job.JobSchedulerInternal;
 import com.android.server.notification.NotificationManagerInternal;
+import com.android.server.pm.UserManagerInternal;
 import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.privatecompute.PccSandboxManagerInternal;
 import com.android.server.privatecompute.PrivateComputeStatsLogUtil;
@@ -204,6 +212,9 @@ import com.android.server.wm.ActivityTaskManagerService;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
@@ -214,6 +225,7 @@ import org.mockito.quality.Strictness;
 import org.mockito.verification.VerificationMode;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -274,6 +286,10 @@ public class ActivityManagerServiceTest {
     private static final long TEST_PROC_STATE_SEQ1 = 555;
     private static final long TEST_PROC_STATE_SEQ2 = 556;
 
+    private static final String ATTACH_TEST_PACKAGE = "com.target";
+    private static final int ATTACH_TEST_PID = 99999;
+    private static final long ATTACH_TEST_START_SEQ = 12345;
+
     private static final String TEST_AUTHORITY = "test_authority";
     private static final String TEST_MIME_TYPE = "application/test_type";
     private static final Uri TEST_URI = Uri.parse("content://com.example/people");
@@ -323,6 +339,9 @@ public class ActivityManagerServiceTest {
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    @Rule
     public final ExtendedMockitoRule mExtendedMockitoRule = new ExtendedMockitoRule.Builder(this)
             .mockStatic(AppGlobals.class)
             .spyStatic(ServiceManager.class)
@@ -363,6 +382,10 @@ public class ActivityManagerServiceTest {
         LocalServices.addService(JobSchedulerInternal.class, mJobSchedulerInternal);
         LocalServices.addService(UriGrantsManagerInternal.class,
                 mock(UriGrantsManagerInternal.class));
+
+        UserManagerInternal umInternal = mock(UserManagerInternal.class);
+        doReturn(mock(UserInfo.class)).when(umInternal).getUserInfo(anyInt());
+        LocalServices.addService(UserManagerInternal.class, umInternal);
 
         doReturn(new ComponentName("", "")).when(mPackageManagerInternal)
                 .getSystemUiServiceComponent();
@@ -4386,6 +4409,280 @@ public class ActivityManagerServiceTest {
         }
     }
 
+    @Test
+    @EnableFlags(com.android.server.am.Flags.FLAG_PREVENT_DEBUGGING_BYPASS)
+    public void testAttachApplication_nonDebuggable_ignoresDebug() throws Exception {
+        final MockitoSession mocking = mockitoSession()
+                .mockStatic(StorageManager.class)
+                .strictness(Strictness.LENIENT)
+                .startMocking();
+        try {
+            mockStorageManagerCeStorageUnlocked();
+            mockPreBindApplication();
+            setDebugApplication(ATTACH_TEST_PACKAGE);
+
+            final int customUid = Process.myUid();
+
+            final ProcessRecord app = setUpProcessRecordForAttach(ATTACH_TEST_PACKAGE,
+                    ATTACH_TEST_PID, customUid, ATTACH_TEST_START_SEQ,
+                    /*isTargetDebuggable=*/ false);
+
+            final IApplicationThread thread = mock(IApplicationThread.class);
+            final IBinder binder = mock(IBinder.class);
+            doReturn(binder).when(thread).asBinder();
+
+            // Perform the action under test
+            invokeAttachApplicationLocked(thread, ATTACH_TEST_PID, customUid,
+                    ATTACH_TEST_START_SEQ);
+
+            // Assert
+            synchronized (mAms) {
+                if (!Build.IS_DEBUGGABLE) {
+                    assertFalse(app.isDebugging());
+                } else {
+                    assertTrue(app.isDebugging());
+                }
+            }
+        } finally {
+            mocking.finishMocking();
+        }
+    }
+
+    @Test
+    @EnableFlags(com.android.server.am.Flags.FLAG_PREVENT_DEBUGGING_BYPASS)
+    public void testAttachApplication_debuggable_allowsDebug() throws Exception {
+        final MockitoSession mocking = mockitoSession()
+                .mockStatic(StorageManager.class)
+                .strictness(Strictness.LENIENT)
+                .startMocking();
+        try {
+            mockStorageManagerCeStorageUnlocked();
+            mockPreBindApplication();
+            setDebugApplication(ATTACH_TEST_PACKAGE);
+
+            final int customUid = Process.myUid();
+
+            final ProcessRecord app = setUpProcessRecordForAttach(ATTACH_TEST_PACKAGE,
+                    ATTACH_TEST_PID, customUid, ATTACH_TEST_START_SEQ,
+                    /*isTargetDebuggable=*/ true);
+
+            final IApplicationThread thread = mock(IApplicationThread.class);
+            final IBinder binder = mock(IBinder.class);
+            doReturn(binder).when(thread).asBinder();
+
+            // Perform the action under test
+            invokeAttachApplicationLocked(thread, ATTACH_TEST_PID, customUid,
+                    ATTACH_TEST_START_SEQ);
+
+            // Assert
+            synchronized (mAms) {
+                assertTrue(app.isDebugging());
+            }
+        } finally {
+            mocking.finishMocking();
+        }
+    }
+
+    @Test
+    @EnableFlags(com.android.server.am.Flags.FLAG_PREVENT_DEBUGGING_BYPASS)
+    public void testAttachApplication_uidMismatch_ignoresDebug() throws Exception {
+        final MockitoSession mocking = mockitoSession()
+                .mockStatic(StorageManager.class)
+                .strictness(Strictness.LENIENT)
+                .startMocking();
+        try {
+            mockStorageManagerCeStorageUnlocked();
+            mockPreBindApplication();
+            setDebugApplication(ATTACH_TEST_PACKAGE);
+            // Set a different UID constraint
+            setField(mAms, "mDebugUid", 12345);
+
+            final int customUid = Process.myUid();
+
+            final ProcessRecord app = setUpProcessRecordForAttach(ATTACH_TEST_PACKAGE,
+                    ATTACH_TEST_PID, customUid, ATTACH_TEST_START_SEQ,
+                    /*isTargetDebuggable=*/ true);
+
+            final IApplicationThread thread = mock(IApplicationThread.class);
+            final IBinder binder = mock(IBinder.class);
+            doReturn(binder).when(thread).asBinder();
+
+            // Perform the action under test
+            invokeAttachApplicationLocked(thread, ATTACH_TEST_PID, customUid,
+                    ATTACH_TEST_START_SEQ);
+
+            // Assert
+            synchronized (mAms) {
+                assertFalse(app.isDebugging());
+            }
+        } finally {
+            mocking.finishMocking();
+        }
+    }
+
+    @Test
+    @EnableFlags(com.android.server.am.Flags.FLAG_PREVENT_DEBUGGING_BYPASS)
+    public void testAttachApplication_uidMatches_allowsDebug() throws Exception {
+        final MockitoSession mocking = mockitoSession()
+                .mockStatic(StorageManager.class)
+                .strictness(Strictness.LENIENT)
+                .startMocking();
+        try {
+            mockStorageManagerCeStorageUnlocked();
+            mockPreBindApplication();
+            setDebugApplication(ATTACH_TEST_PACKAGE);
+
+            final int customUid = Process.myUid();
+            // Set matching UID constraint
+            setField(mAms, "mDebugUid", customUid);
+
+            final ProcessRecord app = setUpProcessRecordForAttach(ATTACH_TEST_PACKAGE,
+                    ATTACH_TEST_PID, customUid, ATTACH_TEST_START_SEQ,
+                    /*isTargetDebuggable=*/ true);
+
+            final IApplicationThread thread = mock(IApplicationThread.class);
+            final IBinder binder = mock(IBinder.class);
+            doReturn(binder).when(thread).asBinder();
+
+            // Perform the action under test
+            invokeAttachApplicationLocked(thread, ATTACH_TEST_PID, customUid,
+                    ATTACH_TEST_START_SEQ);
+
+            // Assert
+            synchronized (mAms) {
+                assertTrue(app.isDebugging());
+            }
+        } finally {
+            mocking.finishMocking();
+        }
+    }
+
+    @Test
+    @DisableFlags(com.android.server.am.Flags.FLAG_PREVENT_DEBUGGING_BYPASS)
+    public void testAttachApplication_nonDebuggable_allowsDebug_flagDisabled() throws Exception {
+        final MockitoSession mocking = mockitoSession()
+                .mockStatic(StorageManager.class)
+                .strictness(Strictness.LENIENT)
+                .startMocking();
+        try {
+            mockStorageManagerCeStorageUnlocked();
+            mockPreBindApplication();
+            setDebugApplication(ATTACH_TEST_PACKAGE);
+
+            final int customUid = Process.myUid();
+
+            final ProcessRecord app = setUpProcessRecordForAttach(ATTACH_TEST_PACKAGE,
+                    ATTACH_TEST_PID, customUid, ATTACH_TEST_START_SEQ,
+                    /*isTargetDebuggable=*/ false);
+
+            final IApplicationThread thread = mock(IApplicationThread.class);
+            final IBinder binder = mock(IBinder.class);
+            doReturn(binder).when(thread).asBinder();
+
+            // Perform the action under test
+            invokeAttachApplicationLocked(thread, ATTACH_TEST_PID, customUid,
+                    ATTACH_TEST_START_SEQ);
+
+            // Assert
+            synchronized (mAms) {
+                assertTrue(app.isDebugging());
+            }
+        } finally {
+            mocking.finishMocking();
+        }
+    }
+
+    @Test
+    @DisableFlags(com.android.server.am.Flags.FLAG_PREVENT_DEBUGGING_BYPASS)
+    public void testAttachApplication_uidMismatch_allowsDebug_flagDisabled() throws Exception {
+        final MockitoSession mocking = mockitoSession()
+                .mockStatic(StorageManager.class)
+                .strictness(Strictness.LENIENT)
+                .startMocking();
+        try {
+            mockStorageManagerCeStorageUnlocked();
+            mockPreBindApplication();
+            setDebugApplication(ATTACH_TEST_PACKAGE);
+            // Set a different UID constraint
+            setField(mAms, "mDebugUid", 12345);
+
+            final int customUid = Process.myUid();
+
+            final ProcessRecord app = setUpProcessRecordForAttach(ATTACH_TEST_PACKAGE,
+                    ATTACH_TEST_PID, customUid, ATTACH_TEST_START_SEQ,
+                    /*isTargetDebuggable=*/ true);
+
+            final IApplicationThread thread = mock(IApplicationThread.class);
+            final IBinder binder = mock(IBinder.class);
+            doReturn(binder).when(thread).asBinder();
+
+            // Perform the action under test
+            invokeAttachApplicationLocked(thread, ATTACH_TEST_PID, customUid,
+                    ATTACH_TEST_START_SEQ);
+
+            // Assert
+            synchronized (mAms) {
+                assertTrue(app.isDebugging());
+            }
+        } finally {
+            mocking.finishMocking();
+        }
+    }
+
+
+    private void mockStorageManagerCeStorageUnlocked() {
+        doReturn(true).when(() -> StorageManager.isCeStorageUnlocked(anyInt()));
+    }
+
+    private void mockPreBindApplication() {
+        final ActivityTaskManagerInternal.PreBindInfo preBindInfo =
+                new ActivityTaskManagerInternal.PreBindInfo(
+                        CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, new Configuration());
+        doReturn(preBindInfo).when(mActivityTaskManagerInternal).preBindApplication(any(), any());
+
+        final CoreSettingsObserver coreSettingsObserver = mock(CoreSettingsObserver.class);
+        doReturn(new Bundle()).when(coreSettingsObserver).getCoreSettings(anyInt());
+        setField(mAms, "mCoreSettingsObserver", coreSettingsObserver);
+    }
+
+    private void setDebugApplication(String packageName) {
+        setField(mAms, "mDebugApp", packageName);
+        setField(mAms, "mWaitForDebugger", true);
+        setField(mAms, "mDebugTransient", true);
+    }
+
+    private ProcessRecord setUpProcessRecordForAttach(String packageName, int pid, int uid,
+            long startSeq, boolean isTargetDebuggable) {
+        final ApplicationInfo info = new ApplicationInfo();
+        info.packageName = packageName;
+        info.processName = packageName;
+        info.flags = isTargetDebuggable ? ApplicationInfo.FLAG_DEBUGGABLE : 0;
+        info.uid = uid;
+
+        final ProcessRecord app = new ProcessRecord(mAms, info, info.processName, uid);
+        synchronized (mAms.mProcLock) {
+            app.setPid(pid);
+            app.setStartSeq(startSeq);
+            app.setStartUid(uid);
+            app.setHostingRecord(new HostingRecord("activity"));
+        }
+
+        synchronized (mAms.mPidsSelfLocked) {
+            mAms.mPidsSelfLocked.doAddInternal(pid, app);
+        }
+        return app;
+    }
+
+    private void invokeAttachApplicationLocked(IApplicationThread thread, int pid, int uid,
+            long startSeq) throws Exception {
+        synchronized (mAms) {
+            Method method = ActivityManagerService.class.getDeclaredMethod(
+                    "attachApplicationLocked", IApplicationThread.class, int.class, int.class,
+                    long.class);
+            method.setAccessible(true);
+            method.invoke(mAms, thread, pid, uid, startSeq);
+        }
+    }
 
     // TODO: [b/302724778] Remove manual JNI load
     static {
