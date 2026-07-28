@@ -67,6 +67,7 @@ class SystemUIIssueRegistry : IssueRegistry() {
                 TestFunctionNameViolationDetector.ISSUE,
                 UseNoMetricInFunctionalDetector.ISSUE_BEFORE,
                 UseNoMetricInFunctionalDetector.ISSUE_AFTER,
+                UserHandleCurrentDetector.ISSUE,
                 ViewModelCoroutineScopeBanDetector.ISSUE,
             )
 
