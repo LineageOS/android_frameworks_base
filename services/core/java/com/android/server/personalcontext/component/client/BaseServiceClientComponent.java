@@ -30,6 +30,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
+import android.os.Trace;
 import android.os.UserHandle;
 import android.permission.PermissionManager;
 import android.service.personalcontext.Flags;
@@ -172,6 +173,12 @@ public abstract class BaseServiceClientComponent<C> implements Component {
         final OpCallback callback = new OpCallback(this);
         mHandler.postDelayed(callback.getCompletionRunnable(), BINDER_CONNECTION_TIMEOUT_MS);
         mActiveScopedCallbacks.add(callback);
+        if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
+            Trace.asyncTraceBegin(
+                    Trace.TRACE_TAG_SYSTEM_SERVER,
+                    TAG + ":" + getComponentName().getShortClassName(),
+                    System.identityHashCode(callback));
+        }
 
         return callback;
     }
@@ -181,6 +188,12 @@ public abstract class BaseServiceClientComponent<C> implements Component {
             if (!mActiveScopedCallbacks.contains(callback)) {
                 // It's already been cleaned up
                 return;
+            }
+            if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
+                Trace.asyncTraceEnd(
+                        Trace.TRACE_TAG_SYSTEM_SERVER,
+                        TAG + ":" + getComponentName().getShortClassName(),
+                        System.identityHashCode(callback));
             }
             mHandler.removeCallbacks(callback.getCompletionRunnable());
             mActiveScopedCallbacks.remove(callback);
@@ -363,6 +376,12 @@ public abstract class BaseServiceClientComponent<C> implements Component {
             for (IOpCallback callback : mActiveScopedCallbacks) {
                 if (callback instanceof OpCallback) {
                     mHandler.removeCallbacks(((OpCallback) callback).getCompletionRunnable());
+                }
+                if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
+                    Trace.asyncTraceEnd(
+                            Trace.TRACE_TAG_SYSTEM_SERVER,
+                            TAG + ":" + getComponentName().getShortClassName(),
+                            System.identityHashCode(callback));
                 }
             }
             mActiveScopedCallbacks.clear();

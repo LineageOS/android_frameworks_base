@@ -17,6 +17,7 @@
 package com.android.server.personalcontext;
 
 import android.annotation.Hide;
+import android.os.Trace;
 import android.os.UserHandle;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.RenderToken;
@@ -50,6 +51,8 @@ public class ContextLogger implements
         LegacyRendererWorkflow.EventListener {
     private static final int MAX_RECENT_TIMELINES_TO_KEEP = 3;
     private static final int MAX_RECENT_ACCESSES_TO_KEEP = 25;
+    private static final String TRACE_TRACK_HINTS = "PersonalContextHintWorkflows";
+    private static final String TRACE_TRACK_INSIGHTS = "PersonalContextInsightWorkflows";
 
     private final Executor mExecutor;
     private final Queue<Timeline> mRecentRefinerTimelines = new ConcurrentLinkedQueue<>();
@@ -65,6 +68,13 @@ public class ContextLogger implements
     /** Called when a workflow is started. */
     @Override
     public void onHintProcessingWorkflowStarted(long flowId, Collection<ContextHint> hints) {
+        if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
+            Trace.asyncTraceForTrackBegin(
+                    Trace.TRACE_TAG_SYSTEM_SERVER,
+                    TRACE_TRACK_HINTS,
+                    "HintProcessingWorkflow",
+                    (int) flowId);
+        }
         mExecutor.execute(() -> {
             final Timeline flowTimeline = new Timeline();
 
@@ -82,6 +92,10 @@ public class ContextLogger implements
     @Override
     public void onHintsSentToComponent(
             long flowId, Collection<ContextHint> hints, Component component) {
+        if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
+            Trace.instantForTrack(Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_HINTS,
+                    "Hints Sent -> " + component.getClass().getSimpleName());
+        }
         mExecutor.execute(() -> {
             Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
             if (flowTimeline == null) return;
@@ -98,6 +112,10 @@ public class ContextLogger implements
     @Override
     public void onHintsReceivedFromRefiner(
             long flowId, Collection<ContextHint> hints, Refiner refiner) {
+        if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
+            Trace.instantForTrack(Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_HINTS,
+                    "Hints Received -> " + refiner.getClass().getSimpleName());
+        }
         mExecutor.execute(() -> {
             Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
             if (flowTimeline == null) return;
@@ -115,6 +133,10 @@ public class ContextLogger implements
     /** Called when a workflow stops. */
     @Override
     public void onHintProcessingWorkflowFinished(long flowId) {
+        if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
+            Trace.asyncTraceForTrackEnd(
+                    Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_HINTS, (int) flowId);
+        }
         mExecutor.execute(() -> {
             Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
             if (flowTimeline == null) return;
@@ -128,6 +150,10 @@ public class ContextLogger implements
     /** Called when a workflow has an unexpected error. */
     @Override
     public void onHintProcessingWorkflowError(long flowId, Throwable t) {
+        if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
+            Trace.asyncTraceForTrackEnd(
+                    Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_HINTS, (int) flowId);
+        }
         mExecutor.execute(() -> {
             Timeline flowTimeline = mActiveRefinerTimelines.get(flowId);
             if (flowTimeline == null) return;
@@ -150,6 +176,13 @@ public class ContextLogger implements
     /** Called when a workflow is started. */
     @Override
     public void onRendererWorkflowStarted(long flowId, ContextInsight insight) {
+        if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
+            Trace.asyncTraceForTrackBegin(
+                    Trace.TRACE_TAG_SYSTEM_SERVER,
+                    TRACE_TRACK_INSIGHTS,
+                    "RendererWorkflow",
+                    (int) flowId);
+        }
         mExecutor.execute(() -> {
             final Timeline flowTimeline = new Timeline();
 
@@ -164,6 +197,10 @@ public class ContextLogger implements
     @Override
     public void onInsightSentToRenderer(
             long flowId, ContextInsight insight, Renderer renderer) {
+        if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
+            Trace.instantForTrack(Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_INSIGHTS,
+                    "Insight Sent -> " + renderer.getClass().getSimpleName());
+        }
         mExecutor.execute(() -> {
             Timeline flowTimeline = mActiveRendererTimelines.get(flowId);
             if (flowTimeline == null) return;
@@ -176,6 +213,10 @@ public class ContextLogger implements
     /** Called when a workflow stops. */
     @Override
     public void onRendererWorkflowFinished(long flowId) {
+        if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
+            Trace.asyncTraceForTrackEnd(
+                    Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_INSIGHTS, (int) flowId);
+        }
         mExecutor.execute(() -> {
             Timeline flowTimeline = mActiveRendererTimelines.get(flowId);
             if (flowTimeline == null) return;
@@ -189,6 +230,10 @@ public class ContextLogger implements
     /** Called when a workflow has an unexpected error. */
     @Override
     public void onRendererWorkflowError(long flowId, Throwable t) {
+        if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
+            Trace.asyncTraceForTrackEnd(
+                    Trace.TRACE_TAG_SYSTEM_SERVER, TRACE_TRACK_INSIGHTS, (int) flowId);
+        }
         mExecutor.execute(() -> {
             Timeline flowTimeline = mActiveRendererTimelines.get(flowId);
             if (flowTimeline == null) return;
