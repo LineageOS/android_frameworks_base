@@ -37,7 +37,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
 import javax.annotation.concurrent.GuardedBy;
 
@@ -146,8 +145,7 @@ public class StubMediaRoute2ProviderService extends MediaRoute2ProviderService {
                     new MediaRoute2Info.Builder(
                                     ROUTE_ID_AUDIO_PROJECTION, ROUTE_NAME_AUDIO_PROJECTION)
                             .addFeature(FEATURE_SAMPLE)
-                            .setSupportedRoutingTypes(
-                                    Set.of(MediaRoute2Info.ROUTING_TYPE_AUDIO_PROJECTION))
+                            .setRoutingType(MediaRoute2Info.ROUTING_TYPE_AUDIO_PROJECTION)
                             .build();
             mRoutes.put(audioProjectionRoute.getId(), audioProjectionRoute);
         }

@@ -771,8 +771,7 @@ public class MediaRouter2UnitTest {
         MediaRoute2Info mirroringRoute =
                 new MediaRoute2Info.Builder("mirroring_route", "Mirroring Route")
                         .addFeature("feature")
-                        .setSupportedRoutingTypes(
-                                Set.of(MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING))
+                        .setRoutingType(MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING)
                         .build();
 
         RouteDiscoveryPreference preference =
@@ -804,8 +803,7 @@ public class MediaRouter2UnitTest {
         MediaRoute2Info mirroringRoute =
                 new MediaRoute2Info.Builder("mirroring_route", "Mirroring Route")
                         .addFeature("feature")
-                        .setSupportedRoutingTypes(
-                                Set.of(MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING))
+                        .setRoutingType(MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING)
                         .build();
         RouteDiscoveryPreference preference =
                 new RouteDiscoveryPreference.Builder(List.of("feature"), false).build();
@@ -844,8 +842,7 @@ public class MediaRouter2UnitTest {
         MediaRoute2Info mirroringRoute =
                 new MediaRoute2Info.Builder("mirroring_route", "Mirroring Route")
                         .addFeature("feature")
-                        .setSupportedRoutingTypes(
-                                Set.of(MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING))
+                        .setRoutingType(MediaRoute2Info.ROUTING_TYPE_DISPLAY_MIRRORING)
                         .build();
         RouteDiscoveryPreference preference =
                 new RouteDiscoveryPreference.Builder(List.of("feature"), false).build();

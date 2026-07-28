@@ -1813,15 +1813,14 @@ public final class MediaRouter2 {
         for (MediaRoute2Info route :
                 getSortedRoutes(routes, mDiscoveryPreference.getDeduplicationPackageOrder())) {
             boolean isPrivilegedRoute =
-                    Flags.enableMirroringInMediaRouter2() && route.supportsPrivilegedRoutingTypes();
+                    Flags.enableMirroringInMediaRouter2() && !route.isRemoteRoute();
             // We only filter privileged routes by routing type for backwards compatibility.
             // Non-privileged routes are filtered only by preferred features.
             // Historically, even while not actively scanning, proxy routers can see the
             // non-privileged routes that the target app sees.
             if (isPrivilegedRoute
                     && !Objects.equals(mImpl.getClientPackageName(), PACKAGE_NAME_SYSTEM)
-                    && Collections.disjoint(
-                            route.getSupportedRoutingTypes(), requestedRoutingTypes)) {
+                    && !requestedRoutingTypes.contains(route.getRoutingType())) {
                 continue;
             }
             if (!isPrivilegedRoute
@@ -2271,8 +2270,8 @@ public final class MediaRouter2 {
         }
 
         /**
-         * Returns the {@link MediaRoute2Info#getSupportedRoutingTypes() routing types} associated
-         * with this scan request.
+         * Returns the {@link MediaRoute2Info#getRoutingType() routing types} associated with this
+         * scan request.
          *
          * <p>The default value is {@link MediaRoute2Info#ROUTING_TYPE_REMOTE}. Note that only
          * {@link MediaRouter2#getInstance(Context, String, Executor, Runnable) proxy routers}
@@ -2322,8 +2321,7 @@ public final class MediaRouter2 {
             }
 
             /**
-             * Sets the {@link MediaRoute2Info#getSupportedRoutingTypes()} routing types} to scan
-             * for.
+             * Sets the {@link MediaRoute2Info#getRoutingType()} routing types} to scan for.
              *
              * <p>The default value is {@link MediaRoute2Info#ROUTING_TYPE_REMOTE}. Only {@link
              * MediaRouter2#getInstance(Context, String, Executor, Runnable) proxy routers} are
@@ -2336,15 +2334,15 @@ public final class MediaRouter2 {
             @NonNull
             @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
             public Builder setRoutingTypes(@NonNull Set<@RoutingType Integer> routingTypes) {
-                if (routingTypes.isEmpty()) {
-                    throw new IllegalArgumentException("routing types must not be empty");
-                }
-                mRoutingTypes = new ArraySet<>(routingTypes);
+                mRoutingTypes =
+                        new ArraySet<>(
+                                MediaRoute2Info.validateRoutingTypes(
+                                        routingTypes, /* allowEmpty= */ false));
                 return this;
             }
 
             /**
-             * Adds a {@link MediaRoute2Info#getSupportedRoutingTypes() routing type} to scan for.
+             * Adds a {@link MediaRoute2Info#getRoutingType() routing type} to scan for.
              *
              * <p>The default value is {@link MediaRoute2Info#ROUTING_TYPE_REMOTE}. Only {@link
              * MediaRouter2#getInstance(Context, String, Executor, Runnable) proxy routers} are
