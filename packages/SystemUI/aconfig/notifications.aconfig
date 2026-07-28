@@ -46,6 +46,16 @@ flag {
 }
 
 flag {
+    name: "fix_dual_shade_nssl_alpha_overlap"
+    namespace: "notifications"
+    description: "Fix notifications overlapping the Quick Settings shade on Dual Shade by using a combine block for alpha calculations."
+    bug: "529854052"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "headline_alerting_backend"
     namespace: "notifications"
     description: "New alerting backend for headline."
