@@ -23,9 +23,11 @@ import android.annotation.SdkConstant.SdkConstantType;
  * The AlarmClock provider contains an Intent action and extras that can be used
  * to start an Activity to set a new alarm or timer in an alarm clock application.
  *
- * Applications that wish to receive the ACTION_SET_ALARM  and ACTION_SET_TIMER Intents
- * should create an activity to handle the Intent that requires the permission
- * com.android.alarm.permission.SET_ALARM.  Applications that wish to create a
+ * Applications that wish to receive the ACTION_SET_ALARM, ACTION_SET_TIMER,
+ * ACTION_DISMISS_ALARM, ACTION_DISMISS_TIMER, and ACTION_SNOOZE_ALARM Intents
+ * should create an activity to handle the Intent that
+ * requires the permission, com.android.alarm.permission.SET_ALARM.
+ * Applications that wish to create a
  * new alarm or timer should use
  * {@link android.content.Context#startActivity Context.startActivity()} so that
  * the user has the option of choosing which alarm clock application to use.
@@ -103,6 +105,9 @@ public final class AlarmClock {
      * </p>
      *
      * @see #EXTRA_ALARM_SEARCH_MODE
+     * <p>
+     * This intent requires the {@link android.Manifest.permission#SET_ALARM} permission.
+     * </p>
      */
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_DISMISS_ALARM = "android.intent.action.DISMISS_ALARM";
@@ -114,7 +119,11 @@ public final class AlarmClock {
      * optionally set to specify the snooze duration; if unset, the implementation should use a
      * reasonable default, for example 10 minutes. The alarm should ring again after the snooze
      * duration.
-     * </p><p>
+     * </p>
+     * <p>Any application that wants to use this action should also be granted the
+     * {@link android.Manifest.permission#SET_ALARM} permission.
+     * </p>
+     * <p>
      * Note: setting the extra {@link #EXTRA_ALARM_SNOOZE_DURATION} does not change the default
      * snooze duration; it's only applied to the currently ringing alarm.
      * </p><p>
@@ -149,6 +158,9 @@ public final class AlarmClock {
      * <li>{@link #EXTRA_SKIP_UI} <em>(optional)</em>: Whether or not to display an activity for
      * setting this timer.
      * </ul>
+     * <p>
+     * This intent requires the {@link android.Manifest.permission#SET_ALARM} permission.
+     * </p>
      */
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_SET_TIMER = "android.intent.action.SET_TIMER";
@@ -160,6 +172,9 @@ public final class AlarmClock {
      * deeplink to the timer.
      * </p><p>
      * If no data URI is provided, dismiss all expired timers.
+     * </p>
+     * <p>
+     * This intent requires the {@link android.Manifest.permission#SET_ALARM} permission.
      * </p>
      */
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
