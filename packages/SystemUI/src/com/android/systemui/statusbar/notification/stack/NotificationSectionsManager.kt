@@ -26,7 +26,6 @@ import com.android.systemui.notifications.intelligence.rules.shared.NmContextual
 import com.android.systemui.notifications.stack.shared.BUCKET_ALERTING
 import com.android.systemui.notifications.stack.shared.BUCKET_FOREGROUND_SERVICE
 import com.android.systemui.notifications.stack.shared.BUCKET_HEADS_UP
-import com.android.systemui.notifications.stack.shared.BUCKET_HIGHLIGHTS
 import com.android.systemui.notifications.stack.shared.BUCKET_MEDIA_CONTROLS
 import com.android.systemui.notifications.stack.shared.BUCKET_PEOPLE
 import com.android.systemui.notifications.stack.shared.BUCKET_SILENT
@@ -37,7 +36,6 @@ import com.android.systemui.statusbar.notification.SourceType
 import com.android.systemui.statusbar.notification.collection.render.MediaContainerController
 import com.android.systemui.statusbar.notification.collection.render.SectionHeaderController
 import com.android.systemui.statusbar.notification.dagger.AlertingHeader
-import com.android.systemui.statusbar.notification.dagger.HighlightsHeader
 import com.android.systemui.statusbar.notification.dagger.IncomingHeader
 import com.android.systemui.statusbar.notification.dagger.PeopleHeader
 import com.android.systemui.statusbar.notification.dagger.SilentHeader
@@ -64,7 +62,6 @@ constructor(
     @param:PeopleHeader private val peopleHeaderController: SectionHeaderController,
     @param:AlertingHeader private val alertingHeaderController: SectionHeaderController,
     @param:SilentHeader private val silentHeaderController: SectionHeaderController,
-    @param:HighlightsHeader private val highlightsHeaderController: SectionHeaderController,
     private val sectionOverlayProvider: Optional<SectionOverlayProvider>,
 ) : SectionProvider {
 
@@ -108,10 +105,6 @@ constructor(
     val mediaControlsView: MediaContainerView?
         get() = mediaContainerController.mediaContainerView
 
-    @VisibleForTesting
-    val highlightsHeaderView: SectionHeaderView?
-        get() = highlightsHeaderController.headerView
-
     private var highlightsOverlay: SectionOverlay? = null
 
     /** Must be called before use. */
@@ -143,9 +136,6 @@ constructor(
         if (!SceneContainerFlag.isEnabled) {
             keyguardMediaController.attachSinglePaneContainer(mediaControlsView)
         }
-        if (NmContextualDisplayLaunch.isEnabled) {
-            highlightsHeaderController.reinflateView(parent)
-        }
     }
 
     override fun areRoundedClustersEnabled(view: View): Boolean {
@@ -158,7 +148,6 @@ constructor(
             view === peopleHeaderView ||
             view === alertingHeaderView ||
             view === incomingHeaderView ||
-            (NmContextualDisplayLaunch.isEnabled && view === highlightsHeaderView) ||
             getBucket(view) != getBucket(previous)) &&
             // don't consider the first notification after onboarding to be a new section, so that
             // the onboarding affordance remains close to the notification
@@ -171,7 +160,6 @@ constructor(
             mediaControlsView -> BUCKET_MEDIA_CONTROLS
             peopleHeaderView -> BUCKET_PEOPLE
             alertingHeaderView -> BUCKET_ALERTING
-            highlightsHeaderView -> BUCKET_HIGHLIGHTS
             is ExpandableNotificationRow -> view.entryAdapter.sectionBucket
             else -> null
         }
@@ -389,9 +377,6 @@ constructor(
         peopleHeaderView?.setForegroundColors(onSurface, onSurfaceVariant)
         silentHeaderView?.setForegroundColors(onSurface, onSurfaceVariant)
         alertingHeaderView?.setForegroundColors(onSurface, onSurfaceVariant)
-        if (NmContextualDisplayLaunch.isEnabled) {
-            highlightsHeaderView?.setForegroundColors(onSurface, onSurfaceVariant)
-        }
     }
 
     fun getFirstVisibleSection(): NotificationSection? {

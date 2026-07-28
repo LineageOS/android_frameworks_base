@@ -4967,7 +4967,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         boolean wasInShelf = isInShelf();
         super.setInShelf(inShelf);
         if (wasInShelf != isInShelf()) {
-            mBackgroundNormal.setShouldBlurBehind(shouldBlurBehind());
+            setShouldBlurBehind();
         }
     }
 
@@ -5396,6 +5396,15 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
         invalidateOutline();
         invalidate();
+    }
+
+    @Override
+    protected void setShouldBlurBehind() {
+        super.setShouldBlurBehind();
+
+        if (mChildrenContainer != null) {
+            mChildrenContainer.setBundleHeaderShouldBlurBehind(shouldBlurBehind());
+        }
     }
 
     @Override

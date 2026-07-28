@@ -141,6 +141,8 @@ public:
     static int maxTextureSize();
     void stopDrawing();
     void notifyFramePending();
+    void notifyNoFrame();
+    void notifyFrameVsyncId(int64_t vsyncId);
     void notifyCallbackPending(HintSessionWrapper::CpuLoadResetReason reason);
     void notifyExpensiveFrame();
     void notifyGpuLoadUp();

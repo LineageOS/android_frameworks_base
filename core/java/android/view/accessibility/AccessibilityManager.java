@@ -63,6 +63,11 @@ import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.SystemClock;
 import android.os.UserHandle;
+import android.ravenwood.annotation.RavenwoodIgnore;
+import android.ravenwood.annotation.RavenwoodKeep;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+import android.ravenwood.annotation.RavenwoodReplace;
+import android.ravenwood.annotation.RavenwoodThrow;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.util.SparseArray;
@@ -108,6 +113,14 @@ import java.util.concurrent.Executor;
  * @see Context#ACCESSIBILITY_SERVICE
  */
 @SystemService(Context.ACCESSIBILITY_SERVICE)
+@RavenwoodKeepWholeClass(
+        comment = "isEnabled always returns false. All methods behave accordingly")
+// Ravenwood note: All methods with @RequiresPermissions currently have @RavenwoodThrow (for now),
+// even though they are essentially no-op if accessibility is disabled anyway. This is because,
+// on a real device where accessibility _is_ enabled, these methods would throw, so "normal"
+// unit tests shouldn't be calling them. Tests could still use adoptShellPermissionIdentity() to
+// call these methods, but in that case, they're expecting "working" accessibility, so Ravenwood
+// can't run such tests yet anyway either.
 public final class AccessibilityManager {
     private static final boolean DEBUG = false;
 
@@ -524,6 +537,7 @@ public final class AccessibilityManager {
      */
     @Hide
     @UnsupportedAppUsage
+    @RavenwoodKeep
     public static AccessibilityManager getInstance(Context context) {
         synchronized (sInstanceSync) {
             if (sInstance == null) {
@@ -540,6 +554,7 @@ public final class AccessibilityManager {
         return sInstance;
     }
 
+    @RavenwoodIgnore(reason = "Never return USER_CURRENT instance")
     private static boolean allowCrossUserCurrent(Context context) {
         if (Flags.restrictCrossUserCurrentToSystemContexts()
                 && context.getUserId() != UserHandle.USER_SYSTEM) {
@@ -701,6 +716,7 @@ public final class AccessibilityManager {
     @TestApi
     @FlaggedApi(Flags.FLAG_ENABLE_TRUSTED_ACCESSIBILITY_SERVICE_API)
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
+    @RavenwoodThrow(comment = "Don't support APIs that require permissions")
     @VisibleForTesting
     public void setTrustedAccessibilityServiceForTesting(
             @Nullable ComponentName trustedAccessibilityService) {
@@ -722,6 +738,7 @@ public final class AccessibilityManager {
      * @see AccessibilityInteractionClient#hasAnyDirectConnection
      */
     @TestApi
+    @RavenwoodIgnore(reason = "Accessibility service not supported yet")
     public boolean hasAnyDirectConnection() {
         return AccessibilityInteractionClient.hasAnyDirectConnection();
     }
@@ -1078,6 +1095,7 @@ public final class AccessibilityManager {
      */
     @Hide
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
+    @RavenwoodThrow(comment = "Don't support APIs that require permissions")
     public boolean isAccessibilityServiceWarningRequired(@NonNull AccessibilityServiceInfo info) {
         final IAccessibilityManager service;
         synchronized (mLock) {
@@ -1776,6 +1794,7 @@ public final class AccessibilityManager {
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
+    @RavenwoodThrow(comment = "Don't support APIs that require permissions")
     public void performAccessibilityShortcut() {
         performAccessibilityShortcut(Display.DEFAULT_DISPLAY, HARDWARE, null);
     }
@@ -1789,6 +1808,7 @@ public final class AccessibilityManager {
      */
     @Hide
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
+    @RavenwoodThrow(comment = "Don't support APIs that require permissions")
     public void performAccessibilityShortcut(
             int displayId, @UserShortcutType int shortcutType, @Nullable String targetName) {
         final IAccessibilityManager service;
@@ -1814,6 +1834,7 @@ public final class AccessibilityManager {
      */
     @Hide
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
+    @RavenwoodThrow(comment = "Don't support APIs that require permissions")
     public void enableShortcutsForTargets(boolean enable,
             @UserShortcutType int shortcutTypes, @NonNull Set<String> targets,
             @UserIdInt int userId) {
@@ -1844,6 +1865,7 @@ public final class AccessibilityManager {
      */
     @Hide
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
+    @RavenwoodThrow(comment = "Don't support APIs that require permissions")
     @NonNull
     public Map<ComponentName, ComponentName> getA11yFeatureToTileMap(@UserIdInt int userId) {
         final IAccessibilityManager service;
@@ -1888,6 +1910,7 @@ public final class AccessibilityManager {
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
+    @RavenwoodThrow(comment = "Don't support APIs that require permissions")
     public void registerSystemAction(@NonNull RemoteAction action, int actionId) {
         final IAccessibilityManager service;
         synchronized (mLock) {
@@ -1914,6 +1937,7 @@ public final class AccessibilityManager {
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
+    @RavenwoodThrow(comment = "Don't support APIs that require permissions")
     public void unregisterSystemAction(int actionId) {
         final IAccessibilityManager service;
         synchronized (mLock) {
@@ -1941,6 +1965,7 @@ public final class AccessibilityManager {
      */
     @Hide
     @RequiresPermission(android.Manifest.permission.STATUS_BAR_SERVICE)
+    @RavenwoodThrow(comment = "Don't support APIs that require permissions")
     public void notifyAccessibilityButtonClicked(int displayId) {
         notifyAccessibilityButtonClicked(displayId, null);
     }
@@ -1956,6 +1981,7 @@ public final class AccessibilityManager {
      */
     @Hide
     @RequiresPermission(android.Manifest.permission.STATUS_BAR_SERVICE)
+    @RavenwoodThrow(comment = "Don't support APIs that require permissions")
     public void notifyAccessibilityButtonClicked(int displayId, @Nullable String targetName) {
         final IAccessibilityManager service;
         synchronized (mLock) {
@@ -1981,6 +2007,7 @@ public final class AccessibilityManager {
      */
     @Hide
     @RequiresPermission(Manifest.permission.STATUS_BAR_SERVICE)
+    @RavenwoodThrow(comment = "Don't support APIs that require permissions")
     public void notifyAccessibilityButtonLongClicked(int displayId) {
         final IAccessibilityManager service;
         synchronized (mLock) {
@@ -2051,6 +2078,7 @@ public final class AccessibilityManager {
      */
     @Hide
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
+    @RavenwoodThrow(comment = "Don't support APIs that require permissions")
     @NonNull
     public List<String> getAccessibilityShortcutTargets(
             @UserShortcutType int shortcutType, int userId) {
@@ -2078,6 +2106,7 @@ public final class AccessibilityManager {
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
+    @RavenwoodThrow(comment = "Don't support APIs that require permissions")
     @NonNull
     public List<String> getAccessibilityShortcutTargets(
             @UserShortcutType int shortcutType) {
@@ -2106,6 +2135,7 @@ public final class AccessibilityManager {
      */
     @Hide
     @NonNull
+    @RavenwoodReplace(comment = "always return empty list")
     public List<AccessibilityShortcutInfo> getInstalledAccessibilityShortcutListAsUser(
             @NonNull Context context, @UserIdInt int userId) {
         final List<AccessibilityShortcutInfo> shortcutInfos = new ArrayList<>();
@@ -2128,6 +2158,12 @@ public final class AccessibilityManager {
             }
         }
         return shortcutInfos;
+    }
+
+    @SuppressWarnings("Unused")
+    private List<AccessibilityShortcutInfo> getInstalledAccessibilityShortcutListAsUser$ravenwood(
+            @NonNull Context context, @UserIdInt int userId) {
+        return Collections.emptyList();
     }
 
     /**
@@ -2313,6 +2349,7 @@ public final class AccessibilityManager {
     @SystemApi
     @RequiresPermission(allOf = {Manifest.permission.MANAGE_ACCESSIBILITY,
             Manifest.permission.CREATE_VIRTUAL_DEVICE})
+    @RavenwoodThrow(comment = "Don't support APIs that require permissions")
     public boolean registerDisplayProxy(@NonNull AccessibilityDisplayProxy proxy) {
         final IAccessibilityManager service;
         synchronized (mLock) {
@@ -2339,6 +2376,7 @@ public final class AccessibilityManager {
     @SystemApi
     @RequiresPermission(allOf = {Manifest.permission.MANAGE_ACCESSIBILITY,
             Manifest.permission.CREATE_VIRTUAL_DEVICE})
+    @RavenwoodThrow(comment = "Don't support APIs that require permissions")
     public boolean unregisterDisplayProxy(@NonNull AccessibilityDisplayProxy proxy)  {
         final IAccessibilityManager service;
         synchronized (mLock) {
@@ -2504,6 +2542,7 @@ public final class AccessibilityManager {
         return mService;
     }
 
+    @RavenwoodIgnore(reason = "Accessibility service not supported yet")
     private void tryConnectToServiceLocked(IAccessibilityManager service) {
         if (service == null) {
             IBinder iBinder = ServiceManager.getService(Context.ACCESSIBILITY_SERVICE);
@@ -2658,6 +2697,7 @@ public final class AccessibilityManager {
      *
      * @param resource The resources.
      */
+    @RavenwoodKeep
     private void initialFocusAppearanceLocked(Resources resource) {
         try {
             mFocusStrokeWidth = resource.getDimensionPixelSize(
@@ -2735,6 +2775,7 @@ public final class AccessibilityManager {
      */
     @Hide
     @RequiresPermission(android.Manifest.permission.INTERNAL_SYSTEM_WINDOW)
+    @RavenwoodThrow(comment = "Don't support APIs that require permissions")
     public void attachAccessibilityOverlayToDisplay(
             int displayId, @NonNull SurfaceControl surfaceControl) {
         final IAccessibilityManager service;
@@ -2761,6 +2802,7 @@ public final class AccessibilityManager {
      */
     @Hide
     @RequiresPermission(Manifest.permission.STATUS_BAR_SERVICE)
+    @RavenwoodThrow(comment = "Don't support APIs that require permissions")
     public void notifyQuickSettingsTilesChanged(
             @UserIdInt int userId, List<ComponentName> tileComponentNames) {
         final IAccessibilityManager service;
@@ -2784,6 +2826,7 @@ public final class AccessibilityManager {
      */
     @Hide
     @RequiresPermission(Manifest.permission.MANAGE_ACCESSIBILITY)
+    @RavenwoodThrow(comment = "Don't support APIs that require permissions")
     public void enableMagnificationAndZoomIn(int displayId) {
         final IAccessibilityManager service;
         synchronized (mLock) {

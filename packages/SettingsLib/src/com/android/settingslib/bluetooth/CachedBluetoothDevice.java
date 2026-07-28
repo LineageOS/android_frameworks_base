@@ -2702,30 +2702,36 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         mLocalAdapter = bluetoothAdapter;
     }
 
-    @VisibleForTesting
-    boolean isAutomotiveProjection() {
+    private boolean hasAndroidAutoUuid() {
+        try {
+            ParcelUuid[] uuids = mDevice.getUuids();
+            return ArrayUtils.contains(uuids, ANDROID_AUTO_UUID);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Fail to get UUIDs for " + this, e);
+            return false;
+        }
+    }
+
+    private boolean isAutomotiveProjectionActive() {
         UiModeManager uiModeManager = mContext.getSystemService(UiModeManager.class);
         if (uiModeManager != null) {
             int projectionType = uiModeManager.getActiveProjectionTypes();
-            boolean isAutomotive = (projectionType == UiModeManager.PROJECTION_TYPE_AUTOMOTIVE);
-            Log.d(TAG, "isAutomotiveProjection: projectionType=" + projectionType
-                    + ", isAutomotive=" + isAutomotive);
-            return isAutomotive;
+            boolean isActive = (projectionType == UiModeManager.PROJECTION_TYPE_AUTOMOTIVE);
+            Log.d(TAG, "isAutomotiveProjectionActive: projectionType=" + projectionType
+                    + ", isActive=" + isActive);
+            return isActive;
         }
-        Log.w(TAG, "isAutomotiveProjection: uiModeManager is null, returning false");
+        Log.w(TAG, "isAutomotiveProjectionActive: uiModeManager is null");
         return false;
     }
 
+    @VisibleForTesting
+    boolean isAutomotiveProjection() {
+        return hasAndroidAutoUuid() && isAutomotiveProjectionActive();
+    }
+
     public boolean isAndroidAuto() {
-        try {
-            ParcelUuid[] uuids = mDevice.getUuids();
-            if (ArrayUtils.contains(uuids, ANDROID_AUTO_UUID)) {
-                return true;
-            }
-        } catch (RuntimeException e) {
-            Log.w(TAG, "Fail to check isAndroidAuto for " + this);
-        }
-        return isAutomotiveProjection();
+        return hasAndroidAutoUuid() || isAutomotiveProjectionActive();
     }
 
     private void registerMainDeviceBatteryMetadataListener() {

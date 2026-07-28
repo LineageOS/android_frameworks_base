@@ -483,6 +483,30 @@ public class InternetDetailsContentControllerTest extends SysuiTestCase {
     }
 
     @Test
+    public void getSubtitleText_hsuWifiOn_flagOff_returnUnlockToViewNetworks() {
+        mSetFlagsRule.disableFlags(com.android.systemui.Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING);
+        InternetDetailsContentController spyController = spy(mInternetDetailsContentController);
+        doReturn(true).when(spyController).isHeadlessSystemUser();
+        fakeAirplaneModeEnabled(false);
+        when(mWifiStateWorker.isWifiEnabled()).thenReturn(true);
+
+        assertThat(spyController.getSubtitleText(false).toString())
+                .isEqualTo(getResourcesString("unlock_to_view_networks"));
+    }
+
+    @Test
+    public void getSubtitleText_hsuWifiOn_flagOn_returnTapToConnect() {
+        mSetFlagsRule.enableFlags(com.android.systemui.Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING);
+        InternetDetailsContentController spyController = spy(mInternetDetailsContentController);
+        doReturn(true).when(spyController).isHeadlessSystemUser();
+        fakeAirplaneModeEnabled(false);
+        when(mWifiStateWorker.isWifiEnabled()).thenReturn(true);
+
+        assertThat(spyController.getSubtitleText(false).toString())
+                .isEqualTo(getResourcesString("tap_a_network_to_connect"));
+    }
+
+    @Test
     public void getSubtitleText_withNoService_returnNoNetworksAvailable() {
         mFlags.set(Flags.QS_SECONDARY_DATA_SUB_INFO, true);
         InternetDetailsContentController spyController = spy(mInternetDetailsContentController);

@@ -30,17 +30,14 @@ import com.android.internal.widget.remotecompose.core.VariableSupport;
 import com.android.internal.widget.remotecompose.core.WireBuffer;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentedOperation;
+import com.android.internal.widget.remotecompose.core.operations.loom.LoomWireBuffer;
 import com.android.internal.widget.remotecompose.core.serialize.MapSerializer;
 import com.android.internal.widget.remotecompose.core.serialize.Serializable;
 
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * A path append operation.
- * Works with PathCreate.
- * TODO implement winding rule
- */
+/** A path append operation. Works with PathCreate. TODO implement winding rule */
 public class PathAppend extends PaintOperation implements VariableSupport, Serializable {
     private static final int OP_CODE = Operations.PATH_ADD;
     private static final String CLASS_NAME = "PathAppend";
@@ -147,7 +144,7 @@ public class PathAppend extends PaintOperation implements VariableSupport, Seria
      * @param id id of the path
      * @param data the path data to append
      */
-    public static void apply(@NonNull WireBuffer buffer, int id, @NonNull float [] data) {
+    public static void apply(@NonNull WireBuffer buffer, int id, @NonNull float[] data) {
         buffer.start(OP_CODE);
         buffer.writeInt(id);
         buffer.writeInt(data.length);
@@ -160,17 +157,34 @@ public class PathAppend extends PaintOperation implements VariableSupport, Seria
      * Read this operation and add it to the list of operations
      *
      * @param buffer the buffer to read
-     * @param operations the list of operations that will be added to
+     * @param operations the list of operations that will be added to mapping context for remapping
+     *     IDs
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-        int id = buffer.readInt();
+        int id = buffer.readId();
         int len = buffer.readInt();
         if (len > MAX_PATH_BUFFER) {
             throw new RuntimeException("path too long");
         }
         float[] data = new float[len];
         for (int i = 0; i < data.length; i++) {
-            data[i] = buffer.readFloat();
+            float v = buffer.peekInt(); // Peek as int to check NaN-ness
+            if (Float.isNaN(Float.intBitsToFloat((int) v))) {
+                float fv = buffer.readFloat();
+                int vid = Utils.idFromNan(fv);
+                if (vid > RESET) {
+                    // Manual remapping
+                    if (buffer instanceof LoomWireBuffer) {
+                        data[i] = ((LoomWireBuffer) buffer).getRemapContext().resolveNanId(fv);
+                    } else {
+                        data[i] = fv;
+                    }
+                } else {
+                    data[i] = fv;
+                }
+            } else {
+                data[i] = buffer.readFloat();
+            }
         }
         operations.add(new PathAppend(id, data));
     }
@@ -224,7 +238,7 @@ public class PathAppend extends PaintOperation implements VariableSupport, Seria
      * @return text representation of path
      */
     @NonNull
-    public static String pathString(@Nullable float [] path) {
+    public static String pathString(@Nullable float[] path) {
         if (path == null) {
             return "null";
         }

@@ -38,10 +38,14 @@ import com.android.systemui.kairos.State
 import com.android.systemui.kairos.anyOf
 import com.android.systemui.kairos.buildSpec
 import com.android.systemui.kairos.combine
+import com.android.systemui.kairos.flatMap
 import com.android.systemui.kairos.map
-import com.android.systemui.kairos.mapValues
+import com.android.systemui.kairos.mapCheapUnsafe
+import com.android.systemui.kairos.mapIncrementalState
 import com.android.systemui.kairos.not
+import com.android.systemui.kairos.stateOf
 import com.android.systemui.kairos.toColdConflatedFlow
+import com.android.systemui.kairos.util.maybeOf
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
@@ -106,16 +110,20 @@ constructor(
                             }
                         }
                         // Show only if not heads-up alerting, and app is not in foreground.
-                        .filterIncrementally { (_, chipData) ->
-                            not(
-                                anyOf(
-                                    chipData.chipInteractor.map { it.headsUpShowing },
-                                    chipData.isAppVisibleInForeground,
+                        .mapIncrementalState { (_, chipData) ->
+                            val mediaChip = mediaChip(chipData.chipInteractor)
+                            val showChip =
+                                not(
+                                    anyOf(
+                                        chipData.chipInteractor.map { it.headsUpShowing },
+                                        chipData.isAppVisibleInForeground,
+                                    )
                                 )
-                            )
+                            showChip.flatMap {
+                                if (it) mediaChip.mapCheapUnsafe { maybeOf(it) }
+                                else stateOf(maybeOf())
+                            }
                         }
-                        .mapValues { (_, chipData) -> mediaChip(chipData.chipInteractor) }
-                        .flattenStateIncrementally()
                 // use ordering provided by the interactor
                 combine(mediaChipsInteractor.orderedChipIds, chipsById) { ids, chips ->
                     ids.mapNotNull { chips[it] }

@@ -21,9 +21,6 @@ android_library {
     name: "com.android.systemui.apps.apppicker_main",
     defaults: ["sysui_main"],
     manifest: "AndroidManifest.xml",
-    visibility: [
-        "//frameworks/base/packages/SystemUI/pods/apps/apppicker/quickaffordances",
-    ],
     static_libs: [
         // go/keep-sorted start
         "//frameworks/libs/systemui:com_android_systemui_shared_flags_lib",
@@ -61,6 +58,7 @@ android_library {
         "kotlinx_coroutines",
         // go/keep-sorted end
     ],
+    visibility: ["//frameworks/base/packages/SystemUI/pods/apps/apppicker/quickaffordances"],
 }
 
 java_library {

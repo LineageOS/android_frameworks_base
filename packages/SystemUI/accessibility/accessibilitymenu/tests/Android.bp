@@ -55,6 +55,7 @@ android_test {
         "junit",
         "kotlinx_coroutines",
         "kotlinx_coroutines_android",
+        "kotlinx_coroutines_test",
         "SettingsLibCollapsingToolbarBaseActivity",
         "SettingsLibDataStore",
         "SettingsLibDisplayUtils",

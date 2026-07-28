@@ -18,9 +18,14 @@ package android.app.admin.policy;
 
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCK_SCREEN_MESSAGE;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SUPPORT_MESSAGE;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
+import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.admin.DevicePolicyManager.RESOURCE_DEVICE_WIDE;
+import static android.app.admin.DevicePolicyManager.RESOURCE_PER_USER;
+import static android.app.admin.PolicySizeVerifier.MAX_SHORT_SUPPORT_MESSAGE_LENGTH;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_LOCKSCREEN_MESSAGE;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SHORT_SUPPORT_MESSAGE;
 import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
 import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
 
@@ -78,4 +83,31 @@ public class Branding {
             emptyStringAllowed = false)
     public static final PolicyIdentifier<String> LOCK_SCREEN_MESSAGE =
             new PolicyIdentifier<>("LOCK_SCREEN_MESSAGE");
+
+    /**
+     * Policy that sets a custom message to be shown to the user in a dialog box when they try to
+     * perform a restricted action.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_SHORT_SUPPORT_MESSAGE)
+    @NonNull
+    @StringPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_USER},
+                            affectedResource = RESOURCE_PER_USER,
+                            requiredPermission = MANAGE_DEVICE_POLICY_SUPPORT_MESSAGE,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            financedDeviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
+                                            fullUserProfileOwner = ALLOWED,
+                                            profileOwnerOnUser0 = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+            maxLength = MAX_SHORT_SUPPORT_MESSAGE_LENGTH,
+            resolutionMechanism = @StringResolutionMechanism(notCoexistable = true))
+    public static final PolicyIdentifier<String> SHORT_SUPPORT_MESSAGE =
+            new PolicyIdentifier<>("SHORT_SUPPORT_MESSAGE");
 }

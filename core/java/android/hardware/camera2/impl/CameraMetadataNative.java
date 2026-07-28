@@ -783,11 +783,11 @@ public class CameraMetadataNative implements Parcelable {
                     }
                 });
         sGetCommandMap.put(
-                CaptureResult.EXTENSION_SELFIE_SEGMENTATION_PATH.getNativeKey(), new GetCommand() {
+                CaptureResult.EXTENSION_SUBJECT_SEGMENTATION_PATH.getNativeKey(), new GetCommand() {
                     @Override
                     @SuppressWarnings("unchecked")
                     public <T> T getValue(CameraMetadataNative metadata, Key<T> key) {
-                        return (T) metadata.getSelfieSegmentationPath();
+                        return (T) metadata.getSubjectSegmentationPath();
                     }
                 });
         sGetCommandMap.put(
@@ -1813,8 +1813,8 @@ public class CameraMetadataNative implements Parcelable {
         return tc;
     }
 
-    private Path getSelfieSegmentationPath() {
-        float[] floats = getBase(CaptureResult.EXTENSION_SELFIE_SEGMENTATION_PATH_DATA);
+    private Path getSubjectSegmentationPath() {
+        float[] floats = getBase(CaptureResult.EXTENSION_SUBJECT_SEGMENTATION_PATH_DATA);
         if (floats == null) {
             return null;
         }
@@ -2091,11 +2091,11 @@ public class CameraMetadataNative implements Parcelable {
                 metadata.setTonemapCurve((TonemapCurve) value);
             }
         });
-        sSetCommandMap.put(CaptureResult.EXTENSION_SELFIE_SEGMENTATION_PATH.getNativeKey(),
+        sSetCommandMap.put(CaptureResult.EXTENSION_SUBJECT_SEGMENTATION_PATH.getNativeKey(),
                 new SetCommand() {
             @Override
             public <T> void setValue(CameraMetadataNative metadata, T value) {
-                metadata.setSelfieSegmentationPath((Path) value);
+                metadata.setSubjectSegmentationPath((Path) value);
             }
         });
         sSetCommandMap.put(CaptureResult.JPEG_GPS_LOCATION.getNativeKey(), new SetCommand() {
@@ -2217,9 +2217,9 @@ public class CameraMetadataNative implements Parcelable {
         return true;
     }
 
-    private boolean setSelfieSegmentationPath(Path path) {
+    private boolean setSubjectSegmentationPath(Path path) {
         if (path == null) {
-            setBase(CaptureResult.EXTENSION_SELFIE_SEGMENTATION_PATH_DATA, null);
+            setBase(CaptureResult.EXTENSION_SUBJECT_SEGMENTATION_PATH_DATA, null);
             return true;
         }
 
@@ -2279,7 +2279,7 @@ public class CameraMetadataNative implements Parcelable {
         }
 
         float[] result = Arrays.copyOf(floats, size);
-        setBase(CaptureResult.EXTENSION_SELFIE_SEGMENTATION_PATH_DATA, result);
+        setBase(CaptureResult.EXTENSION_SUBJECT_SEGMENTATION_PATH_DATA, result);
         return true;
     }
 

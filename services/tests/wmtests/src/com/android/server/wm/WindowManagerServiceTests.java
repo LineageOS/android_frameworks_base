@@ -3482,5 +3482,28 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         assertEquals(INVALID_DISPLAY, wmInternal.getDisplayIdForInputToken(invalidToken));
         assertEquals(INVALID_DISPLAY, wmInternal.getDisplayIdForInputToken(null));
     }
+
+    @Test
+    public void testIsSensitiveContentProtectionEnabled_fallbackToDisplayInfo() {
+        final WindowManagerInternal wmInternal =
+                LocalServices.getService(WindowManagerInternal.class);
+        final int fakeDisplayId = 12345;
+        final DisplayInfo fakeDisplayInfo = new DisplayInfo();
+        fakeDisplayInfo.displayId = fakeDisplayId;
+        fakeDisplayInfo.uniqueId = "fake_unique_id";
+
+        // Mock DisplayManagerInternal to return our fake DisplayInfo
+        doReturn(fakeDisplayInfo).when(mWm.mDisplayManagerInternal).getDisplayInfo(fakeDisplayId);
+
+        // Setup fake DisplayInfo to have sensitive content protection enabled
+        synchronized (mWm.mGlobalLock) {
+            mWm.mDisplayWindowSettings.setSensitiveContentProtectionEnabledLocked(
+                    fakeDisplayInfo, true);
+        }
+
+        // Assert that even though displayContent is null (fakeDisplayId is not registered in WMS),
+        // it falls back to DisplayManagerInternal + DisplayWindowSettings and returns true!
+        assertTrue(wmInternal.isSensitiveContentProtectionEnabled(fakeDisplayId));
+    }
 }
 

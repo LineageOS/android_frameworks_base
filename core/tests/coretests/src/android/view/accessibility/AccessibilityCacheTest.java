@@ -38,6 +38,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.os.SystemClock;
+import android.platform.test.annotations.DisabledOnRavenwood;
 import android.util.SparseArray;
 import android.view.Display;
 import android.view.View;
@@ -58,6 +59,7 @@ import java.util.List;
 
 @LargeTest
 @RunWith(AndroidJUnit4.class)
+@DisabledOnRavenwood(blockedBy = AccessibilityCache.class)
 public class AccessibilityCacheTest {
     private static final int WINDOW_ID_1 = 0xBEEF;
     private static final int WINDOW_ID_2 = 0xFACE;

@@ -97,21 +97,23 @@ ravenrunner RavenwoodBivalentTest:com.android.ravenwoodtest.bivalenttest.Ravenwo
 `ravenrunner` includes a comprehensive integration and golden test suite located at `test/manual/ravenrunner-tests.sh`.
 
 > [!IMPORTANT]
-> **VERY IMPORTANT RULE**: Always run the integration test and "compare test" scripts after making *any* changes to `ravenrunner` to ensure no regressions are introduced!
+> **VERY IMPORTANT RULE**: After making any changes, always run `RAVENRUNNER-PRESUBMIT.sh` in this directory to make sure all the tests pass!
+>
+> **No Concurrent Execution**: `RAVENRUNNER-PRESUBMIT.sh` and `ravenrunner-tests.sh` invoke Soong (`m`) internally to build test artifacts. Soong uses output directory locks (`out/.lock`) and does not support concurrent execution. **Never run multiple instances of these test scripts concurrently.** `ravenrunner-tests.sh` may also delete build artifacts, whcih would affect other instances.
 >
 > To run the integration tests:
 > ```bash
-> $ANDROID_BUILD_TOP/frameworks/base/ravenwood/tools/ravenrunner/test/manual/ravenrunner-tests.sh
+> [THIS_DIRECTORY]/RAVENRUNNER-PRESUBMIT.sh
 > ```
 >
-> To run the "compare test":
-> ```bash
-> $ANDROID_BUILD_TOP/frameworks/base/ravenwood/tools/ravenrunner/test/comparingtest/compare-test.sh
-> ```
->
-> If your changes intentionally and correctly modify the output format of `ravenrunner`, you must update the golden reference file using the `-u` flag:
+> If your changes intentionally and correctly modify the output of `ravenrunner`, you must update the golden reference file using the `-u` flag:
+> **THEN MAKE SURE TO CHECK THE DIFF OF THE GOLDEN FILE AND ALL THE CHANGES ACTUALLY MAKE SENSE**  
 > ```bash
 > $ANDROID_BUILD_TOP/frameworks/base/ravenwood/tools/ravenrunner/test/manual/ravenrunner-tests.sh -u
 > ```
 >
 > **CRITICAL**: Never commit or upload changes to `ravenrunner` unless the integration tests pass 100% cleanly!
+
+## Adding new tests
+
+- For all changes you make, make sure you add tests in one (or more) of the tests executed in `RAVENRUNNER-PRESUBMIT.sh`.  

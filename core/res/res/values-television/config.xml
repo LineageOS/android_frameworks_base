@@ -19,7 +19,8 @@
 
 <!-- These resources are around just to allow their values to be customized
      for TV products.  Do not translate. -->
-<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2"
+    xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Flags enabling default window features. See Window.java -->
     <bool name="config_defaultWindowFeatureOptionsPanel">false</bool>
@@ -76,6 +77,10 @@
 
     <!-- Rectangle with rounded corners shape mask to be used for {@link AdaptiveIconDrawable} banners. -->
     <string name="config_banner_mask" translatable="false">"M0 10C0 4.47716 2.5184 0 5.625 0H94.375C97.4816 0 100 4.47715 100 10V90C100 95.5229 97.4816 100 94.375 100H5.625C2.5184 100 0 95.5229 0 90V10Z"</string>
+
+    <!-- Circle shape mask to be used for {@link AdaptiveIconDrawable} icons. -->
+    <string name="config_icon_mask" translatable="false"
+        android:featureFlag="com.android.window.flags.enable_tv_splash_screen">"M50 0C77.6 0 100 22.4 100 50C100 77.6 77.6 100 50 100C22.4 100 0 77.6 0 50C0 22.4 22.4 0 50 0Z"</string>
 
     <!-- Indicates whether the device supports easy reader caption settings. -->
     <bool name="config_easyReaderCaptionsSupported">true</bool>

@@ -24,6 +24,7 @@ import com.android.internal.widget.remotecompose.core.Operations;
 import com.android.internal.widget.remotecompose.core.PaintContext;
 import com.android.internal.widget.remotecompose.core.PaintOperation;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
+import com.android.internal.widget.remotecompose.core.VariableProvider;
 import com.android.internal.widget.remotecompose.core.VariableSupport;
 import com.android.internal.widget.remotecompose.core.WireBuffer;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
@@ -34,7 +35,8 @@ import com.android.internal.widget.remotecompose.core.serialize.Serializable;
 import java.util.List;
 
 /** Operation to perform Constructive area geometry operations, combining two Paths */
-public class PathCombine extends PaintOperation implements VariableSupport, Serializable {
+public class PathCombine extends PaintOperation
+        implements VariableSupport, Serializable, VariableProvider, ComponentData {
     private static final int OP_CODE = Operations.PATH_COMBINE;
     private static final String CLASS_NAME = "PathCombine";
     public int mOutId;
@@ -56,6 +58,16 @@ public class PathCombine extends PaintOperation implements VariableSupport, Seri
 
     /** Exclusive-or the two paths. */
     public static final byte OP_XOR = 4;
+
+    @Override
+    public int getId() {
+        return mOutId;
+    }
+
+    @Override
+    public void setId(int id) {
+        mOutId = id;
+    }
 
     public PathCombine(int outId, int pathId1, int pathId2, byte operation) {
         this.mOutId = outId;
@@ -133,9 +145,9 @@ public class PathCombine extends PaintOperation implements VariableSupport, Seri
      * @param operations the list of operations that will be added to
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-        int outId1 = buffer.readInt();
-        int pathId1 = buffer.readInt();
-        int pathId2 = buffer.readInt();
+        int outId1 = buffer.readId();
+        int pathId1 = buffer.readId();
+        int pathId2 = buffer.readId();
         byte op = (byte) buffer.readByte();
         operations.add(new PathCombine(outId1, pathId1, pathId2, op));
     }

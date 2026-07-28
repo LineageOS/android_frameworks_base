@@ -19,6 +19,7 @@ import static com.android.internal.widget.remotecompose.core.documentation.Docum
 
 import android.annotation.NonNull;
 
+import com.android.internal.widget.remotecompose.core.Limits;
 import com.android.internal.widget.remotecompose.core.Operation;
 import com.android.internal.widget.remotecompose.core.Operations;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
@@ -37,7 +38,7 @@ public class FontData extends Operation implements SerializableToString, Seriali
     private static final int OP_CODE = Operations.DATA_FONT;
     private static final String CLASS_NAME = "FontData";
     public final int mFontId;
-    @NonNull byte [] mFontData;
+    @NonNull byte[] mFontData;
 
     /**
      * create a Font structure
@@ -46,7 +47,7 @@ public class FontData extends Operation implements SerializableToString, Seriali
      * @param type the type of the font (unused for now)
      * @param fontData the data
      */
-    public FontData(int fontId, int type, @NonNull byte [] fontData) {
+    public FontData(int fontId, int type, @NonNull byte[] fontData) {
         this.mFontId = fontId;
         this.mFontData = fontData;
     }
@@ -99,7 +100,7 @@ public class FontData extends Operation implements SerializableToString, Seriali
      * @param fontData the data used to store/encode the image
      */
     public static void apply(
-            @NonNull WireBuffer buffer, int fontId, int type, @NonNull byte [] fontData) {
+            @NonNull WireBuffer buffer, int fontId, int type, @NonNull byte[] fontData) {
         buffer.start(OP_CODE);
         buffer.writeInt(fontId);
         buffer.writeInt(type);
@@ -113,10 +114,11 @@ public class FontData extends Operation implements SerializableToString, Seriali
      * @param operations the list of operations that will be added to
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-        int imageId = buffer.readInt();
+        int fontId = buffer.readId();
         int type = buffer.readInt();
-        byte[] fontData = buffer.readBuffer();
-        FontData bitmapData = new FontData(imageId, type, fontData);
+
+        byte[] fontData = buffer.readBuffer(Limits.MAX_FONT_DATA);
+        FontData bitmapData = new FontData(fontId, type, fontData);
         operations.add(bitmapData);
     }
 

@@ -28,6 +28,7 @@ import com.android.internal.widget.remotecompose.core.VariableSupport;
 import com.android.internal.widget.remotecompose.core.WireBuffer;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentedOperation;
+import com.android.internal.widget.remotecompose.core.operations.loom.LoomWireBuffer;
 import com.android.internal.widget.remotecompose.core.serialize.MapSerializer;
 
 import java.util.List;
@@ -48,7 +49,12 @@ public class DrawBitmapFontText extends PaintOperation implements VariableSuppor
     float mOutGlyphSpacing;
 
     public DrawBitmapFontText(
-            int textId, int bitmapFontID, int start, int end, float x, float y,
+            int textId,
+            int bitmapFontID,
+            int start,
+            int end,
+            float x,
+            float y,
             float glyphSpacing) {
         if (textId < 0) {
             throw new IllegalArgumentException("textId must not be negative");
@@ -66,8 +72,10 @@ public class DrawBitmapFontText extends PaintOperation implements VariableSuppor
     public void updateVariables(@NonNull RemoteContext context) {
         mOutX = Float.isNaN(mX) ? context.getFloat(Utils.idFromNan(mX)) : mX;
         mOutY = Float.isNaN(mY) ? context.getFloat(Utils.idFromNan(mY)) : mY;
-        mOutGlyphSpacing = Float.isNaN(mGlyphSpacing)
-                ? context.getFloat(Utils.idFromNan(mGlyphSpacing)) : mGlyphSpacing;
+        mOutGlyphSpacing =
+                Float.isNaN(mGlyphSpacing)
+                        ? context.getFloat(Utils.idFromNan(mGlyphSpacing))
+                        : mGlyphSpacing;
     }
 
     @Override
@@ -118,16 +126,25 @@ public class DrawBitmapFontText extends PaintOperation implements VariableSuppor
         int text = buffer.readInt();
         float glyphSpacing;
         if ((text & 0x80000000) != 0) {
-            text = text & 0xFFFF;
-            glyphSpacing = buffer.readFloat();
+            // Manual remapping
+            if (buffer instanceof LoomWireBuffer) {
+                text = ((LoomWireBuffer) buffer).getRemapContext().resolveId(text & 0x7FFFFFFF);
+            } else {
+                text = text & 0x7FFFFFFF;
+            }
+            glyphSpacing = buffer.readNanId();
         } else {
+            // Manual remapping
+            if (buffer instanceof LoomWireBuffer) {
+                text = ((LoomWireBuffer) buffer).getRemapContext().resolveId(text);
+            }
             glyphSpacing = 0f;
         }
-        int bitmapFont = buffer.readInt();
+        int bitmapFont = buffer.readId();
         int start = buffer.readInt();
         int end = buffer.readInt();
-        float x = buffer.readFloat();
-        float y = buffer.readFloat();
+        float x = buffer.readNanId();
+        float y = buffer.readNanId();
         DrawBitmapFontText op =
                 new DrawBitmapFontText(text, bitmapFont, start, end, x, y, glyphSpacing);
 
@@ -199,10 +216,7 @@ public class DrawBitmapFontText extends PaintOperation implements VariableSuppor
                 .description("Draw text using a bitmap font")
                 .field(DocumentedOperation.INT, "textId", "The ID of the text to render")
                 .field(DocumentedOperation.INT, "bitmapFontId", "The ID of the bitmap font")
-                .field(
-                        DocumentedOperation.INT,
-                        "start",
-                        "The start index of the text to render")
+                .field(DocumentedOperation.INT, "start", "The start index of the text to render")
                 .field(DocumentedOperation.INT, "end", "The end index of the text to render")
                 .field(DocumentedOperation.FLOAT, "x", "The x position at which to draw the text")
                 .field(DocumentedOperation.FLOAT, "y", "The y position at which to draw the text");
@@ -240,8 +254,13 @@ public class DrawBitmapFontText extends PaintOperation implements VariableSuppor
                 prevGlyph = "";
                 continue;
             }
-
-            pos += glyph.mChars.length();
+            int cLen = glyph.mChars.length();
+            if (cLen == 0) {
+                pos++;
+                prevGlyph = "";
+                continue;
+            }
+            pos += cLen;
             if (glyph.mBitmapId == -1) {
                 // Space is represented by a glyph of -1.
                 xPos += glyph.mMarginLeft + glyph.mMarginRight;

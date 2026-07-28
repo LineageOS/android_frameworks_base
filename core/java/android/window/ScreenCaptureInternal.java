@@ -38,6 +38,7 @@ import android.window.ScreenCapture.ScreenCaptureParams.SecureContentPolicy;
 
 import libcore.util.NativeAllocationRegistry;
 
+import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.ObjIntConsumer;
@@ -412,9 +413,18 @@ public class ScreenCaptureInternal {
                 return new long[0];
             }
 
-            long[] nativeExcludeLayers = new long[mExcludeLayers.length];
-            for (int index = 0; index < mExcludeLayers.length; index++) {
-                nativeExcludeLayers[index] = mExcludeLayers[index].mNativeObject;
+            final int originalLength = mExcludeLayers.length;
+            long[] nativeExcludeLayers = new long[originalLength];
+            int validCount = 0;
+            for (SurfaceControl sc : mExcludeLayers) {
+                if (sc != null && sc.mNativeObject != 0) {
+                    nativeExcludeLayers[validCount++] = sc.mNativeObject;
+                } else {
+                    Log.e(TAG, "Exclude layer is not valid or has been released, sc= " + sc);
+                }
+            }
+            if (validCount < originalLength) {
+                nativeExcludeLayers = Arrays.copyOf(nativeExcludeLayers, validCount);
             }
 
             return nativeExcludeLayers;

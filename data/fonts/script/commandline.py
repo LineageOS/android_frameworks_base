@@ -46,6 +46,7 @@ def _create_argument_parser() -> argparse.ArgumentParser:
   parser.add_argument('--output-legacy-xml', action='store_true')
   parser.add_argument('--alias', action='append')
   parser.add_argument('--fallback')
+  parser.add_argument('--enable-flag', action='append')
   return parser
 
 
@@ -61,6 +62,8 @@ def parse_commandline(
   parser = _create_argument_parser()
   args, inputs = parser.parse_known_args(args)
 
+  enabled_flags = set(args.enable_flag) if args.enable_flag else set()
+
   families = []
   for i in inputs:
     families = families + parse_families_from_json(fileread(i))
@@ -69,7 +72,11 @@ def parse_commandline(
   if args.alias:
     for alias_file in args.alias:
       for alias in parse_aliases_from_json(fileread(alias_file)):
-        aliases_dict[alias.name] = alias
+        if (
+            alias.if_flag_enabled is None
+            or alias.if_flag_enabled in enabled_flags
+        ):
+          aliases_dict[alias.name] = alias
   aliases = list(aliases_dict.values())
 
   return CommandlineArgs(

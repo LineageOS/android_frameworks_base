@@ -75,6 +75,11 @@ class android.hardware.display.DisplayManagerInternal$AmbientLightSensorData kee
 # Experimental APIs
 #####################
 
+# Make sure accessibility won't be exposed as experimental
+package android.view.accessibility throw
+package com.android.internal.accessibility throw
+package android.accessibilityservice throw
+
 # For testing experimental API
 class com.android.internal.ravenwood.RavenwoodHelperBridge
     method forExperimentalApiTest exp
@@ -101,8 +106,6 @@ package android.service.dreams exp
 package android.service.notification exp
 package android.service.quicksettings exp
 package android.service.quickaccesswallet exp
-package android.accessibilityservice exp
-
 
 # Classes we know are not supported
 class android.app.admin.DevicePolicyManager throw
@@ -283,9 +286,6 @@ class android.tracing.perfetto.Producer exp
 
 class android.view.SurfaceControl exp
     method nativeSetTransformHint i #experimental -- ignore native methods
-
-class android.view.accessibility.AccessibilityManager
-    method isEnabled i #experimental -- accessibility disabled
 
 class android.media.AudioManager exp
 class android.os.SystemVibrator exp

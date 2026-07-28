@@ -595,8 +595,8 @@ android.view.cts.TooltipTest#testTooltipOnDisabledView disable
 android.view.cts.TooltipTest#testTouchscreenHoverWithJitter disable
 android.view.cts.TooltipTest#testUpdateOpenTooltip enable
 android.view.cts.TouchDelegateTest#testCancelEvent enable
-android.view.cts.TouchDelegateTest#testGetTouchDelegateInfo_withNullBounds_noException enable
-android.view.cts.TouchDelegateTest#testOnTouchExplorationHoverEvent_whenA11yEbtDisabled_receiveNoEvent enable
+android.view.cts.TouchDelegateTest#testGetTouchDelegateInfo_withNullBounds_noException disable
+android.view.cts.TouchDelegateTest#testOnTouchExplorationHoverEvent_whenA11yEbtDisabled_receiveNoEvent disable
 android.view.cts.TouchDelegateTest#testOnTouchExplorationHoverEvent_withNullBounds_noException enable
 android.view.cts.TouchDelegateTest#testParentClick enable :large
 android.view.cts.TouchDelegateTest#testTwoPointers enable
@@ -658,7 +658,7 @@ android.view.cts.ViewGroupTest#onResolvePointerIcon_horizontalCanScroll_pointerI
 android.view.cts.ViewGroupTest#onResolvePointerIcon_horizontalCantScroll_pointerIsProperty enable
 android.view.cts.ViewGroupTest#onResolvePointerIcon_verticalCanScroll_pointerIsArrow enable
 android.view.cts.ViewGroupTest#onResolvePointerIcon_verticalCantScroll_pointerIsProperty enable
-android.view.cts.ViewGroupTest#testAddExtraDataToAccessibilityNodeInfo_populatesExtraRenderingInfo enable
+android.view.cts.ViewGroupTest#testAddExtraDataToAccessibilityNodeInfo_populatesExtraRenderingInfo disable
 android.view.cts.ViewGroupTest#testAddFocusables enable
 android.view.cts.ViewGroupTest#testAddKeyboardNavigationClusters enable
 android.view.cts.ViewGroupTest#testAddStatesFromChildren enable
@@ -883,7 +883,7 @@ android.view.cts.ViewTest#testAccessTag enable
 android.view.cts.ViewTest#testAccessTouchDelegate disable
 android.view.cts.ViewTest#testAccessWillNotCacheDrawing enable
 android.view.cts.ViewTest#testAccessWillNotDraw enable
-android.view.cts.ViewTest#testAddExtraDataToAccessibilityNodeInfo_populatesExtraRenderingInfo enable
+android.view.cts.ViewTest#testAddExtraDataToAccessibilityNodeInfo_populatesExtraRenderingInfo disable
 android.view.cts.ViewTest#testAddFocusables enable
 android.view.cts.ViewTest#testAddFocusablesInTouchMode enable
 android.view.cts.ViewTest#testAddFocusablesWithoutTouchMode enable

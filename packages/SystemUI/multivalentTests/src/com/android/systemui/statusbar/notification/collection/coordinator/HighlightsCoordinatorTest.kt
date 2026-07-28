@@ -16,20 +16,17 @@
 
 package com.android.systemui.statusbar.notification.collection.coordinator
 
-import android.app.NotificationChannel.NEWS_ID
 import android.app.NotificationManager.IMPORTANCE_MAX
 import android.testing.TestableLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.statusbar.notification.collection.buildNotificationEntry
-import com.android.systemui.statusbar.notification.collection.render.NodeController
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mock
 import org.mockito.MockitoAnnotations
 
 @SmallTest
@@ -37,26 +34,19 @@ import org.mockito.MockitoAnnotations
 @TestableLooper.RunWithLooper
 class HighlightsCoordinatorTest : SysuiTestCase() {
     private val kosmos = testKosmos()
-    @Mock
-    private lateinit var highlightsController: NodeController
 
     private lateinit var coordinator: HighlightsCoordinator
 
     @Before
     fun setUp() {
         MockitoAnnotations.initMocks(this)
-        coordinator =
-            HighlightsCoordinator(
-                highlightsController,
-            )
+        coordinator = HighlightsCoordinator()
     }
 
     @Test
     fun sectioner_yes() {
         val entry = kosmos.buildNotificationEntry {
-            updateRanking {
-                it.setImportance(IMPORTANCE_MAX)
-            }
+            updateRanking { it.setImportance(IMPORTANCE_MAX) }
         }
         assertThat(coordinator.highlightsSectioner.isInSection(entry)).isTrue()
     }

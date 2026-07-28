@@ -15,6 +15,7 @@
  */
 package com.android.internal.widget.remotecompose.core.operations;
 
+import static com.android.internal.widget.remotecompose.core.Limits.MAX_PARTICLE_COUNT;
 import static com.android.internal.widget.remotecompose.core.documentation.DocumentedOperation.FLOAT_ARRAY;
 import static com.android.internal.widget.remotecompose.core.documentation.DocumentedOperation.INT;
 import static com.android.internal.widget.remotecompose.core.operations.utilities.AnimatedFloatExpression.VAR1;
@@ -26,10 +27,12 @@ import com.android.internal.widget.remotecompose.core.Operations;
 import com.android.internal.widget.remotecompose.core.PaintContext;
 import com.android.internal.widget.remotecompose.core.PaintOperation;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
+import com.android.internal.widget.remotecompose.core.VariableProvider;
 import com.android.internal.widget.remotecompose.core.VariableSupport;
 import com.android.internal.widget.remotecompose.core.WireBuffer;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentedOperation;
+import com.android.internal.widget.remotecompose.core.operations.loom.LoomWireBuffer;
 import com.android.internal.widget.remotecompose.core.operations.utilities.AnimatedFloatExpression;
 import com.android.internal.widget.remotecompose.core.operations.utilities.NanMap;
 import com.android.internal.widget.remotecompose.core.serialize.MapSerializer;
@@ -41,10 +44,10 @@ import java.util.List;
  * This creates a particle system. which consist of id, particleCount, array of id's and equations
  * for constructing the particles
  */
-public class ParticlesCreate extends PaintOperation implements VariableSupport {
+public class ParticlesCreate extends PaintOperation implements VariableSupport, VariableProvider {
     private static final int OP_CODE = Operations.PARTICLE_DEFINE;
     private static final String CLASS_NAME = "ParticlesCreate";
-    private final int mId;
+    private int mId;
     private final float[][] mEquations;
     private final float[][] mOutEquations;
     private final float[][] mParticles;
@@ -55,8 +58,18 @@ public class ParticlesCreate extends PaintOperation implements VariableSupport {
     private static final int MAX_EQU_LENGTH = 32;
     @NonNull AnimatedFloatExpression mExp = new AnimatedFloatExpression();
 
+    @Override
+    public int getId() {
+        return mId;
+    }
+
+    @Override
+    public void setId(int id) {
+        mId = id;
+    }
+
     public ParticlesCreate(
-            int id, @NonNull int [] varId, @NonNull float [][] values, int particleCount) {
+            int id, @NonNull int[] varId, @NonNull float[][] values, int particleCount) {
         mId = id;
         mVarId = varId;
         mEquations = values;
@@ -90,8 +103,8 @@ public class ParticlesCreate extends PaintOperation implements VariableSupport {
                 float v = mEquations[i][j];
                 mOutEquations[i][j] =
                         (Float.isNaN(v)
-                                && !AnimatedFloatExpression.isMathOperator(v)
-                                && !NanMap.isDataVariable(v))
+                                        && !AnimatedFloatExpression.isMathOperator(v)
+                                        && !NanMap.isDataVariable(v))
                                 ? context.getFloat(Utils.idFromNan(v))
                                 : v;
             }
@@ -137,14 +150,12 @@ public class ParticlesCreate extends PaintOperation implements VariableSupport {
         return str;
     }
 
-    /**
-     * Write the operation on the buffer
-     */
+    /** Write the operation on the buffer */
     public static void apply(
             @NonNull WireBuffer buffer,
             int id,
-            @NonNull int [] varId,
-            @NonNull float [][] equations,
+            @NonNull int[] varId,
+            @NonNull float[][] equations,
             int particleCount) {
         buffer.start(OP_CODE);
         buffer.writeInt(id);
@@ -162,12 +173,16 @@ public class ParticlesCreate extends PaintOperation implements VariableSupport {
     /**
      * Read this operation and add it to the list of operations
      *
-     * @param buffer     the buffer to read
+     * @param buffer the buffer to read
      * @param operations the list of operations that will be added to
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-        int id = buffer.readInt();
+        int id = buffer.readId();
         int particleCount = buffer.readInt();
+        if (MAX_PARTICLE_COUNT < particleCount) {
+            throw new RuntimeException(
+                    particleCount + " particles more than max = " + MAX_PARTICLE_COUNT);
+        }
         int varLen = buffer.readInt();
         if (varLen > MAX_FLOAT_ARRAY) {
             throw new RuntimeException(varLen + " map entries more than max = " + MAX_FLOAT_ARRAY);
@@ -175,7 +190,7 @@ public class ParticlesCreate extends PaintOperation implements VariableSupport {
         int[] varId = new int[varLen];
         float[][] equations = new float[varLen][];
         for (int i = 0; i < varId.length; i++) {
-            varId[i] = buffer.readInt();
+            varId[i] = buffer.readId();
             int equLen = buffer.readInt();
             if (equLen > MAX_EQU_LENGTH) {
                 throw new RuntimeException(
@@ -183,7 +198,20 @@ public class ParticlesCreate extends PaintOperation implements VariableSupport {
             }
             equations[i] = new float[equLen];
             for (int j = 0; j < equations[i].length; j++) {
-                equations[i][j] = buffer.readFloat();
+                float v = buffer.readFloat();
+                if (Float.isNaN(v)
+                        && !AnimatedFloatExpression.isMathOperator(v)
+                        && !NanMap.isDataVariable(v)) {
+                    // Manual remapping since we already read it
+                    if (buffer instanceof LoomWireBuffer) {
+                        equations[i][j] =
+                                ((LoomWireBuffer) buffer).getRemapContext().resolveNanId(v);
+                    } else {
+                        equations[i][j] = v;
+                    }
+                } else {
+                    equations[i][j] = v;
+                }
             }
         }
         ParticlesCreate data = new ParticlesCreate(id, varId, equations, particleCount);
@@ -203,7 +231,9 @@ public class ParticlesCreate extends PaintOperation implements VariableSupport {
                 .field(INT, "particleCount", "Number of particles to create")
                 .field(INT, "varCount", "Number of variables associated with each particle")
                 .field(INT, "varId[0..n]", "The ID of each associated variable")
-                .field(INT, "equLen[0..n]",
+                .field(
+                        INT,
+                        "equLen[0..n]",
                         "The length of the initialization equation for each variable")
                 .field(FLOAT_ARRAY, "equations[0..n]", "The initialization equations (RPN)");
     }
@@ -233,19 +263,18 @@ public class ParticlesCreate extends PaintOperation implements VariableSupport {
         }
     }
 
-    public @NonNull float [][] getParticles() {
+    public @NonNull float[][] getParticles() {
         return mParticles;
     }
 
-    public @NonNull int [] getVariableIds() {
+    public @NonNull int[] getVariableIds() {
         return mVarId;
     }
 
-    public @NonNull float [][] getEquations() {
+    public @NonNull float[][] getEquations() {
         return mOutEquations;
     }
 
     @Override
-    public void serialize(@NonNull MapSerializer serializer) {
-    }
+    public void serialize(@NonNull MapSerializer serializer) {}
 }

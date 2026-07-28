@@ -22,11 +22,11 @@ import java.util.Arrays;
 /** This performs a spline interpolation in multiple dimensions */
 public class MonotonicCurveFit {
     private static final String TAG = "MonotonicCurveFit";
-    private final @NonNull double [] mT;
-    private final @NonNull double [][] mY;
-    private final @NonNull double [][] mTangent;
+    private final @NonNull double[] mT;
+    private final @NonNull double[][] mY;
+    private final @NonNull double[][] mTangent;
     private boolean mExtrapolate = true;
-    final @NonNull double [] mSlopeTemp;
+    final @NonNull double[] mSlopeTemp;
 
     /**
      * create a collection of curves
@@ -34,7 +34,7 @@ public class MonotonicCurveFit {
      * @param time the point along the curve
      * @param y the parameter at those points
      */
-    public MonotonicCurveFit(@NonNull double [] time, @NonNull double [][] y) {
+    public MonotonicCurveFit(@NonNull double[] time, @NonNull double[][] y) {
         final int n = time.length;
         final int dim = y[0].length;
         mSlopeTemp = new double[dim];
@@ -81,7 +81,7 @@ public class MonotonicCurveFit {
      * @param t the point on the spline
      * @param v the array to fill (for multiple curves)
      */
-    public void getPos(double t, @NonNull double [] v) {
+    public void getPos(double t, @NonNull double[] v) {
         final int n = mT.length;
         final int dim = mY[0].length;
         if (mExtrapolate) {
@@ -141,7 +141,7 @@ public class MonotonicCurveFit {
      * @param t the point on the spline
      * @param v the array to fill
      */
-    public void getPos(double t, @NonNull float [] v) {
+    public void getPos(double t, @NonNull float[] v) {
         final int n = mT.length;
         final int dim = mY[0].length;
         if (mExtrapolate) {
@@ -243,7 +243,7 @@ public class MonotonicCurveFit {
      * @param t the position
      * @param v the array to fill
      */
-    public void getSlope(double t, @NonNull double [] v) {
+    public void getSlope(double t, @NonNull double[] v) {
         final int n = mT.length;
         int dim = mY[0].length;
         if (t <= mT[0]) {
@@ -302,7 +302,7 @@ public class MonotonicCurveFit {
      *
      * @return the time points used to create the curve
      */
-    public @NonNull double [] getTimePoints() {
+    public @NonNull double[] getTimePoints() {
         return mT;
     }
 
@@ -364,7 +364,7 @@ public class MonotonicCurveFit {
     }
 
     @NonNull
-    private static MonotonicCurveFit buildWave(@NonNull double [] values) {
+    private static MonotonicCurveFit buildWave(@NonNull double[] values) {
         int length = values.length * 3 - 2;
         int len = values.length - 1;
         double gap = 1.0 / len;

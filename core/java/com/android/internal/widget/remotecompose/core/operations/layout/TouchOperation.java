@@ -16,8 +16,5 @@
 
 package com.android.internal.widget.remotecompose.core.operations.layout;
 
-/**
- * Tagging interface for operations dealing with touch events
- */
-public interface TouchOperation {
-}
+/** Tagging interface for operations dealing with touch events */
+public interface TouchOperation {}

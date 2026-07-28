@@ -176,6 +176,7 @@ test_module_config {
         "com.android.wm.shell.functional.resizing.SnapResizeAppWindowWithButtonTest",
         "com.android.wm.shell.functional.resizing.SnapResizeAppWindowWithDragTest",
         "com.android.wm.shell.functional.resizing.SnapResizeAppWindowWithKeyboardTest",
+        "com.android.wm.shell.functional.splitscreen.SplitScreenTest",
         "com.android.wm.shell.functional.tabtearing.TabTearingDesktopWindowingLimitTest",
         "com.android.wm.shell.functional.tabtearing.TabTearingTest",
         "com.android.wm.shell.functional.taskbar.ChromeNewTabAtWindowLimitTest",
@@ -891,6 +892,13 @@ test_module_config {
     base: "FunctionalTestsDesktopMode",
     test_suites: ["device-tests"],
     include_filters: ["com.android.wm.shell.functional.resizing.SnapResizeAppWindowWithKeyboardTest"],
+}
+
+test_module_config {
+    name: "FunctionalTestsDesktopMode-splitscreen-SplitScreenTest",
+    base: "FunctionalTestsDesktopMode",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.wm.shell.functional.splitscreen.SplitScreenTest"],
 }
 
 test_module_config {

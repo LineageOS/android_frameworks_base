@@ -73,8 +73,7 @@ public class ComponentVisibilityOperation extends Operation
     }
 
     @Override
-    public void apply(@NonNull RemoteContext context) {
-    }
+    public void apply(@NonNull RemoteContext context) {}
 
     @NonNull
     @Override
@@ -83,13 +82,12 @@ public class ComponentVisibilityOperation extends Operation
     }
 
     @Override
-    public void write(@NonNull WireBuffer buffer) {
-    }
+    public void write(@NonNull WireBuffer buffer) {}
 
     /**
      * Write the operation to the buffer
      *
-     * @param buffer  a WireBuffer
+     * @param buffer a WireBuffer
      * @param valueId visibility value
      */
     public static void apply(@NonNull WireBuffer buffer, int valueId) {
@@ -100,11 +98,11 @@ public class ComponentVisibilityOperation extends Operation
     /**
      * Read this operation and add it to the list of operations
      *
-     * @param buffer     the buffer to read
+     * @param buffer the buffer to read
      * @param operations the list of operations that will be added to
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-        int valueId = buffer.readInt();
+        int valueId = buffer.readId();
         operations.add(new ComponentVisibilityOperation(valueId));
     }
 
@@ -117,7 +115,9 @@ public class ComponentVisibilityOperation extends Operation
         doc.operation("Modifier Operations", OP_CODE, CLASS_NAME)
                 .additionalDocumentation("modifier_visibility")
                 .description("Set component visibility from a provided integer variable")
-                .field(INT, "visibilityId",
+                .field(
+                        INT,
+                        "visibilityId",
                         "The ID of the integer variable representing visibility");
     }
 
@@ -153,8 +153,7 @@ public class ComponentVisibilityOperation extends Operation
             @NonNull RemoteContext context,
             @NonNull Component component,
             float width,
-            float height) {
-    }
+            float height) {}
 
     @Override
     public void serialize(@NonNull MapSerializer serializer) {

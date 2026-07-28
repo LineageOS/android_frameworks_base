@@ -30,7 +30,6 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.SystemClock;
 import android.provider.Settings;
-import android.timezone.flags.Flags;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.IndentingPrintWriter;
@@ -185,10 +184,12 @@ public final class FusedTimeZoneDetectorImpl implements FusedTimeZoneDetector {
     @GuardedBy("this")
     private TimeZoneDisagreementCandidate mTelephonyDisagreementCandidate;
 
-    private final Runnable mAirplaneModeTimeoutRunnable =
+    @VisibleForTesting
+    final Runnable mAirplaneModeTimeoutRunnable =
             () -> {
                 synchronized (FusedTimeZoneDetectorImpl.this) {
                     clearLocationDisagreementCandidates();
+                    clearTelephonyDisagreementCandidates();
                     updateCurrentFusedSignals(
                             FusedSignals.copyWithoutOrigins(mCurrentFusedSignals));
                 }
@@ -596,6 +597,13 @@ public final class FusedTimeZoneDetectorImpl implements FusedTimeZoneDetector {
     TimeZoneDisagreementCandidate getLocationDisagreementCandidate() {
         synchronized (this) {
             return mLocationDisagreementCandidate;
+        }
+    }
+
+    @VisibleForTesting
+    TimeZoneDisagreementCandidate getTelephonyDisagreementCandidate() {
+        synchronized (this) {
+            return mTelephonyDisagreementCandidate;
         }
     }
 

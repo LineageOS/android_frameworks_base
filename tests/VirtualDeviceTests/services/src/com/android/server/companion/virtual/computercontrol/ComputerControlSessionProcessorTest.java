@@ -1190,7 +1190,7 @@ public class ComputerControlSessionProcessorTest {
                 .build();
         CrossDeviceAuthenticatedMessage message = mock(CrossDeviceAuthenticatedMessage.class);
         when(message.isDeviceLocked()).thenReturn(false);
-        when(message.getWasCallingPackageInForeground()).thenReturn(true);
+        when(message.isCallingPackageInForeground()).thenReturn(true);
 
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, params, mComputerControlSessionCallback);
@@ -1241,7 +1241,7 @@ public class ComputerControlSessionProcessorTest {
                 .build();
         CrossDeviceAuthenticatedMessage message = mock(CrossDeviceAuthenticatedMessage.class);
         when(message.isDeviceLocked()).thenReturn(true);
-        when(message.getWasCallingPackageInForeground()).thenReturn(true);
+        when(message.isCallingPackageInForeground()).thenReturn(true);
 
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, params, mComputerControlSessionCallback);
@@ -1268,7 +1268,7 @@ public class ComputerControlSessionProcessorTest {
                 .build();
         CrossDeviceAuthenticatedMessage message = mock(CrossDeviceAuthenticatedMessage.class);
         when(message.isDeviceLocked()).thenReturn(false);
-        when(message.getWasCallingPackageInForeground()).thenReturn(false);
+        when(message.isCallingPackageInForeground()).thenReturn(false);
 
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, params, mComputerControlSessionCallback);

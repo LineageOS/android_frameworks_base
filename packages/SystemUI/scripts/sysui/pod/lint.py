@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 import bp
-from .constants import POD_DIRECTORIES
+from .constants import POD_DIRECTORIES, LINT_DISABLE_PREFIX
 from .lint_collector import LintCollector
 from .lint_rules import (
     AlphabetizeListRule, ApiNameRule, BpOrderRule, ModuleTypeRule, ApiManifestNameRule,
@@ -435,10 +435,9 @@ def _disable_lint_for_file(parsed):
     return False
 
 def _disable_lint_instruction(entry):
-    lint_disable_text = "pod-lint-disable:"
     if not isinstance(entry, bp.parser.EndComment):
         return None
     text = entry.text.strip()
-    if not text.startswith(lint_disable_text):
+    if not text.startswith(LINT_DISABLE_PREFIX):
         return None
-    return text[len(lint_disable_text):].strip()
+    return text[len(LINT_DISABLE_PREFIX):].strip()

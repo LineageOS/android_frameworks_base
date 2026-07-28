@@ -1213,7 +1213,9 @@ public class PipTransition extends PipTransitionController implements
                 break;
 
             case PipTransitionState.EXITED_PIP:
-                mPipTransitionState.setPinnedTaskLeash(null);
+                if (!mPipDisplayTransferHandler.isWaitingForDisplayTransfer()) {
+                    mPipTransitionState.setPinnedTaskLeash(null);
+                }
                 mPipTransitionState.setPipTaskInfo(null);
                 mPipTransitionState.setPipCandidateTaskInfo(null);
                 break;

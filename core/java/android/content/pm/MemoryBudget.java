@@ -19,6 +19,7 @@ package android.content.pm;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -32,27 +33,74 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Memory budget information for an application. These are retrieved from &lt;memory-budget&gt;
- * entries in an app's manifest, and can be obtained through ApplicationInfo.getMemoryBudgets().
+ * Memory budget information for an application. {@code MemoryBudget} entries are retrieved from
+ * &lt;memory-budget&gt; entries in an application's manifest, and can be obtained through
+ * {@link ApplicationInfo.getMemoryBudgets}.
+ *
+ * <p>
+ *
+ * A {@code MemoryBudget} that is declared in the Android manifest sets a ceiling on the memory
+ * available to the package or to a process within the package.  {@code MemoryBudget} declarations
+ * may appear at the application level and at the process level.  The two are independent and
+ * neither overrides the other.  In practice, however, the smaller budget dominates.
+ *
+ * <p>
+ *
+ * Every {@code MemoryBudget} has a state and a feature; these two attributes determine if and
+ * when the {@code MemoryBudget} is applicable.  <ul>
+ *
+ *  <li> The state is the operational state of the process or the application, and is one of
+ * Foreground, Perceptible, or Background.
+ *
+ *  <li> The feature selects for device form-factor and is one of Unspecified, TV, Auto, and
+ * Watch.
+ * </ul>
+ *
+ * A {@code MemoryBudget} is <em>applicable</em> to a process if its feature is Unspecified or if
+ * its feature matches the device's form-factor. A {@code MemoryBudget} <em>applies</em> to a
+ * process if it is applicable to the process and the {@code MemoryBudget} state is less than or
+ * equal to the operational state of the process. Applications also have state, which is roughly
+ * the lowest state of any process running in the application.
+ *
+ * <p>
+ * A {@code MemoryBudget} declares an upper bound on the amount of memory the process or
+ * application may use.  The upper bound is computed from three factors:
+ * <ul>
+ * <li> {@code maxMb} is a baseline amount of memory, expressed in MiB.  This must be positive.
+ * <li> {@code additionalBytesPerPixel} is a scaling factor: bytes per display pixel.  This must
+ * be non-negative and defaults to zero.
+ * <li> {@code additionalMbPerDensity} is a scaling factor: MiB times display density. This must
+ * be non-negative and defaults to zero.
+ * </ul>
+ * The actual limit is calculated as the {@code maxMb} value plus the scale factors applied to the
+ * default display of the device.
+ *
+ * <p>
+ *
+ * If a process RSS exceeds its declared budget then the kernel will force it to drop memory.
+ * This usually means dropping file cache pages but it may also mean that some memory will be
+ * moved to swap.  In most cases this happens without any impact on the process, but if the
+ * process is actively using more memory than the budget limit, the process will slow down as
+ * pages are swapped out and then back in.  In the limit, the process may ANR.
  */
 @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED)
 @RavenwoodKeepWholeClass
 public final class MemoryBudget implements Parcelable {
 
     /**
-     * Indicates that this MemoryBudget can apply to a process that is in the foreground (or in a
-     * less important state). This is the default if "state" is not specified in the manifest.
+     * Indicates that this {@code MemoryBudget} can apply to a process that is in the foreground (or
+     * in a less important state). This is the default if "state" is not specified in the manifest.
      */
     public static final int STATE_FOREGROUND = 100;
 
     /**
-     * Indicates that this MemoryBudget can apply to a process that is perceptible (or in a less
-     * important state).
+     * Indicates that this {@code MemoryBudget} can apply to a process that is perceptible (or in a
+     * less important state).
      */
     public static final int STATE_PERCEPTIBLE = 200;
 
     /**
-     * Indicates that this MemoryBudget can apply to a process that is in the background.
+     * Indicates that this {@code MemoryBudget} can apply to a process that is in the background.
      */
     public static final int STATE_BACKGROUND = 300;
 
@@ -67,23 +115,23 @@ public final class MemoryBudget implements Parcelable {
     public @interface State {}
 
     /**
-     * Indicates that this MemoryBudget is generic, and can apply to any form factor. This is the
-     * default if "feature" is not specified in the manifest.
+     * Indicates that this {@code MemoryBudget} is generic, and can apply to any form factor. This
+     * is the default if "feature" is not specified in the manifest.
      */
     public static final int FEATURE_UNSPECIFIED = 0;
 
     /**
-     * Indicates that this MemoryBudget applies to the automotive form factor.
+     * Indicates that this {@code MemoryBudget} applies to the automotive form factor.
      */
     public static final int FEATURE_AUTOMOTIVE = 1;
 
     /**
-     * Indicates that this MemoryBudget applies to the TV form factor.
+     * Indicates that this {@code MemoryBudget} applies to the TV form factor.
      */
     public static final int FEATURE_LEANBACK = 2;
 
     /**
-     * Indicates that this MemoryBudget applies to the watch form factor.
+     * Indicates that this {@code MemoryBudget} applies to the watch form factor.
      */
     public static final int FEATURE_WATCH = 3;
 
@@ -113,26 +161,37 @@ public final class MemoryBudget implements Parcelable {
 
     private static final long BYTES_PER_MB = 1024 * 1024L;
 
+    // The "baseline" maximum memory allowed by the budget, expressed in MiB.  The value must be
+    // positive but less than MAX_MAXMB.  There is no default.
     private final long mMaxMb;
+
     // The process states to which this budget applies. States are ordered by importance, with more
     // important states having a lower numeric value. If this process's state is greater (i.e. less
     // important) than the one that this budget specifies, this budget may still apply if a budget
-    // doesn't exist for the current state.
+    // doesn't exist for the current state.  MemoryBudget does not have a default but the manifest
+    // parser defaults state to STATE_FOREGROUND.
     private final @State int mState;
-    // The feature to which the budget applies.
+
+    // The feature to which the budget applies.  The feature should be one of the @Feature values
+    // but that list may expand in the future.  A manifest developed in a future Android release
+    // may have a feature that is not in the list.  Use {@link supportedFeature()} to learn if the
+    // value is known to this software release.  The default is FEATURE_UNSPECIFIED.
     private final @Feature int mFeature;
+
     // Additional memory needed for each display pixel.  This allows the budget to scale with
-    // display size.
+    // display size.  The default is 0.
     private final long mAdditionalBytesPerDisplayPixel;
+
     // Additional memory needed per density level,
-    // e.g. (N * { ldpi=0.75, mdpi=1.0, hdpi=1.5, xhdpi=2... })
+    // e.g. (N * { ldpi=0.75, mdpi=1.0, hdpi=1.5, xhdpi=2... }).  The default is 0.
     private final long mAdditionalMbPerDensity;
 
     /**
-     * Calculate the memory budget represented by this MemoryBudget in bytes. The caller may
+     * Calculate the memory budget represented by this {@code MemoryBudget} in bytes. The caller may
      * provide a WindowMetrics that is representative of the app's expected UI size
      * (e.g. WindowManager.getCurrentWindowMetrics(), WindowManager.getMaximumWindowMetrics()).
      */
+    @Hide
     public long calculateBudgetInBytes(@Nullable WindowMetrics wm) {
         long result = mMaxMb * BYTES_PER_MB;
         if (wm != null) {
@@ -144,37 +203,43 @@ public final class MemoryBudget implements Parcelable {
     }
 
     /**
-     * Returns the memory limit (in MiB) that this MemoryBudget represents.
+     * Returns the memory limit (in MiB) that this {@code MemoryBudget} represents.
+     * @return The memory limit (in MiB) that this {@code MemoryBudget} represents.
      */
     public long getMaxMb() {
         return mMaxMb;
     }
 
     /**
-     * Returns the process state that this MemoryBudget applies to.
+     * Returns the process state in which this {@code MemoryBudget} applies.
+     * @return The process state in which this {@code MemoryBudget} applies.
      */
     public @State int getState() {
         return mState;
     }
 
     /**
-     * Returns the form factor that this MemoryBudget applies to.
+     * Returns the form factor to which this {@code MemoryBudget} applies.
+     * @return The form factor to which this {@code MemoryBudget} applies.
      */
     public @Feature int getFeature() {
         return mFeature;
     }
 
     /**
-     * Returns the additional bytes per pixel that this MemoryBudget's limit will be raised by.
+     * Returns the additional bytes per pixel that this {@code MemoryBudget}'s limit will be raised
+     * by.
+     * @return The additionalBytesPerDisplayPixel attribute.
      */
     public long getAdditionalBytesPerDisplayPixel() {
         return mAdditionalBytesPerDisplayPixel;
     }
 
     /**
-     * Returns the additional memory (in MiB) that this MemoryBudget's limit will be raised by, based
-     * on the screen density of the device. The formula used for calculating the additional memory
-     * is (N * { ldpi=0.75, mdpi=1.0, hdpi=1.5, xhdpi=2... }).
+     * Returns the additional memory (in MiB) that this {@code MemoryBudget}'s limit will be raised
+     * by, based on the screen density of the device. The formula used for calculating the
+     * additional memory is (N * { ldpi=0.75, mdpi=1.0, hdpi=1.5, xhdpi=2... }).
+     * @return The additionalMbPerDensity attribute.
      */
     public long getAdditionalMbPerDensity() {
         return mAdditionalMbPerDensity;
@@ -182,6 +247,8 @@ public final class MemoryBudget implements Parcelable {
 
     /**
      * Return the name of the state, for debug messages.
+     * @param state The state for which a name is requested.
+     * @return The name of the state; unsupported states return "unknown".
      */
     @Hide
     public static String stateString(int state) {
@@ -195,6 +262,8 @@ public final class MemoryBudget implements Parcelable {
 
     /**
      * Return the name of the feature, for debug messages.
+     * @param feature The feature for which a name is requested.
+     * @return The name of the feature; unsupported features return "unknown".
      */
     @Hide
     public static String featureString(int feature) {
@@ -208,28 +277,75 @@ public final class MemoryBudget implements Parcelable {
     }
 
     /**
-     * Return whether this is a supported feature.
+     * Return whether this is a supported feature in the current release.  Features may be added
+     * in future Android releases and used in manifests that are then provided to older Android
+     * releases.  This function is used to determine if the feature from the manifest is known to
+     * the current software release.
+     *
+     * @param feature An (integer) feature from the Android manifest.
+     * @return true if the feature is known to the current software release.
      */
     @Hide
     public static boolean supportedFeature(int feature) {
         return feature >= 0 && feature <= FEATURE_MAX;
     }
 
+    /**
+     * Create a new {@code MemoryBudget} that applies to all form factors (the feature is
+     * unspecified).  The additionalBytesPerDisplayPixel attribute is zero and the
+     * additionalMbPerDensity attribute is zero, which means there is no additional memory based on
+     * the device's display.
+     * @param maxMb The memory budget, expressed in MiB.  Must be a positive number less than
+     *              MAX_MAXMB.
+     * @param state The state in which the budget should be applied.
+     */
     @Hide
-    public MemoryBudget(long maxMb, @State int state) {
+    public MemoryBudget(@IntRange(from = 1, to = MAX_MAXMB) long maxMb,
+            @State int state) {
         this(maxMb, state, FEATURE_UNSPECIFIED, 0, 0);
     }
 
+    /**
+     * Create a new {@code MemoryBudget} that applies to all form factors (the feature is
+     * unspecified).
+     * @param maxMb The memory budget, expressed in MiB.
+     * @param state The state in which the budget should be applied.
+     * @param additionalBytesPerDisplayPixel Additional memory, in bytes, added to the budget for
+     *              each display pixel.
+     * @param additionalMbPerDensity Additional memory, expressed in MiB, to be multiplied by the
+     *              density scale factor of the device. See {@link android.util.DisplayMetrics}
+     *              for a definition of display density scale factors.
+     */
     @Hide
-    public MemoryBudget(long maxMb, @State int state, long additionalBytesPerDisplayPixel,
+    public MemoryBudget(@IntRange(from = 1, to = MAX_MAXMB) long maxMb,
+            @State int state,
+            @IntRange(from = 0, to = MAX_ADDITIONAL_BYTES_PER_DISPLAY_PIXEL)
+            long additionalBytesPerDisplayPixel,
+            @IntRange(from = 0, to = MAX_ADDITIONAL_MB_PER_DENSITY)
             long additionalMbPerDensity) {
         this(maxMb, state, FEATURE_UNSPECIFIED, additionalBytesPerDisplayPixel,
                 additionalMbPerDensity);
     }
 
+    /**
+     * Create a new {@code MemoryBudget}.
+     * @param maxMb The memory budget, expressed in MiB.  Must be a positive number less than
+     *              MAX_MAXMB.
+     * @param state The state in which the budget should be applied.
+     * @param feature The feature for which the budget applies.
+     * @param additionalBytesPerDisplayPixel Additional memory, in bytes, added to the budget for
+     *              each display pixel.
+     * @param additionalMbPerDensity Additional memory, expressed in MiB, to be multiplied by the
+     *              density scale factor of the device.
+     */
     @Hide
-    public MemoryBudget(long maxMb, @State int state, @Feature int feature,
-            long additionalBytesPerDisplayPixel, long additionalMbPerDensity) {
+    public MemoryBudget(@IntRange(from = 1, to = MAX_MAXMB) long maxMb,
+            @State int state,
+            @Feature int feature,
+            @IntRange(from = 0, to = MAX_ADDITIONAL_BYTES_PER_DISPLAY_PIXEL)
+            long additionalBytesPerDisplayPixel,
+            @IntRange(from = 0, to = MAX_ADDITIONAL_MB_PER_DENSITY)
+            long additionalMbPerDensity) {
         this.mMaxMb = maxMb;
         this.mState = state;
         this.mFeature = feature;
@@ -238,6 +354,10 @@ public final class MemoryBudget implements Parcelable {
         validate();
     }
 
+    /**
+     * Create a new {@code MemoryBudget} that is a copy of the argument.
+     * @param orig the original {@code MemoryBudget} object.
+     */
     @Hide
     public MemoryBudget(@NonNull MemoryBudget orig) {
         this.mMaxMb = orig.mMaxMb;
@@ -331,6 +451,9 @@ public final class MemoryBudget implements Parcelable {
      * manifest, the last budget is the one that is saved.
      *
      * The method throws an exception if the list size is at or above MAX_BUDGETS.
+     *
+     * @param budgetList The list of budgets to be updated.
+     * @param budget A budget that must be appended to the list.
      */
     @Hide
     public static void addBudget(List<MemoryBudget> budgetList, MemoryBudget budget) {

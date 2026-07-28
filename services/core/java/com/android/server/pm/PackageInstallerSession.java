@@ -1177,6 +1177,11 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         final boolean isInstallDpcPackagesPermissionGranted = (snapshot.checkUidPermission(
                 android.Manifest.permission.INSTALL_DPC_PACKAGES, mInstallerUid)
                 == PackageManager.PERMISSION_GRANTED);
+        final boolean isInstallAsRegisteredAppStorePermissionGranted =
+                android.permission.flags.Flags.registeredAppStore()
+                && (snapshot.checkUidPermission(
+                        android.Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE,
+                        mInstallerUid) == PackageManager.PERMISSION_GRANTED);
         boolean isInstallDependencyPackagesPermissionGranted = false;
         if (!Flags.sdkDependencyInstallerDeprecation()) {
             isInstallDependencyPackagesPermissionGranted = (snapshot.checkUidPermission(
@@ -1227,6 +1232,13 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         final boolean isUpdateOwnershipEnforcementEnabled =
                 mPm.isUpdateOwnershipEnforcementAvailable()
                         && existingUpdateOwnerPackageName != null;
+        // If update ownership enforcement is enabled, we need to check if the installer is the
+        // update owner. Otherwise, we can just check if the installer is the installer of record.
+        // If the current installer is neither the update owner nor the installer of record, we may
+        // need to prompt the user for confirmation because this is either a new app install or a
+        // switch of the installer of record on an update.
+        final boolean isUpdateWithSameOwnerOrInstaller =
+                isUpdateOwnershipEnforcementEnabled ? isUpdateOwner : isInstallerOfRecord;
         // For an installation that un-archives an app, if the installer doesn't have the
         // INSTALL_PACKAGES permission, the user should have already been prompted to confirm the
         // un-archive request. There's no need for another confirmation during the installation.
@@ -1262,10 +1274,18 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             return USER_ACTION_REQUIRED;
         }
 
+        // If the installer is a registered app store, it can silently install the package if it is
+        // a new installation or it is an update that doesn't involve a switch of the installer of
+        // record or update owner.
+        if (params.requireUserAction == SessionParams.USER_ACTION_NOT_REQUIRED
+                && isInstallAsRegisteredAppStorePermissionGranted
+                && (!isUpdate || isUpdateWithSameOwnerOrInstaller)) {
+            return USER_ACTION_NOT_NEEDED;
+        }
+
         if (params.requireUserAction == SessionParams.USER_ACTION_NOT_REQUIRED
                 && isUpdateWithoutUserActionPermissionGranted
-                && ((isUpdateOwnershipEnforcementEnabled ? isUpdateOwner
-                : isInstallerOfRecord) || isSelfUpdate)) {
+                && (isUpdateWithSameOwnerOrInstaller || isSelfUpdate)) {
             return USER_ACTION_PENDING_APK_PARSING;
         }
 

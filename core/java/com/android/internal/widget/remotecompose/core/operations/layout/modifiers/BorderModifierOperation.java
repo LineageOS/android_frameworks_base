@@ -30,6 +30,7 @@ import com.android.internal.widget.remotecompose.core.WireBuffer;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
 import com.android.internal.widget.remotecompose.core.operations.Utils;
 import com.android.internal.widget.remotecompose.core.operations.layout.Component;
+import com.android.internal.widget.remotecompose.core.operations.loom.LoomWireBuffer;
 import com.android.internal.widget.remotecompose.core.operations.paint.PaintBundle;
 import com.android.internal.widget.remotecompose.core.operations.utilities.StringSerializer;
 import com.android.internal.widget.remotecompose.core.serialize.MapSerializer;
@@ -49,6 +50,7 @@ public class BorderModifierOperation extends DecoratorModifierOperation implemen
     float mBorderWidth;
     float mBorderWidthValue;
     float mRoundedCorner;
+    float mRoundedCornerValue;
     float mR;
     float mG;
     float mB;
@@ -56,6 +58,8 @@ public class BorderModifierOperation extends DecoratorModifierOperation implemen
     boolean mUseColorId = false;
     int mColorId;
     int mShapeType = ShapeType.RECTANGLE;
+    boolean mUseLegacyDrawing;
+
     /** Color is through and ID */
     public static final int COLOR_REF = 2;
 
@@ -82,6 +86,9 @@ public class BorderModifierOperation extends DecoratorModifierOperation implemen
             mBorderWidthValue = mBorderWidth;
         }
         this.mRoundedCorner = roundedCorner;
+        if (!Float.isNaN(mRoundedCorner)) {
+            mRoundedCornerValue = mRoundedCorner;
+        }
         if (flags == COLOR_REF) {
             mUseColorId = true;
             mColorId = colorId;
@@ -91,6 +98,7 @@ public class BorderModifierOperation extends DecoratorModifierOperation implemen
         this.mB = b;
         this.mA = a;
         this.mShapeType = shapeType;
+        this.mUseLegacyDrawing = (reserved1 == 0);
     }
 
     @Override
@@ -129,9 +137,9 @@ public class BorderModifierOperation extends DecoratorModifierOperation implemen
     public void write(@NonNull WireBuffer buffer) {
         apply(
                 buffer,
-                0,
-                0,
-                0,
+                mUseColorId ? COLOR_REF : 0,
+                mColorId,
+                mUseLegacyDrawing ? 0 : 1,
                 0,
                 mBorderWidth,
                 mRoundedCorner,
@@ -250,26 +258,31 @@ public class BorderModifierOperation extends DecoratorModifierOperation implemen
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
         int flags = buffer.readInt();
         int colorId = buffer.readInt();
+        if ((flags & COLOR_REF) != 0) {
+            // Manual remapping since we already read it
+            if (buffer instanceof LoomWireBuffer) {
+                colorId = ((LoomWireBuffer) buffer).getRemapContext().resolveId(colorId);
+            }
+        }
         int reserve1 = buffer.readInt();
         int reserve2 = buffer.readInt();
-        float bw = buffer.readFloat();
-        float rc = buffer.readFloat();
-        float r = buffer.readFloat();
-        float g = buffer.readFloat();
-        float b = buffer.readFloat();
-        float a = buffer.readFloat();
+        float bw = buffer.readNanId();
+        float rc = buffer.readNanId();
+        float r = buffer.readNanId();
+        float g = buffer.readNanId();
+        float b = buffer.readNanId();
+        float a = buffer.readNanId();
         // shape type
         int shapeType = buffer.readInt();
         operations.add(
-                new BorderModifierOperation(flags,
-                        colorId, reserve1, reserve2, bw, rc, r, g, b, a, shapeType));
+                new BorderModifierOperation(
+                        flags, colorId, reserve1, reserve2, bw, rc, r, g, b, a, shapeType));
     }
 
     @Override
     public void paint(@NonNull PaintContext context) {
         context.savePaint();
         mPaint.reset();
-        mPaint.setStyle(PaintBundle.STYLE_FILL);
         if (mUseColorId) {
             int col = context.getContext().getColor(mColorId);
             mPaint.setColor(col);
@@ -278,7 +291,7 @@ public class BorderModifierOperation extends DecoratorModifierOperation implemen
         }
 
         float borderWidth = mBorderWidthValue;
-        float roundedCorner = mRoundedCorner;
+        float roundedCorner = mRoundedCornerValue;
         switch (context.getDensityBehavior()) {
             case CoreDocument.DENSITY_BEHAVIOR_DP:
                 float density = context.getDensity();
@@ -294,6 +307,22 @@ public class BorderModifierOperation extends DecoratorModifierOperation implemen
                 // nothing to do
         }
 
+        if (mUseLegacyDrawing) {
+            legacyDrawing(context, borderWidth, roundedCorner);
+        } else {
+            defaultDrawing(context, borderWidth, roundedCorner);
+        }
+        context.restorePaint();
+    }
+
+    /**
+     * Draws the border centered at the bounds of the component.
+     *
+     * @param context the paint context used for drawing
+     * @param borderWidth the width of the border stroke to draw
+     * @param roundedCorner the corner radius if the shape is ROUNDED_RECTANGLE
+     */
+    private void legacyDrawing(PaintContext context, float borderWidth, float roundedCorner) {
         mPaint.setStrokeWidth(borderWidth);
         mPaint.setStyle(PaintBundle.STYLE_STROKE);
         context.replacePaint(mPaint);
@@ -306,7 +335,49 @@ public class BorderModifierOperation extends DecoratorModifierOperation implemen
             }
             context.drawRoundRect(0f, 0f, mWidth, mHeight, size, size);
         }
-        context.restorePaint();
+    }
+
+    /**
+     * Draws the border with a stroke width inset of half of the border stroke width, shrinking the
+     * corner radii appropriately to keep the border within the component boundary. If the border
+     * width exceeds half of the component's min dimension, it fills the shape instead.
+     *
+     * @param context the paint context used for drawing
+     * @param borderWidth the width of the border stroke to draw
+     * @param roundedCorner the corner radius if the shape is ROUNDED_RECTANGLE
+     */
+    private void defaultDrawing(PaintContext context, float borderWidth, float roundedCorner) {
+        float maxBorderWidth = Math.min(mWidth, mHeight) / 2f;
+        if (borderWidth >= maxBorderWidth) {
+            mPaint.setStyle(PaintBundle.STYLE_FILL);
+            context.replacePaint(mPaint);
+            if (mShapeType == ShapeType.RECTANGLE) {
+                context.drawRect(0f, 0f, mWidth, mHeight);
+            } else {
+                float size = roundedCorner;
+                if (mShapeType == ShapeType.CIRCLE) {
+                    size = Math.min(mWidth, mHeight) / 2f;
+                }
+                context.drawRoundRect(0f, 0f, mWidth, mHeight, size, size);
+            }
+        } else {
+            mPaint.setStrokeWidth(borderWidth);
+            mPaint.setStyle(PaintBundle.STYLE_STROKE);
+            context.replacePaint(mPaint);
+            float halfStroke = borderWidth / 2f;
+            if (mShapeType == ShapeType.RECTANGLE) {
+                context.drawRect(halfStroke, halfStroke, mWidth - halfStroke, mHeight - halfStroke);
+            } else {
+                float size = roundedCorner;
+                if (mShapeType == ShapeType.CIRCLE) {
+                    size = Math.min(mWidth, mHeight) / 2f;
+                }
+                float rx = Math.max(0f, size - halfStroke);
+                float ry = Math.max(0f, size - halfStroke);
+                context.drawRoundRect(
+                        halfStroke, halfStroke, mWidth - halfStroke, mHeight - halfStroke, rx, ry);
+            }
+        }
     }
 
     /**
@@ -320,7 +391,7 @@ public class BorderModifierOperation extends DecoratorModifierOperation implemen
                 .description("Define a border for a component")
                 .field(INT, "flags", "Behavior flags")
                 .field(INT, "colorId", "The ID of the color if flags include COLOR_REF")
-                .field(INT, "reserve1", "Reserved for future use")
+                .field(INT, "reserve1", "0 for legacy behavior, 1 to support dynamic radius")
                 .field(INT, "reserve2", "Reserved for future use")
                 .field(FLOAT, "borderWidth", "Width of the border")
                 .field(FLOAT, "roundedCorner", "Radius for rounded corners")
@@ -341,9 +412,17 @@ public class BorderModifierOperation extends DecoratorModifierOperation implemen
                 .add("width", mWidth)
                 .add("height", mHeight)
                 .add("borderWidth", mBorderWidth)
-                .add("roundedCornerRadius", mRoundedCorner)
-                .add("color", mA, mR, mG, mB)
-                .add("shapeType", ShapeType.getString(mShapeType));
+                .add("roundedCornerRadius", mRoundedCorner);
+
+        if (mUseColorId) {
+            serializer.add("colorId", mColorId);
+        } else {
+            serializer.add("color", mA, mR, mG, mB);
+        }
+
+        serializer
+                .add("shapeType", ShapeType.getString(mShapeType))
+                .add("useLegacyDrawing", mUseLegacyDrawing);
     }
 
     @Override
@@ -351,6 +430,9 @@ public class BorderModifierOperation extends DecoratorModifierOperation implemen
         if (isAtLeastVersion7(context)) {
             if (Float.isNaN(mBorderWidth)) {
                 context.listensTo(Utils.idFromNan(mBorderWidth), this);
+            }
+            if (Float.isNaN(mRoundedCorner)) {
+                context.listensTo(Utils.idFromNan(mRoundedCorner), this);
             }
         }
     }
@@ -364,6 +446,15 @@ public class BorderModifierOperation extends DecoratorModifierOperation implemen
                             : mBorderWidth;
         } else {
             mBorderWidthValue = mBorderWidth;
+        }
+
+        if (!mUseLegacyDrawing) {
+            mRoundedCornerValue =
+                    Float.isNaN(mRoundedCorner)
+                            ? context.getFloat(Utils.idFromNan(mRoundedCorner))
+                            : mRoundedCorner;
+        } else {
+            mRoundedCornerValue = mRoundedCorner;
         }
     }
 

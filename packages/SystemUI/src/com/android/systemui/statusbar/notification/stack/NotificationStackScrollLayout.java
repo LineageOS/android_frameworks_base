@@ -7276,7 +7276,9 @@ public class NotificationStackScrollLayout
             }
 
             float expansion = mAmbientState.getExpansionFraction();
-            if (expansion <= 0.7f) {
+            if (mAmbientState.isDozing()) {
+                mSectionOverlay.hide(/* animated= */ true);
+            } else if (expansion <= 0.7f) {
                 // If the shade is more than a third collapsed, the overlay should disappear
                 // if it hasn't already.
                 mSectionOverlay.hide(/* animated= */ false);

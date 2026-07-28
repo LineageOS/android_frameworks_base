@@ -24,6 +24,7 @@ import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.wifi.WifiInfo
 import android.os.Handler
 import android.telephony.ServiceState
 import android.telephony.SignalStrength
@@ -1019,11 +1020,13 @@ constructor(
 
     @MainThread
     private fun updateConnectedWifi(internetContent: InternetContent) {
+        val hideAllWifiForHsu =
+            internetContent.isHeadlessSystemUser && !Flags.qsWifiCommercialNetworking()
         if (
             !internetContent.isWifiEnabled ||
                 connectedWifiEntry == null ||
                 internetContent.isDeviceLocked ||
-                internetContent.isHeadlessSystemUser
+                hideAllWifiForHsu
         ) {
             connectedWifiListLayout.visibility = View.GONE
             shareWifiButton.visibility = View.GONE
@@ -1047,22 +1050,17 @@ constructor(
 
     @MainThread
     private fun updateWifiListAndSeeAll(internetContent: InternetContent) {
-        if (
-            !internetContent.isWifiEnabled ||
-                internetContent.isDeviceLocked ||
-                internetContent.isHeadlessSystemUser
-        ) {
+        val hideAllWifiForHsu =
+            internetContent.isHeadlessSystemUser && !Flags.qsWifiCommercialNetworking()
+        if (!internetContent.isWifiEnabled || internetContent.isDeviceLocked || hideAllWifiForHsu) {
             wifiRecyclerView.visibility = View.GONE
             seeAllLayout.visibility = View.GONE
             addNetworkButton?.visibility = View.GONE
             return
         }
-        val isAddNetworkVisible = QsWifiConfig.isEnabled
-
-        if (isAddNetworkVisible) {
-            addNetworkButton?.visibility = View.VISIBLE
-        }
-        if (isAddNetworkVisible && internetContent.showAllWifiInList) {
+        val isAddNetworkVisible = QsWifiConfig.isEnabled && !internetContent.isHeadlessSystemUser
+        addNetworkButton?.visibility = if (isAddNetworkVisible) View.VISIBLE else View.GONE
+        if (QsWifiConfig.isEnabled && internetContent.showAllWifiInList) {
             hasMoreWifiEntries = false
             adapter.setShowAllWifi()
             seeAllLayout.visibility = View.GONE
@@ -1369,14 +1367,33 @@ constructor(
                     (mobileNetworkLayout.isVisible) &&
                         internetDetailsContentController.isAirplaneModeEnabled
                 handler.post {
+                    var filteredWifiEntries = wifiEntries
+
+                    if (
+                        internetDetailsContentController.isHeadlessSystemUser &&
+                            Flags.qsWifiCommercialNetworking()
+                    ) {
+                        filteredWifiEntries =
+                            wifiEntries?.filter { !isUnsavedEapOrEnterprise(it) }?.toMutableList()
+                        wifiEntriesCount = filteredWifiEntries?.size ?: 0
+                        hasMoreWifiEntries =
+                            !hasSeeAllClicked && (wifiEntriesCount > getWifiListMaxCount())
+                    } else {
+                        wifiEntriesCount = filteredWifiEntries?.size ?: 0
+                        hasMoreWifiEntries = ifHasMoreWifiEntries
+                    }
+
                     connectedWifiEntry = connectedEntry
-                    wifiEntriesCount = wifiEntries?.size ?: 0
-                    hasMoreWifiEntries = ifHasMoreWifiEntries
                     updateContent(shouldUpdateCarrierNetwork)
-                    adapter.setWifiEntries(wifiEntries, wifiEntriesCount)
-                    adapter.setHasMoreWifiEntries(ifHasMoreWifiEntries)
+                    adapter.setWifiEntries(filteredWifiEntries, wifiEntriesCount)
+                    adapter.setHasMoreWifiEntries(hasMoreWifiEntries)
                     adapter.notifyDataSetChanged()
                 }
+            }
+
+            private fun isUnsavedEapOrEnterprise(entry: WifiEntry): Boolean {
+                return !entry.isSaved &&
+                    entry.securityTypes.any { it in UNSAVED_ENTERPRISE_SECURITY_TYPES }
             }
 
             override fun onWifiScan(isScan: Boolean) {
@@ -1419,6 +1436,12 @@ constructor(
 
     companion object {
         private const val TAG = "InternetDetailsContent"
+        private val UNSAVED_ENTERPRISE_SECURITY_TYPES =
+            setOf(
+                WifiInfo.SECURITY_TYPE_EAP,
+                WifiInfo.SECURITY_TYPE_EAP_WPA3_ENTERPRISE,
+                WifiInfo.SECURITY_TYPE_EAP_WPA3_ENTERPRISE_192_BIT,
+            )
         private val DEBUG: Boolean = Log.isLoggable(TAG, Log.DEBUG)
         private const val MAX_NETWORK_COUNT = 4
         const val CAN_CONFIG_MOBILE_DATA = "can_config_mobile_data"

@@ -344,6 +344,10 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns
                         .ENABLEMENT_ACTION_CANCEL_INTENT,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.CONFIGURE_INTENT,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.DELETE_TITLE,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.DELETE_DESCRIPTION,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                        .DELETE_CONFIRMATION_ACTION_INTENT,
                 )
             )
             .apply {
@@ -361,6 +365,11 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
                             representation.enablementActionIntent?.toUri(Intent.URI_INTENT_SCHEME),
                             representation.enablementCancelIntent?.toUri(Intent.URI_INTENT_SCHEME),
                             representation.configureIntent?.toUri(Intent.URI_INTENT_SCHEME),
+                            representation.deleteTitle,
+                            representation.deleteDescription,
+                            representation.deleteConfirmationActionIntent
+                                ?.intent
+                                ?.toUri(Intent.URI_INTENT_SCHEME),
                         )
                     )
                 }

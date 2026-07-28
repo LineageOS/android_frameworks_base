@@ -1120,13 +1120,21 @@ public class NotificationShadeWindowControllerImpl
         // be dropped, causing the shade expansion to fail silently. Since the shade doesn't open,
         // it doesn't become visible, and the bounds will never update. Therefore, we must detect
         // the incorrect bounds here and force the update so that touches are routed correctly.
-        if (SceneContainerFlag.isEnabled()
-                && mWindowRootView != null
-                && mWindowRootView.getVisibility() == View.INVISIBLE) {
-            Rect bounds = newConfig.windowConfiguration.getBounds();
-            if (mWindowRootView.getWidth() != bounds.width()) {
-                mLogger.logConfigChangeWidthAdjust(mWindowRootView.getWidth(), bounds.width());
-                updateRootViewBounds(bounds);
+        if (SceneContainerFlag.isEnabled() && mWindowRootView != null) {
+            boolean isInvisible = mWindowRootView.getVisibility() == View.INVISIBLE;
+            if (isInvisible || Flags.sceneBoundsUpdateOnConfigChange()) {
+                Rect bounds = newConfig.windowConfiguration.getBounds();
+                if (mWindowRootView.getWidth() != bounds.width()) {
+                    if (isInvisible) {
+                        mLogger.logConfigChangeWidthAdjust(mWindowRootView.getWidth(),
+                                bounds.width());
+                    } else {
+                        mLogger.logConfigChangeWidthAdjustWhenVisible(
+                                mWindowRootView.getWidth(),
+                                bounds.width());
+                    }
+                    updateRootViewBounds(bounds);
+                }
             }
         }
         final boolean newScreenRotationAllowed = mKeyguardStateController

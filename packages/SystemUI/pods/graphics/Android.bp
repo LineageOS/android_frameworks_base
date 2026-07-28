@@ -53,7 +53,6 @@ android_library {
     name: "com.android.systemui.graphics_testlib",
     defaults: ["sysui_testlib"],
     package_name: "com.android.systemui.tests",
-    resource_dirs: [],
 
     static_libs: [
         // go/keep-sorted start
@@ -64,6 +63,8 @@ android_library {
         "com.android.systemui.graphics_main",
         "kotlinx_coroutines",
         // go/keep-sorted end
+    ],
+    resource_dirs: [
     ],
 }
 

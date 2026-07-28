@@ -332,7 +332,7 @@ TEST_F(ArchiveTest, ZipFileWriteRawEntrySuccess) {
   uint32_t compressed_size = raw_payload.size();
   uint32_t crc32 = 0x12345678;
 
-  ::ZipEntry info = {};
+  ::ZipEntry64 info{};
   info.method = method;
   info.gpbf = gpbf;
   info.uncompressed_length = uncompressed_size;
@@ -350,7 +350,7 @@ TEST_F(ArchiveTest, ZipFileWriteRawEntrySuccess) {
   ASSERT_NE(file, nullptr);
 
   auto zip_file = static_cast<io::ZipFile*>(file);
-  const ::ZipEntry* entry = zip_file->GetZipEntry();
+  const ::ZipEntry64* entry = zip_file->GetZipEntry();
 
   // libziparchive's StartRawEntryWithTime clears the data descriptor flag.
   uint16_t expected_gpbf = gpbf & ~0x0008;
@@ -387,7 +387,7 @@ TEST_F(ArchiveTest, ZipFileWriteMinimumCompression) {
   ASSERT_NE(file, nullptr);
 
   auto zip_file = static_cast<io::ZipFile*>(file);
-  const ::ZipEntry* entry = zip_file->GetZipEntry();
+  const ::ZipEntry64* entry = zip_file->GetZipEntry();
 
   // Verify standard ZIP fields
   EXPECT_EQ(entry->method, 8);  // Deflate method

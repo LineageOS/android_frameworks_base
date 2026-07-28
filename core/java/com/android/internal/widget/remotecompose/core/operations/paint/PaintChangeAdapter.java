@@ -36,14 +36,14 @@ public class PaintChangeAdapter implements PaintChanges {
     public void setTypeFace(@NonNull String fontType, int weight, boolean italic) {}
 
     @Override
-    public void setFontVariationAxes(@NonNull String[] tags, @NonNull float [] values) {}
+    public void setFontVariationAxes(@NonNull String[] tags, @NonNull float[] values) {}
 
     @Override
     public void setTextureShader(
             int bitmapId, short tileX, short tileY, short filterMode, short maxAnisotropy) {}
 
     @Override
-    public void setPathEffect(@Nullable float [] pathEffect) {}
+    public void setPathEffect(@Nullable float[] pathEffect) {}
 
     @Override
     public void setStrokeWidth(float width) {}
@@ -86,8 +86,8 @@ public class PaintChangeAdapter implements PaintChanges {
 
     @Override
     public void setLinearGradient(
-            @NonNull int [] colorsArray,
-            @Nullable float [] stopsArray,
+            @NonNull int[] colorsArray,
+            @Nullable float[] stopsArray,
             float startX,
             float startY,
             float endX,
@@ -96,8 +96,8 @@ public class PaintChangeAdapter implements PaintChanges {
 
     @Override
     public void setRadialGradient(
-            @NonNull int [] colorsArray,
-            @Nullable float [] stopsArray,
+            @NonNull int[] colorsArray,
+            @Nullable float[] stopsArray,
             float centerX,
             float centerY,
             float radius,
@@ -105,8 +105,8 @@ public class PaintChangeAdapter implements PaintChanges {
 
     @Override
     public void setSweepGradient(
-            @NonNull int [] colorsArray,
-            @Nullable float [] stopsArray,
+            @NonNull int[] colorsArray,
+            @Nullable float[] stopsArray,
             float centerX,
             float centerY) {}
 

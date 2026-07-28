@@ -23,7 +23,7 @@ import java.util.Set;
 /** The base communication buffer capable of encoding and decoding various types */
 public class WireBuffer {
     int mMaxSize;
-    @NonNull byte [] mBuffer;
+    @NonNull byte[] mBuffer;
     int mIndex = 0;
     int mStartingIndex = 0;
     int mSize = 0;
@@ -65,7 +65,7 @@ public class WireBuffer {
     /**
      * set the system info
      *
-     * @param systemInfo  information that can be used during parsing of the buffer
+     * @param systemInfo information that can be used during parsing of the buffer
      */
     public void setSystemInfo(@NonNull SystemInfo systemInfo) {
         mSystemInfo = systemInfo;
@@ -77,7 +77,7 @@ public class WireBuffer {
      *
      * @return byte array of the wire buffer
      */
-    public @NonNull byte [] getBuffer() {
+    public @NonNull byte[] getBuffer() {
         return mBuffer;
     }
 
@@ -180,6 +180,44 @@ public class WireBuffer {
      */
     public boolean available() {
         return mSize - mIndex > 0;
+    }
+
+    /**
+     * Declare an ID read from the buffer. Default implementation just returns readInt().
+     *
+     * @return the declared ID
+     */
+    public int declareId() {
+        return readInt();
+    }
+
+    /**
+     * Resolve an ID read from the buffer. Default implementation just returns readInt().
+     *
+     * @return the resolved ID
+     */
+    public int readId() {
+        return readInt();
+    }
+
+    /**
+     * Resolve an ID encoded as a NaN float read from the buffer. Default implementation returns
+     * readFloat().
+     *
+     * @return the resolved float value
+     */
+    public float readNanId() {
+        return readFloat();
+    }
+
+    /**
+     * Resolve an ID encoded as a NaN long read from the buffer. Default implementation returns
+     * readLong().
+     *
+     * @return the resolved long value
+     */
+    public long readLongNanId() {
+        return readLong();
     }
 
     ///////////////////////////////////////////////////////////////////////////
@@ -296,7 +334,7 @@ public class WireBuffer {
      *
      * @return byte array
      */
-    public @NonNull byte [] readBuffer() {
+    public @NonNull byte[] readBuffer() {
         int count = readInt();
         byte[] b = Arrays.copyOfRange(mBuffer, mIndex, mIndex + count);
         mIndex += count;
@@ -310,7 +348,7 @@ public class WireBuffer {
      *
      * @return byte array
      */
-    public @NonNull byte [] readBuffer(int maxSize) {
+    public @NonNull byte[] readBuffer(int maxSize) {
         int count = readInt();
         if (count < 0 || count > maxSize) {
             throw new RuntimeException(
@@ -399,7 +437,7 @@ public class WireBuffer {
     }
 
     /**
-     * overwrite an integer at a specific position  a int (4 byte) value
+     * overwrite an integer at a specific position a int (4 byte) value
      *
      * @param position position to write
      * @param value value to write
@@ -410,7 +448,6 @@ public class WireBuffer {
         mBuffer[position++] = (byte) (value >>> 8 & 0xFF);
         mBuffer[position] = (byte) (value & 0xFF);
     }
-
 
     /**
      * Write a long (8 byte) value
@@ -454,12 +491,24 @@ public class WireBuffer {
      *
      * @param b array of bytes write
      */
-    public void writeBuffer(@NonNull byte [] b) {
+    public void writeBuffer(@NonNull byte[] b) {
         resize(b.length + 4);
         writeInt(b.length);
         for (int i = 0; i < b.length; i++) {
             mBuffer[mIndex++] = b[i];
         }
+        mSize += b.length;
+    }
+
+    /**
+     * Write a byte array to the wirebuffer
+     *
+     * @param b byte array
+     */
+    public void write(@NonNull byte[] b) {
+        resize(b.length);
+        System.arraycopy(b, 0, mBuffer, mIndex, b.length);
+        mIndex += b.length;
         mSize += b.length;
     }
 
@@ -478,7 +527,7 @@ public class WireBuffer {
      *
      * @return copy of the byte array cut to the current size
      */
-    public @NonNull byte [] cloneBytes() {
+    public @NonNull byte[] cloneBytes() {
         return Arrays.copyOfRange(mBuffer, 0, mSize);
     }
 
@@ -512,9 +561,8 @@ public class WireBuffer {
     }
 
     /**
-     * Move the commands from beyond to mSize to insertLocation.
-     * The support pushing commands to earlier in the buffer
-     * <code><br>
+     * Move the commands from beyond to mSize to insertLocation. The support pushing commands to
+     * earlier in the buffer <code><br>
      *  before:  0..... ........ xxxxxxxx mSize<br>
      *  insertLocation ^ beyond ^<br>
      *  after: 0..... xxxxxxxx ........  mSize>br>
@@ -536,8 +584,12 @@ public class WireBuffer {
             byte[] temp = new byte[lengthOfBlockB];
             System.arraycopy(mBuffer, beyond, temp, 0, lengthOfBlockB);
             // System.arraycopy handles overlapping regions safely.
-            System.arraycopy(mBuffer, insertLocation, mBuffer,
-                    insertLocation + lengthOfBlockB, lengthOfBlockA);
+            System.arraycopy(
+                    mBuffer,
+                    insertLocation,
+                    mBuffer,
+                    insertLocation + lengthOfBlockB,
+                    lengthOfBlockA);
             System.arraycopy(temp, 0, mBuffer, insertLocation, lengthOfBlockB);
 
         } else {

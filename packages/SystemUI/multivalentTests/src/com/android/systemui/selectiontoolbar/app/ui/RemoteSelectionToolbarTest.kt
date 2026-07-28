@@ -185,6 +185,82 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
         verify(mockTextClassifier).destroy()
     }
 
+    @Test
+    fun testSelectionTextClassifier_usesHostUidPackageName() {
+        val mockTextClassifier = mock(android.view.textclassifier.TextClassifier::class.java)
+        val mockClassificationManager =
+            mock(android.view.textclassifier.TextClassificationManager::class.java)
+        val captor =
+            org.mockito.ArgumentCaptor.forClass(
+                android.view.textclassifier.TextClassificationContext::class.java
+            )
+        `when`(mockClassificationManager.createTextClassificationSession(captor.capture()))
+            .thenReturn(mockTextClassifier)
+
+        val mockPackageManager = mock(android.content.pm.PackageManager::class.java)
+        `when`(mockPackageManager.getNameForUid(1000)).thenReturn("com.host.package")
+
+        val mockUserContext = mock(Context::class.java)
+        `when`(
+                mockUserContext.getSystemService(
+                    android.view.textclassifier.TextClassificationManager::class.java
+                )
+            )
+            .thenReturn(mockClassificationManager)
+        `when`(mockUserContext.packageManager).thenReturn(mockPackageManager)
+
+        val spyContext = spy(mContext)
+        doReturn(mockUserContext).`when`(spyContext).createContextAsUser(any(), anyInt())
+
+        val testableLooper = TestableLooper.get(this)
+        val handler = Handler(testableLooper.looper)
+
+        val classifier = SelectionTextClassifier(spyContext, 1000, handler) {}
+
+        classifier.classify("test", 0, 4, LocaleList.getDefault())
+        waitForLooper(testableLooper) { false }
+
+        assertThat(captor.value.packageName).isEqualTo("com.host.package")
+    }
+
+    @Test
+    fun testSelectionTextClassifier_fallbackToEmptyPackageName() {
+        val mockTextClassifier = mock(android.view.textclassifier.TextClassifier::class.java)
+        val mockClassificationManager =
+            mock(android.view.textclassifier.TextClassificationManager::class.java)
+        val captor =
+            org.mockito.ArgumentCaptor.forClass(
+                android.view.textclassifier.TextClassificationContext::class.java
+            )
+        `when`(mockClassificationManager.createTextClassificationSession(captor.capture()))
+            .thenReturn(mockTextClassifier)
+
+        val mockPackageManager = mock(android.content.pm.PackageManager::class.java)
+        `when`(mockPackageManager.getNameForUid(1000)).thenReturn(null)
+
+        val mockUserContext = mock(Context::class.java)
+        `when`(
+                mockUserContext.getSystemService(
+                    android.view.textclassifier.TextClassificationManager::class.java
+                )
+            )
+            .thenReturn(mockClassificationManager)
+        `when`(mockUserContext.packageManager).thenReturn(mockPackageManager)
+
+        val spyContext = spy(mContext)
+        doReturn(mockUserContext).`when`(spyContext).createContextAsUser(any(), anyInt())
+
+        val testableLooper = TestableLooper.get(this)
+        val handler = Handler(testableLooper.looper)
+
+        val classifier = SelectionTextClassifier(spyContext, 1000, handler) {}
+
+        classifier.classify("test", 0, 4, LocaleList.getDefault())
+        waitForLooper(testableLooper) { false }
+
+        assertThat(captor.value.packageName).isEqualTo("")
+    }
+
     private fun createShowInfo(context: Context): ShowInfo {
         return ShowInfo().apply {
             sequenceNumber = 1

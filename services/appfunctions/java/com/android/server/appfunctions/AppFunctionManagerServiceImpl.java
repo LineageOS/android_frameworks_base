@@ -23,6 +23,7 @@ import static android.app.appfunctions.AppFunctionManager.APP_FUNCTION_STATE_ENA
 import static android.app.appfunctions.AppFunctionRuntimeMetadata.APP_FUNCTION_RUNTIME_METADATA_DB;
 import static android.app.appfunctions.AppFunctionRuntimeMetadata.APP_FUNCTION_RUNTIME_NAMESPACE;
 
+import static com.android.server.appfunctions.allowlist.AppFunctionAllowlistReader.AllowlistChangeListener;
 import static com.android.server.appfunctions.AppFunctionExecutors.THREAD_POOL_EXECUTOR;
 import static com.android.server.appfunctions.CallerValidator.CAN_EXECUTE_APP_FUNCTIONS_DENIED;
 import static com.android.server.appfunctions.CallerValidator.CAN_EXECUTE_APP_FUNCTIONS_DENIED_NOT_ALLOWLISTED;
@@ -147,7 +148,6 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
     // Not Guarded by lock since this is only accessed in main thread.
     private final SparseArray<PackageMonitor> mPackageMonitors = new SparseArray<>();
 
-
     private final IUriGrantsManager mUriGrantsManager;
 
     private final UriGrantsManagerInternal mUriGrantsManagerInternal;
@@ -260,9 +260,14 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
 
     /** Called when the system services are ready. */
     public void onSystemServicesReady() {
-        if (mAllowlistReader != null
-                && android.app.appfunctions.flags.Flags.enableAllowlistInGetStateApi()) {
-            mAllowlistReader.startObservingAllowlistChanges(mAppFunctionMetadataObserver);
+        if (mAllowlistReader != null) {
+            // AllowlistReader should always observe allowlist changes to keep its cache up to date.
+            // It is just that we only notify AppFunctionMetadataObserver when the flag is enabled.
+            AllowlistChangeListener listener =
+                    android.app.appfunctions.flags.Flags.enableAllowlistInGetStateApi()
+                            ? mAppFunctionMetadataObserver
+                            : null;
+            mAllowlistReader.startObservingAllowlistChanges(listener);
         }
     }
 

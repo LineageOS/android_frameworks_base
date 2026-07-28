@@ -254,12 +254,10 @@ class AppLaunchQuickAffordanceConfigTest : SysuiTestCase() {
         assertThat(result)
             .isInstanceOf(KeyguardQuickAffordanceConfig.PickerScreenState.Default::class.java)
         val defaultState = result as KeyguardQuickAffordanceConfig.PickerScreenState.Default
-        assertThat(defaultState.configureIntent).isNotNull()
-        assertThat(defaultState.configureIntent?.action)
-            .isEqualTo(ACTION_LAUNCH_QUICK_AFFORDANCE_APP_PICKER)
-        assertThat(defaultState.configureIntent?.`package`).isEqualTo("com.android.systemui")
-        assertThat(defaultState.configureIntent?.getStringExtra("extra_key"))
-            .isEqualTo("app_launch_0")
+        assertThat(defaultState.configureIntent).isNull()
+        assertThat(defaultState.deleteTitle).isNotNull()
+        assertThat(defaultState.deleteDescription).isNotNull()
+        assertThat(defaultState.deleteConfirmationActionIntent).isNotNull()
     }
 
     @Test

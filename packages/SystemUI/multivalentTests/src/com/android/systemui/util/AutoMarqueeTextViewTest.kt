@@ -53,6 +53,7 @@ class AutoMarqueeTextViewTest : SysuiTestCase() {
         mContext.addMockSystemService(DisplayManager::class.java, displayManager)
         whenever(display.displayId).thenReturn(Display.DEFAULT_DISPLAY)
         whenever(display.state).thenReturn(Display.STATE_ON)
+        whenever(display.committedState).thenReturn(Display.STATE_ON)
 
         underTest = TestAutoMarqueeTextView(mContext, display, handler)
         underTest.layoutParams =
@@ -95,6 +96,7 @@ class AutoMarqueeTextViewTest : SysuiTestCase() {
     @Test
     fun onVisibilityAggregated_whenDisplayIsOff_ellipsizeEnd() {
         whenever(display.state).thenReturn(Display.STATE_OFF)
+        whenever(display.committedState).thenReturn(Display.STATE_OFF)
         underTest.onAttachedToWindow()
 
         underTest.onVisibilityAggregated(true)
@@ -112,11 +114,19 @@ class AutoMarqueeTextViewTest : SysuiTestCase() {
         underTest.onVisibilityAggregated(true)
         assertThat(underTest.ellipsize).isEqualTo(TextUtils.TruncateAt.MARQUEE)
 
+        // While transition is in progress (state is OFF but committedState is ON), marquee remains
         whenever(display.state).thenReturn(Display.STATE_OFF)
+        whenever(display.committedState).thenReturn(Display.STATE_ON)
+        displayListenerCaptor.lastValue.onDisplayChanged(display.displayId)
+        assertThat(underTest.ellipsize).isEqualTo(TextUtils.TruncateAt.MARQUEE)
+
+        // Once transition completes (committedState is OFF), marquee stops
+        whenever(display.committedState).thenReturn(Display.STATE_OFF)
         displayListenerCaptor.lastValue.onDisplayChanged(display.displayId)
         assertThat(underTest.ellipsize).isEqualTo(TextUtils.TruncateAt.END)
 
         whenever(display.state).thenReturn(Display.STATE_ON)
+        whenever(display.committedState).thenReturn(Display.STATE_ON)
         displayListenerCaptor.lastValue.onDisplayChanged(display.displayId)
         assertThat(underTest.ellipsize).isEqualTo(TextUtils.TruncateAt.MARQUEE)
     }

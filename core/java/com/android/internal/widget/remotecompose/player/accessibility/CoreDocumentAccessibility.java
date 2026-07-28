@@ -122,7 +122,7 @@ public class CoreDocumentAccessibility implements RemoteComposeDocumentAccessibi
         CoreSemantics.Mode result = CoreSemantics.Mode.SET;
 
         for (ModifierOperation modifier :
-                ((LayoutComponent) component).getComponentModifiers().getList()) {
+                ((LayoutComponent) component).getComponentModifiers().getModifiersList()) {
             if (modifier instanceof AccessibleComponent) {
                 AccessibleComponent semantics = (AccessibleComponent) modifier;
 
@@ -161,6 +161,10 @@ public class CoreDocumentAccessibility implements RemoteComposeDocumentAccessibi
                 needsRepaint = false;
                 return false;
             }
+        } catch (Exception e) {
+            // Document-driven actions must not crash the host on the a11y rail.
+            android.util.Log.e("RemoteCompose", "a11y performAction failed", e);
+            return false;
         } finally {
             if (needsRepaint) {
                 mDocument.needsRepaint();
@@ -224,7 +228,7 @@ public class CoreDocumentAccessibility implements RemoteComposeDocumentAccessibi
         }
 
         List<ModifierOperation> modifiers =
-                ((LayoutComponent) component).getComponentModifiers().getList();
+                ((LayoutComponent) component).getComponentModifiers().getModifiersList();
 
         return modifiers.stream()
                 .filter(
@@ -284,7 +288,7 @@ public class CoreDocumentAccessibility implements RemoteComposeDocumentAccessibi
     static @NonNull Stream<ModifierOperation> modifiersStream(@NonNull Component component) {
         return component.mList.stream()
                 .filter(it -> it instanceof ComponentModifiers)
-                .flatMap(it -> ((ComponentModifiers) it).getList().stream());
+                .flatMap(it -> ((ComponentModifiers) it).getModifiersList().stream());
     }
 
     static boolean isInteresting(@NonNull Component component) {
@@ -312,7 +316,7 @@ public class CoreDocumentAccessibility implements RemoteComposeDocumentAccessibi
         }
 
         return ((LayoutComponent) component)
-                .getComponentModifiers().getList().stream()
+                .getComponentModifiers().getModifiersList().stream()
                         .anyMatch(CoreDocumentAccessibility::isModifierWithSemantics);
     }
 }

@@ -28,6 +28,7 @@ import android.os.Parcelable;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.Objects;
 
 /**
  * Exception thrown when an egress request fails inside the PCC sandbox. Contains the {@link
@@ -176,8 +177,9 @@ public final class PccEgressException extends Exception implements Parcelable {
      * @param statusCode The {@link StatusCode} of the egress failure.
      * @param message The detailed error message description.
      */
-    public PccEgressException(@StatusCode int statusCode, @Nullable String message) {
+    public PccEgressException(@StatusCode int statusCode, @NonNull String message) {
         super(message);
+        Objects.requireNonNull(message);
         mStatusCode = statusCode;
         mSensitiveCategoryInfo = null;
     }
@@ -192,8 +194,10 @@ public final class PccEgressException extends Exception implements Parcelable {
      */
     @FlaggedApi(Flags.FLAG_ENABLE_INTENT_CLASSIFICATION)
     public PccEgressException(
-            @StatusCode int statusCode, @Nullable SensitiveCategoryInfo sensitiveCategoryInfo) {
+            @StatusCode int statusCode, @NonNull SensitiveCategoryInfo sensitiveCategoryInfo) {
         super("Egress failed with status: " + statusCode);
+        Objects.requireNonNull(sensitiveCategoryInfo);
+
         mStatusCode = statusCode;
         mSensitiveCategoryInfo = sensitiveCategoryInfo;
     }
@@ -210,9 +214,12 @@ public final class PccEgressException extends Exception implements Parcelable {
     @FlaggedApi(Flags.FLAG_ENABLE_INTENT_CLASSIFICATION)
     public PccEgressException(
             @StatusCode int statusCode,
-            @Nullable String message,
-            @Nullable SensitiveCategoryInfo sensitiveCategoryInfo) {
+            @NonNull String message,
+            @NonNull SensitiveCategoryInfo sensitiveCategoryInfo) {
         super(message);
+        Objects.requireNonNull(message);
+        Objects.requireNonNull(sensitiveCategoryInfo);
+
         mStatusCode = statusCode;
         mSensitiveCategoryInfo = sensitiveCategoryInfo;
     }

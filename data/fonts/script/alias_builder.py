@@ -22,6 +22,7 @@ import dataclasses
 
 from custom_json import _load_json_with_comment
 from validators import check_str
+from validators import check_str_or_none
 from validators import check_weight_or_none
 
 
@@ -30,9 +31,10 @@ class Alias:
   name: str
   to: str
   weight: int | None
+  if_flag_enabled: str | None = None
 
 
-_ALIAS_KEYS = set(["name", "to", "weight"])
+_ALIAS_KEYS = set(["name", "to", "weight", "if_flag_enabled"])
 
 
 def parse_alias(obj) -> Alias:
@@ -43,6 +45,7 @@ def parse_alias(obj) -> Alias:
       name=check_str(obj, "name"),
       to=check_str(obj, "to"),
       weight=check_weight_or_none(obj, "weight"),
+      if_flag_enabled=check_str_or_none(obj, "if_flag_enabled"),
   )
 
   assert alias.name != alias.to, "name and to must not be equal"

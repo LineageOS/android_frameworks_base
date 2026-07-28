@@ -994,6 +994,14 @@ flag {
 }
 
 flag {
+  name: "policy_streamlining_short_support_message"
+  namespace: "enterprise"
+  description: "Redirect set/getShortSupportMessage to the generic set/getPolicy APIs."
+  bug: "434919316"
+  is_exported: true
+}
+
+flag {
   name: "policy_streamlining_tethering_settings"
   is_exported: true
   namespace: "enterprise"

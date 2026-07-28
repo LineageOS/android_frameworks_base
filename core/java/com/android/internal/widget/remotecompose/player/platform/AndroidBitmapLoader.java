@@ -20,7 +20,6 @@ import android.annotation.NonNull;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URL;
 
 /** Implementation of BitmapLoader for Android, only supporting URL fetching. */
 public class AndroidBitmapLoader implements BitmapLoader {
@@ -31,8 +30,7 @@ public class AndroidBitmapLoader implements BitmapLoader {
      * @return an InputStream with data.
      */
     @Override
-    @SuppressWarnings("deprecation")
     public @NonNull InputStream loadBitmap(@NonNull String url) throws IOException {
-        return new URL(url).openStream();
+        return java.net.URI.create(url).toURL().openStream();
     }
 }

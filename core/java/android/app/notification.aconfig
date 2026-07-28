@@ -289,6 +289,13 @@ flag {
 }
 
 flag {
+  name: "enable_middleware_notifications"
+  namespace: "notifications"
+  description: "Feature flag for middleware notification redirection and updated UI"
+  bug: "38261467"
+}
+
+flag {
   name: "fix_expanded_notification_a11y_traversal"
   namespace: "notifications"
   description: "Fix expanded notification accessibility traversal order"

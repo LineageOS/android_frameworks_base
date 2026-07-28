@@ -19,25 +19,22 @@ package com.android.systemui.statusbar.notification.stack
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.media.controls.controller.keyguardMediaController
 import com.android.systemui.statusbar.notification.collection.render.alertingHeaderController
-import com.android.systemui.statusbar.notification.collection.render.highlightsHeaderController
 import com.android.systemui.statusbar.notification.collection.render.incomingHeaderController
 import com.android.systemui.statusbar.notification.collection.render.mediaContainerController
 import com.android.systemui.statusbar.notification.collection.render.peopleHeaderController
 import com.android.systemui.statusbar.notification.collection.render.silentHeaderController
 import com.android.systemui.statusbar.policy.configurationController
 
-val Kosmos.notificationSectionsManager by
-    Kosmos.Fixture {
-        NotificationSectionsManager(
-            configurationController = configurationController,
-            keyguardMediaController = keyguardMediaController,
-            mediaContainerController = mediaContainerController,
-            notificationRoundnessManager = notificationRoundnessManager,
-            incomingHeaderController = incomingHeaderController,
-            peopleHeaderController = peopleHeaderController,
-            alertingHeaderController = alertingHeaderController,
-            silentHeaderController = silentHeaderController,
-            highlightsHeaderController = highlightsHeaderController,
-            sectionOverlayProvider = optionalSectionOverlayProvider,
-        )
-    }
+val Kosmos.notificationSectionsManager by Kosmos.Fixture {
+    NotificationSectionsManager(
+        configurationController = configurationController,
+        keyguardMediaController = keyguardMediaController,
+        mediaContainerController = mediaContainerController,
+        notificationRoundnessManager = notificationRoundnessManager,
+        incomingHeaderController = incomingHeaderController,
+        peopleHeaderController = peopleHeaderController,
+        alertingHeaderController = alertingHeaderController,
+        silentHeaderController = silentHeaderController,
+        sectionOverlayProvider = optionalSectionOverlayProvider,
+    )
+}

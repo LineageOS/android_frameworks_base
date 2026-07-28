@@ -27,6 +27,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.Process;
+import android.os.Trace;
 import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -47,6 +48,12 @@ import java.util.List;
 public final class SelfBroadcastQueue {
     private static final String TAG = "SelfBroadcastQueue";
     private static final boolean DEBUG = ActivityThread.DEBUG_BROADCAST;
+
+    /**
+     * Name of the custom trace track used to visualize the execution of self-broadcasts
+     * (running all their receivers) on the client side.
+     */
+    public static final String TRACE_TRACK_EXECUTION = "self_broadcast_execution";
 
     private static SelfBroadcastQueue sInstance;
 
@@ -109,6 +116,8 @@ public final class SelfBroadcastQueue {
                 Slog.i(TAG, "Processing next self-broadcast: " + mActiveBroadcast.intent);
             }
 
+            traceActiveBroadcastExecutionBegin();
+
             final List<ReceiverInfo> receivers = mActiveBroadcast.receivers;
             if (!ArrayUtils.isEmpty(receivers)) {
                 mActiveReceiverIndex = 0;
@@ -117,11 +126,18 @@ public final class SelfBroadcastQueue {
                     // resume us.
                     return;
                 }
+                finishActiveBroadcast();
             } else {
-                checkAndDeliverResultTo();
+                finishActiveBroadcast();
             }
         }
         mActiveBroadcast = null;
+    }
+
+    @MainThread
+    private void finishActiveBroadcast() {
+        traceActiveBroadcastExecutionEnd();
+        checkAndDeliverResultTo();
     }
 
     /**
@@ -139,6 +155,8 @@ public final class SelfBroadcastQueue {
             final ReceiverInfo r = receivers.get(mActiveReceiverIndex);
             final boolean assumedDelivered = isAssumedDelivered(mActiveBroadcast, r);
 
+            traceReceiverDispatchBegin(r);
+
             if (DEBUG) {
                 Slog.i(TAG, "Dispatching receiver " + mActiveReceiverIndex + " (assumedDelivered="
                         + assumedDelivered + ") for " + mActiveBroadcast.intent);
@@ -147,6 +165,7 @@ public final class SelfBroadcastQueue {
             if (assumedDelivered) {
                 // Fire-and-forget: dispatch with no-op controller and immediately continue to next
                 dispatchReceiver(r, NO_OP_FINISH_CONTROLLER, /* assumedDelivered */ true);
+                traceReceiverDispatchEnd();
                 mActiveReceiverIndex++;
             } else {
                 // Tracked: dispatch with finish controller and STOP loop (wait for callback)
@@ -209,6 +228,8 @@ public final class SelfBroadcastQueue {
             Slog.i(TAG, "Receiver finished: " + res);
         }
 
+        traceReceiverDispatchEnd();
+
         if (mActiveBroadcast.ordered) {
             // Propagate the modified results back to the active broadcast
             mActiveBroadcast.resultCode = res.getResultCode();
@@ -230,7 +251,7 @@ public final class SelfBroadcastQueue {
         // Resume dispatching the remaining receivers of the active broadcast.
         // If dispatchNextReceiver returns false, it means the active broadcast has finished!
         if (!dispatchNextReceiver()) {
-            checkAndDeliverResultTo();
+            finishActiveBroadcast();
             processNextBroadcast(); // Process the next broadcast in the queue!
         }
     }
@@ -315,5 +336,51 @@ public final class SelfBroadcastQueue {
                 handleReceiverFinished(res);
             });
         }
+    }
+
+    private void traceActiveBroadcastExecutionBegin() {
+        if (mActiveBroadcast == null) return;
+        final String action = mActiveBroadcast.intent.getAction();
+        final String sliceName = mActiveBroadcast.traceCookie + ":"
+                + (action != null ? action : "null");
+        Trace.asyncTraceForTrackBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER,
+                TRACE_TRACK_EXECUTION, sliceName,
+                mActiveBroadcast.traceCookie);
+    }
+
+    private void traceActiveBroadcastExecutionEnd() {
+        if (mActiveBroadcast == null) return;
+        Trace.asyncTraceForTrackEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER,
+                TRACE_TRACK_EXECUTION, mActiveBroadcast.traceCookie);
+    }
+
+    private void traceReceiverDispatchBegin(ReceiverInfo r) {
+        if (mActiveBroadcast == null) return;
+        Trace.asyncTraceForTrackBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER,
+                TRACE_TRACK_EXECUTION, getReceiverName(r),
+                mActiveBroadcast.traceCookie);
+    }
+
+    private void traceReceiverDispatchEnd() {
+        if (mActiveBroadcast == null) return;
+        Trace.asyncTraceForTrackEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER,
+                TRACE_TRACK_EXECUTION, mActiveBroadcast.traceCookie);
+    }
+
+    private static String getReceiverName(ReceiverInfo r) {
+        if (r.registered) {
+            if (r.receiver instanceof LoadedApk.ReceiverDispatcher.InnerReceiver) {
+                final LoadedApk.ReceiverDispatcher.InnerReceiver inner =
+                        (LoadedApk.ReceiverDispatcher.InnerReceiver) r.receiver;
+                final LoadedApk.ReceiverDispatcher rd = inner.mDispatcher.get();
+                if (rd != null && rd.mReceiver != null) {
+                    return AppOpsManager.toReceiverId(rd.mReceiver);
+                }
+            }
+            return "registered";
+        } else if (r.activityInfo != null) {
+            return r.activityInfo.name;
+        }
+        return "unknown";
     }
 }

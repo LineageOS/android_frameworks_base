@@ -132,6 +132,15 @@ object CustomizationProviderContract {
                  * to configure the affordance.
                  */
                 const val CONFIGURE_INTENT = "configure_intent"
+                /** String. Optional title for the deletion confirmation dialog. */
+                const val DELETE_TITLE = "delete_title"
+                /** String. Optional description for the deletion confirmation dialog. */
+                const val DELETE_DESCRIPTION = "delete_description"
+                /**
+                 * PendingIntent (parcelable or Intent URI). Optional PendingIntent to execute when
+                 * deletion is confirmed.
+                 */
+                const val DELETE_CONFIRMATION_ACTION_INTENT = "delete_confirmation_action_intent"
             }
         }
 

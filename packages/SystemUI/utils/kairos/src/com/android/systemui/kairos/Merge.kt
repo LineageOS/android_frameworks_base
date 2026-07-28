@@ -30,6 +30,7 @@ import com.android.systemui.kairos.internal.store.MapHolderK
 import com.android.systemui.kairos.internal.store.asHashMapK
 import com.android.systemui.kairos.internal.switchDeferredImpl
 import com.android.systemui.kairos.internal.switchPromptImpl
+import com.android.systemui.kairos.util.MapPatch
 import com.android.systemui.kairos.util.NameData
 import com.android.systemui.kairos.util.nameTag
 import com.android.systemui.kairos.util.orNull
@@ -395,8 +396,9 @@ internal fun <K, V> Incremental<K, Events<V>>.mergeEventsIncrementally(
 ): Events<Map<K, V>> {
     val patches: EventsImpl<FastIterable<K, EventsImpl<V>?>> =
         mapImpl({ init.connect(initScope = this).patches }, nameData + "patches") { patch, _ ->
-            val connected: Map<K, EventsImpl<V>?> =
-                patch.mapValues { (_, m) -> m.orNull()?.init?.connect(initScope = this) }
+            val connected: Map<K, EventsImpl<V>?> = patch.mapValues { (_, m) ->
+                m.orNull()?.init?.connect(initScope = this)
+            }
             MapHolderK(connected)
         }
     return EventsInit(
@@ -454,11 +456,18 @@ fun <K, V> Incremental<K, Events<V>>.mergeEventsIncrementallyPromptly(): Events<
 
 internal fun <K, V> Incremental<K, Events<V>>.mergeEventsIncrementallyPromptly(
     nameData: NameData
+): Events<Map<K, V>> = mergeEventsIncrementallyPromptly(updates, this, nameData)
+
+internal fun <K, V> mergeEventsIncrementallyPromptly(
+    events: Events<MapPatch<K, Events<V>>>,
+    store: State<Map<K, Events<V>>>,
+    nameData: NameData,
 ): Events<Map<K, V>> {
     val patches =
-        mapImpl({ init.connect(initScope = this).patches }, nameData + "patches") { patch, _ ->
-            val connected: Map<K, EventsImpl<V>?> =
-                patch.mapValues { (_, m) -> m.orNull()?.init?.connect(initScope = this) }
+        mapImpl({ events.init.connect(initScope = this) }, nameData + "patches") { patch, _ ->
+            val connected: Map<K, EventsImpl<V>?> = patch.mapValues { (_, m) ->
+                m.orNull()?.init?.connect(initScope = this)
+            }
             MapHolderK(connected)
         }
     return EventsInit(
@@ -468,7 +477,7 @@ internal fun <K, V> Incremental<K, Events<V>>.mergeEventsIncrementallyPromptly(
                 nameData,
                 getStorage = {
                     MapHolderK(
-                        init
+                        store.init
                             .connect(initScope = this)
                             .getCurrentWithEpoch(evalScope = this)
                             .first

@@ -130,6 +130,15 @@ public final class PerfettoCategories {
             new PerfettoTrace.Category("debug.view_invalidation");
 
     /**
+     * Category for identifying leaking animations.
+     * This category enables tracing of frame callback lifecycles and tracking
+     * of potentially leaked animators that run excessively.
+     */
+    @NonNull
+    public static final PerfettoTrace.Category ANIMATION_LEAKS =
+            new PerfettoTrace.Category("debug.animation_leaks");
+
+    /**
      * List of all Perfetto categories used by the Android framework.
      *
      * <p>This list is used to register all framework categories with the Perfetto backend.
@@ -139,6 +148,7 @@ public final class PerfettoCategories {
     public static final List<PerfettoTrace.Category> ALL_CATEGORIES =
             Collections.unmodifiableList(Arrays.asList(
                     // go/keep-sorted start
+                    ANIMATION_LEAKS,
                     ANR_CATEGORY,
                     BIG_LOCKS_CATEGORY,
                     BITMAP_CATEGORY,

@@ -240,7 +240,7 @@ public class CrossDeviceAuthenticatedMessageParser {
                     CallingPackageProto.SIGNATURE_SCHEME_VERSION,
                     deviceProps.getSignatureSchemeVersion());
             proto.write(CrossDeviceAuthenticatedMessageProto.CallingPackageProto.CALLING_PACKAGE_WAS_IN_FOREGROUND,
-                    deviceProps.wasCallingPackageInForeground());
+                    deviceProps.isCallingPackageInForeground());
             if (deviceProps.getCallingPackageAliases() != null) {
                 for (String alias : deviceProps.getCallingPackageAliases()) {
                     proto.write(
@@ -413,7 +413,7 @@ public class CrossDeviceAuthenticatedMessageParser {
                                 .setSignatureSchemeVersion(signatureSchemeVersion)
                                 .setCallingPackageAliases(aliases)
                                 .setRoles(roles)
-                                .setWasCallingPackageInForeground(wasCallingPackageInForeground)
+                                .setCallingPackageInForeground(wasCallingPackageInForeground)
                                 .setTimestamp(timestamp)
                                 .setDevicePc(isPc)
                                 .setDeviceWatch(isWatch)
@@ -443,7 +443,7 @@ public class CrossDeviceAuthenticatedMessageParser {
                         internalPayload.getPackageName(),
                         internalPayload.getSigningDetails(),
                         new ArraySet<>(internalPayload.getRoles())))
-                .setWasCallingPackageInForeground(internalPayload.wasCallingPackageInForeground())
+                .setCallingPackageInForeground(internalPayload.isCallingPackageInForeground())
                 .build();
     }
 

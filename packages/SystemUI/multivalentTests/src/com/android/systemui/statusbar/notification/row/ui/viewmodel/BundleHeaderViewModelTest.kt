@@ -52,7 +52,6 @@ class BundleHeaderViewModelTest : SysuiTestCase() {
     @Before
     fun setup() {
         whenever(mockBundleInteractor.previewIcons).thenReturn(MutableStateFlow(emptyList()))
-        whenever(mockBundleInteractor.shouldShowBlur).thenReturn(MutableStateFlow(false))
         underTest =
             BundleHeaderViewModelImpl(mockBundleInteractor).apply { activateIn(kosmos.testScope) }
     }

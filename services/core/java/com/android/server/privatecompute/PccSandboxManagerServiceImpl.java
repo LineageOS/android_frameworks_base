@@ -124,6 +124,9 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     static final long AUDIT_LOG_CLEANUP_INTERVAL_MS = 12 * 60 * 60 * 1000L; // 12 hours
 
+    static final String GATEWAY_EGRESS = "egress_gateway";
+    static final String GATEWAY_NONE = "gateway_none";
+
     private final Context mContext;
     private final PackageManagerInternal mPackageManagerInternal;
     private final Injector mInjector;
@@ -322,6 +325,10 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             return BackgroundThread.get().getLooper();
         }
 
+        public boolean isPrivateComputeServicesUid(int uid) {
+            return false;
+        }
+
         PermissionEnforcer getPermissionEnforcer(Context context) {
             return PermissionEnforcer.fromContext(context);
         }
@@ -372,6 +379,9 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     @Override
     @RequiresNoPermission
     public boolean isPrivateComputeServicesUid(int uid) {
+        if (mInjector.isPrivateComputeServicesUid(uid)) {
+            return true;
+        }
         // Private Compute Services packages must be assigned from Application
         // UID range.
         if (!Process.isApplicationUid(uid)) {
@@ -517,6 +527,17 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 }
                 return false;
             }
+
+            String gatewayPackageName;
+            if (callingUid == Process.SYSTEM_UID) {
+                gatewayPackageName = GATEWAY_EGRESS;
+            } else if (isPrivateComputeServicesUid(callingUid)) {
+                gatewayPackageName = mInjector.getNameForUid(mContext, callingUid);
+            } else if (Process.isPrivateComputeCoreUid(callingUid)) {
+                gatewayPackageName = GATEWAY_NONE;
+            } else {
+                gatewayPackageName = null;
+            }
             AuditModeContext context = mAuditModeContexts.get(userId);
             if (context == null) {
                 // When we start auditing for the first user, clean up any old audit log files.
@@ -528,8 +549,6 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                                 mContext, userId, mInjector.getAuditLogFilesDirectory(userId));
                 mAuditModeContexts.put(userId, context);
             }
-            // TODO(b/532463723): this is correct for EgressValidationHelper but not other callers.
-            String gatewayPackageName = mInjector.getNameForUid(mContext, callingUid);
             for (PersistableBundle bundle : data) {
                 if (bundle == null) {
                     continue;
@@ -564,7 +583,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         @RequiresNoPermission
         public void writeToAuditLog(@NonNull PersistableBundle bundle) {
             final int callingUid = mInjector.getCallingUid();
-            String packageName = mContext.getPackageManager().getNameForUid(callingUid);
+            String packageName = mInjector.getNameForUid(mContext, callingUid);
             PrivateComputeStatsLogUtil.logPccWriteToAuditLog(
                     PCC_WRITE_TO_AUDIT_LOG__WRITE_TYPE__NATIVE);
             bundle.putInt(

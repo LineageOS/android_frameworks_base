@@ -14,11 +14,10 @@
  * limitations under the License.
  */
 package com.android.internal.widget.remotecompose.core;
+
 import android.annotation.NonNull;
 
-/**
- * Interface for operations that can participate in the layout computations
- */
+/** Interface for operations that can participate in the layout computations */
 public interface LayoutCompute {
 
     /**

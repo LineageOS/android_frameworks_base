@@ -477,14 +477,10 @@ public class DisplayDensityUtils {
                     }
 
                     final IWindowManager wm = WindowManagerGlobal.getWindowManagerService();
-                    // Only set the ratio for external displays as Settings uses
-                    // ScreenResolutionFragment to handle density update for internal display.
-                    if (info.type == Display.TYPE_EXTERNAL) {
-                        wm.setForcedDisplayDensityRatio(displayId,
-                                mFloatValues[index] / mDefaultDensity, userId);
-                    } else {
-                        wm.setForcedDisplayDensityForUser(displayId, mValues[index], userId);
-                    }
+                    // Use ratio for all displays (including internal) to ensure
+                    // density scales proportionally with resolution changes.
+                    wm.setForcedDisplayDensityRatio(displayId,
+                            mFloatValues[index] / mDefaultDensity, userId);
                 }
             } catch (RemoteException exc) {
                 Log.w(LOG_TAG, "Unable to save forced display density setting");

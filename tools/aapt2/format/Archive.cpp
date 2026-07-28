@@ -187,7 +187,7 @@ class ZipFileWriter : public IArchiveWriter {
     return true;
   }
 
-  bool WriteFileRaw(StringPiece path, const ::ZipEntry* info, android::InputStream* in) override {
+  bool WriteFileRaw(StringPiece path, const ::ZipEntry64* info, android::InputStream* in) override {
     int32_t result = writer_->StartRawEntryWithTime(path.data(), time_t(), info->method, info->gpbf,
                                                     info->uncompressed_length,
                                                     info->compressed_length, info->crc32, 0u);

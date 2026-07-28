@@ -16,6 +16,8 @@
 
 package com.android.systemui.statusbar.notification.stack;
 
+import static com.android.systemui.shared.system.BlurUtils.isLockscreenBlurForNotificationsEnabled;
+
 import android.app.Notification;
 import android.content.Context;
 import android.content.res.Configuration;
@@ -160,6 +162,14 @@ public class NotificationChildrenContainer extends ViewGroup
     private ArrayMap<String, RectF> mExpandedClipRect = new ArrayMap<>();
 
     private final AlphaPropagationHelper mAlphaPropagationHelper = new AlphaPropagationHelper(this);
+
+    private final AlphaPropagationHelper mAlphaPropagationHelperForBundleHeader =
+            new AlphaPropagationHelper(
+                    combinedAlpha -> {
+                        if (Flags.lockscreenBundleHeaderBlur() && mBundleHeaderViewModel != null) {
+                            mBundleHeaderViewModel.setBlurAlpha(combinedAlpha);
+                        }
+                    });
 
     public NotificationChildrenContainer(Context context) {
         this(context, null);
@@ -706,6 +716,9 @@ public class NotificationChildrenContainer extends ViewGroup
     @Override
     public void onParentAlphaChanged(float alpha) {
         mAlphaPropagationHelper.setParentAlpha(alpha);
+        if (Flags.lockscreenBundleHeaderBlur()) {
+            mAlphaPropagationHelperForBundleHeader.setParentAlpha(alpha);
+        }
     }
 
     /**
@@ -1268,8 +1281,16 @@ public class NotificationChildrenContainer extends ViewGroup
         return null;
     }
 
+    public void setBundleHeaderShouldBlurBehind(boolean shouldBlurBehind) {
+        if (isLockscreenBlurForNotificationsEnabled() && Flags.lockscreenBundleHeaderBlur()
+                && mBundleHeaderViewModel != null) {
+            mBundleHeaderViewModel.setShouldShowBlur(shouldBlurBehind);
+        }
+    }
+
     public void updateBundleHeaderCornerRadii(float topRadius, float bottomRadius) {
-        if (mBundleHeaderViewModel != null) {
+        if (isLockscreenBlurForNotificationsEnabled() && Flags.lockscreenBundleHeaderBlur()
+                && mBundleHeaderViewModel != null) {
             mBundleHeaderViewModel.setTopRadius(topRadius);
             mBundleHeaderViewModel.setBottomRadius(bottomRadius);
         }

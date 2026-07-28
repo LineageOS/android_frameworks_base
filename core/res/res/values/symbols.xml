@@ -6845,5 +6845,11 @@
   <java-symbol type="id" name="ras_dialog_developer_message" />
   <java-symbol type="id" name="ras_dialog_learn_more_message" />
   <java-symbol type="id" name="ras_dialog_terms_message" />
+
+  <!-- PCC Egress Notification Reminder symbols -->
+  <java-symbol type="string" name="pcc_egress_reminder_substitute_app_name" />
+  <java-symbol type="string" name="pcc_egress_reminder_title" />
+  <java-symbol type="string" name="pcc_egress_reminder_text" />
+  <java-symbol type="string" name="pcc_egress_reminder_action_do_not_show_again" />
 </resources>
 

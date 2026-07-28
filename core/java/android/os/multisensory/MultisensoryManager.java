@@ -223,8 +223,8 @@ public class MultisensoryManager {
     /**
      * Deliver multisensory feedback associated with the given multisensory token constant.
      *
-     * <p>If the token defines audio-haptic feedback, audio and haptics will be played in synchrony
-     * if the device has this capability. Otherwise, only haptic feedback is delivered.
+     * <p>If the token defines audio-haptic feedback, audio and haptics will be played with the best
+     * synchronization possible. If the token only corresponds to haptics, only haptics will play.
      *
      * @param tokenConstant The token constant to play. Must be one of the constants defined by the
      *     {@link MultisensoryManager}.
@@ -236,8 +236,8 @@ public class MultisensoryManager {
     /**
      * Deliver multisensory feedback associated with the given multisensory token constant.
      *
-     * <p>If the token defines audio-haptic feedback, audio and haptics will be played in synchrony
-     * if the device has this capability. Otherwise, only haptic feedback is delivered.
+     * <p>If the token defines audio-haptic feedback, audio and haptics will be played with the best
+     * synchronization possible. If the token only corresponds to haptics, only haptics will play.
      *
      * @param tokenConstant The token constant to play. Must be one of the constants defined by the
      *     {@link MultisensoryManager}.

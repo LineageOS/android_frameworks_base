@@ -104,14 +104,19 @@ public class SupervisionSettings {
     private static final String KEY_PACKAGE_TYPE = "package_type";
     private static final String KEY_PACKAGE_TIME_LIMIT_MILLIS = "time_limit_millis";
 
-    private AtomicFile recoveryInfoFile =
-            new AtomicFile(
-                    new File(Environment.getDataSystemDirectory(), "supervision_recovery_info.xml"),
-                    "supervision");
-    private AtomicFile userDataFile =
-            new AtomicFile(
-                    new File(Environment.getDataSystemDirectory(), "supervision_settings.xml"),
-                    "supervision");
+    private File mDataSystemDirectory = Environment.getDataSystemDirectory();
+    private AtomicFile mRecoveryInfoFile = createRecoveryInfoFile();
+    private AtomicFile mGlobalDataFile = createGlobalDataFile();
+
+    private AtomicFile createRecoveryInfoFile() {
+        return new AtomicFile(
+                new File(mDataSystemDirectory, "supervision_recovery_info.xml"), "supervision");
+    }
+
+    private AtomicFile createGlobalDataFile() {
+        return new AtomicFile(
+                new File(mDataSystemDirectory, "supervision_settings.xml"), "supervision");
+    }
 
     private SupervisionSettings() {
         loadUserData();
@@ -145,10 +150,14 @@ public class SupervisionSettings {
 
     @VisibleForTesting
     public void changeDirForTesting(File parent) {
-        recoveryInfoFile =
-                new AtomicFile(new File(parent, "supervision_recovery_info.xml"), "supervision");
-        userDataFile = new AtomicFile(new File(parent, "supervision_settings.xml"), "supervision");
+        mDataSystemDirectory = parent;
+        mRecoveryInfoFile = createRecoveryInfoFile();
+        mGlobalDataFile = createGlobalDataFile();
         mUserData.clear();
+        mRecoveryInfo = null;
+        mVersion = 0;
+        mPreviousVersion = 0;
+        mUpgraded = false;
     }
 
     /** Gets data about a specific user. */
@@ -183,10 +192,10 @@ public class SupervisionSettings {
     public void loadUserData() {
         Slog.d(SupervisionLog.TAG, "Restoring supervision state");
         mUserData.clear();
-        if (!userDataFile.getBaseFile().exists()) {
+        if (!mGlobalDataFile.getBaseFile().exists()) {
             return;
         }
-        try (FileInputStream stream = userDataFile.openRead()) {
+        try (FileInputStream stream = mGlobalDataFile.openRead()) {
             final TypedXmlPullParser parser = Xml.resolvePullParser(stream);
             XmlUtils.beginDocument(parser, PREF_DATA);
             parseSupervisionHeader(parser);
@@ -206,7 +215,7 @@ public class SupervisionSettings {
         FileOutputStream stream = null;
         Slog.d(SupervisionLog.TAG, "Writing supervision state");
         try {
-            stream = userDataFile.startWrite();
+            stream = mGlobalDataFile.startWrite();
             final TypedXmlSerializer xml = Xml.resolveSerializer(stream);
             xml.startDocument(null, true);
             xml.setFeature("http://xmlpull.org/v1/doc/features.html#indent-output", true);
@@ -217,9 +226,9 @@ public class SupervisionSettings {
             }
             xml.endTag(null, PREF_DATA);
             xml.endDocument();
-            userDataFile.finishWrite(stream);
+            mGlobalDataFile.finishWrite(stream);
         } catch (IOException | XmlPullParserException e) {
-            userDataFile.failWrite(stream);
+            mGlobalDataFile.failWrite(stream);
             Slog.e(SupervisionLog.TAG, "Failed to save supervision state", e);
         }
     }
@@ -236,16 +245,16 @@ public class SupervisionSettings {
     /**
      * Loads the device supervision recovery information from persistent storage.
      *
-     * @return The {@link SupervisionRecoveryInfo} if found, otherwise {@code null}.
+     * Loads the {@link SupervisionRecoveryInfo} if found, otherwise sets it to {@code null}.
      */
     public void loadRecoveryInfo() {
         Slog.d(SupervisionLog.TAG, "Retrieving recovery info");
-        if (!recoveryInfoFile.getBaseFile().exists()) {
+        if (!mRecoveryInfoFile.getBaseFile().exists()) {
             Slog.d(SupervisionLog.TAG, "Recovery info file does not exist");
             mRecoveryInfo = null;
             return;
         }
-        try (FileInputStream stream = recoveryInfoFile.openRead()) {
+        try (FileInputStream stream = mRecoveryInfoFile.openRead()) {
             final TypedXmlPullParser parser = Xml.resolvePullParser(stream);
             XmlUtils.beginDocument(parser, PREF_RECOVERY);
             SupervisionRecoveryInfo parsedInfo = parseRecoveryInfo(parser);
@@ -269,14 +278,14 @@ public class SupervisionSettings {
     public void saveRecoveryInfo(SupervisionRecoveryInfo recoveryInfo) {
         Slog.d(SupervisionLog.TAG, "Saving recovery info");
         if (recoveryInfo == null) {
-            recoveryInfoFile.delete();
+            mRecoveryInfoFile.delete();
             mRecoveryInfo = null;
             return;
         }
 
         FileOutputStream stream = null;
         try {
-            stream = recoveryInfoFile.startWrite();
+            stream = mRecoveryInfoFile.startWrite();
             final TypedXmlSerializer xml = Xml.resolveSerializer(stream);
             xml.startDocument(null, true);
             xml.setFeature("http://xmlpull.org/v1/doc/features.html#indent-output", true);
@@ -284,10 +293,10 @@ public class SupervisionSettings {
             writeRecoveryInfo(xml, recoveryInfo);
             xml.endTag(null, PREF_RECOVERY);
             xml.endDocument();
-            recoveryInfoFile.finishWrite(stream);
+            mRecoveryInfoFile.finishWrite(stream);
             mRecoveryInfo = recoveryInfo;
         } catch (IOException | XmlPullParserException e) {
-            recoveryInfoFile.failWrite(stream);
+            mRecoveryInfoFile.failWrite(stream);
             Slog.e(SupervisionLog.TAG, "Failed to save recovery info", e);
         }
     }
@@ -369,7 +378,11 @@ public class SupervisionSettings {
             throws IOException, XmlPullParserException {
         final int userId = parser.getAttributeInt(null, KEY_USER_ID);
         final SupervisionUserData data = getUserData(userId);
+        parseUserData(parser, data);
+    }
 
+    private void parseUserData(TypedXmlPullParser parser, SupervisionUserData data)
+            throws IOException, XmlPullParserException {
         data.supervisionRoleHolders = new ArraySet<>();
         data.supervisionEnabled = parser.getAttributeBoolean(null, KEY_ENABLED);
         final String appPackage = parser.getAttributeValue(null, KEY_APP_PACKAGE);
@@ -472,7 +485,7 @@ public class SupervisionSettings {
             final String tagName = parser.getName();
             switch (tagName) {
                 case KEY_POLICY_HOLDER -> {
-                    Policy policy = restorePolicyFromXml(parser);
+                    Policy policy = parsePolicy(parser);
                     if (policy != null) {
                         data.policies.add(policy);
                     }
@@ -503,7 +516,7 @@ public class SupervisionSettings {
     }
 
     @Nullable
-    private Policy restorePolicyFromXml(TypedXmlPullParser parser)
+    private Policy parsePolicy(TypedXmlPullParser parser)
             throws XmlPullParserException, IOException {
         String policyType = parser.getAttributeValue(null, KEY_POLICY_TYPE);
         long version = parser.getAttributeLong(null, KEY_POLICY_VERSION);

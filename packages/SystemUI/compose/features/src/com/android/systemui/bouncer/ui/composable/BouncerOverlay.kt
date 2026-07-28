@@ -48,11 +48,9 @@ import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
-import com.android.compose.layout.ContainerConfig
 import com.android.compose.layout.containerConfig
 import com.android.compose.layout.containerize
 import com.android.compose.modifiers.thenIf
-import com.android.internal.R
 import com.android.systemui.Flags.focusAnythingOnBouncer2
 import com.android.systemui.bouncer.ui.BouncerColors.bouncerContainerColor
 import com.android.systemui.bouncer.ui.BouncerColors.surfaceColor
@@ -128,7 +126,7 @@ private fun ContentScope.BouncerOverlay(
     val isBlurSupported = viewModel.isBlurCurrentlySupported
     val context = LocalContext.current
     val config = LocalConfiguration.current
-    val containerLayout = calculateContainerLayout()
+    val containerLayout = calculateBouncerContainerLayout()
     val isContainerized = containerLayout != null
 
     // Color used for the full-screen scrim behind the containerized bouncer.

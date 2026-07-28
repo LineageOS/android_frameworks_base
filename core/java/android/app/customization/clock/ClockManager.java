@@ -231,8 +231,23 @@ public class ClockManager {
     }
 
     /**
-     * Registers a listener to be notified when the user changes the system clock.
+     * Get an open, readable file descriptor for the file that contains metadata about the current
+     * user's clock.
+     *
+     * <p>The caller is responsible for closing the file descriptor when done ingesting the file.
      */
+    @Hide
+    @Nullable
+    public ParcelFileDescriptor getClockDescriptionFile() {
+        verifyServiceRunning();
+        try {
+            return sGlobals.mService.getClockDescriptionFile(mContext.getUserId());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /** Registers a listener to be notified when the user changes the system clock. */
     @Hide
     @RequiresNoPermission
     public void addOnClockChangedListener(OnClockChangedListener listener) {
@@ -240,9 +255,7 @@ public class ClockManager {
         sGlobals.addListener(listener, mContext.getUserId());
     }
 
-    /**
-     * Unregisters a previously registered clock change listener.
-     */
+    /** Unregisters a previously registered clock change listener. */
     @Hide
     @RequiresNoPermission
     public void removeOnClockChangedListener(OnClockChangedListener listener) {

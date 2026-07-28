@@ -38,7 +38,8 @@ public interface CollectionsAccess {
      * @param id the id of the float array
      * @return float array
      */
-    @Nullable float [] getFloats(int id);
+    @Nullable
+    float[] getFloats(int id);
 
     /**
      * Get the array of float if it is a dynamic float array
@@ -46,14 +47,17 @@ public interface CollectionsAccess {
      * @param id the id of the float array
      * @return float array
      */
-    @Nullable float [] getDynamicFloats(int id);
+    @Nullable
+    float[] getDynamicFloats(int id);
 
     /**
      * Get the array operation for the given id
+     *
      * @param id
      * @return
      */
-    @Nullable ArrayAccess getArray(int id);
+    @Nullable
+    ArrayAccess getArray(int id);
 
     /**
      * Get the number of entries in the list

@@ -17,6 +17,7 @@
 #include "CanvasContext.h"
 
 #include <apex/window.h>
+#include <com_android_graphics_hwui_flags.h>
 #include <com_android_graphics_libgui_flags.h>
 #include <fcntl.h>
 
@@ -63,6 +64,8 @@ static float sBenchMma = 0;
 static int sFrameCount = 0;
 static const float NANOS_PER_MILLIS_F = 1000000.0f;
 #endif
+
+namespace hwui_flags = com::android::graphics::hwui::flags;
 
 namespace android {
 namespace uirenderer {
@@ -352,7 +355,7 @@ void CanvasContext::setupPipelineSurface() {
             native_window_set_producer_throttling_enabled(mNativeSurface->getNativeWindow(), false);
         }
     } else if (mNativeSurface == nullptr) {
-        mRenderThread.removeFrameCallback(this);
+        removeFrameCallback();
         mGenerationID++;
     }
 }
@@ -363,7 +366,7 @@ void CanvasContext::setSwapBehavior(SwapBehavior swapBehavior) {
 
 bool CanvasContext::pauseSurface() {
     mGenerationID++;
-    return mRenderThread.removeFrameCallback(this);
+    return removeFrameCallback();
 }
 
 void CanvasContext::setStopped(bool stopped) {
@@ -371,7 +374,7 @@ void CanvasContext::setStopped(bool stopped) {
         mStopped = stopped;
         if (mStopped) {
             mGenerationID++;
-            mRenderThread.removeFrameCallback(this);
+            removeFrameCallback();
             mRenderPipeline->onStop();
             mRenderThread.cacheManager().onContextStopped(this);
         } else if (mIsDirty && hasOutputTarget()) {
@@ -504,7 +507,7 @@ bool CanvasContext::isSwapChainStuffed() {
 
 void CanvasContext::prepareTree(TreeInfo& info, int64_t* uiFrameInfo, int64_t syncQueued,
                                 RenderNode* target) {
-    mRenderThread.removeFrameCallback(this);
+    removeFrameCallback();
 
     // Make sure we have a valid device info
     if (!DeviceInfo::get()->hasMaxTextureSize()) {
@@ -648,16 +651,34 @@ void CanvasContext::prepareTree(TreeInfo& info, int64_t* uiFrameInfo, int64_t sy
     }
 }
 
+bool CanvasContext::removeFrameCallback() {
+    mPendingVsyncId = VSYNC_ID_NONE;
+    return mRenderThread.removeFrameCallback(this);
+}
+
 void CanvasContext::stopDrawing() {
-    mRenderThread.removeFrameCallback(this);
+    removeFrameCallback();
     mAnimationContext->pauseAnimators();
     mGenerationID++;
 }
 
 void CanvasContext::notifyFramePending() {
     ATRACE_CALL();
+    mPendingVsyncId = VSYNC_ID_UNKNOWN;
     mRenderThread.pushBackFrameCallback(this);
     sendCpuLoadResetHint(HintSessionWrapper::CpuLoadResetReason::Other);
+}
+
+void CanvasContext::notifyNoFrame() {
+    ATRACE_CALL();
+    mPendingVsyncId = VSYNC_ID_NONE;
+    if (hwui_flags::use_prev_frame_duration_for_render_thread()) {
+        mRenderThread.runFrameCallbackImmediately(this);
+    }
+}
+
+void CanvasContext::notifyFrameVsyncId(int64_t vsyncId) {
+    mPendingVsyncId = vsyncId;
 }
 
 Frame CanvasContext::getFrame() {

@@ -21,6 +21,7 @@ import android.annotation.Nullable;
 import com.android.internal.widget.remotecompose.core.Operation;
 import com.android.internal.widget.remotecompose.core.Operations;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
+import com.android.internal.widget.remotecompose.core.VariableProvider;
 import com.android.internal.widget.remotecompose.core.VariableSupport;
 import com.android.internal.widget.remotecompose.core.WireBuffer;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
@@ -33,14 +34,24 @@ import java.util.Arrays;
 import java.util.List;
 
 public class DataDynamicListFloat extends Operation
-        implements VariableSupport, ArrayAccess, Serializable {
+        implements VariableSupport, VariableProvider, ArrayAccess, Serializable {
     private static final int OP_CODE = Operations.DYNAMIC_FLOAT_LIST;
     private static final String CLASS_NAME = "DataDynamicListFloat";
-    public final int mId;
+    public int mId;
     private final float mArrayLength;
     private float mArrayLengthOut;
-    private @NonNull float [] mValues;
+    private @NonNull float[] mValues;
     private static final int MAX_FLOAT_ARRAY = 2000;
+
+    @Override
+    public int getId() {
+        return mId;
+    }
+
+    @Override
+    public void setId(int id) {
+        mId = id;
+    }
 
     public DataDynamicListFloat(int id, float nbValues) {
         mId = id;
@@ -53,10 +64,17 @@ public class DataDynamicListFloat extends Operation
 
     @Override
     public void updateVariables(@NonNull RemoteContext context) {
-        mArrayLengthOut = Float.isNaN(mArrayLength)
-                ? context.getFloat(Utils.idFromNan(mArrayLength)) : mArrayLength;
-        if ((int) mArrayLengthOut != mValues.length) {
-            mValues = new float[(int) mArrayLengthOut];
+        mArrayLengthOut =
+                Float.isNaN(mArrayLength)
+                        ? context.getFloat(Utils.idFromNan(mArrayLength))
+                        : mArrayLength;
+        int newLength = (int) mArrayLengthOut;
+        if (newLength < 0 || newLength > MAX_FLOAT_ARRAY) {
+            throw new RuntimeException(
+                    "Dynamic list size " + newLength + " exceeds limit " + MAX_FLOAT_ARRAY);
+        }
+        if (newLength != mValues.length) {
+            mValues = new float[newLength];
             Arrays.fill(mValues, 0f);
         }
     }
@@ -83,8 +101,8 @@ public class DataDynamicListFloat extends Operation
     /**
      * Write this operation to the buffer
      *
-     * @param buffer   the buffer to apply the operation to
-     * @param id       the id of the array
+     * @param buffer the buffer to apply the operation to
+     * @param id the id of the array
      * @param nbValues the number of values of the array
      */
     public static void apply(@NonNull WireBuffer buffer, int id, float nbValues) {
@@ -96,12 +114,12 @@ public class DataDynamicListFloat extends Operation
     /**
      * Read this operation and add it to the list of operations
      *
-     * @param buffer     the buffer to read
+     * @param buffer the buffer to read
      * @param operations the list of operations that will be added to
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-        int id = buffer.readInt();
-        float len = buffer.readFloat();
+        int id = buffer.declareId();
+        float len = buffer.readNanId();
         if (len > MAX_FLOAT_ARRAY) {
             throw new RuntimeException(len + " map entries more than max = " + MAX_FLOAT_ARRAY);
         }
@@ -139,7 +157,7 @@ public class DataDynamicListFloat extends Operation
     }
 
     @Override
-    public @Nullable float [] getFloats() {
+    public @Nullable float[] getFloats() {
         return mValues;
     }
 
@@ -148,10 +166,8 @@ public class DataDynamicListFloat extends Operation
         return mValues.length;
     }
 
-    /**
-     * Update the values
-     */
-    public void updateValues(@NonNull float [] values) {
+    /** Update the values */
+    public void updateValues(@NonNull float[] values) {
         mValues = Arrays.copyOf(values, values.length);
     }
 
@@ -161,9 +177,7 @@ public class DataDynamicListFloat extends Operation
         serializer.addType(CLASS_NAME).add("id", mId).add("values", Arrays.toString(mValues));
     }
 
-    /**
-     * Update the DataListFloat with values from a new one
-     */
+    /** Update the DataListFloat with values from a new one */
     public void update(@NonNull DataDynamicListFloat lc) {
         mValues = lc.mValues;
     }

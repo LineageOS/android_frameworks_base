@@ -292,6 +292,23 @@ public class SqliteAuditLogDatabaseTest {
         assertThrows(IllegalArgumentException.class, () -> mDatabase.readDataEntries(query));
     }
 
+    @Test
+    public void testReadDataEntries_populatesGatewayPackageName() throws Exception {
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putInt(AuditLogBundleKeys.FEATURE, 1);
+        bundle.putInt(AuditLogBundleKeys.ENTRY_TYPE, 1);
+        byte[] payload = serializeBundle(bundle);
+        String gatewayPackage = "com.test.gateway";
+
+        mDatabase.write(1000L, 2000L, 123, "com.test.pkg", bundle, payload, gatewayPackage);
+
+        AuditLogDataQuery query =
+                new AuditLogDataQuery.Builder().setAuditedPackageName("com.test.pkg").build();
+        List<AuditLogDataEntry> entries = mDatabase.readDataEntries(query);
+        assertThat(entries).hasSize(1);
+        assertThat(entries.get(0).getGatewayPackageName()).isEqualTo(gatewayPackage);
+    }
+
     private byte[] serializeBundle(PersistableBundle bundle) throws Exception {
         try (ByteArrayOutputStream stream = new ByteArrayOutputStream()) {
             bundle.writeToStream(stream);
@@ -628,5 +645,19 @@ public class SqliteAuditLogDatabaseTest {
         } finally {
             smallDatabase.close();
         }
+    }
+
+    @Test
+    public void testWrite_resolvesDestinationPackageNameFromDestinationUid() throws Exception {
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putInt("destination_uid", 1000);
+
+        mDatabase.write(1000L, 2000L, 123, "com.test.pkg", bundle, new byte[0]);
+
+        AuditLogDataQuery query =
+                new AuditLogDataQuery.Builder().setAuditedPackageName("com.test.pkg").build();
+        List<AuditLogDataEntry> entries = mDatabase.readDataEntries(query);
+        assertThat(entries).hasSize(1);
+        assertThat(entries.get(0).getEgressPackageName()).isEqualTo("android.uid.system:1000");
     }
 }

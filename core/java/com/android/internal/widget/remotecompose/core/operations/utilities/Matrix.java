@@ -25,11 +25,11 @@ import java.util.Arrays;
 public class Matrix {
     int mDim0 = 4;
     int mDim1 = 4;
-    @NonNull float [] mMatrix = new float[16]; // support up to 4x4 matrices
+    @NonNull float[] mMatrix = new float[16]; // support up to 4x4 matrices
     public static final @NonNull Matrix sTmpMatrix1 = new Matrix();
     public static final @NonNull Matrix sTmpMatrix2 = new Matrix();
-    public static @Nullable float [] sTempOutVec;
-    public static @Nullable float [] sTempInVec;
+    public static @Nullable float[] sTempOutVec;
+    public static @Nullable float[] sTempInVec;
 
     /** Creates a new identity matrix. */
     public Matrix() {
@@ -343,7 +343,7 @@ public class Matrix {
      *
      * @param dest The destination array.
      */
-    public void putValues(@NonNull float [] dest) {
+    public void putValues(@NonNull float[] dest) {
         for (int i = 0; i < dest.length; i++) {
             dest[i] = mMatrix[i];
         }
@@ -397,7 +397,7 @@ public class Matrix {
      *
      * @param values The source array.
      */
-    public void copyFrom(@NonNull float [] values) {
+    public void copyFrom(@NonNull float[] values) {
         if (values.length == 16) {
             for (int i = 0; i < values.length; i++) {
                 mMatrix[i] = values[i];
@@ -538,7 +538,7 @@ public class Matrix {
      * @param input
      * @param out
      */
-    public void multiply(@NonNull float [] input, @NonNull float [] out) {
+    public void multiply(@NonNull float[] input, @NonNull float[] out) {
         for (int j = 0; j < out.length; j++) {
             float tmp = 0;
             for (int i = 0; i < input.length; i++) {
@@ -554,7 +554,7 @@ public class Matrix {
      * @param input input needs to be a 2,3,4 floats
      * @param out input needs to be a 2,3,4 floats
      */
-    public void evalPerspective(@NonNull float [] input, @NonNull float [] out) {
+    public void evalPerspective(@NonNull float[] input, @NonNull float[] out) {
 
         if (input.length < 4) {
             if (sTempInVec == null) {

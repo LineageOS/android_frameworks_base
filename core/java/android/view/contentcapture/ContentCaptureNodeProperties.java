@@ -50,6 +50,10 @@ import java.util.Objects;
  * {@link #hasBounds()}, {@link #hasText()} that will return {@code true} only if the corresponding
  * property was explicitly set. Calling {@link #clear()} removes all set fields and brings back this
  * class to its initial state to be reused.</p>
+ *
+ * <p>Calling a getter method when the corresponding property has not been set (i.e. when
+ * {@code has*()} returns {@code false}) will throw an {@link IllegalStateException}. Callers should
+ * check {@code has*()} prior to calling the getter.</p>
  */
 @FlaggedApi(FLAG_CCAPI_NEXT_ENABLED)
 public class ContentCaptureNodeProperties {
@@ -120,10 +124,16 @@ public class ContentCaptureNodeProperties {
     }
 
     /**
-     * @return The parent ID of the node.
+     * Gets the parent ID of the node.
+     *
+     * @return The parent ID of the node, or {@code null} if explicitly set to {@code null}.
+     * @throws IllegalStateException if {@link #hasParentId()} is {@code false}.
      */
     @Nullable
     public AutofillId getParentId() {
+        if (!hasParentId()) {
+            throw new IllegalStateException("Parent ID has not been set");
+        }
         return mParentId;
     }
 
@@ -153,17 +163,17 @@ public class ContentCaptureNodeProperties {
     }
 
     /**
-     * Copies the relative boundaries of this node into the provided {@link Rect} if bounds
-     * were set. If {@link #hasBounds()} returns {@code false}, this method is a no-op and
-     * {@code outBounds} remains unchanged.
+     * Copies the relative boundaries of this node into the provided {@link Rect}.
      *
      * @param outBounds The mutable {@link Rect} to receive the bounds. Must not be null.
+     * @throws IllegalStateException if {@link #hasBounds()} is {@code false}.
      */
     public void getBounds(@NonNull Rect outBounds) {
         Objects.requireNonNull(outBounds, "outBounds cannot be null");
-        if (hasBounds()) {
-            outBounds.set(mLeft, mTop, mRight, mBottom);
+        if (!hasBounds()) {
+            throw new IllegalStateException("Bounds have not been set");
         }
+        outBounds.set(mLeft, mTop, mRight, mBottom);
     }
 
     /**
@@ -185,9 +195,17 @@ public class ContentCaptureNodeProperties {
         return (mSetFlags & FLAG_HAS_TEXT) != 0;
     }
 
-    /** @return the text of the node. */
+    /**
+     * Gets the text of the node.
+     *
+     * @return the text of the node, or {@code null} if explicitly set to {@code null}.
+     * @throws IllegalStateException if {@link #hasText()} is {@code false}.
+     */
     @Nullable
     public CharSequence getText() {
+        if (!hasText()) {
+            throw new IllegalStateException("Text has not been set");
+        }
         return mText;
     }
 
@@ -210,9 +228,18 @@ public class ContentCaptureNodeProperties {
         return (mSetFlags & FLAG_HAS_CONTENT_DESCRIPTION) != 0;
     }
 
-    /** @return the content description of the node. */
+    /**
+     * Gets the content description of the node.
+     *
+     * @return the content description of the node, or {@code null} if explicitly set to
+     * {@code null}.
+     * @throws IllegalStateException if {@link #hasContentDescription()} is {@code false}.
+     */
     @Nullable
     public CharSequence getContentDescription() {
+        if (!hasContentDescription()) {
+            throw new IllegalStateException("Content description has not been set");
+        }
         return mContentDescription;
     }
 }

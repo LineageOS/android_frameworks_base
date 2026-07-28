@@ -279,6 +279,8 @@
     <string name="minimize_button_text">Minimize <xliff:g id="app_name" example="Chrome">%1$s</xliff:g></string>
     <!-- Accessibility text for the exit fullscreen window button [CHAR LIMIT=NONE] -->
     <string name="exit_fullscreen_button_text">Exit fullscreen for <xliff:g id="app_name" example="Chrome">%1$s</xliff:g></string>
+    <!-- Accessibility text for the exit immersive window button [CHAR LIMIT=NONE] -->
+    <string name="exit_immersive_button_text">Exit immersive for <xliff:g id="app_name" example="Chrome">%1$s</xliff:g></string>
     <!-- Accessibility text for the close window button [CHAR LIMIT=NONE] -->
     <string name="close_button_text">Close <xliff:g id="app_name" example="Chrome">%1$s</xliff:g></string>
     <!-- Accessibility text for the caption back button [CHAR LIMIT=NONE] -->
@@ -398,6 +400,8 @@
     <string name="app_header_talkback_action_close_button_text">Close app window</string>
     <!-- Accessibility action replacement for fullscreen header exit fullscreen button [CHAR LIMIT=NONE] -->
     <string name="fullscreen_header_talkback_action_exit_fullscreen_button_text">Exit Fullscreen</string>
+    <!-- Accessibility action replacement for fullscreen header exit immersive button [CHAR LIMIT=NONE] -->
+    <string name="fullscreen_header_talkback_action_exit_immersive_button_text">Exit Immersive</string>
 
     <!-- Accessibility text for open by default settings button [CHAR LIMIT=NONE] -->
     <string name="open_by_default_settings_text">Open by default settings</string>

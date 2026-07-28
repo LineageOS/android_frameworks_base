@@ -528,11 +528,15 @@ class DisplayWindowSettings {
         mSettingsProvider.updateOverrideSettings(info, overrideSettings);
     }
 
-    boolean isSensitiveContentProtectionEnabledLocked(@NonNull DisplayContent dc) {
+    boolean isSensitiveContentProtectionEnabledLocked(@NonNull DisplayInfo info) {
         final SettingsProvider.SettingsEntry settings =
-                mSettingsProvider.getSettings(dc.getDisplayInfo());
+                mSettingsProvider.getSettings(info);
         return settings.mSensitiveContentProtectionEnabled != null
                 ? settings.mSensitiveContentProtectionEnabled : false;
+    }
+
+    boolean isSensitiveContentProtectionEnabledLocked(@NonNull DisplayContent dc) {
+        return isSensitiveContentProtectionEnabledLocked(dc.getDisplayInfo());
     }
 
     void dump(@NonNull DisplayContent dc, @NonNull String prefix, @NonNull PrintWriter pw) {

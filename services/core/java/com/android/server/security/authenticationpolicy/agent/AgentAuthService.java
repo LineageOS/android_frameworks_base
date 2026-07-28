@@ -517,7 +517,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
         }
 
         // foreground check
-        if (!payload.wasCallingPackageInForeground()) {
+        if (!payload.isCallingPackageInForeground()) {
             throw new CrossDeviceAuthenticationException(
                     CrossDeviceAuthenticationException.ERROR_NOT_IN_FOREGROUND,
                     "Calling package was not in foreground at request time");

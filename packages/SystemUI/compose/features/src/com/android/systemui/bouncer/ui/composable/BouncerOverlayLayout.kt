@@ -20,7 +20,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.Composable
 import androidx.window.core.layout.WindowSizeClass
 import com.android.compose.layout.ContainerLayout
-import com.android.compose.layout.calculateContainerLayout as calculateDefaultContainerLayout
+import com.android.compose.layout.calculateContainerLayout
 import com.android.compose.windowsizeclass.AdditionalHeightBreakpoints
 import com.android.compose.windowsizeclass.LocalWindowSizeClass
 import com.android.systemui.Flags
@@ -40,11 +40,11 @@ fun calculateLayout(isOneHandedModeSupported: Boolean): BouncerOverlayLayout {
  * the modifier should not be applied.
  */
 @Composable
-fun calculateContainerLayout(): ContainerLayout? {
+fun calculateBouncerContainerLayout(): ContainerLayout? {
     if (!Flags.containerizeBouncerOnLargeScreens() && !Flags.containerizeBouncerOnLargeScreens2()) {
         return null
     }
-    return calculateDefaultContainerLayout()
+    return calculateContainerLayout()
 }
 
 /** Enumerates all known adaptive layout configurations. */

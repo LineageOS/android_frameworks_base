@@ -22,6 +22,7 @@ import com.android.internal.widget.remotecompose.core.Operations;
 import com.android.internal.widget.remotecompose.core.PaintContext;
 import com.android.internal.widget.remotecompose.core.PaintOperation;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
+import com.android.internal.widget.remotecompose.core.VariableProvider;
 import com.android.internal.widget.remotecompose.core.VariableSupport;
 import com.android.internal.widget.remotecompose.core.WireBuffer;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
@@ -32,8 +33,8 @@ import com.android.internal.widget.remotecompose.core.serialize.Serializable;
 import java.util.List;
 
 /** Operation to perform Color related calculation TODO support color update */
-public class ColorAttribute extends PaintOperation implements VariableSupport, Serializable,
-        ComponentData {
+public class ColorAttribute extends PaintOperation
+        implements VariableSupport, Serializable, ComponentData, VariableProvider {
     private static final int OP_CODE = Operations.ATTRIBUTE_COLOR;
     private static final String CLASS_NAME = "ColorAttribute";
     public int mId;
@@ -61,12 +62,22 @@ public class ColorAttribute extends PaintOperation implements VariableSupport, S
     /** The alpha value of the color */
     public static final short COLOR_ALPHA = 6;
 
+    @Override
+    public int getId() {
+        return mId;
+    }
+
+    @Override
+    public void setId(int id) {
+        mId = id;
+    }
+
     /**
      * creates a new operation
      *
-     * @param id      to write value to
+     * @param id to write value to
      * @param colorId of long to calculate on
-     * @param type    the type of calculation
+     * @param type the type of calculation
      */
     public ColorAttribute(int id, int colorId, short type) {
         this.mId = id;
@@ -106,9 +117,9 @@ public class ColorAttribute extends PaintOperation implements VariableSupport, S
      * Writes out the operation to the buffer
      *
      * @param buffer write command to this buffer
-     * @param id     the id
+     * @param id the id
      * @param textId the id
-     * @param type   the value of the float
+     * @param type the value of the float
      */
     public static void apply(@NonNull WireBuffer buffer, int id, int textId, short type) {
         buffer.start(OP_CODE);
@@ -120,14 +131,14 @@ public class ColorAttribute extends PaintOperation implements VariableSupport, S
     /**
      * Read this operation and add it to the list of operations
      *
-     * @param buffer     the buffer to read
+     * @param buffer the buffer to read
      * @param operations the list of operations that will be added to
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-        int id = buffer.readInt();
-        int textId = buffer.readInt();
+        int id = buffer.readId();
+        int colorId = buffer.readId();
         short type = (short) buffer.readShort();
-        operations.add(new ColorAttribute(id, textId, type));
+        operations.add(new ColorAttribute(id, colorId, type));
     }
 
     /**
@@ -192,7 +203,7 @@ public class ColorAttribute extends PaintOperation implements VariableSupport, S
         serializer
                 .addType(CLASS_NAME)
                 .add("id", mId)
-                .add("timeId", mColorId)
+                .add("colorId", mColorId)
                 .addType(getTypeString());
     }
 
@@ -214,7 +225,7 @@ public class ColorAttribute extends PaintOperation implements VariableSupport, S
             case COLOR_ALPHA:
                 return "COLOR_ALPHA";
             default:
-                return "INVALID_TIME_TYPE";
+                return "INVALID_COLOR_TYPE";
         }
     }
 
@@ -227,10 +238,7 @@ public class ColorAttribute extends PaintOperation implements VariableSupport, S
         context.listensTo(mColorId, this);
     }
 
-    /**
-     * Called to be notified that the variables you are interested have changed.
-     */
+    /** Called to be notified that the variables you are interested have changed. */
     @Override
-    public void updateVariables(@NonNull RemoteContext context) {
-    }
+    public void updateVariables(@NonNull RemoteContext context) {}
 }

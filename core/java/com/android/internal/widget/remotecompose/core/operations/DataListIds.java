@@ -24,6 +24,7 @@ import android.annotation.Nullable;
 import com.android.internal.widget.remotecompose.core.Operation;
 import com.android.internal.widget.remotecompose.core.Operations;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
+import com.android.internal.widget.remotecompose.core.VariableProvider;
 import com.android.internal.widget.remotecompose.core.VariableSupport;
 import com.android.internal.widget.remotecompose.core.WireBuffer;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
@@ -35,15 +36,25 @@ import com.android.internal.widget.remotecompose.core.serialize.Serializable;
 import java.util.Arrays;
 import java.util.List;
 
-public class DataListIds extends Operation implements VariableSupport, ArrayAccess, ComponentData,
-        Serializable {
+public class DataListIds extends Operation
+        implements VariableSupport, ArrayAccess, ComponentData, Serializable, VariableProvider {
     private static final int OP_CODE = Operations.ID_LIST;
     private static final String CLASS_NAME = "IdListData";
-    private final int mId;
-    private final @NonNull int [] mIds;
+    private int mId;
+    private final @NonNull int[] mIds;
     private static final int MAX_LIST = 2000;
 
-    public DataListIds(int id, @NonNull int [] ids) {
+    @Override
+    public int getId() {
+        return mId;
+    }
+
+    @Override
+    public void setId(int id) {
+        mId = id;
+    }
+
+    public DataListIds(int id, @NonNull int[] ids) {
         mId = id;
         mIds = ids;
     }
@@ -72,7 +83,7 @@ public class DataListIds extends Operation implements VariableSupport, ArrayAcce
      * @param id the id of the array
      * @param ids the values of the array
      */
-    public static void apply(@NonNull WireBuffer buffer, int id, @NonNull int [] ids) {
+    public static void apply(@NonNull WireBuffer buffer, int id, @NonNull int[] ids) {
         buffer.start(OP_CODE);
         buffer.writeInt(id);
         buffer.writeInt(ids.length);
@@ -88,14 +99,14 @@ public class DataListIds extends Operation implements VariableSupport, ArrayAcce
      * @param operations the list of operations that will be added to
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-        int id = buffer.readInt();
+        int id = buffer.declareId();
         int len = buffer.readInt();
         if (len > MAX_LIST) {
             throw new RuntimeException(len + " list entries more than max = " + MAX_LIST);
         }
         int[] ids = new int[len];
         for (int i = 0; i < ids.length; i++) {
-            ids[i] = buffer.readInt();
+            ids[i] = buffer.readId();
         }
         DataListIds data = new DataListIds(id, ids);
         operations.add(data);
@@ -136,7 +147,7 @@ public class DataListIds extends Operation implements VariableSupport, ArrayAcce
     }
 
     @Override
-    public @Nullable float [] getFloats() {
+    public @Nullable float[] getFloats() {
         return null;
     }
 

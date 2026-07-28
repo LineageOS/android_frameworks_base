@@ -14099,7 +14099,7 @@ public final class Settings {
          * <p>Type: int (0 for false, 1 for true)
          */
         @Hide
-        @FlaggedApi("com.android.server.notification.favorites_incoming_call_lights")
+        @FlaggedApi(com.android.server.notification.Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
         public static final String LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED =
                 "light_animation_favorite_calls_enabled";
 

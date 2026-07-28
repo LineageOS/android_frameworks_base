@@ -4094,12 +4094,10 @@ package android.agenticon {
     method @Nullable public android.graphics.drawable.Icon getBackground();
     method @Nullable public android.app.PendingIntent getClickAction();
     method @Nullable public CharSequence getContentDescription();
-    method @Deprecated @Nullable public android.graphics.drawable.Icon getIcon();
     method @NonNull public java.util.List<android.graphics.drawable.Icon> getLeadingIcons();
     method @IntRange(from=1) public static int getMaxAllowedLeadingIcons();
     method @IntRange(from=1) public static int getMaxAllowedTrailingIcons();
     method @Nullable public CharSequence getText();
-    method @Deprecated @Nullable public android.graphics.drawable.Icon getTextBackground();
     method @NonNull public java.util.List<android.graphics.drawable.Icon> getTrailingIcons();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.agenticon.AgentTaskEvent> CREATOR;
@@ -4113,10 +4111,8 @@ package android.agenticon {
     method @NonNull public android.agenticon.AgentTaskEvent.Builder setBackground(@Nullable android.graphics.drawable.Icon);
     method @NonNull public android.agenticon.AgentTaskEvent.Builder setClickAction(@Nullable android.app.PendingIntent);
     method @NonNull public android.agenticon.AgentTaskEvent.Builder setContentDescription(@Nullable CharSequence);
-    method @Deprecated @NonNull public android.agenticon.AgentTaskEvent.Builder setIcon(@Nullable android.graphics.drawable.Icon);
     method @NonNull public android.agenticon.AgentTaskEvent.Builder setLeadingIcons(@NonNull java.util.List<android.graphics.drawable.Icon>);
     method @NonNull public android.agenticon.AgentTaskEvent.Builder setText(@Nullable CharSequence);
-    method @Deprecated @NonNull public android.agenticon.AgentTaskEvent.Builder setTextBackground(@Nullable android.graphics.drawable.Icon);
     method @NonNull public android.agenticon.AgentTaskEvent.Builder setTrailingIcons(@NonNull java.util.List<android.graphics.drawable.Icon>);
   }
 
@@ -9754,6 +9750,7 @@ package android.app.admin.policy {
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining_lockscreen_message") public class Branding {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_lockscreen_message") @NonNull public static final android.app.admin.PolicyIdentifier<String> LOCK_SCREEN_MESSAGE;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_short_support_message") @NonNull public static final android.app.admin.PolicyIdentifier<String> SHORT_SUPPORT_MESSAGE;
   }
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") public class DataLeakPrevention {
@@ -10917,9 +10914,9 @@ package android.app.privatecompute {
 
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public final class PccEgressException extends Exception implements android.os.Parcelable {
     ctor public PccEgressException(int);
-    ctor @FlaggedApi("android.app.privatecompute.flags.enable_intent_classification") public PccEgressException(int, @Nullable android.app.privatecompute.PccEgressException.SensitiveCategoryInfo);
-    ctor public PccEgressException(int, @Nullable String);
-    ctor @FlaggedApi("android.app.privatecompute.flags.enable_intent_classification") public PccEgressException(int, @Nullable String, @Nullable android.app.privatecompute.PccEgressException.SensitiveCategoryInfo);
+    ctor @FlaggedApi("android.app.privatecompute.flags.enable_intent_classification") public PccEgressException(int, @NonNull android.app.privatecompute.PccEgressException.SensitiveCategoryInfo);
+    ctor public PccEgressException(int, @NonNull String);
+    ctor @FlaggedApi("android.app.privatecompute.flags.enable_intent_classification") public PccEgressException(int, @NonNull String, @NonNull android.app.privatecompute.PccEgressException.SensitiveCategoryInfo);
     method public int describeContents();
     method @FlaggedApi("android.app.privatecompute.flags.enable_intent_classification") @Nullable public android.app.privatecompute.PccEgressException.SensitiveCategoryInfo getSensitiveCategoryInfo();
     method public int getStatusCode();
@@ -14606,7 +14603,6 @@ package android.content.pm {
   }
 
   @FlaggedApi("android.app.memory_budgets_enabled") public final class MemoryBudget implements android.os.Parcelable {
-    method public long calculateBudgetInBytes(@Nullable android.view.WindowMetrics);
     method public int describeContents();
     method public long getAdditionalBytesPerDisplayPixel();
     method public long getAdditionalMbPerDensity();
@@ -37978,7 +37974,7 @@ package android.os.health {
 
 package android.os.multisensory {
 
-  @FlaggedApi("android.os.multisensory.enable_multisensory_feedback") public final class MultisensoryContinuousEffectModifier implements android.os.Parcelable {
+  @FlaggedApi("android.os.multisensory.enable_continuous_feedback") public final class MultisensoryContinuousEffectModifier implements android.os.Parcelable {
     ctor public MultisensoryContinuousEffectModifier(int);
     method public int describeContents();
     method public float getModifierValue();

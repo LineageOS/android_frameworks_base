@@ -184,8 +184,10 @@ final class PreferredActivityHelper {
             String opname, boolean removeExisting) {
         // writer
         int callingUid = Binder.getCallingUid();
-        snapshot.enforceCrossUserPermission(callingUid, userId, true /* requireFullPermission */,
-                false /* checkShell */, "add preferred activity");
+        int callingPid = Binder.getCallingPid();
+        snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
+                true /* requireFullPermission */, false /* checkShell */,
+                "add preferred activity");
         if (mPm.mContext.checkCallingOrSelfPermission(
                 android.Manifest.permission.SET_PREFERRED_APPLICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -242,8 +244,10 @@ final class PreferredActivityHelper {
         }
 
         final int callingUid = Binder.getCallingUid();
-        snapshot.enforceCrossUserPermission(callingUid, userId, true /* requireFullPermission */,
-                false /* checkShell */, "replace preferred activity");
+        final int callingPid = Binder.getCallingPid();
+        snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
+                true /* requireFullPermission */, false /* checkShell */,
+                "replace preferred activity");
         if (mPm.mContext.checkCallingOrSelfPermission(
                 android.Manifest.permission.SET_PREFERRED_APPLICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {

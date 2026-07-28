@@ -599,7 +599,7 @@ class ConnectedDisplayCujSmokeTests {
     }
 
     fun launchAppFromTaskbar(displayId: Int, appHelper: StandardAppHelper) {
-        tapl.launcherProcessInfo.showTaskbarIfHidden()
+        LauncherInstrumentation(displayId).launcherProcessInfo.showTaskbarIfHidden()
         assertTaskbarVisible(displayId)
         val selector = By.text(appHelper.appName).hasAncestor(taskbarSelector(displayId))
         val appName = appHelper.appName
@@ -620,7 +620,7 @@ class ConnectedDisplayCujSmokeTests {
             )
             instrumentation.uiAutomation.syncInputTransactions()
         } else {
-            tapl.launcherProcessInfo.showTaskbarIfHidden()
+            LauncherInstrumentation(displayId).launcherProcessInfo.showTaskbarIfHidden()
             assertTaskbarVisible(displayId)
             val taskbar =
                 DeviceHelpers.waitForObj(

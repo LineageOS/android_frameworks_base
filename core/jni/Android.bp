@@ -287,19 +287,10 @@ cc_defaults_for_libandroid_runtime {
                 "android_tracing_PerfettoDataSourceInstance.cpp",
                 "android_tracing_PerfettoProducer.cpp",
                 "com_android_internal_protolog.cpp",
-            ] + select(release_flag("RELEASE_NATIVE_FRAMEWORK_PROTOTYPE"), {
-                true: [
-                    "android_os_NativeZygoteProcess.cpp",
-                ],
-                default: [],
-            }),
+                "android_os_NativeZygoteProcess.cpp",
+            ],
 
-            cppflags: select(release_flag("RELEASE_NATIVE_FRAMEWORK_PROTOTYPE"), {
-                true: [
-                    "-DANDROID_NATIVE_FRAMEWORK_PROTOTYPE",
-                ],
-                default: [],
-            }) + select(release_flag("RELEASE_BUILD_EXECUTE_ONLY_MEMORY"), {
+            cppflags: select(release_flag("RELEASE_BUILD_EXECUTE_ONLY_MEMORY"), {
                 true: [
                     "-DBUILD_EXECUTE_ONLY_MEMORY",
                 ],
@@ -311,6 +302,7 @@ cc_defaults_for_libandroid_runtime {
                 "libbinderthreadstateutils",
                 "libdmabufinfo",
                 "libelfpolicy",
+                "libflatbuffers-cpp",
                 "libgenfslabelsversion.ffi",
                 "libgui_aidl_static",
                 "libnativehelper_lazy",
@@ -320,12 +312,7 @@ cc_defaults_for_libandroid_runtime {
                 "libstatssocket_lazy",
                 "libskia",
                 "pw_status",
-            ] + select(release_flag("RELEASE_NATIVE_FRAMEWORK_PROTOTYPE"), {
-                true: [
-                    "libflatbuffers-cpp",
-                ],
-                default: [],
-            }) + select(release_flag("RELEASE_BUILD_EXECUTE_ONLY_MEMORY"), {
+            ] + select(release_flag("RELEASE_BUILD_EXECUTE_ONLY_MEMORY"), {
                 true: [
                     "libtracing_perfetto",
                 ],
@@ -448,12 +435,8 @@ cc_defaults_for_libandroid_runtime {
                 "flatbuffer_headers",
                 "tensorflow_headers",
                 "bpf_prog_headers",
-            ] + select(release_flag("RELEASE_NATIVE_FRAMEWORK_PROTOTYPE"), {
-                true: [
-                    "libzygote_messages_schema_headers",
-                ],
-                default: [],
-            }),
+                "libzygote_messages_schema_headers",
+            ],
             runtime_libs: [
                 "libidmap2",
             ],

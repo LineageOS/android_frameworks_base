@@ -481,6 +481,32 @@ public class FusedTimeZoneDetectorImplTest {
     }
 
     @Test
+    public void airplaneMode_clearsTelephonyDisagreementCandidateAfterTimeout() {
+        mScript.simulateTelephonySuggestion(
+                        createTelephonySuggestion(
+                                "America/New_York", TELEPHONY_SCORE_HIGH, "310", "us"))
+                .verifyTimeZoneSuggested("America/New_York");
+
+        // Trigger two consecutive location overrides to enter location-only mode.
+        mScript.simulateLocationEvent(createLocationEvent("Europe/London"))
+                .verifyTimeZoneNotChanged();
+        mScript.simulateLocationEvent(createLocationEvent("Europe/London"))
+                .verifyTimeZoneSuggested("Europe/London");
+
+        // Now in location-only mode. Incoming conflicting telephony creates a candidate.
+        mScript.simulateTelephonySuggestion(
+                createTelephonySuggestion("America/Chicago", TELEPHONY_SCORE_HIGH, "310", "us"));
+        assertNotNull(mFusedTimeZoneDetector.getTelephonyDisagreementCandidate());
+
+        // Simulate entering airplane mode and trigger the timeout callback directly.
+        mFakeDeviceActivityMonitor.simulateFlightStart();
+        mFusedTimeZoneDetector.mAirplaneModeTimeoutRunnable.run();
+        mTestHandler.waitForMessagesToBeProcessed();
+
+        assertNull(mFusedTimeZoneDetector.getTelephonyDisagreementCandidate());
+    }
+
+    @Test
     public void dump_doesNotCrash() {
         StringWriter stringWriter = new StringWriter();
         PrintWriter printWriter = new PrintWriter(stringWriter);

@@ -48,7 +48,9 @@ interface BundleHeaderViewModel {
 
     var bottomRadius: Float
 
-    val shouldShowBlur: Boolean
+    var shouldShowBlur: Boolean
+
+    var blurAlpha: Float
 
     fun onHeaderClicked()
 

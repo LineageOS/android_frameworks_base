@@ -122,6 +122,8 @@ bool RenderThread::removeFrameCallback(IFrameCallback* callback) {
     return false;
 }
 
+void RenderThread::runFrameCallbackImmediately(IFrameCallback* callback) {}
+
 void RenderThread::pushBackFrameCallback(IFrameCallback* callback) {}
 
 sk_sp<Bitmap> RenderThread::allocateHardwareBitmap(SkBitmap& skBitmap) {

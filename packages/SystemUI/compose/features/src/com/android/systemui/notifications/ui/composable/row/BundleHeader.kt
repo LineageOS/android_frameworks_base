@@ -200,6 +200,7 @@ private fun Background(
             if (viewModel.shouldShowBlur) {
                 Modifier.drawBehind {
                     drawable.apply {
+                        alpha = (viewModel.blurAlpha * 255).toInt()
                         setCornerRadius(
                             viewModel.topRadius,
                             viewModel.topRadius,

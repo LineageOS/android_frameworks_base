@@ -184,6 +184,10 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
                 desktopState,
                 desktopConfig,
             )
+        userRepositories.current.apply {
+            addDesk(Display.DEFAULT_DISPLAY, 0)
+            setActiveDesk(Display.DEFAULT_DISPLAY, 0)
+        }
         appToWebRepository =
             AppToWebRepositoryImpl(
                 context = context,
@@ -1240,6 +1244,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
                 mockTaskOrganizer,
             ),
         windowDecorCaptionRepository: WindowDecorCaptionRepository = mock(),
+        desktopUserRepositories: DesktopUserRepositories = userRepositories,
     ) =
         FullscreenHeaderController(
             taskInfo = taskInfo,
@@ -1249,7 +1254,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             displayController = mockDisplayController,
             taskResourceLoader = taskResourceLoader,
             splitScreenController = mockSplitScreenController,
-            desktopUserRepositories = userRepositories,
+            desktopUserRepositories = desktopUserRepositories,
             taskOrganizer = mockTaskOrganizer,
             taskSurface = taskSurface,
             decorationSurface = decorationSurface,
@@ -1427,4 +1432,78 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         // Verify menu is closed
         assertFalse(controller.isLayoutMenuActive)
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_IMMERSIVE_SUPPORT)
+    fun onAnimatingTaskRepositioningOrResize_flagEnabled_updatesViewHolder() = runTest {
+        val taskInfo = createFullscreenTask()
+        val controller = createFullscreenHeaderController(taskInfo)
+        controller.relayout(taskInfo)
+        clearInvocations(mockViewHolder)
+
+        controller.onAnimatingTaskRepositioningOrResize(true)
+
+        verify(mockViewHolder).bindData(argThat { !enableMaximizeLongClick })
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_FULLSCREEN_IMMERSIVE_SUPPORT)
+    fun onAnimatingTaskRepositioningOrResize_flagDisabled_doesNotUpdateViewHolder() = runTest {
+        val taskInfo = createFullscreenTask()
+        val controller = createFullscreenHeaderController(taskInfo)
+        controller.relayout(taskInfo)
+        clearInvocations(mockViewHolder)
+
+        controller.onAnimatingTaskRepositioningOrResize(true)
+
+        verify(mockViewHolder, never()).bindData(any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_IMMERSIVE_SUPPORT)
+    @DisableFlags(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
+    fun bindData_flagEnabled_inImmersiveAndRequesting_disablesMaximizeLongClick() = runTest {
+        val taskInfo = createImmersiveFullscreenTask()
+        val repository = userRepositories.getProfile(taskInfo.userId)
+        if (repository.getActiveDeskId(taskInfo.displayId) == null) {
+            repository.addDesk(taskInfo.displayId, 0)
+            repository.setActiveDesk(taskInfo.displayId, 0)
+        }
+        repository.setTaskInFullImmersiveState(
+            taskInfo.displayId,
+            taskInfo.taskId,
+            immersive = true,
+        )
+
+        val controller = createFullscreenHeaderController(taskInfo)
+        clearInvocations(mockViewHolder)
+
+        controller.relayout(taskInfo)
+
+        verify(mockViewHolder, atLeastOnce())
+            .bindData(argThat { inFullImmersiveState && !enableMaximizeLongClick })
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_IMMERSIVE_SUPPORT,
+        Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE,
+    )
+    fun bindData_flagEnabled_disableDesktopWindowingFullImmersive_enablesMaximizeLongClick() =
+        runTest {
+            val taskInfo = createImmersiveFullscreenTask()
+            val repository = userRepositories.getProfile(taskInfo.userId)
+            if (repository.getActiveDeskId(taskInfo.displayId) == null) {
+                repository.addDesk(taskInfo.displayId, 0)
+                repository.setActiveDesk(taskInfo.displayId, 0)
+            }
+
+            val controller = createFullscreenHeaderController(taskInfo)
+            clearInvocations(mockViewHolder)
+
+            controller.relayout(taskInfo)
+
+            verify(mockViewHolder, atLeastOnce())
+                .bindData(argThat { !inFullImmersiveState && enableMaximizeLongClick })
+        }
 }

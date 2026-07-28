@@ -24,6 +24,7 @@ import android.annotation.Nullable;
 import com.android.internal.widget.remotecompose.core.Operation;
 import com.android.internal.widget.remotecompose.core.Operations;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
+import com.android.internal.widget.remotecompose.core.VariableProvider;
 import com.android.internal.widget.remotecompose.core.VariableSupport;
 import com.android.internal.widget.remotecompose.core.WireBuffer;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
@@ -35,14 +36,25 @@ import com.android.internal.widget.remotecompose.core.serialize.Serializable;
 import java.util.Arrays;
 import java.util.List;
 
-public class DataListFloat extends Operation implements VariableSupport, ArrayAccess, Serializable {
+public class DataListFloat extends Operation
+        implements VariableSupport, VariableProvider, ArrayAccess, Serializable {
     private static final int OP_CODE = Operations.FLOAT_LIST;
-    private static final String CLASS_NAME = "IdListData";
-    public final int mId;
-    private @NonNull float [] mValues;
+    private static final String CLASS_NAME = "FloatListData";
+    public int mId;
+    private @NonNull float[] mValues;
     private static final int MAX_FLOAT_ARRAY = 2000;
 
-    public DataListFloat(int id, @NonNull float [] values) {
+    @Override
+    public int getId() {
+        return mId;
+    }
+
+    @Override
+    public void setId(int id) {
+        mId = id;
+    }
+
+    public DataListFloat(int id, @NonNull float[] values) {
         mId = id;
         mValues = values;
     }
@@ -80,7 +92,7 @@ public class DataListFloat extends Operation implements VariableSupport, ArrayAc
      * @param id the id of the array
      * @param values the values of the array
      */
-    public static void apply(@NonNull WireBuffer buffer, int id, @NonNull float [] values) {
+    public static void apply(@NonNull WireBuffer buffer, int id, @NonNull float[] values) {
         buffer.start(OP_CODE);
         buffer.writeInt(id);
         buffer.writeInt(values.length);
@@ -96,14 +108,14 @@ public class DataListFloat extends Operation implements VariableSupport, ArrayAc
      * @param operations the list of operations that will be added to
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-        int id = buffer.readInt();
+        int id = buffer.declareId();
         int len = buffer.readInt();
         if (len > MAX_FLOAT_ARRAY) {
             throw new RuntimeException(len + " map entries more than max = " + MAX_FLOAT_ARRAY);
         }
         float[] values = new float[len];
         for (int i = 0; i < values.length; i++) {
-            values[i] = buffer.readFloat();
+            values[i] = buffer.readNanId();
         }
         DataListFloat data = new DataListFloat(id, values);
         operations.add(data);
@@ -139,7 +151,7 @@ public class DataListFloat extends Operation implements VariableSupport, ArrayAc
     }
 
     @Override
-    public @Nullable float [] getFloats() {
+    public @Nullable float[] getFloats() {
         return mValues;
     }
 

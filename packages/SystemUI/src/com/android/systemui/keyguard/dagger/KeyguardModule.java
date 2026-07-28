@@ -61,6 +61,7 @@ import com.android.systemui.keyguard.KeyguardUnlockAnimationController;
 import com.android.systemui.keyguard.KeyguardViewMediator;
 import com.android.systemui.keyguard.WindowManagerLockscreenVisibilityManager;
 import com.android.systemui.keyguard.WindowManagerOcclusionManager;
+import com.android.systemui.keyguard.data.quickaffordance.AppLaunchQuickAffordanceCoreStartable;
 import com.android.systemui.keyguard.data.quickaffordance.KeyguardDataQuickAffordanceModule;
 import com.android.systemui.keyguard.data.repository.DeviceEntryFaceAuthModule;
 import com.android.systemui.keyguard.data.repository.KeyguardRepositoryModule;
@@ -286,6 +287,16 @@ public interface KeyguardModule {
     @IntoMap
     @ClassKey(DeviceEntryWindowViewBinder.class)
     CoreStartable bindsDeviceEntryWindowViewBinder(DeviceEntryWindowViewBinder binder);
+
+    /**
+     * Binds {@link AppLaunchQuickAffordanceCoreStartable} as a {@link CoreStartable}.
+     */
+    @Binds
+    @IntoMap
+    @ClassKey(AppLaunchQuickAffordanceCoreStartable.class)
+    CoreStartable bindsAppLaunchQuickAffordanceCoreStartable(
+            AppLaunchQuickAffordanceCoreStartable startable
+    );
 
     /** A silly lint rule made me write this, this is a self-documenting function! */
     @Binds

@@ -122,10 +122,26 @@ public final class ConfigUpdate {
      * into automatic SIM PIN management to simplify the enrollment flow for the user in case the
      * PIN preset by the carrier for the SIM card is known.
      *
+     * The structure of the XML database can be seen in
+     * {@code frameworks/base/core/res/res/xml/carrier_pins.xml}. Each {@code <carrier>} element
+     * has a {@code <canonical_id>} node with the carrier's canonical ID and a
+     * {@code <default_sim_pin>} node with the carrier-preset SIM PIN. For example:
+     * <pre>
+     * {@code
+     * <carrier>
+     *     <canonical_id>310260</canonical_id>
+     *     <default_sim_pin>1234</default_sim_pin>
+     * </carrier>
+     * }
+     * </pre>
+     *
+     *
      * <p>Extra: {@link #EXTRA_VERSION} the numeric version of the database.
      * <p>Extra: {@link #EXTRA_REQUIRED_HASH} hash of the database, which is encoded by base-16
      * SHA512
-     * <p>Input: {@link android.content.Intent#getData} the data to install.
+     * <p>Input: {@link android.content.Intent#getData} the data to install, in the format mentioned
+     * above. If the data is not a valid XML file, or if the XML file does not contain a valid
+     * carrier preset SIM PIN database, the database file bundled with the platform will be used.
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)

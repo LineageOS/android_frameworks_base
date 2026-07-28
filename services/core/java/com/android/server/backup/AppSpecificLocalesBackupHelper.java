@@ -70,10 +70,7 @@ public class AppSpecificLocalesBackupHelper extends BlobBackupHelper {
         byte[] newPayload = null;
         if (KEY_APP_LOCALES.equals(key)) {
             try {
-                newPayload = mLocaleManagerInternal.getBackupPayload(mUserId);
-                getLogger().logItemsBackedUp(
-                        DATA_TYPE_APP_LOCALES,
-                        /* count= */ 1);
+                newPayload = mLocaleManagerInternal.getBackupPayload(mUserId, getLogger());
             } catch (Exception e) {
                 // Treat as no data
                 Slog.e(TAG, "Couldn't communicate with locale manager", e);
@@ -101,10 +98,7 @@ public class AppSpecificLocalesBackupHelper extends BlobBackupHelper {
 
         if (KEY_APP_LOCALES.equals(key)) {
             try {
-                mLocaleManagerInternal.stageAndApplyRestoredPayload(payload, mUserId);
-                getLogger().logItemsRestored(
-                        DATA_TYPE_APP_LOCALES,
-                        /* count= */ 1);
+                mLocaleManagerInternal.stageAndApplyRestoredPayload(payload, mUserId, getLogger());
             } catch (Exception e) {
                 Slog.e(TAG, "Couldn't communicate with locale manager", e);
                 getLogger().logItemsRestoreFailed(

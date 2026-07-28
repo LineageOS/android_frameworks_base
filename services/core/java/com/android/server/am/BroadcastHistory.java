@@ -59,9 +59,9 @@ public class BroadcastHistory {
 
     public BroadcastHistory(@NonNull BroadcastConstants constants) {
         mConstants = constants;
-        mMaxBroadcastHistory = constants.MAX_HISTORY_COMPLETE_SIZE;
-        mMaxBroadcastSummaryHistory = constants.MAX_HISTORY_SUMMARY_SIZE;
-        mMaxSelfBroadcastHistory = constants.MAX_SELF_BROADCAST_HISTORY;
+        mMaxBroadcastHistory = Math.max(0, constants.MAX_HISTORY_COMPLETE_SIZE);
+        mMaxBroadcastSummaryHistory = Math.max(0, constants.MAX_HISTORY_SUMMARY_SIZE);
+        mMaxSelfBroadcastHistory = Math.max(0, constants.MAX_SELF_BROADCAST_HISTORY);
 
         mBroadcastHistory = new BroadcastRecord[mMaxBroadcastHistory];
         mBroadcastSummaryHistory = new Intent[mMaxBroadcastSummaryHistory];
@@ -197,6 +197,10 @@ public class BroadcastHistory {
         // Note sometimes (only for sticky broadcasts?) we reuse BroadcastRecords,
         // So don't change the incoming record directly.
         final BroadcastRecord historyRecord = original.maybeStripForHistory();
+        if (mMaxBroadcastHistory <= 0) {
+            addSummaryToHistoryLocked(historyRecord);
+            return;
+        }
 
         final BroadcastRecord evicted = mBroadcastHistory[mHistoryNext];
         if (evicted != null) {
@@ -228,6 +232,9 @@ public class BroadcastHistory {
      * Adds a self-broadcast record to the historical record.
      */
     void addSelfBroadcastToHistoryLocked(@NonNull BroadcastRecord original) {
+        if (mMaxSelfBroadcastHistory <= 0) {
+            return;
+        }
         final BroadcastRecord historyRecord = original.maybeStripForHistory();
 
         mSelfBroadcastHistory[mSelfBroadcastHistoryNext] = historyRecord;
@@ -324,36 +331,41 @@ public class BroadcastHistory {
             r.dumpDebug(proto, BroadcastQueueProto.PENDING_BROADCASTS);
         }
 
-        int lastIndex = mHistoryNext;
-        int ringIndex = lastIndex;
-        do {
-            // increasing index = more recent entry, and we want to print the most
-            // recent first and work backwards, so we roll through the ring backwards.
-            ringIndex = ringAdvance(ringIndex, -1, mMaxBroadcastHistory);
-            BroadcastRecord r = mBroadcastHistory[ringIndex];
-            if (r != null) {
-                r.dumpDebug(proto, BroadcastQueueProto.HISTORICAL_BROADCASTS);
-            }
-        } while (ringIndex != lastIndex);
+        if (mMaxBroadcastHistory > 0) {
+            int lastIndex = mHistoryNext;
+            int ringIndex = lastIndex;
+            do {
+                // increasing index = more recent entry, and we want to print the most
+                // recent first and work backwards, so we roll through the ring backwards.
+                ringIndex = ringAdvance(ringIndex, -1, mMaxBroadcastHistory);
+                BroadcastRecord r = mBroadcastHistory[ringIndex];
+                if (r != null) {
+                    r.dumpDebug(proto, BroadcastQueueProto.HISTORICAL_BROADCASTS);
+                }
+            } while (ringIndex != lastIndex);
+        }
 
-        lastIndex = ringIndex = mSummaryHistoryNext;
-        do {
-            ringIndex = ringAdvance(ringIndex, -1, mMaxBroadcastSummaryHistory);
-            Intent intent = mBroadcastSummaryHistory[ringIndex];
-            if (intent == null) {
-                continue;
-            }
-            long summaryToken = proto.start(BroadcastQueueProto.HISTORICAL_BROADCASTS_SUMMARY);
-            intent.dumpDebug(proto, BroadcastQueueProto.BroadcastSummary.INTENT,
-                    false, true, true, false);
-            proto.write(BroadcastQueueProto.BroadcastSummary.ENQUEUE_CLOCK_TIME_MS,
-                    mSummaryHistoryEnqueueTime[ringIndex]);
-            proto.write(BroadcastQueueProto.BroadcastSummary.DISPATCH_CLOCK_TIME_MS,
-                    mSummaryHistoryDispatchTime[ringIndex]);
-            proto.write(BroadcastQueueProto.BroadcastSummary.FINISH_CLOCK_TIME_MS,
-                    mSummaryHistoryFinishTime[ringIndex]);
-            proto.end(summaryToken);
-        } while (ringIndex != lastIndex);
+        if (mMaxBroadcastSummaryHistory > 0) {
+            int lastIndex = mSummaryHistoryNext;
+            int ringIndex = lastIndex;
+            do {
+                ringIndex = ringAdvance(ringIndex, -1, mMaxBroadcastSummaryHistory);
+                Intent intent = mBroadcastSummaryHistory[ringIndex];
+                if (intent == null) {
+                    continue;
+                }
+                long summaryToken = proto.start(BroadcastQueueProto.HISTORICAL_BROADCASTS_SUMMARY);
+                intent.dumpDebug(proto, BroadcastQueueProto.BroadcastSummary.INTENT,
+                        false, true, true, false);
+                proto.write(BroadcastQueueProto.BroadcastSummary.ENQUEUE_CLOCK_TIME_MS,
+                        mSummaryHistoryEnqueueTime[ringIndex]);
+                proto.write(BroadcastQueueProto.BroadcastSummary.DISPATCH_CLOCK_TIME_MS,
+                        mSummaryHistoryDispatchTime[ringIndex]);
+                proto.write(BroadcastQueueProto.BroadcastSummary.FINISH_CLOCK_TIME_MS,
+                        mSummaryHistoryFinishTime[ringIndex]);
+                proto.end(summaryToken);
+            } while (ringIndex != lastIndex);
+        }
     }
 
     @NeverCompile
@@ -372,7 +384,7 @@ public class BroadcastHistory {
                 mMaxSelfBroadcastHistory, "  Historical self-broadcasts:",
                 "  Historical Self-Broadcast #");
 
-        if (dumpPackage == null && dumpIntentAction == null) {
+        if (dumpPackage == null && dumpIntentAction == null && mMaxBroadcastSummaryHistory > 0) {
             int historyCount = 0;
             for (BroadcastRecord r : mBroadcastHistory) {
                 if (r != null) {
@@ -453,6 +465,9 @@ public class BroadcastHistory {
             @Nullable String dumpPackage, @Nullable String dumpIntentAction, boolean dumpAll,
             boolean needSep, @NonNull BroadcastRecord[] history, int historyNext,
             int historySize, @NonNull String header, @NonNull String entryLabel) {
+        if (historySize <= 0) {
+            return needSep;
+        }
         boolean printed = false;
         int i = -1;
         int lastIndex = historyNext;

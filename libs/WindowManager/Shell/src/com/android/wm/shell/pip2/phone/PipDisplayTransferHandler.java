@@ -171,6 +171,14 @@ public class PipDisplayTransferHandler implements
         }
     }
 
+    /**
+     * There is a currently ongoing display transfer of PiP. This is expected to be set true/false
+     * as PiP transition changes.
+     */
+    public boolean isWaitingForDisplayTransfer() {
+        return mWaitingForDisplayTransfer;
+    }
+
     @Override
     public void onPipTransitionStateChanged(@PipTransitionState.TransitionState int oldState,
             @PipTransitionState.TransitionState int newState, @Nullable Bundle extra) {

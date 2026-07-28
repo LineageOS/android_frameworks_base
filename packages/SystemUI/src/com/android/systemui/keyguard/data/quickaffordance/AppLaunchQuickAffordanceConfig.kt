@@ -16,6 +16,7 @@
 
 package com.android.systemui.keyguard.data.quickaffordance
 
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import com.android.systemui.animation.Expandable
@@ -23,7 +24,6 @@ import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.keyguard.data.quickaffordance.BuiltInKeyguardQuickAffordanceKeys.APP_LAUNCH_PREFIX
-import com.android.systemui.keyguard.data.repository.KeyguardQuickAffordanceRepository.Companion.ACTION_LAUNCH_QUICK_AFFORDANCE_APP_PICKER
 import com.android.systemui.keyguard.domain.interactor.AppLaunchQuickAffordanceInteractor
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
@@ -102,12 +102,29 @@ constructor(
     override suspend fun getPickerScreenState(): KeyguardQuickAffordanceConfig.PickerScreenState {
         val info = appLaunchQuickAffordanceInteractor.getAppLaunchShortcutInfo(key)
         return if (info != null) {
+            val label = appLaunchQuickAffordanceInteractor.queryShortcutLabel(key)
+            val deletePendingIntent =
+                PendingIntent.getBroadcast(
+                    context,
+                    key.hashCode(),
+                    Intent(ACTION_DELETE_APP_LAUNCH_QUICK_AFFORDANCE).apply {
+                        setPackage(context.packageName)
+                        putExtra(DELETE_PENDING_INTENT_EXTRA_KEY, key)
+                    },
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
             KeyguardQuickAffordanceConfig.PickerScreenState.Default(
-                configureIntent =
-                    Intent(ACTION_LAUNCH_QUICK_AFFORDANCE_APP_PICKER).apply {
-                        `package` = "com.android.systemui"
-                        putExtra("extra_key", key)
-                    }
+                deleteTitle = context.getString(R.string.app_launch_quick_affordance_delete_title),
+                deleteDescription =
+                    if (!label.isNullOrEmpty()) {
+                        context.getString(
+                            R.string.app_launch_quick_affordance_delete_description_with_label,
+                            label,
+                        )
+                    } else {
+                        context.getString(R.string.app_launch_quick_affordance_delete_description)
+                    },
+                deleteConfirmationActionIntent = deletePendingIntent,
             )
         } else {
             KeyguardQuickAffordanceConfig.PickerScreenState.UnavailableOnDevice
@@ -154,5 +171,12 @@ constructor(
                 appLaunchQuickAffordanceInteractor.hasFlagShowWhenLocked(info),
             )
         }
+    }
+
+    companion object {
+        const val ACTION_DELETE_APP_LAUNCH_QUICK_AFFORDANCE =
+            "com.android.systemui.action.DELETE_APP_LAUNCH_QUICK_AFFORDANCE"
+        // Used to pass on which key to delete upon execution of the deletePendingIntent
+        const val DELETE_PENDING_INTENT_EXTRA_KEY = "extra_key"
     }
 }

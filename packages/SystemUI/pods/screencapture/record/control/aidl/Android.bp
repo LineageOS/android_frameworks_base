@@ -20,32 +20,36 @@ package {
 // This target doesn't depend on Kotlin and can be used in a java-only environment
 java_library {
     name: "com.android.systemui.screencapture.record.control.aidl_external_api",
+    aidl: {
+        local_include_dirs: ["src/api"],
+    },
+
     srcs: [
         "src/api/**/*.java",
         "src/api/**/*.aidl",
     ],
+    // pod-lint-disable: AllowedPropertiesRule
     visibility: ["//visibility:public"],
-    aidl: {
-        local_include_dirs: ["src/api"],
-    },
 }
 
 // The target to be used in System UI that fully adheres to the pod requirements
 java_library {
     name: "com.android.systemui.screencapture.record.control.aidl_api",
     defaults: ["sysui_api"],
-    srcs: ["src/api/**/*.aidl"],
     aidl: {
         local_include_dirs: ["src/api"],
     },
+    srcs: ["src/api/**/*.aidl"],
 }
 
 java_library {
     name: "com.android.systemui.screencapture.record.control_testlib",
     defaults: ["sysui_testlib"],
     static_libs: [
-        "com.android.systemui.screencapture.record.control.aidl_api",
+        // go/keep-sorted start
         "androidx.core_core",
+        "com.android.systemui.screencapture.record.control.aidl_api",
         "truth",
+        // go/keep-sorted end
     ],
 }

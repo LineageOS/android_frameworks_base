@@ -253,7 +253,12 @@ constructor(
         return 0
     }
 
-    private fun queryShortcutLabel(info: AppLaunchShortcutInfo, currentUser: UserHandle): String {
+    fun queryShortcutLabel(key: String): String? {
+        val info = getAppLaunchShortcutInfo(key) ?: return null
+        return queryShortcutLabel(info, UserHandle.of(selectedUserInteractor.getSelectedUserId()))
+    }
+
+    fun queryShortcutLabel(info: AppLaunchShortcutInfo, currentUser: UserHandle): String {
         val appShortcutId = info.appShortcutId
         if (appShortcutId != null) {
             val query =
@@ -408,14 +413,23 @@ constructor(
         )
     }
 
+    private fun ensureStagedShortcutsInitialized() {
+        if (repository.stagedAppLaunchShortcutInfos.value.isEmpty()) {
+            val userId = selectedUserInteractor.getSelectedUserId()
+            val stored = repository.getStoredAppLaunchShortcutInfos(userId)
+            if (stored.isNotEmpty()) {
+                repository.stagedAppLaunchShortcutInfos.value = stored
+            }
+        }
+    }
+
     /**
      * Retrieve the latest staged or committed shortcut info for the given key synchronously. This
      * avoids asynchronous flow delays for picker/settings queries.
      */
     fun getAppLaunchShortcutInfo(key: String): AppLaunchShortcutInfo? {
-        val userId = selectedUserInteractor.getSelectedUserId()
+        ensureStagedShortcutsInitialized()
         return repository.stagedAppLaunchShortcutInfos.value[key]
-            ?: repository.getStoredAppLaunchShortcutInfos(userId)[key]
     }
 
     fun stageShortcutChange(
@@ -424,6 +438,7 @@ constructor(
         shortcutId: String?,
         targetKey: String? = null,
     ): String? {
+        ensureStagedShortcutsInitialized()
         val userId = selectedUserInteractor.getSelectedUserId()
         val key = targetKey ?: repository.getFirstAvailableStagedKey(userId) ?: return null
         val info = AppLaunchShortcutInfo(key, packageName, className, shortcutId)
@@ -434,6 +449,7 @@ constructor(
     }
 
     fun stageShortcutDeletion(key: String) {
+        ensureStagedShortcutsInitialized()
         repository.stagedAppLaunchShortcutInfos.value =
             repository.stagedAppLaunchShortcutInfos.value.toMutableMap().apply { remove(key) }
         notifyLockscreenQuickAffordanceChanges()

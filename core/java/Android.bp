@@ -367,6 +367,7 @@ filegroup {
         "android/accounts/OperationCanceledException.java",
         "android/app/Application.java",
         "android/app/IApplicationThread.aidl",
+        "android/app/INativeApplicationThread.aidl",
         "android/app/IServiceConnection.aidl",
         "android/app/PackageDeleteObserver.java",
         "android/content/ComponentCallbacks.java",
@@ -405,12 +406,7 @@ filegroup {
         "android/util/AndroidException.java",
         "android/view/DisplayAdjustments.java",
         "android/view/ViewDebug.java",
-    ] + select(release_flag("RELEASE_NATIVE_FRAMEWORK_PROTOTYPE"), {
-        true: [
-            "android/app/INativeApplicationThread.aidl",
-        ],
-        default: [],
-    }),
+    ],
     visibility: ["//frameworks/base/test-mock"],
 }
 

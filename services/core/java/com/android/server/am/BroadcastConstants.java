@@ -40,6 +40,8 @@ import android.util.KeyValueListParser;
 import android.util.Slog;
 import android.util.TimeUtils;
 
+import com.android.internal.annotations.VisibleForTesting;
+
 import dalvik.annotation.optimization.NeverCompile;
 
 import java.lang.annotation.Retention;
@@ -267,7 +269,8 @@ public class BroadcastConstants {
      * historical broadcasts to retain for debugging purposes.
      */
     public int MAX_HISTORY_COMPLETE_SIZE = DEFAULT_MAX_HISTORY_COMPLETE_SIZE;
-    private static final String KEY_MAX_HISTORY_COMPLETE_SIZE = "bcast_max_history_complete_size";
+    @VisibleForTesting
+    static final String KEY_MAX_HISTORY_COMPLETE_SIZE = "bcast_max_history_complete_size";
     private static final int DEFAULT_MAX_HISTORY_COMPLETE_SIZE =
             ActivityManager.isLowRamDeviceStatic() ? 64 : 256;
 
@@ -276,7 +279,8 @@ public class BroadcastConstants {
      * self-broadcasts to retain for debugging purposes.
      */
     public int MAX_SELF_BROADCAST_HISTORY = DEFAULT_MAX_SELF_BROADCAST_HISTORY;
-    private static final String KEY_MAX_SELF_BROADCAST_HISTORY = "bcast_max_self_broadcast_history";
+    @VisibleForTesting
+    static final String KEY_MAX_SELF_BROADCAST_HISTORY = "bcast_max_self_broadcast_history";
     private static final int DEFAULT_MAX_SELF_BROADCAST_HISTORY =
             DEFAULT_MAX_HISTORY_COMPLETE_SIZE / 2;
 
@@ -285,7 +289,8 @@ public class BroadcastConstants {
      * historical broadcasts to retain for debugging purposes.
      */
     public int MAX_HISTORY_SUMMARY_SIZE = DEFAULT_MAX_HISTORY_SUMMARY_SIZE;
-    private static final String KEY_MAX_HISTORY_SUMMARY_SIZE = "bcast_max_history_summary_size";
+    @VisibleForTesting
+    static final String KEY_MAX_HISTORY_SUMMARY_SIZE = "bcast_max_history_summary_size";
     private static final int DEFAULT_MAX_HISTORY_SUMMARY_SIZE =
             ActivityManager.isLowRamDeviceStatic() ? 256 : 1024;
 
@@ -441,7 +446,8 @@ public class BroadcastConstants {
      * Since our values are stored in a "native boot" namespace, we load them
      * directly from the system properties.
      */
-    private void updateDeviceConfigConstants(@NonNull Properties properties) {
+    @VisibleForTesting
+    void updateDeviceConfigConstants(@NonNull Properties properties) {
         synchronized (this) {
             MAX_RUNNING_PROCESS_QUEUES = getDeviceConfigInt(properties,
                     KEY_MAX_RUNNING_PROCESS_QUEUES,
@@ -485,15 +491,15 @@ public class BroadcastConstants {
             DELAY_PERSISTENT_PROC_MILLIS = getDeviceConfigLong(properties,
                     KEY_DELAY_PERSISTENT_PROC_MILLIS,
                     DEFAULT_DELAY_PERSISTENT_PROC_MILLIS);
-            MAX_HISTORY_COMPLETE_SIZE = getDeviceConfigInt(properties,
+            MAX_HISTORY_COMPLETE_SIZE = Math.max(0, getDeviceConfigInt(properties,
                     KEY_MAX_HISTORY_COMPLETE_SIZE,
-                    DEFAULT_MAX_HISTORY_COMPLETE_SIZE);
-            MAX_SELF_BROADCAST_HISTORY = getDeviceConfigInt(properties,
+                    DEFAULT_MAX_HISTORY_COMPLETE_SIZE));
+            MAX_SELF_BROADCAST_HISTORY = Math.max(0, getDeviceConfigInt(properties,
                     KEY_MAX_SELF_BROADCAST_HISTORY,
-                    DEFAULT_MAX_SELF_BROADCAST_HISTORY);
-            MAX_HISTORY_SUMMARY_SIZE = getDeviceConfigInt(properties,
+                    DEFAULT_MAX_SELF_BROADCAST_HISTORY));
+            MAX_HISTORY_SUMMARY_SIZE = Math.max(0, getDeviceConfigInt(properties,
                     KEY_MAX_HISTORY_SUMMARY_SIZE,
-                    DEFAULT_MAX_HISTORY_SUMMARY_SIZE);
+                    DEFAULT_MAX_HISTORY_SUMMARY_SIZE));
             CORE_DEFER_UNTIL_ACTIVE = getDeviceConfigBoolean(properties,
                     KEY_CORE_DEFER_UNTIL_ACTIVE,
                     DEFAULT_CORE_DEFER_UNTIL_ACTIVE);

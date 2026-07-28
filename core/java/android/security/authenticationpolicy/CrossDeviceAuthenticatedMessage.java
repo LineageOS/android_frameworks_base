@@ -55,18 +55,18 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
     private final boolean mIsDeviceLocked;
     private final Instant mTimestamp;
     private final CallingPackage mCallingPackage;
-    private final boolean mCallingPackageWasInForeground;
+    private final boolean mCallingPackageIsInForeground;
 
     /** See {@link CrossDeviceAuthenticatedMessage.Builder}. */
     private CrossDeviceAuthenticatedMessage(@NonNull DeviceId deviceId,
             boolean isDeviceSecure, boolean isDeviceLocked, @NonNull Instant timestamp,
-            @NonNull CallingPackage callingPackage, boolean callingPackageWasInForeground) {
+            @NonNull CallingPackage callingPackage, boolean callingPackageIsInForeground) {
         mDeviceId = Objects.requireNonNull(deviceId);
         mIsDeviceSecure = isDeviceSecure;
         mIsDeviceLocked = isDeviceLocked;
         mTimestamp = Objects.requireNonNull(timestamp);
         mCallingPackage = Objects.requireNonNull(callingPackage);
-        mCallingPackageWasInForeground = callingPackageWasInForeground;
+        mCallingPackageIsInForeground = callingPackageIsInForeground;
     }
 
     private CrossDeviceAuthenticatedMessage(@NonNull Parcel in) {
@@ -75,7 +75,7 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
         mIsDeviceLocked = in.readBoolean();
         mTimestamp = Instant.ofEpochMilli(in.readLong());
         mCallingPackage = in.readTypedObject(CallingPackage.CREATOR);
-        mCallingPackageWasInForeground = in.readBoolean();
+        mCallingPackageIsInForeground = in.readBoolean();
     }
 
     /**
@@ -116,8 +116,8 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
      * Returns if the app on the source device had some visible UI in the foreground at the time
      * of the request.
      */
-    public boolean getWasCallingPackageInForeground() {
-        return mCallingPackageWasInForeground;
+    public boolean isCallingPackageInForeground() {
+        return mCallingPackageIsInForeground;
     }
 
     /**
@@ -142,7 +142,7 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
         dest.writeBoolean(mIsDeviceLocked);
         dest.writeLong(mTimestamp.toEpochMilli());
         dest.writeTypedObject(mCallingPackage, flags);
-        dest.writeBoolean(mCallingPackageWasInForeground);
+        dest.writeBoolean(mCallingPackageIsInForeground);
     }
 
     @NonNull
@@ -169,7 +169,7 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
         private boolean mIsDeviceLocked;
         private Instant mTimestamp = Instant.now();
         private CallingPackage mCallingPackage;
-        private boolean mCallingPackageWasInForeground;
+        private boolean mCallingPackageIsInForeground;
 
         /**
          * Creates a new {@link CrossDeviceAuthenticatedMessage.Builder} with the given
@@ -233,14 +233,13 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
         /**
          * Sets whether the app on the source device had some visible UI in the foreground.
          *
-         * @param wasCallingPackageInForeground {@code true} if the app was in the foreground,
+         * @param callingPackageInForeground {@code true} if the app was in the foreground,
          *                                      {@code false} otherwise
          * @return This builder
          */
         @NonNull
-        @SuppressLint("MissingGetterMatchingBuilder")
-        public Builder setWasCallingPackageInForeground(boolean wasCallingPackageInForeground) {
-            mCallingPackageWasInForeground = wasCallingPackageInForeground;
+        public Builder setCallingPackageInForeground(boolean callingPackageInForeground) {
+            mCallingPackageIsInForeground = callingPackageInForeground;
             return this;
         }
 
@@ -252,7 +251,7 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
         @NonNull
         public CrossDeviceAuthenticatedMessage build() {
             return new CrossDeviceAuthenticatedMessage(mDeviceId, mIsDeviceSecure, mIsDeviceLocked,
-                    mTimestamp, mCallingPackage, mCallingPackageWasInForeground);
+                    mTimestamp, mCallingPackage, mCallingPackageIsInForeground);
         }
     }
 

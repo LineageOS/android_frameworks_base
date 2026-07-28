@@ -17,7 +17,6 @@
 package com.android.server.audio;
 
 import static android.media.AudioDeviceAttributes.ROLE_OUTPUT;
-import static android.media.AudioModeSession.ROUTING_RESULT_FAILED;
 import static android.media.AudioModeSession.ROUTING_RESULT_PREEMPTED;
 import static android.media.AudioModeSession.ROUTING_RESULT_SUCCESSFUL;
 
@@ -169,97 +168,35 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
         }
     }
 
-    public void initializeState(
-            AudioDeviceInfo stableDevice, List<AudioDeviceInfo> availableDevices) {
+    public void onCommunicationDeviceChanged(AudioDeviceInfo device) {
         if (DEBUG) {
-            Slog.d(
-                    TAG,
-                    "initializeState: stableDevice="
-                            + stableDevice
-                            + " availableDevices="
-                            + availableDevices);
+            Slog.d(TAG, "onCommunicationDeviceChanged: " + device);
         }
         synchronized (mLock) {
-            if (!isLive()) {
-                return;
-            }
-            mSetCommDevice = stableDevice;
-            mAvailableDevices = availableDevices;
-            List<IAudioModeSession.Route> routes = getSessionRoutes(availableDevices);
-            dispatchRemote(() -> mCallback.onAvailableRoutesChanged(routes));
-            updateAudioFocus();
-            mAudioService.setMode(mMode, mCallback.asBinder(), mAttributionSource.getPackageName());
-            int requestId = applyRouteAndTrack();
-            dispatchRemote(() -> mCallback.onResumed(requestId));
+            mSetCommDevice = device;
+            updateCommunicationRoute(deviceToRoute(device));
         }
     }
 
-    public void onRequestFulfilled(int reqId, boolean success, AudioDeviceInfo appliedDevice) {
-        if (DEBUG) {
-            Slog.d(
-                    TAG,
-                    "onRequestFulfilled: reqId="
-                            + reqId
-                            + " success="
-                            + success
-                            + " appliedDevice="
-                            + appliedDevice);
-        }
-        synchronized (mLock) {
-            mSetCommDevice = appliedDevice;
-            if (reqId == mPendingRequestId) {
+    @GuardedBy("mLock")
+    private void updateCommunicationRoute(@Nullable IAudioModeSession.Route route) {
+        if (mPendingRequestId != 0) {
+            // non-null pending route
+            if (Objects.equals(mPendingRoute, route)) {
+                final int pRequestId = mPendingRequestId;
                 final IAudioModeSession.Route pRoute = mPendingRoute;
-                mPendingRoute = null;
-                mPendingRequestId = 0;
+                if (DEBUG) {
+                    Slog.d(TAG, "dispatching result: " + pRoute + " : " + pRequestId);
+                }
                 dispatchRemote(
                         () ->
                                 mCallback.onRoutingResult(
-                                        reqId,
+                                        pRequestId,
                                         pRoute,
-                                        success
-                                                ? ROUTING_RESULT_SUCCESSFUL
-                                                : ROUTING_RESULT_FAILED));
-            }
-        }
-    }
-
-    public AudioDeviceInfo getSetCommDevice() {
-        synchronized (mLock) {
-            return mSetCommDevice;
-        }
-    }
-
-    public List<AudioDeviceInfo> getAvailableDevices() {
-        synchronized (mLock) {
-            return new ArrayList<>(mAvailableDevices);
-        }
-    }
-
-    public void onAudioServerDied() {
-        if (DEBUG) {
-            Slog.d(TAG, "onAudioServerDied");
-        }
-        synchronized (mLock) {
-            if (mPendingRequestId != 0) {
-                final int pRequestId = mPendingRequestId;
-                final IAudioModeSession.Route pRoute = mPendingRoute;
-                mPendingRoute = null;
-                dispatchRemote(
-                        () -> mCallback.onRoutingResult(pRequestId, pRoute, ROUTING_RESULT_FAILED));
+                                        ROUTING_RESULT_SUCCESSFUL));
                 mPendingRequestId = 0;
+                mPendingRoute = null;
             }
-        }
-    }
-
-    public void onAudioServerConnected() {
-        if (DEBUG) {
-            Slog.d(TAG, "onAudioServerConnected");
-        }
-        synchronized (mLock) {
-            if (mRequestedRoute != null && getDeviceForRoute(mRequestedRoute) == null) {
-                mRequestedRoute = null;
-            }
-            applyRouteAndTrack();
         }
     }
 
@@ -314,8 +251,12 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
             mMode = request.mode;
             mIsDisplayActiveUseCase = request.isDisplayActiveUseCase;
             mNoFocusModes = request.noFocusModes;
-            mSetCommDevice = null;
+            mSetCommDevice = mDeviceBroker.getCommunicationDevice();
+            updateAudioFocus();
         }
+
+        mAudioService.setMode(
+                mMode, mCallback.asBinder(), mAttributionSource.getPackageName());
     }
 
     @Override
@@ -367,10 +308,6 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
             if (mIsClosed) {
                 return 0;
             }
-            if (mIsClientPaused) {
-                Slog.w(TAG, "setRequestedRoute called while paused");
-                return -1;
-            }
             mRequestedRoute = route;
             return applyRouteAndTrack();
         }
@@ -392,10 +329,20 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
             }
 
             if (mIsClientPaused) {
-                setInactiveState();
+                mAudioService.setMode(
+                        AudioManager.MODE_NORMAL,
+                        mCallback.asBinder(),
+                        mAttributionSource.getPackageName());
+                mDeviceBroker.setCommunicationDevice(
+                        mCallback.asBinder(), mAttributionSource, null, true, true, TAG);
+                updateAudioFocus();
                 dispatchRemote(() -> mCallback.onPaused());
             } else {
-                mDeviceBroker.postInitModeSession(this);
+                updateAudioFocus();
+                mAudioService.setMode(
+                        mMode, mCallback.asBinder(), mAttributionSource.getPackageName());
+                int requestId = applyRouteAndTrack();
+                dispatchRemote(() -> mCallback.onResumed(requestId));
             }
         }
     }
@@ -422,7 +369,13 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
                 return;
             }
             mIsClosed = true;
-            setInactiveState();
+            mAudioService.setMode(
+                    AudioManager.MODE_NORMAL,
+                    mCallback.asBinder(),
+                    mAttributionSource.getPackageName());
+            mDeviceBroker.setCommunicationDevice(
+                    mCallback.asBinder(), mAttributionSource, null, true, true, TAG);
+            updateAudioFocus();
         }
         mDeviceBroker.removeAudioModeSession(this);
         dispatchRemote(() -> mCallback.onClosed());
@@ -438,7 +391,13 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
             }
             mIsServerPaused = true;
             if (!mIsClientPaused) {
-                setInactiveState();
+                mAudioService.setMode(
+                        AudioManager.MODE_NORMAL,
+                        mCallback.asBinder(),
+                        mAttributionSource.getPackageName());
+                mDeviceBroker.setCommunicationDevice(
+                        mCallback.asBinder(), mAttributionSource, null, true, true, TAG);
+                updateAudioFocus();
             }
             dispatchRemote(() -> mCallback.onPaused());
         }
@@ -454,7 +413,11 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
             }
             mIsServerPaused = false;
             if (!mIsClientPaused) {
-                mDeviceBroker.postInitModeSession(this);
+                updateAudioFocus();
+                mAudioService.setMode(
+                        mMode, mCallback.asBinder(), mAttributionSource.getPackageName());
+                int requestId = applyRouteAndTrack();
+                dispatchRemote(() -> mCallback.onResumed(requestId));
             }
         }
     }
@@ -514,33 +477,38 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
 
     @GuardedBy("mLock")
     private int applyRouteAndTrack() {
-        if (!isLive()) {
-            return -1;
-        }
         int requestId = getNextRequestId();
-        mSelectedRoute = mRequestedRoute != null ? mRequestedRoute : getComputedRoute();
-        // should always be non-null, since some device be available
-        var selectedDevice = getDeviceForRoute(mSelectedRoute);
-        if (selectedDevice == null) {
-            return -1;
+        if (isLive()) {
+            mSelectedRoute = mRequestedRoute != null ? mRequestedRoute : getComputedRoute();
+            // should always be non-null, since some device be available
+            var selectedDevice = getDeviceForRoute(mSelectedRoute);
+            if (selectedDevice == null) {
+                return -1;
+            }
+            // succeed current if already set, and no change is pending
+            if (mSetCommDevice != null && selectedDevice.equals(mSetCommDevice) &&
+                    mPendingRequestId == 0) {
+                final IAudioModeSession.Route selectedRoute = mSelectedRoute;
+                dispatchRemote(
+                        () ->
+                                mCallback.onRoutingResult(
+                                        requestId, selectedRoute, ROUTING_RESULT_SUCCESSFUL));
+                return requestId;
+            }
+            // Preempt previous if exists
+            if (mPendingRequestId != 0) {
+                final int pRequestId = mPendingRequestId;
+                final IAudioModeSession.Route pRoute = mPendingRoute;
+                dispatchRemote(() -> mCallback.onRoutingResult(pRequestId, pRoute,
+                        ROUTING_RESULT_PREEMPTED));
+                mPendingRequestId = 0;
+                mPendingRoute = null;
+            }
+            mDeviceBroker.setCommunicationDevice(mCallback.asBinder(), mAttributionSource,
+                    selectedDevice, true, true, TAG);
+            mPendingRequestId = requestId;
+            mPendingRoute = mSelectedRoute;
         }
-        // Preempt previous if exists
-        if (mPendingRequestId != 0) {
-            final int pRequestId = mPendingRequestId;
-            final IAudioModeSession.Route pRoute = mPendingRoute;
-            dispatchRemote(
-                    () -> mCallback.onRoutingResult(pRequestId, pRoute, ROUTING_RESULT_PREEMPTED));
-        }
-        mDeviceBroker.setCommunicationDevice(
-                mCallback.asBinder(),
-                mAttributionSource,
-                selectedDevice,
-                true,
-                TAG,
-                this,
-                requestId);
-        mPendingRequestId = requestId;
-        mPendingRoute = mSelectedRoute;
         return requestId;
     }
 
@@ -559,26 +527,6 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
                         Slog.wtf(TAG, "Client died", e);
                     }
                 });
-    }
-
-    @GuardedBy("mLock")
-    private void setInactiveState() {
-        if (mPendingRequestId != 0) {
-            final int pRequestId = mPendingRequestId;
-            final IAudioModeSession.Route pRoute = mPendingRoute;
-            mPendingRoute = null;
-            dispatchRemote(
-                    () -> mCallback.onRoutingResult(pRequestId, pRoute, ROUTING_RESULT_PREEMPTED));
-            mPendingRequestId = 0;
-        }
-        mSetCommDevice = null;
-        mDeviceBroker.setCommunicationDevice(
-                mCallback.asBinder(), mAttributionSource, null, true, TAG, this, 0);
-        mAudioService.setMode(
-                AudioManager.MODE_NORMAL,
-                mCallback.asBinder(),
-                mAttributionSource.getPackageName());
-        updateAudioFocus();
     }
 
     @GuardedBy("mLock")

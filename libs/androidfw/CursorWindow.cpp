@@ -271,8 +271,8 @@ void* CursorWindow::offsetToPtr(uint32_t offset, uint32_t bufferSize = 0) {
                 << " out of bounds, max value " << mSize;
         return nullptr;
     }
-    if (offset + bufferSize > mSize) {
-        LOG(ERROR) << "End offset " << (offset + bufferSize)
+    if (bufferSize > mSize - offset) {
+        LOG(ERROR) << "End offset " << (static_cast<uint64_t>(offset) + bufferSize)
                 << " out of bounds, max value " << mSize;
         return nullptr;
     }

@@ -64,9 +64,9 @@ import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -410,7 +410,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
 
     val density = LocalDensity.current
     val expansionFraction by viewModel.expandFraction.collectAsStateWithLifecycle(0f)
-    val screenHeight = with(density) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
+    val windowHeight = LocalWindowInfo.current.containerSize.height.toFloat()
 
     val scrimRounding =
         viewModel.shadeScrimRounding.collectAsStateWithLifecycle(ShadeScrimRounding())
@@ -626,7 +626,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
                         modifier =
                             Modifier.windowInsetsBottomHeight(WindowInsets.imeAnimationTarget)
                                 .onGloballyPositioned { coordinates: LayoutCoordinates ->
-                                    imeTop.floatValue = screenHeight - coordinates.size.height
+                                    imeTop.floatValue = windowHeight - coordinates.size.height
                                 }
                     )
                 }

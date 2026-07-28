@@ -28,7 +28,9 @@ import android.os.Bundle
 import android.os.allowlist.AllowlistManager
 import android.os.allowlist.AllowlistRequest
 import android.os.allowlist.AllowlistResponse
+import android.content.pm.SignedPackageWithMetadata
 import android.os.allowlist.SignedPackageMultiMap
+import android.os.allowlist.SignedPackageWithMetadataMultiMap
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.CheckFlagsRule
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
@@ -550,7 +552,7 @@ class SystemAppFunctionAllowlistReaderTest {
         )
         setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, initialMap)
 
-        // Populate cache (so mCache is populated with 2 items and mIsCacheComplete = false)
+        // Populate cache (so mCache is populated with 2 items and mIsFullyCached = false)
         allowlistReader.isAllowlisted(agent1, TARGET_PACKAGE, 0).get()
 
         @Suppress("UNCHECKED_CAST")
@@ -887,7 +889,7 @@ class SystemAppFunctionAllowlistReaderTest {
 
         // 2. Query agent3, which is not in the cache (due to capacity eviction
         // or initial population limit).
-        // Since mIsCacheComplete is false, it must NOT use the fast-path but execute a fallback query.
+        // Since mIsFullyCached is false, it must NOT use the fast-path but execute a fallback query.
         val result = allowlistReader.isAllowlisted(agent3, TARGET_PACKAGE, 0).get()
 
         assertThat(result).isTrue()
@@ -920,7 +922,7 @@ class SystemAppFunctionAllowlistReaderTest {
         // 1. Query agent1. This triggers cache population.
         // Cache will populate with agent1 (weight = 2).
         // agent2 will be skipped because it would exceed the weight limit of 2.
-        // mIsCacheComplete will be set to false.
+        // mIsFullyCached will be set to false.
         assertThat(allowlistReader.isAllowlisted(agent1, "com.example.target1", 0).get()).isTrue()
 
         // Verify queryAllowlist was called once for cache population
@@ -1045,6 +1047,132 @@ class SystemAppFunctionAllowlistReaderTest {
             directExecutor,
             null
         )
+    }
+
+    private fun buildSignedPackageWithMetadata(
+        packageName: String,
+        signature: Signature? = null,
+        metadata: Bundle = Bundle(),
+    ): SignedPackageWithMetadata {
+        val digest = signature?.let { PackageUtils.computeSha256DigestBytes(it.toByteArray()) }
+        return SignedPackageWithMetadata(SignedPackage(packageName, digest), metadata)
+    }
+
+    private fun setupAllowlistResponseV2(
+        status: Int,
+        allowlistMap: Map<SignedPackageWithMetadata, List<SignedPackageWithMetadata>>?,
+    ) {
+        doAnswer { invocation ->
+                val consumer = invocation.arguments[2] as Consumer<AllowlistResponse>
+                val data = Bundle()
+                if (allowlistMap != null) {
+                    val multiMap = SignedPackageWithMetadataMultiMap(allowlistMap)
+                    data.putParcelable(
+                        AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP,
+                        multiMap,
+                    )
+                }
+                consumer.accept(AllowlistResponse(status, data))
+            }
+            .`when`(allowlistManager)
+            .queryAllowlist(any(), any(), any())
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun isAllowlisted_v2FlagEnabled_metadataDownloaded_skipsPreinstalledCheck() {
+        setUpReaderWithPackageUtils(isPrivilegedOrKnownSigner = false)
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+
+        val metadata = Bundle().apply {
+            putBoolean(AllowlistManager.METADATA_KEY_APP_FUNCTION_TYPE_DOWNLOADED, true)
+        }
+        val agentSigned = buildSignedPackageWithMetadata(AGENT_PACKAGE, SIGNATURE, metadata)
+        val targetSigned = buildSignedPackageWithMetadata(TARGET_PACKAGE)
+        val allowlistMap = mapOf(agentSigned to listOf(targetSigned))
+        setupAllowlistResponseV2(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun isAllowlisted_v2FlagEnabled_metadataPreinstalled_enforcesPreinstalledCheck_nonPrivilegedFails() {
+        setUpReaderWithPackageUtils(isPrivilegedOrKnownSigner = false)
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+
+        val metadata = Bundle().apply {
+            putBoolean(AllowlistManager.METADATA_KEY_APP_FUNCTION_TYPE_PREINSTALLED, true)
+        }
+        val agentSigned = buildSignedPackageWithMetadata(AGENT_PACKAGE, SIGNATURE, metadata)
+        val targetSigned = buildSignedPackageWithMetadata(TARGET_PACKAGE)
+        val allowlistMap = mapOf(agentSigned to listOf(targetSigned))
+        setupAllowlistResponseV2(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+        assertThat(result).isFalse()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun isAllowlisted_v2FlagEnabled_metadataPreinstalled_enforcesPreinstalledCheck_privilegedSucceeds() {
+        setUpReaderWithPackageUtils(isPrivilegedOrKnownSigner = true)
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+
+        val metadata = Bundle().apply {
+            putBoolean(AllowlistManager.METADATA_KEY_APP_FUNCTION_TYPE_PREINSTALLED, true)
+        }
+        val agentSigned = buildSignedPackageWithMetadata(AGENT_PACKAGE, SIGNATURE, metadata)
+        val targetSigned = buildSignedPackageWithMetadata(TARGET_PACKAGE)
+        val allowlistMap = mapOf(agentSigned to listOf(targetSigned))
+        setupAllowlistResponseV2(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun isAllowlisted_v2FlagEnabled_metadataMissing_defaultToPreinstalledCheck_nonPrivilegedFails() {
+        setUpReaderWithPackageUtils(isPrivilegedOrKnownSigner = false)
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+
+        val agentSigned = buildSignedPackageWithMetadata(AGENT_PACKAGE, SIGNATURE, Bundle.EMPTY)
+        val targetSigned = buildSignedPackageWithMetadata(TARGET_PACKAGE)
+        val allowlistMap = mapOf(agentSigned to listOf(targetSigned))
+        setupAllowlistResponseV2(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+        assertThat(result).isFalse()
+    }
+
+    @Test
+    @RequiresFlagsDisabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun isAllowlisted_v2FlagDisabled_fallbackToV1() {
+        setUpReaderWithNullPackageUtils()
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
+        val targetSignedPackage = buildSignedPackage(TARGET_PACKAGE)
+        val allowlistMap = mapOf(agentSignedPackage to listOf(targetSignedPackage))
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun isAllowlisted_v2FlagEnabled_providerNoV2Support_fallbackToV1() {
+        setUpReaderWithPackageUtils(isPrivilegedOrKnownSigner = false)
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
+        val targetSignedPackage = buildSignedPackage(TARGET_PACKAGE)
+        val allowlistMap = mapOf(agentSignedPackage to listOf(targetSignedPackage))
+        setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+        assertThat(result).isFalse()
     }
 
     private lateinit var context: Context

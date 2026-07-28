@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.SystemClock;
 import android.os.SystemProperties;
+import android.os.Trace;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.ArrayMap;
 import android.util.Log;
@@ -28,6 +29,7 @@ import android.view.Choreographer;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.WeakHashMap;
 
 /**
  * This custom, static handler handles the timing pulse that is shared by all active
@@ -54,6 +56,9 @@ public class AnimationHandler {
             new ArrayMap<>();
     private final ArrayList<AnimationFrameCallback> mAnimationCallbacks =
             new ArrayList<>();
+    @Nullable
+    private final AnimationLeakDetector mLeakDetector =
+            AnimationLeakDetector.isEnabled() ? new AnimationLeakDetector() : null;
     private AnimationFrameCallbackProvider mProvider;
 
     // Static flag which allows the pausing behavior to be globally disabled/enabled.
@@ -321,6 +326,10 @@ public class AnimationHandler {
         if (delay > 0) {
             mDelayedCallbackStartTime.put(callback, (SystemClock.uptimeMillis() + delay));
         }
+
+        if (mLeakDetector != null) {
+            mLeakDetector.captureStartStackIfNeeded(callback);
+        }
     }
 
     /**
@@ -329,6 +338,9 @@ public class AnimationHandler {
      */
     public void removeCallback(AnimationFrameCallback callback) {
         mDelayedCallbackStartTime.remove(callback);
+        if (mLeakDetector != null) {
+            mLeakDetector.removeCallback(callback);
+        }
         int id = mAnimationCallbacks.indexOf(callback);
         if (id >= 0) {
             mAnimationCallbacks.set(id, null);
@@ -384,7 +396,13 @@ public class AnimationHandler {
                 continue;
             }
             if (isCallbackDue(callback, currentTime)) {
-                callback.doAnimationFrame(frameTime);
+                if (mLeakDetector != null) {
+                    // detectLeaks() always dispatches to callback.doAnimationFrame(); it
+                    // just runs additional leak-tracking checks around that call.
+                    mLeakDetector.detectLeaks(callback, frameTime);
+                } else {
+                    callback.doAnimationFrame(frameTime);
+                }
             }
         }
         cleanUpList();
@@ -499,6 +517,19 @@ public class AnimationHandler {
          * @return if the animation has finished.
          */
         boolean doAnimationFrame(long frameTime);
+
+        /**
+         * Returns the name of this callback for tracing purposes.
+         *
+         * <p>Only called while a trace is active and a callback has been flagged as
+         * a potential leak, to build a human-readable trace section name. The
+         * default implementation uses {@link Class#getSimpleName()}, which is
+         * relatively expensive and uncached; implementations on a hot path may
+         * override this to return a constant instead.
+         */
+        default String getNameForTrace() {
+            return getClass().getSimpleName();
+        }
     }
 
     /**

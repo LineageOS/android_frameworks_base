@@ -39,14 +39,17 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.widget.remotecompose.core.CoreDocument;
 import com.android.internal.widget.remotecompose.core.CoreDocument.ShaderControl;
 import com.android.internal.widget.remotecompose.core.Limits;
+import com.android.internal.widget.remotecompose.core.RemoteComposeBuffer;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
 import com.android.internal.widget.remotecompose.core.RemoteContextActions;
 import com.android.internal.widget.remotecompose.core.operations.NamedVariable;
 import com.android.internal.widget.remotecompose.core.operations.RootContentBehavior;
 import com.android.internal.widget.remotecompose.core.operations.Theme;
 import com.android.internal.widget.remotecompose.core.operations.layout.Component;
+import com.android.internal.widget.remotecompose.core.operations.loom.PatternCallback;
 import com.android.internal.widget.remotecompose.core.semantics.ScrollableComponent;
 import com.android.internal.widget.remotecompose.player.accessibility.platform.RemoteComposeTouchHelper;
+import com.android.internal.widget.remotecompose.player.platform.AndroidCustomContext;
 import com.android.internal.widget.remotecompose.player.platform.AndroidFloatSystemVariables;
 import com.android.internal.widget.remotecompose.player.platform.AndroidRemoteContext;
 import com.android.internal.widget.remotecompose.player.platform.BitmapLoader;
@@ -55,11 +58,19 @@ import com.android.internal.widget.remotecompose.player.platform.RemoteComposeVi
 import com.android.internal.widget.remotecompose.player.platform.RemotePreparedDocument;
 import com.android.internal.widget.remotecompose.player.platform.SensorSupport;
 import com.android.internal.widget.remotecompose.player.platform.SettingsRetriever;
+import com.android.internal.widget.remotecompose.player.platform.SoundSupport;
 import com.android.internal.widget.remotecompose.player.platform.ThemeSupport;
+import com.android.internal.widget.remotecompose.player.platform.TypefaceResolver;
 import com.android.internal.widget.remotecompose.player.state.StateUpdater;
 import com.android.internal.widget.remotecompose.player.state.StateUpdaterImpl;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * This is a player for a RemoteComposeDocument.
@@ -76,20 +87,108 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
 
     // Theme constants
     public static final int THEME_UNSPECIFIED = Theme.UNSPECIFIED;
+
     public static final int THEME_LIGHT = Theme.LIGHT;
+
     public static final int THEME_DARK = Theme.DARK;
 
     // Expose to subclasses to enable player extensibility.
-    protected RemoteComposeView mInner;
+    @NonNull protected RemoteComposeView mInner;
     private StateUpdater mStateUpdater;
 
     private final @NonNull ThemeSupport mThemeSupport = new ThemeSupport();
     private final @NonNull SensorSupport mSensorsSupport = new SensorSupport();
     private final @NonNull HapticSupport mHapticSupport = new HapticSupport();
+    private final @NonNull SoundSupport mSoundSupport = new SoundSupport();
     private @Nullable FloatSystemVariables mFloatSystemVariables =
             new AndroidFloatSystemVariables();
 
     private @NonNull ShaderControl mShaderControl = (shader) -> false;
+
+    private final HashMap<String, RemoteComposeBuffer> mLoadedMacros = new HashMap<>();
+
+    private final PatternCallback mPatternCallbackInternal =
+            new PatternCallback() {
+                @Override
+                public void patternFound(
+                        @NonNull String name, @NonNull RemoteComposeBuffer buffer) {
+                    saveMacro(name, buffer);
+                }
+            };
+
+    private void saveMacro(@NonNull String name, @NonNull RemoteComposeBuffer buffer) {
+        File folder = new File(getContext().getFilesDir(), "macros");
+        if (!folder.exists()) {
+            folder.mkdirs();
+        }
+        File file = new File(folder, name + ".mrc");
+        try {
+            String canonicalFolderPath = folder.getCanonicalPath();
+            String canonicalFilePath = file.getCanonicalPath();
+            if (!canonicalFilePath.startsWith(canonicalFolderPath + File.separator)) {
+                Log.e("RemoteComposePlayer", "Invalid macro name (path traversal detected)");
+                return;
+            }
+        } catch (IOException e) {
+            Log.e("RemoteComposePlayer", "Failed to resolve canonical path for macro", e);
+            return;
+        }
+        mLoadedMacros.put(name, buffer);
+        if (mInner.getDocument() != null) {
+            // mInner.getDocument().getDocument().addMacro(name, buffer);
+            // mInner.getDocument().reinflate();
+        }
+        try (FileOutputStream fos = new FileOutputStream(file)) {
+            fos.write(buffer.getBuffer().cloneBytes());
+        } catch (IOException e) {
+            Log.e("RemoteComposePlayer", "Error saving macro " + name, e);
+        }
+    }
+
+    /** Load macros from the internal storage */
+    public void loadMacros() {
+        if (isInEditMode()) {
+            return;
+        }
+        // Temporarily disabled.
+        if (true) {
+            return;
+        }
+        try {
+            File filesDir = getContext().getFilesDir();
+            if (filesDir == null) {
+                return;
+            }
+            File folder = new File(filesDir, "macros");
+            if (!folder.exists()) {
+                return;
+            }
+            File[] files = folder.listFiles();
+            if (files == null) {
+                return;
+            }
+            for (File file : files) {
+                if (file.getName().endsWith(".mrc")) {
+                    String name = file.getName().substring(0, file.getName().length() - 4);
+                    try (FileInputStream fis = new FileInputStream(file)) {
+                        RemoteComposeBuffer buffer = RemoteComposeBuffer.fromInputStream(fis);
+                        mLoadedMacros.put(name, buffer);
+                        if (mInner.getDocument() != null) {
+                            CoreDocument doc = mInner.getDocument().getDocument();
+                            doc.mLoomManager.addMacroFromBuffer(name, buffer);
+                        }
+                    } catch (IOException e) {
+                        Log.e("RemoteComposePlayer", "Error loading macro " + file.getName(), e);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.e("RemoteComposePlayer", "Error loading macros", e);
+        }
+        if (mInner.getDocument() != null) {
+            mInner.getDocument().reinflate();
+        }
+    }
 
     public RemoteComposePlayer(@NonNull Context context) {
         super(context);
@@ -273,16 +372,20 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
      * @param value the document to update variables in the current document width
      */
     public void updateDocument(@NonNull RemoteDocument value) {
-        AndroidRemoteContext tmpContext = new AndroidRemoteContext(value.getClock());
-        tmpContext.setAccessibilityAnimationEnabled(
-                SettingsRetriever.animationsEnabled(getContext()));
-        value.initializeContext(tmpContext);
-        float density = getContext().getResources().getDisplayMetrics().density;
-        tmpContext.setAnimationEnabled(true);
-        tmpContext.setDensity(density);
-        tmpContext.setUseChoreographer(false);
-        mInner.applyUpdate(value);
-        mInner.invalidate();
+        try {
+            AndroidRemoteContext tmpContext = new AndroidRemoteContext(value.getClock());
+            tmpContext.setAccessibilityAnimationEnabled(
+                    SettingsRetriever.animationsEnabled(getContext()));
+            value.initializeContext(tmpContext);
+            float density = getContext().getResources().getDisplayMetrics().density;
+            tmpContext.setAnimationEnabled(true);
+            tmpContext.setDensity(density);
+            tmpContext.setUseChoreographer(false);
+            mInner.applyUpdate(value);
+            mInner.invalidate();
+        } catch (Throwable t) {
+            Log.e("RemoteComposePlayer", "Error updating document", t);
+        }
     }
 
     /**
@@ -291,55 +394,82 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
      * @param buffer the document to update variables in the current document width
      */
     public void updateDocument(@NonNull byte[] buffer) {
-        RemoteDocument document = new RemoteDocument(buffer);
-        updateDocument(document);
+        try {
+            RemoteDocument document = new RemoteDocument(buffer);
+            updateDocument(document);
+        } catch (Throwable t) {
+            Log.e("RemoteComposePlayer", "Error loading update document", t);
+        }
     }
 
     /** Set a document on the player */
     public void setDocument(@NonNull byte[] buffer) {
-        RemoteDocument document = new RemoteDocument(buffer);
-        setDocument(document);
+        try {
+            RemoteDocument document = new RemoteDocument(buffer);
+            setDocument(document);
+        } catch (Throwable t) {
+            Log.e("RemoteComposePlayer", "Error loading document", t);
+        }
     }
 
     /** Set a document on the player */
     public void setDocument(@NonNull InputStream inputStream) {
-        RemoteDocument document = new RemoteDocument(inputStream);
-        setDocument(document);
+        try {
+            RemoteDocument document = new RemoteDocument(inputStream);
+            setDocument(document);
+        } catch (Throwable t) {
+            Log.e("RemoteComposePlayer", "Error loading document", t);
+        }
     }
 
     /** Set a document on the player */
     public void setDocument(@Nullable RemoteDocument value) {
-        if (value != null) {
-            if (value.canBeDisplayed(
-                    MAX_SUPPORTED_MAJOR_VERSION, MAX_SUPPORTED_MINOR_VERSION, 0L)) {
-                if (value.isUpdateDoc()) {
-                    updateDocument(value);
-                    return;
+        try {
+            if (value != null) {
+                for (Map.Entry<String, RemoteComposeBuffer> entry : mLoadedMacros.entrySet()) {
+                    value.getDocument()
+                            .mLoomManager
+                            .addMacroFromBuffer(entry.getKey(), entry.getValue());
                 }
-                mInner.setDocument(value);
-                int contentBehavior = value.getDocument().getContentScroll();
-                applyContentBehavior(contentBehavior);
+
+                value.reinflate();
+                if (value.canBeDisplayed(
+                        MAX_SUPPORTED_MAJOR_VERSION, MAX_SUPPORTED_MINOR_VERSION, 0L)) {
+                    if (value.isUpdateDoc()) {
+                        updateDocument(value);
+                        return;
+                    }
+                    mInner.setDocument(value);
+                    int contentBehavior = value.getDocument().getContentScroll();
+                    applyContentBehavior(contentBehavior);
+                } else {
+                    Log.e("RemoteComposePlayer", "Unsupported document ");
+                }
+
+                RemoteComposeTouchHelper.REGISTRAR.setAccessibilityDelegate(
+                        this, value.getDocument());
+
             } else {
-                Log.e("RemoteComposePlayer", "Unsupported document ");
+                // TODO discuss with Nico
+                //            mInner.setDocument(null);
+
+                RemoteComposeTouchHelper.REGISTRAR.clearAccessibilityDelegate(this);
             }
 
-            RemoteComposeTouchHelper.REGISTRAR.setAccessibilityDelegate(this, value.getDocument());
-        } else {
-            // TODO discuss with Nico
-            //            mInner.setDocument(null);
+            FloatSystemVariables sysVar = mFloatSystemVariables;
+            if (sysVar != null) {
+                sysVar.loadSystemVariables(
+                        mInner, mInner.getNamedVariables(NamedVariable.FLOAT_TYPE));
+            }
 
-            RemoteComposeTouchHelper.REGISTRAR.clearAccessibilityDelegate(this);
+            mThemeSupport.mapColors(getContext(), mInner);
+            mSensorsSupport.setupSensors(getContext().getApplicationContext(), mInner);
+            mHapticSupport.setupHaptics(mInner);
+            mInner.setSoundEngine(mSoundSupport.buildEngine());
+            mInner.checkShaders(mShaderControl);
+        } catch (Throwable t) {
+            Log.e("RemoteComposePlayer", "Error setting document", t);
         }
-
-        FloatSystemVariables sysVar = mFloatSystemVariables;
-        if (sysVar != null) {
-            sysVar.loadSystemVariables(mInner, mInner.getNamedVariables(NamedVariable.FLOAT_TYPE));
-        }
-
-        mThemeSupport.mapColors(getContext(), mInner);
-        mSensorsSupport.setupSensors(getContext().getApplicationContext(), mInner);
-        mHapticSupport.setupHaptics(mInner);
-        mInner.checkShaders(mShaderControl);
     }
 
     @Override
@@ -413,11 +543,13 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
     }
 
     private void init(@NonNull Context context, @NonNull AttributeSet attrs, int defStyleAttr) {
+        mSoundSupport.init(context);
         LayoutParams layoutParams =
                 new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
         setBackgroundColor(Color.TRANSPARENT);
         mInner = new RemoteComposeView(context, attrs, defStyleAttr);
         mInner.setDebug(Build.IS_USERDEBUG || Build.IS_ENG ? 1 : 0);
+        loadMacros();
         if (mInner.getRemoteContext() instanceof AndroidRemoteContext) {
             ((AndroidRemoteContext) mInner.getRemoteContext())
                     .setAccessibilityAnimationEnabled(
@@ -425,6 +557,7 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
         }
         mInner.setBackgroundColor(Color.TRANSPARENT);
         addView(mInner, layoutParams);
+        mInner.setMacroCallback(mPatternCallbackInternal);
         mStateUpdater = new StateUpdaterImpl(getRemoteContext());
     }
 
@@ -435,6 +568,33 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
      */
     public void setBitmapLoader(@NonNull BitmapLoader bitmapLoader) {
         ((AndroidRemoteContext) mInner.getRemoteContext()).setBitmapLoader(bitmapLoader);
+    }
+
+    /**
+     * Sets a custom support on the RemoteContext.
+     *
+     * @param androidCustomSupport new custom support handler
+     */
+    public void setCustomSupport(@Nullable AndroidCustomContext androidCustomSupport) {
+        mInner.setCustomSupport(androidCustomSupport);
+    }
+
+    /**
+     * Sets the TypefaceResolver to be used by the PaintContext.
+     *
+     * @param typefaceResolver The TypefaceResolver to be used.
+     */
+    public void setTypefaceResolver(@NonNull TypefaceResolver typefaceResolver) {
+        ((AndroidRemoteContext) mInner.getRemoteContext()).setTypefaceResolver(typefaceResolver);
+    }
+
+    /**
+     * Gets the current TypefaceResolver used by the PaintContext.
+     *
+     * @return The current TypefaceResolver.
+     */
+    public @Nullable TypefaceResolver getTypefaceResolver() {
+        return ((AndroidRemoteContext) mInner.getRemoteContext()).getTypefaceResolver();
     }
 
     /** Sets a FloatSystemVariables on the RemoteContext. */
@@ -529,11 +689,7 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
         mInner.setLocalFloat(name, value);
     }
 
-    /**
-     * Get the animation time. This is used in many
-     *
-     * @return
-     */
+    /** Get the animation time. This is used in many */
     public float getAnimationTime() {
         return mInner.getAnimationTime();
     }
@@ -797,7 +953,8 @@ public class RemoteComposePlayer extends FrameLayout implements RemoteContextAct
      */
     public @Nullable PreparedDocument prepareDocument(@NonNull RemoteDocument doc) {
         if (isCompatible(doc)) {
-            return new RemotePreparedDocument(doc);
+            AndroidRemoteContext context = (AndroidRemoteContext) mInner.getRemoteContext();
+            return new RemotePreparedDocument(doc, context.getBitmapLoader());
         }
         return null;
     }

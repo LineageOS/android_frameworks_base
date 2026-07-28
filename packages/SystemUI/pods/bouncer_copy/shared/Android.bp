@@ -20,8 +20,8 @@ package {
 
 android_library {
     name: "com.android.systemui.bouncer_copy.shared_api",
-    package_name: "com.android.systemui.bouncer.shared.api",
     defaults: ["sysui_api"],
+    package_name: "com.android.systemui.bouncer.shared.api",
     static_libs: [
         // go/keep-sorted start
         "animationlib",

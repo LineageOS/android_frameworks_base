@@ -85,6 +85,7 @@ public final class AuditLogDataEntry implements Parcelable {
     @Nullable private final String mAuditedPackageName;
     private final @AuditFeature int mFeature;
     @Nullable private final String mProactiveAssistanceQueryTriggerPackageName;
+    @Nullable private final String mGatewayPackageName;
     @Nullable private final String mEgressPackageName;
     @Nullable private final String mEgressedQuery;
     @Nullable private final String mResponse;
@@ -97,6 +98,7 @@ public final class AuditLogDataEntry implements Parcelable {
         mFeature = builder.mFeature;
         mProactiveAssistanceQueryTriggerPackageName =
                 builder.mProactiveAssistanceQueryTriggerPackageName;
+        mGatewayPackageName = builder.mGatewayPackageName;
         mEgressPackageName = builder.mEgressPackageName;
         mEgressedQuery = builder.mEgressedQuery;
         mResponse = builder.mResponse;
@@ -109,6 +111,7 @@ public final class AuditLogDataEntry implements Parcelable {
         mAuditedPackageName = in.readString8();
         mFeature = in.readInt();
         mProactiveAssistanceQueryTriggerPackageName = in.readString8();
+        mGatewayPackageName = in.readString8();
         mEgressPackageName = in.readString8();
         mEgressedQuery = in.readString8();
         mResponse = in.readString8();
@@ -157,6 +160,13 @@ public final class AuditLogDataEntry implements Parcelable {
         return mProactiveAssistanceQueryTriggerPackageName;
     }
 
+    /** Returns the gateway package name associated with this entry, or null if not applicable. */
+    @Hide
+    @Nullable
+    public String getGatewayPackageName() {
+        return mGatewayPackageName;
+    }
+
     /** Returns the egress package name associated with this entry, or null if not applicable. */
     @Nullable
     public String getEgressPackageName() {
@@ -190,6 +200,7 @@ public final class AuditLogDataEntry implements Parcelable {
         @Nullable private String mAuditedPackageName = null;
         private @AuditFeature int mFeature = FEATURE_UNSET;
         @Nullable private String mProactiveAssistanceQueryTriggerPackageName = null;
+        @Nullable private String mGatewayPackageName = null;
         @Nullable private String mEgressPackageName = null;
         @Nullable private String mEgressedQuery = null;
         @Nullable private String mResponse = null;
@@ -255,6 +266,14 @@ public final class AuditLogDataEntry implements Parcelable {
             return this;
         }
 
+        /** Sets the gateway package name associated with this entry. */
+        @Hide
+        @NonNull
+        public Builder setGatewayPackageName(@Nullable String gatewayPackageName) {
+            mGatewayPackageName = gatewayPackageName;
+            return this;
+        }
+
         /** Sets the egress package name associated with this entry. */
         @NonNull
         public Builder setEgressPackageName(@Nullable String egressPackageName) {
@@ -310,6 +329,7 @@ public final class AuditLogDataEntry implements Parcelable {
         dest.writeString8(mAuditedPackageName);
         dest.writeInt(mFeature);
         dest.writeString8(mProactiveAssistanceQueryTriggerPackageName);
+        dest.writeString8(mGatewayPackageName);
         dest.writeString8(mEgressPackageName);
         dest.writeString8(mEgressedQuery);
         dest.writeString8(mResponse);

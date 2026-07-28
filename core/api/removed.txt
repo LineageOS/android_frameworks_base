@@ -2,8 +2,15 @@
 // - style=java
 package android.agenticon {
 
+  @FlaggedApi("android.app.status_bar_agent_icon") public final class AgentTaskEvent implements android.os.Parcelable {
+    method @Deprecated @Nullable public android.graphics.drawable.Icon getIcon();
+    method @Deprecated @Nullable public android.graphics.drawable.Icon getTextBackground();
+  }
+
   @FlaggedApi("android.app.status_bar_agent_icon") public static final class AgentTaskEvent.Builder {
     ctor @Deprecated public AgentTaskEvent.Builder(@NonNull CharSequence, @NonNull android.app.PendingIntent);
+    method @Deprecated @NonNull public android.agenticon.AgentTaskEvent.Builder setIcon(@Nullable android.graphics.drawable.Icon);
+    method @Deprecated @NonNull public android.agenticon.AgentTaskEvent.Builder setTextBackground(@Nullable android.graphics.drawable.Icon);
   }
 
   @FlaggedApi("android.app.status_bar_agent_icon") public static final class AgentTaskState.Builder {

@@ -763,6 +763,23 @@ public class HardwareRenderer {
     }
 
     /**
+     * Notifies the hardware renderer that no frame will be produced for the current vsync.
+     * This allows RenderThread-driven animations to run immediately.
+     */
+    @Hide
+    public void notifyNoFrame() {
+        nNotifyNoFrame(mNativeProxy);
+    }
+
+    /**
+     * Notifies the hardware renderer of the vsync id of the frame currently being processed.
+     */
+    @Hide
+    public void notifyFrameVsyncId(long vsyncId) {
+        nNotifyFrameVsyncId(mNativeProxy, vsyncId);
+    }
+
+    /**
      * Change the HardwareRenderer's opacity. Will take effect on the next frame produced.
      *
      * <p>If the renderer is set to opaque it is the app's responsibility to ensure that the
@@ -1862,6 +1879,10 @@ public class HardwareRenderer {
     private static native void nStopDrawing(long nativeProxy);
 
     private static native void nNotifyFramePending(long nativeProxy);
+
+    private static native void nNotifyNoFrame(long nativeProxy);
+
+    private static native void nNotifyFrameVsyncId(long nativeProxy, long vsyncId);
 
     private static native void nDumpProfileInfo(long nativeProxy, FileDescriptor fd,
             @DumpFlags int dumpFlags);

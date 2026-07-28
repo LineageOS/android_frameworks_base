@@ -1200,6 +1200,22 @@ class MouseKeysInterceptorTest {
         verify(mockVirtualMouse, times(1)).sendMouseRelativeEvent(any())
     }
 
+    /**
+     * Verifies that destroying the interceptor correctly cleans up the virtual mouse device.
+     * This ensures that the subclass correctly calls `super.onDestroy()` and the base class
+     * handles the resource cleanup.
+     */
+    @Test
+    fun onDestroy_closesVirtualMouse() {
+        setupMouseKeysInterceptor(usePrimaryKeys = true)
+
+        // Call onDestroy to simulate the interceptor being destroyed
+        mouseKeysInterceptor.onDestroy()
+
+        // Verify that the virtual mouse is closed, which is handled by the superclass
+        verify(mockVirtualMouse).close()
+    }
+
     private fun testDirectionalKey(
         keyCode: Int,
         deviceId: Int,

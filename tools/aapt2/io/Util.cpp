@@ -45,7 +45,7 @@ bool CopyInputStreamToArchive(IAaptContext* context, android::InputStream* in,
 }
 
 static bool CopyFileToArchiveRaw(IAaptContext* context, io::IFile* file, std::string_view out_path,
-                                 const ::ZipEntry* info, IArchiveWriter* writer) {
+                                 const ::ZipEntry64* info, IArchiveWriter* writer) {
   TRACE_CALL();
   std::unique_ptr<io::IData> data = file->OpenAsRawData();
   if (!data) {

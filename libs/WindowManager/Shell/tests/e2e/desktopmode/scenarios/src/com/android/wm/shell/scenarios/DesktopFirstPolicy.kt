@@ -200,19 +200,23 @@ abstract class DesktopFirstPolicy(
     }
 
     private fun triggerLaunchFromSource() {
+        val shouldHomeBeVisible =
+            backgroundState == BackgroundState.HOME_ON_TOP ||
+                (DesktopState.fromContext(instrumentation.context)
+                    .shouldShowHomeBehindDesktop(DEFAULT_DISPLAY) &&
+                    backgroundState == BackgroundState.DESK_ON_TOP)
         when (launchSource) {
             LaunchSource.TASKBAR_ICON -> {
                 tapl.launcherProcessInfo.showTaskbarIfHidden()
-                tapl.launchedAppState.taskbar
-                    .getAppIcon(targetApp.appName)
-                    .launch(targetApp.packageName)
+                val taskbar =
+                    if (shouldHomeBeVisible) {
+                        tapl.workspace.taskbar
+                    } else {
+                        tapl.launchedAppState.taskbar
+                    }
+                taskbar.getAppIcon(targetApp.appName).launch(targetApp.packageName)
             }
             LaunchSource.ALL_APPS_ICON -> {
-                val shouldHomeBeVisible =
-                    backgroundState == BackgroundState.HOME_ON_TOP ||
-                        (DesktopState.fromContext(instrumentation.context)
-                            .shouldShowHomeBehindDesktop(DEFAULT_DISPLAY) &&
-                            backgroundState == BackgroundState.DESK_ON_TOP)
                 if (shouldHomeBeVisible) {
                     tapl.workspace
                         .switchToAllApps()

@@ -146,7 +146,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
             new CrossDeviceAuthenticationSourceDeviceInfo.Builder(UUID.randomUUID())
                 .setPackageName(TEST_PACKAGE)
                 .setCurrentSignatures(List.of())
-                .setWasCallingPackageInForeground(true)
+                .setCallingPackageInForeground(true)
                 .setTimestamp(Instant.now(mClock))
                 .setDevicePc(false)
                 .setDeviceWatch(true)
@@ -165,7 +165,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
         assertThat(publicMsg.isDeviceSecure()).isTrue();
         assertThat(publicMsg.isDeviceLocked()).isFalse();
         assertThat(publicMsg.getTimestamp()).isEqualTo(Instant.now(mClock));
-        assertThat(publicMsg.getWasCallingPackageInForeground()).isTrue();
+        assertThat(publicMsg.isCallingPackageInForeground()).isTrue();
         assertThat(publicMsg.getSourceDeviceId()).isEqualTo(deviceId);
     }
 
@@ -198,7 +198,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
                 .setPackageName(TEST_PACKAGE)
                 .setCurrentSignatures(List.of())
                 .setRoles(List.of(RoleManager.ROLE_ASSISTANT))
-                .setWasCallingPackageInForeground(true)
+                .setCallingPackageInForeground(true)
                 .setTimestamp(Instant.now(mClock))
                 .setDevicePc(false)
                 .setDeviceWatch(true)

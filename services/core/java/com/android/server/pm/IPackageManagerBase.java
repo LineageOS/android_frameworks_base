@@ -647,8 +647,9 @@ public abstract class IPackageManagerBase extends IPackageManager.Stub {
     @Deprecated
     public final String[] getPackagesForUid(int uid) {
         final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         final int userId = UserHandle.getUserId(uid);
-        snapshot().enforceCrossUserOrProfilePermission(callingUid, userId,
+        snapshot().enforceCrossUserOrProfilePermission(callingPid, callingUid, userId,
                 /* requireFullPermission */ false,
                 /* checkShell */ false, "getPackagesForUid");
         return snapshot().getPackagesForUid(uid);
@@ -712,8 +713,9 @@ public abstract class IPackageManagerBase extends IPackageManager.Stub {
         Objects.requireNonNull(propertyName);
         Objects.requireNonNull(packageName);
         final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         final Computer snapshot = snapshot();
-        snapshot.enforceCrossUserOrProfilePermission(callingUid, userId,
+        snapshot.enforceCrossUserOrProfilePermission(callingPid, callingUid, userId,
                 /* requireFullPermission */ false,
                 /* checkShell */ false, "getPropertyAsUser");
         PackageStateInternal packageState = snapshot.getPackageStateForInstalledAndFiltered(
@@ -1063,8 +1065,9 @@ public abstract class IPackageManagerBase extends IPackageManager.Stub {
     ParceledListSlice<ResolveInfo> queryIntentServices(Intent intent,
             String resolvedType, @PackageManager.ResolveInfoFlagsBits long flags, int userId) {
         final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         return new ParceledListSlice<>(snapshot().queryIntentServicesInternal(
-                intent, resolvedType, flags, userId, callingUid, Process.INVALID_PID,
+                intent, resolvedType, flags, userId, callingUid, callingPid,
                 /*includeInstantApps*/ false, /*resolveForStart*/ false));
     }
 

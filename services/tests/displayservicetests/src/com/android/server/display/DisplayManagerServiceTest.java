@@ -206,6 +206,7 @@ import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.display.DisplayManagerService.CallbackRecord.PendingDisplayEvent;
 import com.android.server.display.DisplayManagerService.DeviceStateListener;
 import com.android.server.display.DisplayManagerService.SyncRoot;
+import com.android.server.display.config.AutoBrightnessConfigData;
 import com.android.server.display.config.BrightnessAnimationConfigData;
 import com.android.server.display.config.HdrBrightnessData;
 import com.android.server.display.config.SensorData;
@@ -622,6 +623,8 @@ public class DisplayManagerServiceTest {
                     new float[0]);
             when(mMockDisplayDeviceConfig.getBrightnessAnimationConfigData()).thenReturn(
                     BrightnessAnimationConfigData.loadDefaultValues());
+            when(mMockDisplayDeviceConfig.getAutoBrightnessConfigData())
+                    .thenReturn(AutoBrightnessConfigData.loadDefaultValues());
             when(mMockDisplayDeviceConfig.getThermalBrightnessThrottlingDataMapByThrottlingId())
                     .thenReturn(java.util.Collections.emptyMap());
             when(mMockDisplayDeviceConfig.getPowerThrottlingDataMapByThrottlingId())

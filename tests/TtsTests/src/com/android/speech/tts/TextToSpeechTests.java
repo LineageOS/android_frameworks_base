@@ -19,9 +19,12 @@ package com.android.speech.tts;
 import android.speech.tts.SynthesisCallback;
 import android.speech.tts.SynthesisRequest;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 import android.test.InstrumentationTestCase;
 
 import com.android.speech.tts.MockableTextToSpeechService.IDelegate;
+import java.util.ArrayList;
+import java.util.List;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.mockito.internal.stubbing.StubberImpl;
@@ -82,6 +85,17 @@ public class TextToSpeechTests extends InstrumentationTestCase {
                 "eng", "USA", "variant");
         Mockito.doReturn(TextToSpeech.LANG_COUNTRY_VAR_AVAILABLE).when(delegate).onLoadLanguage(
                 "eng", "USA", "variant");
+
+        // Stub onGetVoices to return our custom voice, so getVoice() doesn't return null
+        List<Voice> mockVoices = new ArrayList<>();
+        mockVoices.add(new Voice(
+                "en-US-variant",
+                new Locale("eng", "USA", "variant"),
+                Voice.QUALITY_NORMAL,
+                Voice.LATENCY_NORMAL,
+                false,
+                null));
+        Mockito.doReturn(mockVoices).when(delegate).onGetVoices();
 
         // Test 1 :Tests that calls to onLoadLanguage( ) are delegated through to the
         // service without any caching or intermediate steps.

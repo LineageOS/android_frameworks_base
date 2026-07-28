@@ -27,6 +27,7 @@ import com.android.internal.widget.remotecompose.core.Limits;
 import com.android.internal.widget.remotecompose.core.Operation;
 import com.android.internal.widget.remotecompose.core.Operations;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
+import com.android.internal.widget.remotecompose.core.VariableProvider;
 import com.android.internal.widget.remotecompose.core.VariableSupport;
 import com.android.internal.widget.remotecompose.core.WireBuffer;
 import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
@@ -43,20 +44,28 @@ import java.util.List;
  * Operation to deal with bitmap data On getting an Image during a draw call the bitmap is
  * compressed and saved in playback the image is decompressed
  */
-public class ShaderData extends Operation implements VariableSupport, Serializable {
+public class ShaderData extends Operation
+        implements VariableSupport, Serializable, VariableProvider, ComponentData {
     private static final int OP_CODE = Operations.DATA_SHADER;
     private static final String CLASS_NAME = "ShaderData";
     int mShaderTextId; // the actual text of a shader
     int mShaderID; // allows shaders to be referenced by number
-    @Nullable
-    HashMap<String, float[]> mUniformRawFloatMap = null;
-    @Nullable
-    HashMap<String, float[]> mUniformFloatMap = null;
-    @Nullable
-    HashMap<String, int[]> mUniformIntMap;
-    @Nullable
-    HashMap<String, Integer> mUniformBitmapMap = null;
+
+    @Nullable HashMap<String, float[]> mUniformRawFloatMap = null;
+    @Nullable HashMap<String, float[]> mUniformFloatMap = null;
+    @Nullable HashMap<String, int[]> mUniformIntMap;
+    @Nullable HashMap<String, Integer> mUniformBitmapMap = null;
     private boolean mShaderValid = false;
+
+    @Override
+    public int getId() {
+        return mShaderID;
+    }
+
+    @Override
+    public void setId(int id) {
+        mShaderID = id;
+    }
 
     public ShaderData(
             int shaderID,
@@ -111,7 +120,7 @@ public class ShaderData extends Operation implements VariableSupport, Serializab
      * @param name name of uniform
      * @return value of uniform
      */
-    public @NonNull float [] getUniformFloats(@NonNull String name) {
+    public @NonNull float[] getUniformFloats(@NonNull String name) {
         return mUniformFloatMap != null ? mUniformFloatMap.get(name) : new float[0];
     }
 
@@ -132,7 +141,7 @@ public class ShaderData extends Operation implements VariableSupport, Serializab
      * @param name Name of uniform
      * @return value of uniform
      */
-    public @NonNull int [] getUniformInts(@NonNull String name) {
+    public @NonNull int[] getUniformInts(@NonNull String name) {
         return mUniformIntMap != null ? mUniformIntMap.get(name) : new int[0];
     }
 
@@ -189,8 +198,8 @@ public class ShaderData extends Operation implements VariableSupport, Serializab
                     float[] dynamicValues = null;
                     CollectionsAccess collectionsAccess = context.getCollectionsAccess();
                     if (collectionsAccess != null) {
-                        dynamicValues = collectionsAccess
-                                .getDynamicFloats(Utils.idFromNan(value[i]));
+                        dynamicValues =
+                                collectionsAccess.getDynamicFloats(Utils.idFromNan(value[i]));
                     }
                     if (out == null) { // need to copy
                         out = Arrays.copyOf(value, value.length);
@@ -243,12 +252,12 @@ public class ShaderData extends Operation implements VariableSupport, Serializab
     /**
      * Writes out the operation to the buffer
      *
-     * @param buffer       buffer to write into
-     * @param shaderID     id of shader
+     * @param buffer buffer to write into
+     * @param shaderID id of shader
      * @param shaderTextId id of text of shader
-     * @param floatMap     the map of float uniforms
-     * @param intMap       the map of int uniforms
-     * @param bitmapMap    the map of bitmap uniforms
+     * @param floatMap the map of float uniforms
+     * @param intMap the map of int uniforms
+     * @param bitmapMap the map of bitmap uniforms
      */
     public static void apply(
             @NonNull WireBuffer buffer,
@@ -302,12 +311,12 @@ public class ShaderData extends Operation implements VariableSupport, Serializab
     /**
      * Read this operation and add it to the list of operations
      *
-     * @param buffer     the buffer to read
+     * @param buffer the buffer to read
      * @param operations the list of operations that will be added to
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-        int shaderID = buffer.readInt();
-        int shaderTextId = buffer.readInt();
+        int shaderID = buffer.declareId();
+        int shaderTextId = buffer.readId();
         HashMap<String, float[]> floatMap = null;
         HashMap<String, int[]> intMap = null;
         HashMap<String, Integer> bitmapMap = null;
@@ -326,7 +335,7 @@ public class ShaderData extends Operation implements VariableSupport, Serializab
                 float[] val = new float[len];
 
                 for (int j = 0; j < len; j++) {
-                    val[j] = buffer.readFloat();
+                    val[j] = buffer.readNanId();
                 }
 
                 floatMap.put(name, val);
@@ -356,7 +365,7 @@ public class ShaderData extends Operation implements VariableSupport, Serializab
             bitmapMap = new HashMap<>();
             for (int i = 0; i < bitmapMapSize; i++) {
                 String name = buffer.readUTF8();
-                int val = buffer.readInt();
+                int val = buffer.readId();
                 bitmapMap.put(name, val);
             }
         }
@@ -374,7 +383,9 @@ public class ShaderData extends Operation implements VariableSupport, Serializab
                 .description("Define a shader with associated uniforms")
                 .field(DocumentedOperation.INT, "shaderID", "The ID of the shader")
                 .field(DocumentedOperation.INT, "shaderTextId", "The ID of the shader source text")
-                .field(DocumentedOperation.INT, "sizes",
+                .field(
+                        DocumentedOperation.INT,
+                        "sizes",
                         "Encoded sizes of uniform maps (float, int, bitmap)")
                 .field(UTF8, "floatUniformName[0..n]", "Name of float uniform")
                 .field(INT, "floatUniformLength[0..n]", "Length of float uniform")

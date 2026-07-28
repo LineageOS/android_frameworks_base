@@ -634,9 +634,9 @@ final class RemoteAugmentedAutofillService {
                         Instant.now(),
                         activityComponent,
                         focusedId,
+                        focusedValue,
                         inlineSuggestionsRequest,
                         augmentedAutofillClient)
-                        .setAutofillValue(focusedValue)
                         .build();
         mAutofillHint = hint;
         if (surfaceBasedWorkflows() && enableAugmentedAutofillDestination()) {

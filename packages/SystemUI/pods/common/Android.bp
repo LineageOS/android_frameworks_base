@@ -20,7 +20,9 @@ java_library {
     name: "com.android.systemui.common_api",
     defaults: ["sysui_api"],
     static_libs: [
+        // go/keep-sorted start
         "com.android.systemui.common.shared.model_api",
         "kotlinx_coroutines",
+        // go/keep-sorted end
     ],
 }

@@ -18,6 +18,7 @@ com.android.server.compat.*
 # go/keep-sorted start
 android.accounts.Account
 android.animation.AnimationHandler
+android.animation.AnimationLeakDetector
 android.animation.Animator
 android.animation.AnimatorInflater
 android.animation.AnimatorListenerAdapter
@@ -768,6 +769,10 @@ android.view.MotionEvent
 android.view.MotionPredictor
 android.view.PointerIcon
 android.view.ViewFrameInfo
+android.view.accessibility.AccessibilityManager
+android.view.accessibility.AccessibilityNodeIdManager
+android.view.accessibility.AccessibilityNodeInfo
+android.view.accessibility.WeakSparseArray
 android.view.animation.AccelerateDecelerateInterpolator
 android.view.animation.AccelerateInterpolator
 android.view.animation.AlphaAnimation

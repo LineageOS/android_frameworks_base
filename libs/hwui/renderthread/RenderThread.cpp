@@ -96,10 +96,36 @@ void RenderThread::frameCallback(int64_t vsyncId, int64_t frameDeadline, int64_t
                 return defaultRunAt;
             }
 
+            // mFrameCallbacks is the list of CanvasContexts for which there's an active
+            // RT animation. anyFramePending records whether any of their associated VRIs
+            // intends to produce a frame. anyFrameFromOlderVsync indicates whether any of
+            // them is still producing an older frame.
+            bool anyFramePending = false;
+            bool anyFrameFromOlderVsync = false;
+            for (const auto& callback : mFrameCallbacks) {
+                int64_t pendingVsyncId = callback->getPendingVsyncId();
+                if (pendingVsyncId != CanvasContext::VSYNC_ID_NONE) {
+                    anyFramePending = true;
+                    if (pendingVsyncId > 0 && pendingVsyncId < vsyncId) {
+                        anyFrameFromOlderVsync = true;
+                        break;
+                    }
+                }
+            }
+
+            // If the UI thread isn't producing a frame at all, run callbacks immediately.
+            if (!anyFramePending) {
+                return frameTimeTimePoint;
+            }
+
+            // The UI thread is still busy producing the previous frame. It's highly unlikely
+            // we will get to this one. Run callbacks immediately.
+            if (anyFrameFromOlderVsync) {
+                return frameTimeTimePoint;
+            }
+
+            // We now know a frame is very likely to be produced, so give it enough time.
             const auto callbacksDuration = estimateCallbacksExpectedDuration();
-            // If the estimate is greater than the time we have left, assume this is due
-            // to the previous frame transiently taking longer than it should and give the
-            // UI thread a chance to produce this frame.
             if (callbacksDuration > timeUntilDeadline) {
                 return defaultRunAt;
             }
@@ -108,8 +134,12 @@ void RenderThread::frameCallback(int64_t vsyncId, int64_t frameDeadline, int64_t
 
         ATRACE_FORMAT_INSTANT("queue mFrameCallbackTask to run after %.2fms",
                               toFloatMillis(runAt - SteadyClock::now()).count());
-        queue().postAt(toNsecs_t(runAt.time_since_epoch()).count(),
-                       [this]() { dispatchFrameCallbacks(); });
+        const auto generation = mFrameCallbackGeneration;
+        queue().postAt(toNsecs_t(runAt.time_since_epoch()).count(), [this, generation]() {
+            if (generation == mFrameCallbackGeneration) {
+                dispatchFrameCallbacks();
+            }
+        });
     }
 }
 
@@ -187,6 +217,7 @@ RenderThread::RenderThread()
         , mVsyncSource(nullptr)
         , mVsyncRequested(false)
         , mFrameCallbackTaskPending(false)
+        , mFrameCallbackGeneration(0)
         , mRenderState(nullptr)
         , mEglManager(nullptr)
         , mFunctorManager(WebViewFunctorManager::instance())
@@ -397,6 +428,19 @@ void RenderThread::dispatchFrameCallbacks() {
              it++) {
             (*it)->doFrame();
         }
+    }
+}
+
+void RenderThread::runFrameCallbackImmediately(IFrameCallback* callback) {
+    bool erased = mFrameCallbacks.erase(callback);
+    erased |= mPendingRegistrationFrameCallbacks.erase(callback);
+    if (erased) {
+        if (mFrameCallbacks.empty()) {
+            mFrameCallbackTaskPending = false;
+            mFrameCallbackGeneration++;
+        }
+        requestVsync();
+        callback->doFrame();
     }
 }
 

@@ -50,7 +50,7 @@ class IArchiveWriter : public ::google::protobuf::io::CopyingOutputStream {
 
   virtual bool WriteFile(android::StringPiece path, uint32_t flags, android::InputStream* in) = 0;
 
-  virtual bool WriteFileRaw(android::StringPiece path, const ::ZipEntry* info,
+  virtual bool WriteFileRaw(android::StringPiece path, const ::ZipEntry64* info,
                             android::InputStream* in) {
     return false;
   }

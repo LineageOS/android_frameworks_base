@@ -445,10 +445,15 @@ public final class DisplayDeviceConfigTest {
 
         // We should fall back to the config resource
         verifyConfigValuesFromConfigResource();
-        assertEquals(3000, mDisplayDeviceConfig.getAutoBrightnessBrighteningLightDebounce());
-        assertEquals(4000, mDisplayDeviceConfig.getAutoBrightnessDarkeningLightDebounce());
-        assertEquals(3000, mDisplayDeviceConfig.getAutoBrightnessBrighteningLightDebounceIdle());
-        assertEquals(4000, mDisplayDeviceConfig.getAutoBrightnessDarkeningLightDebounceIdle());
+
+        assertEquals(3000, mDisplayDeviceConfig.getAutoBrightnessConfigData()
+                .debounceConfig().brightening());
+        assertEquals(4000, mDisplayDeviceConfig.getAutoBrightnessConfigData()
+                .debounceConfig().darkening());
+        assertEquals(3000, mDisplayDeviceConfig.getAutoBrightnessConfigData()
+                .debounceConfig().brighteningIdle());
+        assertEquals(4000, mDisplayDeviceConfig.getAutoBrightnessConfigData()
+                .debounceConfig().darkeningIdle());
     }
 
     @Test
@@ -871,10 +876,14 @@ public final class DisplayDeviceConfigTest {
     public void testLightDebounceFromDisplayConfig() throws IOException {
         setupDisplayDeviceConfigFromDisplayConfigFile();
 
-        assertEquals(mDisplayDeviceConfig.getAutoBrightnessBrighteningLightDebounce(), 2000);
-        assertEquals(mDisplayDeviceConfig.getAutoBrightnessDarkeningLightDebounce(), 1000);
-        assertEquals(mDisplayDeviceConfig.getAutoBrightnessBrighteningLightDebounceIdle(), 2500);
-        assertEquals(mDisplayDeviceConfig.getAutoBrightnessDarkeningLightDebounceIdle(), 1500);
+        assertEquals(mDisplayDeviceConfig.getAutoBrightnessConfigData()
+                .debounceConfig().brightening(), 2000);
+        assertEquals(mDisplayDeviceConfig.getAutoBrightnessConfigData()
+                .debounceConfig().darkening(), 1000);
+        assertEquals(mDisplayDeviceConfig.getAutoBrightnessConfigData()
+                .debounceConfig().brighteningIdle(), 2500);
+        assertEquals(mDisplayDeviceConfig.getAutoBrightnessConfigData()
+                .debounceConfig().darkeningIdle(), 1500);
     }
 
     @Test
@@ -2216,9 +2225,10 @@ public final class DisplayDeviceConfigTest {
     public void testAutoBrightnessGammaAndRampLimits() throws IOException {
         setupDisplayDeviceConfigFromDisplayConfigFile();
 
-        assertEquals(2.0f, mDisplayDeviceConfig.getAutoBrightnessBrighteningRampGamma(),
-                ZERO_DELTA);
-        assertEquals(3.0f, mDisplayDeviceConfig.getAutoBrightnessDarkeningRampGamma(), ZERO_DELTA);
+        assertEquals(2.0f, mDisplayDeviceConfig.getAutoBrightnessConfigData()
+                .gammasConfig().brightening(), ZERO_DELTA);
+        assertEquals(3.0f, mDisplayDeviceConfig.getAutoBrightnessConfigData()
+                .gammasConfig().darkening(), ZERO_DELTA);
 
         Spline luxDeltaToRampIncreaseMaxMillis =
                 mDisplayDeviceConfig.getLuxDeltaToRampIncreaseMaxMillis();

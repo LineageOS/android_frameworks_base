@@ -109,14 +109,19 @@ constructor(
         super.onCreate()
 
         mainCoroutineScope.launch {
-            screenRecordingServiceInteractor.screenRecordings.collect {
-                savedRecording: ScreenRecording ->
-                issueRecordingState.isRecording = false
-                val uri = savedRecording.uri
-                if (uri != null) {
-                    onRecordingSaved(uri)
-                } else {
-                    stopSelf()
+            screenRecordingServiceInteractor.screenRecordings.collect { recording ->
+                when (recording) {
+                    is ScreenRecording.Saved -> {
+                        issueRecordingState.isRecording = false
+                        onRecordingSaved(recording.uri)
+                    }
+                    is ScreenRecording.NotSaved -> {
+                        issueRecordingState.isRecording = false
+                        onRecordingNotSaved()
+                    }
+                    is ScreenRecording.Saving -> {
+                        // Wait for saving to complete before attempting to share.
+                    }
                 }
             }
         }
@@ -127,7 +132,7 @@ constructor(
                     is ScreenRecordingStatus.Stopped -> {
                         if (status.reason == StopReason.STOP_ERROR) {
                             issueRecordingState.isRecording = false
-                            stopSelf()
+                            onRecordingNotSaved()
                         }
                     }
                     // Non-error stops are handled when the file is saved and screenRecordings
@@ -200,6 +205,15 @@ constructor(
 
         if (notificationId != null) {
             session.share(notificationId, recordingUri)
+        }
+        stopSelf()
+    }
+
+    private fun onRecordingNotSaved() {
+        val notificationId = screenRecordingNotificationId
+
+        if (notificationId != null) {
+            session.shareTracesOnly(notificationId)
         }
         stopSelf()
     }

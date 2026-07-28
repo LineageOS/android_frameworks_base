@@ -23,11 +23,20 @@ import com.android.settingslib.datastore.SharedPreferencesStorage
 import com.android.settingslib.metadata.FixedArrayMap
 import com.android.settingslib.metadata.PreferenceScreenRegistry
 import com.android.settingslib.metadata.preferencesapi.adapter.ApiAdapterUtils
+import com.android.systemui.accessibility.accessibilitymenu.menu.domain.repository.ShortcutRepository
+import com.android.systemui.accessibility.accessibilitymenu.menu.domain.repository.ShortcutRepositoryImpl
+import com.android.systemui.accessibility.accessibilitymenu.settings.data.PreferenceRepository
 import com.android.systemui.accessibility.accessibilitymenu.settings.data.PreferenceRepositoryImpl
 import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.TopLevelSettingsScreen
 
 /** Application class for the Accessibility Menu. */
 class A11yMenuApplication : Application() {
+
+    lateinit var preferenceRepository: PreferenceRepository
+        private set
+
+    lateinit var shortcutRepository: ShortcutRepository
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -37,8 +46,12 @@ class A11yMenuApplication : Application() {
                 context = this,
                 name = PreferenceRepositoryImpl.SETTINGS_BACKUP_NAME,
             )
+        val prefRepository = PreferenceRepositoryImpl(this)
+        preferenceRepository = prefRepository
+        shortcutRepository = ShortcutRepositoryImpl()
+
         PreferenceScreenRegistry.apiContextGenerator = { context -> A11yMenuApiContext(context) }
-        PreferenceScreenRegistry.setKeyValueStoreProvider { context, preference -> storage }
+        PreferenceScreenRegistry.setKeyValueStoreProvider { _, _ -> storage }
         PreferenceScreenRegistry.uiPreferenceScreenFactories =
             FixedArrayMap(1) { it.put(TopLevelSettingsScreen.KEY) { TopLevelSettingsScreen() } }
         PreferenceScreenRegistry.apiPreferenceScreenFactories =

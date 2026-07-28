@@ -31,10 +31,10 @@ import android.os.Messenger
 import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
 import android.testing.TestableLooper
+import android.tracing.Flags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
-import android.tracing.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.settings.UserContextProvider
 import com.android.systemui.util.settings.FakeSettings
@@ -46,17 +46,12 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Before
 import org.junit.Test
-import org.junit.Rule
-import org.junit.rules.TestWatcher
 import org.junit.runner.RunWith
-import org.junit.runner.Description
 import org.mockito.ArgumentCaptor
 import org.mockito.Mock
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.spy
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
-import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -77,12 +72,36 @@ class TraceurConnectionTest : SysuiTestCase() {
         MockitoAnnotations.initMocks(this)
         whenever(userContextProvider.userContext).thenReturn(mContext)
         underTest =
-            TraceurConnection.Provider(
-                    userContextProvider,
-                    fakeSettings,
-                    Looper.getMainLooper(),
-                )
+            TraceurConnection.Provider(userContextProvider, fakeSettings, Looper.getMainLooper())
                 .create()
+    }
+
+    private fun setupCustomBugReportHandler(
+        wrapperContext: TestContextWrapper,
+        packageName: String = "com.android.test.bugreporthandler",
+    ) {
+        mContext
+            .getOrCreateTestableResources()
+            .addOverride(com.android.internal.R.bool.config_bugReportHandlerEnabled, true)
+        fakeSettings.putString(Settings.Secure.CUSTOM_BUGREPORT_HANDLER_APP, packageName)
+
+        if (packageName != "com.android.shell") {
+            val packageManager = mock(PackageManager::class.java)
+            mContext.setMockPackageManager(packageManager)
+
+            val resolveInfo =
+                ResolveInfo().apply {
+                    activityInfo =
+                        ActivityInfo().apply {
+                            this.packageName = packageName
+                            name = "TestBugReportHandlerActivity"
+                        }
+                }
+            whenever(packageManager.queryIntentActivities(any(), eq(0)))
+                .thenReturn(listOf(resolveInfo))
+        }
+
+        whenever(userContextProvider.userContext).thenReturn(wrapperContext)
     }
 
     @Test
@@ -110,114 +129,8 @@ class TraceurConnectionTest : SysuiTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_BETTERBUG_SEAMLESS_INTEGRATION)
     fun shareTraces_withSeamlessIntegrationEnabled_targetsCorrectPackage() {
-        mContext.getOrCreateTestableResources().addOverride(
-            com.android.internal.R.bool.config_bugReportHandlerEnabled,
-            true
-        )
-        fakeSettings.putString(
-            Settings.Secure.CUSTOM_BUGREPORT_HANDLER_APP,
-            "com.android.test.bugreporthandler"
-        )
-
         val wrapperContext = TestContextWrapper(mContext)
-        val packageManager = mock(PackageManager::class.java)
-        mContext.setMockPackageManager(packageManager)
-
-        val resolveInfo = ResolveInfo().apply {
-            activityInfo = ActivityInfo().apply {
-                packageName = "com.android.test.bugreporthandler"
-                name = "TestBugReportHandlerActivity"
-            }
-        }
-        whenever(packageManager.queryIntentActivities(any(), eq(0))).thenReturn(listOf(resolveInfo))
-
-        whenever(userContextProvider.userContext).thenReturn(wrapperContext)
-
-        underTest.binder = mock(Messenger::class.java)
-        underTest.shareTraces(listOf(Uri.parse("content://test")))
-
-        val messageCaptor = ArgumentCaptor.forClass(Message::class.java)
-        verify(underTest.binder)!!.send(messageCaptor.capture())
-
-        val replyTo = messageCaptor.value.replyTo
-        val replyMsg = Message.obtain().apply {
-            what = MessageConstants.SHARE_WHAT
-            data = Bundle().apply {
-                putParcelable(MessageConstants.EXTRA_PERFETTO, Uri.parse("content://perfetto"))
-                putParcelable(MessageConstants.EXTRA_WINSCOPE, Uri.parse("content://winscope"))
-            }
-        }
-        replyTo.send(replyMsg)
-
-        TestableLooper.get(this).processAllMessages()
-
-        assertThat(wrapperContext.startIntent).isNotNull()
-        assertThat(wrapperContext.startIntent!!.getPackage()).isEqualTo("com.android.test.bugreporthandler")
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_BETTERBUG_SEAMLESS_INTEGRATION)
-    fun shareTraces_withSeamlessIntegrationAndSystemShell_doesNotSetPackage() {
-        mContext.getOrCreateTestableResources().addOverride(
-            com.android.internal.R.bool.config_bugReportHandlerEnabled,
-            true
-        )
-        fakeSettings.putString(
-            Settings.Secure.CUSTOM_BUGREPORT_HANDLER_APP,
-            "com.android.shell"
-        )
-
-        val wrapperContext = TestContextWrapper(mContext)
-        whenever(userContextProvider.userContext).thenReturn(wrapperContext)
-
-        underTest.binder = mock(Messenger::class.java)
-        underTest.shareTraces(listOf(Uri.parse("content://test")))
-
-        val messageCaptor = ArgumentCaptor.forClass(Message::class.java)
-        verify(underTest.binder)!!.send(messageCaptor.capture())
-
-        val replyTo = messageCaptor.value.replyTo
-        val replyMsg = Message.obtain().apply {
-            what = MessageConstants.SHARE_WHAT
-            data = Bundle().apply {
-                putParcelable(MessageConstants.EXTRA_PERFETTO, Uri.parse("content://perfetto"))
-                putParcelable(MessageConstants.EXTRA_WINSCOPE, Uri.parse("content://winscope"))
-            }
-        }
-        replyTo.send(replyMsg)
-
-        TestableLooper.get(this).processAllMessages()
-
-        assertThat(wrapperContext.startIntent).isNotNull()
-        assertThat(wrapperContext.startIntent!!.getPackage()).isNull()
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_BETTERBUG_SEAMLESS_INTEGRATION)
-    fun shareTraces_withSeamlessIntegrationEnabled_doesNotGrantPermanentUriReadPermissions() {
-        mContext
-            .getOrCreateTestableResources()
-            .addOverride(com.android.internal.R.bool.config_bugReportHandlerEnabled, true)
-        fakeSettings.putString(
-            Settings.Secure.CUSTOM_BUGREPORT_HANDLER_APP,
-            "com.android.test.bugreporthandler",
-        )
-
-        val wrapperContext = TestContextWrapper(mContext)
-        val packageManager = mock(PackageManager::class.java)
-        mContext.setMockPackageManager(packageManager)
-
-        val resolveInfo =
-            ResolveInfo().apply {
-                activityInfo =
-                    ActivityInfo().apply {
-                        packageName = "com.android.test.bugreporthandler"
-                        name = "TestBugReportHandlerActivity"
-                    }
-            }
-        whenever(packageManager.queryIntentActivities(any(), eq(0))).thenReturn(listOf(resolveInfo))
-
-        whenever(userContextProvider.userContext).thenReturn(wrapperContext)
+        setupCustomBugReportHandler(wrapperContext)
 
         underTest.binder = mock(Messenger::class.java)
         underTest.shareTraces(listOf(Uri.parse("content://test")))
@@ -246,9 +159,136 @@ class TraceurConnectionTest : SysuiTestCase() {
         TestableLooper.get(this).processAllMessages()
 
         assertThat(wrapperContext.startIntent).isNotNull()
-        assertThat(wrapperContext.startIntent!!.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION).isNotEqualTo(0)
+        assertThat(wrapperContext.startIntent!!.getPackage())
+            .isEqualTo("com.android.test.bugreporthandler")
+        val attachments =
+            wrapperContext.startIntent!!.getParcelableArrayListExtra(
+                Intent.EXTRA_STREAM,
+                Uri::class.java,
+            )
+        assertThat(attachments)
+            .containsExactly(
+                Uri.parse("content://perfetto"),
+                Uri.parse("content://winscope"),
+                Uri.parse("content://test"),
+            )
+    }
 
-        assertThat(wrapperContext.grantedPermissions).isEmpty()
+    @Test
+    @EnableFlags(Flags.FLAG_BETTERBUG_SEAMLESS_INTEGRATION)
+    fun shareTraces_withSeamlessIntegrationAndSystemShell_doesNotSetPackage() {
+        val wrapperContext = TestContextWrapper(mContext)
+        setupCustomBugReportHandler(wrapperContext, "com.android.shell")
+
+        underTest.binder = mock(Messenger::class.java)
+        underTest.shareTraces(listOf(Uri.parse("content://test")))
+
+        val messageCaptor = ArgumentCaptor.forClass(Message::class.java)
+        verify(underTest.binder)!!.send(messageCaptor.capture())
+
+        val replyTo = messageCaptor.value.replyTo
+        val replyMsg =
+            Message.obtain().apply {
+                what = MessageConstants.SHARE_WHAT
+                data =
+                    Bundle().apply {
+                        putParcelable(
+                            MessageConstants.EXTRA_PERFETTO,
+                            Uri.parse("content://perfetto"),
+                        )
+                        putParcelable(
+                            MessageConstants.EXTRA_WINSCOPE,
+                            Uri.parse("content://winscope"),
+                        )
+                    }
+            }
+        replyTo.send(replyMsg)
+
+        TestableLooper.get(this).processAllMessages()
+
+        assertThat(wrapperContext.startIntent).isNotNull()
+        assertThat(wrapperContext.startIntent!!.getPackage()).isNull()
+    }
+
+    @Test
+    fun shareTraces_withOnShareCallback_invokesCallbackWithAllTracesAndScreenRecording() {
+        var callbackReceivedUris: List<Uri>? = null
+        val screenRecordingUri = Uri.parse("content://test")
+
+        underTest.binder = mock(Messenger::class.java)
+        underTest.shareTraces(
+            listOf(screenRecordingUri),
+            onShare = { uris -> callbackReceivedUris = uris },
+        )
+
+        val messageCaptor = ArgumentCaptor.forClass(Message::class.java)
+        verify(underTest.binder)!!.send(messageCaptor.capture())
+
+        val replyTo = messageCaptor.value.replyTo
+        val perfettoUri = Uri.parse("content://perfetto")
+        val winscopeUri = Uri.parse("content://winscope")
+        val replyMsg =
+            Message.obtain().apply {
+                what = MessageConstants.SHARE_WHAT
+                data =
+                    Bundle().apply {
+                        putParcelable(MessageConstants.EXTRA_PERFETTO, perfettoUri)
+                        putParcelable(MessageConstants.EXTRA_WINSCOPE, winscopeUri)
+                    }
+            }
+        replyTo.send(replyMsg)
+
+        TestableLooper.get(this).processAllMessages()
+
+        assertThat(callbackReceivedUris)
+            .containsExactly(perfettoUri, winscopeUri, screenRecordingUri)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BETTERBUG_SEAMLESS_INTEGRATION)
+    fun shareTraces_withSeamlessIntegrationEnabled_grantsUriReadPermissionsToCustomHandler() {
+        val wrapperContext = TestContextWrapper(mContext)
+        setupCustomBugReportHandler(wrapperContext)
+
+        val testScreenRecordingUri = Uri.parse("content://test")
+        underTest.binder = mock(Messenger::class.java)
+        underTest.shareTraces(listOf(testScreenRecordingUri))
+
+        val messageCaptor = ArgumentCaptor.forClass(Message::class.java)
+        verify(underTest.binder)!!.send(messageCaptor.capture())
+
+        val replyTo = messageCaptor.value.replyTo
+        val replyMsg =
+            Message.obtain().apply {
+                what = MessageConstants.SHARE_WHAT
+                data =
+                    Bundle().apply {
+                        putParcelable(
+                            MessageConstants.EXTRA_PERFETTO,
+                            Uri.parse("content://perfetto"),
+                        )
+                        putParcelable(
+                            MessageConstants.EXTRA_WINSCOPE,
+                            Uri.parse("content://winscope"),
+                        )
+                    }
+            }
+        replyTo.send(replyMsg)
+
+        TestableLooper.get(this).processAllMessages()
+
+        assertThat(wrapperContext.startIntent).isNotNull()
+        assertThat(wrapperContext.startIntent!!.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .isNotEqualTo(0)
+
+        assertThat(wrapperContext.grantedPermissions)
+            .contains(
+                Triple(
+                    "com.android.test.bugreporthandler",
+                    testScreenRecordingUri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            )
     }
 }
 

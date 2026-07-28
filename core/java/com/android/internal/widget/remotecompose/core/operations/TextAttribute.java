@@ -36,7 +36,7 @@ import java.util.List;
 /** Operation to Measure Text data */
 public class TextAttribute extends PaintOperation implements Serializable {
     private static final int OP_CODE = Operations.ATTRIBUTE_TEXT;
-    private static final String CLASS_NAME = "TextMeasure";
+    private static final String CLASS_NAME = "TextAttribute";
     public int mId;
     public int mTextId;
     public short mType;
@@ -67,7 +67,7 @@ public class TextAttribute extends PaintOperation implements Serializable {
 
     @Override
     public @NonNull String toString() {
-        return "FloatConstant[" + mId + "] = " + mTextId + " " + mType;
+        return CLASS_NAME + "[" + mId + "] = " + mTextId + " " + mType;
     }
 
     /**
@@ -111,8 +111,8 @@ public class TextAttribute extends PaintOperation implements Serializable {
      * @param operations the list of operations that will be added to
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
-        int id = buffer.readInt();
-        int textId = buffer.readInt();
+        int id = buffer.readId();
+        int textId = buffer.readId();
         short type = (short) buffer.readShort();
         buffer.readShort(); // len
         operations.add(new TextAttribute(id, textId, type));
@@ -138,7 +138,7 @@ public class TextAttribute extends PaintOperation implements Serializable {
         return indent + toString();
     }
 
-    @NonNull float [] mBounds = new float[4];
+    @NonNull float[] mBounds = new float[4];
 
     @Override
     public void paint(@NonNull PaintContext context) {
@@ -178,7 +178,7 @@ public class TextAttribute extends PaintOperation implements Serializable {
                 .addType(CLASS_NAME)
                 .add("id", mId)
                 .add("textId", mTextId)
-                .add("measureType", typeToString());
+                .add("type", typeToString());
     }
 
     private String typeToString() {

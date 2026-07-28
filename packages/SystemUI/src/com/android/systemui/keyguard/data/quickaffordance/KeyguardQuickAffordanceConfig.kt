@@ -18,6 +18,7 @@
 package com.android.systemui.keyguard.data.quickaffordance
 
 import android.app.AlertDialog
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -74,8 +75,40 @@ interface KeyguardQuickAffordanceConfig {
         /** The picker shows the item for selecting this affordance as it normally would. */
         data class Default(
             /** Optional [Intent] to use to start an activity to configure this affordance. */
-            val configureIntent: Intent? = null
-        ) : PickerScreenState()
+            val configureIntent: Intent? = null,
+            /**
+             * Optional title for deletion confirmation dialog. All deletion fields must be null or
+             * all must be non-null.
+             */
+            val deleteTitle: String? = null,
+            /**
+             * Optional description for deletion confirmation dialog. All deletion fields must be
+             * null or all must be non-null.
+             */
+            val deleteDescription: String? = null,
+            /**
+             * Optional [PendingIntent] to execute when deletion is confirmed. All deletion fields
+             * must be null or all must be non-null.
+             */
+            val deleteConfirmationActionIntent: PendingIntent? = null,
+        ) : PickerScreenState() {
+            init {
+                val allDeletionFieldsNull =
+                    deleteTitle == null &&
+                        deleteDescription == null &&
+                        deleteConfirmationActionIntent == null
+                val allDeletionFieldsNonNull =
+                    deleteTitle != null &&
+                        deleteDescription != null &&
+                        deleteConfirmationActionIntent != null
+                check(allDeletionFieldsNull || allDeletionFieldsNonNull) {
+                    """
+                    deleteTitle, deleteDescription, and deleteConfirmationActionIntent must either all be null or all be non-null!
+                    """
+                        .trimIndent()
+                }
+            }
+        }
 
         /**
          * The picker does not show an item for selecting this affordance as it is not supported on

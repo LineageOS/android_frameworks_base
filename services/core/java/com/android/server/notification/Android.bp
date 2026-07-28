@@ -5,6 +5,7 @@ package {
 java_aconfig_library {
     name: "notification_flags_lib",
     aconfig_declarations: "notification_flags",
+    defaults: ["framework-minus-apex-aconfig-java-defaults"],
 }
 
 aconfig_declarations {

@@ -6213,14 +6213,18 @@ package android.graphics.fonts {
   }
 
   public static final class FontFamilyUpdateRequest.FontFamily {
+    method @FlaggedApi("com.android.text.flags.add_supplemental_font") public int getFamilyType();
     method @NonNull public java.util.List<android.graphics.fonts.FontFamilyUpdateRequest.Font> getFonts();
     method @NonNull public String getName();
     method @FlaggedApi("com.android.text.flags.add_supplemental_font") public boolean isSupplemental();
+    field @FlaggedApi("com.android.text.flags.add_supplemental_font") public static final int TYPE_FALLBACK_DEFAULT = 1; // 0x1
+    field @FlaggedApi("com.android.text.flags.add_supplemental_font") public static final int TYPE_FALLBACK_SUPPLEMENTAL = 2; // 0x2
+    field @FlaggedApi("com.android.text.flags.add_supplemental_font") public static final int TYPE_NAMED = 0; // 0x0
   }
 
   public static final class FontFamilyUpdateRequest.FontFamily.Builder {
     ctor public FontFamilyUpdateRequest.FontFamily.Builder(@NonNull String, @NonNull java.util.List<android.graphics.fonts.FontFamilyUpdateRequest.Font>);
-    ctor @FlaggedApi("com.android.text.flags.add_supplemental_font") public FontFamilyUpdateRequest.FontFamily.Builder(@NonNull java.util.List<android.graphics.fonts.FontFamilyUpdateRequest.Font>, boolean);
+    ctor @FlaggedApi("com.android.text.flags.add_supplemental_font") public FontFamilyUpdateRequest.FontFamily.Builder(@NonNull java.util.List<android.graphics.fonts.FontFamilyUpdateRequest.Font>, int);
     method @NonNull public android.graphics.fonts.FontFamilyUpdateRequest.FontFamily.Builder addFont(@NonNull android.graphics.fonts.FontFamilyUpdateRequest.Font);
     method @NonNull public android.graphics.fonts.FontFamilyUpdateRequest.FontFamily build();
   }
@@ -6373,7 +6377,7 @@ package android.hardware.camera2 {
   }
 
   public final class CameraExtensionCharacteristics {
-    field @FlaggedApi("com.android.internal.camera.flags.extension_green_screen") public static final int EXTENSION_SELFIE_SEGMENTATION = 5; // 0x5
+    field @FlaggedApi("com.android.internal.camera.flags.extension_green_screen") public static final int EXTENSION_SUBJECT_SEGMENTATION = 5; // 0x5
     field @FlaggedApi("com.android.internal.camera.flags.vendor_defined_camera_extensions") public static final int EXTENSION_VENDOR_START = 16384; // 0x4000
   }
 
@@ -6395,7 +6399,7 @@ package android.hardware.camera2 {
   }
 
   public class CaptureResult extends android.hardware.camera2.CameraMetadata<android.hardware.camera2.CaptureResult.Key<?>> {
-    field @FlaggedApi("com.android.internal.camera.flags.extension_green_screen") @NonNull public static final android.hardware.camera2.CaptureResult.Key<android.graphics.Path> EXTENSION_SELFIE_SEGMENTATION_PATH;
+    field @FlaggedApi("com.android.internal.camera.flags.extension_green_screen") @NonNull public static final android.hardware.camera2.CaptureResult.Key<android.graphics.Path> EXTENSION_SUBJECT_SEGMENTATION_PATH;
   }
 
   public static final class CaptureResult.Builder {
@@ -14589,7 +14593,7 @@ package android.security.authenticationpolicy {
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage getCallingPackage();
     method @NonNull public android.companion.DeviceId getSourceDeviceId();
     method @NonNull public java.time.Instant getTimestamp();
-    method public boolean getWasCallingPackageInForeground();
+    method public boolean isCallingPackageInForeground();
     method public boolean isDeviceLocked();
     method public boolean isDeviceSecure();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
@@ -14600,10 +14604,10 @@ package android.security.authenticationpolicy {
     ctor public CrossDeviceAuthenticatedMessage.Builder(@NonNull android.companion.DeviceId);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage build();
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setCallingPackage(@NonNull android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.CallingPackage);
+    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setCallingPackageInForeground(boolean);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setDeviceLocked(boolean);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setDeviceSecure(boolean);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setTimestamp(@NonNull java.time.Instant);
-    method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Builder setWasCallingPackageInForeground(boolean);
   }
 
   @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final class CrossDeviceAuthenticatedMessage.CallingPackage implements android.os.Parcelable {
@@ -15962,9 +15966,14 @@ package android.service.personalcontext.embedded {
 
 package android.service.personalcontext.hint {
 
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class AttributionHint extends android.service.personalcontext.hint.ContextHint {
+    ctor @FlaggedApi("android.service.personalcontext.public_apis") public AttributionHint(@NonNull android.service.personalcontext.insight.ContextInsight);
+    method @NonNull public android.service.personalcontext.insight.ContextInsight getInsight();
+  }
+
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public class AutofillInlineRequestHint extends android.service.personalcontext.hint.ContextHint {
     method @NonNull public android.content.ComponentName getActivityComponent();
-    method @FlaggedApi("android.service.personalcontext.autofill_value_nullable") @Nullable public android.view.autofill.AutofillValue getAutofillValue();
+    method @NonNull public android.view.autofill.AutofillValue getAutofillValue();
     method @Deprecated @FlaggedApi("android.service.personalcontext.public_apis") @Nullable public android.service.autofill.FillEventHistory getFillEventHistory();
     method @NonNull public android.view.autofill.AutofillId getFocusedId();
     method @NonNull public android.view.inputmethod.InlineSuggestionsRequest getInlineSuggestionsRequest();
@@ -15975,10 +15984,9 @@ package android.service.personalcontext.hint {
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final class AutofillInlineRequestHint.Builder {
-    ctor @FlaggedApi("android.service.personalcontext.autofill_value_nullable") public AutofillInlineRequestHint.Builder(int, int, @NonNull java.time.Instant, @NonNull android.content.ComponentName, @NonNull android.view.autofill.AutofillId, @NonNull android.view.inputmethod.InlineSuggestionsRequest, @NonNull android.os.IBinder);
+    ctor public AutofillInlineRequestHint.Builder(int, int, @NonNull java.time.Instant, @NonNull android.content.ComponentName, @NonNull android.view.autofill.AutofillId, @NonNull android.view.autofill.AutofillValue, @NonNull android.view.inputmethod.InlineSuggestionsRequest, @NonNull android.os.IBinder);
     method @Deprecated @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.hint.AutofillInlineRequestHint.Builder addToken(@NonNull android.service.personalcontext.Token);
     method @NonNull public android.service.personalcontext.hint.AutofillInlineRequestHint build();
-    method @FlaggedApi("android.service.personalcontext.autofill_value_nullable") @NonNull public android.service.personalcontext.hint.AutofillInlineRequestHint.Builder setAutofillValue(@Nullable android.view.autofill.AutofillValue);
     method @NonNull public android.service.personalcontext.hint.AutofillInlineRequestHint.Builder setFillEventHistory(@Nullable android.service.autofill.FillEventHistory);
   }
 
