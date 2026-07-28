@@ -111,7 +111,8 @@ public class AutoMarqueeTextView extends SafeMarqueeTextView {
         // Letting the marquee effect animation continue to animate when the display is off will
         // consume a lot more battery when the display is in Always On Display mode (AOD mode).
         Display display = getDisplay();
-        boolean isDisplayOn = display != null && display.getState() == Display.STATE_ON;
+        boolean isDisplayOn = display != null && (display.getState() == Display.STATE_ON
+                || display.getCommittedState() == Display.STATE_ON);
         if (mAggregatedVisible && isDisplayOn) {
             setEllipsize(TextUtils.TruncateAt.MARQUEE);
         } else {
