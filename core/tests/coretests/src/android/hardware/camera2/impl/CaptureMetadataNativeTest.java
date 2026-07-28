@@ -56,7 +56,7 @@ public class CaptureMetadataNativeTest {
     }
 
     @Test
-    public void setSelfieSegmentationPathCorrectlyPopulatesRawData() {
+    public void setSubjectSegmentationPathCorrectlyPopulatesRawData() {
         final Path path = new Path();
         path.moveTo(0, 0);
         path.lineTo(10, 10);
@@ -71,35 +71,35 @@ public class CaptureMetadataNativeTest {
         };
 
         CameraMetadataNative captureResults = new CameraMetadataNative();
-        captureResults.set(CaptureResult.EXTENSION_SELFIE_SEGMENTATION_PATH, path);
+        captureResults.set(CaptureResult.EXTENSION_SUBJECT_SEGMENTATION_PATH, path);
 
         // 1. Verify synthetic get works
-        final Path output = captureResults.get(CaptureResult.EXTENSION_SELFIE_SEGMENTATION_PATH);
+        final Path output = captureResults.get(CaptureResult.EXTENSION_SUBJECT_SEGMENTATION_PATH);
         assertThat(output).isNotNull();
 
         // 2. Verify raw float array was correctly populated
         final float[] rawData = captureResults.get(
-                CaptureResult.EXTENSION_SELFIE_SEGMENTATION_PATH_DATA);
+                CaptureResult.EXTENSION_SUBJECT_SEGMENTATION_PATH_DATA);
         assertThat(rawData).isNotNull();
 
         assertThat(rawData).isEqualTo(expected);
     }
 
     @Test
-    public void getSelfieSegmentationPathWithInvalidRawDataVerbThrowsAssertionError() {
+    public void getSubjectSegmentationPathWithInvalidRawDataVerbThrowsAssertionError() {
         final float[] invalidData = new float[] {
             99.f // Unknown verb
         };
 
         CameraMetadataNative captureResults = new CameraMetadataNative();
-        captureResults.set(CaptureResult.EXTENSION_SELFIE_SEGMENTATION_PATH_DATA, invalidData);
+        captureResults.set(CaptureResult.EXTENSION_SUBJECT_SEGMENTATION_PATH_DATA, invalidData);
 
         assertThrows(AssertionError.class, () ->
-                captureResults.get(CaptureResult.EXTENSION_SELFIE_SEGMENTATION_PATH));
+                captureResults.get(CaptureResult.EXTENSION_SUBJECT_SEGMENTATION_PATH));
     }
 
     @Test
-    public void getSelfieSegmentationPathWithInvalidRawDataFormatThrowsAssertionError() {
+    public void getSubjectSegmentationPathWithInvalidRawDataFormatThrowsAssertionError() {
         final float[] invalidData = new float[] {
             0.f, 0.f, 0.f,               // MOVE 0, 0 (verb, x, y)
             1.f, 10.f, 10.f,             // LINE 10, 10 (verb, x, y)
@@ -109,9 +109,9 @@ public class CaptureMetadataNativeTest {
         };
 
         CameraMetadataNative captureResults = new CameraMetadataNative();
-        captureResults.set(CaptureResult.EXTENSION_SELFIE_SEGMENTATION_PATH_DATA, invalidData);
+        captureResults.set(CaptureResult.EXTENSION_SUBJECT_SEGMENTATION_PATH_DATA, invalidData);
 
         assertThrows(AssertionError.class, () ->
-                captureResults.get(CaptureResult.EXTENSION_SELFIE_SEGMENTATION_PATH));
+                captureResults.get(CaptureResult.EXTENSION_SUBJECT_SEGMENTATION_PATH));
     }
 }
