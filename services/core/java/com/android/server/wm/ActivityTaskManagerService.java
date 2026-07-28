@@ -7437,9 +7437,24 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
             // Carefully collect grants and compute caller info without holding lock.
             final NeededUriGrants dataGrants = collectGrants(data, r);
             final IBinder callerToken = new Binder();
-            final ActivityCallerState.CallerInfo callerInfo =
-                    android.security.Flags.fixWmDeadlockInContentUriPermissionApis()
-                            ? r.computeResultCallerInfo(data) : null;
+            final ActivityCallerState.CallerInfo callerInfo;
+            if (android.security.Flags.fixWmDeadlockInContentUriPermissionApis()) {
+                final int filterCallingUid = callingUid > 0 ? callingUid : Binder.getCallingUid();
+                // Result callers cannot share their identity via
+                // {@link ActivityOptions#setShareIdentityEnabled(boolean)} since
+                // {@link android.app.Activity#setResult} doesn't have a
+                // {@link android.os.Bundle}.
+                try {
+                    callerInfo = ActivityCallerState.computeCallerInfo(
+                            ActivityTaskManagerService.this, data, filterCallingUid,
+                            getPackageManager().getNameForUid(filterCallingUid),
+                            /* isCallerShareIdentityEnabled */ false);
+                } catch (RemoteException e) {
+                    throw new RuntimeException(e);
+                }
+            } else {
+                callerInfo = null;
+            }
 
             synchronized (mGlobalLock) {
                 r.sendResult(callingUid, resultWho, requestCode, resultCode, data, callerToken,

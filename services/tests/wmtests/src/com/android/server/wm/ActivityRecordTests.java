@@ -140,6 +140,7 @@ import android.net.Uri;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.IBinder;
 import android.os.PersistableBundle;
 import android.os.Process;
 import android.os.RemoteException;
@@ -4077,5 +4078,71 @@ public class ActivityRecordTests extends WindowTestsBase {
         atoken.forAllWindows(windowState -> {
             assertFalse(windowState.getBaseType() == TYPE_APPLICATION_STARTING);
         }, true);
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_FIX_WM_DEADLOCK_IN_CONTENT_URI_PERMISSION_APIS)
+    public void testValidateAndAddPrecomputedInitialCallerInfo_addsCallerInfoToState() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setLaunchedFromUid(1000).build();
+        final ActivityCallerState.CallerInfo callerInfo =
+                new ActivityCallerState.CallerInfo(1000, "com.example.caller", false);
+
+        activity.validateAndAddPrecomputedInitialCallerInfo(callerInfo);
+
+        assertThat(activity.mCallerState.hasCaller(
+                activity.initialCallerInfoAccessToken)).isTrue();
+        assertThat(activity.mCallerState.getUid(
+                activity.initialCallerInfoAccessToken)).isEqualTo(1000);
+        assertThat(activity.mCallerState.getPackage(activity.initialCallerInfoAccessToken))
+                .isEqualTo("com.example.caller");
+        assertThat(activity.mCallerState.isShareIdentityEnabled(
+                activity.initialCallerInfoAccessToken)).isFalse();
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_FIX_WM_DEADLOCK_IN_CONTENT_URI_PERMISSION_APIS)
+    public void testValidateAndAddPrecomputedInitialCallerInfo_uidMismatch_rejectsCaller() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setLaunchedFromUid(2000).build();
+        final ActivityCallerState.CallerInfo callerInfo =
+                new ActivityCallerState.CallerInfo(1000, "com.example.caller", false);
+
+        activity.validateAndAddPrecomputedInitialCallerInfo(callerInfo);
+
+        assertThat(activity.mCallerState.hasCaller(
+                activity.initialCallerInfoAccessToken)).isFalse();
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_FIX_WM_DEADLOCK_IN_CONTENT_URI_PERMISSION_APIS)
+    public void testValidateAndAddPrecomputedCallerInfo_addsCallerInfoToState() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm).build();
+        final IBinder callerToken = new Binder();
+        final ActivityCallerState.CallerInfo callerInfo =
+                new ActivityCallerState.CallerInfo(1000, "com.example.caller",
+                        true /* isShareIdentityEnabled */);
+
+        activity.validateAndAddPrecomputedCallerInfo(callerToken, callerInfo, new Intent(),
+                1000 /* callerUid */, true /* isShareIdentityEnabled */);
+
+        assertThat(activity.mCallerState.hasCaller(callerToken)).isTrue();
+        assertThat(activity.mCallerState.getUid(callerToken)).isEqualTo(1000);
+        assertThat(activity.mCallerState.getPackage(callerToken)).isEqualTo("com.example.caller");
+        assertThat(activity.mCallerState.isShareIdentityEnabled(callerToken)).isTrue();
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_FIX_WM_DEADLOCK_IN_CONTENT_URI_PERMISSION_APIS)
+    public void testValidateAndAddPrecomputedCallerInfo_uidMismatch_rejectsCaller() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm).build();
+        final IBinder callerToken = new Binder();
+        final ActivityCallerState.CallerInfo callerInfo =
+                new ActivityCallerState.CallerInfo(1000, "com.example.caller", false);
+
+        activity.validateAndAddPrecomputedCallerInfo(callerToken, callerInfo, new Intent(),
+                2000 /* callerUid */, false /* isShareIdentityEnabled */);
+
+        assertThat(activity.mCallerState.hasCaller(callerToken)).isFalse();
     }
 }
