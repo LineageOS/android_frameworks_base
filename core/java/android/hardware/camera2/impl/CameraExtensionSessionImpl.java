@@ -560,6 +560,9 @@ public final class CameraExtensionSessionImpl extends CameraExtensionSession {
     @Override
     public @NonNull CameraDevice getDevice() {
         synchronized (mInterfaceLock) {
+            if (!mInitialized) {
+                throw new IllegalStateException("Uninitialized component");
+            }
             return mCameraDevice;
         }
     }
