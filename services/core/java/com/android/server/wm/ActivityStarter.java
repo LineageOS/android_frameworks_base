@@ -91,7 +91,6 @@ import static com.android.server.wm.TaskFragment.EMBEDDING_DISALLOWED_NEW_TASK;
 import static com.android.server.wm.TaskFragment.EMBEDDING_DISALLOWED_UNTRUSTED_HOST;
 import static com.android.server.wm.WindowContainer.POSITION_TOP;
 import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
-import static com.android.window.flags.Flags.balDontBringExistingBackgroundTaskStackToFg;
 import static com.android.window.flags.Flags.balReportAbortedActivityStarts;
 import static com.android.window.flags.Flags.removeActivityStarterObjectPool;
 
@@ -2110,8 +2109,7 @@ class ActivityStarter {
             // If the activity is started by sending a pending intent and only its creator has the
             // privilege to allow BAL (its sender does not), avoid move it to the front. Only do
             // this when it is not a new task and not already been marked as avoid move to front.
-            // Guarded by a flag: balDontBringExistingBackgroundTaskStackToFg
-            if (balDontBringExistingBackgroundTaskStackToFg() && !avoidMoveToFront()
+            if (!avoidMoveToFront()
                     && balVerdict.onlyCreatorAllows()) {
                 mCanMoveToFrontCode = MOVE_TO_FRONT_AVOID_PI_ONLY_CREATOR_ALLOWS;
             }

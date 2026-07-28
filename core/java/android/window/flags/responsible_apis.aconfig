@@ -28,13 +28,6 @@ flag {
 }
 
 flag {
-    name: "bal_dont_bring_existing_background_task_stack_to_fg"
-    namespace: "responsible_apis"
-    description: "When starting a PendingIntent with ONLY creator privileges, don't bring the existing task stack to foreground"
-    bug: "296478675"
-}
-
-flag {
     name: "bal_report_aborted_activity_starts"
     namespace: "responsible_apis"
     description: "Report aborted activity starts in the calling process."

@@ -48,7 +48,6 @@ import static com.android.server.wm.ActivityTaskSupervisor.getApplicationLabel;
 import static com.android.server.wm.PendingRemoteAnimationRegistry.TIMEOUT_MS;
 import static com.android.server.wm.WindowContainer.alwaysTruePredicate;
 import static com.android.window.flags.Flags.balAsmOptInNullTopActivity;
-import static com.android.window.flags.Flags.balDontBringExistingBackgroundTaskStackToFg;
 import static com.android.window.flags.Flags.balUseCommonAllowlistedComponentLogic;
 import static com.android.window.flags.Flags.balRestrictCompanionBal;
 import static com.android.window.flags.Flags.differentDisplayLaunchFocusRestriction;
@@ -709,9 +708,6 @@ public class BackgroundActivityStartController {
                 sb.append("; realCallerStartMode: ").append(balStartModeToString(
                         mCheckedOptions.getPendingIntentBackgroundActivityStartMode()));
             }
-            // features
-            sb.append("; balDontBringExistingBackgroundTaskStackToFg: ")
-                    .append(balDontBringExistingBackgroundTaskStackToFg());
             sb.append("]");
             return sb.toString();
         }
