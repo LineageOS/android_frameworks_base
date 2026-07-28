@@ -526,8 +526,15 @@ public class ShortcutManager {
     }
 
     /**
-     * Return {@code TRUE} if the app is running on a device whose default launcher supports
+     * Returns {@code true} if the app is running on a device whose default launcher supports
      * {@link #requestPinShortcut(ShortcutInfo, IntentSender)}.
+     *
+     * <p>Returns {@code false} if the default launcher does not support pinning, or if App Lock
+     * is currently enabled for the calling app. App Lock is a feature that allows users to
+     * require authentication before opening apps (see
+     * {@link android.content.pm.PackageManager#getEnableAppLockIntentForPackage}). Applications
+     * should re-query this method when returning to the foreground (e.g. in
+     * {@link android.app.Activity#onResume()}) to update shortcut pinning UI.
      *
      * <p>The return value may change in subsequent calls if the user changes the default launcher
      * app.
@@ -580,10 +587,12 @@ public class ShortcutManager {
      *    <a href="/guide/topics/ui/shortcuts/creating-shortcuts.html#pinned">
      *    Creating pinned shortcuts</a>.
      *
-     * @return {@code TRUE} if the launcher supports this feature.  Note the API will return without
-     *    waiting for the user to respond, so getting {@code TRUE} from this API does *not* mean
-     *    the shortcut was pinned successfully. {@code FALSE} if the launcher doesn't support this
+     * @return {@code true} if the launcher supports this feature.  Note the API will return without
+     *    waiting for the user to respond, so getting {@code true} from this API does *not* mean
+     *    the shortcut was pinned successfully. {@code false} if the launcher doesn't support this
      *    feature or if calling app belongs to a user-profile with items restricted on home screen.
+     *    If App Lock is enabled for the calling app, shortcut pinning requests will be rejected and
+     *    this method will return {@code false}.
      *
      * @see #isRequestPinShortcutSupported()
      * @see IntentSender
