@@ -213,6 +213,8 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                         return handleDefaultCommands(cmd);
                     }
                     return clearTemporaryCaller();
+                case "dump-allowlist-cache":
+                    return dumpAllowlistCache();
                 case "flush-allowlist-changes":
                     return flushAllowlistChanges();
                 default:
@@ -222,6 +224,11 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
             getOutPrintWriter().println("Exception: " + e);
         }
         return -1;
+    }
+
+    private int dumpAllowlistCache() {
+        SystemAppFunctionAllowlistReader.getInstance(mContext).dumpCache(getOutPrintWriter());
+        return 0;
     }
 
     private int flushAllowlistChanges() {

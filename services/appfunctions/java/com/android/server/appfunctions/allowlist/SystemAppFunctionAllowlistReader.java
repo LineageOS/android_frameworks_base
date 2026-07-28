@@ -33,12 +33,15 @@ import android.content.pm.Signature;
 import android.content.pm.SignedPackage;
 import android.content.pm.SigningInfo;
 import android.os.Build;
+import android.os.SystemClock;
 import android.os.Bundle;
 import android.os.allowlist.AllowlistManager;
 import android.os.allowlist.AllowlistManager.ResponseStatus;
 import android.os.allowlist.AllowlistRequest;
 import android.os.allowlist.AllowlistResponse;
+import android.content.pm.SignedPackageWithMetadata;
 import android.os.allowlist.SignedPackageMultiMap;
+import android.os.allowlist.SignedPackageWithMetadataMultiMap;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
@@ -64,7 +67,21 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
-/** Implementation of {@link AppFunctionAllowlistReader} to read allowlist from system service. */
+/**
+ * Implementation of {@link AppFunctionAllowlistReader} to read allowlist from the system service.
+ *
+ * <p>This reader supports two formats of the allowlist provided by the system:
+ *
+ * <ul>
+ *   <li><b>V1:</b> A standard mapping of agent packages to target packages.
+ *   <li><b>V2:</b> An enhanced mapping that includes metadata, which explicitly defines whether an
+ *       agent requires a preinstalled or known-signer check.
+ * </ul>
+ *
+ * <p>When resolving the allowlist, the reader prioritizes the V2 format if the V2 feature flag is
+ * enabled. If the parsed V2 allowlist is empty (e.g., the provider has not been updated) or the
+ * flag is disabled, it falls back to the V1 format.
+ */
 public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistReader {
     private static final String TAG = "AppFunctionAllowlistReader";
     private static final boolean DEBUG = Build.TYPE.equals("eng");
@@ -101,6 +118,8 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
      * wait for the notification to complete.
      */
     @Nullable private volatile CompletableFuture<Void> mNotifyAllowlistChangedFuture = null;
+
+    private volatile long mLastUpdatedTimestamp = 0;
 
     private final Object mListenerLock = new Object();
 
@@ -191,6 +210,7 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                                         // Clear the cache to allow for a retry next time.
                                         mCache = null;
                                         mIsFullyCached = false;
+                                        mLastUpdatedTimestamp = SystemClock.elapsedRealtime();
                                     }
                                 }
                                 cachePopulationFuture.completeExceptionally(ex);
@@ -210,10 +230,7 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
         return resultFuture;
     }
 
-    /**
-     * Populates the local cache with the parsed entries from the remote source and returns true if
-     * the cache is updated.
-     */
+    /** Populates the local cache with the parsed entries from the remote source. */
     private void populateCacheFromResult(
             @Nullable Map<SignedPackage, AllowlistEntry> parsedEntries,
             @NonNull AndroidFuture<Void> cachePopulationFuture) {
@@ -241,6 +258,7 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
             if (mCachePopulationFuture == cachePopulationFuture) {
                 mCache = newCache;
                 mIsFullyCached = isFullyCached;
+                mLastUpdatedTimestamp = SystemClock.elapsedRealtime();
                 return;
             }
         }
@@ -257,11 +275,10 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
 
     @Override
     @RequiresPermission(android.Manifest.permission.QUERY_ALLOWLIST)
-    public void startObservingAllowlistChanges(@NonNull AllowlistChangeListener listener) {
-        if (!Flags.enableAllowlistInGetStateApi() || mAllowlistListener != null) {
-            return;
+    public void startObservingAllowlistChanges(@Nullable AllowlistChangeListener listener) {
+        if (listener != null) {
+            mAllowlistListener = listener;
         }
-        mAllowlistListener = Objects.requireNonNull(listener);
         maybeStartAlowlistListener();
     }
 
@@ -462,32 +479,99 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                                             response.getStatus()));
                             return;
                         }
-                        Bundle responseData = response.getData();
-                        SignedPackageMultiMap allowlistMultiMap =
-                                responseData != null
-                                        ? responseData.getParcelable(
-                                                AllowlistManager
-                                                        .RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
-                                                SignedPackageMultiMap.class)
-                                        : null;
-                        Map<SignedPackage, List<SignedPackage>> allowlistMap =
-                                allowlistMultiMap != null ? allowlistMultiMap.getMap() : null;
-                        future.complete(parseAllowlistMap(allowlistMap));
+                        future.complete(parseAllowlistMap(response));
                     }
                 });
         return future;
     }
 
-    private static ArrayMap<SignedPackage, AllowlistEntry> parseAllowlistMap(
-            @Nullable Map<SignedPackage, List<SignedPackage>> allowlistMap) {
-        ArrayMap<SignedPackage, AllowlistEntry> result = new ArrayMap<>();
-        if (allowlistMap != null) {
+    private static Map<SignedPackage, AllowlistEntry> parseAllowlistMap(
+            @NonNull AllowlistResponse response) {
+        Map<SignedPackage, AllowlistEntry> result = new ArrayMap<>();
+        Bundle responseData = response.getData();
+        if (responseData == null) {
+            return result;
+        }
+
+        if (allowlistV2ChangesEnabled()) {
+            result.putAll(parseAllowlistMapV2(responseData));
+        }
+
+        // If the allowlist provider is not updated to v2 or the v2 flag is disabled, we will use
+        // the v1 allowlist.
+        if (result.isEmpty()) {
+            result.putAll(parseAllowlistMapV1(responseData));
+        }
+
+        return result;
+    }
+
+    @NonNull
+    private static Map<SignedPackage, AllowlistEntry> parseAllowlistMapV2(
+            @NonNull Bundle responseData) {
+        Map<SignedPackage, AllowlistEntry> result = new ArrayMap<>();
+        SignedPackageWithMetadataMultiMap allowlistMultiMap =
+                responseData.getParcelable(
+                        AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP,
+                        SignedPackageWithMetadataMultiMap.class);
+        if (allowlistMultiMap == null || allowlistMultiMap.getMap() == null) {
+            return result;
+        }
+        for (SignedPackageWithMetadata key : allowlistMultiMap.getMap().keySet()) {
+            SignedPackage signedPackage = key.getSignedPackage();
+            Bundle metadata = key.getMetadata();
+            boolean requirePreinstalledCheck = true;
+            if (metadata != null) {
+                if (metadata.getBoolean(
+                        AllowlistManager.METADATA_KEY_APP_FUNCTION_TYPE_DOWNLOADED, false)) {
+                    requirePreinstalledCheck = false;
+                } else if (metadata.getBoolean(
+                        AllowlistManager.METADATA_KEY_APP_FUNCTION_TYPE_PREINSTALLED, false)) {
+                    requirePreinstalledCheck = true;
+                } else {
+                    Slog.w(
+                            TAG,
+                            "No app function type metadata found for "
+                                    + signedPackage.getPackageName()
+                                    + ". Defaulting to preinstalled check.");
+                }
+            } else {
+                Slog.w(
+                        TAG,
+                        "No metadata bundle found for "
+                                + signedPackage.getPackageName()
+                                + ". Defaulting to preinstalled check.");
+            }
+
+            List<SignedPackageWithMetadata> targetSignedPackages =
+                    allowlistMultiMap.getMap().get(key);
+            ArraySet<String> allowlistTargets = new ArraySet<>();
+            if (targetSignedPackages != null) {
+                for (SignedPackageWithMetadata target : targetSignedPackages) {
+                    allowlistTargets.add(getPackageNameOrWildcard(target.getSignedPackage()));
+                }
+            }
+            result.put(
+                    signedPackage, new AllowlistEntry(allowlistTargets, requirePreinstalledCheck));
+        }
+        return result;
+    }
+
+    @NonNull
+    private static Map<SignedPackage, AllowlistEntry> parseAllowlistMapV1(
+            @NonNull Bundle responseData) {
+        Map<SignedPackage, AllowlistEntry> result = new ArrayMap<>();
+        SignedPackageMultiMap allowlistV1MultiMap =
+                responseData.getParcelable(
+                        AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP,
+                        SignedPackageMultiMap.class);
+        if (allowlistV1MultiMap != null && allowlistV1MultiMap.getMap() != null) {
             // When the V2 flag is disabled, EXECUTE_APP_FUNCTIONS is already a
             // privileged|knownSigner permission, so the explicit preinstalled/known-signer
             // check is not needed.
-            // TODO(b/524158227): Respect the allowlist metadata.
-            boolean v2FlagEnabled = allowlistV2ChangesEnabled();
-            for (Map.Entry<SignedPackage, List<SignedPackage>> entry : allowlistMap.entrySet()) {
+            boolean requirePreinstalledCheck = allowlistV2ChangesEnabled();
+            for (Map.Entry<SignedPackage, List<SignedPackage>> entry :
+                    allowlistV1MultiMap.getMap().entrySet()) {
                 ArraySet<String> allowlistTargets = new ArraySet<>();
                 List<SignedPackage> targets = entry.getValue();
                 if (targets != null) {
@@ -495,7 +579,9 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                         allowlistTargets.add(getPackageNameOrWildcard(targetSignedPackage));
                     }
                 }
-                result.put(entry.getKey(), new AllowlistEntry(allowlistTargets, v2FlagEnabled));
+                result.put(
+                        entry.getKey(),
+                        new AllowlistEntry(allowlistTargets, requirePreinstalledCheck));
             }
         }
         return result;
@@ -545,10 +631,10 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                 return;
             }
             List<CompletableFuture<Void>> notifyFutures = new ArrayList<>();
-            // If the cache does not contain the full allowlist, we will over-notify for entries
-            // that were omitted from the cache. We will under-notify entries that were omitted from
-            // the cache and have now been removed from the remote list. This is an acceptable
-            // trade-off to cap the memory usage of the cache.
+            // If the cache is incomplete, it causes these two issues:
+            // 1. Over-notify: Triggers alerts for allowed items omitted from the cache.
+            // 2. Under-notify: Misses alerts for omitted items that are later deleted remotely.
+            // These are acceptable trade-offs to keep the cache size bounded.
             for (Map.Entry<SignedPackage, AllowlistEntry> entry : parsedEntries.entrySet()) {
                 SignedPackage agent = entry.getKey();
                 AllowlistEntry newEntry = entry.getValue();
@@ -707,6 +793,41 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                     + ", requirePreinstalledCheck="
                     + mRequirePreinstalledCheck
                     + "}";
+        }
+    }
+
+    /** Dumps the current cache state for testing as a JSON string. */
+    public void dumpCache(@NonNull java.io.PrintWriter pw) {
+        synchronized (mCacheLock) {
+            try {
+                org.json.JSONObject result = new org.json.JSONObject();
+                result.put("last_updated_timestamp", mLastUpdatedTimestamp);
+
+                if (mCache == null) {
+                    result.put("entries", org.json.JSONObject.NULL);
+                } else {
+                    org.json.JSONArray jsonArray = new org.json.JSONArray();
+                    for (Map.Entry<SignedPackage, AllowlistEntry> entry : mCache.entrySet()) {
+                        org.json.JSONObject jsonEntry = new org.json.JSONObject();
+                        jsonEntry.put("agent", entry.getKey().getPackageName());
+
+                        org.json.JSONArray jsonTargets = new org.json.JSONArray();
+                        for (String target : entry.getValue().getTargets()) {
+                            jsonTargets.put(target);
+                        }
+                        jsonEntry.put("targets", jsonTargets);
+                        jsonEntry.put(
+                                "requirePreinstalled",
+                                entry.getValue().isRequirePreinstalledCheck());
+
+                        jsonArray.put(jsonEntry);
+                    }
+                    result.put("entries", jsonArray);
+                }
+                pw.println(result.toString());
+            } catch (org.json.JSONException e) {
+                pw.println("Failed to dump cache as JSON: " + e.getMessage());
+            }
         }
     }
 
