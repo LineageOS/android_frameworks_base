@@ -1402,6 +1402,24 @@ public class ColorDisplayServiceTest {
         assertThat(autoMode).isEqualTo(defaultAutoMode);
     }
 
+    @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_ENABLE_COLOR_FILTER)
+    public void startService_registersAccessibilityColorFilterObservers() {
+        startService();
+        assertAccessibilityObserverRegistered(mUserId, Secure.ACCESSIBILITY_COLOR_FILTER);
+        assertAccessibilityObserverRegistered(mUserId, Secure.ACCESSIBILITY_COLOR_FILTER_ENABLED);
+    }
+
+    @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_ENABLE_COLOR_FILTER)
+    public void colorFilter_enabled_appliesColorMatrix() {
+        Secure.putIntForUser(mContext.getContentResolver(),
+                Secure.ACCESSIBILITY_COLOR_FILTER_ENABLED, 1, mUserId);
+        startService();
+        verify(mDisplayTransformManager).setColorMatrix(
+                eq(DisplayTransformManager.LEVEL_COLOR_MATRIX_COLOR_FILTER), any());
+    }
+
 
     /**
      * Configures Night display to use a custom schedule.
