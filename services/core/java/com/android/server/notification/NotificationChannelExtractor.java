@@ -115,7 +115,8 @@ public class NotificationChannelExtractor implements NotificationSignalExtractor
         // (system) channel for the notification, add a priority convo adjustment for priority
         // conversations
         if (nmContextualDisplayLaunch() && highlightsSectionUi()) {
-            if (record.getChannel().isImportantConversation() && !record.getChannel().isDemoted()) {
+            if (record.getChannel().isImportantConversation() && !record.getChannel().isDemoted()
+                && !(record.getSbn().isAppGroup() && record.getNotification().isGroupSummary())) {
                 addPriorityConversationRuleAdjustment(record);
             } else {
                 if (record.getMatchingRulesAdjustment() != null &&
