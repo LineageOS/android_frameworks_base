@@ -807,7 +807,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
             throws IOException {
         final Computer snapshot = mPm.snapshotComputer();
         snapshot.enforceCrossUserPermission(callingPid, callingUid, userId, true, true,
-                "createSession");
+                false /* requirePermissionWhenSameUser */, "createSession");
 
         if (mPm.isUserRestricted(userId, UserManager.DISALLOW_INSTALL_APPS)) {
             throw new SecurityException("User restriction prevents installing");
@@ -1644,7 +1644,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         final int callingPid = Binder.getCallingPid();
         final Computer snapshot = mPm.snapshotComputer();
         snapshot.enforceCrossUserPermission(callingPid, callingUid, userId, true, false,
-                "getAllSessions");
+                false /* requirePermissionWhenSameUser */, "getAllSessions");
 
         final List<SessionInfo> result = new ArrayList<>();
         mSessionsLock.lock();
@@ -1671,7 +1671,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         final int callingUid = Binder.getCallingUid();
         final int callingPid = Binder.getCallingPid();
         snapshot.enforceCrossUserPermission(callingPid, callingUid, userId, true, false,
-                "getMySessions");
+                false /* requirePermissionWhenSameUser */, "getMySessions");
         mAppOps.checkPackage(callingUid, installerPackageName);
 
         final List<SessionInfo> result = new ArrayList<>();
@@ -1701,7 +1701,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         final int callingPid = Binder.getCallingPid();
         final Computer snapshot = mPm.snapshotComputer();
         snapshot.enforceCrossUserPermission(callingPid, callingUid, userId, true, false,
-                "getAllSessions");
+                false /* requirePermissionWhenSameUser */, "getAllSessions");
 
         final List<SessionInfo> result = new ArrayList<>();
         mSessionsLock.lock();
@@ -1736,7 +1736,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
             IntentSender statusReceiver, int userId, int callingUid, int callingPid) {
         final Computer snapshot = mPm.snapshotComputer();
         snapshot.enforceCrossUserPermission(callingPid, callingUid, userId, true, true,
-                "uninstall");
+                false /* requirePermissionWhenSameUser */, "uninstall");
         if (!PackageManagerServiceUtils.isRootOrShell(callingUid)) {
             mAppOps.checkPackage(callingUid, callerPackageName);
         }
@@ -1827,7 +1827,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         mContext.enforceCallingOrSelfPermission(Manifest.permission.DELETE_PACKAGES, null);
         final Computer snapshot = mPm.snapshotComputer();
         snapshot.enforceCrossUserPermission(callingPid, callingUid, userId, true, true,
-                "uninstall");
+                false /* requirePermissionWhenSameUser */, "uninstall");
         if (!PackageManagerServiceUtils.isRootOrShell(callingUid)) {
             mAppOps.checkPackage(callingUid, callerPackageName);
         }
@@ -1947,9 +1947,12 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
 
     @Override
     public void registerCallback(IPackageInstallerCallback callback, int userId) {
+        final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         final Computer snapshot = mPm.snapshotComputer();
-        snapshot.enforceCrossUserPermission(Binder.getCallingPid(), Binder.getCallingUid(),
-                userId, true, false, "registerCallback");
+        snapshot.enforceCrossUserPermission(callingPid, callingUid,
+                userId, true, false, false /* requirePermissionWhenSameUser */,
+                "registerCallback");
         registerCallback(callback, eventUserId -> userId == eventUserId);
     }
 
@@ -2074,7 +2077,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         final int userId = userHandle.getIdentifier();
         final Computer snapshot = mPm.snapshotComputer();
         snapshot.enforceCrossUserPermission(callingPid, callingUid, userId, true, true,
-                "installPackageArchived");
+                false /* requirePermissionWhenSameUser */, "installPackageArchived");
 
         if (mContext.checkCallingOrSelfPermission(Manifest.permission.INSTALL_PACKAGES)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -2465,8 +2468,10 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         getRegisteredAppStores_enforcePermission();
 
         final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         mPm.snapshotComputer().enforceCrossUserPermission(
-                callingUid, userId, true, false, "getRegisteredAppStores");
+                callingPid, callingUid, userId, true, false,
+                false /* requirePermissionWhenSameUser */, "getRegisteredAppStores");
 
         if (!android.permission.flags.Flags.registeredAppStore()) {
             return Collections.emptyList();

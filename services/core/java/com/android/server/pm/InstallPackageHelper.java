@@ -728,6 +728,7 @@ final class InstallPackageHelper {
         }
 
         final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         if (mContext.checkCallingOrSelfPermission(android.Manifest.permission.INSTALL_PACKAGES)
                 != PackageManager.PERMISSION_GRANTED
                 && mContext.checkCallingOrSelfPermission(
@@ -738,8 +739,9 @@ final class InstallPackageHelper {
         }
         PackageSetting pkgSetting;
         final Computer preLockSnapshot = mPm.snapshotComputer();
-        preLockSnapshot.enforceCrossUserPermission(callingUid, userId,
+        preLockSnapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
                 true /* requireFullPermission */, true /* checkShell */,
+                false /* requirePermissionWhenSameUser */,
                 "installExistingPackage for user " + userId);
         if (mPm.isUserRestricted(userId, UserManager.DISALLOW_INSTALL_APPS)) {
             return Pair.create(PackageManager.INSTALL_FAILED_USER_RESTRICTED, intentSender);
