@@ -27,6 +27,7 @@ import android.service.selectiontoolbar.SelectionToolbarRenderService.OnPasteAct
 import android.testing.TestableLooper
 import android.view.SurfaceControlViewHost
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.view.selectiontoolbar.ShowInfo
 import android.view.selectiontoolbar.ToolbarMenuItem
@@ -279,7 +280,7 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
             layoutRequired = true
             menuItems = emptyList()
             contentRect = Rect(0, 0, 100, 50)
-            suggestedWidth = 100
+            suggestedWidth = 0
             viewPortOnScreen = Rect(0, 0, 500, 1000)
             configuration = context.resources.configuration
             hostInputToken = Binder()
@@ -388,7 +389,7 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
         toolbar.show(showInfo)
 
         assertThat(testCallback.shownWidgetInfo).isNotNull()
-        val initialHeight = testCallback.shownWidgetInfo!!.contentRect.height()
+        val initialTouchableHeight = toolbar.getTouchableRegionHeight()
 
         val action =
             android.app.RemoteAction(
@@ -415,16 +416,16 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
         // Wait for classification to finish and populate assistMenuItem
         waitForLooper(testableLooper) { toolbar.assistMenuItem != null }
 
-        val heightWithAssist = testCallback.updatedWidgetInfo!!.contentRect.height()
-        assertThat(heightWithAssist).isGreaterThan(initialHeight)
+        val touchableHeightWithAssist = toolbar.getTouchableRegionHeight()
+        assertThat(touchableHeightWithAssist).isGreaterThan(initialTouchableHeight)
 
         toolbar.clearTextSelection()
 
         // Wait for clearTextSelection to clear assistMenuItem
         waitForLooper(testableLooper) { toolbar.assistMenuItem == null }
 
-        val heightAfterClear = testCallback.updatedWidgetInfo!!.contentRect.height()
-        assertThat(heightAfterClear).isEqualTo(initialHeight)
+        val touchableHeightAfterClear = toolbar.getTouchableRegionHeight()
+        assertThat(touchableHeightAfterClear).isEqualTo(initialTouchableHeight)
     }
 
     @Test
@@ -478,7 +479,7 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
         toolbar.show(showInfo)
         assertThat(testCallback.shownWidgetInfo).isNotNull()
         assertThat(toolbar.assistMenuItem).isNull()
-        val heightWithoutAssist = testCallback.shownWidgetInfo!!.contentRect.height()
+        val touchableHeightWithoutAssist = toolbar.getTouchableRegionHeight()
 
         val action = createRemoteAction("Action Title")
         val classification =
@@ -498,8 +499,8 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
         assertThat(testCallback.updatedWidgetInfo).isNotNull()
         assertThat(toolbar.assistMenuItem).isNotNull()
         assertThat(toolbar.assistMenuItem!!.title).isEqualTo("Action Title")
-        val heightWithAssist = testCallback.updatedWidgetInfo!!.contentRect.height()
-        assertThat(heightWithAssist).isGreaterThan(heightWithoutAssist)
+        val touchableHeightWithAssist = toolbar.getTouchableRegionHeight()
+        assertThat(touchableHeightWithAssist).isGreaterThan(touchableHeightWithoutAssist)
     }
 
     @Test
@@ -515,7 +516,7 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
         val showInfo = createShowInfo(spyContext).apply { menuItems = listOf(menuItem) }
 
         toolbar.show(showInfo)
-        val heightWithoutAssist = testCallback.shownWidgetInfo!!.contentRect.height()
+        val touchableHeightWithoutAssist = toolbar.getTouchableRegionHeight()
 
         val action = createRemoteAction("Action Title")
         val classification =
@@ -534,8 +535,8 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
 
         assertThat(toolbar.assistMenuItem).isNotNull()
         assertThat(toolbar.assistMenuItem!!.title).isEqualTo("Action Title")
-        val heightWithAssist = testCallback.updatedWidgetInfo!!.contentRect.height()
-        assertThat(heightWithAssist).isGreaterThan(heightWithoutAssist)
+        val touchableHeightWithAssist = toolbar.getTouchableRegionHeight()
+        assertThat(touchableHeightWithAssist).isGreaterThan(touchableHeightWithoutAssist)
 
         // Hide and re-show toolbar after classification completed
         toolbar.hide(1000)
@@ -552,8 +553,8 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
         assertThat(testCallback.shownWidgetInfo).isNotNull()
         assertThat(toolbar.assistMenuItem).isNotNull()
         assertThat(toolbar.assistMenuItem!!.title).isEqualTo("Action Title")
-        val heightAfterReshow = testCallback.shownWidgetInfo!!.contentRect.height()
-        assertThat(heightAfterReshow).isEqualTo(heightWithAssist)
+        val touchableHeightAfterReshow = toolbar.getTouchableRegionHeight()
+        assertThat(touchableHeightAfterReshow).isEqualTo(touchableHeightWithAssist)
     }
 
     @Test
@@ -569,7 +570,7 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
         val showInfo = createShowInfo(spyContext).apply { menuItems = listOf(menuItem) }
 
         toolbar.show(showInfo)
-        val heightWithoutAssist = testCallback.shownWidgetInfo!!.contentRect.height()
+        val touchableHeightWithoutAssist = toolbar.getTouchableRegionHeight()
 
         val action = createRemoteAction("Action Title")
         val classification =
@@ -588,8 +589,8 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
 
         assertThat(toolbar.assistMenuItem).isNotNull()
         assertThat(toolbar.assistMenuItem!!.title).isEqualTo("Action Title")
-        val heightWithAssist = testCallback.updatedWidgetInfo!!.contentRect.height()
-        assertThat(heightWithAssist).isGreaterThan(heightWithoutAssist)
+        val touchableHeightWithAssist = toolbar.getTouchableRegionHeight()
+        assertThat(touchableHeightWithAssist).isGreaterThan(touchableHeightWithoutAssist)
 
         // Reshow toolbar, confirming cached assist item is present
         toolbar.hide(1000)
@@ -603,7 +604,7 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
         toolbar.show(reshowInfo)
         assertThat(toolbar.assistMenuItem).isNotNull()
         assertThat(toolbar.assistMenuItem!!.title).isEqualTo("Action Title")
-        assertThat(testCallback.shownWidgetInfo!!.contentRect.height()).isEqualTo(heightWithAssist)
+        assertThat(toolbar.getTouchableRegionHeight()).isEqualTo(touchableHeightWithAssist)
 
         // Now call selectText for a new range where classifyText returns empty
         `when`(
@@ -618,8 +619,74 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
 
         // Verify calling selectText immediately cleared the cached assist item
         assertThat(toolbar.assistMenuItem).isNull()
-        assertThat(testCallback.updatedWidgetInfo!!.contentRect.height())
-            .isEqualTo(heightWithoutAssist)
+        assertThat(toolbar.getTouchableRegionHeight()).isEqualTo(touchableHeightWithoutAssist)
+    }
+
+    @Test
+    fun testInsetsComputer_positionedAboveSelection_touchableRegionMatchesMainPanel() {
+        val (toolbar, _, spyContext, _) = createToolbarForClassificationTest()
+
+        val menuItem =
+            ToolbarMenuItem().apply {
+                itemId = 1
+                title = "Item 1"
+            }
+        val showInfo =
+            createShowInfo(spyContext).apply {
+                menuItems = listOf(menuItem)
+                contentRect = Rect(100, 500, 200, 550)
+                viewPortOnScreen = Rect(0, 0, 500, 1000)
+            }
+
+        toolbar.show(showInfo)
+
+        val insetsInfo = ViewTreeObserver.InternalInsetsInfo()
+        toolbar.insetsComputer.onComputeInternalInsets(insetsInfo)
+
+        val marginVertical =
+            spyContext.resources.getDimensionPixelSize(
+                com.android.internal.R.dimen.floating_toolbar_vertical_margin
+            )
+        val lineHeight =
+            spyContext.resources.getDimensionPixelSize(
+                com.android.internal.R.dimen.floating_toolbar_height
+            )
+
+        val expectedMainPanelTop = marginVertical + lineHeight + marginVertical
+        val touchableBounds = insetsInfo.touchableRegion.bounds
+        assertThat(touchableBounds.top).isEqualTo(expectedMainPanelTop)
+        assertThat(touchableBounds.bottom).isGreaterThan(expectedMainPanelTop)
+    }
+
+    @Test
+    fun testInsetsComputer_positionedBelowSelection_touchableRegionMatchesMainPanel() {
+        val (toolbar, _, spyContext, _) = createToolbarForClassificationTest()
+
+        val menuItem =
+            ToolbarMenuItem().apply {
+                itemId = 1
+                title = "Item 1"
+            }
+        val showInfo =
+            createShowInfo(spyContext).apply {
+                menuItems = listOf(menuItem)
+                contentRect = Rect(100, 0, 200, 50)
+                viewPortOnScreen = Rect(0, 0, 500, 1000)
+            }
+
+        toolbar.show(showInfo)
+
+        val insetsInfo = ViewTreeObserver.InternalInsetsInfo()
+        toolbar.insetsComputer.onComputeInternalInsets(insetsInfo)
+
+        val marginVertical =
+            spyContext.resources.getDimensionPixelSize(
+                com.android.internal.R.dimen.floating_toolbar_vertical_margin
+            )
+
+        val touchableBounds = insetsInfo.touchableRegion.bounds
+        assertThat(touchableBounds.top).isEqualTo(marginVertical)
+        assertThat(touchableBounds.bottom).isGreaterThan(marginVertical)
     }
 
     private data class ToolbarTestEnvironment(
@@ -738,5 +805,11 @@ class RemoteSelectionToolbarTest : SysuiTestCase() {
             testableLooper.processAllMessages()
             Thread.sleep(10)
         }
+    }
+
+    private fun RemoteSelectionToolbar.getTouchableRegionHeight(): Int {
+        val insetsInfo = ViewTreeObserver.InternalInsetsInfo()
+        insetsComputer.onComputeInternalInsets(insetsInfo)
+        return insetsInfo.touchableRegion.bounds.height()
     }
 }
