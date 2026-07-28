@@ -28,6 +28,7 @@ android_test {
     srcs: ["src/**/*.java"],
     static_libs: [
         "androidx.test.ext.junit",
+        "cts-wm-util",
         "frameworks-base-testutils",
         "services.core",
         "services.print",
