@@ -683,13 +683,16 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
      * DialogInterface.OnClickListener)}.
      *
      * @param cancel   An object that can be used to cancel authentication.
+     * @param startMode The mode determining when authentication starts (e.g. {@link
+     * #START_MODE_IMMEDIATE}, {@link #START_MODE_IMMEDIATE_UNLESS_OCCLUDED}, or {@link
+     * #START_MODE_DEFERRED}).
      * @param executor An executor to handle callback events.
      * @param callback An object to receive authentication events.
      */
     @FlaggedApi(FLAG_EMBEDDED_BP_API)
     public void startAuthenticationSession(@NonNull CancellationSignal cancel,
-            @NonNull @CallbackExecutor Executor executor,
             @StartMode int startMode,
+            @NonNull @CallbackExecutor Executor executor,
             @NonNull AuthenticationCallback callback) {
         mAuthenticated = false;
         mAuthenticationCallback = callback;
@@ -1355,7 +1358,7 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
 
     /**
      * Callback structure provided to {@link EmbeddedBiometricPrompt#startAuthenticationSession(
-     * CancellationSignal, Executor, int, AuthenticationCallback)}. Users must provide an
+     * CancellationSignal, int, Executor, AuthenticationCallback)}. Users must provide an
      * implementation of this for listening to authentication events.
      */
     @FlaggedApi(FLAG_EMBEDDED_BP_API)

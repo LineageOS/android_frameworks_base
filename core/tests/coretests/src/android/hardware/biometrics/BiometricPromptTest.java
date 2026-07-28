@@ -480,8 +480,8 @@ public class BiometricPromptTest {
         // restored to true
         EmbeddedBiometricPrompt.AuthenticationCallback callback =
                 mock(EmbeddedBiometricPrompt.AuthenticationCallback.class);
-        restoredPrompt.startAuthenticationSession(mCancellationSignal, mExecutor,
-                EmbeddedBiometricPrompt.START_MODE_IMMEDIATE, callback);
+        restoredPrompt.startAuthenticationSession(mCancellationSignal,
+                EmbeddedBiometricPrompt.START_MODE_IMMEDIATE, mExecutor, callback);
         mLooper.dispatchAll();
 
         verify(callback).onAuthenticationError(eq(BiometricPrompt.BIOMETRIC_ERROR_CANCELED),
@@ -635,8 +635,8 @@ public class BiometricPromptTest {
                 .setService(mService)
                 .build();
 
-        prompt.startAuthenticationSession(mCancellationSignal, mExecutor,
-                START_MODE_IMMEDIATE, callback);
+        prompt.startAuthenticationSession(mCancellationSignal, START_MODE_IMMEDIATE,
+                mExecutor, callback);
         mLooper.dispatchAll();
 
         verify(mService).authenticate(any(), anyLong(), anyInt(),
@@ -667,8 +667,8 @@ public class BiometricPromptTest {
                 .setService(mService)
                 .build();
 
-        prompt.startAuthenticationSession(mCancellationSignal, mExecutor,
-                START_MODE_IMMEDIATE, callback);
+        prompt.startAuthenticationSession(mCancellationSignal, START_MODE_IMMEDIATE,
+                mExecutor, callback);
         mLooper.dispatchAll();
 
         verify(mService).authenticate(any(), anyLong(), anyInt(),
@@ -680,8 +680,8 @@ public class BiometricPromptTest {
 
         assertThrows(IllegalStateException.class, prompt::pauseAuthentication);
 
-        prompt.startAuthenticationSession(mCancellationSignal, mExecutor,
-                START_MODE_IMMEDIATE, callback);
+        prompt.startAuthenticationSession(mCancellationSignal, START_MODE_IMMEDIATE,
+                mExecutor, callback);
         mLooper.dispatchAll();
 
         prompt.pauseAuthentication();
@@ -751,8 +751,8 @@ public class BiometricPromptTest {
                 .setService(mService)
                 .build();
 
-        prompt.startAuthenticationSession(mCancellationSignal, mExecutor,
-                START_MODE_IMMEDIATE, callback);
+        prompt.startAuthenticationSession(mCancellationSignal, START_MODE_IMMEDIATE,
+                mExecutor, callback);
         mLooper.dispatchAll();
 
         verify(mService).authenticate(any(), anyLong(), anyInt(),
@@ -782,8 +782,8 @@ public class BiometricPromptTest {
                 .setService(mService)
                 .build();
 
-        prompt.startAuthenticationSession(mCancellationSignal, mExecutor,
-                START_MODE_IMMEDIATE, callback);
+        prompt.startAuthenticationSession(mCancellationSignal, START_MODE_IMMEDIATE,
+                mExecutor, callback);
         mLooper.dispatchAll();
 
         verify(mService).authenticate(any(), anyLong(), anyInt(),
