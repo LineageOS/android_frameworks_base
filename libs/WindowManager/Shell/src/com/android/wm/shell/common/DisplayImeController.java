@@ -116,6 +116,10 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
 
     @Override
     public void onDisplayConfigurationChanged(int displayId, Configuration newConfig) {
+        if (Flags.removeRedundantDicOnstartanimationOnDisplayConfigurationChange()) {
+            return;
+        }
+
         PerDisplay pd = mImePerDisplay.get(displayId);
         if (pd == null) {
             return;
