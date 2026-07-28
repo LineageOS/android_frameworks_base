@@ -27,13 +27,9 @@ import android.annotation.RequiresPermission;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.database.ContentObserver;
-import android.hardware.input.InputManager;
 import android.hardware.input.InputSettings;
 import android.hardware.input.VirtualMouse;
 import android.hardware.input.VirtualMouseButtonEvent;
-import android.hardware.input.VirtualMouseConfig;
-import android.hardware.input.VirtualMouseRelativeEvent;
-import android.hardware.input.VirtualMouseScrollEvent;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -49,7 +45,6 @@ import androidx.annotation.VisibleForTesting;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
-import java.util.Objects;
 
 /**
  * Implements the "mouse keys" accessibility feature for physical keyboards.
@@ -71,8 +66,7 @@ import java.util.Objects;
  * In case multiple physical keyboard are connected to a device,
  * mouse keys of each physical keyboard will control a single (global) mouse pointer.
  */
-public class MouseKeysInterceptor extends BaseEventStreamTransformation
-        implements Handler.Callback, InputManager.InputDeviceListener {
+public class MouseKeysInterceptor extends VirtualMouseInterceptor {
     private static final String LOG_TAG = MouseKeysInterceptor.class.getSimpleName();
 
     private static final boolean DEBUG = AccessibilityLogUtil.isDebugEnabled(LOG_TAG);
@@ -133,20 +127,10 @@ public class MouseKeysInterceptor extends BaseEventStreamTransformation
     public static final int FAKE_NUMPAD_DEVICE_GENERATION_ID = -2;
 
     private final AccessibilityManagerService mAms;
-    private final Handler mHandler;
-
-    private final InputManager mInputManager;
 
     // Lazily created on the first key event.
     @Nullable
     private MouseKeysSettingsObserver mMouseKeysSettingsObserver;
-
-    private final Context mContext;
-    private final int mUserId;
-
-    /** Thread to wait for virtual mouse creation to complete */
-    @VisibleForTesting
-    final Thread mCreateVirtualMouseThread;
 
     /**
      * Map of device IDs to a map of key codes to their corresponding {@link MouseKeyEvent} values.
@@ -155,8 +139,6 @@ public class MouseKeysInterceptor extends BaseEventStreamTransformation
      */
     private final SparseArray<SparseArray<MouseKeyEvent>> mDeviceKeyCodeMap =
             new SparseArray<>();
-
-    private VirtualMouse mVirtualMouse = null;
 
     /**
      * State of the active directional mouse key.
@@ -197,12 +179,6 @@ public class MouseKeysInterceptor extends BaseEventStreamTransformation
 
     /** The current movement step of the mouse pointer, which increases with acceleration. */
     private float mCurrentMovementStep = INITIAL_MOUSE_POINTER_MOVEMENT_STEP;
-
-    /** Provides a source for obtaining uptime, used for precise timing calculations. */
-    private final TimeSource mTimeSource;
-
-    /** Used to ensure that the names used when creating virtual mouse devices are unique. */
-    private static int sNextVirtualMouseId = 0;
 
     /**
      * Enum representing different types of mouse key events, each associated with a specific
@@ -358,39 +334,8 @@ public class MouseKeysInterceptor extends BaseEventStreamTransformation
             TimeSource timeSource,
             int userId
     ) {
+        super(context, looper, displayId, timeSource, userId, "Mouse Keys Virtual Device");
         mAms = service;
-        mHandler = new Handler(looper, this);
-        mTimeSource = timeSource;
-
-        mContext = context;
-        mUserId = userId;
-        mInputManager = Objects.requireNonNull(context.getSystemService(InputManager.class));
-        // Register an input device listener to watch when input devices are
-        // added, removed or reconfigured.
-        mInputManager.registerInputDeviceListener(this, mHandler);
-        // Create the virtual mouse on a separate thread since virtual input device creation
-        // should happen on an auxiliary thread, and not from the handler's thread.
-        // This is because the handler thread is the same as the main thread,
-        // and the main thread will be blocked waiting for the virtual mouse to be created.
-        mCreateVirtualMouseThread = new Thread(() -> {
-            mVirtualMouse = createVirtualMouse(displayId);
-        });
-        mCreateVirtualMouseThread.start();
-    }
-
-    /**
-     * Wait for {@code mVirtualMouse} to be created.
-     * This will ensure that {@code mVirtualMouse} is always created before
-     * trying to send mouse events.
-     **/
-    private void waitForVirtualMouseCreation() {
-        try {
-            // Block the current thread until the virtual mouse creation thread completes.
-            mCreateVirtualMouseThread.join();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new RuntimeException(e);
-        }
     }
 
     /**
@@ -418,33 +363,6 @@ public class MouseKeysInterceptor extends BaseEventStreamTransformation
             mActiveScrollKey = KEY_NOT_SET;
             mHandler.removeMessages(MESSAGE_SCROLL_MOUSE_POINTER);
         }
-    }
-
-    private void sendVirtualMouseRelativeEvent(float x, float y) {
-        waitForVirtualMouseCreation();
-        mVirtualMouse.sendRelativeEvent(new VirtualMouseRelativeEvent.Builder()
-                .setRelativeX(x)
-                .setRelativeY(y)
-                .build()
-        );
-    }
-
-    private void sendVirtualMouseButtonEvent(int buttonCode, int actionCode) {
-        waitForVirtualMouseCreation();
-        mVirtualMouse.sendButtonEvent(new VirtualMouseButtonEvent.Builder()
-                .setAction(actionCode)
-                .setButtonCode(buttonCode)
-                .build()
-        );
-    }
-
-    private void sendVirtualMouseScrollEvent(float x, float y) {
-        waitForVirtualMouseCreation();
-        mVirtualMouse.sendScrollEvent(new VirtualMouseScrollEvent.Builder()
-                .setXAxisMovement(x)
-                .setYAxisMovement(y)
-                .build()
-        );
     }
 
     /**
@@ -641,24 +559,6 @@ public class MouseKeysInterceptor extends BaseEventStreamTransformation
                 || mouseKeyEvent == MouseKeyEvent.DOWN_MOVE_OR_SCROLL
                 || mouseKeyEvent == MouseKeyEvent.LEFT_MOVE_OR_SCROLL
                 || mouseKeyEvent == MouseKeyEvent.RIGHT_MOVE_OR_SCROLL;
-    }
-
-    /**
-     * Create a virtual mouse using the InputManager.
-     *
-     * @return The created VirtualMouse.
-     */
-    @RequiresPermission(android.Manifest.permission.INJECT_EVENTS)
-    private VirtualMouse createVirtualMouse(int displayId) {
-        // Virtual input device names are expected to be unique, and since these operations are
-        // asynchronous it is possible to create a new virtual mouse before the old virtual mouse
-        // is cleaned up. To avoid using the same name for two virtual mouse devices we generate
-        // names using with an integer that is incremented each time a virtual mouse is created.
-        final String virtualMouseName = "Mouse Keys Virtual Device (" + sNextVirtualMouseId++ + ")";
-        return mInputManager.createVirtualMouse(new VirtualMouseConfig.Builder()
-                .setInputDeviceName(virtualMouseName)
-                .setAssociatedDisplayId(displayId)
-                .build());
     }
 
     /**
@@ -910,16 +810,12 @@ public class MouseKeysInterceptor extends BaseEventStreamTransformation
             mDeviceKeyCodeMap.clear();
         });
 
-        mHandler.removeCallbacksAndMessages(null);
-        if (mVirtualMouse != null) {
-            mVirtualMouse.close();
-        }
         if (mMouseKeysSettingsObserver != null) {
             mMouseKeysSettingsObserver.stop();
             mMouseKeysSettingsObserver = null;
         }
         mDeviceNumpadCapabilityCache.clear();
-        Slog.i(LOG_TAG, "MouseKeysInterceptor.onDestroy() called!");
+        super.onDestroy();
     }
 
     /**
