@@ -784,6 +784,7 @@ public final class DisplayBrightnessController {
 
         synchronized (mLock) {
             mCurrentScreenBrightness = currentBrightnessSetting;
+            mCurrentUnthrottledBrightness = currentBrightnessSetting;
         }
     }
 
