@@ -74,20 +74,19 @@ constructor(
 
                     override fun onCreate(dialog: Dialog) {
                         job?.cancel()
-                        job =
-                            coroutineScope.launch {
+                        job = coroutineScope.launch {
+                            onGlobalLayoutListener =
+                                updateDialogBounds(
+                                    dialog,
+                                    qsPanelAppearanceRepository.qsPanelShape.value,
+                                    onGlobalLayoutListener,
+                                )
+                            // Update the dialog bounds when the QS panel shape changes.
+                            qsPanelAppearanceRepository.qsPanelShape.collect { shape ->
                                 onGlobalLayoutListener =
-                                    updateDialogBounds(
-                                        dialog,
-                                        qsPanelAppearanceRepository.qsPanelShape.value,
-                                        onGlobalLayoutListener,
-                                    )
-                                // Update the dialog bounds when the QS panel shape changes.
-                                qsPanelAppearanceRepository.qsPanelShape.collect { shape ->
-                                    onGlobalLayoutListener =
-                                        updateDialogBounds(dialog, shape, onGlobalLayoutListener)
-                                }
+                                    updateDialogBounds(dialog, shape, onGlobalLayoutListener)
                             }
+                        }
                     }
 
                     override fun onStop(dialog: Dialog) {
@@ -108,7 +107,6 @@ constructor(
                     mediaOutputDialogManager.createAndShowWithController(
                         userHandle = UserHandle.getUserHandleForUid(model.session.sessionToken.uid),
                         packageName = model.session.packageName,
-                        aboveStatusBar = false,
                         controller = expandable?.dialogController(),
                         dialogContext = context,
                         token = model.session.sessionToken,

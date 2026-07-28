@@ -79,7 +79,6 @@ class MediaOutputSwitcherDialogDelegateTest : SysuiTestCase() {
                 userHandle = android.os.UserHandle.CURRENT,
                 mediaSwitchingType = mediaSwitchingType,
                 useSystemColors = false,
-                aboveStatusBar = false,
                 systemUIDialogFactory = systemUIDialogFactory,
                 viewModelFactory = viewModelFactory,
             )

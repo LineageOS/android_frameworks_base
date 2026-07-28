@@ -79,7 +79,6 @@ constructor(
         mediaOutputDialogManager.createAndShow(
             userHandle = resolvedUserHandle,
             packageName,
-            aboveStatusBar = false,
             dialogContext = displayContext,
             useSystemColors = true,
             token = mediaSessionToken,
