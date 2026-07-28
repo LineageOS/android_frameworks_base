@@ -33,6 +33,7 @@ import android.app.admin.PackagePolicy;
 import android.app.admin.PasswordMetrics;
 import android.app.admin.FactoryResetProtectionPolicy;
 import android.app.admin.IAuditLogEventsCallback;
+import android.app.admin.INetworkLogEventsCallback;
 import android.app.admin.IDeviceProvisioningCallback;
 import android.app.admin.ManagedProfileProvisioningParams;
 import android.app.admin.FullyManagedDeviceProvisioningParams;
@@ -476,6 +477,7 @@ interface IDevicePolicyManager {
     void setAuditLogEnabled(String callerPackage, boolean enabled);
     boolean isAuditLogEnabled(String callerPackage);
     void setAuditLogEventsCallback(String callerPackage, in IAuditLogEventsCallback callback);
+    void setNetworkLogEventsCallback(String callerPackage, in INetworkLogEventsCallback callback);
 
     boolean isUninstallInQueue(String packageName);
     void uninstallPackageWithActiveAdmins(String packageName);

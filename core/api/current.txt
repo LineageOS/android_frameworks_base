@@ -8734,6 +8734,7 @@ package android.app.admin {
     method public void clearApplicationUserData(@NonNull android.content.ComponentName, @NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.app.admin.DevicePolicyManager.OnClearApplicationUserDataListener);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILE_INTERACTION, conditional=true) public void clearCrossProfileIntentFilters(@Nullable android.content.ComponentName);
     method @Deprecated public void clearDeviceOwnerApp(String);
+    method @FlaggedApi("android.app.admin.flags.network_log_streaming_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING) public void clearNetworkLogEventCallback();
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCK_TASK, conditional=true) public void clearPackagePersistentPreferredActivities(@Nullable android.content.ComponentName, String);
     method @Deprecated public void clearProfileOwner(@NonNull android.content.ComponentName);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_RESET_PASSWORD, conditional=true) public boolean clearResetPasswordToken(@Nullable android.content.ComponentName);
@@ -8977,6 +8978,7 @@ package android.app.admin {
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_MTE, conditional=true) public void setMtePolicy(int);
     method public void setNearbyAppStreamingPolicy(int);
     method public void setNearbyNotificationStreamingPolicy(int);
+    method @FlaggedApi("android.app.admin.flags.network_log_streaming_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING) public void setNetworkLogEventCallback(@NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<java.util.List<android.app.admin.NetworkEvent>>);
     method @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING, conditional=true) public void setNetworkLoggingEnabled(@Nullable android.content.ComponentName, boolean);
     method @Deprecated public void setOrganizationColor(@NonNull android.content.ComponentName, int);
     method public void setOrganizationId(@NonNull String);
