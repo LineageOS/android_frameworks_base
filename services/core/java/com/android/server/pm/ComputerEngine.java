@@ -502,7 +502,7 @@ public class ComputerEngine implements Computer {
         mAppsFilter = appsFilter;
         mFrozenPackages = new WatchedArrayMap<>();
         mAppPredictionServicePackage = null;
-        mContext = null;
+        mContext = injector != null ? injector.getContext() : null;
         mUserManager = userManager;
         mPermissionManager = null;
         mApexManager = null;
@@ -685,7 +685,7 @@ public class ComputerEngine implements Computer {
             int userId, int callingUid, int callingPid,
             boolean includeInstantApps, boolean resolveForStart) {
         if (!mUserManager.exists(userId)) return Collections.emptyList();
-        enforceCrossUserOrProfilePermission(Binder.getCallingUid(),
+        enforceCrossUserOrProfilePermission(Binder.getCallingPid(), Binder.getCallingUid(),
                 userId,
                 false /*requireFullPermission*/,
                 false /*checkShell*/,
@@ -1864,8 +1864,9 @@ public class ComputerEngine implements Computer {
             @PackageManager.ResolveInfoFlagsBits long flags, int userId) {
         if (!mUserManager.exists(userId)) return null;
         final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         flags = updateFlagsForComponent(flags, userId);
-        enforceCrossUserOrProfilePermission(callingUid, userId,
+        enforceCrossUserOrProfilePermission(callingPid, callingUid, userId,
                 false /* requireFullPermission */,
                 false /* checkShell */, "get service info");
         return getServiceInfoBody(component, flags, userId, callingUid);
@@ -2259,26 +2260,47 @@ public class ComputerEngine implements Computer {
                 userId, flags);
     }
 
+    /**
+     * Internal helper to determine whether the calling process/UID has permission to access
+     * a target user ID.
+     *
+     * @param callingPid Process ID of the caller (used when checking
+     *        INTERACT_ACROSS_USERS_SINGLETON)
+     * @param callingUid UID of the caller
+     * @param callingUserId User ID derived from callingUid
+     * @param userId Target user ID to access
+     * @param requireFullOrSingletonPermission When {@code true}, requires
+     *        INTERACT_ACROSS_USERS_FULL, or INTERACT_ACROSS_USERS_SINGLETON (if feature enabled)
+     * @param requirePermissionWhenSameUser When {@code true}, still requires cross-user
+     *        permission even if callingUserId == userId
+     * @return {@code true} if cross-user permission is granted, {@code false} otherwise
+     */
     private boolean hasCrossUserPermission(
-            int callingUid, int callingUserId, int userId, boolean requireFullPermission,
-            boolean requirePermissionWhenSameUser) {
+            int callingPid, int callingUid, int callingUserId, int userId,
+            boolean requireFullOrSingletonPermission, boolean requirePermissionWhenSameUser) {
         if (!requirePermissionWhenSameUser && userId == callingUserId) {
             return true;
         }
         if (PackageManagerServiceUtils.isSystemOrRoot(callingUid)) {
             return true;
         }
-        boolean permissionGranted = requireFullPermission ? hasPermission(
-                Manifest.permission.INTERACT_ACROSS_USERS_FULL, callingUid)
-                : (hasPermission(
-                        android.Manifest.permission.INTERACT_ACROSS_USERS_FULL, callingUid)
-                        || hasPermission(Manifest.permission.INTERACT_ACROSS_USERS, callingUid));
-        if (!permissionGranted) {
-            if (Process.isIsolatedUid(callingUid) && isKnownIsolatedComputeApp(callingUid)) {
-                return checkIsolatedOwnerHasPermission(callingUid, requireFullPermission);
-            }
+        if (hasPermission(Manifest.permission.INTERACT_ACROSS_USERS_FULL, callingUid)) {
+            return true;
         }
-        return permissionGranted;
+        if (android.multiuser.Flags.singletonProcessPermissionFeature()
+                && hasPermission(Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON,
+                        callingPid, callingUid)) {
+            return true;
+        }
+        if (!requireFullOrSingletonPermission
+                && hasPermission(Manifest.permission.INTERACT_ACROSS_USERS, callingUid)) {
+            return true;
+        }
+        if (Process.isIsolatedUid(callingUid) && isKnownIsolatedComputeApp(callingUid)) {
+            return checkIsolatedOwnerHasPermission(callingPid, callingUid,
+                    requireFullOrSingletonPermission);
+        }
+        return false;
     }
 
     /**
@@ -2289,27 +2311,59 @@ public class ComputerEngine implements Computer {
         return resolveInfos.size() > 0 && resolveInfos.get(0).priority >= 0;
     }
 
-    private boolean hasPermission(String permission) {
-        return mContext.checkCallingOrSelfPermission(permission)
-                == PackageManager.PERMISSION_GRANTED;
-    }
-
+    /**
+     * Helper to check a permission for a specific UID using Process.INVALID_PID.
+     *
+     * @param permission The permission to check
+     * @param uid UID of the caller
+     * @return {@code true} if permission is granted, {@code false} otherwise
+     */
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
     private boolean hasPermission(String permission, int uid) {
         return mContext.checkPermission(permission, Process.INVALID_PID, uid)
                 == PackageManager.PERMISSION_GRANTED;
     }
 
     /**
-     * Since isolated process cannot hold permissions, we check the permissions on the owner app
-     * for known isolated_compute_app cases because they belong to the same package.
+     * Helper to check a permission for a specific PID and UID pair.
+     *
+     * @param permission The permission to check
+     * @param pid Process ID of the caller
+     * @param uid UID of the caller
+     * @return {@code true} if permission is granted, {@code false} otherwise
      */
-    private boolean checkIsolatedOwnerHasPermission(int callingUid, boolean requireFullPermission) {
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
+    private boolean hasPermission(String permission, int pid, int uid) {
+        return mContext.checkPermission(permission, pid, uid)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /**
+     * Since isolated processes cannot hold permissions, we check the permissions on the owner app
+     * for known isolated_compute_app cases because they belong to the same package.
+     *
+     * @param callingPid Process ID of the caller
+     * @param callingUid UID of the isolated process
+     * @param requireFullOrSingletonPermission Whether full or singleton cross-user permission is
+     *        required
+     * @return {@code true} if owner has permission, {@code false} otherwise
+     */
+    private boolean checkIsolatedOwnerHasPermission(int callingPid, int callingUid,
+            boolean requireFullOrSingletonPermission) {
         int ownerUid = getIsolatedOwner(callingUid);
-        if (requireFullPermission) {
-            return hasPermission(Manifest.permission.INTERACT_ACROSS_USERS_FULL, ownerUid);
+        if (hasPermission(Manifest.permission.INTERACT_ACROSS_USERS_FULL, ownerUid)) {
+            return true;
         }
-        return hasPermission(Manifest.permission.INTERACT_ACROSS_USERS_FULL, ownerUid)
-                || hasPermission(Manifest.permission.INTERACT_ACROSS_USERS, ownerUid);
+        if (android.multiuser.Flags.singletonProcessPermissionFeature()
+                && hasPermission(Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON,
+                        callingPid, ownerUid)) {
+            return true;
+        }
+        if (!requireFullOrSingletonPermission
+                && hasPermission(Manifest.permission.INTERACT_ACROSS_USERS, ownerUid)) {
+            return true;
+        }
+        return false;
     }
 
     public final boolean isCallerSameApp(String packageName, int uid) {
@@ -2413,8 +2467,10 @@ public class ComputerEngine implements Computer {
 
     public final boolean isInstantApp(String packageName, int userId) {
         final int callingUid = Binder.getCallingUid();
-        enforceCrossUserPermission(callingUid, userId, true /* requireFullPermission */,
-                false /* checkShell */, "isInstantApp");
+        final int callingPid = Binder.getCallingPid();
+        enforceCrossUserPermission(callingPid, callingUid, userId,
+                true /* requireFullOrSingletonPermission */, false /* checkShell */,
+                "isInstantApp");
 
         return isInstantAppInternal(packageName, userId, callingUid);
     }
@@ -2883,7 +2939,8 @@ public class ComputerEngine implements Computer {
         if ((flags & PackageManager.MATCH_ANY_USER) != 0) {
             // require the permission to be held; the calling uid and given user id referring
             // to the same user is not sufficient
-            enforceCrossUserPermission(Binder.getCallingUid(), userId, false, false,
+            enforceCrossUserPermission(Binder.getCallingPid(), Binder.getCallingUid(), userId,
+                    false, false,
                     !isRecentsAccessingChildProfiles(Binder.getCallingUid(), userId),
                     "MATCH_ANY_USER flag requires INTERACT_ACROSS_USERS permission");
         }
@@ -2939,21 +2996,28 @@ public class ComputerEngine implements Computer {
 
     /**
      * Checks if the request is from the system or an app that has the appropriate cross-user
-     * permissions defined as follows:
+     * permissions, evaluating INTERACT_ACROSS_USERS_SINGLETON against the provided process ID,
+     * defined as follows:
      * <ul>
-     * <li>INTERACT_ACROSS_USERS_FULL if {@code requireFullPermission} is true.</li>
+     * <li>INTERACT_ACROSS_USERS_FULL (or INTERACT_ACROSS_USERS_SINGLETON if feature enabled) if
+     * {@code requireFullOrSingletonPermission} is true.</li>
      * <li>INTERACT_ACROSS_USERS if the given {@code userId} is in a different profile group
      * to the caller.</li>
-     * <li>Otherwise,
-     *  INTERACT_ACROSS_PROFILES if the given {@code userId} is in the same profile
+     * <li>Otherwise, INTERACT_ACROSS_PROFILES if the given {@code userId} is in the same profile
      * group as the caller.</li>
      * </ul>
      *
-     * @param checkShell whether to prevent shell from access if there's a debugging restriction
-     * @param message the message to log on security exception
+     * @param callingPid Process ID of the caller used for singleton permission checks
+     * @param callingUid UID of the caller
+     * @param userId Target user ID to access
+     * @param requireFullOrSingletonPermission Whether full or singleton cross-user permission is
+     *        required
+     * @param checkShell Whether to prevent shell from access if there's a debugging restriction
+     * @param message The message to log on security exception
      */
-    public final void enforceCrossUserOrProfilePermission(int callingUid, @UserIdInt int userId,
-            boolean requireFullPermission, boolean checkShell, String message) {
+    public final void enforceCrossUserOrProfilePermission(int callingPid, int callingUid,
+            @UserIdInt int userId, boolean requireFullOrSingletonPermission, boolean checkShell,
+            String message) {
         if (userId < 0) {
             throw new IllegalArgumentException("Invalid userId " + userId);
         }
@@ -2963,8 +3027,8 @@ public class ComputerEngine implements Computer {
                     UserManager.DISALLOW_DEBUGGING_FEATURES, callingUid, userId);
         }
         final int callingUserId = UserHandle.getUserId(callingUid);
-        if (hasCrossUserPermission(callingUid, callingUserId, userId, requireFullPermission,
-                /*requirePermissionWhenSameUser= */ false)) {
+        if (hasCrossUserPermission(callingPid, callingUid, callingUserId, userId,
+                requireFullOrSingletonPermission, /*requirePermissionWhenSameUser= */ false)) {
             return;
         }
         final boolean isSameProfileGroup = isSameProfileGroup(callingUserId, userId);
@@ -2978,63 +3042,95 @@ public class ComputerEngine implements Computer {
             return;
         }
         String errorMessage = buildInvalidCrossUserOrProfilePermissionMessage(
-                callingUid, userId, message, requireFullPermission, isSameProfileGroup);
+                callingUid, userId, message, requireFullOrSingletonPermission,
+                isSameProfileGroup);
         Slog.w(TAG, errorMessage);
         throw new SecurityException(errorMessage);
     }
 
     private static String buildInvalidCrossUserOrProfilePermissionMessage(int callingUid,
-            @UserIdInt int userId, String message, boolean requireFullPermission,
+            @UserIdInt int userId, String message, boolean requireFullOrSingletonPermission,
             boolean isSameProfileGroup) {
         StringBuilder builder = new StringBuilder();
         if (message != null) {
-            builder.append(message);
-            builder.append(": ");
+            builder.append(message).append(": ");
         }
-        builder.append("UID ");
-        builder.append(callingUid);
-        builder.append(" requires ");
+        builder.append("UID ").append(callingUid).append(" requires ");
         builder.append(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL);
-        if (!requireFullPermission) {
-            builder.append(" or ");
-            builder.append(android.Manifest.permission.INTERACT_ACROSS_USERS);
+        if (android.multiuser.Flags.singletonProcessPermissionFeature()) {
+            builder.append(" or ")
+                    .append(android.Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON);
+        }
+        if (!requireFullOrSingletonPermission) {
+            builder.append(" or ").append(android.Manifest.permission.INTERACT_ACROSS_USERS);
             if (isSameProfileGroup) {
-                builder.append(" or ");
-                builder.append(android.Manifest.permission.INTERACT_ACROSS_PROFILES);
+                builder.append(" or ")
+                        .append(android.Manifest.permission.INTERACT_ACROSS_PROFILES);
             }
         }
-        builder.append(" to access user ");
-        builder.append(userId);
-        builder.append(".");
+        builder.append(" to access user ").append(userId).append(".");
         return builder.toString();
     }
 
     /**
-     * Enforces the request is from the system or an app that has INTERACT_ACROSS_USERS
-     * or INTERACT_ACROSS_USERS_FULL permissions, if the {@code userId} is not for the caller.
+     * Enforces the request is from the system or an app that has INTERACT_ACROSS_USERS,
+     * INTERACT_ACROSS_USERS_FULL, or INTERACT_ACROSS_USERS_SINGLETON permissions,
+     * if the {@code userId} is not for the caller.
      *
-     * @param checkShell whether to prevent shell from access if there's a debugging restriction
-     * @param message the message to log on security exception
+     * @param callingUid UID of the caller
+     * @param userId Target user ID to access
+     * @param requireFullOrSingletonPermission Whether full or singleton cross-user permission is
+     *        required
+     * @param checkShell Whether to prevent shell from access if there's a debugging restriction
+     * @param message The message to log on security exception
+     * @deprecated Use {@link #enforceCrossUserPermission(int, int, int, boolean, boolean,
+     *             String)} to pass process ID. Passing process ID enables an
+     *             additional check for {@code INTERACT_ACROSS_USERS_SINGLETON} alongside full
+     *             permissions for singleton components.
      */
     public final void enforceCrossUserPermission(int callingUid, @UserIdInt int userId,
-            boolean requireFullPermission, boolean checkShell, String message) {
-        enforceCrossUserPermission(callingUid, userId, requireFullPermission, checkShell, false,
-                message);
+            boolean requireFullOrSingletonPermission, boolean checkShell, String message) {
+        enforceCrossUserPermission(Process.INVALID_PID, callingUid, userId,
+                requireFullOrSingletonPermission, checkShell, false, message);
     }
 
     /**
-     * Enforces the request is from the system or an app that has INTERACT_ACROSS_USERS
-     * or INTERACT_ACROSS_USERS_FULL permissions, if the {@code userId} is not for the caller.
+     * Enforces the request is from the system or an app that has INTERACT_ACROSS_USERS,
+     * INTERACT_ACROSS_USERS_FULL, or INTERACT_ACROSS_USERS_SINGLETON permissions,
+     * if the {@code userId} is not for the caller.
      *
-     * @param checkShell whether to prevent shell from access if there's a debugging restriction
-     * @param requirePermissionWhenSameUser When {@code true}, still require the cross user
-     *                                      permission to be held even if the callingUid and
-     * userId
-     *                                      reference the same user.
-     * @param message the message to log on security exception
+     * @param callingPid Process ID of the caller used for singleton permission checks
+     * @param callingUid UID of the caller
+     * @param userId Target user ID to access
+     * @param requireFullOrSingletonPermission Whether full or singleton cross-user permission is
+     *        required
+     * @param checkShell Whether to prevent shell from access if there's a debugging restriction
+     * @param message The message to log on security exception
      */
-    public final void enforceCrossUserPermission(int callingUid, @UserIdInt int userId,
-            boolean requireFullPermission, boolean checkShell,
+    public final void enforceCrossUserPermission(int callingPid, int callingUid,
+            @UserIdInt int userId, boolean requireFullOrSingletonPermission, boolean checkShell,
+            String message) {
+        enforceCrossUserPermission(callingPid, callingUid, userId,
+                requireFullOrSingletonPermission, checkShell, false, message);
+    }
+
+    /**
+     * Enforces the request is from the system or an app that has INTERACT_ACROSS_USERS,
+     * INTERACT_ACROSS_USERS_FULL, or INTERACT_ACROSS_USERS_SINGLETON permissions,
+     * if the {@code userId} is not for the caller.
+     *
+     * @param callingPid Process ID of the caller used for singleton permission checks
+     * @param callingUid UID of the caller
+     * @param userId Target user ID to access
+     * @param requireFullOrSingletonPermission Whether full or singleton cross-user permission is
+     *        required
+     * @param checkShell Whether to prevent shell from access if there's a debugging restriction
+     * @param requirePermissionWhenSameUser When {@code true}, still require the cross user
+     *        permission to be held even if callingUid and userId reference the same user.
+     * @param message The message to log on security exception
+     */
+    public final void enforceCrossUserPermission(int callingPid, int callingUid,
+            @UserIdInt int userId, boolean requireFullOrSingletonPermission, boolean checkShell,
             boolean requirePermissionWhenSameUser, String message) {
         if (userId < 0) {
             throw new IllegalArgumentException("Invalid userId " + userId);
@@ -3046,35 +3142,20 @@ public class ComputerEngine implements Computer {
         }
         final int callingUserId = UserHandle.getUserId(callingUid);
         if (hasCrossUserPermission(
-                callingUid, callingUserId, userId, requireFullPermission,
+                callingPid, callingUid, callingUserId, userId, requireFullOrSingletonPermission,
                 requirePermissionWhenSameUser)) {
             return;
         }
         String errorMessage = buildInvalidCrossUserPermissionMessage(
-                callingUid, userId, message, requireFullPermission);
+                callingUid, userId, message, requireFullOrSingletonPermission);
         Slog.w(TAG, errorMessage);
         throw new SecurityException(errorMessage);
     }
 
     private static String buildInvalidCrossUserPermissionMessage(int callingUid,
-            @UserIdInt int userId, String message, boolean requireFullPermission) {
-        StringBuilder builder = new StringBuilder();
-        if (message != null) {
-            builder.append(message);
-            builder.append(": ");
-        }
-        builder.append("UID ");
-        builder.append(callingUid);
-        builder.append(" requires ");
-        builder.append(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL);
-        if (!requireFullPermission) {
-            builder.append(" or ");
-            builder.append(android.Manifest.permission.INTERACT_ACROSS_USERS);
-        }
-        builder.append(" to access user ");
-        builder.append(userId);
-        builder.append(".");
-        return builder.toString();
+            @UserIdInt int userId, String message, boolean requireFullOrSingletonPermission) {
+        return buildInvalidCrossUserOrProfilePermissionMessage(callingUid, userId, message,
+                requireFullOrSingletonPermission, false /* isSameProfileGroup */);
     }
 
     public SigningDetails getSigningDetails(@NonNull String packageName) {
@@ -4117,8 +4198,10 @@ public class ComputerEngine implements Computer {
         mContext.enforceCallingOrSelfPermission(Manifest.permission.ACCESS_SHARED_LIBRARIES,
                 "getDeclaredSharedLibraries");
         int callingUid = Binder.getCallingUid();
-        enforceCrossUserPermission(callingUid, userId, true /* requireFullPermission */,
-                false /* checkShell */, "getDeclaredSharedLibraries");
+        int callingPid = Binder.getCallingPid();
+        enforceCrossUserPermission(callingPid, callingUid, userId,
+                true /* requireFullOrSingletonPermission */, false /* checkShell */,
+                "getDeclaredSharedLibraries");
 
         Preconditions.checkNotNull(packageName, "packageName cannot be null");
         Preconditions.checkArgumentNonnegative(userId, "userId must be >= 0");
@@ -4663,8 +4746,9 @@ public class ComputerEngine implements Computer {
             @UserIdInt int userId) {
         if (!mUserManager.exists(userId)) return ParceledListSlice.emptyList();
         flags = updateFlagsForPackage(flags, userId);
-        enforceCrossUserPermission(Binder.getCallingUid(), userId, true /* requireFullPermission */,
-                false /* checkShell */, "get packages holding permissions");
+        enforceCrossUserPermission(Binder.getCallingPid(), Binder.getCallingUid(), userId,
+                true /* requireFullOrSingletonPermission */, false /* checkShell */,
+                "get packages holding permissions");
         final boolean listUninstalled =
                 (flags & (MATCH_KNOWN_PACKAGES | MATCH_ARCHIVED_PACKAGES)) != 0;
 
@@ -5066,8 +5150,10 @@ public class ComputerEngine implements Computer {
             @UserIdInt int userId) {
         mContext.enforceCallingOrSelfPermission(android.Manifest.permission.MANAGE_USERS, null);
         final int callingUid = Binder.getCallingUid();
-        enforceCrossUserPermission(callingUid, userId, true /* requireFullPermission */,
-                false /* checkShell */, "getApplicationHidden for user " + userId);
+        final int callingPid = Binder.getCallingPid();
+        enforceCrossUserPermission(callingPid, callingUid, userId,
+                true /* requireFullOrSingletonPermission */, false /* checkShell */,
+                "getApplicationHidden for user " + userId);
         final long callingId = Binder.clearCallingIdentity();
         try {
             PackageStateInternal ps = mSettings.getPackage(packageName);
@@ -5086,8 +5172,10 @@ public class ComputerEngine implements Computer {
     private PackageUserStateInternal getUserStateOrDefaultForUser(@NonNull String packageName,
             int userId) throws PackageManager.NameNotFoundException {
         final int callingUid = Binder.getCallingUid();
-        enforceCrossUserPermission(callingUid, userId, true /* requireFullPermission */,
-                false /* checkShell */, "when asking about packages for user " + userId);
+        final int callingPid = Binder.getCallingPid();
+        enforceCrossUserPermission(callingPid, callingUid, userId,
+                true /* requireFullOrSingletonPermission */, false /* checkShell */,
+                "when asking about packages for user " + userId);
         final PackageStateInternal ps = mSettings.getPackage(packageName);
         if (ps == null || shouldFilterApplicationIncludingUninstalled(ps, callingUid, userId)) {
             throw new PackageManager.NameNotFoundException(packageName);
@@ -5607,8 +5695,10 @@ public class ComputerEngine implements Computer {
     @Override
     public int getInstallReason(@NonNull String packageName, @UserIdInt int userId) {
         final int callingUid = Binder.getCallingUid();
-        enforceCrossUserPermission(callingUid, userId, true /* requireFullPermission */,
-                false /* checkShell */, "get install reason");
+        final int callingPid = Binder.getCallingPid();
+        enforceCrossUserPermission(callingPid, callingUid, userId,
+                true /* requireFullOrSingletonPermission */, false /* checkShell */,
+                "get install reason");
         final PackageStateInternal ps = mSettings.getPackage(packageName);
         if (ps == null || shouldFilterApplicationIncludingUninstalled(ps, callingUid, userId)) {
             return PackageManager.INSTALL_REASON_UNKNOWN;
@@ -5757,10 +5847,12 @@ public class ComputerEngine implements Computer {
     @Override
     public CharSequence getHarmfulAppWarning(@NonNull String packageName, @UserIdInt int userId) {
         final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         final int callingAppId = UserHandle.getAppId(callingUid);
 
-        enforceCrossUserPermission(callingUid, userId, true /*requireFullPermission*/,
-                true /*checkShell*/, "getHarmfulAppInfo");
+        enforceCrossUserPermission(callingPid, callingUid, userId,
+                true /*requireFullOrSingletonPermission*/, true /*checkShell*/,
+                "getHarmfulAppInfo");
 
         if (!PackageManagerServiceUtils.isSystemOrRoot(callingAppId)
                 && checkUidPermission(SET_HARMFUL_APP_WARNINGS, callingUid) != PERMISSION_GRANTED) {

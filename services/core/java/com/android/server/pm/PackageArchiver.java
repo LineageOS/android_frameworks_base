@@ -225,7 +225,7 @@ public class PackageArchiver {
         final int[] users = deleteAllUsers ? mPm.mInjector.getUserManagerInternal().getUserIds()
                 : new int[]{binderUserId};
         for (int userId : users) {
-            snapshot.enforceCrossUserPermission(binderUid, userId,
+            snapshot.enforceCrossUserPermission(binderPid, binderUid, userId,
                     /*requireFullPermission=*/ true, /*checkShell=*/ true,
                     "archiveApp");
         }
@@ -759,7 +759,8 @@ public class PackageArchiver {
         Computer snapshot = mPm.snapshotComputer();
         int userId = user.getIdentifier();
         int binderUid = Binder.getCallingUid();
-        snapshot.enforceCrossUserPermission(binderUid, userId, true, true,
+        int binderPid = Binder.getCallingPid();
+        snapshot.enforceCrossUserPermission(binderPid, binderUid, userId, true, true,
                 "isAppArchivable");
         PackageStateInternal ps;
         try {
@@ -829,10 +830,11 @@ public class PackageArchiver {
         Computer snapshot = mPm.snapshotComputer();
         int userId = userHandle.getIdentifier();
         int binderUid = Binder.getCallingUid();
+        int binderPid = Binder.getCallingPid();
         if (!PackageManagerServiceUtils.isSystemOrRootOrShell(binderUid)) {
             verifyCaller(snapshot.getPackageUid(callerPackageName, 0, userId), binderUid);
         }
-        snapshot.enforceCrossUserPermission(binderUid, userId, true, true,
+        snapshot.enforceCrossUserPermission(binderPid, binderUid, userId, true, true,
                 "unarchiveApp");
 
         PackageStateInternal ps;
@@ -968,10 +970,14 @@ public class PackageArchiver {
             return existingSessionId;
         }
 
+        // Note: INTERACT_ACROSS_USERS_SINGLETON is not available here because there is no way
+        // to get the correct PID for the installerPackage; it might not be running, or even when
+        // it is running, there can be multiple processes. Please use INTERACT_ACROSS_USERS_FULL
+        // for cross-user checks here.
         int sessionId = mPm.mInstallerService.createSessionInternal(
                 sessionParams,
                 installerPackage, mContext.getAttributionTag(),
-                installerUid,
+                installerUid, Process.INVALID_PID,
                 userId);
         attachListenerToSession(statusReceiver, sessionId, userId);
 

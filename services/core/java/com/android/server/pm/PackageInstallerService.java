@@ -796,17 +796,18 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
             // Draft sessions cannot be created through the public API.
             params.installFlags &= ~PackageManager.INSTALL_UNARCHIVE_DRAFT;
             return createSessionInternal(params, installerPackageName, callingAttributionTag,
-                    Binder.getCallingUid(), userId);
+                    Binder.getCallingUid(), Binder.getCallingPid(), userId);
         } catch (IOException e) {
             throw ExceptionUtils.wrap(e);
         }
     }
 
     int createSessionInternal(SessionParams params, String installerPackageName,
-            String installerAttributionTag, int callingUid, int userId)
+            String installerAttributionTag, int callingUid, int callingPid, int userId)
             throws IOException {
         final Computer snapshot = mPm.snapshotComputer();
-        snapshot.enforceCrossUserPermission(callingUid, userId, true, true, "createSession");
+        snapshot.enforceCrossUserPermission(callingPid, callingUid, userId, true, true,
+                "createSession");
 
         if (mPm.isUserRestricted(userId, UserManager.DISALLOW_INSTALL_APPS)) {
             throw new SecurityException("User restriction prevents installing");
@@ -1640,8 +1641,10 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
      */
     ParceledListSlice<SessionInfo> getAllSessions(int userId, int filterCallingUid) {
         final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         final Computer snapshot = mPm.snapshotComputer();
-        snapshot.enforceCrossUserPermission(callingUid, userId, true, false, "getAllSessions");
+        snapshot.enforceCrossUserPermission(callingPid, callingUid, userId, true, false,
+                "getAllSessions");
 
         final List<SessionInfo> result = new ArrayList<>();
         mSessionsLock.lock();
@@ -1666,7 +1669,9 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
     public ParceledListSlice<SessionInfo> getMySessions(String installerPackageName, int userId) {
         final Computer snapshot = mPm.snapshotComputer();
         final int callingUid = Binder.getCallingUid();
-        snapshot.enforceCrossUserPermission(callingUid, userId, true, false, "getMySessions");
+        final int callingPid = Binder.getCallingPid();
+        snapshot.enforceCrossUserPermission(callingPid, callingUid, userId, true, false,
+                "getMySessions");
         mAppOps.checkPackage(callingUid, installerPackageName);
 
         final List<SessionInfo> result = new ArrayList<>();
@@ -1693,8 +1698,10 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
 
     ParceledListSlice<SessionInfo> getHistoricalSessions(int userId) {
         final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         final Computer snapshot = mPm.snapshotComputer();
-        snapshot.enforceCrossUserPermission(callingUid, userId, true, false, "getAllSessions");
+        snapshot.enforceCrossUserPermission(callingPid, callingUid, userId, true, false,
+                "getAllSessions");
 
         final List<SessionInfo> result = new ArrayList<>();
         mSessionsLock.lock();
@@ -1728,7 +1735,8 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
     void uninstall(VersionedPackage versionedPackage, String callerPackageName, int flags,
             IntentSender statusReceiver, int userId, int callingUid, int callingPid) {
         final Computer snapshot = mPm.snapshotComputer();
-        snapshot.enforceCrossUserPermission(callingUid, userId, true, true, "uninstall");
+        snapshot.enforceCrossUserPermission(callingPid, callingUid, userId, true, true,
+                "uninstall");
         if (!PackageManagerServiceUtils.isRootOrShell(callingUid)) {
             mAppOps.checkPackage(callingUid, callerPackageName);
         }
@@ -1815,9 +1823,11 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
     public void uninstallExistingPackage(VersionedPackage versionedPackage,
             String callerPackageName, IntentSender statusReceiver, int userId) {
         final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         mContext.enforceCallingOrSelfPermission(Manifest.permission.DELETE_PACKAGES, null);
         final Computer snapshot = mPm.snapshotComputer();
-        snapshot.enforceCrossUserPermission(callingUid, userId, true, true, "uninstall");
+        snapshot.enforceCrossUserPermission(callingPid, callingUid, userId, true, true,
+                "uninstall");
         if (!PackageManagerServiceUtils.isRootOrShell(callingUid)) {
             mAppOps.checkPackage(callingUid, callerPackageName);
         }
@@ -1938,8 +1948,8 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
     @Override
     public void registerCallback(IPackageInstallerCallback callback, int userId) {
         final Computer snapshot = mPm.snapshotComputer();
-        snapshot.enforceCrossUserPermission(Binder.getCallingUid(), userId, true, false,
-                "registerCallback");
+        snapshot.enforceCrossUserPermission(Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, true, false, "registerCallback");
         registerCallback(callback, eventUserId -> userId == eventUserId);
     }
 
@@ -2060,9 +2070,10 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
                         archivedPackageParcel.packageName,
                         userHandle.getIdentifier()));
         final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         final int userId = userHandle.getIdentifier();
         final Computer snapshot = mPm.snapshotComputer();
-        snapshot.enforceCrossUserPermission(callingUid, userId, true, true,
+        snapshot.enforceCrossUserPermission(callingPid, callingUid, userId, true, true,
                 "installPackageArchived");
 
         if (mContext.checkCallingOrSelfPermission(Manifest.permission.INSTALL_PACKAGES)
@@ -2088,8 +2099,9 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         Binder.withCleanCallingIdentity(() -> {
             PackageInstallerSession session = null;
             try {
-                var sessionId = createSessionInternal(params, installerPackageName, null
-                        /*installerAttributionTag*/, Binder.getCallingUid(), userId);
+                var sessionId = createSessionInternal(params, installerPackageName,
+                        null /*installerAttributionTag*/, Binder.getCallingUid(),
+                        Binder.getCallingPid(), userId);
                 session = openSessionInternal(sessionId);
                 session.addFile(LOCATION_DATA_APP, "base", 0 /*lengthBytes*/,
                         metadata.toByteArray(), null /*signature*/);
