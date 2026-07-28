@@ -475,42 +475,44 @@ public class WindowlessWindowManager implements IWindowSession {
         }
         SurfaceControl sc = state.mSurfaceControl;
         SurfaceControl leash = state.mLeash;
-        SurfaceControl.Transaction t = new SurfaceControl.Transaction();
-
-        int attrChanges = 0;
-        if (inAttrs != null) {
-            attrChanges = state.mParams.copyFrom(inAttrs);
-        }
         WindowManager.LayoutParams attrs = state.mParams;
 
-        ClientWindowFrames frames = new ClientWindowFrames();
-        frames.attachedFrame = state.mAttachedFrame;
-
-        mLayout.computeFrames(attrs, null, null, null, WindowConfiguration.WINDOWING_MODE_UNDEFINED,
-                requestedWidth, requestedHeight, 0, 0,
-                frames);
-
-        state.mFrame.set(frames.frame);
-        if (outFrames != null) {
-            outFrames.frame.set(frames.frame);
-            outFrames.parentFrame.set(frames.parentFrame);
-            outFrames.displayFrame.set(frames.displayFrame);
-        }
-
-        t.setPosition(leash, frames.frame.left, frames.frame.top);
-
-        if (viewFlags == View.VISIBLE) {
-            // TODO(b/262892794) ViewRootImpl modifies the app's rendering SurfaceControl
-            // opaqueness. We shouldn't need to modify opaqueness for this SurfaceControl here or
-            // in the real WindowManager.
-            t.setOpaque(sc, isOpaque(attrs)).show(leash).apply();
-            if (outSurfaceControl != null) {
-                outSurfaceControl.copyFrom(sc, "WindowlessWindowManager.relayout");
+        int attrChanges = 0;
+        try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
+            if (inAttrs != null) {
+                attrChanges = state.mParams.copyFrom(inAttrs);
             }
-        } else {
-            t.hide(leash).apply();
-            if (outSurfaceControl != null) {
-                outSurfaceControl.release();
+
+            ClientWindowFrames frames = new ClientWindowFrames();
+            frames.attachedFrame = state.mAttachedFrame;
+
+            mLayout.computeFrames(attrs, null, null, null,
+                    WindowConfiguration.WINDOWING_MODE_UNDEFINED,
+                    requestedWidth, requestedHeight, 0, 0,
+                    frames);
+
+            state.mFrame.set(frames.frame);
+            if (outFrames != null) {
+                outFrames.frame.set(frames.frame);
+                outFrames.parentFrame.set(frames.parentFrame);
+                outFrames.displayFrame.set(frames.displayFrame);
+            }
+
+            t.setPosition(leash, frames.frame.left, frames.frame.top);
+
+            if (viewFlags == View.VISIBLE) {
+                // TODO(b/262892794) ViewRootImpl modifies the app's rendering
+                // SurfaceControl opaqueness. We shouldn't need to modify opaqueness
+                // for this SurfaceControl here or in the real WindowManager.
+                t.setOpaque(sc, isOpaque(attrs)).show(leash).apply();
+                if (outSurfaceControl != null) {
+                    outSurfaceControl.copyFrom(sc, "WindowlessWindowManager.relayout");
+                }
+            } else {
+                t.hide(leash).apply();
+                if (outSurfaceControl != null) {
+                    outSurfaceControl.release();
+                }
             }
         }
 

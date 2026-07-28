@@ -432,6 +432,7 @@ final class HandwritingModeController {
             if (action == MotionEvent.ACTION_UP) {
                 mRecordingGestureAfterStylusUp = true;
             } else {
+                mHandwritingBuffer.forEach(MotionEvent::recycle);
                 mHandwritingBuffer.clear();
                 return;
             }
@@ -461,6 +462,7 @@ final class HandwritingModeController {
 
     private void clearBufferIfRecordingAfterStylusUp() {
         if (mRecordingGestureAfterStylusUp) {
+            mHandwritingBuffer.forEach(MotionEvent::recycle);
             mHandwritingBuffer.clear();
             mRecordingGestureAfterStylusUp = false;
         }

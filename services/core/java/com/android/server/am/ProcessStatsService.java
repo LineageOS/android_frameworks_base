@@ -581,22 +581,30 @@ public final class ProcessStatsService extends IProcessStats.Stub {
     public byte[] getCurrentStats(List<ParcelFileDescriptor> historic) {
         super.getCurrentStats_enforcePermission();
 
+        byte[] result;
         Parcel current = Parcel.obtain();
-        synchronized (mLock) {
-            long now = SystemClock.uptimeMillis();
-            mProcessStats.mTimePeriodEndRealtime = SystemClock.elapsedRealtime();
-            mProcessStats.mTimePeriodEndUptime = now;
-            mProcessStats.writeToParcel(current, now, 0);
+        try {
+            synchronized (mLock) {
+                long now = SystemClock.uptimeMillis();
+                mProcessStats.mTimePeriodEndRealtime = SystemClock.elapsedRealtime();
+                mProcessStats.mTimePeriodEndUptime = now;
+                mProcessStats.writeToParcel(current, now, 0);
+            }
+            result = current.marshall();
+        } finally {
+            current.recycle();
         }
+
         mFileLock.lock();
         try {
             if (historic != null) {
                 ArrayList<String> files = getCommittedFilesLF(0, false, true);
                 if (files != null) {
-                    for (int i=files.size()-1; i>=0; i--) {
+                    for (int i = files.size() - 1; i >= 0; i--) {
                         try {
                             ParcelFileDescriptor pfd = ParcelFileDescriptor.open(
-                                    new File(files.get(i)), ParcelFileDescriptor.MODE_READ_ONLY);
+                                    new File(files.get(i)),
+                                    ParcelFileDescriptor.MODE_READ_ONLY);
                             historic.add(pfd);
                         } catch (IOException e) {
                             Slog.w(TAG, "Failure opening procstat file " + files.get(i), e);
@@ -607,7 +615,7 @@ public final class ProcessStatsService extends IProcessStats.Stub {
         } finally {
             mFileLock.unlock();
         }
-        return current.marshall();
+        return result;
     }
 
     /**
@@ -726,26 +734,36 @@ public final class ProcessStatsService extends IProcessStats.Stub {
     public ParcelFileDescriptor getStatsOverTime(long minTime) {
         super.getStatsOverTime_enforcePermission();
 
-        Parcel current = Parcel.obtain();
+        byte[] outData = null;
+        ProcessStats stats = null;
         long curTime;
-        synchronized (mLock) {
-            long now = SystemClock.uptimeMillis();
-            mProcessStats.mTimePeriodEndRealtime = SystemClock.elapsedRealtime();
-            mProcessStats.mTimePeriodEndUptime = now;
-            mProcessStats.writeToParcel(current, now, 0);
-            curTime = mProcessStats.mTimePeriodEndRealtime
-                    - mProcessStats.mTimePeriodStartRealtime;
-        }
-        mFileLock.lock();
+
+        Parcel current = Parcel.obtain();
         try {
-            if (curTime < minTime) {
-                // Need to add in older stats to reach desired time.
+            synchronized (mLock) {
+                long now = SystemClock.uptimeMillis();
+                mProcessStats.mTimePeriodEndRealtime = SystemClock.elapsedRealtime();
+                mProcessStats.mTimePeriodEndUptime = now;
+                mProcessStats.writeToParcel(current, now, 0);
+                curTime = mProcessStats.mTimePeriodEndRealtime
+                        - mProcessStats.mTimePeriodStartRealtime;
+            }
+            if (curTime >= minTime) {
+                outData = current.marshall();
+            } else {
+                current.setDataPosition(0);
+                stats = ProcessStats.CREATOR.createFromParcel(current);
+            }
+        } finally {
+            current.recycle();
+        }
+
+        if (outData == null && stats != null) {
+            mFileLock.lock();
+            try {
                 ArrayList<String> files = getCommittedFilesLF(0, false, true);
                 if (files != null && files.size() > 0) {
-                    current.setDataPosition(0);
-                    ProcessStats stats = ProcessStats.CREATOR.createFromParcel(current);
-                    current.recycle();
-                    int i = files.size()-1;
+                    int i = files.size() - 1;
                     while (i >= 0 && (stats.mTimePeriodEndRealtime
                             - stats.mTimePeriodStartRealtime) < minTime) {
                         AtomicFile file = new AtomicFile(new File(files.get(i)));
@@ -762,35 +780,45 @@ public final class ProcessStatsService extends IProcessStats.Stub {
                                     - moreStats.mTimePeriodStartRealtime, sb);
                             Slog.i(TAG, sb.toString());
                         } else {
-                            Slog.w(TAG, "Failure reading " + files.get(i+1) + "; "
+                            Slog.w(TAG, "Failure reading " + files.get(i + 1) + "; "
                                     + moreStats.mReadError);
                             continue;
                         }
                     }
-                    current = Parcel.obtain();
-                    stats.writeToParcel(current, 0);
                 }
+                Parcel outParcel = Parcel.obtain();
+                try {
+                    stats.writeToParcel(outParcel, 0);
+                    outData = outParcel.marshall();
+                } finally {
+                    outParcel.recycle();
+                }
+            } finally {
+                mFileLock.unlock();
             }
-            final byte[] outData = current.marshall();
-            current.recycle();
-            final ParcelFileDescriptor[] fds = ParcelFileDescriptor.createPipe();
-            Thread thr = new Thread("ProcessStats pipe output") {
-                public void run() {
-                    FileOutputStream fout = new ParcelFileDescriptor.AutoCloseOutputStream(fds[1]);
-                    try {
-                        fout.write(outData);
-                        fout.close();
-                    } catch (IOException e) {
-                        Slog.w(TAG, "Failure writing pipe", e);
+        }
+
+        if (outData != null) {
+            try {
+                final byte[] finalData = outData;
+                final ParcelFileDescriptor[] fds = ParcelFileDescriptor.createPipe();
+                Thread thr = new Thread("ProcessStats pipe output") {
+                    public void run() {
+                        FileOutputStream fout =
+                                new ParcelFileDescriptor.AutoCloseOutputStream(fds[1]);
+                        try {
+                            fout.write(finalData);
+                            fout.close();
+                        } catch (IOException e) {
+                            Slog.w(TAG, "Failure writing pipe", e);
+                        }
                     }
-                }
-            };
-            thr.start();
-            return fds[0];
-        } catch (IOException e) {
-            Slog.w(TAG, "Failed building output pipe", e);
-        } finally {
-            mFileLock.unlock();
+                };
+                thr.start();
+                return fds[0];
+            } catch (IOException e) {
+                Slog.w(TAG, "Failed building output pipe", e);
+            }
         }
         return null;
     }

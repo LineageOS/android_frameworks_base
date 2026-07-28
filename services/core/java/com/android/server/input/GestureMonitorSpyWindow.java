@@ -61,22 +61,24 @@ class GestureMonitorSpyWindow {
         mWindowHandle.replaceTouchableRegionWithCrop(null /* use this surface's bounds */);
         mWindowHandle.inputConfig = InputConfig.NOT_FOCUSABLE | InputConfig.SPY;
 
-        final SurfaceControl.Transaction t = new SurfaceControl.Transaction();
-        mWindowHandle.setTrustedOverlay(t, mInputSurface, true);
-        t.setInputWindowInfo(mInputSurface, mWindowHandle);
-        t.setLayer(mInputSurface, InputManagerService.INPUT_OVERLAY_LAYER_GESTURE_MONITOR);
-        t.setPosition(mInputSurface, 0, 0);
-        t.setCrop(mInputSurface, null /* crop to parent surface */);
-        t.show(mInputSurface);
+        try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
+            mWindowHandle.setTrustedOverlay(t, mInputSurface, true);
+            t.setInputWindowInfo(mInputSurface, mWindowHandle);
+            t.setLayer(mInputSurface, InputManagerService.INPUT_OVERLAY_LAYER_GESTURE_MONITOR);
+            t.setPosition(mInputSurface, 0, 0);
+            t.setCrop(mInputSurface, null /* crop to parent surface */);
+            t.show(mInputSurface);
 
-        t.apply();
+            t.apply();
+        }
     }
 
     void remove() {
-        final SurfaceControl.Transaction t = new SurfaceControl.Transaction();
-        t.hide(mInputSurface);
-        t.remove(mInputSurface);
-        t.apply();
+        try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
+            t.hide(mInputSurface);
+            t.remove(mInputSurface);
+            t.apply();
+        }
     }
 
     String dump() {

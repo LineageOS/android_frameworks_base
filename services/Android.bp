@@ -31,6 +31,7 @@ java_defaults {
     },
     lint: {
         extra_check_modules: ["AndroidFrameworkLintChecker"],
+        error_checks: ["Recycle"],
     },
 }
 
