@@ -118,6 +118,12 @@ public final class VibratorHelper {
      * @param insistent {@code true} if the vibration should loop until it is cancelled.
      */
     public VibrationEffect createFallbackVibration(boolean insistent) {
+        if (com.android.server.notification.Flags.notificationVibrationInSoundUri()) {
+            VibrationEffect vibrationEffectFromSoundUri = getVibrationFromSoundUri(insistent);
+            if (vibrationEffectFromSoundUri != null) {
+                return vibrationEffectFromSoundUri;
+            }
+        }
         return createWaveformVibration(mFallbackPattern, insistent);
     }
 
@@ -170,6 +176,13 @@ public final class VibratorHelper {
     /** Returns if a given vibration can be played by the vibrator that does notification buzz. */
     public boolean areEffectComponentsSupported(VibrationEffect effect) {
         return mVibrator.areVibrationFeaturesSupported(effect);
+    }
+
+    @Nullable
+    private VibrationEffect getVibrationFromSoundUri(boolean insistent) {
+        final Uri defaultRingtoneUri = RingtoneManager.getActualDefaultRingtoneUri(mContext,
+                RingtoneManager.TYPE_NOTIFICATION);
+        return createVibrationEffectFromSoundUri(defaultRingtoneUri, insistent);
     }
 
     @Nullable
