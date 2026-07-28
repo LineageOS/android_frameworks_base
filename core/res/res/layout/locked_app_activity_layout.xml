@@ -15,10 +15,14 @@
 -->
 <RelativeLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/locked_app_activity_root_id"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/materialColorSurfaceContainer">
 
+    <!-- Note: Ensure lock icon resource (ic_lock_fill_40px), size (36dp), and primary color
+         tinting match TaskThumbnailView in Launcher3 for visual consistency when minimized in
+         Overview. -->
     <ImageView
         android:id="@+id/icon"
         android:layout_width="36dp"
