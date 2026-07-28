@@ -197,7 +197,7 @@ TEST_F(ConvertTest, DuplicateEntriesWrittenOnce) {
 
   // Can't pass nullptrs into Next()
   std::string zip_name;
-  ZipEntry zip_data;
+  ZipEntry64 zip_data;
 
   while ((result = Next(cookie, &zip_data, &zip_name)) == 0) {
     count++;

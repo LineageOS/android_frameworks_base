@@ -28,7 +28,7 @@ using ::android::StringPiece;
 namespace aapt {
 namespace io {
 
-ZipFile::ZipFile(ZipArchiveHandle handle, const ZipEntry& entry, const android::Source& source)
+ZipFile::ZipFile(ZipArchiveHandle handle, const ZipEntry64& entry, const android::Source& source)
     : zip_handle_(handle), zip_entry_(entry), source_(source) {
 }
 
@@ -160,7 +160,7 @@ std::unique_ptr<ZipFileCollection> ZipFileCollection::Create(StringPiece path,
   IterationEnder iteration_ender(cookie, EndIteration);
 
   std::string zip_entry_path;
-  ZipEntry zip_data;
+  ZipEntry64 zip_data;
   while ((result = Next(cookie, &zip_data, &zip_entry_path)) == 0) {
     // Do not add folders to the file collection
     if (util::EndsWith(zip_entry_path, "/")) {
