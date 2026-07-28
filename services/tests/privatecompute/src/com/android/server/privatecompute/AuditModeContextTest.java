@@ -459,7 +459,7 @@ public class AuditModeContextTest {
         assertThat(file1.exists()).isTrue();
         assertThat(file2.exists()).isTrue();
 
-        AuditModeContext.deleteAuditLogFiles(folder);
+        AuditModeContext.deleteAuditLogFilesFlatFiles(folder);
 
         // Folder creation is done by vold - only the contents should be cleared
         assertThat(folder.exists()).isTrue();
@@ -476,7 +476,7 @@ public class AuditModeContextTest {
         File folder = new File(mTemporaryFolder.getRoot(), "non_existent");
         assertThat(folder.exists()).isFalse();
 
-        AuditModeContext.deleteAuditLogFiles(folder);
+        AuditModeContext.deleteAuditLogFilesFlatFiles(folder);
 
         // Assert: no exception thrown.
     }
@@ -787,7 +787,7 @@ public class AuditModeContextTest {
 
     @Test
     @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
-    public void testSqlite_deleteAuditLogFiles_onlyDeletesFlatFiles() throws Exception {
+    public void testSqlite_deleteAuditLogFilesFlatFiles_onlyDeletesFlatFiles() throws Exception {
 
         AuditModeContext sqliteContext =
                 new AuditModeContext(
@@ -802,7 +802,7 @@ public class AuditModeContextTest {
         sqliteContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
         sqliteContext.stopAuditing();
 
-        AuditModeContext.deleteAuditLogFiles(mTemporaryFolder.getRoot());
+        AuditModeContext.deleteAuditLogFilesFlatFiles(mTemporaryFolder.getRoot());
 
         List<AuditLogEntry> entries =
                 mTestDatabaseManager.readLogs(UserHandle.getUserId(TEST_UID));

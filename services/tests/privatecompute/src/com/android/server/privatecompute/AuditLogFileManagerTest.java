@@ -17,12 +17,14 @@
 package com.android.server.privatecompute;
 
 import static com.google.common.truth.Truth.assertThat;
+
 import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.when;
 
 import androidx.test.runner.AndroidJUnit4;
+
 import com.android.server.privatecompute.AuditModeContext.Injector;
-import java.io.File;
+
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -31,6 +33,8 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
+
+import java.io.File;
 
 /** Unit tests for {@link AuditLogFileManager}. */
 @RunWith(AndroidJUnit4.class)
@@ -119,7 +123,7 @@ public class AuditLogFileManagerTest {
         backupBin.createNewFile();
         assertThat(folder.listFiles()).hasLength(5);
 
-        AuditLogFileManager.deleteAuditLogFiles(folder);
+        AuditLogFileManager.deleteAuditLogFilesFlatFiles(folder);
 
         File[] files = folder.listFiles();
         assertThat(files).asList().containsExactly(otherFile, auditLogTxt, backupBin);
@@ -130,7 +134,7 @@ public class AuditLogFileManagerTest {
         File folder = mTemporaryFolder.newFolder();
         assertThat(folder.listFiles()).hasLength(0);
 
-        AuditLogFileManager.deleteAuditLogFiles(folder);
+        AuditLogFileManager.deleteAuditLogFilesFlatFiles(folder);
 
         assertThat(folder.listFiles()).hasLength(0);
     }
@@ -140,7 +144,7 @@ public class AuditLogFileManagerTest {
         File folder = new File(mTemporaryFolder.getRoot(), "non_existent");
         assertThat(folder.exists()).isFalse();
 
-        AuditLogFileManager.deleteAuditLogFiles(folder);
+        AuditLogFileManager.deleteAuditLogFilesFlatFiles(folder);
 
         // Assert: no exception thrown.
     }
