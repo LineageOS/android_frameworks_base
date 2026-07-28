@@ -26,6 +26,7 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.print.PrintJobId
 import android.print.PrintJobInfo
+import android.print.flags.Flags.FLAG_ENABLE_PRINT_SPOOLER_AUTO_UNBIND
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.printspooler.R
@@ -539,5 +540,44 @@ class NotificationControllerTest {
         controller.onPrintJobCanceled(canceledJob)
 
         verify(mockNotificationManager, times(0)).notify(any(), any(), any())
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PRINT_SPOOLER_AUTO_UNBIND)
+    fun deleteIntent_whenFlagDisabled_isNullForFailedJob() {
+        val job = mockPrintJob("job1", PrintJobInfo.STATE_FAILED, 0.8f, "Failed", "fake-printer")
+        controller.onUpdateNotifications(listOf(job))
+
+        val captor = ArgumentCaptor.forClass(Notification::class.java)
+        verify(mockNotificationManager).notify(eq("job1"), eq(0), captor.capture())
+
+        // Verify delete intent is not present for failed jobs
+        assertThat(captor.value.deleteIntent).isNull()
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PRINT_SPOOLER_AUTO_UNBIND)
+    fun deleteIntent_whenFlagEnabled_isAttachedToFailedJob() {
+        val job = mockPrintJob("job1", PrintJobInfo.STATE_FAILED, 0.8f, "Failed", "fake-printer")
+        controller.onUpdateNotifications(listOf(job))
+
+        val captor = ArgumentCaptor.forClass(Notification::class.java)
+        verify(mockNotificationManager).notify(eq("job1"), eq(0), captor.capture())
+
+        // Verify delete intent is present for failed jobs
+        assertThat(captor.value.deleteIntent).isNotNull()
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_PRINT_SPOOLER_AUTO_UNBIND)
+    fun deleteIntent_whenFlagEnabled_NotAttachedToStartedJobTest() {
+        val job = mockPrintJob("job1", PrintJobInfo.STATE_STARTED, 0.5f, "Printing", "fake-printer")
+        controller.onUpdateNotifications(listOf(job))
+
+        val captor = ArgumentCaptor.forClass(Notification::class.java)
+        verify(mockNotificationManager).notify(eq("job1"), eq(0), captor.capture())
+
+        // Verify delete intent is null for ongoing progress
+        assertThat(captor.value.deleteIntent).isNull()
     }
 }
