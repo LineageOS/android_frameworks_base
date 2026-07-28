@@ -20,8 +20,12 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
@@ -29,6 +33,7 @@ import android.content.res.Resources;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayManagerGlobal;
 import android.os.RemoteException;
+import android.os.UserHandle;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.Display;
 import android.view.DisplayAdjustments;
@@ -407,6 +412,37 @@ public class DisplayDensityUtilsTest {
                         (i) -> true);
 
         assertThat(mDisplayDensityUtils.getValues()).isEqualTo(new int[] {58, 68, 76, 85});
+    }
+
+    @Test
+    public void setForcedDisplayDensity_internalDisplay_callsRatioApi() throws Exception {
+        var info = createDisplayInfoForDisplay(
+                        Display.DEFAULT_DISPLAY,
+                        Display.TYPE_INTERNAL,
+                        2560,
+                        1600,
+                        320,
+                        /* isSizeMissing= */ false);
+        var display = new Display(
+                mDisplayManagerGlobal, info.displayId, info, (DisplayAdjustments) null);
+        doReturn(new Display[] {display}).when(mDisplayManager).getDisplays(any());
+        doReturn(display).when(mDisplayManager).getDisplay(info.displayId);
+
+        mDisplayDensityUtils = new DisplayDensityUtils(mContext, (i) -> true, (i) -> false);
+
+        // Call the method with index 0 (value 272, default is 320, ratio is 272/320 = 0.85)
+        mDisplayDensityUtils.setForcedDisplayDensity(0);
+
+        // Verify that setForcedDisplayDensityRatio was called for the internal display
+        // with exact values (with timeout for async execution)
+        verify(mIWindowManager, timeout(1000)).setForcedDisplayDensityRatio(
+                eq(Display.DEFAULT_DISPLAY),
+                eq(0.85f),
+                eq(UserHandle.myUserId())
+        );
+        // Verify that the old setForcedDisplayDensityForUser was NOT called
+        verify(mIWindowManager, never())
+                .setForcedDisplayDensityForUser(anyInt(), anyInt(), anyInt());
     }
 
     private DisplayInfo createDisplayInfoForDisplay(
