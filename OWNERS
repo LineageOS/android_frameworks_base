@@ -33,6 +33,10 @@ per-file AconfigFlags.bp = *
 # Support bulk translation updates
 per-file */res*/values*/*.xml = byi@google.com, delphij@google.com
 
+# Give tools/lint owners ownership of all lint baseline files
+per-file lint-baseline.xml = file:platform/tools/lint_checks:main:/OWNERS
+per-file **/lint-baseline.xml = file:platform/tools/lint_checks:main:/OWNERS
+
 per-file **.bp,**.mk=file:platform/build/soong:main:/OWNERS_lastresort
 per-file TestProtoLibraries.bp = file:platform/platform_testing:/libraries/health/OWNERS
 per-file TestProtoLibraries.bp = file:platform/tools/tradefederation:/OWNERS
