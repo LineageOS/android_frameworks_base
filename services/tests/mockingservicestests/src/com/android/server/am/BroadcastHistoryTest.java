@@ -28,6 +28,7 @@ import static org.mockito.Mockito.times;
 import android.app.ActivityManager;
 import android.os.SystemClock;
 import android.os.UserHandle;
+import android.provider.DeviceConfig;
 import android.util.Pair;
 
 import androidx.test.filters.SmallTest;
@@ -40,6 +41,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.junit.MockitoJUnitRunner;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 
 /**
@@ -349,10 +353,9 @@ public class BroadcastHistoryTest extends BaseBroadcastQueueTest {
             history.addBroadcastToHistoryLocked(r);
         }
 
-        final java.io.StringWriter sw = new java.io.StringWriter();
-        final java.io.PrintWriter pw = new java.io.PrintWriter(sw);
-        final java.text.SimpleDateFormat sdf =
-                new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        final StringWriter sw = new StringWriter();
+        final PrintWriter pw = new PrintWriter(sw);
+        final SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 
         // Dump should not throw ArrayIndexOutOfBoundsException
         history.dumpLocked(pw, null, null, sdf, /* dumpAll= */ false);
@@ -366,5 +369,105 @@ public class BroadcastHistoryTest extends BaseBroadcastQueueTest {
         // Summary history entries #3..#7
         assertThat(dump).contains("#3:");
         assertThat(dump).contains("#7:");
+    }
+
+    @Test
+    public void testSelfBroadcastHistory_ZeroSize() {
+        mConstants.MAX_SELF_BROADCAST_HISTORY = 0;
+        final BroadcastHistory history = new BroadcastHistory(mConstants);
+
+        final BroadcastRecord r1 = createBroadcastRecord(PACKAGE_GREEN, TEST_ACTION, 1000);
+        // Adding self broadcast to zero size history should not throw exception
+        history.addSelfBroadcastToHistoryLocked(r1);
+
+        // Dumping locked should also not throw or loop infinitely
+        final StringWriter sw = new StringWriter();
+        final PrintWriter pw = new PrintWriter(sw);
+        final SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        history.dumpLocked(pw, null, null, sdf, true);
+    }
+
+    @Test
+    public void testBroadcastHistory_ZeroSize() {
+        mConstants.MAX_HISTORY_COMPLETE_SIZE = 0;
+        final BroadcastHistory history = new BroadcastHistory(mConstants);
+
+        final BroadcastRecord r1 = createBroadcastRecord(PACKAGE_GREEN, TEST_ACTION, 1000);
+        // Adding broadcast to zero size history should not throw exception
+        history.addBroadcastToHistoryLocked(r1);
+
+        // When complete history is 0, record should bypass complete history and
+        // go directly to summary
+        assertThat(history.mBroadcastSummaryHistory[0]).isNotNull();
+        assertThat(history.mBroadcastSummaryHistory[0].getAction()).isEqualTo(TEST_ACTION);
+
+        // Dumping locked should also not throw or loop infinitely
+        final StringWriter sw = new StringWriter();
+        final PrintWriter pw = new PrintWriter(sw);
+        final SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        history.dumpLocked(pw, null, null, sdf, true);
+    }
+
+    @Test
+    public void testSummaryHistory_ZeroSize() {
+        mConstants.MAX_HISTORY_COMPLETE_SIZE = 1;
+        mConstants.MAX_HISTORY_SUMMARY_SIZE = 0;
+        final BroadcastHistory history = new BroadcastHistory(mConstants);
+
+        final BroadcastRecord r1 = createBroadcastRecord(PACKAGE_GREEN, TEST_ACTION + "_1", 1000);
+        final BroadcastRecord r2 = createBroadcastRecord(PACKAGE_GREEN, TEST_ACTION + "_2", 2000);
+        history.addBroadcastToHistoryLocked(r1);
+        // Second broadcast triggers overflow into summary history which is size 0
+        history.addBroadcastToHistoryLocked(r2);
+
+        // Dumping locked should also not throw or loop infinitely
+        final StringWriter sw = new StringWriter();
+        final PrintWriter pw = new PrintWriter(sw);
+        final SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        history.dumpLocked(pw, null, null, sdf, true);
+    }
+
+    @Test
+    public void testBroadcastHistory_BothCompleteAndSummaryZeroSize() {
+        mConstants.MAX_HISTORY_COMPLETE_SIZE = 0;
+        mConstants.MAX_HISTORY_SUMMARY_SIZE = 0;
+        final BroadcastHistory history = new BroadcastHistory(mConstants);
+
+        final BroadcastRecord r1 = createBroadcastRecord(PACKAGE_GREEN, TEST_ACTION, 1000);
+        // Adding broadcast when both complete and summary history are zero size
+        // should not throw exception
+        history.addBroadcastToHistoryLocked(r1);
+
+        // Dumping locked should also not throw or loop infinitely
+        final StringWriter sw = new StringWriter();
+        final PrintWriter pw = new PrintWriter(sw);
+        final SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        history.dumpLocked(pw, null, null, sdf, true);
+    }
+
+    @Test
+    public void testBroadcastHistory_NegativeSizeClampedToZero() {
+        // Verify clamping when fields are modified directly on BroadcastConstants
+        mConstants.MAX_HISTORY_COMPLETE_SIZE = -5;
+        mConstants.MAX_HISTORY_SUMMARY_SIZE = -10;
+        mConstants.MAX_SELF_BROADCAST_HISTORY = -1;
+        final BroadcastHistory history = new BroadcastHistory(mConstants);
+
+        assertThat(history.mBroadcastHistory.length).isEqualTo(0);
+        assertThat(history.mBroadcastSummaryHistory.length).isEqualTo(0);
+        assertThat(history.mSelfBroadcastHistory.length).isEqualTo(0);
+
+        // Verify clamping when values are updated via DeviceConfig properties in BroadcastConstants
+        final DeviceConfig.Properties properties = new DeviceConfig.Properties.Builder(
+                DeviceConfig.NAMESPACE_ACTIVITY_MANAGER_NATIVE_BOOT)
+                .setInt(BroadcastConstants.KEY_MAX_HISTORY_COMPLETE_SIZE, -5)
+                .setInt(BroadcastConstants.KEY_MAX_SELF_BROADCAST_HISTORY, -10)
+                .setInt(BroadcastConstants.KEY_MAX_HISTORY_SUMMARY_SIZE, -1)
+                .build();
+        mConstants.updateDeviceConfigConstants(properties);
+
+        assertThat(mConstants.MAX_HISTORY_COMPLETE_SIZE).isEqualTo(0);
+        assertThat(mConstants.MAX_SELF_BROADCAST_HISTORY).isEqualTo(0);
+        assertThat(mConstants.MAX_HISTORY_SUMMARY_SIZE).isEqualTo(0);
     }
 }
