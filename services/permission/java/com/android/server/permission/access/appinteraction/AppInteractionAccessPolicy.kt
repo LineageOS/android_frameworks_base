@@ -312,21 +312,23 @@ class AppInteractionAccessPolicy : Policy() {
             if (userIdToTrim != UserHandle.USER_ALL && userIdToTrim != userId) {
                 return@forEachIndexed
             }
-            val isValidInteractor =
-                anyInstalledPackageInUid(appId, userId) { isValidInteractor(it, userId) }
-            if (!isValidInteractor && appId in userState.appIdAppInteractionAccessFlags) {
+            val isPackageInstalled = anyInstalledPackageInUid(appId, userId) { true }
+
+            // Clean up the app as an interactor. Since data is keyed by interactor, we simply
+            // drop all of its target associations.
+            if (!isPackageInstalled && appId in userState.appIdAppInteractionAccessFlags) {
                 newState.mutateUserStateAt(userIndex).mutateAppIdAppInteractionAccessFlags() -=
                     appId
             }
 
-            val isValidTarget =
-                anyInstalledPackageInUid(appId, userId) { isValidTarget(it, userId) }
-            if (!isValidTarget) {
+            if (!isPackageInstalled) {
                 val uid = UserHandle.getUid(userId, appId)
+                // Clean up the app as a target. Requires loop to remove the target from any
+                // interactors it might be present in.
                 newState.userStates.forEachIndexed { targetUserIndex, _, targetUserState ->
                     targetUserState.appIdAppInteractionAccessFlags.forEachIndexed {
                         appIdIndex,
-                        appId,
+                        _,
                         accessFlags ->
                         if (uid in accessFlags) {
                             newState
@@ -344,8 +346,7 @@ class AppInteractionAccessPolicy : Policy() {
         packageState: PackageState,
         userId: Int,
         version: Int,
-    ) {
-    }
+    ) {}
 
     override fun BinaryXmlPullParser.parseUserState(state: MutableAccessState, userId: Int) {
         with(persistence) { this@parseUserState.parseUserState(state, userId) }
