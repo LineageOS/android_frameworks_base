@@ -19,11 +19,17 @@ import static android.os.Process.PROC_OUT_LONG;
 
 import android.os.Process;
 import android.os.UserHandle;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Log;
 
+import com.android.internal.annotations.VisibleForTesting;
+
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
+@RavenwoodKeepWholeClass
 public final class MemcgProcMemoryUtil {
 
     private static final String TAG = "MemcgProcMemoryUtil";
@@ -55,7 +61,44 @@ public final class MemcgProcMemoryUtil {
             "high "
     };
 
+    private static final boolean IS_MEMCG_V2_SUPPORTED = isMemcgV2Supported(CGROUP_ROOT);
+
     private MemcgProcMemoryUtil() {}
+
+    /**
+     * Checks whether memcg v2 is supported on the device.
+     */
+    public static boolean isMemcgV2Supported() {
+        return IS_MEMCG_V2_SUPPORTED;
+    }
+
+    /**
+     * Checks whether memcg v2 is supported on the device using a custom cgroup root path.
+     */
+    @VisibleForTesting
+    public static boolean isMemcgV2Supported(String cgroupRoot) {
+        Path rootPath = Paths.get(cgroupRoot);
+        return Files.exists(rootPath.resolve("apps"))
+                && Files.exists(rootPath.resolve("system"))
+                && containsMemoryController(rootPath.resolve("cgroup.subtree_control"));
+    }
+
+    private static boolean containsMemoryController(Path path) {
+        if (!Files.exists(path)) {
+            return false;
+        }
+        try {
+            String content = Files.readString(path);
+            for (String controller : content.split("\\s+")) {
+                if ("memory".equals(controller)) {
+                    return true;
+                }
+            }
+        } catch (IOException e) {
+            // Ignored
+        }
+        return false;
+    }
 
      /**
       * Reads memcg accounting of memory stats of a process.
