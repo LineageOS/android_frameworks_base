@@ -38,6 +38,7 @@ import com.android.systemui.screencapture.record.smallscreen.ui.SmallScreenPostR
 import com.android.systemui.screencapture.ui.PostRecordingShelf
 import com.android.systemui.screenrecord.domain.interactor.ScreenRecordingServiceInteractor
 import com.android.systemui.screenrecord.shared.model.ScreenRecording
+import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
@@ -69,6 +70,7 @@ constructor(
     private val screenRecordingServiceInteractor: ScreenRecordingServiceInteractor,
     private val postRecordingShelfFactory: PostRecordingShelf.Factory,
     private val activityStarter: ActivityStarter,
+    private val headsUpInteractor: HeadsUpNotificationInteractor,
     private val screenCaptureRecordFeaturesInteractor: ScreenCaptureRecordFeaturesInteractor,
     private val screenCaptureTracingInteractor: ScreenCaptureTracingInteractor,
     private val broadcastDispatcher: BroadcastDispatcher,
@@ -83,6 +85,7 @@ constructor(
         } else {
             ScreenCaptureType.entries.forEach { observeUiState(it) }
         }
+        appScope.launch { dismissOnIncomingHun() }
         setupSmallScreenPostRecordings()
         setupLargeScreenPostRecordings()
         broadcastDispatcher.registerReceiver(
@@ -90,6 +93,14 @@ constructor(
             filter = ScreenCaptureUiReceiver.intentFilter(),
             user = UserHandle.ALL,
         )
+    }
+
+    private suspend fun dismissOnIncomingHun() {
+        headsUpInteractor.topHeadsUpRowIfPinned.collect { topRowKey ->
+            if (topRowKey != null) {
+                screenCaptureUiInteractor.hide(ScreenCaptureType.RECORD)
+            }
+        }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
