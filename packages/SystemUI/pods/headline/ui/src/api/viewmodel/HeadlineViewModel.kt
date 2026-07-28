@@ -55,6 +55,9 @@ interface HeadlineViewModel {
     /** Called when an active item is long clicked. */
     fun onItemLongClicked(item: HeadlineItemViewModel)
 
+    /** Called when the overflow dot from the [HeadlineFormat.EXPANDED] is clicked. */
+    fun onOverflowDotClicked()
+
     /**
      * Returns the [ImageView] associated with the [key] of a [HeadlineItemContent.ImageViewItem],
      * or null if none exists.

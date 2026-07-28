@@ -21,6 +21,7 @@ import com.android.systemui.display.domain.interactor.displayStateInteractor
 import com.android.systemui.headline.ui.viewmodel.mutableHeadlineViewModelImpl
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.notifications.visualalerts.briefs.domain.interactor.notificationBriefsInteractor
+import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.connectedDisplaysStatusBarNotificationIconViewStoreFactory
 
 val Kosmos.displayAwareHeadlineViewModelImpl: DisplayAwareHeadlineViewModelImpl by Kosmos.Fixture {
@@ -31,6 +32,7 @@ val Kosmos.displayAwareHeadlineViewModelImpl: DisplayAwareHeadlineViewModelImpl 
         connectedDisplaysStatusBarNotificationIconViewStoreFactory,
         mutableHeadlineViewModelImpl,
         notificationBriefsInteractor,
+        shadeInteractor,
     )
 }
 

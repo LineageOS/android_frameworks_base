@@ -57,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -68,6 +69,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -308,6 +310,7 @@ fun StatusBarRoot(
             null
         }
     var touchableExclusionRegionDisposableHandle: DisposableHandle? = null
+    var statusBarPositionInRoot by remember { mutableStateOf(Offset.Zero) }
 
     val touchSlop = LocalViewConfiguration.current.touchSlop
 
@@ -490,16 +493,36 @@ fun StatusBarRoot(
             },
             modifier =
                 modifier
+                    .onPlaced { statusBarPositionInRoot = it.positionInRoot() }
                     .thenIf(StatusBarEventForwardingModernization.isEnabled) {
                         Modifier.pointerInput(Unit) {
+                            val isClickOnExpandedHeadline: (Offset) -> Boolean = { offset ->
+                                val uiBounds = headlineViewModel?.uiBounds ?: ComposeRect.Zero
+                                headlineViewModel?.format == HeadlineFormat.EXPANDED &&
+                                    !uiBounds.isEmpty &&
+                                    ComposeRect(
+                                            uiBounds.left - statusBarPositionInRoot.x,
+                                            uiBounds.top - statusBarPositionInRoot.y,
+                                            uiBounds.right - statusBarPositionInRoot.x,
+                                            uiBounds.bottom - statusBarPositionInRoot.y,
+                                        )
+                                        .contains(offset)
+                            }
+
                             if (Flags.scrollToTopFeature()) {
                                 detectTapGesturesStrict(
                                     onTap = { statusBarViewModel.onStatusBarTap(it.x) },
-                                    onLongPress = { statusBarViewModel.onStatusBarLongPressed() },
+                                    onLongPress = { offset ->
+                                        if (!isClickOnExpandedHeadline(offset)) {
+                                            statusBarViewModel.onStatusBarLongPressed()
+                                        }
+                                    },
                                 )
                             } else {
-                                detectLongPressGesture {
-                                    statusBarViewModel.onStatusBarLongPressed()
+                                detectLongPressGesture { offset ->
+                                    if (!isClickOnExpandedHeadline(offset)) {
+                                        statusBarViewModel.onStatusBarLongPressed()
+                                    }
                                 }
                             }
                         }
@@ -743,12 +766,13 @@ private fun CarouselHeadlineContent(
 private fun ExpandedHeadlineContent(
     headlineComposer: Headline,
     headlineViewModel: HeadlineViewModel,
+    modifier: Modifier = Modifier,
 ) {
     if (headlineViewModel.format == HeadlineFormat.EXPANDED) {
         val paddingStart = with(LocalDensity.current) { 8.sp.toDp() }
         headlineComposer.ExpandedContent(
             headlineViewModel,
-            modifier = Modifier.animateHorizontalPlacement().padding(start = paddingStart),
+            modifier = modifier.animateHorizontalPlacement().padding(start = paddingStart),
         )
     }
 }
