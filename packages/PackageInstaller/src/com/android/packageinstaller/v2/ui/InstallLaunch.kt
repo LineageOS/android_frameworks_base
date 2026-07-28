@@ -262,6 +262,8 @@ class InstallLaunch : FragmentActivity(), InstallActionListener {
         val isRegisteredAppStoreStage = when (currentStage) {
             is InstallInstalling -> currentStage.isInstallingRegisteredAppStore
             is InstallUserActionRequired -> currentStage.isInstallingRegisteredAppStore
+            is InstallSuccess -> currentStage.isInstallingRegisteredAppStore
+            is InstallFailed -> currentStage.isInstallingRegisteredAppStore
             else -> false
         }
 

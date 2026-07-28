@@ -127,6 +127,12 @@ public class InstallationFragment extends DialogFragment {
         } else if (installStage instanceof InstallUserActionRequired) {
             mIsRegisteredAppStoreUI = ((InstallUserActionRequired) installStage)
                     .isInstallingRegisteredAppStore();
+        } else if (installStage instanceof InstallSuccess) {
+            mIsRegisteredAppStoreUI = ((InstallSuccess) installStage)
+                    .isInstallingRegisteredAppStore();
+        } else if (installStage instanceof InstallFailed) {
+            mIsRegisteredAppStoreUI = ((InstallFailed) installStage)
+                    .isInstallingRegisteredAppStore();
         }
         Log.i(LOG_TAG, "onCreateDialog isInstallingRegisteredAppStore: "
                 + mIsRegisteredAppStoreUI);
@@ -341,6 +347,10 @@ public class InstallationFragment extends DialogFragment {
     }
 
     private void updateInstallFailedUI(Dialog dialog, InstallFailed installStage) {
+        if (mIsRegisteredAppStoreUI) {
+            updateInstallRegisteredAppStoreFailedUI(installStage);
+            return;
+        }
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
 
@@ -932,6 +942,104 @@ public class InstallationFragment extends DialogFragment {
             view.setClickable(false);
             mInstallActionListener.onNegativeResponse(installStage.getStageCode());
         });
+    }
+
+    private void updateInstallRegisteredAppStoreFailedUI(InstallFailed installStage) {
+        mIndeterminateProgressBar.setVisibility(View.GONE);
+        mProgressBar.setVisibility(View.GONE);
+
+        mAppSnippet.setVisibility(View.VISIBLE);
+        if (mAppSnippetWithDevName != null) {
+            mAppSnippetWithDevName.setVisibility(View.GONE);
+        }
+        mAppIcon.setImageDrawable(installStage.getAppIcon());
+        mAppLabelTextView.setText(installStage.getAppLabel());
+
+        if (mRegisteredAppStoreFeaturesList != null) {
+            mRegisteredAppStoreFeaturesList.setVisibility(View.GONE);
+        }
+        if (mStoreInformationLayout != null) {
+            mStoreInformationLayout.setVisibility(View.GONE);
+        }
+        if (mDivider1 != null) {
+            mDivider1.setVisibility(View.GONE);
+        }
+        if (mDivider2 != null) {
+            mDivider2.setVisibility(View.GONE);
+        }
+        if (mRegisteredAppStoreDeveloperName != null) {
+            mRegisteredAppStoreDeveloperName.setVisibility(View.GONE);
+        }
+        if (mRegisteredAppStoreLink != null) {
+            mRegisteredAppStoreLink.setVisibility(View.GONE);
+        }
+
+        mCustomMessageTextView.setVisibility(View.VISIBLE);
+
+        Log.i(LOG_TAG, "Installation status code: " + installStage.getLegacyCode());
+
+        int titleResId = R.string.title_install_failed_not_installed;
+        String positiveButtonText = null;
+        View.OnClickListener positiveButtonListener = null;
+
+        switch (installStage.getLegacyCode()) {
+            case PackageInstaller.STATUS_FAILURE_BLOCKED -> {
+                mCustomMessageTextView.setText(R.string.message_install_failed_blocked);
+                titleResId = R.string.title_install_failed_blocked;
+            }
+            case PackageInstaller.STATUS_FAILURE_CONFLICT -> {
+                mCustomMessageTextView.setText(R.string.message_install_failed_conflict);
+                titleResId = R.string.title_cant_install_app;
+            }
+            case PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> {
+                mCustomMessageTextView.setText(R.string.message_install_failed_incompatible);
+                titleResId = R.string.title_install_failed_incompatible;
+            }
+            case PackageInstaller.STATUS_FAILURE_INVALID -> {
+                mCustomMessageTextView.setText(R.string.message_install_failed_invalid);
+                titleResId = R.string.title_cant_install_app;
+            }
+            case PackageInstaller.STATUS_FAILURE_STORAGE -> {
+                mCustomMessageTextView.setText(R.string.message_install_failed_less_storage);
+                titleResId = R.string.title_install_failed_less_storage;
+                positiveButtonText = getString(R.string.button_manage_apps);
+                positiveButtonListener = (view) -> {
+                    view.setClickable(false);
+                    mInstallActionListener.sendManageAppsIntent();
+                };
+            }
+            default -> {
+                mCustomMessageTextView.setVisibility(View.GONE);
+            }
+        }
+
+        mInstallTitle.setText(titleResId);
+
+        if (positiveButtonText == null) {
+            if (mPositiveButtonOnRegisteredAppStoreUI != null) {
+                mPositiveButtonOnRegisteredAppStoreUI.setVisibility(View.GONE);
+            }
+        } else {
+            if (mPositiveButtonOnRegisteredAppStoreUI != null) {
+                mPositiveButtonOnRegisteredAppStoreUI.setVisibility(View.VISIBLE);
+                UiUtil.applyFilledButtonStyle(requireContext(),
+                        mPositiveButtonOnRegisteredAppStoreUI);
+                mPositiveButtonOnRegisteredAppStoreUI.setText(positiveButtonText);
+                mPositiveButtonOnRegisteredAppStoreUI.setFilterTouchesWhenObscured(true);
+                mPositiveButtonOnRegisteredAppStoreUI.setOnClickListener(positiveButtonListener);
+            }
+        }
+
+        if (mNegativeButtonOnRegisteredAppStoreUI != null) {
+            mNegativeButtonOnRegisteredAppStoreUI.setVisibility(View.VISIBLE);
+            mNegativeButtonOnRegisteredAppStoreUI.setText(R.string.button_close);
+            UiUtil.applyOutlinedButtonStyle(requireContext(),
+                    mNegativeButtonOnRegisteredAppStoreUI);
+            mNegativeButtonOnRegisteredAppStoreUI.setOnClickListener(view -> {
+                view.setClickable(false);
+                mInstallActionListener.onNegativeResponse(installStage.getStageCode());
+            });
+        }
     }
 
 
