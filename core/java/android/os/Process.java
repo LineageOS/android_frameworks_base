@@ -1043,12 +1043,14 @@ public class Process {
     /**
      * Returns whether the process with the given {@code uid} is an isolated sandbox.
      */
+    // LINT.IfChange(isIsolatedUid)
     @RavenwoodKeep
     public static final boolean isIsolatedUid(int uid) {
         uid = UserHandle.getAppId(uid);
         return (uid >= FIRST_ISOLATED_UID && uid <= LAST_ISOLATED_UID)
                 || (uid >= FIRST_APP_ZYGOTE_ISOLATED_UID && uid <= LAST_APP_ZYGOTE_ISOLATED_UID);
     }
+    // LINT.ThenChange(//system/core/libprocessgroup/processgroup.cpp:isIsolatedUid)
 
     /**
      * Returns whether the provided UID belongs to an  sdk sandbox process
