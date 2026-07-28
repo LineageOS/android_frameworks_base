@@ -302,6 +302,14 @@ flag {
 }
 
 flag {
+    name: "grant_secure_video_output_to_nearby_streaming"
+    is_exported: true
+    namespace: "virtual_devices"
+    description: "Grants CAPTURE_SECURE_VIDEO_OUTPUT to NEARBY_DEVICE_STREAMING role"
+    bug: "534348714"
+}
+
+flag {
     name: "granular_health_permissions_phase_two_enabled"
     namespace: "android_health_services"
     description: "This flag enables adding heart rate variability, respiratory rate, VO2 max and blood pressure permissions."
