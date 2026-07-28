@@ -2236,6 +2236,13 @@ public class AudioDeviceBroker {
                 case MSG_L_INIT_MODE_SESSION:
                     {
                         AudioModeSession session = (AudioModeSession) msg.obj;
+                        int clientUid = session.getAttributionSource().getUid();
+                        AttributionSource cAttr = session.getClientAttribution();
+                        int onBehalfOfUid = cAttr != null ? cAttr.getUid() : -1;
+                        AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
+                                "initAudioModeSession token: " + session.getCallbackBinder()
+                                + " clientUid: " + clientUid
+                                + " onBehalfOfUid: " + onBehalfOfUid));
                         AudioDeviceInfo stableDevice;
                         List<AudioDeviceInfo> availableDevices;
                         synchronized (mSetModeLock) {
@@ -2263,6 +2270,14 @@ public class AudioDeviceBroker {
                     {
                         AudioModeSession session = (AudioModeSession) msg.obj;
                         boolean isPaused = msg.arg1 == 1;
+                        int clientUid = session.getAttributionSource().getUid();
+                        AttributionSource cAttr = session.getClientAttribution();
+                        int onBehalfOfUid = cAttr != null ? cAttr.getUid() : -1;
+                        AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
+                                "pauseAudioModeSession token: " + session.getCallbackBinder()
+                                + " clientUid: " + clientUid
+                                + " onBehalfOfUid: " + onBehalfOfUid
+                                + " isPaused: " + isPaused));
                         Optional<RouteClient> oldTop;
                         Optional<RouteClient> newTop;
                         synchronized (mSetModeLock) {
@@ -2281,6 +2296,13 @@ public class AudioDeviceBroker {
                 case MSG_L_REMOVE_MODE_SESSION:
                     {
                         AudioModeSession session = (AudioModeSession) msg.obj;
+                        int clientUid = session.getAttributionSource().getUid();
+                        AttributionSource cAttr = session.getClientAttribution();
+                        int onBehalfOfUid = cAttr != null ? cAttr.getUid() : -1;
+                        AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
+                                "removeAudioModeSession token: " + session.getCallbackBinder()
+                                + " clientUid: " + clientUid
+                                + " onBehalfOfUid: " + onBehalfOfUid));
                         Optional<RouteClient> oldTop;
                         Optional<RouteClient> newTop;
                         synchronized (mSetModeLock) {
@@ -3176,6 +3198,8 @@ public class AudioDeviceBroker {
     }
 
     public void preemptModeSessionsRoute(IAudioModeSession.Route route) {
+        AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
+                "preemptModeSessionsRoute route: " + route));
         List<AudioModeSession> snap;
         synchronized (mAudioModeSessions) {
             snap = new ArrayList<>(mAudioModeSessions);

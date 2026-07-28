@@ -374,6 +374,10 @@ public class AudioModeSession extends IAudioModeSession.Stub
         return mAttributionSource;
     }
 
+    public AttributionSource getClientAttribution() {
+        return mClientAttribution;
+    }
+
     @Override
     @PermissionManuallyEnforced
     public void setDisplayActiveUseCase(boolean isDisplayActiveUseCase) {
