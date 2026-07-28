@@ -784,6 +784,37 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
+    public void testCheckScreenRecordingAction_defaultAllowed() {
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenRecordingAction(
+                        /* sourceUids= */ List.of(SOURCE_UID),
+                        /* targetUid= */ TARGET_UID,
+                        ScreenRecordingSessionState.SCREEN_RECORDING_SESSION_START);
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckScreenRecordingAction_dlpPolicy_blocked_returnsBlock() {
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "screen_capture_block_rule",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenRecordingAction(
+                        /* sourceUids= */ List.of(SOURCE_UID),
+                        /* targetUid= */ TARGET_UID,
+                        ScreenRecordingSessionState.SCREEN_RECORDING_SESSION_START);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
     public void checkDragAndDropAction_userNotManaged_returnsTrue() {
         setupDataTransferPolicy(true, true);
 
