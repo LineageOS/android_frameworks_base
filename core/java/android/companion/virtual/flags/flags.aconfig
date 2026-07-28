@@ -368,16 +368,6 @@ flag {
 }
 
 flag {
-    name: "computer_control_support_v6"
-    namespace: "virtual_devices"
-    description: "Enables support for the ComputerControl v6 APIs"
-    bug: "519542256"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "vdm_app_ops"
     namespace: "virtual_devices"
     description: "Support for checking AppOps per virtual device"
