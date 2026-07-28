@@ -163,6 +163,18 @@ public class LockPatternUtils {
     }
 
     /**
+     * Flag provided to {@link #setLockCredential(LockscreenCredential, LockscreenCredential, int,
+     * int)}. If set, the method verifies the provided credential against the previous credential.
+     */
+    public static final int SET_FLAG_VERIFY_PREVIOUS = 1 << 0;
+
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            flag = true,
+            value = {SET_FLAG_VERIFY_PREVIOUS})
+    public @interface SetFlag {}
+
+    /**
      * Flag provided to {@link #verifyCredential(LockscreenCredential, int, int)} . If set, the
      * method will return a handle to the Gatekeeper Password in the
      * {@link VerifyCredentialResponse}.
@@ -820,6 +832,41 @@ public class LockPatternUtils {
 
         try {
             if (!getLockSettings().setLockCredential(newCredential, oldCredential, userHandle)) {
+                return false;
+            }
+        } catch (RemoteException e) {
+            throw new RuntimeException("Unable to save lock credential", e);
+        }
+        return true;
+    }
+
+    /**
+     * Sets a new lockscreen credential.
+     *
+     * @param newCredential The new credential to save.
+     * @param oldCredential The credential to use to authorize the operation. By default it is the
+     *     current credential. With SET_FLAG_VERIFY_PREVIOUS it is the previous credential instead.
+     * @param userHandle The user whose lockscreen credential is to be changed.
+     * @param flags The {@link SetFlag}s to change the behavior. Only SET_FLAG_VERIFY_PREVIOUS is
+     *     supported.
+     * @return whether this method set newCredential successfully or not. This flow will fail and
+     *     return false if oldCredential is wrong.
+     * @throws RuntimeException if the credential change encountered an unrecoverable error.
+     * @throws UnsupportedOperationException secure lockscreen is not supported on this device.
+     */
+    public boolean setLockCredential(
+            @NonNull LockscreenCredential newCredential,
+            @NonNull LockscreenCredential oldCredential,
+            int userHandle,
+            @SetFlag int flags) {
+        if (!hasSecureLockScreen() && newCredential.getType() != CREDENTIAL_TYPE_NONE) {
+            throw new UnsupportedOperationException(
+                    "This operation requires the lock screen feature.");
+        }
+
+        try {
+            if (!getLockSettings()
+                    .setLockCredentialWithFlags(newCredential, oldCredential, userHandle, flags)) {
                 return false;
             }
         } catch (RemoteException e) {
