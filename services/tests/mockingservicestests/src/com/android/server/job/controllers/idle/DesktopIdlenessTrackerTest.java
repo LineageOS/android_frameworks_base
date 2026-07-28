@@ -287,6 +287,9 @@ public class DesktopIdlenessTrackerTest {
                 charging
                         ? BatteryManager.BATTERY_STATUS_CHARGING
                         : BatteryManager.BATTERY_STATUS_DISCHARGING);
+        intent.putExtra(
+                BatteryManager.EXTRA_PLUGGED,
+                charging ? BatteryManager.BATTERY_PLUGGED_USB : 0);
         intent.putExtra(BatteryManager.EXTRA_MAX_CHARGING_CURRENT, currentUa);
         intent.putExtra(BatteryManager.EXTRA_MAX_CHARGING_VOLTAGE, voltageMv);
         intent.putExtra(BatteryManager.EXTRA_BATTERY_LOW, batteryLow);
@@ -332,6 +335,115 @@ public class DesktopIdlenessTrackerTest {
         triggerAlarm(true);
         assertTrue(mDesktopIdlenessTracker.isIdle());
         verify(mIdleListener, atLeastOnce()).reportNewIdleState(true);
+    }
+
+    @Test
+    public void testStablePowerMaintainedWhenBatteryFullNotCharging() {
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+
+        // 1. Initially plugged into 50W (5A * 10V) charger and charging
+        setBatteryState(STABLE_CURRENT_5A, STABLE_VOLTAGE_10V, true, false);
+
+        // 2. Battery reaches 100% full: status becomes NOT_CHARGING (charging=false),
+        // but still plugged into 50W charger (plugged != 0).
+        Intent fullBatteryIntent = new Intent(Intent.ACTION_BATTERY_CHANGED);
+        fullBatteryIntent.putExtra(
+                BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_NOT_CHARGING);
+        fullBatteryIntent.putExtra(
+                BatteryManager.EXTRA_PLUGGED, BatteryManager.BATTERY_PLUGGED_USB);
+        fullBatteryIntent.putExtra(
+                BatteryManager.EXTRA_MAX_CHARGING_CURRENT, STABLE_CURRENT_5A);
+        fullBatteryIntent.putExtra(
+                BatteryManager.EXTRA_MAX_CHARGING_VOLTAGE, STABLE_VOLTAGE_10V);
+        fullBatteryIntent.putExtra(BatteryManager.EXTRA_BATTERY_LOW, false);
+
+        doReturn(fullBatteryIntent).when(mContext).registerReceiver(any(), any());
+        mDesktopIdlenessTracker.onBatteryStateChanged(false, true);
+
+        // 3. Screen off -> should schedule wakeup alarm because device is on stable power
+        setScreenState(false);
+        verify(mAlarmManager)
+                .setAndAllowWhileIdle(
+                        eq(AlarmManager.ELAPSED_REALTIME_WAKEUP),
+                        eq(sElapsedRealtimeClock.millis() + STABLE_POWER_THRESHOLD_21M),
+                        any());
+
+        triggerAlarm(true);
+        assertTrue(mDesktopIdlenessTracker.isIdle());
+    }
+
+    @Test
+    public void testUnplugAfterBatteryFullResetsStablePower() {
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+
+        // 1. Initially plugged into 50W charger and charging
+        setBatteryState(STABLE_CURRENT_5A, STABLE_VOLTAGE_10V, true, false);
+        assertTrue(mDesktopIdlenessTracker.isStablePower());
+
+        // 2. Battery reaches 100% full: status becomes NOT_CHARGING (charging=false), plugged != 0
+        Intent fullBatteryIntent = new Intent(Intent.ACTION_BATTERY_CHANGED);
+        fullBatteryIntent.putExtra(
+                BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_NOT_CHARGING);
+        fullBatteryIntent.putExtra(
+                BatteryManager.EXTRA_PLUGGED, BatteryManager.BATTERY_PLUGGED_USB);
+        fullBatteryIntent.putExtra(
+                BatteryManager.EXTRA_MAX_CHARGING_CURRENT, STABLE_CURRENT_5A);
+        fullBatteryIntent.putExtra(
+                BatteryManager.EXTRA_MAX_CHARGING_VOLTAGE, STABLE_VOLTAGE_10V);
+        fullBatteryIntent.putExtra(BatteryManager.EXTRA_BATTERY_LOW, false);
+
+        doReturn(fullBatteryIntent).when(mContext).registerReceiver(any(), any());
+        mDesktopIdlenessTracker.onBatteryStateChanged(false, true);
+        assertTrue(mDesktopIdlenessTracker.isStablePower());
+
+        // 3. Unplug cable -> ACTION_POWER_DISCONNECTED
+        Intent unpluggedIntent = new Intent(Intent.ACTION_BATTERY_CHANGED);
+        unpluggedIntent.putExtra(
+                BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_DISCHARGING);
+        unpluggedIntent.putExtra(BatteryManager.EXTRA_PLUGGED, 0);
+        unpluggedIntent.putExtra(BatteryManager.EXTRA_BATTERY_LOW, false);
+        doReturn(unpluggedIntent).when(mContext).registerReceiver(any(), any());
+
+        Intent powerDisconnectedIntent = new Intent(Intent.ACTION_POWER_DISCONNECTED);
+        mBroadcastReceiver.onReceive(mContext, powerDisconnectedIntent);
+
+        assertFalse(mDesktopIdlenessTracker.isStablePower());
+    }
+
+    @Test
+    public void testWeakPowerMaintainedWhenBatteryFullNotCharging() {
+        assertFalse(mDesktopIdlenessTracker.isIdle());
+
+        // 1. Initially plugged into weak charger (7.5W)
+        setBatteryState(WEAK_CURRENT_1_5A, WEAK_VOLTAGE_5V, true, false);
+        assertFalse(mDesktopIdlenessTracker.isStablePower());
+
+        // 2. Battery reaches 100% full: status becomes NOT_CHARGING (charging=false), plugged != 0
+        Intent fullBatteryIntent = new Intent(Intent.ACTION_BATTERY_CHANGED);
+        fullBatteryIntent.putExtra(
+                BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_NOT_CHARGING);
+        fullBatteryIntent.putExtra(
+                BatteryManager.EXTRA_PLUGGED, BatteryManager.BATTERY_PLUGGED_USB);
+        fullBatteryIntent.putExtra(
+                BatteryManager.EXTRA_MAX_CHARGING_CURRENT, WEAK_CURRENT_1_5A);
+        fullBatteryIntent.putExtra(
+                BatteryManager.EXTRA_MAX_CHARGING_VOLTAGE, WEAK_VOLTAGE_5V);
+        fullBatteryIntent.putExtra(BatteryManager.EXTRA_BATTERY_LOW, false);
+
+        doReturn(fullBatteryIntent).when(mContext).registerReceiver(any(), any());
+        mDesktopIdlenessTracker.onBatteryStateChanged(false, true);
+
+        // 3. Screen off -> should schedule wakeup alarm using weak power threshold (31M)
+        clearInvocations(mAlarmManager);
+        setScreenState(false);
+        verify(mAlarmManager)
+                .setAndAllowWhileIdle(
+                        eq(AlarmManager.ELAPSED_REALTIME_WAKEUP),
+                        eq(sElapsedRealtimeClock.millis() + WEAK_POWER_THRESHOLD_31M),
+                        any());
+
+        triggerAlarm(false);
+        assertTrue(mDesktopIdlenessTracker.isIdle());
     }
 
     @Test
