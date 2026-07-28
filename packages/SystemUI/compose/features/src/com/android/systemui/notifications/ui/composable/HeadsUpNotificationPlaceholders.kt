@@ -272,6 +272,7 @@ fun ContentScope.SnoozableHeadsUpPlaceholder(
         if (Flags.umoHeadsUp() && mediaAlertVm != null) {
             MediaCard(
                 viewModelFactory = mediaAlertVm.mediaViewModelFactory,
+                sessionId = mediaAlertVm.sessionId,
                 location = Media.Location.STATUS_BAR_POPUP,
                 modifier =
                     Modifier.padding(

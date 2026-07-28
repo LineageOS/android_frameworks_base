@@ -464,11 +464,14 @@ private fun CardCarouselContent(
                                     } else {
                                         MediaPresentationStyle.Thumbnail
                                     }
-
+                                val cardIndex =
+                                    if (Flags.umoHeadsUp() && !behavior.isCarouselScrollingEnabled)
+                                        viewModel.currentIndex
+                                    else pageIndex
                                 val scope = rememberCoroutineScope()
                                 Card(
                                     mediaViewModel = viewModel,
-                                    cardIndex = pageIndex,
+                                    cardIndex = cardIndex,
                                     cardStyle = presentation,
                                     carouselStyle = presentationStyle,
                                     mediaSquishiness = mediaSquishiness,
