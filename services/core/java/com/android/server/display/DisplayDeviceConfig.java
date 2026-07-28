@@ -1503,33 +1503,14 @@ public class DisplayDeviceConfig {
         return mPowerThrottlingDataMapByThrottlingId;
     }
 
-    // AutoBrightness fields getters
     /**
-     * @return Auto brightness darkening light debounce
+     * Returns the configuration data container for auto-brightness parameters,
+     * including light debounces and ramp gammas.
+     *
+     * @return The {@link AutoBrightnessConfigData} container.
      */
-    public long getAutoBrightnessDarkeningLightDebounce() {
-        return mAutoBrightnessConfigData.debounceConfig().darkening();
-    }
-
-    /**
-     * @return Auto brightness brightening light debounce
-     */
-    public long getAutoBrightnessBrighteningLightDebounce() {
-        return mAutoBrightnessConfigData.debounceConfig().brightening();
-    }
-
-    /**
-     * @return Auto brightness brightening light debounce for idle screen brightness mode
-     */
-    public long getAutoBrightnessBrighteningLightDebounceIdle() {
-        return mAutoBrightnessConfigData.debounceConfig().brighteningIdle();
-    }
-
-    /**
-     * @return Auto brightness darkening light debounce for idle screen brightness mode
-     */
-    public long getAutoBrightnessDarkeningLightDebounceIdle() {
-        return mAutoBrightnessConfigData.debounceConfig().darkeningIdle();
+    public AutoBrightnessConfigData getAutoBrightnessConfigData() {
+        return mAutoBrightnessConfigData;
     }
 
     /**
@@ -1555,20 +1536,6 @@ public class DisplayDeviceConfig {
             return null;
         }
         return mDisplayBrightnessMapping.getNitsArray();
-    }
-
-    /**
-     * @return Auto brightness brightening gamma used to perform ramp brightness transitions
-     */
-    public float getAutoBrightnessBrighteningRampGamma() {
-        return mAutoBrightnessConfigData.gammasConfig().brightening();
-    }
-
-    /**
-     * @return Auto brightness darkening gamma used to perform ramp brightness transitions
-     */
-    public float getAutoBrightnessDarkeningRampGamma() {
-        return mAutoBrightnessConfigData.gammasConfig().darkening();
     }
 
     /**
