@@ -23,3 +23,10 @@ flag {
     description: "This flag allows control of PCI tunneling if supported"
     bug: "447428699"
 }
+
+flag {
+    name: "enable_host_authorization"
+    namespace: "usb_desktop"
+    description: "Feature flag to enable USB host authorization"
+    bug: "540074358"
+}
