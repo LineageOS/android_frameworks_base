@@ -2735,6 +2735,8 @@ package android.app.motioncues {
 package android.app.people {
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class Constants {
+    field public static final int KEY_CURRENT_SCORE = -2; // 0xfffffffe
+    field public static final int KEY_CURRENT_TIME_MILLIS = -3; // 0xfffffffd
     field public static final int KEY_E = -1; // 0xffffffff
   }
 
@@ -3048,6 +3050,7 @@ package android.app.people {
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class RankingSpec implements android.os.Parcelable {
     method public int describeContents();
+    method @NonNull public java.util.Map<String, android.app.people.Expression> getEntityLabelers();
     method @NonNull public java.util.Map<Integer, android.app.people.FeatureSpec> getFeatures();
     method @NonNull public java.util.List<android.app.people.HeuristicInferrer> getHeuristicInferrers();
     method @Nullable public String getPredefinedSpecName();
@@ -3057,6 +3060,7 @@ package android.app.people {
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class RankingSpec.Builder {
     ctor public RankingSpec.Builder();
+    method @NonNull public android.app.people.RankingSpec.Builder addEntityLabeler(@NonNull String, @NonNull android.app.people.Expression);
     method @NonNull public android.app.people.RankingSpec.Builder addHeuristicInferrers(@NonNull android.app.people.HeuristicInferrer...);
     method @NonNull public android.app.people.RankingSpec build();
     method @NonNull public android.app.people.RankingSpec.Builder setFeatures(@NonNull java.util.Map<Integer, android.app.people.FeatureSpec>);
