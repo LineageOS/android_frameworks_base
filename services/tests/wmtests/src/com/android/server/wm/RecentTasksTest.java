@@ -80,6 +80,8 @@ import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.annotations.RequiresFlagsDisabled;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.TestableResources;
 import android.util.ArraySet;
@@ -1340,6 +1342,7 @@ public class RecentTasksTest extends WindowTestsBase {
         assertFalse(lastTask.mKillProcessesOnDestroyed);
     }
 
+    @RequiresFlagsDisabled(com.android.wm.shell.Flags.FLAG_ENABLE_PIP_ON_ANY_APP_SWITCH)
     @Test
     public void testRemoveAllVisibleTasks() {
         mRecentTasks.setParameters(-1 /* min */, 3 /* max */, 100 /* ms */);
@@ -1373,6 +1376,43 @@ public class RecentTasksTest extends WindowTestsBase {
         // Remove all the visible tasks and ensure that they are removed
         mRecentTasks.removeAllVisibleTasks(TEST_USER_0_ID);
         triggerTrimAndAssertTrimmed(t1, t2, t3, t4, t5, t6, t7);
+    }
+
+    @RequiresFlagsEnabled(com.android.wm.shell.Flags.FLAG_ENABLE_PIP_ON_ANY_APP_SWITCH)
+    @Test
+    public void testRemoveAllVisibleTasksWithPipTask() {
+        mRecentTasks.setParameters(-1 /* min */, 3 /* max */, 100 /* ms */);
+
+        // Create some set of tasks, some of which are visible and some are not
+        Task t1 = createTaskBuilder("com.android.pkg1", ".Task1").build();
+        mRecentTasks.add(t1);
+        mRecentTasks.add(createTaskBuilder("com.android.pkg1", ".HomeTask")
+                .setParentTask(mTaskContainer.getRootHomeTask()).build());
+        Task t2 = createTaskBuilder("com.android.pkg2", ".Task2").build();
+        mRecentTasks.add(t2);
+        Task pip = createTaskBuilder("com.android.pkg1", ".PipTask")
+                .setWindowingMode(WINDOWING_MODE_PINNED).build();
+        mRecentTasks.add(pip);
+        Task t3 = createTaskBuilder("com.android.pkg3", ".Task3").build();
+        mRecentTasks.add(t3);
+
+        // Create some more tasks that are out of visible range, but are still visible
+        Task t4 = createTaskBuilder("com.android.pkg3", ".Task4").build();
+        mRecentTasks.add(t4);
+        Task t5 = createTaskBuilder("com.android.pkg3", ".Task5").build();
+        mRecentTasks.add(t5);
+
+        // Create some more tasks that are out of the active session range, but are still visible
+        Task t6 = createTaskBuilder("com.android.pkg3", ".Task6").build();
+        t6.lastActiveTime = SystemClock.elapsedRealtime() - 200;
+        mRecentTasks.add(t6);
+        Task t7 = createTaskBuilder("com.android.pkg3", ".Task7").build();
+        t7.lastActiveTime = SystemClock.elapsedRealtime() - 200;
+        mRecentTasks.add(t7);
+
+        // Remove all the visible tasks and ensure that they are removed
+        mRecentTasks.removeAllVisibleTasks(TEST_USER_0_ID);
+        triggerTrimAndAssertTrimmed(t1, t2, pip, t3, t4, t5, t6, t7);
     }
 
     @Test
