@@ -555,11 +555,10 @@ public final class PendingIntentRecord extends IIntentSender.Stub {
             }
 
             // Extract options before clearing calling identity
-            mergedOptions = key.options;
-            if (mergedOptions == null) {
+            if (key.options == null) {
                 mergedOptions = new SafeActivityOptions(opts, callingPid, callingUid);
             } else {
-                mergedOptions.setCallerOptions(opts, callingPid, callingUid);
+                mergedOptions = key.options.cloneWithCallerOptions(opts, callingPid, callingUid);
             }
 
             if (mAllowlistDuration != null) {

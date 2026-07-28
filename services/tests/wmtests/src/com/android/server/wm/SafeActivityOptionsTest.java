@@ -32,6 +32,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSess
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -144,6 +145,25 @@ public class SafeActivityOptionsTest {
                 .selectiveCloneLaunchOptions();
 
         assertSame(clone.getOriginalOptions().getRemoteTransition(), transition);
+    }
+
+    @Test
+    public void test_cloneWithCallerOptions() {
+        final ActivityOptions originalOpts = ActivityOptions.makeBasic();
+        final int callingPid = Binder.getCallingPid();
+        final int callingUid = Binder.getCallingUid();
+        final SafeActivityOptions original = new SafeActivityOptions(originalOpts,
+            callingPid, callingUid);
+
+        final ActivityOptions callerOpts = ActivityOptions.makeBasic();
+        final SafeActivityOptions clone = original.cloneWithCallerOptions(callerOpts,
+                callingPid + 1, callingUid + 1);
+
+        assertSame(clone.getOriginalOptions(), originalOpts);
+        assertSame(original.getOriginalOptions(), originalOpts);
+        assertNotSame(original, clone);
+        assertEquals(callingPid + 1, clone.getRealCallingPid());
+        assertEquals(callingUid + 1, clone.getRealCallingUid());
     }
 
     @Test
