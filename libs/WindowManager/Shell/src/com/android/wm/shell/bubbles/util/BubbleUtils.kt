@@ -134,6 +134,7 @@ object BubbleUtils {
         bubbleHelper: BubbleHelper,
         token: WindowContainerToken,
         captionInsetsOwner: Binder?,
+        isAppBubble: Boolean = true,
         resetBounds: Boolean = true,
         reparentToTda: Boolean = true,
     ): WindowContainerTransaction {
@@ -142,8 +143,7 @@ object BubbleUtils {
             token,
             bounds = if (resetBounds) Rect() else null,
             toBubble = false,
-            // Everything will be reset, so doesn't matter for exit.
-            isAppBubble = true,
+            isAppBubble = isAppBubble,
             reparentToTda,
             captionInsetsOwner,
         )
