@@ -300,13 +300,14 @@ public class UsbHostManager {
         }
         mHasMidiFeature = context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_MIDI);
 
+        // Cache whether we are using authorization
+        mUsingAuthorization = UsbAuthManager.isFeatureSupported();
+
         // Collect device fingerprints when these flags are enabled.
         mCollectFingerprints =
                 android.hardware.usb.flags.Flags.enablePersistentUsbDevicePermissions()
-                        || com.android.server.usb.flags.Flags.enableUsbHostAuthorization();
+                        || mUsingAuthorization;
 
-        // Cache whether we are using authorization
-        mUsingAuthorization = com.android.server.usb.flags.Flags.enableUsbHostAuthorization();
         mEnableRndisHostNotAllowedNotification =
                 com.android.server.usb.flags.Flags.enableRndisHostNotAllowedNotification();
     }
