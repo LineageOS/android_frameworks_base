@@ -53,3 +53,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+  name: "dim_by_app_id"
+  namespace: "systemui"
+  description: "Store dim by user id + app id. Make sure that work profiles or private spaces share the same dim as their parent profile"
+  bug: "487261750"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
