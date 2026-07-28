@@ -87,10 +87,7 @@ Defaults to `{DEFAULT_PATH}`.
 
     logging.basicConfig(level=log_level, format="%(message)s", handlers=[StdLoggingHandler()])
 
-    # make paths absolute relative to the build top
-    build_top = os.environ["ANDROID_BUILD_TOP"] + os.path.sep
-    args.path = [p if os.path.isabs(p) else build_top + p for p in args.path]
-
-    os.chdir(build_top)
+    # make paths absolute relative to cwd
+    args.path = [os.path.abspath(p) for p in args.path]
 
     args.func(args, logger=logging.getLogger(__name__))

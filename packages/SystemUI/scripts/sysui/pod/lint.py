@@ -67,9 +67,20 @@ def initialize_cmd(subparsers):
         help="Arbitrary Android.bp files to validate."
     )
 
+def _resolve_pod_dir(root_path, pod_dir):
+    candidate = (pathlib.Path(root_path) / pod_dir).resolve()
+    if candidate.exists():
+        return candidate
+    parts = pod_dir.parts
+    for i in range(1, len(parts)):
+        candidate = (pathlib.Path(root_path) / pathlib.Path(*parts[i:])).resolve()
+        if candidate.exists():
+            return candidate
+    return (pathlib.Path(root_path) / pod_dir).resolve()
+
 def lint(args, logger):
     bps = []
-    build_top = pathlib.Path(os.environ["ANDROID_BUILD_TOP"]).resolve()
+    root_paths = [pathlib.Path(os.path.abspath(p)).resolve() for p in args.path]
 
     # If an explicit list of bps is passed in...
     if args.bps:
@@ -79,12 +90,13 @@ def lint(args, logger):
                 continue
 
             # Find the bp relative to any paths that were set.
-            bps.extend(_file_relative_to_paths(f, args.path, build_top, logger))
+            bps.extend(_file_relative_to_paths(f, root_paths, logger))
     elif args.commit:
-        search_paths = list(args.path) if args.path else []
+        search_paths = list(root_paths) if root_paths else []
         for pod_dir in POD_DIRECTORIES.values():
-            search_paths.append((build_top / pod_dir).resolve())
-        bps = _get_commit_bp_files(args.commit, build_top, search_paths)
+            for root in root_paths:
+                search_paths.append(_resolve_pod_dir(root, pod_dir))
+        bps = _get_commit_bp_files(args.commit, search_paths, root_paths)
     # else try to detect changed bp files
     elif not args.all:
         cwd = pathlib.Path.cwd().resolve()
@@ -96,18 +108,29 @@ def lint(args, logger):
                 capture_output=True,
                 check=True
             )
-            bps = _get_changed_bp_files(build_top, cwd)
+            bps = _get_changed_bp_files(cwd, root_paths)
         except subprocess.CalledProcessError:
             # If we're not in a git repo then look for changes in all the pod directories we know of
             for pod_dir in POD_DIRECTORIES.values():
-                pod_abs = (build_top / pod_dir).resolve()
-                bps.extend(_get_changed_bp_files(build_top, pod_abs))
-
-    os.chdir(build_top)
+                for root in root_paths:
+                    pod_abs = _resolve_pod_dir(root, pod_dir)
+                    bps.extend(_get_changed_bp_files(pod_abs, root_paths))
 
     if not bps and args.all:
-        dirs = POD_DIRECTORIES.values()
-        bps = bp.locate.find_bp_files(*dirs)
+        dirs = []
+        for pod_dir in POD_DIRECTORIES.values():
+            for root in root_paths:
+                dirs.append(_resolve_pod_dir(root, pod_dir))
+        abs_bps = bp.locate.find_bp_files(*dirs)
+        for abs_bp in abs_bps:
+            for root in root_paths:
+                try:
+                    rel = abs_bp.relative_to(root)
+                    if rel not in bps:
+                        bps.append(rel)
+                    break
+                except ValueError:
+                    continue
 
     if not bps:
         logger.info("No Android.bp to lint")
@@ -118,7 +141,7 @@ def lint(args, logger):
     for android_bp in bps:
         content = None
         if getattr(args, "commit", None):
-            content = _get_file_content_at_commit(android_bp, args.commit, build_top, logger)
+            content = _get_file_content_at_commit(android_bp, args.commit, root_paths, logger)
         parsed_bps[android_bp] = _lint_bp(pathlib.Path(android_bp), lint_collector, content=content)
     logger.info(f"{len(bps)} files checked:")
     for android_bp in bps:
@@ -152,38 +175,41 @@ def lint(args, logger):
         # everything.
         sys.exit(1)
 
-def _file_relative_to_paths(fp, root_paths, build_top: Path, logger):
+def _file_relative_to_paths(fp, root_paths, logger):
     bps = []
     p = pathlib.Path(fp)
     if p.is_absolute():
         candidates = [p]
     else:
         candidates = [pathlib.Path(root) / p for root in root_paths]
-        if build_top not in root_paths:
-            candidates.append(build_top / p)
 
     for abs_path in candidates:
         resolved = abs_path.resolve()
-        if not any((resolved.is_relative_to((build_top / pod_dir).resolve()) for pod_dir in
-                    POD_DIRECTORIES.values())):
+        if not any(
+            resolved.is_relative_to(_resolve_pod_dir(root, pod_dir))
+            for root in root_paths
+            for pod_dir in POD_DIRECTORIES.values()
+        ):
             # Only analyze bps in our pod directories.
             continue
 
-        try:
-            rel_path = resolved.relative_to(build_top)
-            if rel_path not in bps:
-                bps.append(rel_path)
-        except ValueError:
-            logger.error(f"Error: File '{fp}' is not under ANDROID_BUILD_TOP ({build_top})")
+        for root in root_paths:
+            try:
+                rel_path = resolved.relative_to(root)
+                if rel_path not in bps:
+                    bps.append(rel_path)
+                break
+            except ValueError:
+                continue
+        else:
+            logger.error(f"Error: File '{fp}' is not under search paths ({root_paths})")
     return bps
 
-def _get_commit_bp_files(commit_id, build_top, search_paths):
+def _get_commit_bp_files(commit_id, search_paths, root_paths):
     """Finds .bp files modified or added in the specified git commit under search_paths."""
     bps = []
     for search_path in search_paths:
-        p = pathlib.Path(search_path)
-        if not p.is_absolute():
-            p = (build_top / p).resolve()
+        p = pathlib.Path(search_path).resolve()
         if not p.exists():
             continue
         try:
@@ -205,24 +231,36 @@ def _get_commit_bp_files(commit_id, build_top, search_paths):
                 if not file_part.endswith(".bp"):
                     continue
                 abs_path = (git_root / file_part).resolve()
-                if not any(abs_path.is_relative_to((build_top / pod_dir).resolve()) for pod_dir in
-                           POD_DIRECTORIES.values()):
+                if not any(
+                    abs_path.is_relative_to(_resolve_pod_dir(root, pod_dir))
+                    for root in root_paths
+                    for pod_dir in POD_DIRECTORIES.values()
+                ):
                     continue
-                try:
-                    rel_path = abs_path.relative_to(build_top)
-                    if rel_path not in bps:
-                        bps.append(rel_path)
-                except ValueError:
-                    continue
+                for root in root_paths:
+                    try:
+                        rel_path = abs_path.relative_to(root)
+                        if rel_path not in bps:
+                            bps.append(rel_path)
+                        break
+                    except ValueError:
+                        continue
         except subprocess.CalledProcessError:
             continue
     return bps
 
-def _get_file_content_at_commit(android_bp, commit_id, build_top, logger):
+def _get_file_content_at_commit(android_bp, commit_id, root_paths, logger):
     """Reads the content of an Android.bp file from a git commit using git cat-file."""
     abs_path = pathlib.Path(android_bp)
     if not abs_path.is_absolute():
-        abs_path = (build_top / abs_path).resolve()
+        for root in root_paths:
+            candidate = (pathlib.Path(root) / abs_path).resolve()
+            if candidate.exists():
+                abs_path = candidate
+                break
+        else:
+            if root_paths:
+                abs_path = (pathlib.Path(root_paths[0]) / abs_path).resolve()
     try:
         git_root_res = subprocess.run(
             ["git", "rev-parse", "--show-toplevel"],
@@ -242,7 +280,7 @@ def _get_file_content_at_commit(android_bp, commit_id, build_top, logger):
         logger.error(f"Error reading '{android_bp}' at commit {commit_id}: {e}")
         return None
 
-def _get_changed_bp_files(build_top, search_path):
+def _get_changed_bp_files(search_path, root_paths):
     """Finds modified, added, or untracked .bp files in the Git repository under search_path."""
     bps = []
     if not search_path.exists():
@@ -272,11 +310,13 @@ def _get_changed_bp_files(build_top, search_path):
 
             abs_path = (git_root / file_part).resolve()
             if abs_path.suffix == ".bp" and abs_path.is_file():
-                try:
-                    rel_path = abs_path.relative_to(build_top)
-                    bps.append(rel_path)
-                except ValueError:
-                    continue
+                for root in root_paths:
+                    try:
+                        rel_path = abs_path.relative_to(root)
+                        bps.append(rel_path)
+                        break
+                    except ValueError:
+                        continue
     except subprocess.CalledProcessError:
         return []
 
@@ -290,7 +330,25 @@ def _lint_ast(parsed, android_bp, lint_collector):
             rel_path = android_bp.relative_to(pod_base_dir)
             break
         except ValueError:
-            continue
+            pass
+        for i in range(1, len(pod_base_dir.parts)):
+            try:
+                rel_path = android_bp.relative_to(pathlib.Path(*pod_base_dir.parts[i:]))
+                break
+            except ValueError:
+                continue
+        if rel_path is not None:
+            break
+        if android_bp.is_absolute():
+            for root in [pathlib.Path.cwd()]:
+                candidate = _resolve_pod_dir(root, pod_base_dir)
+                try:
+                    rel_path = android_bp.relative_to(candidate)
+                    break
+                except ValueError:
+                    continue
+        if rel_path is not None:
+            break
 
     if rel_path is None:
         return
