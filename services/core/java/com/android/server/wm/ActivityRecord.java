@@ -317,7 +317,6 @@ import android.window.SplashScreenView;
 import android.window.SplashScreenView.SplashScreenViewParcelable;
 import android.window.StartingWindowRemovalInfo;
 import android.window.TaskSnapshot;
-import android.window.TaskSnapshotManager;
 import android.window.TransitionInfo.AnimationOptions;
 import android.window.WindowContainerToken;
 import android.window.WindowOnBackInvokedDispatcher;
@@ -2435,10 +2434,7 @@ final class ActivityRecord extends WindowToken {
             return false;
         }
 
-        final TaskSnapshot snapshot = mWmService.mTaskSnapshotController.getSnapshot(task.mTaskId,
-                Flags.onlyCacheLowResTaskSnapshot()
-                        ? TaskSnapshotManager.RESOLUTION_ANY
-                        : TaskSnapshotManager.RESOLUTION_HIGH);
+        final TaskSnapshot snapshot = StartingSurfaceController.getTaskSnapshotForStarting(task);
         final int type = getStartingWindowType(newTask, taskSwitch, processRunning,
                 allowTaskSnapshot, activityCreated, activityAllDrawn, snapshot);
 

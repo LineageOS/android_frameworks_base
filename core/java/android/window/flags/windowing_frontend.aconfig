@@ -739,6 +739,16 @@ flag {
 }
 
 flag {
+    name: "prefer_high_res_snapshot_starting_window"
+    namespace: "windowing_frontend"
+    description: "Prefer high-resolution snapshots for snapshot starting windows by leveraging deferred cache and holding creation references."
+    bug: "539457308"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "inactive_desktop_reparent_transition_fix"
     namespace: "windowing_frontend"
     description: "Fixes an issue where the window is hidden after performing a cross display transition to a desk that was previously inactive."

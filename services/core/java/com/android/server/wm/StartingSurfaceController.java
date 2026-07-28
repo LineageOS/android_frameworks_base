@@ -55,6 +55,7 @@ import android.window.SplashScreenView;
 import android.window.StartingWindowInfo;
 import android.window.StartingWindowRemovalInfo;
 import android.window.TaskSnapshot;
+import android.window.TaskSnapshotManager;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -541,6 +542,22 @@ public class StartingSurfaceController {
             }
         }
         return removalInfo;
+    }
+
+    static TaskSnapshot getTaskSnapshotForStarting(@NonNull Task task) {
+        TaskSnapshot snapshot;
+        if (com.android.window.flags.Flags.preferHighResSnapshotStartingWindow()) {
+            snapshot = task.mRootWindowContainer.mWindowManager.mTaskSnapshotController
+                    .getSnapshot(task.mTaskId, TaskSnapshotManager.RESOLUTION_HIGH);
+            if (snapshot == null) {
+                snapshot = task.mRootWindowContainer.mWindowManager.mTaskSnapshotController
+                        .getSnapshot(task.mTaskId, TaskSnapshotManager.RESOLUTION_LOW);
+            }
+        } else {
+            snapshot = task.mRootWindowContainer.mWindowManager.mTaskSnapshotController
+                    .getSnapshot(task.mTaskId, TaskSnapshotManager.RESOLUTION_ANY);
+        }
+        return snapshot;
     }
 
     static class StartingWindowAnimationAdaptor implements AnimationAdapter {

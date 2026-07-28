@@ -67,7 +67,6 @@ import android.window.IWindowlessStartingSurfaceCallback;
 import android.window.OnBackInvokedCallbackInfo;
 import android.window.SystemOverrideOnBackInvokedCallback;
 import android.window.TaskSnapshot;
-import android.window.TaskSnapshotManager;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.policy.TransitionAnimation;
@@ -2349,9 +2348,7 @@ class BackNavigationController {
             ActivityRecord[] visibleOpenActivities) {
         TaskSnapshot snapshot = null;
         if (w.asTask() != null) {
-            final Task task = w.asTask();
-            snapshot = task.mRootWindowContainer.mWindowManager.mTaskSnapshotController
-                    .getSnapshot(task.mTaskId, TaskSnapshotManager.RESOLUTION_ANY);
+            snapshot = StartingSurfaceController.getTaskSnapshotForStarting(w.asTask());
         } else {
             ActivityRecord ar = w.asActivityRecord();
             if (ar == null && w.asTaskFragment() != null) {
