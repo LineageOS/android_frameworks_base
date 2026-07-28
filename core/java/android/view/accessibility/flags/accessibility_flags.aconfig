@@ -4,6 +4,13 @@ container: "system"
 # NOTE: Keep alphabetized to help limit merge conflicts from multiple simultaneous editors.
 
 flag {
+    name: "a11y_button_usability_improvements"
+    namespace: "accessibility"
+    description: "Miscellaneous improvements to A11y Button user experience"
+    bug: "538280743"
+}
+
+flag {
     name: "a11y_character_in_window_api"
     namespace: "accessibility"
     description: "Enables new extra data key for an AccessibilityService to request character bounds in unmagnified window coordinates."
