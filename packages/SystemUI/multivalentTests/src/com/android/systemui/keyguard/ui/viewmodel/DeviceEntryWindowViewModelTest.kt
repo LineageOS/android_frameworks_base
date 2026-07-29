@@ -167,4 +167,30 @@ class DeviceEntryWindowViewModelTest : SysuiTestCase() {
         assertThat(windowState?.shouldAddWindow).isTrue()
         assertThat(windowState?.shouldConsumeTouches).isTrue()
     }
+
+    @Test
+    fun windowState_touchConsumeOnlyTrueWhenActiveOverlayConsumes() = kosmos.runTest {
+        val nonConsumingOverlay =
+            FakeOverlay(order = 1, initialShouldAdd = true, initialShouldConsume = false)
+        val consumingOverlay =
+            FakeOverlay(order = 2, initialShouldAdd = false, initialShouldConsume = true)
+
+        val underTest =
+            DeviceEntryWindowViewModel(
+                applicationScope = testScope.backgroundScope,
+                overlaysSet = setOf(nonConsumingOverlay, consumingOverlay),
+            )
+
+        val windowState by testScope.collectLastValue(underTest.windowState)
+        assertThat(windowState?.shouldAddWindow).isTrue()
+        assertThat(windowState?.shouldConsumeTouches).isFalse()
+
+        // Activate consuming overlay -> shouldConsumeTouches becomes true
+        consumingOverlay.updateState(shouldAddWindow = true, shouldConsumeTouches = true)
+        assertThat(windowState?.shouldConsumeTouches).isTrue()
+
+        // Deactivate consuming overlay -> shouldConsumeTouches reverts to false
+        consumingOverlay.updateState(shouldAddWindow = false, shouldConsumeTouches = true)
+        assertThat(windowState?.shouldConsumeTouches).isFalse()
+    }
 }

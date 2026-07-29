@@ -439,6 +439,16 @@ abstract class LogModule {
             return factory.create("BouncerTableLog", 250)
         }
 
+        /** Provides a table logging buffer for DeviceEntryOverlay state changes. */
+        @Provides
+        @SysUISingleton
+        @DeviceEntryOverlayTableLog
+        fun provideDeviceEntryOverlayTableLogBuffer(
+            factory: TableLogBufferFactory
+        ): TableLogBuffer {
+            return factory.create("DeviceEntryOverlayTableLog", 50)
+        }
+
         /** Provides a table logging buffer for the Monitor. */
         @Provides
         @SysUISingleton
@@ -625,7 +635,7 @@ abstract class LogModule {
         @SysUISingleton
         @DeviceEntryLog
         fun provideDeviceEntryBuffer(factory: LogBufferFactory): LogBuffer {
-            return factory.create("DeviceEntryLog", 30)
+            return factory.create("DeviceEntryLog", 60)
         }
 
         /** Provides a [LogBuffer] for use by the DeviceEntryIcon and related classes. */

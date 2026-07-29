@@ -225,6 +225,12 @@ class AlternateBouncerViewModelTest : SysuiTestCase() {
         assertThat(underTest.visibilityRequest).isEqualTo(DeviceEntryOverlayRequest.DISMISS)
     }
 
+    @EnableSceneContainer
+    @Test
+    fun visibilityRequest_initialValue_isShow() = testScope.runTest {
+        assertThat(underTest.visibilityRequest).isEqualTo(DeviceEntryOverlayRequest.SHOW)
+    }
+
     private fun setFaceAuthSensor(strength: SensorStrength) {
         kosmos.fakeFacePropertyRepository.setSensorInfo(FaceSensorInfo(id = 0, strength = strength))
     }
