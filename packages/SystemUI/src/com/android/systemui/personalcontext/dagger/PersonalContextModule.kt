@@ -18,13 +18,11 @@ package com.android.systemui.personalcontext.dagger
 
 import android.app.Service
 import com.android.systemui.CoreStartable
-import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.personalcontext.AutofillAttributionStartable
 import com.android.systemui.personalcontext.AutofillInsightConverterService
 import com.android.systemui.personalcontext.AutofillRendererService
 import com.android.systemui.personalcontext.HaloBridgeService
 import dagger.Binds
-import dagger.BindsOptionalOf
 import dagger.Module
 import dagger.multibindings.ClassKey
 import dagger.multibindings.IntoMap
@@ -32,9 +30,6 @@ import dagger.multibindings.IntoMap
 /** Dagger module for personal context service and startable dependencies. */
 @Module
 interface PersonalContextModule {
-
-    /** Declares AgentIconInteractor as optional for Dagger components. */
-    @BindsOptionalOf fun bindAgentIconInteractor(): AgentIconInteractor
 
     /** Binds the renderer service that converts personal context insights to inline autofill UI. */
     @Binds
@@ -57,7 +52,7 @@ interface PersonalContextModule {
     @ClassKey(AutofillAttributionStartable::class)
     fun bindAutofillAttributionStartable(impl: AutofillAttributionStartable): CoreStartable
 
-    /** Binds the renderer service for screen whisper. */
+    /** Binds the renderer service for halo. */
     @Binds
     @IntoMap
     @ClassKey(HaloBridgeService::class)

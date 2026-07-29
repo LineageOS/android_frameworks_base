@@ -120,6 +120,7 @@ public abstract class ContextUnderstanderService extends Service {
     public static final String EXTRA_ALLOW_LEGACY_UNDERSTAND =
             "android.service.personalcontext.extra.ALLOW_LEGACY_UNDERSTAND";
 
+
     private UUID mComponentId = null;
     private Executor mBinderExecutor = null;
     private boolean mAllowLegacyUnderstand = false;
@@ -272,9 +273,6 @@ public abstract class ContextUnderstanderService extends Service {
         }
         if ((destinations & PersonalContextManager.DESTINATION_LEGACY_CATCH_ALL) != 0) {
             result.put(PersonalContextManager.DESTINATION_LEGACY_CATCH_ALL, resultInsight);
-        }
-        if ((destinations & PersonalContextManager.DESTINATION_SCREEN_WHISPER) != 0) {
-            result.put(PersonalContextManager.DESTINATION_SCREEN_WHISPER, resultInsight);
         }
 
         return result;
