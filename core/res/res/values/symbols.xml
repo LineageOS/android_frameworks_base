@@ -395,6 +395,7 @@
   <java-symbol type="bool" name="config_createInitialAdminUserOnHsum"/>
   <java-symbol type="bool" name="config_experimental_designateMainUser"/>
   <java-symbol type="bool" name="config_canSwitchToHeadlessSystemUser"/>
+  <java-symbol type="bool" name="config_hsuAsLoginScreen"/>
   <java-symbol type="bool" name="config_hideUserSwitchingUiDuringSetup"/>
   <java-symbol type="bool" name="config_enableMultiuserManagement"/>
   <java-symbol type="bool" name="config_enableMultiUserUI"/>
