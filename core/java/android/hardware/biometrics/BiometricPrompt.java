@@ -1129,7 +1129,7 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
                     } else if (event == BIOMETRIC_SYSTEM_EVENT_AUTHENTICATION_RESUMED) {
                         mEmbeddedPromptCallback.onAuthenticationResumed();
                     } else if (event == BIOMETRIC_SYSTEM_EVENT_TAPOUT) {
-                        mEmbeddedPromptCallback.onTapOutside();
+                        mEmbeddedPromptCallback.onTappedOutside();
                     } else if (event == BIOMETRIC_SYSTEM_EVENT_BACK_PRESSED) {
                         mEmbeddedPromptCallback.onBackPressed();
                     }

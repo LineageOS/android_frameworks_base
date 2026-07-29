@@ -21229,7 +21229,7 @@ package android.hardware.biometrics {
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void pauseAuthentication();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void resumeAuthentication();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void setNextTranslationOffset(int);
-    method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void startAuthenticationSession(@NonNull android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, int, @NonNull android.hardware.biometrics.EmbeddedBiometricPrompt.AuthenticationCallback);
+    method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void startAuthenticationSession(@NonNull android.os.CancellationSignal, int, @NonNull java.util.concurrent.Executor, @NonNull android.hardware.biometrics.EmbeddedBiometricPrompt.AuthenticationCallback);
     field @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public static final int START_MODE_DEFERRED = 2; // 0x2
     field @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public static final int START_MODE_IMMEDIATE = 0; // 0x0
     field @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public static final int START_MODE_IMMEDIATE_UNLESS_OCCLUDED = 1; // 0x1
@@ -21245,7 +21245,7 @@ package android.hardware.biometrics {
     method public void onAuthenticationSucceeded(@NonNull android.hardware.biometrics.BiometricPrompt.AuthenticationResult);
     method public void onBackPressed();
     method public void onSessionStarted(long);
-    method public void onTapOutside();
+    method public void onTappedOutside();
   }
 
   @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public static final class EmbeddedBiometricPrompt.Builder {
