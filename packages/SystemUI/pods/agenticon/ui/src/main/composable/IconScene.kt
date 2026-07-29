@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
+import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
@@ -117,7 +118,9 @@ fun AgentIconContent(
         Box(
             modifier =
                 modifier
-                    .clickable { viewModel.launchAgentClickAction(bounds) }
+                    .thenIf(viewModel.hasClickAction) {
+                        Modifier.clickable { viewModel.launchAgentClickAction(bounds) }
+                    }
                     .fillMaxHeight()
                     .padding(start = insetStart)
         ) {

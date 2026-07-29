@@ -101,6 +101,7 @@ android_library {
         // go/keep-sorted start
         "PlatformComposeCore",
         "PlatformComposeSceneTransitionLayout",
+        "PlatformComposeSceneTransitionLayoutTestsUtils",
         "SystemUI-res",
         "SystemUILogLib",
         "SystemUIPluginLib",
