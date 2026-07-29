@@ -20,6 +20,7 @@
     <target_preparer class="com.android.tradefed.targetprep.DeviceSetup">
         <option name="set-global-setting" key="verifier_engprod" value="1" />
         <option name="set-global-setting" key="verifier_verify_adb_installs" value="0" />
+        <option name="set-secure-setting" key="immersive_mode_confirmations" value="confirmed" />
         <option name="restore-settings" value="true" />
     </target_preparer>
 
@@ -37,9 +38,6 @@
         <option name="hidden-api-checks" value="false" />
     </test>
 
-    <target_preparer class="com.android.tradefed.targetprep.RunCommandTargetPreparer">
-        <option name="run-command" value="settings put secure immersive_mode_confirmations confirmed" />
-    </target_preparer>
 
     <!-- Collect the dumped files for debugging -->
     <metrics_collector class="com.android.tradefed.device.metric.FilePullerLogCollector">
