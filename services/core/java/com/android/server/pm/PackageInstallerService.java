@@ -235,7 +235,6 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
     private AppOpsManager mAppOps;
     @NonNull
     private final DeveloperVerifierController mDeveloperVerifierController;
-    private final InstallDependencyHelper mInstallDependencyHelper;
     private final RegisteredAppStoreController mRegisteredAppStoreController;
 
     private final HandlerThread mInstallThread;
@@ -366,8 +365,6 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         mPackageArchiver = new PackageArchiver(mContext, mPm);
         mDeveloperVerifierController = DeveloperVerifierController.getInstance(context,
                 mInstallHandler, developerVerificationServiceProvider);
-        mInstallDependencyHelper = new InstallDependencyHelper(mContext,
-                mPm.mInjector.getSharedLibrariesImpl(), this);
         mRegisteredAppStoreController = new RegisteredAppStoreController(mContext,
                 mPm.mInjector.getBackgroundHandler(),
                 mPm::snapshotComputer);
@@ -378,10 +375,6 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
 
     StagingManager getStagingManager() {
         return mStagingManager;
-    }
-
-    InstallDependencyHelper getInstallDependencyHelper() {
-        return mInstallDependencyHelper;
     }
 
     RegisteredAppStoreController getRegisteredAppStoreController() {
@@ -614,7 +607,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
                             session = PackageInstallerSession.readFromXml(in, mInternalCallback,
                                     mContext, mPm, mInstallThread.getLooper(), mStagingManager,
                                     mSessionsDir, this, mSilentUpdatePolicy,
-                                    mDeveloperVerifierController, mInstallDependencyHelper);
+                                    mDeveloperVerifierController);
                         } catch (Exception e) {
                             Slog.e(TAG, "Could not read session", e);
                             continue;
@@ -1237,7 +1230,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
                 null, null, false, false, false, false, null, SessionInfo.INVALID_ID,
                 false, false, false, PackageManager.INSTALL_UNKNOWN, "", null,
                 mDeveloperVerifierController, verificationPolicy, verificationPolicy,
-                mInstallDependencyHelper, /* restoredOnReboot= */ false);
+                /* restoredOnReboot= */ false);
 
         mSessionsLock.lock();
         try {

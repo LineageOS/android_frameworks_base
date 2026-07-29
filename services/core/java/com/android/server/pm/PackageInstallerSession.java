@@ -463,7 +463,6 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     private final StagingManager mStagingManager;
     @NonNull
     private final DeveloperVerifierController mDeveloperVerifierController;
-    private final InstallDependencyHelper mInstallDependencyHelper;
 
     final int sessionId;
     final int userId;
@@ -618,9 +617,6 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     @NonNull private final SessionMetrics mMetrics;
 
     private volatile boolean mIsRegisteredAppStoreCandidate;
-
-    private AtomicBoolean mDependencyInstallerEnabled = new AtomicBoolean();
-    private AtomicInteger mMissingSharedLibraryCount = new AtomicInteger();
 
     static class FileEntry {
         private final int mIndex;
@@ -1311,7 +1307,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             @NonNull DeveloperVerifierController developerVerifierController,
             @PackageInstaller.DeveloperVerificationPolicy int initialVerificationPolicy,
             @PackageInstaller.DeveloperVerificationPolicy int currentVerificationPolicy,
-            InstallDependencyHelper installDependencyHelper, boolean restoredOnReboot) {
+            boolean restoredOnReboot) {
         mCallback = callback;
         mContext = context;
         mPm = pm;
@@ -1323,7 +1319,6 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         mDeveloperVerifierController = developerVerifierController;
         mInitialVerificationPolicy = initialVerificationPolicy;
         mCurrentVerificationPolicy = new AtomicInteger(currentVerificationPolicy);
-        mInstallDependencyHelper = installDependencyHelper;
 
         this.sessionId = sessionId;
         this.userId = userId;
@@ -4494,9 +4489,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         try {
             return new InstallingSession(sessionId, stageDir, localObserver, params, mInstallSource,
                     user, mSigningDetails, mInstallerUid, mPackageLite, mPreVerifiedDomains, mPm,
-                    mHasAppMetadataFile, mDependencyInstallerEnabled.get(),
-                    mMissingSharedLibraryCount.get(), mDeveloperVerificationStatusInternal,
-                    mWarnings);
+                    mHasAppMetadataFile, mDeveloperVerificationStatusInternal, mWarnings);
         } finally {
             mLock.unlock();
         }
@@ -7362,8 +7355,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             @NonNull StagingManager stagingManager, @NonNull File sessionsDir,
             @NonNull PackageSessionProvider sessionProvider,
             @NonNull SilentUpdatePolicy silentUpdatePolicy,
-            @NonNull DeveloperVerifierController developerVerifierController,
-            @NonNull InstallDependencyHelper installDependencyHelper)
+            @NonNull DeveloperVerifierController developerVerifierController)
             throws IOException, XmlPullParserException {
         final int sessionId = in.getAttributeInt(null, ATTR_SESSION_ID);
         final int userId = in.getAttributeInt(null, ATTR_USER_ID);
@@ -7576,7 +7568,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 checksumsMap, prepared, committed, destroyed, sealed, childSessionIdsArray,
                 parentSessionId, isReady, isFailed, isApplied, sessionErrorCode,
                 sessionErrorMessage, preVerifiedDomains, developerVerifierController,
-                initialVerificationPolicy, currentVerificationPolicy, installDependencyHelper,
+                initialVerificationPolicy, currentVerificationPolicy,
                 /* restoredOnReboot= */ true);
     }
 }
