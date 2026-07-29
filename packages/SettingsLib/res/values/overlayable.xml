@@ -16,5 +16,15 @@
 
 <resources>
     <overlayable name="SettingsLibResources">
+        <policy type="product">
+
+            <!-- config.xml -->
+            <item type="bool" name="config_enableUnsupportedImeWarnDialog" />
+            <item type="array" name="config_supportedImePackageNames" />
+
+            <!-- strings.xml -->
+            <item type="string" name="ime_unsupported_warning_dialog_message" />
+
+        </policy>
     </overlayable>
 </resources>
