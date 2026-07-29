@@ -25,6 +25,7 @@ data class CliArgs(
     val classpathFiles: List<File>,
     val outputSrcJar: File,
     val noop: Boolean,
+    val packages: List<String> = emptyList(),
 )
 
 class Cli {
@@ -33,6 +34,7 @@ class Cli {
         var outputSrcJar: File? = null
         var noop = false
         val inputFiles = mutableListOf<File>()
+        val packages = mutableListOf<String>()
 
         var i = 0
         while (i < args.size) {
@@ -46,6 +48,13 @@ class Cli {
                 "--out-srcjar" -> {
                     requireArgs(i + 1 < args.size) { "Missing value for $arg" }
                     outputSrcJar = File(args[i + 1])
+                    i += 2
+                }
+                "--packages" -> {
+                    requireArgs(i + 1 < args.size) { "Missing value for $arg" }
+                    packages.addAll(
+                        args[i + 1].split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                    )
                     i += 2
                 }
                 "--noop" -> {
@@ -79,15 +88,15 @@ class Cli {
             }
         }
 
-        return CliArgs(inputFiles, classpathFiles, requireNotNull(outputSrcJar), noop)
+        return CliArgs(inputFiles, classpathFiles, requireNotNull(outputSrcJar), noop, packages)
     }
 
     fun printUsage() {
         println(
-            "Usage: changelogging [--classpath <paths>] [--out-srcjar <output.srcjar>] [--noop] <input.srcjar>"
+            "Usage: changelogging [--classpath <paths>] [--out-srcjar <output.srcjar>] [--packages <pkg1,pkg2,...>] [--noop] <input.srcjar>"
         )
         println(
-            "Usage: changelogging [--classpath <paths>] [--out-srcjar <output.srcjar>] [--noop] [<input.java>, ...]"
+            "Usage: changelogging [--classpath <paths>] [--out-srcjar <output.srcjar>] [--packages <pkg1,pkg2,...>] [--noop] [<input.java>, ...]"
         )
     }
 
