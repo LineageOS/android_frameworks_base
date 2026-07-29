@@ -112,6 +112,11 @@ constructor(
                     )
                 }
             }
+            launch {
+                viewModel.topHeadsUpRowIfPinned.collect { key ->
+                    parentView.setTopHeadsUpRowIfPinned(key?.let(::obtainView))
+                }
+            }
         }
 
     private fun obtainNotificationKey(key: HeadsUpRowKey): String {
