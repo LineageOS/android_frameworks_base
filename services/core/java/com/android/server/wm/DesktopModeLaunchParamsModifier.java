@@ -117,6 +117,24 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
             return RESULT_SKIP;
         }
 
+        // In projected mode, if there is no launch display specified and if the source activity is
+        // on a non-freeform display, prioritize the launch source.
+        boolean isSourceAvailableAndInNonFreeformTda =
+                source != null && source.getDisplayArea() != null
+                        && !source.getDisplayArea().inFreeformWindowingMode();
+        if (Flags.projectedModeLaunchKeepSourceDisplayBugfix()
+                && LaunchParamsUtil.getPreferredDisplayAreaFromOptions(
+                        mAtms, options, log -> {}) == null
+                && isSourceAvailableAndInNonFreeformTda && task != null
+                && task.isVisibleRequested()) {
+            outParams.mPreferredTaskDisplayArea = LaunchParamsUtil.reRouteForCompatibilityIfNeeded(
+                    mAtms, activity, source.getDisplayArea(), this::appendLog);
+            // Inherit launch source windowing mode (e.g. preserve fullscreen / multi-window)
+            outParams.mWindowingMode = source.getWindowingMode();
+            appendLog("projected-mode-keep-source-display=" + outParams.mPreferredTaskDisplayArea);
+            return RESULT_DONE;
+        }
+
         if (Flags.respectDisplayPhaseInModifiers() && phase == PHASE_DISPLAY) {
             return RESULT_DONE;
         }

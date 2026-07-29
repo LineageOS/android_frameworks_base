@@ -551,7 +551,7 @@ class LaunchParamsUtil {
      * multi-display, or if starting a Home activity that cannot run on the targeted display area.
      */
     @NonNull
-    private static TaskDisplayArea reRouteForCompatibilityIfNeeded(
+    static TaskDisplayArea reRouteForCompatibilityIfNeeded(
             @NonNull ActivityTaskManagerService atms, @Nullable ActivityRecord activityRecord,
             @NonNull TaskDisplayArea taskDisplayArea, @NonNull Consumer<String> logger) {
         // Re-route to default display if the device didn't declare support for multi-display
