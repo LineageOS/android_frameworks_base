@@ -24,13 +24,16 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.media.dialog.ui.model.ConnectionState
 import com.android.systemui.media.dialog.ui.model.GroupButtonState
 import com.android.systemui.media.dialog.ui.model.MediaItem
+import com.android.systemui.media.dialog.ui.model.OngoingSessionState
 import com.android.systemui.res.R
+import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,7 +59,9 @@ class MediaDeviceItemTest : SysuiTestCase() {
             )
 
         composeTestRule.setContent {
-            MediaOutputTheme(seedColors = emptyList()) { MediaDeviceItem(deviceItem = deviceItem) }
+            MediaOutputTheme(seedColors = emptyList()) {
+                MediaDeviceItem(deviceItem = deviceItem, onOngoingSessionClick = {})
+            }
         }
 
         composeTestRule.onNodeWithText("Test Device").assertIsDisplayed()
@@ -76,7 +81,9 @@ class MediaDeviceItemTest : SysuiTestCase() {
             )
 
         composeTestRule.setContent {
-            MediaOutputTheme(seedColors = emptyList()) { MediaDeviceItem(deviceItem = deviceItem) }
+            MediaOutputTheme(seedColors = emptyList()) {
+                MediaDeviceItem(deviceItem = deviceItem, onOngoingSessionClick = {})
+            }
         }
 
         composeTestRule.onNodeWithText("Test Device Connected").assertIsDisplayed()
@@ -101,7 +108,9 @@ class MediaDeviceItemTest : SysuiTestCase() {
             )
 
         composeTestRule.setContent {
-            MediaOutputTheme(seedColors = emptyList()) { MediaDeviceItem(deviceItem = deviceItem) }
+            MediaOutputTheme(seedColors = emptyList()) {
+                MediaDeviceItem(deviceItem = deviceItem, onOngoingSessionClick = {})
+            }
         }
 
         composeTestRule.onNodeWithText("Active Device").assertIsDisplayed()
@@ -124,7 +133,9 @@ class MediaDeviceItemTest : SysuiTestCase() {
             )
 
         composeTestRule.setContent {
-            MediaOutputTheme(seedColors = emptyList()) { MediaDeviceItem(deviceItem = deviceItem) }
+            MediaOutputTheme(seedColors = emptyList()) {
+                MediaDeviceItem(deviceItem = deviceItem, onOngoingSessionClick = {})
+            }
         }
 
         composeTestRule.onNodeWithText("Connecting Device").assertIsDisplayed()
@@ -150,7 +161,9 @@ class MediaDeviceItemTest : SysuiTestCase() {
             )
 
         composeTestRule.setContent {
-            MediaOutputTheme(seedColors = emptyList()) { MediaDeviceItem(deviceItem = deviceItem) }
+            MediaOutputTheme(seedColors = emptyList()) {
+                MediaDeviceItem(deviceItem = deviceItem, onOngoingSessionClick = {})
+            }
         }
 
         val addButtonLabel =
@@ -174,7 +187,9 @@ class MediaDeviceItemTest : SysuiTestCase() {
             )
 
         composeTestRule.setContent {
-            MediaOutputTheme(seedColors = emptyList()) { MediaDeviceItem(deviceItem = deviceItem) }
+            MediaOutputTheme(seedColors = emptyList()) {
+                MediaDeviceItem(deviceItem = deviceItem, onOngoingSessionClick = {})
+            }
         }
 
         val removeButtonLabel =
@@ -199,7 +214,9 @@ class MediaDeviceItemTest : SysuiTestCase() {
             )
 
         composeTestRule.setContent {
-            MediaOutputTheme(seedColors = emptyList()) { MediaDeviceItem(deviceItem = deviceItem) }
+            MediaOutputTheme(seedColors = emptyList()) {
+                MediaDeviceItem(deviceItem = deviceItem, onOngoingSessionClick = {})
+            }
         }
 
         val addButtonLabel =
@@ -224,12 +241,85 @@ class MediaDeviceItemTest : SysuiTestCase() {
             )
 
         composeTestRule.setContent {
-            MediaOutputTheme(seedColors = emptyList()) { MediaDeviceItem(deviceItem = deviceItem) }
+            MediaOutputTheme(seedColors = emptyList()) {
+                MediaDeviceItem(deviceItem = deviceItem, onOngoingSessionClick = {})
+            }
         }
 
         composeTestRule.onNodeWithText("Failed Device").assertIsDisplayed()
         composeTestRule.onNodeWithText("Connection failed").assertIsDisplayed()
         composeTestRule.onNodeWithTag("MediaDeviceItemStatusIcon").assertIsDisplayed()
         composeTestRule.onNodeWithTag("MediaDeviceItemDivider").assertDoesNotExist()
+    }
+
+    @Test
+    fun mediaDeviceItem_ongoingSessionHost_rendersOngoingSessionButtonAndDivider() {
+        val deviceItem =
+            MediaItem.DeviceMediaItem(
+                id = "device_id",
+                title = "Host Device",
+                icon = testIcon,
+                connectionState = ConnectionState.DISCONNECTED,
+                ongoingSessionState = OngoingSessionState.HOST,
+            )
+
+        composeTestRule.setContent {
+            MediaOutputTheme(seedColors = emptyList()) {
+                MediaDeviceItem(deviceItem = deviceItem, onOngoingSessionClick = {})
+            }
+        }
+
+        val buttonLabel = context.getString(R.string.accessibility_open_application)
+        composeTestRule.onNodeWithContentDescription(buttonLabel).assertIsDisplayed()
+        composeTestRule.onNodeWithTag("MediaDeviceItemDivider").assertIsDisplayed()
+    }
+
+    @Test
+    fun mediaDeviceItem_ongoingSessionMember_rendersOngoingSessionButtonAndDivider() {
+        val deviceItem =
+            MediaItem.DeviceMediaItem(
+                id = "device_id",
+                title = "Member Device",
+                icon = testIcon,
+                connectionState = ConnectionState.DISCONNECTED,
+                ongoingSessionState = OngoingSessionState.MEMBER,
+            )
+
+        composeTestRule.setContent {
+            MediaOutputTheme(seedColors = emptyList()) {
+                MediaDeviceItem(deviceItem = deviceItem, onOngoingSessionClick = {})
+            }
+        }
+
+        val buttonLabel = context.getString(R.string.accessibility_open_application)
+        composeTestRule.onNodeWithContentDescription(buttonLabel).assertIsDisplayed()
+        composeTestRule.onNodeWithTag("MediaDeviceItemDivider").assertIsDisplayed()
+    }
+
+    @Test
+    fun mediaDeviceItem_ongoingSessionButtonClick_triggersCallback() {
+        var clickedItem: MediaItem.DeviceMediaItem? = null
+        val deviceItem =
+            MediaItem.DeviceMediaItem(
+                id = "device_id",
+                title = "Host Device",
+                icon = testIcon,
+                connectionState = ConnectionState.DISCONNECTED,
+                ongoingSessionState = OngoingSessionState.HOST,
+            )
+
+        composeTestRule.setContent {
+            MediaOutputTheme(seedColors = emptyList()) {
+                MediaDeviceItem(
+                    deviceItem = deviceItem,
+                    onOngoingSessionClick = { clickedItem = it },
+                )
+            }
+        }
+
+        val buttonLabel = context.getString(R.string.accessibility_open_application)
+        composeTestRule.onNodeWithContentDescription(buttonLabel).performClick()
+
+        assertThat(clickedItem).isEqualTo(deviceItem)
     }
 }

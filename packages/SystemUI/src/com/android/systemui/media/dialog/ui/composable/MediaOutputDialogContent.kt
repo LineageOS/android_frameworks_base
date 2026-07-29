@@ -51,6 +51,7 @@ fun MediaOutputDialogContent(
     uiState: MediaOutputUiState,
     onQuickAccessButtonClick: (QuickAccessAction) -> Unit,
     onGroupExpandClick: () -> Unit = {},
+    onOngoingSessionClick: (DeviceMediaItem) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -100,7 +101,10 @@ fun MediaOutputDialogContent(
                             SectionTitle(item = item, onExpandClick = onGroupExpandClick)
                         }
                         is DeviceMediaItem -> {
-                            MediaDeviceItem(deviceItem = item)
+                            MediaDeviceItem(
+                                deviceItem = item,
+                                onOngoingSessionClick = onOngoingSessionClick,
+                            )
                         }
                         is DeviceGroupMediaItem -> {
                             MediaDeviceGroupItem(groupItem = item)

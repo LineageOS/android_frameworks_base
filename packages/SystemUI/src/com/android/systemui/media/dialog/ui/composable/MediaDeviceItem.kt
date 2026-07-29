@@ -16,6 +16,11 @@
 
 package com.android.systemui.media.dialog.ui.composable
 
+import android.animation.ValueAnimator
+import android.content.res.ColorStateList
+import android.graphics.drawable.Animatable as DrawableAnimatable
+import android.widget.ImageView
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -42,22 +47,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.systemui.media.dialog.ui.model.ConnectionState
 import com.android.systemui.media.dialog.ui.model.GroupButtonState
 import com.android.systemui.media.dialog.ui.model.MediaItem
+import com.android.systemui.media.dialog.ui.model.OngoingSessionState
 import com.android.systemui.res.R
 
 /** A Composable that renders a single media device item in the Output Switcher list. */
 @Composable
-fun MediaDeviceItem(deviceItem: MediaItem.DeviceMediaItem, modifier: Modifier = Modifier) {
+fun MediaDeviceItem(
+    deviceItem: MediaItem.DeviceMediaItem,
+    onOngoingSessionClick: (MediaItem.DeviceMediaItem) -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val disabledAlpha =
         remember(context) { context.resources.getFloat(R.dimen.media_output_item_disabled_alpha) }
@@ -190,7 +204,8 @@ fun MediaDeviceItem(deviceItem: MediaItem.DeviceMediaItem, modifier: Modifier = 
             }
 
             if (
-                deviceItem.groupButtonState != GroupButtonState.NONE &&
+                (deviceItem.groupButtonState != GroupButtonState.NONE ||
+                    deviceItem.ongoingSessionState != OngoingSessionState.NONE) &&
                     deviceItem.connectionState == ConnectionState.DISCONNECTED
             ) {
                 Spacer(
@@ -200,6 +215,28 @@ fun MediaDeviceItem(deviceItem: MediaItem.DeviceMediaItem, modifier: Modifier = 
                             .background(color = MediaOutputTheme.colorScheme.outline)
                             .testTag("MediaDeviceItemDivider")
                 )
+            }
+
+            if (deviceItem.ongoingSessionState != OngoingSessionState.NONE) {
+                val iconRes =
+                    if (deviceItem.ongoingSessionState == OngoingSessionState.HOST) {
+                        R.drawable.media_output_status_edit_session
+                    } else {
+                        R.drawable.ic_sound_bars_anim
+                    }
+                val openAppContentDescription =
+                    stringResource(R.string.accessibility_open_application)
+                IconButton(
+                    onClick = { onOngoingSessionClick(deviceItem) },
+                    modifier = Modifier.semantics { contentDescription = openAppContentDescription },
+                ) {
+                    AnimatedVectorIcon(
+                        iconRes = iconRes,
+                        contentDescription = null,
+                        tint = buttonTint,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             }
 
             when (deviceItem.groupButtonState) {
@@ -255,6 +292,46 @@ fun MediaDeviceItem(deviceItem: MediaItem.DeviceMediaItem, modifier: Modifier = 
 }
 
 @Composable
+private fun AnimatedVectorIcon(
+    iconRes: Int,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    tint: Color = Color.Unspecified,
+) {
+    /**
+     * Controls whether vector animations should start. Defaults to system animator state, which
+     * allows disabling animations during screenshot testing for deterministic renders.
+     */
+    val isAnimationEnabled = remember { ValueAnimator.areAnimatorsEnabled() }
+    val context = LocalContext.current
+    val drawable = remember(iconRes) { AppCompatResources.getDrawable(context, iconRes) }
+    val colorStateList =
+        remember(tint) {
+            if (tint != Color.Unspecified) ColorStateList.valueOf(tint.toArgb()) else null
+        }
+
+    AndroidView(
+        factory = { ImageView(it) },
+        update = { imageView ->
+            if (imageView.drawable != drawable) {
+                imageView.setImageDrawable(drawable)
+            }
+            imageView.contentDescription = contentDescription
+            imageView.imageTintList = colorStateList
+            val animatable = imageView.drawable as? DrawableAnimatable
+            if (animatable != null) {
+                if (isAnimationEnabled) {
+                    animatable.start()
+                } else {
+                    animatable.stop()
+                }
+            }
+        },
+        modifier = modifier,
+    )
+}
+
+@Composable
 private fun GroupActionButton(
     iconResId: Int,
     contentDescription: String,
@@ -262,11 +339,10 @@ private fun GroupActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    IconButton(onClick = onClick, modifier = modifier) {
-        Icon(
-            painter = painterResource(id = iconResId),
-            contentDescription = contentDescription,
-            tint = tint,
-        )
+    IconButton(
+        onClick = onClick,
+        modifier = modifier.semantics { this.contentDescription = contentDescription },
+    ) {
+        Icon(painter = painterResource(id = iconResId), contentDescription = null, tint = tint)
     }
 }

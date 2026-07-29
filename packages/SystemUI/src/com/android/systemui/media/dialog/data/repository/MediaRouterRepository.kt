@@ -67,7 +67,7 @@ constructor(
     /**
      * Emits the synchronized state of both the media device list and the active routing session.
      */
-    val routerStateFlow: Flow<MediaRouterState> =
+    val routerFlow: Flow<MediaRouterState> =
         callbackFlow {
                 val callback =
                     object : LocalMediaManager.DeviceCallback {
