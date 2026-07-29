@@ -1320,12 +1320,13 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             }
 
             @Override
-            public void onSplitBoundsChanged(Rect rootBounds, Rect mainBounds, Rect sideBounds) {
+            public void onSplitBoundsChangeFinished(Rect rootBounds, Rect mainBounds,
+                    Rect sideBounds, boolean changed) {
                 for (int i = 0; i < mExecutors.size(); i++) {
                     final int index = i;
                     mExecutors.valueAt(index).execute(() -> {
-                        mExecutors.keyAt(index).onSplitBoundsChanged(rootBounds, mainBounds,
-                                sideBounds);
+                        mExecutors.keyAt(index).onSplitBoundsChangeFinished(rootBounds, mainBounds,
+                                sideBounds, changed);
                     });
                 }
             }

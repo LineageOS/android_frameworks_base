@@ -181,7 +181,8 @@ public class SplitTaskUnfoldAnimator implements UnfoldTaskAnimator,
     }
 
     @Override
-    public void onSplitBoundsChanged(Rect rootBounds, Rect mainBounds, Rect sideBounds) {
+    public void onSplitBoundsChangeFinished(Rect rootBounds, Rect mainBounds, Rect sideBounds,
+            boolean changed) {
         mRootStageBounds.set(rootBounds);
         mMainStageBounds.set(mainBounds);
         mSideStageBounds.set(sideBounds);

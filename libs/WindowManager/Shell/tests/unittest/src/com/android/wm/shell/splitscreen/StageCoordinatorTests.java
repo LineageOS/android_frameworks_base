@@ -357,7 +357,8 @@ public class StageCoordinatorTests extends ShellTestCase {
 
         mStageCoordinator.onLayoutSizeChanged(mSplitLayout);
 
-        verify(mSplitScreenListener).onSplitBoundsChanged(mRootBounds, mBounds2, mBounds1);
+        verify(mSplitScreenListener).onSplitBoundsChangeFinished(mRootBounds, mBounds2, mBounds1,
+                true);
     }
 
     @Test
@@ -368,7 +369,21 @@ public class StageCoordinatorTests extends ShellTestCase {
 
         mStageCoordinator.onLayoutSizeChanged(mSplitLayout);
 
-        verify(mSplitScreenListener).onSplitBoundsChanged(mRootBounds, mBounds1, mBounds2);
+        verify(mSplitScreenListener).onSplitBoundsChangeFinished(mRootBounds, mBounds1, mBounds2,
+                true);
+    }
+
+    @Test
+    public void testLayoutChanged_noSizeChange_dispatchesBoundsChangeFinishedWithFalse() {
+        mStageCoordinator.setSideStagePosition(SPLIT_POSITION_BOTTOM_OR_RIGHT, null);
+        when(mSplitLayout.applyTaskChanges(any(), any(), any())).thenReturn(false);
+        mStageCoordinator.registerSplitScreenListener(mSplitScreenListener);
+        clearInvocations(mSplitScreenListener);
+
+        mStageCoordinator.onLayoutSizeChanged(mSplitLayout);
+
+        verify(mSplitScreenListener).onSplitBoundsChangeFinished(mRootBounds, mBounds1, mBounds2,
+                false);
     }
 
     @Test
