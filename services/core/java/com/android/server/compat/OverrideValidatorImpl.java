@@ -92,6 +92,7 @@ public class OverrideValidatorImpl extends IOverrideValidator.Stub {
         return getOverrideAllowedStateInternal(changeId, packageName, false);
     }
 
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
     private OverrideAllowedState getOverrideAllowedStateInternal(long changeId, String packageName,
             boolean isRecheck) {
         if (mCompatConfig.isLoggingOnly(changeId)) {
@@ -116,21 +117,19 @@ public class OverrideValidatorImpl extends IOverrideValidator.Stub {
         if (packageManager == null) {
             throw new IllegalStateException("No PackageManager!");
         }
+        // If the change is annotated as @Overridable, apps with the specific permission can
+        // set the override even on production builds.
+        if (mCompatConfig.isOverridable(changeId)
+                && mContext.checkCallingOrSelfPermission(
+                        OVERRIDE_COMPAT_CHANGE_CONFIG_ON_RELEASE_BUILD)
+                                == PERMISSION_GRANTED) {
+            return new OverrideAllowedState(ALLOWED, -1, -1);
+        }
         ApplicationInfo applicationInfo;
         try {
             applicationInfo = packageManager.getApplicationInfo(packageName, MATCH_ANY_USER);
         } catch (NameNotFoundException e) {
             return new OverrideAllowedState(DEFERRED_VERIFICATION, -1, -1);
-        }
-        // If the change is annotated as @Overridable, apps with the specific permission can
-        // set the override even on production builds. When rechecking the override, e.g. during an
-        // app update we can bypass this check, as it wouldn't have been here in the first place.
-        if (mCompatConfig.isOverridable(changeId)
-                && (isRecheck
-                        || mContext.checkCallingOrSelfPermission(
-                                OVERRIDE_COMPAT_CHANGE_CONFIG_ON_RELEASE_BUILD)
-                                        == PERMISSION_GRANTED)) {
-            return new OverrideAllowedState(ALLOWED, -1, -1);
         }
         int appTargetSdk = applicationInfo.targetSdkVersion;
         // Only allow overriding debuggable apps.
