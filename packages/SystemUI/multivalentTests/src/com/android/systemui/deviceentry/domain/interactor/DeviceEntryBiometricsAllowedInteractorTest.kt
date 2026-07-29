@@ -53,166 +53,152 @@ class DeviceEntryBiometricsAllowedInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun isFingerprintAuthCurrentlyAllowed_initialFalse() =
-        testScope.runTest {
-            val fpAllowed by collectLastValue(underTest.isFingerprintAuthCurrentlyAllowed)
-            assertThat(fpAllowed).isFalse()
-        }
+    fun isFingerprintAuthCurrentlyAllowed_initialFalse() = testScope.runTest {
+        val fpAllowed by collectLastValue(underTest.isFingerprintAuthCurrentlyAllowed)
+        assertThat(fpAllowed).isFalse()
+    }
 
     @Test
-    fun isFingerprintAuthCurrentlyAllowed_initialStateTrue() =
-        testScope.runTest {
-            kosmos.allowFingerprint()
-            val fpAllowed by collectLastValue(underTest.isFingerprintAuthCurrentlyAllowed)
-            assertThat(fpAllowed).isTrue()
-        }
+    fun isFingerprintAuthCurrentlyAllowed_initialStateTrue() = testScope.runTest {
+        kosmos.allowFingerprint()
+        val fpAllowed by collectLastValue(underTest.isFingerprintAuthCurrentlyAllowed)
+        assertThat(fpAllowed).isTrue()
+    }
 
     @Test
-    fun isFingerprintAuthCurrentlyAllowed_becomesTrue() =
-        testScope.runTest {
-            val fpAllowed by collectLastValue(underTest.isFingerprintAuthCurrentlyAllowed)
+    fun isFingerprintAuthCurrentlyAllowed_becomesTrue() = testScope.runTest {
+        val fpAllowed by collectLastValue(underTest.isFingerprintAuthCurrentlyAllowed)
 
-            // WHEN: not locked out, no face sensor, no strong auth requirements
-            kosmos.allowFingerprint()
+        // WHEN: not locked out, no face sensor, no strong auth requirements
+        kosmos.allowFingerprint()
 
-            // THEN fp is allowed
-            assertThat(fpAllowed).isTrue()
-        }
-
-    @Test
-    fun isFingerprintAuthCurrentlyAllowed_strongFaceLockedOut() =
-        testScope.runTest {
-            val fpAllowed by collectLastValue(underTest.isFingerprintAuthCurrentlyAllowed)
-
-            // WHEN: not locked out, face is strong & locked out,  no strong auth requirements
-            kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
-            kosmos.fakeFacePropertyRepository.setSensorInfo(
-                FaceSensorInfo(id = 0, strength = SensorStrength.STRONG)
-            )
-            kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(true)
-            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
-
-            // THEN fp is NOT allowed
-            assertThat(fpAllowed).isFalse()
-        }
+        // THEN fp is allowed
+        assertThat(fpAllowed).isTrue()
+    }
 
     @Test
-    fun isFingerprintAuthCurrentlyAllowed_convenienceFaceLockedOut() =
-        testScope.runTest {
-            val fpAllowed by collectLastValue(underTest.isFingerprintAuthCurrentlyAllowed)
+    fun isFingerprintAuthCurrentlyAllowed_strongFaceLockedOut() = testScope.runTest {
+        val fpAllowed by collectLastValue(underTest.isFingerprintAuthCurrentlyAllowed)
 
-            // WHEN: not locked out, face is convenience & locked out, no strong auth requirements
-            kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
-            kosmos.fakeFacePropertyRepository.setSensorInfo(
-                FaceSensorInfo(id = 0, strength = SensorStrength.CONVENIENCE)
-            )
-            kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(true)
-            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+        // WHEN: not locked out, face is strong & locked out,  no strong auth requirements
+        kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
+        kosmos.fakeFacePropertyRepository.setSensorInfo(
+            FaceSensorInfo(id = 0, strength = SensorStrength.STRONG)
+        )
+        kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(true)
+        kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
 
-            // THEN fp is allowed
-            assertThat(fpAllowed).isTrue()
-        }
-
-    @Test
-    fun isFingerprintAuthCurrentlyAllowed_primaryAuthRequired() =
-        testScope.runTest {
-            val fpAllowed by collectLastValue(underTest.isFingerprintAuthCurrentlyAllowed)
-
-            // WHEN: not locked out, no face sensor,  no strong auth requirements
-            kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
-            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(false)
-
-            // THEN fp is NOT allowed
-            assertThat(fpAllowed).isFalse()
-        }
+        // THEN fp is NOT allowed
+        assertThat(fpAllowed).isFalse()
+    }
 
     @Test
-    fun isFingerprintAuthCurrentlyAllowedOnBouncer_sfps() =
-        testScope.runTest {
-            val fpAllowedOnBouncer by
-                collectLastValue(underTest.isFingerprintCurrentlyAllowedOnBouncer)
+    fun isFingerprintAuthCurrentlyAllowed_convenienceFaceLockedOut() = testScope.runTest {
+        val fpAllowed by collectLastValue(underTest.isFingerprintAuthCurrentlyAllowed)
 
-            // GIVEN fingerprint is generally allowed
-            kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
-            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+        // WHEN: not locked out, face is convenience & locked out, no strong auth requirements
+        kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
+        kosmos.fakeFacePropertyRepository.setSensorInfo(
+            FaceSensorInfo(id = 0, strength = SensorStrength.CONVENIENCE)
+        )
+        kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(true)
+        kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
 
-            // WHEN side fps
-            kosmos.fakeFingerprintPropertyRepository.supportsSideFps()
-
-            // THEN fp is allowed on the primary bouncer
-            assertThat(fpAllowedOnBouncer).isTrue()
-        }
-
-    @Test
-    fun isFingerprintAuthCurrentlyAllowedOnBouncer_rearFps() =
-        testScope.runTest {
-            val fpAllowedOnBouncer by
-                collectLastValue(underTest.isFingerprintCurrentlyAllowedOnBouncer)
-
-            // GIVEN fingerprint is generally allowed
-            kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
-            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
-
-            // WHEN rear fps
-            kosmos.fakeFingerprintPropertyRepository.supportsRearFps()
-
-            // THEN fp is allowed on the primary bouncer
-            assertThat(fpAllowedOnBouncer).isTrue()
-        }
+        // THEN fp is allowed
+        assertThat(fpAllowed).isTrue()
+    }
 
     @Test
-    fun isFingerprintAuthCurrentlyAllowedOnBouncer_udfps() =
-        testScope.runTest {
-            val fpAllowedOnBouncer by
-                collectLastValue(underTest.isFingerprintCurrentlyAllowedOnBouncer)
+    fun isFingerprintAuthCurrentlyAllowed_primaryAuthRequired() = testScope.runTest {
+        val fpAllowed by collectLastValue(underTest.isFingerprintAuthCurrentlyAllowed)
 
-            // GIVEN fp is generally allowed
-            kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
-            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+        // WHEN: not locked out, no face sensor,  no strong auth requirements
+        kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
+        kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(false)
 
-            // WHEN UDFPS
-            kosmos.fakeFingerprintPropertyRepository.supportsUdfps()
+        // THEN fp is NOT allowed
+        assertThat(fpAllowed).isFalse()
+    }
 
-            // THEN fp is never allowed on the primary bouncer
-            assertThat(fpAllowedOnBouncer).isFalse()
-        }
+    @Test
+    fun isFingerprintAuthCurrentlyAllowedOnBouncer_sfps() = testScope.runTest {
+        val fpAllowedOnBouncer by collectLastValue(underTest.isFingerprintCurrentlyAllowedOnBouncer)
+
+        // GIVEN fingerprint is generally allowed
+        kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
+        kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+
+        // WHEN side fps
+        kosmos.fakeFingerprintPropertyRepository.supportsSideFps()
+
+        // THEN fp is allowed on the primary bouncer
+        assertThat(fpAllowedOnBouncer).isTrue()
+    }
+
+    @Test
+    fun isFingerprintAuthCurrentlyAllowedOnBouncer_rearFps() = testScope.runTest {
+        val fpAllowedOnBouncer by collectLastValue(underTest.isFingerprintCurrentlyAllowedOnBouncer)
+
+        // GIVEN fingerprint is generally allowed
+        kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
+        kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+
+        // WHEN rear fps
+        kosmos.fakeFingerprintPropertyRepository.supportsRearFps()
+
+        // THEN fp is allowed on the primary bouncer
+        assertThat(fpAllowedOnBouncer).isTrue()
+    }
+
+    @Test
+    fun isFingerprintAuthCurrentlyAllowedOnBouncer_udfps() = testScope.runTest {
+        val fpAllowedOnBouncer by collectLastValue(underTest.isFingerprintCurrentlyAllowedOnBouncer)
+
+        // GIVEN fp is generally allowed
+        kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
+        kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+
+        // WHEN UDFPS
+        kosmos.fakeFingerprintPropertyRepository.supportsUdfps()
+
+        // THEN fp is never allowed on the primary bouncer
+        assertThat(fpAllowedOnBouncer).isFalse()
+    }
 
     @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
     @Test
-    fun isBiometricAuthCurrentlyAllowedOnBouncer_secureLockDeviceDisabled() =
-        testScope.runTest {
-            val fpAllowedOnBouncer by
-                collectLastValue(underTest.isFingerprintCurrentlyAllowedOnBouncer)
-            val faceAllowedOnBouncer by collectLastValue(underTest.isFaceCurrentlyAllowedOnBouncer)
+    fun isBiometricAuthCurrentlyAllowedOnBouncer_secureLockDeviceDisabled() = testScope.runTest {
+        val fpAllowedOnBouncer by collectLastValue(underTest.isFingerprintCurrentlyAllowedOnBouncer)
+        val faceAllowedOnBouncer by collectLastValue(underTest.isFaceCurrentlyAllowedOnBouncer)
 
-            // GIVEN fp and face are generally allowed
-            kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
-            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
-            kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(false)
-            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
+        // GIVEN fp and face are generally allowed
+        kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
+        kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+        kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(false)
+        kosmos.fakeBiometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
 
-            // While secure lock device is disabled
-            secureLockDeviceRepository.onSecureLockDeviceDisabled()
-            runCurrent()
+        // While secure lock device is disabled
+        secureLockDeviceRepository.onSecureLockDeviceDisabled()
+        runCurrent()
 
-            // sfps allowed on bouncer
-            kosmos.fakeFingerprintPropertyRepository.supportsSideFps()
-            assertThat(fpAllowedOnBouncer).isTrue()
+        // sfps allowed on bouncer
+        kosmos.fakeFingerprintPropertyRepository.supportsSideFps()
+        assertThat(fpAllowedOnBouncer).isTrue()
 
-            // rfps allowed on bouncer
-            kosmos.fakeFingerprintPropertyRepository.supportsRearFps()
-            assertThat(fpAllowedOnBouncer).isTrue()
+        // rfps allowed on bouncer
+        kosmos.fakeFingerprintPropertyRepository.supportsRearFps()
+        assertThat(fpAllowedOnBouncer).isTrue()
 
-            // udfps not allowed on bouncer
-            kosmos.fakeFingerprintPropertyRepository.supportsUdfps()
-            assertThat(fpAllowedOnBouncer).isFalse()
+        // udfps not allowed on bouncer
+        kosmos.fakeFingerprintPropertyRepository.supportsUdfps()
+        assertThat(fpAllowedOnBouncer).isFalse()
 
-            // face allowed on bouncer
-            kosmos.fakeFacePropertyRepository.setSensorInfo(
-                FaceSensorInfo(id = 0, strength = SensorStrength.STRONG)
-            )
-            assertThat(faceAllowedOnBouncer).isTrue()
-        }
+        // face allowed on bouncer
+        kosmos.fakeFacePropertyRepository.setSensorInfo(
+            FaceSensorInfo(id = 0, strength = SensorStrength.STRONG)
+        )
+        assertThat(faceAllowedOnBouncer).isTrue()
+    }
 
     @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
     @Test
