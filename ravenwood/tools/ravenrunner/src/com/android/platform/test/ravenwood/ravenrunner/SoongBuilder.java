@@ -55,12 +55,18 @@ public class SoongBuilder {
         if (buildRavenwoodRuntime) {
             buildTargets.add("ravenwood-runtime");
         }
+        buildTargets.add("ravenrunner");
         for (TestTarget target : targets) {
             buildTargets.add(target.mModuleName);
         }
 
+        String mCmd = System.getenv("RAVENRUNNER_M_CMD");
+        if (mCmd == null || mCmd.isEmpty()) {
+            mCmd = mAndroidBuildTop + "/build/soong/bin/m";
+        }
+
         List<String> cmd = new ArrayList<>();
-        cmd.add(mAndroidBuildTop + "/build/soong/bin/m");
+        cmd.add(mCmd);
         cmd.addAll(buildTargets);
 
         System.out.println("Running build command: m " + String.join(" ", buildTargets));

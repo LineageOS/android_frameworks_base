@@ -615,8 +615,9 @@ if (( use_ravenrunner )) ; then
     atest_opts=() # Don't pass atest options.
 
     if (( $build_required )) ; then
-        # In this case, we need to build ravenrunner too, so let's do a build here explicitly
-        # and use `-t` to run the test.
+        # We explicitly build ravenrunner here in case it hasn't been built yet
+        # (e.g., on the first run). Although ravenrunner can rebuild itself,
+        # it must exist first before it can be executed.
         run m ravenrunner ravenwood-runtime "${targets[@]}"
         core_opts+=(-t)
     fi

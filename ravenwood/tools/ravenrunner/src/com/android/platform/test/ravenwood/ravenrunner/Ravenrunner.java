@@ -246,8 +246,21 @@ public class Ravenrunner {
         }
 
         File hostOutTestcasesDir = new File(hostOutTestcases);
+
+        boolean isFromEnv = System.getenv("RAVENRUNNER_LOG_DIR") != null
+                && !System.getenv("RAVENRUNNER_LOG_DIR").isEmpty();
         sLogDir = createLogDir();
-        log(color("Ravenrunner log dir: file://" + sLogDir.getAbsolutePath(), ANSI_BOLD_CYAN));
+        if (isFromEnv) {
+            log(color("Ravenrunner log dir (from $RAVENRUNNER_LOG_DIR): file://"
+                    + sLogDir.getAbsolutePath(), ANSI_BOLD_CYAN));
+        } else {
+            log(color("Ravenrunner log dir: file://"
+                    + sLogDir.getAbsolutePath(), ANSI_BOLD_CYAN));
+        }
+
+        File ravenrunnerJar = getRavenrunnerJarFile();
+        long initialJarLastModified = (ravenrunnerJar != null && ravenrunnerJar.exists())
+                ? ravenrunnerJar.lastModified() : -1;
 
         // Build phase
         if (shouldBuild) {
@@ -260,6 +273,13 @@ public class Ravenrunner {
         if (!shouldRun) {
             System.out.println("Build successful. Skipping tests as requested.");
             System.exit(0);
+        }
+
+        if (shouldBuild && ravenrunnerJar != null && ravenrunnerJar.exists()) {
+            long newLastModified = ravenrunnerJar.lastModified();
+            if (initialJarLastModified != -1 && newLastModified != initialJarLastModified) {
+                restartSelf(args);
+            }
         }
 
         File runtimeDir = new File(hostOutTestcasesDir, "ravenwood-runtime");
@@ -321,6 +341,13 @@ public class Ravenrunner {
     }
 
     private static File createLogDir() {
+        String envLogDir = System.getenv("RAVENRUNNER_LOG_DIR");
+        if (envLogDir != null && !envLogDir.isEmpty()) {
+            File logDir = new File(envLogDir);
+            if (logDir.exists() || logDir.mkdirs()) {
+                return logDir;
+            }
+        }
         File logBaseDir = new File("/tmp/ravenrunner/logs");
         String timestamp = new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss").format(new Date());
         String uniqueId = UUID.randomUUID().toString().substring(0, 8);
@@ -1530,6 +1557,70 @@ public class Ravenrunner {
             this.mModuleName = moduleName;
             this.mClassName = className;
             this.mStartTime = System.currentTimeMillis();
+        }
+    }
+
+    private static File getRavenrunnerJarFile() {
+        try {
+            URL url = Ravenrunner.class.getProtectionDomain().getCodeSource().getLocation();
+            if (url != null) {
+                File file = new File(url.toURI());
+                if (file.exists()) {
+                    return file;
+                }
+            }
+        } catch (Exception e) {
+            // Ignore
+        }
+        return null;
+    }
+
+    private static List<String> buildRestartCommand(String[] originalArgs) {
+        List<String> cmd = new ArrayList<>();
+
+        String javaBinary = ProcessHandle.current().info().command()
+                .orElse(System.getProperty("java.home") + "/bin/java");
+        cmd.add(javaBinary);
+
+        List<String> jvmArgs =
+                java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments();
+        cmd.addAll(jvmArgs);
+
+        String classpath = System.getProperty("java.class.path");
+        if (classpath != null && !classpath.isEmpty()) {
+            cmd.add("-cp");
+            cmd.add(classpath);
+        }
+
+        cmd.add(Ravenrunner.class.getName());
+
+        cmd.add("-t");
+        for (String arg : originalArgs) {
+            if ("-b".equals(arg) || "--build".equals(arg)
+                    || "-t".equals(arg) || "--test".equals(arg)) {
+                continue;
+            }
+            cmd.add(arg);
+        }
+
+        return cmd;
+    }
+
+    private static void restartSelf(String[] originalArgs) {
+        System.out.println("Ravenrunner update detected. Restarting...");
+        List<String> restartCmd = buildRestartCommand(originalArgs);
+        ProcessBuilder pb = new ProcessBuilder(restartCmd);
+        if (sLogDir != null) {
+            pb.environment().put("RAVENRUNNER_LOG_DIR", sLogDir.getAbsolutePath());
+        }
+        pb.inheritIO();
+        try {
+            Process process = pb.start();
+            int exitCode = process.waitFor();
+            System.exit(exitCode);
+        } catch (Exception e) {
+            System.err.println("Error restarting ravenrunner: " + e.getMessage());
+            System.exit(1);
         }
     }
 }
