@@ -19,6 +19,7 @@ package com.android.server.dataleakprevention;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
+import android.app.admin.SecurityLog;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
 import android.app.admin.dataleakprevention.EnforcementAction;
 import android.app.admin.dataleakprevention.reporting.AppDestination;
@@ -35,6 +36,7 @@ import android.app.admin.dataleakprevention.reporting.Source;
 import android.app.admin.dataleakprevention.reporting.TransferAction;
 import android.content.ClipData;
 import android.content.ClipDescription;
+import android.os.Binder;
 import android.os.PersistableBundle;
 import android.util.Log;
 
@@ -63,17 +65,31 @@ final class DataLeakPreventionEventReporter {
         mExecutor = executor;
     }
 
+    @VisibleForTesting
+    static boolean isReportingEnabled() {
+        // SecurityLog.isLoggingEnabled() will be migrated to per user checking in the future.
+        return SecurityLog.isLoggingEnabled();
+    }
+
     /**
      * Builds and reports a Data Leak Prevention event on the background thread.
      *
      * @param eventBuilder the custom functor to build the DataLeakPreventionEvent
      */
     void buildAndReportEvent(@NonNull EventBuilder eventBuilder) {
+        if (!isReportingEnabled()) {
+            return;
+        }
         mExecutor.execute(
                 () -> {
                     try {
                         DataLeakPreventionEvent event = eventBuilder.build();
-                        // TODO: report the event.
+                        final long identity = Binder.clearCallingIdentity();
+                        try {
+                            SecurityLog.writeDataLeakPreventionEvent(event);
+                        } finally {
+                            Binder.restoreCallingIdentity(identity);
+                        }
                     } catch (Exception e) {
                         Log.e(TAG, "Error reporting Data Leak Prevention event", e);
                     }

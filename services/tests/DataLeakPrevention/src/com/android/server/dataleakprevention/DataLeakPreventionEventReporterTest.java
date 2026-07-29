@@ -18,6 +18,7 @@ package com.android.server.dataleakprevention;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import android.app.admin.SecurityLog;
 import android.app.admin.dataleakprevention.AppDestinationMatcher;
 import android.app.admin.dataleakprevention.AppMatcher;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
@@ -44,11 +45,15 @@ import android.os.PersistableBundle;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.android.dx.mockito.inline.extended.ExtendedMockito;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
+import org.mockito.MockitoSession;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -65,10 +70,17 @@ public class DataLeakPreventionEventReporterTest {
 
     private DataLeakPreventionEventReporter mReporter;
     private ExecutorService mExecutor;
+    private MockitoSession mMockitoSession;
 
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
+        mMockitoSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(SecurityLog.class)
+                        .spyStatic(DataLeakPreventionEventReporter.class)
+                        .startMocking();
+
         mExecutor = Executors.newSingleThreadExecutor();
         mReporter = new DataLeakPreventionEventReporter(mExecutor);
     }
@@ -78,10 +90,16 @@ public class DataLeakPreventionEventReporterTest {
         if (mExecutor != null) {
             mExecutor.shutdown();
         }
+        if (mMockitoSession != null) {
+            mMockitoSession.finishMocking();
+        }
     }
 
     @Test
     public void testBuildAndReportEvent_executesEventBuilderOnExecutorThread() throws Exception {
+        ExtendedMockito.doReturn(true)
+                .when(() -> DataLeakPreventionEventReporter.isReportingEnabled());
+
         CountDownLatch latch = new CountDownLatch(1);
         final boolean[] executed = {false};
         final Thread[] executionThread = {null};
@@ -100,6 +118,47 @@ public class DataLeakPreventionEventReporterTest {
         assertThat(completed).isTrue();
         assertThat(executed[0]).isTrue();
         assertThat(executionThread[0]).isNotEqualTo(Thread.currentThread());
+    }
+
+    @Test
+    public void testBuildAndReportEvent_loggingDisabled_doesNotExecute() throws Exception {
+        ExtendedMockito.doReturn(false)
+                .when(() -> DataLeakPreventionEventReporter.isReportingEnabled());
+
+        CountDownLatch latch = new CountDownLatch(1);
+        final boolean[] executed = {false};
+
+        DataLeakPreventionRule rule =
+                new DataLeakPreventionRule.Builder(
+                                "r",
+                                new EnforcementAction(EnforcementAction.VERDICT_BLOCKED, false))
+                        .build();
+        DataLeakPreventionEvent dummyEvent =
+                DataLeakPreventionEventReporter.buildClipboardEvent(
+                        0,
+                        0,
+                        Instant.now(),
+                        rule,
+                        "source",
+                        "dest",
+                        ClipData.newPlainText("l", "t"),
+                        null);
+
+        DataLeakPreventionEventReporter.EventBuilder builder =
+                () -> {
+                    executed[0] = true;
+                    latch.countDown();
+                    return dummyEvent;
+                };
+
+        mReporter.buildAndReportEvent(builder);
+
+        // It should return early without executing the executor.
+        boolean completed = latch.await(100, TimeUnit.MILLISECONDS);
+        assertThat(completed).isFalse();
+        assertThat(executed[0]).isFalse();
+        ExtendedMockito.verify(
+                () -> SecurityLog.writeDataLeakPreventionEvent(Mockito.any()), Mockito.never());
     }
 
     @Test
