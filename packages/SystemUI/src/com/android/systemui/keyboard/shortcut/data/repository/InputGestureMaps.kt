@@ -22,6 +22,8 @@ import android.hardware.input.KeyGestureEvent.KEY_GESTURE_TYPE_ALL_APPS
 import android.hardware.input.KeyGestureEvent.KEY_GESTURE_TYPE_BACK
 import android.hardware.input.KeyGestureEvent.KEY_GESTURE_TYPE_CHANGE_SPLITSCREEN_FOCUS_LEFT
 import android.hardware.input.KeyGestureEvent.KEY_GESTURE_TYPE_CHANGE_SPLITSCREEN_FOCUS_RIGHT
+import android.hardware.input.KeyGestureEvent.KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS
+import android.hardware.input.KeyGestureEvent.KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS_REVERSE
 import android.hardware.input.KeyGestureEvent.KEY_GESTURE_TYPE_DESKTOP_MODE
 import android.hardware.input.KeyGestureEvent.KEY_GESTURE_TYPE_HOME
 import android.hardware.input.KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APPLICATION
@@ -82,6 +84,8 @@ class InputGestureMaps @Inject constructor(private val context: Context) {
             KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_SEARCH to System,
             KEY_GESTURE_TYPE_OPEN_NOTES to System,
             KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR to System,
+            KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS to System,
+            KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS_REVERSE to System,
 
             // Multitasking Category
             KEY_GESTURE_TYPE_RECENT_APPS_SWITCHER to MultiTasking,
@@ -137,7 +141,12 @@ class InputGestureMaps @Inject constructor(private val context: Context) {
             KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_SEARCH to
                 R.string.shortcut_helper_category_system_apps,
             KEY_GESTURE_TYPE_OPEN_NOTES to R.string.shortcut_helper_category_system_apps,
-            KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR to R.string.shortcut_helper_category_system_apps,
+            KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR to
+                R.string.shortcut_helper_category_system_apps,
+            KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS to
+                R.string.shortcut_helper_category_system_controls,
+            KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS_REVERSE to
+                R.string.shortcut_helper_category_system_controls,
 
             // Multitasking Category
             KEY_GESTURE_TYPE_SPLIT_SCREEN_NAVIGATION_LEFT to
@@ -205,7 +214,11 @@ class InputGestureMaps @Inject constructor(private val context: Context) {
             KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_SEARCH to
                 R.string.group_system_access_contextual_search,
             KEY_GESTURE_TYPE_OPEN_NOTES to R.string.group_system_quick_memo,
-            KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR to R.string.group_system_access_contextual_cursor,
+            KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR to
+                R.string.group_system_access_contextual_cursor,
+            KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS to R.string.group_system_cycle_sysui_focus,
+            KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS_REVERSE to
+                R.string.group_system_cycle_sysui_focus_reverse,
 
             // Multitasking Category
             KEY_GESTURE_TYPE_RECENT_APPS_SWITCHER to R.string.group_system_cycle_forward,
