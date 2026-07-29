@@ -72,8 +72,7 @@ class SimpleMediaPlayer(
 
   private val mediaSourceFactory =
     DefaultMediaSourceFactory(context).apply {
-      // TODO(b/521762316): Uncomment this once the Media3 1.11.0-alpha01 prebuilts are merged.
-      // setExperimentalEnableHagcPlayback(hagcMetadataProvider.enableHagc())
+      setExperimentalEnableHagcPlayback(hagcMetadataProvider.enableHagc())
     }
 
   private val exoPlayer: ExoPlayer =
