@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
+import android.annotation.UserIdInt
 import android.graphics.Rect
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
@@ -54,8 +55,14 @@ interface AgentIconInteractor {
      * The return value may often be delayed. For example, if the agent sends both a new state & new
      * event at the same time, we will only return once the event has shown for a few seconds and
      * then the state has been updated afterwards.
+     *
+     * Pass a non-`null` userId to verify that it's the current user. If it's not the current user,
+     * the result will be [SetAgentTaskResultModel.Error]
      */
-    suspend fun setAgentTask(request: AgentTaskUpdateModel?): SetAgentTaskResultModel
+    suspend fun setAgentTask(
+        request: AgentTaskUpdateModel?,
+        @UserIdInt userId: Int? = null,
+    ): SetAgentTaskResultModel
 
     /** Publish a contextual event and returns whether the event was shown. */
     suspend fun publishContextualEvent(event: AgentContextualEventModel): Boolean

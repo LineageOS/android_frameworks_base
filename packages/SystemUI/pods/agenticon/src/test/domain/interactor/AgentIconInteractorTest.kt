@@ -45,6 +45,7 @@ import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.log.assertLogsWtf
 import com.android.systemui.testKosmosNew
+import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.async
@@ -64,6 +65,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
         }
 
     private val Kosmos.underTest by Kosmos.Fixture { realAgentIconInteractor }
+
+    private val Kosmos.currentUserId: Int
+        get() = selectedUserInteractor.getSelectedUserId()
 
     private val addIcon by lazy {
         UntrustedIconModel(
@@ -92,7 +96,12 @@ class AgentIconInteractorTest : SysuiTestCase() {
             PACKAGE_ONE,
         )
     private val package1DefaultState by lazy {
-        AgentDefaultStateModel(PACKAGE_ONE, package1DefaultIcon, fakeClickAction)
+        AgentDefaultStateModel(
+            PACKAGE_ONE,
+            kosmos.currentUserId,
+            package1DefaultIcon,
+            fakeClickAction,
+        )
     }
 
     private val package1DefaultIconModified =
@@ -102,7 +111,12 @@ class AgentIconInteractorTest : SysuiTestCase() {
             PACKAGE_ONE,
         )
     private val package1DefaultStateModified by lazy {
-        AgentDefaultStateModel(PACKAGE_ONE, package1DefaultIconModified, fakeClickAction)
+        AgentDefaultStateModel(
+            PACKAGE_ONE,
+            kosmos.currentUserId,
+            package1DefaultIconModified,
+            fakeClickAction,
+        )
     }
 
     private val package2DefaultIcon =
@@ -113,7 +127,12 @@ class AgentIconInteractorTest : SysuiTestCase() {
         )
 
     private val package2DefaultState by lazy {
-        AgentDefaultStateModel(PACKAGE_TWO, package2DefaultIcon, fakeClickAction)
+        AgentDefaultStateModel(
+            PACKAGE_TWO,
+            kosmos.currentUserId,
+            package2DefaultIcon,
+            fakeClickAction,
+        )
     }
 
     @Test
@@ -1318,6 +1337,34 @@ class AgentIconInteractorTest : SysuiTestCase() {
         val deferredResult = testScope.async { underTest.publishContextualEvent(event) }
         runCurrent()
         assertThat(deferredResult.await()).isFalse()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_differentUser_error() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+        val otherUser = package1DefaultState.userId + 1
+
+        val state = AgentTaskStateModel(addIcon, clickAction = null)
+        val update = AgentTaskUpdateModel(state = state, event = null)
+        val deferredResult = testScope.async { underTest.setAgentTask(update, otherUser) }
+
+        assertThat(deferredResult.isCompleted).isTrue()
+        assertThat(deferredResult.await()).isInstanceOf(SetAgentTaskResultModel.Error::class.java)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_null_differentUser_error() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+        val otherUser = package1DefaultState.userId + 1
+
+        val deferredResult = testScope.async { underTest.setAgentTask(null, otherUser) }
+
+        assertThat(deferredResult.isCompleted).isTrue()
+        assertThat(deferredResult.await()).isInstanceOf(SetAgentTaskResultModel.Error::class.java)
     }
 
     companion object {

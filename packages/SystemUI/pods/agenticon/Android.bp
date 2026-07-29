@@ -104,6 +104,7 @@ android_library {
         "com.android.systemui.lifecycle_api",
         "com.android.systemui.statusbar.commandline_api",
         "com.android.systemui.user.data_api",
+        "com.android.systemui.user.domain_api",
         "com.android.systemui.util.concurrency_api",
         "com.android.systemui.util.settings_api",
         "com.android.systemui_api",

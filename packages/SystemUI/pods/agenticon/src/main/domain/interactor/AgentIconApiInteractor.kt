@@ -108,12 +108,15 @@ constructor(
 
         backgroundScope.launch {
             // TODO: b/514310130 - Implement better logging.
-            logger.d({ "Received agent task from package=$str1" }) { str1 = packageName }
+            logger.d({ "Received agent task from package=$str1 userId=$int1" }) {
+                str1 = packageName
+                int1 = userId
+            }
             val agentTaskUpdate = request?.toInternalModel(packageName)
             // TODO: b/514310130 - Only set this if demo mode is disabled.
             val outcome =
                 try {
-                    agentIconInteractor.setAgentTask(agentTaskUpdate)
+                    agentIconInteractor.setAgentTask(agentTaskUpdate, userId)
                 } catch (e: Exception) {
                     SetAgentTaskResultModel.Error(e.message ?: "Error processing AgentTaskUpdate")
                 }

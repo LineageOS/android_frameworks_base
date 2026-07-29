@@ -30,6 +30,7 @@ import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.testKosmosNew
+import com.android.systemui.user.data.repository.userRepository
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,6 +77,7 @@ class IconSceneRepositoryTest : SysuiTestCase() {
         val defaultState =
             AgentDefaultStateModel(
                 packageName = FAKE_PACKAGE,
+                userId = userRepository.getSelectedUserInfo().id,
                 icon = icon,
                 clickAction = fakeClickAction,
             )

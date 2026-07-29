@@ -225,6 +225,7 @@ constructor(
                         appPackageName = assistantPackage,
                     ),
                 clickAction = pendingIntent,
+                userId = user.identifier,
             )
 
         logger.i({
