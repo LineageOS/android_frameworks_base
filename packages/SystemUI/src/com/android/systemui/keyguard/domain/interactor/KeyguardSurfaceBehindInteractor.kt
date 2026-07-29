@@ -76,11 +76,12 @@ constructor(
                         // appropriate time.
                         return@combine KeyguardSurfaceBehindModel(alpha = 0f)
                     } else if (
+                        !repository.isKeyguardSurfaceBehindAnimationEnabled ||
                         inWindowLauncherUnlockAnimationInteractor.get().isLauncherUnderneath()
                     ) {
-                        // The Launcher icons have their own translation/alpha animations during the
-                        // in-window animation. We'll just make the surface visible and let Launcher
-                        // do its thing.
+                        // If the surface behind animation is disabled in config, or if Launcher is
+                        // underneath (which handles its own in-window animation), just make the
+                        // surface visible immediately.
                         return@combine KeyguardSurfaceBehindModel(alpha = 1f)
                     } else {
                         // Otherwise, animate a surface in via alpha/translation, and apply the

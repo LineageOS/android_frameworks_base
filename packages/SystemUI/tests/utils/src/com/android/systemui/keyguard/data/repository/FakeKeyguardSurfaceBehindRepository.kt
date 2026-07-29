@@ -31,6 +31,8 @@ class FakeKeyguardSurfaceBehindRepository @Inject constructor() : KeyguardSurfac
     private val _isSurfaceAvailable = MutableStateFlow(false)
     override val isSurfaceRemoteAnimationTargetAvailable = _isSurfaceAvailable.asStateFlow()
 
+    override var isKeyguardSurfaceBehindAnimationEnabled: Boolean = true
+
     override fun setAnimatingSurface(animating: Boolean) {
         _isAnimatingSurface.value = animating
     }
