@@ -257,6 +257,18 @@ public class RegisteredAppStoreControllerTest {
     }
 
     @Test
+    public void testGetRegisteredAppStores() {
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        mConnector.initialize(new int[]{0, 10});
+
+        List<RegisteredAppStoreRecord> stores = controller.getRegisteredAppStores(0);
+        assertThat(stores).isNotEmpty();
+        assertThat(stores.get(0).getSignedPackage().getPackageName())
+                .isEqualTo(ALLOWED_PACKAGE_NAME);
+    }
+
+    @Test
     public void testIsPackageAllowlisted_validLineage_returnsTrue() throws Exception {
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);

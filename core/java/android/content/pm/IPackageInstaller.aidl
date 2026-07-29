@@ -126,4 +126,7 @@ interface IPackageInstaller {
 
     @EnforcePermission("GET_REGISTERED_APP_STORE_INFO")
     RegisteredAppStoreInfo getRegisteredAppStoreInfo(in String packageName, in SigningDetails signingDetails);
+
+    @EnforcePermission("GET_REGISTERED_APP_STORE_INFO")
+    List<String> getRegisteredAppStores(int userId);
 }

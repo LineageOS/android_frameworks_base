@@ -807,6 +807,8 @@ class PackageManagerShellCommand extends ShellCommand {
                 return 0;
             case "initial-non-stopped-system-packages":
                 return runListInitialNonStoppedSystemPackages();
+            case "registered-app-stores":
+                return runListRegisteredAppStores();
         }
         pw.println("Error: unknown list type '" + type + "'");
         return -1;
@@ -831,6 +833,46 @@ class PackageManagerShellCommand extends ShellCommand {
             pw.println();
         }
 
+        return 0;
+    }
+
+    private int runListRegisteredAppStores() throws RemoteException {
+        int userId = UserHandle.USER_CURRENT;
+        boolean onlyInstalled = false;
+
+        String opt;
+        while ((opt = getNextOption()) != null) {
+            switch (opt) {
+                case "--user":
+                    userId = UserHandle.parseUserArg(getNextArgRequired());
+                    break;
+                case "--only-installed":
+                    onlyInstalled = true;
+                    break;
+                default:
+                    getErrPrintWriter().println("Error: Unknown option " + opt);
+                    return -1;
+            }
+        }
+
+        final int translatedUserId = translateUserId(userId, UserHandle.USER_NULL,
+                "runListRegisteredAppStores");
+        final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
+        if (umi != null && umi.getUserInfo(translatedUserId) == null) {
+            getErrPrintWriter().println("Error: User " + translatedUserId + " does not exist");
+            return 1;
+        }
+        final PrintWriter pw = getOutPrintWriter();
+        final IPackageInstaller installer = mInterface.getPackageInstaller();
+        final List<String> stores = installer.getRegisteredAppStores(translatedUserId);
+        for (int i = 0; i < stores.size(); i++) {
+            final String packageName = stores.get(i);
+            if (onlyInstalled && !mInterface.isPackageAvailable(packageName, translatedUserId)) {
+                continue;
+            }
+            pw.print("package:");
+            pw.println(packageName);
+        }
         return 0;
     }
 
@@ -5023,6 +5065,12 @@ class PackageManagerShellCommand extends ShellCommand {
         pw.println("");
         pw.println("  list users");
         pw.println("    Prints all users.");
+        pw.println("");
+        pw.println("  list registered-app-stores [--only-installed] [--user USER_ID]");
+        pw.println("    Prints all currently allowlisted registered app stores on the device.");
+        pw.println("    Options:");
+        pw.println("      --only-installed: filter to only show installed registered app stores");
+        pw.println("      --user USER_ID: specify user ID, defaults to current user");
         pw.println("");
         pw.println("  resolve-activity [--brief] [--components] [--query-flags FLAGS]");
         pw.println("       [--user USER_ID] INTENT");

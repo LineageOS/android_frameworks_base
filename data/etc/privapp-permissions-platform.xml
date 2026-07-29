@@ -744,6 +744,8 @@ applications that come with the platform
         <permission name="android.permission.ACCESS_ATTENTION_LISTENER" />
         <!-- Permission required for CTS test - PowerManagerTest -->
         <permission name="android.permission.ACQUIRE_SLEEP_LOCK" />
+        <!-- Permission required for Registered App Store tests -->
+        <permission name="android.permission.GET_REGISTERED_APP_STORE_INFO" />
     </privapp-permissions>
 
     <privapp-permissions package="com.android.soundpicker">
