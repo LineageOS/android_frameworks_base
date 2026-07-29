@@ -95,10 +95,11 @@ public class DefaultPlannerTest extends ShellTestCase {
                 TransitionInfo.AnimationOptions.makeScaleUpAnimOptions(
                         0, 0, 100, 100, true);
 
-        final TransitionInfo.Change openActivity = new ChangeBuilder(TRANSIT_OPEN)
-                .setActivityTransitionInfo(new ActivityTransitionInfo(
-                        new ComponentName("pkg", "class"), 1))
-                .build();
+        final TransitionInfo.Change openActivity =
+                ChangeBuilder.withMode(TRANSIT_OPEN)
+                        .setActivityTransitionInfo(
+                                new ActivityTransitionInfo(new ComponentName("pkg", "class"), 1))
+                        .build();
         openActivity.setAnimationOptions(options);
 
         final IBinder token = new Binder();
@@ -116,9 +117,8 @@ public class DefaultPlannerTest extends ShellTestCase {
 
     @Test
     public void testPlansNoAnimationForNonAppWindow() {
-        final TransitionInfo.Change change = new ChangeBuilder(TRANSIT_OPEN)
-                .setFlags(FLAGS_IS_NON_APP_WINDOW)
-                .build();
+        final TransitionInfo.Change change =
+                ChangeBuilder.withMode(TRANSIT_OPEN).setFlags(FLAGS_IS_NON_APP_WINDOW).build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
@@ -139,13 +139,14 @@ public class DefaultPlannerTest extends ShellTestCase {
         WindowContainerToken childContainer = WindowContainerToken.createProxy("child");
 
         // Create a root change
-        final TransitionInfo.Change rootChange = new ChangeBuilder(rootContainer, TRANSIT_OPEN)
-                .build();
+        final TransitionInfo.Change rootChange =
+                ChangeBuilder.forContainer(rootContainer, TRANSIT_OPEN).build();
 
         // Create a dependent child change
-        final TransitionInfo.Change childChange = new ChangeBuilder(childContainer, TRANSIT_OPEN)
-                .setParent(rootChange.getContainer())
-                .build();
+        final TransitionInfo.Change childChange =
+                ChangeBuilder.forContainer(childContainer, TRANSIT_OPEN)
+                        .setParent(rootChange.getContainer())
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
@@ -163,10 +164,10 @@ public class DefaultPlannerTest extends ShellTestCase {
 
     @Test
     public void testAnimationBackgroundCreatedForTaskTransition() {
-        final TransitionInfo.Change openTask = new ChangeBuilder(createTaskInfo(1), TRANSIT_OPEN)
-                .build();
+        final TransitionInfo.Change openTask =
+                ChangeBuilder.forTask(createTaskInfo(1), TRANSIT_OPEN).build();
         final TransitionInfo.Change closeTask =
-                new ChangeBuilder(createTaskInfo(2), TRANSIT_TO_BACK).build();
+                ChangeBuilder.forTask(createTaskInfo(2), TRANSIT_TO_BACK).build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
@@ -185,8 +186,8 @@ public class DefaultPlannerTest extends ShellTestCase {
 
     @Test
     public void testNoAnimationBackgroundForSingleChangeTransition() {
-        final TransitionInfo.Change closeTask = new ChangeBuilder(createTaskInfo(1),
-                TRANSIT_TO_BACK).build();
+        final TransitionInfo.Change closeTask =
+                ChangeBuilder.forTask(createTaskInfo(1), TRANSIT_TO_BACK).build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_TO_BACK)
@@ -204,11 +205,12 @@ public class DefaultPlannerTest extends ShellTestCase {
 
     @Test
     public void testNoAnimationBackgroundForTranslucentTasks() {
-        final TransitionInfo.Change openTask = new ChangeBuilder(createTaskInfo(1), TRANSIT_OPEN)
-                .setFlags(FLAG_TRANSLUCENT)
-                .build();
+        final TransitionInfo.Change openTask =
+                ChangeBuilder.forTask(createTaskInfo(1), TRANSIT_OPEN)
+                        .setFlags(FLAG_TRANSLUCENT)
+                        .build();
         final TransitionInfo.Change closeTask =
-                new ChangeBuilder(createTaskInfo(2), TRANSIT_TO_BACK)
+                ChangeBuilder.forTask(createTaskInfo(2), TRANSIT_TO_BACK)
                         .setFlags(FLAG_TRANSLUCENT)
                         .build();
 
@@ -229,12 +231,14 @@ public class DefaultPlannerTest extends ShellTestCase {
 
     @Test
     public void testNoAnimationBackgroundForWallpapers() {
-        final TransitionInfo.Change openWallpaper = new ChangeBuilder(TRANSIT_OPEN)
-                .setFlags(TransitionInfo.FLAG_IS_WALLPAPER)
-                .build();
-        final TransitionInfo.Change closeWallpaper = new ChangeBuilder(TRANSIT_TO_BACK)
-                .setFlags(TransitionInfo.FLAG_IS_WALLPAPER)
-                .build();
+        final TransitionInfo.Change openWallpaper =
+                ChangeBuilder.withMode(TRANSIT_OPEN)
+                        .setFlags(TransitionInfo.FLAG_IS_WALLPAPER)
+                        .build();
+        final TransitionInfo.Change closeWallpaper =
+                ChangeBuilder.withMode(TRANSIT_TO_BACK)
+                        .setFlags(TransitionInfo.FLAG_IS_WALLPAPER)
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
@@ -253,9 +257,10 @@ public class DefaultPlannerTest extends ShellTestCase {
 
     @Test
     public void testPlansJumpcutForUnhandledChange() {
-        final TransitionInfo.Change change = new ChangeBuilder(TRANSIT_CHANGE)
-                .setBounds(new Rect(0, 0, 100, 100), new Rect(50, 50, 150, 150))
-                .build();
+        final TransitionInfo.Change change =
+                ChangeBuilder.withMode(TRANSIT_CHANGE)
+                        .setBounds(new Rect(0, 0, 100, 100), new Rect(50, 50, 150, 150))
+                        .build();
 
         final TransitionInfo info = new TransitionInfo(TRANSIT_CHANGE, 0);
         info.addRootLeash(change.getEndDisplayId(), mock(SurfaceControl.class), 10, 20);
@@ -273,14 +278,16 @@ public class DefaultPlannerTest extends ShellTestCase {
     public void testPlansJumpcutForUnhandledChildChange() {
         WindowContainerToken parentToken = WindowContainerToken.createProxy("parent");
 
-        final TransitionInfo.Change parentChange = new ChangeBuilder(parentToken, TRANSIT_CHANGE)
-                .setBounds(new Rect(0, 0, 200, 200), new Rect(10, 10, 210, 210))
-                .build();
+        final TransitionInfo.Change parentChange =
+                ChangeBuilder.forContainer(parentToken, TRANSIT_CHANGE)
+                        .setBounds(new Rect(0, 0, 200, 200), new Rect(10, 10, 210, 210))
+                        .build();
 
-        final TransitionInfo.Change childChange = new ChangeBuilder(TRANSIT_CHANGE)
-                .setParent(parentToken)
-                .setBounds(new Rect(0, 0, 100, 100), new Rect(15, 15, 115, 115))
-                .build();
+        final TransitionInfo.Change childChange =
+                ChangeBuilder.withMode(TRANSIT_CHANGE)
+                        .setParent(parentToken)
+                        .setBounds(new Rect(0, 0, 100, 100), new Rect(15, 15, 115, 115))
+                        .build();
         childChange.setLastParent(WindowContainerToken.createProxy("oldParent"));
         childChange.setEndRelOffset(15, 25);
 

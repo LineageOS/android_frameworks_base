@@ -78,8 +78,8 @@ public class WindowAnimationTest extends ShellTestCase {
     private final TestShellExecutor mTestShellExecutor = new TestShellExecutor();
 
     private static TransitionInfo.Change createChange() {
-        final TransitionInfo.Change change = new ChangeBuilder(
-                WindowManager.TRANSIT_CHANGE).build();
+        final TransitionInfo.Change change =
+                ChangeBuilder.withMode(WindowManager.TRANSIT_CHANGE).build();
         change.getStartAbsBounds().set(0, 0, 50, 50);
         change.getEndAbsBounds().set(50, 50, 100, 100);
         return change;

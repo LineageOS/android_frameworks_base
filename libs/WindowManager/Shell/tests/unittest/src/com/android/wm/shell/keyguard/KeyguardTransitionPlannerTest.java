@@ -97,9 +97,9 @@ public class KeyguardTransitionPlannerTest extends ShellTestCase {
 
     @Test
     public void testPlansKeyguardGoingAway() {
-        final TransitionInfo.Change openTask = new ChangeBuilder(
-                new TestRunningTaskInfoBuilder("Task1").build(), TRANSIT_OPEN)
-                .build();
+        final TransitionInfo.Change openTask =
+                ChangeBuilder.forTask(new TestRunningTaskInfoBuilder("Task1").build(), TRANSIT_OPEN)
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN,
@@ -117,9 +117,10 @@ public class KeyguardTransitionPlannerTest extends ShellTestCase {
 
     @Test
     public void testPlansKeyguardAppearing() {
-        final TransitionInfo.Change closeTask = new ChangeBuilder(
-                new TestRunningTaskInfoBuilder("Task1").build(), TRANSIT_TO_BACK)
-                .build();
+        final TransitionInfo.Change closeTask =
+                ChangeBuilder.forTask(
+                                new TestRunningTaskInfoBuilder("Task1").build(), TRANSIT_TO_BACK)
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_TO_BACK,
@@ -137,10 +138,11 @@ public class KeyguardTransitionPlannerTest extends ShellTestCase {
 
     @Test
     public void testPlansKeyguardOccluding() {
-        var tdaFront = new ChangeBuilder(TRANSIT_TO_FRONT)
-                .setFlags(FLAG_IS_TASK_DISPLAY_AREA)
-                .setDisplayId(DEFAULT_DISPLAY)
-                .build();
+        var tdaFront =
+                ChangeBuilder.withMode(TRANSIT_TO_FRONT)
+                        .setFlags(FLAG_IS_TASK_DISPLAY_AREA)
+                        .setDisplayId(DEFAULT_DISPLAY)
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_TO_FRONT,
@@ -158,10 +160,11 @@ public class KeyguardTransitionPlannerTest extends ShellTestCase {
 
     @Test
     public void testPlansKeyguardUnoccluding() {
-        final TransitionInfo.Change tdaBack = new ChangeBuilder(TRANSIT_TO_BACK)
-                .setFlags(FLAG_IS_TASK_DISPLAY_AREA)
-                .setDisplayId(DEFAULT_DISPLAY)
-                .build();
+        final TransitionInfo.Change tdaBack =
+                ChangeBuilder.withMode(TRANSIT_TO_BACK)
+                        .setFlags(FLAG_IS_TASK_DISPLAY_AREA)
+                        .setDisplayId(DEFAULT_DISPLAY)
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_TO_BACK,
@@ -179,16 +182,19 @@ public class KeyguardTransitionPlannerTest extends ShellTestCase {
 
     @Test
     public void testPlansKeyguardOccludingByDream() {
-        var tdaFront = new ChangeBuilder(TRANSIT_TO_FRONT)
-                .setFlags(FLAG_IS_TASK_DISPLAY_AREA)
-                .setDisplayId(DEFAULT_DISPLAY)
-                .build();
+        var tdaFront =
+                ChangeBuilder.withMode(TRANSIT_TO_FRONT)
+                        .setFlags(FLAG_IS_TASK_DISPLAY_AREA)
+                        .setDisplayId(DEFAULT_DISPLAY)
+                        .build();
 
-        final TransitionInfo.Change dreamTask = new ChangeBuilder(
-                new TestRunningTaskInfoBuilder("Dream1")
-                        .setActivityType(ACTIVITY_TYPE_DREAM)
-                        .build(), TRANSIT_OPEN)
-                .build();
+        final TransitionInfo.Change dreamTask =
+                ChangeBuilder.forTask(
+                                new TestRunningTaskInfoBuilder("Dream1")
+                                        .setActivityType(ACTIVITY_TYPE_DREAM)
+                                        .build(),
+                                TRANSIT_OPEN)
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_TO_FRONT,
@@ -208,10 +214,11 @@ public class KeyguardTransitionPlannerTest extends ShellTestCase {
 
     @Test
     public void testIgnoresSimpleTaskChanges() {
-        var tdaFront = new ChangeBuilder(TRANSIT_TO_FRONT)
-                .setFlags(FLAG_IS_TASK_DISPLAY_AREA)
-                .setDisplayId(DEFAULT_DISPLAY)
-                .build();
+        var tdaFront =
+                ChangeBuilder.withMode(TRANSIT_TO_FRONT)
+                        .setFlags(FLAG_IS_TASK_DISPLAY_AREA)
+                        .setDisplayId(DEFAULT_DISPLAY)
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_TO_FRONT)

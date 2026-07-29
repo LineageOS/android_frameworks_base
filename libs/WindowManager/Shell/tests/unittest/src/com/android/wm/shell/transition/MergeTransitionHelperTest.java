@@ -68,12 +68,12 @@ public class MergeTransitionHelperTest extends ShellTestCase {
         WindowContainerToken token1 = mock(WindowContainerToken.class);
         WindowContainerToken token2 = mock(WindowContainerToken.class);
 
-        TransitionInfo.Change change1 = new ChangeBuilder(token1, TRANSIT_OPEN).build();
+        TransitionInfo.Change change1 = ChangeBuilder.forContainer(token1, TRANSIT_OPEN).build();
         WindowAnimation anim1 = WindowAnimation.Builder
                 .withAnimation(change1, mock(ValueAnimator.class), mock(Animation.class))
                 .build();
 
-        TransitionInfo.Change change2 = new ChangeBuilder(token2, TRANSIT_OPEN).build();
+        TransitionInfo.Change change2 = ChangeBuilder.forContainer(token2, TRANSIT_OPEN).build();
         WindowAnimation anim2 = WindowAnimation.Builder
                 .withAnimation(change2, mock(ValueAnimator.class), mock(Animation.class))
                 .build();
@@ -82,9 +82,10 @@ public class MergeTransitionHelperTest extends ShellTestCase {
         runningAnims.add(anim1);
         runningAnims.add(anim2);
 
-        TransitionInfo incomingInfo = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(token1, TRANSIT_CLOSE).build())
-                .build();
+        TransitionInfo incomingInfo =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forContainer(token1, TRANSIT_CLOSE).build())
+                        .build();
 
         ArrayMap<WindowAnimation, TransitionInfo.Change> conflicts =
                 MergeTransitionHelper.getMergeConflicts(runningAnims, incomingInfo);
@@ -119,10 +120,10 @@ public class MergeTransitionHelperTest extends ShellTestCase {
         final SurfaceControl closeLeash = mock(SurfaceControl.class);
         final SurfaceControl rootLeash = mock(SurfaceControl.class);
 
-        final var openChange = new ChangeBuilder(TRANSIT_TO_FRONT, openLeash)
-                .setDisplayId(1).build();
-        final var closeChange = new ChangeBuilder(TRANSIT_TO_BACK, closeLeash)
-                .setDisplayId(1).build();
+        final var openChange =
+                ChangeBuilder.withLeash(TRANSIT_TO_FRONT, openLeash).setDisplayId(1).build();
+        final var closeChange =
+                ChangeBuilder.withLeash(TRANSIT_TO_BACK, closeLeash).setDisplayId(1).build();
 
         final var incomingInfo = new TransitionInfoBuilder(TRANSIT_OPEN)
                 .addRoot(rootLeash, 1)

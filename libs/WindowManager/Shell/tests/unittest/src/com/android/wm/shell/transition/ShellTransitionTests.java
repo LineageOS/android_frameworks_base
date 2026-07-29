@@ -411,17 +411,22 @@ public class ShellTransitionTests extends ShellTestCase {
         filter.mRequirements[0].mModes = new int[]{ TRANSIT_CHANGE };
 
         final RunningTaskInfo taskInfo = createTaskInfo(1);
-        final TransitionInfo sameDisplay = new TransitionInfoBuilder(
-                        TRANSIT_CHANGE, /* flags= */ 0, /* displayId= */ 0)
-                .addChange(new ChangeBuilder(taskInfo, TRANSIT_CHANGE).setDisplayId(0).build())
-                .build();
+        final TransitionInfo sameDisplay =
+                new TransitionInfoBuilder(TRANSIT_CHANGE, /* flags= */ 0, /* displayId= */ 0)
+                        .addChange(
+                                ChangeBuilder.forTask(taskInfo, TRANSIT_CHANGE)
+                                        .setDisplayId(0)
+                                        .build())
+                        .build();
         assertFalse(filter.matches(sameDisplay));
 
-        final TransitionInfo differentDisplays = new TransitionInfoBuilder(
-                        TRANSIT_CHANGE, /* flags= */ 0, /* displayId= */ 0)
-                .addChange(new ChangeBuilder(taskInfo, TRANSIT_CHANGE)
-                        .moveToDisplay(/* start= */ 0, /* end= */ 1).build())
-                .build();
+        final TransitionInfo differentDisplays =
+                new TransitionInfoBuilder(TRANSIT_CHANGE, /* flags= */ 0, /* displayId= */ 0)
+                        .addChange(
+                                ChangeBuilder.forTask(taskInfo, TRANSIT_CHANGE)
+                                        .moveToDisplay(/* start= */ 0, /* end= */ 1)
+                                        .build())
+                        .build();
         assertTrue(filter.matches(differentDisplays));
     }
 
@@ -935,34 +940,44 @@ public class ShellTransitionTests extends ShellTestCase {
         final DisplayLayout displayLayout = displays.getDisplayLayout(DEFAULT_DISPLAY);
         final @Surface.Rotation int upsideDown = displayLayout.getUpsideDownRotation();
 
-        TransitionInfo.Change displayChange = new ChangeBuilder(TRANSIT_CHANGE)
-                .setFlags(FLAG_IS_DISPLAY).setRotate().build();
+        TransitionInfo.Change displayChange =
+                ChangeBuilder.withMode(TRANSIT_CHANGE).setFlags(FLAG_IS_DISPLAY).setRotate().build();
         // Set non-square display so nav bar won't be allowed to move.
         displayChange.getStartAbsBounds().set(0, 0, 1000, 2000);
-        final TransitionInfo normalDispRotate = new TransitionInfoBuilder(TRANSIT_CHANGE)
-                .addChange(displayChange)
-                .addChange(new ChangeBuilder(taskInfo, TRANSIT_CHANGE).setRotate().build())
-                .build();
+        final TransitionInfo normalDispRotate =
+                new TransitionInfoBuilder(TRANSIT_CHANGE)
+                        .addChange(displayChange)
+                        .addChange(
+                                ChangeBuilder.forTask(taskInfo, TRANSIT_CHANGE).setRotate().build())
+                        .build();
         assertEquals(ROTATION_ANIMATION_ROTATE, DefaultTransitionHandler.getRotationAnimationHint(
                 displayChange, normalDispRotate, displays));
 
         // Seamless if all tasks are seamless
-        final TransitionInfo rotateSeamless = new TransitionInfoBuilder(TRANSIT_CHANGE)
-                .addChange(displayChange)
-                .addChange(new ChangeBuilder(taskInfo, TRANSIT_CHANGE)
-                        .setRotate(ROTATION_ANIMATION_SEAMLESS).build())
-                .build();
+        final TransitionInfo rotateSeamless =
+                new TransitionInfoBuilder(TRANSIT_CHANGE)
+                        .addChange(displayChange)
+                        .addChange(
+                                ChangeBuilder.forTask(taskInfo, TRANSIT_CHANGE)
+                                        .setRotate(ROTATION_ANIMATION_SEAMLESS)
+                                        .build())
+                        .build();
         assertEquals(ROTATION_ANIMATION_SEAMLESS, DefaultTransitionHandler.getRotationAnimationHint(
                 displayChange, rotateSeamless, displays));
 
         // Not seamless if there is PiP (or any other non-seamless task)
-        final TransitionInfo pipDispRotate = new TransitionInfoBuilder(TRANSIT_CHANGE)
-                .addChange(displayChange)
-                .addChange(new ChangeBuilder(taskInfo, TRANSIT_CHANGE)
-                        .setRotate(ROTATION_ANIMATION_SEAMLESS).build())
-                .addChange(new ChangeBuilder(taskInfoPip, TRANSIT_CHANGE)
-                        .setRotate().build())
-                .build();
+        final TransitionInfo pipDispRotate =
+                new TransitionInfoBuilder(TRANSIT_CHANGE)
+                        .addChange(displayChange)
+                        .addChange(
+                                ChangeBuilder.forTask(taskInfo, TRANSIT_CHANGE)
+                                        .setRotate(ROTATION_ANIMATION_SEAMLESS)
+                                        .build())
+                        .addChange(
+                                ChangeBuilder.forTask(taskInfoPip, TRANSIT_CHANGE)
+                                        .setRotate()
+                                        .build())
+                        .build();
         assertEquals(ROTATION_ANIMATION_ROTATE, DefaultTransitionHandler.getRotationAnimationHint(
                 displayChange, pipDispRotate, displays));
 
@@ -975,48 +990,71 @@ public class ShellTransitionTests extends ShellTestCase {
 
         // Not seamless if the nav bar cares rotation and one of rotations is upside-down.
         doReturn(false).when(displayLayout).allowSeamlessRotationDespiteNavBarMoving();
-        displayChange = new ChangeBuilder(TRANSIT_CHANGE).setFlags(FLAG_IS_DISPLAY)
-                .setRotate(upsideDown, ROTATION_ANIMATION_UNSPECIFIED).build();
-        final TransitionInfo seamlessUpsideDown = new TransitionInfoBuilder(TRANSIT_CHANGE)
-                .addChange(displayChange)
-                .addChange(new ChangeBuilder(taskInfo, TRANSIT_CHANGE)
-                        .setRotate(upsideDown, ROTATION_ANIMATION_SEAMLESS).build())
-                .build();
+        displayChange =
+                ChangeBuilder.withMode(TRANSIT_CHANGE)
+                        .setFlags(FLAG_IS_DISPLAY)
+                        .setRotate(upsideDown, ROTATION_ANIMATION_UNSPECIFIED)
+                        .build();
+        final TransitionInfo seamlessUpsideDown =
+                new TransitionInfoBuilder(TRANSIT_CHANGE)
+                        .addChange(displayChange)
+                        .addChange(
+                                ChangeBuilder.forTask(taskInfo, TRANSIT_CHANGE)
+                                        .setRotate(upsideDown, ROTATION_ANIMATION_SEAMLESS)
+                                        .build())
+                        .build();
         assertEquals(ROTATION_ANIMATION_ROTATE, DefaultTransitionHandler.getRotationAnimationHint(
                 displayChange, seamlessUpsideDown, displays));
 
         // Not seamless if system alert windows
-        displayChange = new ChangeBuilder(TRANSIT_CHANGE)
-                .setFlags(FLAG_IS_DISPLAY | FLAG_DISPLAY_HAS_ALERT_WINDOWS).setRotate().build();
-        final TransitionInfo seamlessButAlert = new TransitionInfoBuilder(TRANSIT_CHANGE)
-                .addChange(displayChange)
-                .addChange(new ChangeBuilder(taskInfo, TRANSIT_CHANGE)
-                        .setRotate(ROTATION_ANIMATION_SEAMLESS).build())
-                .build();
+        displayChange =
+                ChangeBuilder.withMode(TRANSIT_CHANGE)
+                        .setFlags(FLAG_IS_DISPLAY | FLAG_DISPLAY_HAS_ALERT_WINDOWS)
+                        .setRotate()
+                        .build();
+        final TransitionInfo seamlessButAlert =
+                new TransitionInfoBuilder(TRANSIT_CHANGE)
+                        .addChange(displayChange)
+                        .addChange(
+                                ChangeBuilder.forTask(taskInfo, TRANSIT_CHANGE)
+                                        .setRotate(ROTATION_ANIMATION_SEAMLESS)
+                                        .build())
+                        .build();
         assertEquals(ROTATION_ANIMATION_ROTATE, DefaultTransitionHandler.getRotationAnimationHint(
                 displayChange, seamlessButAlert, displays));
 
         // Seamless if display is explicitly seamless.
-        displayChange = new ChangeBuilder(TRANSIT_CHANGE).setFlags(FLAG_IS_DISPLAY)
-                .setRotate(ROTATION_ANIMATION_SEAMLESS).build();
-        final TransitionInfo seamlessDisplay = new TransitionInfoBuilder(TRANSIT_CHANGE)
-                .addChange(displayChange)
-                // The animation hint of task will be ignored.
-                .addChange(new ChangeBuilder(taskInfo, TRANSIT_CHANGE)
-                        .setRotate(ROTATION_ANIMATION_ROTATE).build())
-                .build();
+        displayChange =
+                ChangeBuilder.withMode(TRANSIT_CHANGE)
+                        .setFlags(FLAG_IS_DISPLAY)
+                        .setRotate(ROTATION_ANIMATION_SEAMLESS)
+                        .build();
+        final TransitionInfo seamlessDisplay =
+                new TransitionInfoBuilder(TRANSIT_CHANGE)
+                        .addChange(displayChange)
+                        // The animation hint of task will be ignored.
+                        .addChange(
+                                ChangeBuilder.forTask(taskInfo, TRANSIT_CHANGE)
+                                        .setRotate(ROTATION_ANIMATION_ROTATE)
+                                        .build())
+                        .build();
         assertEquals(ROTATION_ANIMATION_SEAMLESS, DefaultTransitionHandler.getRotationAnimationHint(
                 displayChange, seamlessDisplay, displays));
 
         // Not seamless if a non-activity window is found, e.g. expanded notification shade.
-        displayChange = new ChangeBuilder(TRANSIT_CHANGE).setFlags(FLAG_IS_DISPLAY).build();
-        final TransitionInfo withNotSeamless = new TransitionInfoBuilder(TRANSIT_CHANGE)
-                .addChange(new ChangeBuilder(TRANSIT_CHANGE)
-                        .setFlags(TransitionInfo.FLAG_IS_SYSTEM_WINDOW).build())
-                .addChange(new ChangeBuilder(taskInfo, TRANSIT_CHANGE)
-                        .setRotate(ROTATION_ANIMATION_SEAMLESS).build())
-                .addChange(displayChange)
-                .build();
+        displayChange = ChangeBuilder.withMode(TRANSIT_CHANGE).setFlags(FLAG_IS_DISPLAY).build();
+        final TransitionInfo withNotSeamless =
+                new TransitionInfoBuilder(TRANSIT_CHANGE)
+                        .addChange(
+                                ChangeBuilder.withMode(TRANSIT_CHANGE)
+                                        .setFlags(TransitionInfo.FLAG_IS_SYSTEM_WINDOW)
+                                        .build())
+                        .addChange(
+                                ChangeBuilder.forTask(taskInfo, TRANSIT_CHANGE)
+                                        .setRotate(ROTATION_ANIMATION_SEAMLESS)
+                                        .build())
+                        .addChange(displayChange)
+                        .build();
         assertEquals(ROTATION_ANIMATION_ROTATE, DefaultTransitionHandler.getRotationAnimationHint(
                 displayChange, withNotSeamless, displays));
     }
@@ -1971,12 +2009,16 @@ public class ShellTransitionTests extends ShellTestCase {
 
     @Test
     public void testNoCropActivity() {
-        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(WindowContainerToken.createProxy("test"),
-                        TRANSIT_TO_FRONT)
-                        .setActivityTransitionInfo(mock(ActivityTransitionInfo.class))
-                        .build())
-                .build();
+        final TransitionInfo info =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(
+                                ChangeBuilder.forContainer(
+                                                WindowContainerToken.createProxy("test"),
+                                                TRANSIT_TO_FRONT)
+                                        .setActivityTransitionInfo(
+                                                mock(ActivityTransitionInfo.class))
+                                        .build())
+                        .build();
         SurfaceControl.Transaction startT = mock(StubTransaction.class);
         SurfaceControl.Transaction finishT = mock(StubTransaction.class);
         Transitions.setupStartState(info, startT, finishT);
@@ -2009,11 +2051,11 @@ public class ShellTransitionTests extends ShellTestCase {
     public void testSetupStartState_openingCoveredByOpaque() {
         final RunningTaskInfo coveringTask = createTaskInfo(1);
         final RunningTaskInfo openingTask = createTaskInfo(2);
-        final TransitionInfo.Change coveringChange = new ChangeBuilder(coveringTask, TRANSIT_CLOSE)
-                .build();
+        final TransitionInfo.Change coveringChange =
+                ChangeBuilder.forTask(coveringTask, TRANSIT_CLOSE).build();
         coveringChange.setStartAbsBounds(new Rect(0, 0, 1000, 1000));
-        final TransitionInfo.Change openingChange = new ChangeBuilder(openingTask, TRANSIT_OPEN)
-                .build();
+        final TransitionInfo.Change openingChange =
+                ChangeBuilder.forTask(openingTask, TRANSIT_OPEN).build();
         openingChange.setStartAbsBounds(new Rect(100, 100, 500, 500));
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
                 .addChange(coveringChange)
@@ -2033,11 +2075,11 @@ public class ShellTransitionTests extends ShellTestCase {
     public void testSetupStartState_openingPartiallyCovered() {
         final RunningTaskInfo coveringTask = createTaskInfo(1);
         final RunningTaskInfo openingTask = createTaskInfo(2);
-        final TransitionInfo.Change coveringChange = new ChangeBuilder(coveringTask, TRANSIT_CLOSE)
-                .build();
+        final TransitionInfo.Change coveringChange =
+                ChangeBuilder.forTask(coveringTask, TRANSIT_CLOSE).build();
         coveringChange.setStartAbsBounds(new Rect(0, 0, 200, 200));
-        final TransitionInfo.Change openingChange = new ChangeBuilder(openingTask, TRANSIT_OPEN)
-                .build();
+        final TransitionInfo.Change openingChange =
+                ChangeBuilder.forTask(openingTask, TRANSIT_OPEN).build();
         openingChange.setStartAbsBounds(new Rect(100, 100, 500, 500));
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
                 .addChange(coveringChange)
@@ -2058,11 +2100,13 @@ public class ShellTransitionTests extends ShellTestCase {
         final RunningTaskInfo coveringTask = createTaskInfo(1);
         final RunningTaskInfo openingTask = createTaskInfo(2);
         // Covering task fully covers but is translucent
-        final TransitionInfo.Change coveringChange = new ChangeBuilder(coveringTask, TRANSIT_CLOSE)
-                .setFlags(FLAG_TRANSLUCENT).build();
+        final TransitionInfo.Change coveringChange =
+                ChangeBuilder.forTask(coveringTask, TRANSIT_CLOSE)
+                        .setFlags(FLAG_TRANSLUCENT)
+                        .build();
         coveringChange.setStartAbsBounds(new Rect(0, 0, 1000, 1000));
-        final TransitionInfo.Change openingChange = new ChangeBuilder(openingTask, TRANSIT_OPEN)
-                .build();
+        final TransitionInfo.Change openingChange =
+                ChangeBuilder.forTask(openingTask, TRANSIT_OPEN).build();
         openingChange.setStartAbsBounds(new Rect(100, 100, 500, 500));
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
                 .addChange(coveringChange)

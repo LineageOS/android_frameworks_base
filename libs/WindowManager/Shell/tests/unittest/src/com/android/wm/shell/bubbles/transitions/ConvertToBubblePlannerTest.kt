@@ -243,7 +243,7 @@ class ConvertToBubblePlannerTest : ShellTestCase() {
 
         // 2. Call plan
         val change =
-            ChangeBuilder(taskInfo, WindowManager.TRANSIT_CHANGE)
+            ChangeBuilder.forTask(taskInfo, WindowManager.TRANSIT_CHANGE)
                 .setBounds(Rect(0, 0, 200, 200))
                 .setSnapshot(mock(), 0f)
                 .build()

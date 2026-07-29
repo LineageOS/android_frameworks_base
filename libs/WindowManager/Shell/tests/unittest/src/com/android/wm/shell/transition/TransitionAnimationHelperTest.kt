@@ -40,13 +40,13 @@ class TransitionAnimationHelperTest : ShellTestCase() {
     @Test
     fun loadAttributeAnimation_freeform_taskOpen_taskToBackChange_returnsMinimizeAnim() {
         val openChange =
-            ChangeBuilder(
+            ChangeBuilder.forTask(
                     createTaskInfo(WindowConfiguration.WINDOWING_MODE_FREEFORM),
                     WindowManager.TRANSIT_OPEN,
                 )
                 .build()
         val toBackChange =
-            ChangeBuilder(
+            ChangeBuilder.forTask(
                     createTaskInfo(WindowConfiguration.WINDOWING_MODE_FREEFORM),
                     WindowManager.TRANSIT_TO_BACK,
                 )
@@ -69,7 +69,7 @@ class TransitionAnimationHelperTest : ShellTestCase() {
     @Test
     fun loadAttributeAnimation_freeform_taskToFront_taskToFrontChange_returnsUnminimizeAnim() {
         val toFrontChange =
-            ChangeBuilder(
+            ChangeBuilder.forTask(
                     createTaskInfo(WindowConfiguration.WINDOWING_MODE_FREEFORM),
                     WindowManager.TRANSIT_TO_FRONT,
                 )
@@ -89,7 +89,7 @@ class TransitionAnimationHelperTest : ShellTestCase() {
     @Test
     fun loadAttributeAnimation_fullscreen_taskOpen_returnsTaskOpenEnterAnim() {
         val openChange =
-            ChangeBuilder(
+            ChangeBuilder.forTask(
                     createTaskInfo(WindowConfiguration.WINDOWING_MODE_FULLSCREEN),
                     WindowManager.TRANSIT_OPEN,
                 )
@@ -108,13 +108,13 @@ class TransitionAnimationHelperTest : ShellTestCase() {
     @Test
     fun loadAttributeAnimation_freeform_taskOpen_taskToBackChange_passesTranslucent() {
         val openChange =
-            ChangeBuilder(
+            ChangeBuilder.forTask(
                     createTaskInfo(WindowConfiguration.WINDOWING_MODE_FREEFORM),
                     WindowManager.TRANSIT_OPEN,
                 )
                 .build()
         val toBackChange =
-            ChangeBuilder(
+            ChangeBuilder.forTask(
                     createTaskInfo(WindowConfiguration.WINDOWING_MODE_FREEFORM),
                     WindowManager.TRANSIT_TO_BACK,
                 )

@@ -61,7 +61,9 @@ class TransitionLeashManagerTest : ShellTestCase() {
         val dependentTaskInfo = RunningTaskInfo().apply { token = mock<WindowContainerToken>() }
         val info =
             TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(ChangeBuilder(mock<WindowContainerToken>(), TRANSIT_CHANGE).build())
+                .addChange(
+                    ChangeBuilder.forContainer(mock<WindowContainerToken>(), TRANSIT_CHANGE).build()
+                )
                 .addChange(TRANSIT_OPEN, 0 /* flags */, independentTaskInfo)
                 .addChange(TRANSIT_CHANGE)
                 .addChange(TRANSIT_CHANGE, 0 /* flags */, dependentTaskInfo)

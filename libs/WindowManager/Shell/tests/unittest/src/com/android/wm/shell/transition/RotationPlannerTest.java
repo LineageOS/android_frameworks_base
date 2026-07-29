@@ -86,11 +86,12 @@ public class RotationPlannerTest extends ShellTestCase {
     @Test
     public void testPlansDisplayRotation() {
         final SurfaceControl mockSnapshot = mock(SurfaceControl.class);
-        final TransitionInfo.Change displayChange = new ChangeBuilder(TRANSIT_CHANGE)
-                .setFlags(FLAG_IS_DISPLAY)
-                .setRotate(Surface.ROTATION_90, ROTATION_ANIMATION_ROTATE)
-                .setSnapshot(mockSnapshot, 1.0f)
-                .build();
+        final TransitionInfo.Change displayChange =
+                ChangeBuilder.withMode(TRANSIT_CHANGE)
+                        .setFlags(FLAG_IS_DISPLAY)
+                        .setRotate(Surface.ROTATION_90, ROTATION_ANIMATION_ROTATE)
+                        .setSnapshot(mockSnapshot, 1.0f)
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_CHANGE)
@@ -108,10 +109,11 @@ public class RotationPlannerTest extends ShellTestCase {
 
     @Test
     public void testSkipsSeamlessDisplayRotation() {
-        final TransitionInfo.Change displayChange = new ChangeBuilder(TRANSIT_CHANGE)
-                .setFlags(FLAG_IS_DISPLAY)
-                .setRotate(Surface.ROTATION_90, ROTATION_ANIMATION_SEAMLESS)
-                .build();
+        final TransitionInfo.Change displayChange =
+                ChangeBuilder.withMode(TRANSIT_CHANGE)
+                        .setFlags(FLAG_IS_DISPLAY)
+                        .setRotate(Surface.ROTATION_90, ROTATION_ANIMATION_SEAMLESS)
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_CHANGE)
@@ -129,18 +131,20 @@ public class RotationPlannerTest extends ShellTestCase {
 
     @Test
     public void testSkipsJumpcutDisplayRotation() {
-        final TransitionInfo.Change displayChange = new ChangeBuilder(TRANSIT_CHANGE)
-                .setFlags(FLAG_IS_DISPLAY)
-                .setRotate(Surface.ROTATION_90, ROTATION_ANIMATION_ROTATE)
-                .build();
+        final TransitionInfo.Change displayChange =
+                ChangeBuilder.withMode(TRANSIT_CHANGE)
+                        .setFlags(FLAG_IS_DISPLAY)
+                        .setRotate(Surface.ROTATION_90, ROTATION_ANIMATION_ROTATE)
+                        .build();
 
         final ActivityManager.RunningTaskInfo taskInfo =
                 new TestRunningTaskInfoBuilder().setDisplayId(
                         displayChange.getEndDisplayId()).build();
 
-        final TransitionInfo.Change taskChange = new ChangeBuilder(taskInfo, TRANSIT_CHANGE)
-                .setRotate(Surface.ROTATION_90, ROTATION_ANIMATION_JUMPCUT)
-                .build();
+        final TransitionInfo.Change taskChange =
+                ChangeBuilder.forTask(taskInfo, TRANSIT_CHANGE)
+                        .setRotate(Surface.ROTATION_90, ROTATION_ANIMATION_JUMPCUT)
+                        .build();
         taskChange.setParent(WindowContainerToken.createProxy("Parent"));
 
         final IBinder token = new Binder();
@@ -161,10 +165,11 @@ public class RotationPlannerTest extends ShellTestCase {
     @Test
     public void testPlansIndependentWindowRotation() {
         final SurfaceControl mockSnapshot = mock(SurfaceControl.class);
-        final TransitionInfo.Change windowChange = new ChangeBuilder(TRANSIT_CHANGE)
-                .setRotate(Surface.ROTATION_90, ROTATION_ANIMATION_ROTATE)
-                .setSnapshot(mockSnapshot, 1.0f)
-                .build();
+        final TransitionInfo.Change windowChange =
+                ChangeBuilder.withMode(TRANSIT_CHANGE)
+                        .setRotate(Surface.ROTATION_90, ROTATION_ANIMATION_ROTATE)
+                        .setSnapshot(mockSnapshot, 1.0f)
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_CHANGE)
@@ -183,16 +188,18 @@ public class RotationPlannerTest extends ShellTestCase {
     public void testTranslucentOverrideForcesRotation() {
         final SurfaceControl mockSnapshot = mock(SurfaceControl.class);
         final WindowContainerToken displayToken = WindowContainerToken.createProxy("Display");
-        final TransitionInfo.Change displayChange = new ChangeBuilder(displayToken, TRANSIT_CHANGE)
-                .setFlags(FLAG_IS_DISPLAY)
-                .setRotate(Surface.ROTATION_90, ROTATION_ANIMATION_ROTATE)
-                .setSnapshot(mockSnapshot, 1.0f)
-                .build();
+        final TransitionInfo.Change displayChange =
+                ChangeBuilder.forContainer(displayToken, TRANSIT_CHANGE)
+                        .setFlags(FLAG_IS_DISPLAY)
+                        .setRotate(Surface.ROTATION_90, ROTATION_ANIMATION_ROTATE)
+                        .setSnapshot(mockSnapshot, 1.0f)
+                        .build();
 
         final WindowContainerToken closeToken = WindowContainerToken.createProxy("Close");
-        final TransitionInfo.Change translucentClose = new ChangeBuilder(closeToken, TRANSIT_CLOSE)
-                .setFlags(FLAG_TRANSLUCENT)
-                .build();
+        final TransitionInfo.Change translucentClose =
+                ChangeBuilder.forContainer(closeToken, TRANSIT_CLOSE)
+                        .setFlags(FLAG_TRANSLUCENT)
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(
@@ -214,10 +221,11 @@ public class RotationPlannerTest extends ShellTestCase {
 
     @Test
     public void testCounterRotatorHandledForOpeningClosingTransition() {
-        final TransitionInfo.Change displayChange = new ChangeBuilder(TRANSIT_CHANGE)
-                .setFlags(FLAG_IS_DISPLAY)
-                .setRotate(Surface.ROTATION_90, ROTATION_ANIMATION_ROTATE)
-                .build();
+        final TransitionInfo.Change displayChange =
+                ChangeBuilder.withMode(TRANSIT_CHANGE)
+                        .setFlags(FLAG_IS_DISPLAY)
+                        .setRotate(Surface.ROTATION_90, ROTATION_ANIMATION_ROTATE)
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(
@@ -239,18 +247,19 @@ public class RotationPlannerTest extends ShellTestCase {
     public void testOccludesClosingChangesDuringRotation() {
         final SurfaceControl mockSnapshot = mock(SurfaceControl.class);
         final WindowContainerToken displayToken = WindowContainerToken.createProxy("Display");
-        final TransitionInfo.Change displayChange = new ChangeBuilder(displayToken, TRANSIT_CHANGE)
-                .setFlags(FLAG_IS_DISPLAY)
-                .setRotate(Surface.ROTATION_90, ROTATION_ANIMATION_ROTATE)
-                .setSnapshot(mockSnapshot, 1.0f)
-                .build();
+        final TransitionInfo.Change displayChange =
+                ChangeBuilder.forContainer(displayToken, TRANSIT_CHANGE)
+                        .setFlags(FLAG_IS_DISPLAY)
+                        .setRotate(Surface.ROTATION_90, ROTATION_ANIMATION_ROTATE)
+                        .setSnapshot(mockSnapshot, 1.0f)
+                        .build();
         final WindowContainerToken closingToken = WindowContainerToken.createProxy("ClosingTask");
         final ActivityManager.RunningTaskInfo taskInfo =
                 new TestRunningTaskInfoBuilder().setDisplayId(
                         displayChange.getEndDisplayId()).setToken(closingToken).build();
 
-        final TransitionInfo.Change closingChange = new ChangeBuilder(taskInfo, TRANSIT_CLOSE)
-                .build();
+        final TransitionInfo.Change closingChange =
+                ChangeBuilder.forTask(taskInfo, TRANSIT_CLOSE).build();
         closingChange.setParent(displayToken);
         final WindowContainerToken actualClosingToken = closingChange.getContainer();
 

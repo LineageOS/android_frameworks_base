@@ -115,10 +115,17 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         mMixpatcher.runOnIdle(() -> mRanOnIdle[0] = true);
         assertFalse(mRanOnIdle[0]);
 
-        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(createTestContainer("Open"), TRANSIT_OPEN).build())
-                .addChange(new ChangeBuilder(createTestContainer("Close"), TRANSIT_CLOSE).build())
-                .build();
+        final TransitionInfo info =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(
+                                ChangeBuilder.forContainer(
+                                                createTestContainer("Open"), TRANSIT_OPEN)
+                                        .build())
+                        .addChange(
+                                ChangeBuilder.forContainer(
+                                                createTestContainer("Close"), TRANSIT_CLOSE)
+                                        .build())
+                        .build();
         d.mAcceptAll = testAnim;
         mMixpatcher.onTransitionReady(transit, info, mStubTx, mStubTx);
 
@@ -143,9 +150,10 @@ public class TransitionMixpatcherTests extends ShellTestCase {
 
         final IBinder transit = mMixpatcher.startTransition(null /* transit */, TRANSIT_OPEN, wct,
                 null /* interest*/);
-        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(ctnrA, TRANSIT_OPEN).build())
-                .build();
+        final TransitionInfo info =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forContainer(ctnrA, TRANSIT_OPEN).build())
+                        .build();
         d.mAcceptAll = anim1;
         mMixpatcher.onTransitionReady(transit, info, mStubTx, mStubTx);
 
@@ -154,10 +162,11 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         d.reset();
         final IBinder transit2 = mMixpatcher.startTransition(null /* transit */, TRANSIT_OPEN, wct,
                 null /* interest*/);
-        final TransitionInfo info2 = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(ctnrA, TRANSIT_CLOSE).build())
-                .addChange(new ChangeBuilder(ctnrB, TRANSIT_OPEN).build())
-                .build();
+        final TransitionInfo info2 =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forContainer(ctnrA, TRANSIT_CLOSE).build())
+                        .addChange(ChangeBuilder.forContainer(ctnrB, TRANSIT_OPEN).build())
+                        .build();
         anim1.mFinishInDetach = true;
         d.mAcceptAll = anim2;
         mMixpatcher.onTransitionReady(transit2, info2, mStubTx, mStubTx);
@@ -199,12 +208,13 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         interest.add(d2);
         final IBinder transit = mMixpatcher.startTransition(null /* transit */, TRANSIT_OPEN, wct,
                 interest);
-        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(ctnrA, TRANSIT_OPEN).build())
-                .addChange(new ChangeBuilder(ctnrB, TRANSIT_OPEN).build())
-                .addChange(new ChangeBuilder(ctnrC, TRANSIT_OPEN).build())
-                .addChange(new ChangeBuilder(ctnrD, TRANSIT_OPEN).build())
-                .build();
+        final TransitionInfo info =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forContainer(ctnrA, TRANSIT_OPEN).build())
+                        .addChange(ChangeBuilder.forContainer(ctnrB, TRANSIT_OPEN).build())
+                        .addChange(ChangeBuilder.forContainer(ctnrC, TRANSIT_OPEN).build())
+                        .addChange(ChangeBuilder.forContainer(ctnrD, TRANSIT_OPEN).build())
+                        .build();
         dfloat.mAccept = new WindowContainerToken[]{ctnrD};
         dfloat.mAcceptAnims = new ITransitionAnimation[]{anim3};
         d2.mAccept = new WindowContainerToken[]{ctnrC, ctnrD};
@@ -244,9 +254,10 @@ public class TransitionMixpatcherTests extends ShellTestCase {
 
         final IBinder transit = mMixpatcher.startTransition(null /* transit */, TRANSIT_OPEN, wct,
                 null /* interest */);
-        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(ctnrA, TRANSIT_OPEN).build())
-                .build();
+        final TransitionInfo info =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forContainer(ctnrA, TRANSIT_OPEN).build())
+                        .build();
 
         mMixpatcher.onTransitionReady(transit, info, mStubTx, mStubTx);
 
@@ -276,19 +287,27 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         final WindowContainerTransaction wct = new WindowContainerTransaction();
         final IBinder transit = mMixpatcher.startTransition(null /* transit */, TRANSIT_OPEN, wct,
                 null /* interest*/);
-        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(opening, TRANSIT_OPEN).build())
-                .addChange(new ChangeBuilder(createTestContainer("Close"), TRANSIT_CLOSE).build())
-                .build();
+        final TransitionInfo info =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forContainer(opening, TRANSIT_OPEN).build())
+                        .addChange(
+                                ChangeBuilder.forContainer(
+                                                createTestContainer("Close"), TRANSIT_CLOSE)
+                                        .build())
+                        .build();
         mMixpatcher.onTransitionReady(transit, info, mStubTx, mStubTx);
         assertNull(testAnim.mInfo); // Not started yet
 
         // start another transition (with async detach)
         final IBinder transit2 = mMixpatcher.startTransition(null /* transit */, TRANSIT_CLOSE, wct,
                 null /* interest*/);
-        final TransitionInfo info2 = new TransitionInfoBuilder(TRANSIT_CLOSE)
-                .addChange(new ChangeBuilder(createTestContainer("Close2"), TRANSIT_CLOSE).build())
-                .build();
+        final TransitionInfo info2 =
+                new TransitionInfoBuilder(TRANSIT_CLOSE)
+                        .addChange(
+                                ChangeBuilder.forContainer(
+                                                createTestContainer("Close2"), TRANSIT_CLOSE)
+                                        .build())
+                        .build();
         d.mAcceptAll = testAnim2;
         mMixpatcher.onTransitionReady(transit2, info2, mStubTx, mStubTx);
         // Should not be planned yet (since ongoing transfer)
@@ -304,9 +323,13 @@ public class TransitionMixpatcherTests extends ShellTestCase {
 
         final IBinder transit3 = mMixpatcher.startTransition(null /* transit */, TRANSIT_CLOSE, wct,
                 null /* interest*/);
-        final TransitionInfo info3 = new TransitionInfoBuilder(TRANSIT_CLOSE)
-                .addChange(new ChangeBuilder(createTestContainer("Close3"), TRANSIT_CLOSE).build())
-                .build();
+        final TransitionInfo info3 =
+                new TransitionInfoBuilder(TRANSIT_CLOSE)
+                        .addChange(
+                                ChangeBuilder.forContainer(
+                                                createTestContainer("Close3"), TRANSIT_CLOSE)
+                                        .build())
+                        .build();
         d.mAcceptAll = testAnim3;
         mMixpatcher.onTransitionReady(transit3, info3, mStubTx, mStubTx);
         // No async, so we should be back to straight-through planning
@@ -325,10 +348,17 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         final WindowContainerTransaction wct = new WindowContainerTransaction();
         final IBinder transit = mMixpatcher.startTransition(null /* transit */, TRANSIT_OPEN, wct,
                 null /* interest*/);
-        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(createTestContainer("Open"), TRANSIT_OPEN).build())
-                .addChange(new ChangeBuilder(createTestContainer("Close"), TRANSIT_CLOSE).build())
-                .build();
+        final TransitionInfo info =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(
+                                ChangeBuilder.forContainer(
+                                                createTestContainer("Open"), TRANSIT_OPEN)
+                                        .build())
+                        .addChange(
+                                ChangeBuilder.forContainer(
+                                                createTestContainer("Close"), TRANSIT_CLOSE)
+                                        .build())
+                        .build();
         d.mAccept = new WindowContainerToken[]{info.getChanges().get(0).getContainer(),
                 info.getChanges().get(1).getContainer()};
         d.mAcceptAnims = new ITransitionAnimation[]{testAnim, testAnim2};
@@ -337,9 +367,13 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         assertEquals(1, testAnim2.mContainersAnimating.size());
 
         // Start another animation
-        final TransitionInfo info2 = new TransitionInfoBuilder(TRANSIT_CLOSE)
-                .addChange(new ChangeBuilder(createTestContainer("Close2"), TRANSIT_CLOSE).build())
-                .build();
+        final TransitionInfo info2 =
+                new TransitionInfoBuilder(TRANSIT_CLOSE)
+                        .addChange(
+                                ChangeBuilder.forContainer(
+                                                createTestContainer("Close2"), TRANSIT_CLOSE)
+                                        .build())
+                        .build();
         d.mAcceptAll = testAnim3;
         final IBinder transit2 = mMixpatcher.startTransition(null /* transit */, TRANSIT_OPEN, wct,
                 null /* interest*/);
@@ -383,11 +417,12 @@ public class TransitionMixpatcherTests extends ShellTestCase {
 
         final IBinder transit = mMixpatcher.startTransition(null /* transit */, TRANSIT_OPEN, wct,
                 null /* interest*/);
-        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(ctnrA, TRANSIT_OPEN).build())
-                .addChange(new ChangeBuilder(ctnrB, TRANSIT_CLOSE).build())
-                .addChange(new ChangeBuilder(ctnrC, TRANSIT_CLOSE).build())
-                .build();
+        final TransitionInfo info =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forContainer(ctnrA, TRANSIT_OPEN).build())
+                        .addChange(ChangeBuilder.forContainer(ctnrB, TRANSIT_CLOSE).build())
+                        .addChange(ChangeBuilder.forContainer(ctnrC, TRANSIT_CLOSE).build())
+                        .build();
         d.mAcceptAll = anim1;
         d.mAccept = new WindowContainerToken[]{ctnrA, ctnrB, ctnrC};
         d.mAcceptAnims = new ITransitionAnimation[]{anim1, anim1, anim2};
@@ -409,11 +444,12 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         d2.reset();
         final IBinder transit2 = mMixpatcher.startTransition(null /* transit */, TRANSIT_OPEN, wct,
                 null /* interest*/);
-        final TransitionInfo info2 = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(ctnrA, TRANSIT_OPEN).build())
-                .addChange(new ChangeBuilder(ctnrC, TRANSIT_OPEN).build())
-                .addChange(new ChangeBuilder(ctnrD, TRANSIT_CLOSE).build())
-                .build();
+        final TransitionInfo info2 =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forContainer(ctnrA, TRANSIT_OPEN).build())
+                        .addChange(ChangeBuilder.forContainer(ctnrC, TRANSIT_OPEN).build())
+                        .addChange(ChangeBuilder.forContainer(ctnrD, TRANSIT_CLOSE).build())
+                        .build();
         d.mAcceptAll = anim3;
         d2.mDetach = new WindowContainerToken[]{ctnrA, ctnrC, ctnrD};
         anim1.mDelayDetach = true;
@@ -460,11 +496,14 @@ public class TransitionMixpatcherTests extends ShellTestCase {
 
         final IBinder transit = mMixpatcher.startTransition(null /* transit */, TRANSIT_OPEN, wct,
                 List.of(p2));
-        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(ctnrA, TRANSIT_OPEN).build())
-                .addChange(new ChangeBuilder(ctnrB, TRANSIT_OPEN)
-                        .setFlags(TransitionInfo.FLAGS_IS_OCCLUDED_NO_ANIMATION).build())
-                .build();
+        final TransitionInfo info =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forContainer(ctnrA, TRANSIT_OPEN).build())
+                        .addChange(
+                                ChangeBuilder.forContainer(ctnrB, TRANSIT_OPEN)
+                                        .setFlags(TransitionInfo.FLAGS_IS_OCCLUDED_NO_ANIMATION)
+                                        .build())
+                        .build();
         p2.mAccept = new WindowContainerToken[]{ctnrB};
         p2.mAcceptAnims = new ITransitionAnimation[]{anim2};
         p.mAcceptAll = anim1;
@@ -480,9 +519,10 @@ public class TransitionMixpatcherTests extends ShellTestCase {
     public void testStartLocalAnimation() {
         final TestTransitAnim testAnim = new TestTransitAnim(mMainHandler);
         final WindowContainerToken opening = createTestContainer("Open");
-        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(opening, TRANSIT_OPEN).build())
-                .build();
+        final TransitionInfo info =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forContainer(opening, TRANSIT_OPEN).build())
+                        .build();
 
         mMixpatcher.startLocalAnimation(info, testAnim);
         mMainExecutor.flushAll();
@@ -508,10 +548,11 @@ public class TransitionMixpatcherTests extends ShellTestCase {
 
         // Start transition A with 2 containers in one animation.
         final IBinder transitA = mMixpatcher.startTransition(null, TRANSIT_OPEN, wct, null);
-        final TransitionInfo infoA = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(ctnrA1, TRANSIT_OPEN).build())
-                .addChange(new ChangeBuilder(ctnrA2, TRANSIT_OPEN).build())
-                .build();
+        final TransitionInfo infoA =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forContainer(ctnrA1, TRANSIT_OPEN).build())
+                        .addChange(ChangeBuilder.forContainer(ctnrA2, TRANSIT_OPEN).build())
+                        .build();
         final TestTransitAnim animA = new TestTransitAnim(mMainHandler);
         planner.mAcceptAll = animA;
         mMixpatcher.onTransitionReady(transitA, infoA, mStubTx, mStubTx);
@@ -521,10 +562,11 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         // Start transition B with 2 containers in one animation, one of which is shared with A.
         planner.reset();
         final IBinder transitB = mMixpatcher.startTransition(null, TRANSIT_OPEN, wct, null);
-        final TransitionInfo infoB = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(ctnrA2, TRANSIT_CLOSE).build())
-                .addChange(new ChangeBuilder(ctnrB2, TRANSIT_OPEN).build())
-                .build();
+        final TransitionInfo infoB =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forContainer(ctnrA2, TRANSIT_CLOSE).build())
+                        .addChange(ChangeBuilder.forContainer(ctnrB2, TRANSIT_OPEN).build())
+                        .build();
         final TestTransitAnim animB = new TestTransitAnim(mMainHandler);
         animB.mDelayedEnd = true;
         planner.mAcceptAll = animB;
@@ -551,9 +593,10 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         final TestTransitAnim animD = new TestTransitAnim(mMainHandler);
         planner.reset();
         final IBinder transitD = mMixpatcher.startTransition(null, TRANSIT_OPEN, wct, null);
-        final TransitionInfo infoD = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(ctnrD, TRANSIT_OPEN).build())
-                .build();
+        final TransitionInfo infoD =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forContainer(ctnrD, TRANSIT_OPEN).build())
+                        .build();
         planner.mAcceptAll = animD;
         mMixpatcher.onTransitionReady(transitD, infoD, mStubTx, mStubTx);
         mMainExecutor.stepTime(0);
@@ -579,10 +622,11 @@ public class TransitionMixpatcherTests extends ShellTestCase {
 
         // Start transition A with 2 containers in one animation with delayed detach.
         final IBinder transitA = mMixpatcher.startTransition(null, TRANSIT_OPEN, wct, null);
-        final TransitionInfo infoA = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(ctnrA1, TRANSIT_OPEN).build())
-                .addChange(new ChangeBuilder(ctnrA2, TRANSIT_OPEN).build())
-                .build();
+        final TransitionInfo infoA =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forContainer(ctnrA1, TRANSIT_OPEN).build())
+                        .addChange(ChangeBuilder.forContainer(ctnrA2, TRANSIT_OPEN).build())
+                        .build();
         final TestTransitAnim animA = new TestTransitAnim(mMainHandler);
         animA.mDelayDetach = true;
         planner.mAcceptAll = animA;
@@ -593,10 +637,11 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         // shared with A. This animation has a delayed end() impl.
         planner.reset();
         final IBinder transitB = mMixpatcher.startTransition(null, TRANSIT_OPEN, wct, null);
-        final TransitionInfo infoB = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(ctnrA2, TRANSIT_CLOSE).build())
-                .addChange(new ChangeBuilder(ctnrB2, TRANSIT_OPEN).build())
-                .build();
+        final TransitionInfo infoB =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forContainer(ctnrA2, TRANSIT_CLOSE).build())
+                        .addChange(ChangeBuilder.forContainer(ctnrB2, TRANSIT_OPEN).build())
+                        .build();
         final TestTransitAnim animB = new TestTransitAnim(mMainHandler);
         animB.mDelayedEnd = true;
         planner.mAcceptAll = animB;
@@ -627,9 +672,10 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         final TestPlanner delayPlanner = new TestPlanner(mMainHandler);
         mMixpatcher.mPlanners.add(delayPlanner);
         final IBinder transitD = mMixpatcher.startTransition(null, TRANSIT_OPEN, wct, null);
-        final TransitionInfo infoD = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(ctnrD, TRANSIT_OPEN).build())
-                .build();
+        final TransitionInfo infoD =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forContainer(ctnrD, TRANSIT_OPEN).build())
+                        .build();
         delayPlanner.mDetach = new WindowContainerToken[]{ctnrD};
         delayPlanner.mDetachAsync = true;
         final TestTransitAnim animD = new TestTransitAnim(mMainHandler);
@@ -675,10 +721,11 @@ public class TransitionMixpatcherTests extends ShellTestCase {
 
         // Start transition A with 2 containers in one animation with delayed detach.
         final IBinder transitA = mMixpatcher.startTransition(null, TRANSIT_OPEN, wct, null);
-        final TransitionInfo infoA = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(ctnrA1, TRANSIT_OPEN).build())
-                .addChange(new ChangeBuilder(ctnrA2, TRANSIT_OPEN).build())
-                .build();
+        final TransitionInfo infoA =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forContainer(ctnrA1, TRANSIT_OPEN).build())
+                        .addChange(ChangeBuilder.forContainer(ctnrA2, TRANSIT_OPEN).build())
+                        .build();
         final TestTransitAnim animA = new TestTransitAnim(mMainHandler);
         animA.mDelayDetach = true;
         planner.mAcceptAll = animA;
@@ -689,10 +736,11 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         // with A. This animation has a delayed end() impl.
         planner.reset();
         final IBinder transitB = mMixpatcher.startTransition(null, TRANSIT_OPEN, wct, null);
-        final TransitionInfo infoB = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(ctnrA2, TRANSIT_CLOSE).build())
-                .addChange(new ChangeBuilder(ctnrB2, TRANSIT_OPEN).build())
-                .build();
+        final TransitionInfo infoB =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forContainer(ctnrA2, TRANSIT_CLOSE).build())
+                        .addChange(ChangeBuilder.forContainer(ctnrB2, TRANSIT_OPEN).build())
+                        .build();
         final TestTransitAnim animB = new TestTransitAnim(mMainHandler);
         animB.mDelayedEnd = true;
         planner.mAcceptAll = animB;
@@ -745,9 +793,10 @@ public class TransitionMixpatcherTests extends ShellTestCase {
 
         final IBinder transit = mMixpatcher.startTransition(null /* transit */, TRANSIT_OPEN, wct,
                 null /* interest */);
-        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
-                .addChange(new ChangeBuilder(ctnrA, TRANSIT_OPEN).build())
-                .build();
+        final TransitionInfo info =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(ChangeBuilder.forContainer(ctnrA, TRANSIT_OPEN).build())
+                        .build();
         p.mAcceptAll = anim1;
         final StubTransaction startTx = spy(new StubTransaction());
         mMixpatcher.onTransitionReady(transit, info, startTx, mStubTx);
@@ -767,10 +816,13 @@ public class TransitionMixpatcherTests extends ShellTestCase {
         final IBinder transit = mMixpatcher.startTransition(null /* transit */, TRANSIT_CHANGE, wct,
                 null /* interest */);
         final Rect startBounds = new Rect(0, 0, 200, 200);
-        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_CHANGE)
-                .addChange(new ChangeBuilder(ctnrA, TRANSIT_CHANGE)
-                        .setBounds(startBounds, new Rect(10, 10, 200, 200)).build())
-                .build();
+        final TransitionInfo info =
+                new TransitionInfoBuilder(TRANSIT_CHANGE)
+                        .addChange(
+                                ChangeBuilder.forContainer(ctnrA, TRANSIT_CHANGE)
+                                        .setBounds(startBounds, new Rect(10, 10, 200, 200))
+                                        .build())
+                        .build();
         p.mAcceptAll = anim1;
         final StubTransaction startTx = spy(new StubTransaction());
         mMixpatcher.onTransitionReady(transit, info, startTx, mStubTx);
