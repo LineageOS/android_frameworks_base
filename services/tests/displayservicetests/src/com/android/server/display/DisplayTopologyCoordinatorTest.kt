@@ -286,6 +286,8 @@ class DisplayTopologyCoordinatorTest {
         displayInfos[0].type = Display.TYPE_INTERNAL
         coordinator.onDisplayAdded(displayInfos[0])
         displayInfos[1].displayId = Display.DEFAULT_DISPLAY + 1
+        whenever(mockTopology.containsDisplay(Display.DEFAULT_DISPLAY))
+            .thenReturn(true)
         whenever(mockTopology.removeDisplay(Display.DEFAULT_DISPLAY)).thenReturn(true)
         displayInfos[1].type = Display.TYPE_EXTERNAL
         coordinator.onDisplayAdded(displayInfos[1])
@@ -298,6 +300,46 @@ class DisplayTopologyCoordinatorTest {
             )
         )
         verify(mockTopologyStoreManager, times(2)).restoreTopology(mockTopology)
+    }
+
+    @Test
+    fun addNonDefaultDisplay_secondExternalDisplay_verifiesSaveAndBroadcast() {
+        addNonDefaultDisplay_defaultDisplayInTopologySwitchDisabled()
+
+        // Clear invocations to isolate the second external display event
+        clearInvocations(mockTopologyStoreManager, mockTopologyChangedCallback)
+
+        // Add second non-default display
+        whenever(mockTopology.containsDisplay(Display.DEFAULT_DISPLAY))
+                .thenReturn(false)
+        whenever(mockTopology.removeDisplay(Display.DEFAULT_DISPLAY))
+                .thenReturn(false)
+        displayInfos[2].displayId = Display.DEFAULT_DISPLAY + 2
+        displayInfos[2].type = Display.TYPE_EXTERNAL
+        coordinator.onDisplayAdded(displayInfos[2])
+
+        // Verify that both saving to the store and topology updates are triggered
+        verify(mockTopologyStoreManager).saveTopology(mockTopology)
+        verify(mockTopologyChangedCallback).invoke(any())
+    }
+
+    @Test
+    fun removeNonDefaultDisplay_anotherDisplayRemoved_verifiesSaveAndBroadcast() {
+        addNonDefaultDisplay_secondExternalDisplay_verifiesSaveAndBroadcast()
+
+        // Clear invocations to isolate the removal event
+        clearInvocations(mockTopologyStoreManager, mockTopologyChangedCallback)
+
+        whenever(mockTopology.isEmpty()).thenReturn(false)
+
+        // Remove second non-default display
+        whenever(mockTopology.removeDisplay(displayInfos[2].displayId))
+            .thenReturn(true)
+        coordinator.onDisplayRemoved(displayInfos[2].displayId)
+
+        // Verify that both saving to the store and topology updates are triggered
+        verify(mockTopologyStoreManager).saveTopology(mockTopology)
+        verify(mockTopologyChangedCallback).invoke(any())
     }
 
     @Test
