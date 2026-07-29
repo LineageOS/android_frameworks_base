@@ -75,14 +75,14 @@ class DisplayAwareHeadlineViewModelImplTest : SysuiTestCase() {
     @Test
     fun format_whenLargeScreen_returnsExpanded() = kosmos.runTest {
         val repository = displayStateRepository
-        repository.setIsLargeScreen(true)
+        repository.setIsWideScreen(true)
         assertThat(underTest.format).isEqualTo(HeadlineFormat.EXPANDED)
     }
 
     @Test
     fun format_whenNotLargeScreen_returnsCarousel() = kosmos.runTest {
         val repository = displayStateRepository
-        repository.setIsLargeScreen(false)
+        repository.setIsWideScreen(false)
         assertThat(underTest.format).isEqualTo(HeadlineFormat.CAROUSEL)
     }
 

@@ -59,9 +59,9 @@ constructor(
 ) : HeadlineViewModel by delegateViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     override val format: HeadlineFormat by
-        displayStateInteractor.isLargeScreen
+        displayStateInteractor.isWideScreen
             .map(::headlineFormat)
-            .hydratedStateOf("format", headlineFormat(displayStateInteractor.isLargeScreen.value))
+            .hydratedStateOf("format", headlineFormat(displayStateInteractor.isWideScreen.value))
 
     private val iconViewStore: ConnectedDisplaysStatusBarNotificationIconViewStore =
         iconViewStoreFactory.create(thisDisplayId)
