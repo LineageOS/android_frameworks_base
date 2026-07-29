@@ -39,6 +39,7 @@ import com.android.systemui.statusbar.lockscreen.LockscreenSmartspaceController
 import com.google.common.truth.Truth.assertThat
 import dagger.Lazy
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -118,6 +119,15 @@ class SmartspaceSectionTest : SysuiTestCase() {
         whenever(keyguardSmartspaceViewModel.isWeatherVisible).thenReturn(isWeatherVisibleFlow)
         whenever(keyguardSmartspaceViewModel.isFullWidthShade).thenAnswer { isFullWidthShade }
         constraintSet = ConstraintSet()
+    }
+
+    @After
+    fun tearDown() {
+        runOnMainThreadAndWaitForIdleSync {
+            if (::constraintLayout.isInitialized && constraintLayout.isAttachedToWindow) {
+                ViewUtils.detachView(constraintLayout)
+            }
+        }
     }
 
     @Test

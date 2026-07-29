@@ -2814,7 +2814,6 @@ public class BubbleStackView extends FrameLayout
     /**
      * Stop monitoring for swipe up gesture
      */
-    @VisibleForTesting
     public void stopMonitoringSwipeUpGesture() {
         stopMonitoringSwipeUpGestureInternal();
     }

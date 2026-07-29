@@ -27,6 +27,7 @@ import com.android.systemui.activity.EmptyTestActivity
 import com.android.systemui.education.ui.view.ContextualEduDialog
 import com.android.systemui.education.ui.viewmodel.ContextualEduToastViewModel
 import kotlin.test.assertEquals
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -54,6 +55,13 @@ class ContextualEduDialogTest : SysuiTestCase() {
     @Before
     fun setUp() {
         whenever(accessibilityManager.isEnabled).thenReturn(true)
+    }
+
+    @After
+    fun tearDown() {
+        if (this::underTest.isInitialized) {
+            underTest.dismiss()
+        }
     }
 
     @Test

@@ -41,6 +41,7 @@ import com.android.systemui.util.mockito.argumentCaptor
 import com.android.systemui.util.mockito.mock
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.DisposableHandle
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,6 +70,13 @@ class StatusOverlayHoverListenerTest : SysuiTestCase() {
     @Before
     fun setUp() {
         looper = TestableLooper.get(this)
+    }
+
+    @After
+    fun tearDown() {
+        if (view.isAttachedToWindow) {
+            ViewUtils.detachView(view)
+        }
     }
 
     @Test

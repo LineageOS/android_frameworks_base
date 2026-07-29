@@ -34,11 +34,13 @@ import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.colors.SurfaceEffectColors
 import com.android.systemui.res.R
+import com.android.systemui.runOnMainThreadAndWaitForIdleSync
 import com.android.systemui.statusbar.notification.FakeShadowView
 import com.android.systemui.statusbar.notification.NotificationUtils
 import com.android.systemui.statusbar.notification.SourceType
 import com.android.systemui.util.mockito.mock
 import com.google.common.truth.Truth.assertThat
+import org.junit.After
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
@@ -102,6 +104,15 @@ class ActivatableNotificationViewTest : SysuiTestCase() {
             mContext.getColor(com.android.internal.R.color.materialColorSurfaceContainerHigh)
         mOpaqueColor = mContext.getColor(com.android.internal.R.color.materialColorSurfaceContainer)
         mSurfaceEffectColor = SurfaceEffectColors.surfaceEffect1(mContext)
+    }
+
+    @After
+    fun tearDown() {
+        runOnMainThreadAndWaitForIdleSync {
+            if (::mView.isInitialized && mView.mContentView.isAttachedToWindow) {
+                ViewUtils.detachView(mView.mContentView)
+            }
+        }
     }
 
     @Test
