@@ -1,0 +1,274 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.customizationbackup;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import android.app.backup.BackupManager;
+import android.app.backup.FullBackupDataOutput;
+import android.app.customization.clock.ClockDescription;
+import android.app.customization.clock.ClockInstance;
+import android.app.customization.clock.ClockManager;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.ParcelFileDescriptor;
+import android.util.ArrayMap;
+
+import androidx.test.filters.SmallTest;
+import androidx.test.runner.AndroidJUnit4;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.junit.runner.RunWith;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+@SmallTest
+@RunWith(AndroidJUnit4.class)
+public class CustomizationBackupAgentTest {
+
+    @Rule public TemporaryFolder mTempFolder = new TemporaryFolder();
+
+    @Mock private Context mMockContext;
+    @Mock private ClockManager mMockClockManager;
+    @Mock private BackupManager mMockBackupManager;
+    @Mock private SharedPreferences mMockSharedPreferences;
+    @Mock private SharedPreferences.Editor mMockEditor;
+    @Mock private FullBackupDataOutput mMockBackupDataOutput;
+    @Mock private ClockInstance mMockClockInstance;
+    @Mock private ClockDescription mMockClockDescription;
+
+    private TestCustomizationBackupAgent mAgent;
+    private File mFilesDir;
+
+    // A list to track which files the agent attempted to back up
+    private List<String> mBackedUpFiles = new ArrayList<>();
+
+    @Before
+    public void setUp() throws Exception {
+        MockitoAnnotations.initMocks(this);
+
+        mFilesDir = mTempFolder.newFolder("files");
+
+        // Set up SharedPreferences mocks
+        when(mMockContext.getSharedPreferences(anyString(), anyInt()))
+                .thenReturn(mMockSharedPreferences);
+        when(mMockSharedPreferences.getString(anyString(), anyString()))
+                .thenReturn(null); // Default to no previous backup
+        when(mMockSharedPreferences.edit()).thenReturn(mMockEditor);
+        when(mMockEditor.putString(anyString(), anyString())).thenReturn(mMockEditor);
+
+        // Instantiate the test agent
+        mAgent = new TestCustomizationBackupAgent();
+
+        // Inject the mocked dependencies using reflection to bypass standard onCreate system
+        // service lookups
+        injectField(mAgent, "mClockManager", mMockClockManager);
+        injectField(mAgent, "mBackupManager", mMockBackupManager);
+        injectField(mAgent, "mEventLogger", mock(CustomizationEventLogger.class));
+    }
+
+    @After
+    public void tearDown() {
+        mBackedUpFiles.clear();
+    }
+
+    @Test
+    public void testOnFullBackup_noClock_backsUpEmptySentinel() throws Exception {
+        when(mMockClockManager.getClockInstance()).thenReturn(null);
+
+        mAgent.onFullBackup(mMockBackupDataOutput);
+
+        assertTrue(mBackedUpFiles.contains(CustomizationBackupAgent.EMPTY_SENTINEL));
+        assertFalse(mBackedUpFiles.contains(CustomizationBackupAgent.CLOCK_DESCRIPTION_STAGE));
+    }
+
+    @Test
+    public void testOnFullBackup_withChangedClock_backsUpDescriptionAndAssets() throws Exception {
+        // Setup: Clock has changed (Last ID = null, Current ID = "clock_id")
+        when(mMockSharedPreferences.getString(CustomizationBackupAgent.BACKUP_CLOCK_ID, null))
+                .thenReturn(null);
+        when(mMockClockInstance.getClockDescription()).thenReturn(mMockClockDescription);
+        when(mMockClockDescription.getId()).thenReturn("clock_id");
+        when(mMockClockManager.getClockInstance()).thenReturn(mMockClockInstance);
+        // Mock the XML description file PFD
+        File dummyXmlFile = mTempFolder.newFile("dummy_desc.xml");
+        ParcelFileDescriptor dummyXmlPfd =
+                ParcelFileDescriptor.open(dummyXmlFile, ParcelFileDescriptor.MODE_READ_ONLY);
+        when(mMockClockManager.getClockDescriptionFile()).thenReturn(dummyXmlPfd);
+        // Mock the Asset PNG PFD
+        String assetName = "clock_asset_1.png";
+        List<String> assetNames = new ArrayList<>();
+        assetNames.add(assetName);
+        when(mMockClockDescription.getAssetNames()).thenReturn(assetNames);
+        File dummyAssetFile = mTempFolder.newFile("dummy_asset.png");
+        ParcelFileDescriptor dummyAssetPfd =
+                ParcelFileDescriptor.open(dummyAssetFile, ParcelFileDescriptor.MODE_READ_ONLY);
+        Map<String, ParcelFileDescriptor> assetMap = new ArrayMap<>();
+        assetMap.put(assetName, dummyAssetPfd);
+        when(mMockClockInstance.getAssets()).thenReturn(assetMap);
+
+        mAgent.onFullBackup(mMockBackupDataOutput);
+
+        assertTrue(mBackedUpFiles.contains(CustomizationBackupAgent.CLOCK_DESCRIPTION_STAGE));
+        assertTrue(mBackedUpFiles.contains(assetName));
+        verify(mMockEditor).putString(CustomizationBackupAgent.BACKUP_CLOCK_ID, "clock_id");
+        verify(mMockEditor).apply();
+    }
+
+    @Test
+    public void testOnRestoreFinished_clearsStagingFilesButKeepsPrefs() throws Exception {
+        File xmlStage = new File(mFilesDir, CustomizationBackupAgent.CLOCK_DESCRIPTION_STAGE);
+        File assetStage = new File(mFilesDir, "clock_asset_1.png");
+        File prefsFile =
+                new File(mFilesDir, "customization_backup_prefs.xml"); // Standard prefs format
+        new FileOutputStream(xmlStage).close();
+        new FileOutputStream(assetStage).close();
+        new FileOutputStream(prefsFile).close();
+
+        // Note: Because we are writing empty dummy XML files, restoreClockDescriptionFromXml
+        // will throw an internal XmlPullParserException, catch it, log an error, and return null.
+        mAgent.onRestoreFinished();
+
+        assertFalse(xmlStage.exists());
+        assertFalse(assetStage.exists());
+        assertTrue(prefsFile.exists());
+        verify(mMockEditor).putString(CustomizationBackupAgent.BACKUP_CLOCK_ID, "");
+        verify(mMockEditor).apply();
+    }
+
+    @Test
+    public void testOnFullBackup_maliciousAssetName_isSkipped() throws Exception {
+        // Setup Clock
+        when(mMockSharedPreferences.getString(CustomizationBackupAgent.BACKUP_CLOCK_ID, null))
+                .thenReturn(null);
+        when(mMockClockInstance.getClockDescription()).thenReturn(mMockClockDescription);
+        when(mMockClockDescription.getId()).thenReturn("malicious_clock_id");
+        when(mMockClockManager.getClockInstance()).thenReturn(mMockClockInstance);
+
+        // Mock the XML description file PFD
+        File dummyXmlFile = mTempFolder.newFile("dummy_desc.xml");
+        ParcelFileDescriptor dummyXmlPfd =
+                ParcelFileDescriptor.open(dummyXmlFile, ParcelFileDescriptor.MODE_READ_ONLY);
+        when(mMockClockManager.getClockDescriptionFile()).thenReturn(dummyXmlPfd);
+
+        // Setup malicious asset name
+        String maliciousAssetName = "../shared_prefs/customization_backup_prefs.xml";
+        List<String> assetNames = new ArrayList<>();
+        assetNames.add(maliciousAssetName);
+        when(mMockClockDescription.getAssetNames()).thenReturn(assetNames);
+
+        File dummyAssetFile = mTempFolder.newFile("dummy_asset.png");
+        ParcelFileDescriptor dummyAssetPfd =
+                ParcelFileDescriptor.open(dummyAssetFile, ParcelFileDescriptor.MODE_READ_ONLY);
+        Map<String, ParcelFileDescriptor> assetMap = new ArrayMap<>();
+        assetMap.put(maliciousAssetName, dummyAssetPfd);
+        when(mMockClockInstance.getAssets()).thenReturn(assetMap);
+
+        // Execute the backup
+        mAgent.onFullBackup(mMockBackupDataOutput);
+
+        // Assert the description was backed up, but the malicious file was completely ignored.
+        assertTrue(mBackedUpFiles.contains(CustomizationBackupAgent.CLOCK_DESCRIPTION_STAGE));
+        assertFalse(mBackedUpFiles.contains(maliciousAssetName));
+    }
+
+    @Test
+    public void testOnFullBackup_absolutePathAssetName_isSkipped() throws Exception {
+        when(mMockSharedPreferences.getString(CustomizationBackupAgent.BACKUP_CLOCK_ID, null))
+                .thenReturn(null);
+        when(mMockClockInstance.getClockDescription()).thenReturn(mMockClockDescription);
+        when(mMockClockDescription.getId()).thenReturn("clock_id");
+        when(mMockClockManager.getClockInstance()).thenReturn(mMockClockInstance);
+
+        File dummyXmlFile = mTempFolder.newFile("dummy_desc2.xml");
+        ParcelFileDescriptor dummyXmlPfd =
+                ParcelFileDescriptor.open(dummyXmlFile, ParcelFileDescriptor.MODE_READ_ONLY);
+        when(mMockClockManager.getClockDescriptionFile()).thenReturn(dummyXmlPfd);
+
+        // Setup malicious absolute path asset
+        String absolutePathAsset = "/etc/passwd";
+        List<String> assetNames = new ArrayList<>();
+        assetNames.add(absolutePathAsset);
+        when(mMockClockDescription.getAssetNames()).thenReturn(assetNames);
+
+        File dummyAssetFile = mTempFolder.newFile("dummy_asset2.png");
+        ParcelFileDescriptor dummyAssetPfd =
+                ParcelFileDescriptor.open(dummyAssetFile, ParcelFileDescriptor.MODE_READ_ONLY);
+        Map<String, ParcelFileDescriptor> assetMap = new ArrayMap<>();
+        assetMap.put(absolutePathAsset, dummyAssetPfd);
+        when(mMockClockInstance.getAssets()).thenReturn(assetMap);
+
+        // Execute
+        mAgent.onFullBackup(mMockBackupDataOutput);
+
+        // Assert
+        assertFalse(mBackedUpFiles.contains(absolutePathAsset));
+    }
+
+    /**
+     * A test implementation of the agent that overrides Android Context lookups and intercepts the
+     * final file streaming step.
+     */
+    private class TestCustomizationBackupAgent extends CustomizationBackupAgent {
+        @Override
+        public Context getBaseContext() {
+            return mMockContext;
+        }
+
+        @Override
+        public File getFilesDir() {
+            return mFilesDir;
+        }
+
+        @Override
+        public SharedPreferences getSharedPreferences(String name, int mode) {
+            return mMockSharedPreferences;
+        }
+
+        @Override
+        protected void backupFile(File file, FullBackupDataOutput data) {
+            mBackedUpFiles.add(file.getName());
+        }
+    }
+
+    /**
+     * Helper method to inject mocked managers into private fields using reflection, bypassing the
+     * need to call standard Context system services.
+     */
+    private void injectField(Object target, String fieldName, Object value) throws Exception {
+        Field field = target.getClass().getSuperclass().getDeclaredField(fieldName);
+        field.setAccessible(true);
+        field.set(target, value);
+    }
+}
