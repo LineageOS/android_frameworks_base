@@ -52,14 +52,12 @@ import com.android.systemui.util.children
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 /** Populates additional information in conversation notifications */
 class ConversationNotificationProcessor
 @Inject
 constructor(
-    @ShadeDisplayAware private val context: Context,
     private val launcherApps: LauncherApps,
     private val conversationNotificationManager: ConversationNotificationManager,
     private val decorator: SummarizationDecorator,
