@@ -16,6 +16,8 @@
 
 package com.android.internal.widget;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
@@ -26,13 +28,13 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
+import android.platform.test.annotations.Presubmit;
 
 import androidx.test.internal.runner.junit4.AndroidJUnit4ClassRunner;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.frameworks.coretests.R;
 
-import static com.google.common.truth.Truth.assertThat;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -40,6 +42,7 @@ import org.junit.runner.RunWith;
 import java.io.IOException;
 
 @RunWith(AndroidJUnit4ClassRunner.class)
+@Presubmit
 public class LocalImageResolverTest {
 
     private final Context mContext = InstrumentationRegistry.getInstrumentation().getContext();
@@ -290,12 +293,13 @@ public class LocalImageResolverTest {
         LocalImageResolver.resolveImage(uri, mContext);
     }
 
-    @Test(expected = RuntimeException.class)
-    public void resolveImage_withSize_veryLargeResource_throwsException() {
-        // Passing in an unreasonably large image should throw an exception.
+    @Test
+    public void resolveImage_withSize_veryLargeResource_returnsNull() {
+        // Passing in an unreasonably large image should return null.
         Uri uri = Uri.parse("android.resource://"
                 + mContext.getPackageName() + "/" + R.drawable.test16000x16000);
-        LocalImageResolver.resolveImage(uri, mContext, 480, 480);
+        Drawable d = LocalImageResolver.resolveImage(uri, mContext, 480, 480);
+        assertThat(d).isNull();
     }
 
     @Test
@@ -351,11 +355,12 @@ public class LocalImageResolverTest {
         LocalImageResolver.resolveImage(uri, mContext);
     }
 
-    @Test(expected = RuntimeException.class)
-    public void resolveImage_asset_invalidMimeType_withSize() {
+    @Test
+    public void resolveImage_asset_invalidMimeType_withSize_returnsNull() {
         // dng mimetype is not supported
         Uri uri = Uri.parse("android.resource://"
                 + mContext.getPackageName() + "/" + R.raw.dng_opcode_MapTable_ProcessArea);
-        LocalImageResolver.resolveImage(uri, mContext, 480, 480);
+        Drawable d = LocalImageResolver.resolveImage(uri, mContext, 480, 480);
+        assertThat(d).isNull();
     }
 }
