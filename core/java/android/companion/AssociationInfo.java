@@ -139,10 +139,10 @@ public final class AssociationInfo implements Parcelable {
 
     private final boolean mRemoteAiAgentSupported;
 
-    @Nullable
+    @NonNull
     private final int[] mTrustTypes;
 
-    @Nullable
+    @NonNull
     private final int[] mRequestedTrustTypes;
 
     /**
@@ -184,8 +184,9 @@ public final class AssociationInfo implements Parcelable {
         mTimeMetadataSentMs = builder.mTimeMetadataSentMs;
         mExtraPermissions = builder.mExtraPermissions;
         mRemoteAiAgentSupported = builder.mRemoteAiAgentSupported;
-        mTrustTypes = builder.mTrustTypes;
-        mRequestedTrustTypes = builder.mRequestedTrustTypes;
+        mTrustTypes = builder.mTrustTypes != null ? builder.mTrustTypes : new int[0];
+        mRequestedTrustTypes = builder.mRequestedTrustTypes != null
+                ? builder.mRequestedTrustTypes : new int[0];
     }
 
     /**
@@ -351,20 +352,22 @@ public final class AssociationInfo implements Parcelable {
     }
 
     /**
-     * @return An array of enabled trust types for this association.
+     * @return An array of enabled trust types for this association, or an empty array if
+     *         none are enabled.
      */
     @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
-    @Nullable
+    @NonNull
     public int[] getTrustTypes() {
         return mTrustTypes;
     }
 
     /**
-     * @return An array of requested trust types for this association.
+     * @return An array of requested trust types for this association, or an empty array if
+     *         none are requested.
      */
     @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
     @Hide
-    @Nullable
+    @NonNull
     public int[] getRequestedTrustTypes() {
         return mRequestedTrustTypes;
     }
@@ -582,11 +585,6 @@ public final class AssociationInfo implements Parcelable {
         if (!(o instanceof AssociationInfo)) return false;
         final AssociationInfo that = (AssociationInfo) o;
 
-        final byte[] thisObfuscatedIdBytes = mObfuscatedId != null
-                ? mObfuscatedId.getBytes(StandardCharsets.UTF_8) : null;
-        final byte[] thatObfuscatedIdBytes = that.mObfuscatedId != null
-                ? that.mObfuscatedId.getBytes(StandardCharsets.UTF_8) : null;
-
         return mId == that.mId
                 && mUserId == that.mUserId
                 && mSelfManaged == that.mSelfManaged
@@ -605,7 +603,8 @@ public final class AssociationInfo implements Parcelable {
                 && mTransportFlags == that.mTransportFlags
                 && isSameIcon(mDeviceIcon, that.mDeviceIcon)
                 && Objects.equals(mDeviceId, that.mDeviceId)
-                && MessageDigest.isEqual(thisObfuscatedIdBytes, thatObfuscatedIdBytes)
+                && MessageDigest.isEqual(mObfuscatedId.getBytes(StandardCharsets.UTF_8),
+                that.mObfuscatedId.getBytes(StandardCharsets.UTF_8))
                 && Objects.equals(mPackagesToNotify, that.mPackagesToNotify)
                 && BaseBundle.kindofEquals(mMetadata, that.mMetadata)
                 && mTimeMetadataSentMs == that.mTimeMetadataSentMs
@@ -724,8 +723,10 @@ public final class AssociationInfo implements Parcelable {
         mTimeMetadataSentMs = in.readLong();
         mExtraPermissions = new HashSet<>(in.createStringArrayList());
         mRemoteAiAgentSupported = in.readBoolean();
-        mTrustTypes = in.createIntArray();
-        mRequestedTrustTypes = in.createIntArray();
+        int[] trustTypes = in.createIntArray();
+        mTrustTypes = trustTypes != null ? trustTypes : new int[0];
+        int[] requestedTrustTypes = in.createIntArray();
+        mRequestedTrustTypes = requestedTrustTypes != null ? requestedTrustTypes : new int[0];
     }
 
     @NonNull
@@ -772,8 +773,8 @@ public final class AssociationInfo implements Parcelable {
         private long mTimeMetadataSentMs;
         private Set<String> mExtraPermissions = new HashSet<>();
         private boolean mRemoteAiAgentSupported;
-        private int[] mTrustTypes;
-        private int[] mRequestedTrustTypes;
+        private int[] mTrustTypes = new int[0];
+        private int[] mRequestedTrustTypes = new int[0];
 
         @TestApi
         public Builder(int id, int userId, @NonNull String packageName) {
@@ -1005,10 +1006,9 @@ public final class AssociationInfo implements Parcelable {
 
         @TestApi
         @NonNull
-        @SuppressLint("MissingGetterMatchingBuilder")
         @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
-        public Builder setTrustTypes(@Nullable int[] trustTypes) {
-            mTrustTypes = trustTypes;
+        public Builder setTrustTypes(@NonNull int[] trustTypes) {
+            mTrustTypes = Objects.requireNonNull(trustTypes);
             return this;
         }
 
@@ -1018,8 +1018,8 @@ public final class AssociationInfo implements Parcelable {
         @NonNull
         @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
         @Hide
-        public Builder setRequestedTrustTypes(@Nullable int[] requestedTrustTypes) {
-            mRequestedTrustTypes = requestedTrustTypes;
+        public Builder setRequestedTrustTypes(@NonNull int[] requestedTrustTypes) {
+            mRequestedTrustTypes = Objects.requireNonNull(requestedTrustTypes);
             return this;
         }
 
