@@ -28,13 +28,13 @@ import java.util.LinkedHashMap;
 import java.util.Objects;
 
 /**
- * Class containing the state of a certain policy (e.g. all values set by different admins,
- * current resolved policy, etc).
+ * Class containing the state of a certain policy (e.g. all values set by different admins, current
+ * resolved policy, etc).
  *
- * <p>Note that the value returned from {@link #getCurrentResolvedPolicy()} might not match any
- * of the values in {@link #getPoliciesSetByAdmins()} as some policies might be affected by a
- * conflicting global policy set on the device (retrieved using
- * {@link DevicePolicyState#getPoliciesForUser} with {@link android.os.UserHandle#ALL}.
+ * <p>Note that the value returned from {@link #getCurrentResolvedPolicy()} might not match any of
+ * the values in {@link #getPoliciesSetByAdmins()} as some policies might be affected by a
+ * conflicting global policy set on the device (retrieved using {@link
+ * DevicePolicyState#getPoliciesForUser} with {@link android.os.UserHandle#ALL}.
  */
 @SystemApi
 public final class PolicyState<V> implements Parcelable {
@@ -59,21 +59,21 @@ public final class PolicyState<V> implements Parcelable {
     private PolicyState(Parcel source) {
         int size = source.readInt();
         for (int i = 0; i < size; i++) {
-            EnforcingAdmin admin = source.readParcelable(EnforcingAdmin.class.getClassLoader(),
-                    EnforcingAdmin.class);
-            PolicyValue<V> policyValue = source.readParcelable(PolicyValue.class.getClassLoader(),
-                    PolicyValue.class);
+            EnforcingAdmin admin =
+                    source.readParcelable(
+                            EnforcingAdmin.class.getClassLoader(), EnforcingAdmin.class);
+            PolicyValue<V> policyValue =
+                    source.readParcelable(PolicyValue.class.getClassLoader(), PolicyValue.class);
             mPoliciesSetByAdmins.put(admin, policyValue);
         }
-        mCurrentResolvedPolicy = source.readParcelable(PolicyValue.class.getClassLoader(),
-                PolicyValue.class);
-        mResolutionMechanism = source.readParcelable(ResolutionMechanism.class.getClassLoader(),
-                ResolutionMechanism.class);
+        mCurrentResolvedPolicy =
+                source.readParcelable(PolicyValue.class.getClassLoader(), PolicyValue.class);
+        mResolutionMechanism =
+                source.readParcelable(
+                        ResolutionMechanism.class.getClassLoader(), ResolutionMechanism.class);
     }
 
-    /**
-     * Returns all values set by admins for this policy
-     */
+    /** Returns all values set by admins for this policy */
     @NonNull
     public LinkedHashMap<EnforcingAdmin, V> getPoliciesSetByAdmins() {
         LinkedHashMap<EnforcingAdmin, V> policies = new LinkedHashMap<>();
@@ -83,17 +83,15 @@ public final class PolicyState<V> implements Parcelable {
         return policies;
     }
 
-    /**
-     * Returns the current resolved policy value.
-     */
+    /** Returns the current resolved policy value. */
     @Nullable
     public V getCurrentResolvedPolicy() {
         return mCurrentResolvedPolicy == null ? null : mCurrentResolvedPolicy.getValue();
     }
 
     /**
-     * Returns the resolution mechanism used to resolve the enforced policy when the policy has
-     * been set by multiple enforcing admins {@link EnforcingAdmin}.
+     * Returns the resolution mechanism used to resolve the enforced policy when the policy has been
+     * set by multiple enforcing admins {@link EnforcingAdmin}.
      */
     @TestApi
     @NonNull
@@ -104,8 +102,12 @@ public final class PolicyState<V> implements Parcelable {
     @Override
     public String toString() {
         return "PolicyState { mPoliciesSetByAdmins= "
-                + mPoliciesSetByAdmins + ", mCurrentResolvedPolicy= " + mCurrentResolvedPolicy
-                + ", mResolutionMechanism= " + mResolutionMechanism + " }";
+                + mPoliciesSetByAdmins
+                + ", mCurrentResolvedPolicy= "
+                + mCurrentResolvedPolicy
+                + ", mResolutionMechanism= "
+                + mResolutionMechanism
+                + " }";
     }
 
     @Override

@@ -39,19 +39,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The factory reset protection policy determines which accounts can unlock a device that
- * has gone through untrusted factory reset.
- * <p>
- * Only a device owner or profile owner of an organization-owned device can set a factory
- * reset protection policy for the device by calling the {@code DevicePolicyManager} method
- * {@link DevicePolicyManager#setFactoryResetProtectionPolicy(ComponentName,
+ * The factory reset protection policy determines which accounts can unlock a device that has gone
+ * through untrusted factory reset.
+ *
+ * <p>Only a device owner or profile owner of an organization-owned device can set a factory reset
+ * protection policy for the device by calling the {@code DevicePolicyManager} method {@link
+ * DevicePolicyManager#setFactoryResetProtectionPolicy(ComponentName,
  * FactoryResetProtectionPolicy)}}.
- * <p>
- * Normally factory reset protection does not kick in if the device is factory reset via Settings.
- * This is also the case when a device owner sets factory reset protection policy. However,
- * when a profile owner of an organization-owned device sets factory reset protection policy that
- * locks the device to specific accounts, the policy will take effect even if factory reset is
- * performed from Settings.
+ *
+ * <p>Normally factory reset protection does not kick in if the device is factory reset via
+ * Settings. This is also the case when a device owner sets factory reset protection policy.
+ * However, when a profile owner of an organization-owned device sets factory reset protection
+ * policy that locks the device to specific accounts, the policy will take effect even if factory
+ * reset is performed from Settings.
  *
  * @see DevicePolicyManager#setFactoryResetProtectionPolicy
  * @see DevicePolicyManager#getFactoryResetProtectionPolicy
@@ -69,47 +69,40 @@ public final class FactoryResetProtectionPolicy implements Parcelable {
     private final List<String> mFactoryResetProtectionAccounts;
     private final boolean mFactoryResetProtectionEnabled;
 
-    private FactoryResetProtectionPolicy(List<String> factoryResetProtectionAccounts,
-            boolean factoryResetProtectionEnabled) {
+    private FactoryResetProtectionPolicy(
+            List<String> factoryResetProtectionAccounts, boolean factoryResetProtectionEnabled) {
         mFactoryResetProtectionAccounts = factoryResetProtectionAccounts;
         mFactoryResetProtectionEnabled = factoryResetProtectionEnabled;
     }
 
-    /**
-     * Get the list of accounts that can provision a device which has been factory reset.
-     */
+    /** Get the list of accounts that can provision a device which has been factory reset. */
     public @NonNull List<String> getFactoryResetProtectionAccounts() {
         return mFactoryResetProtectionAccounts;
     }
 
-    /**
-     * Return whether factory reset protection for the device is enabled or not.
-     */
+    /** Return whether factory reset protection for the device is enabled or not. */
     public boolean isFactoryResetProtectionEnabled() {
         return mFactoryResetProtectionEnabled;
     }
 
-    /**
-     * Builder class for {@link FactoryResetProtectionPolicy} objects.
-     */
+    /** Builder class for {@link FactoryResetProtectionPolicy} objects. */
     public static class Builder {
         private List<String> mFactoryResetProtectionAccounts;
         private boolean mFactoryResetProtectionEnabled;
 
-        /**
-         * Initialize a new Builder to construct a {@link FactoryResetProtectionPolicy}.
-         */
+        /** Initialize a new Builder to construct a {@link FactoryResetProtectionPolicy}. */
         public Builder() {
             mFactoryResetProtectionEnabled = true;
-        };
+        }
+        ;
 
         /**
          * Sets which accounts can unlock a device that has been factory reset.
-         * <p>
-         * Once set, the consumer unlock flow will be disabled and only accounts in this list
-         * can unlock factory reset protection after untrusted factory reset.
-         * <p>
-         * It's up to the FRP management agent to interpret the {@code String} as account it
+         *
+         * <p>Once set, the consumer unlock flow will be disabled and only accounts in this list can
+         * unlock factory reset protection after untrusted factory reset.
+         *
+         * <p>It's up to the FRP management agent to interpret the {@code String} as account it
          * supports. Please consult their relevant documentation for details.
          *
          * @param factoryResetProtectionAccounts list of accounts.
@@ -124,8 +117,8 @@ public final class FactoryResetProtectionPolicy implements Parcelable {
 
         /**
          * Sets whether factory reset protection is enabled or not.
-         * <p>
-         * Once disabled, factory reset protection will not kick in all together when the device
+         *
+         * <p>Once disabled, factory reset protection will not kick in all together when the device
          * goes through untrusted factory reset. This applies to both the consumer unlock flow and
          * the admin account overrides via {@link #setFactoryResetProtectionAccounts}. By default,
          * factory reset protection is enabled.
@@ -146,16 +139,18 @@ public final class FactoryResetProtectionPolicy implements Parcelable {
          */
         @NonNull
         public FactoryResetProtectionPolicy build() {
-            return new FactoryResetProtectionPolicy(mFactoryResetProtectionAccounts,
-                    mFactoryResetProtectionEnabled);
+            return new FactoryResetProtectionPolicy(
+                    mFactoryResetProtectionAccounts, mFactoryResetProtectionEnabled);
         }
     }
 
     @Override
     public String toString() {
         return "FactoryResetProtectionPolicy{"
-                + "mFactoryResetProtectionAccounts=" + mFactoryResetProtectionAccounts
-                + ", mFactoryResetProtectionEnabled=" + mFactoryResetProtectionEnabled
+                + "mFactoryResetProtectionAccounts="
+                + mFactoryResetProtectionAccounts
+                + ", mFactoryResetProtectionEnabled="
+                + mFactoryResetProtectionEnabled
                 + '}';
     }
 
@@ -163,7 +158,7 @@ public final class FactoryResetProtectionPolicy implements Parcelable {
     public void writeToParcel(@NonNull Parcel dest, @Nullable int flags) {
         int accountsCount = mFactoryResetProtectionAccounts.size();
         dest.writeInt(accountsCount);
-        for (String account: mFactoryResetProtectionAccounts) {
+        for (String account : mFactoryResetProtectionAccounts) {
             dest.writeString(account);
         }
         dest.writeBoolean(mFactoryResetProtectionEnabled);
@@ -186,28 +181,28 @@ public final class FactoryResetProtectionPolicy implements Parcelable {
                     }
                     boolean factoryResetProtectionEnabled = in.readBoolean();
 
-                    return new FactoryResetProtectionPolicy(factoryResetProtectionAccounts,
-                            factoryResetProtectionEnabled);
+                    return new FactoryResetProtectionPolicy(
+                            factoryResetProtectionAccounts, factoryResetProtectionEnabled);
                 }
 
                 @Override
                 public FactoryResetProtectionPolicy[] newArray(int size) {
                     return new FactoryResetProtectionPolicy[size];
                 }
-    };
+            };
 
     /**
      * Restore a previously saved FactoryResetProtectionPolicy from XML.
-     * <p>
-     * No validation is required on the reconstructed policy since the XML was previously
-     * created by the system server from a validated policy.
+     *
+     * <p>No validation is required on the reconstructed policy since the XML was previously created
+     * by the system server from a validated policy.
      */
     @Hide
     @Nullable
     public static FactoryResetProtectionPolicy readFromXml(@NonNull TypedXmlPullParser parser) {
         try {
-            boolean factoryResetProtectionEnabled = parser.getAttributeBoolean(null,
-                    KEY_FACTORY_RESET_PROTECTION_ENABLED, false);
+            boolean factoryResetProtectionEnabled =
+                    parser.getAttributeBoolean(null, KEY_FACTORY_RESET_PROTECTION_ENABLED, false);
 
             List<String> factoryResetProtectionAccounts = new ArrayList<>();
             int outerDepth = parser.getDepth();
@@ -220,12 +215,11 @@ public final class FactoryResetProtectionPolicy implements Parcelable {
                 if (!parser.getName().equals(KEY_FACTORY_RESET_PROTECTION_ACCOUNT)) {
                     continue;
                 }
-                factoryResetProtectionAccounts.add(
-                        parser.getAttributeValue(null, ATTR_VALUE));
+                factoryResetProtectionAccounts.add(parser.getAttributeValue(null, ATTR_VALUE));
             }
 
-            return new FactoryResetProtectionPolicy(factoryResetProtectionAccounts,
-                    factoryResetProtectionEnabled);
+            return new FactoryResetProtectionPolicy(
+                    factoryResetProtectionAccounts, factoryResetProtectionEnabled);
         } catch (XmlPullParserException | IOException e) {
             Log.w(LOG_TAG, "Reading from xml failed", e);
         }
@@ -234,8 +228,8 @@ public final class FactoryResetProtectionPolicy implements Parcelable {
 
     @Hide
     public void writeToXml(@NonNull TypedXmlSerializer out) throws IOException {
-        out.attributeBoolean(null, KEY_FACTORY_RESET_PROTECTION_ENABLED,
-                mFactoryResetProtectionEnabled);
+        out.attributeBoolean(
+                null, KEY_FACTORY_RESET_PROTECTION_ENABLED, mFactoryResetProtectionEnabled);
         for (String account : mFactoryResetProtectionAccounts) {
             out.startTag(null, KEY_FACTORY_RESET_PROTECTION_ACCOUNT);
             out.attribute(null, ATTR_VALUE, account);
@@ -244,11 +238,11 @@ public final class FactoryResetProtectionPolicy implements Parcelable {
     }
 
     /**
-     * Returns if the policy will result in factory reset protection being locked to
-     * admin-specified accounts.
-     * <p>
-     * When a device has a non-empty factory reset protection policy, trusted factory reset
-     * via Settings will no longer remove factory reset protection from the device.
+     * Returns if the policy will result in factory reset protection being locked to admin-specified
+     * accounts.
+     *
+     * <p>When a device has a non-empty factory reset protection policy, trusted factory reset via
+     * Settings will no longer remove factory reset protection from the device.
      */
     @Hide
     public boolean isNotEmpty() {

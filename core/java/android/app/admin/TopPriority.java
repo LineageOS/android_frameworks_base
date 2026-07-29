@@ -28,8 +28,8 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Class to identify a top priority resolution mechanism that is used to resolve the enforced
- * policy when being set by multiple admins (see {@link PolicyState#getResolutionMechanism()}).
+ * Class to identify a top priority resolution mechanism that is used to resolve the enforced policy
+ * when being set by multiple admins (see {@link PolicyState#getResolutionMechanism()}).
  *
  * <p>Priorities are defined based on the calling admin's {@link Authority}.
  */
@@ -40,13 +40,11 @@ public final class TopPriority<V> extends ResolutionMechanism<V> {
 
     @Hide
     public TopPriority(@NonNull List<Authority> highestToLowestPriorityAuthorities) {
-        mHighestToLowestPriorityAuthorities = Objects.requireNonNull(
-                highestToLowestPriorityAuthorities);
+        mHighestToLowestPriorityAuthorities =
+                Objects.requireNonNull(highestToLowestPriorityAuthorities);
     }
 
-    /**
-     * Returns an object with the specified order of highest to lowest authorities.
-     */
+    /** Returns an object with the specified order of highest to lowest authorities. */
     private TopPriority(@NonNull Parcel source) {
         mHighestToLowestPriorityAuthorities = new ArrayList<>();
         int size = source.readInt();
@@ -57,8 +55,8 @@ public final class TopPriority<V> extends ResolutionMechanism<V> {
     }
 
     /**
-     * Returns an ordered list of authorities from highest priority to lowest priority for a
-     * certain policy.
+     * Returns an ordered list of authorities from highest priority to lowest priority for a certain
+     * policy.
      */
     @NonNull
     public List<Authority> getHighestToLowestPriorityAuthorities() {
@@ -86,8 +84,10 @@ public final class TopPriority<V> extends ResolutionMechanism<V> {
     @Override
     public String toString() {
         return "TopPriority { mHighestToLowestPriorityAuthorities= "
-                + mHighestToLowestPriorityAuthorities + " }";
+                + mHighestToLowestPriorityAuthorities
+                + " }";
     }
+
     @Override
     public int describeContents() {
         return 0;
@@ -114,5 +114,4 @@ public final class TopPriority<V> extends ResolutionMechanism<V> {
                     return new TopPriority[size];
                 }
             };
-
 }

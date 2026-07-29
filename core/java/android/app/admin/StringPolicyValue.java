@@ -71,7 +71,8 @@ public final class StringPolicyValue extends PolicyValue<String> {
     }
 
     @NonNull
-    public static final Creator<StringPolicyValue> CREATOR = new Creator<StringPolicyValue>() {
+    public static final Creator<StringPolicyValue> CREATOR =
+            new Creator<StringPolicyValue>() {
                 @Override
                 public StringPolicyValue createFromParcel(Parcel source) {
                     return new StringPolicyValue(source);

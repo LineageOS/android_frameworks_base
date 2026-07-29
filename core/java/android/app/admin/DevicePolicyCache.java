@@ -27,13 +27,12 @@ import java.util.Collections;
 import java.util.Map;
 
 /**
- * Stores a copy of the set of device policies maintained by {@link DevicePolicyManager} that
- * can be accessed from any place without risking dead locks.
+ * Stores a copy of the set of device policies maintained by {@link DevicePolicyManager} that can be
+ * accessed from any place without risking dead locks.
  */
 @Hide
 public abstract class DevicePolicyCache {
-    protected DevicePolicyCache() {
-    }
+    protected DevicePolicyCache() {}
 
     /**
      * @return the instance.
@@ -44,9 +43,7 @@ public abstract class DevicePolicyCache {
         return (dpmi != null) ? dpmi.getDevicePolicyCache() : EmptyDevicePolicyCache.INSTANCE;
     }
 
-    /**
-     * See {@link DevicePolicyManager#getScreenCaptureDisabled}
-     */
+    /** See {@link DevicePolicyManager#getScreenCaptureDisabled} */
     public abstract boolean isScreenCaptureAllowed(@UserIdInt int userHandle);
 
     /**
@@ -56,8 +53,8 @@ public abstract class DevicePolicyCache {
     public abstract int getPasswordQuality(@UserIdInt int userHandle);
 
     /**
-     * Caches {@link DevicePolicyManager#getPermissionPolicy(android.content.ComponentName)} of
-     * the given user.
+     * Caches {@link DevicePolicyManager#getPermissionPolicy(android.content.ComponentName)} of the
+     * given user.
      */
     public abstract int getPermissionPolicy(@UserIdInt int userHandle);
 
@@ -67,21 +64,17 @@ public abstract class DevicePolicyCache {
      */
     public abstract @ContentProtectionPolicy int getContentProtectionPolicy(@UserIdInt int userId);
 
-    /**
-     * True if there is an admin on the device who can grant sensor permissions.
-     */
+    /** True if there is an admin on the device who can grant sensor permissions. */
     public abstract boolean canAdminGrantSensorsPermissions();
 
     /**
-     * Returns a map of package names to package names, for which all launcher shortcuts which
-     * match a key package name should be modified to launch the corresponding value package
-     * name in the managed profile. The overridden shortcut should be badged accordingly.
+     * Returns a map of package names to package names, for which all launcher shortcuts which match
+     * a key package name should be modified to launch the corresponding value package name in the
+     * managed profile. The overridden shortcut should be badged accordingly.
      */
     public abstract Map<String, String> getLauncherShortcutOverrides();
 
-    /**
-     * Empty implementation.
-     */
+    /** Empty implementation. */
     private static class EmptyDevicePolicyCache extends DevicePolicyCache {
         private static final EmptyDevicePolicyCache INSTANCE = new EmptyDevicePolicyCache();
 
@@ -109,8 +102,9 @@ public abstract class DevicePolicyCache {
         public boolean canAdminGrantSensorsPermissions() {
             return false;
         }
+
         @Override
-        public Map<String, String>  getLauncherShortcutOverrides() {
+        public Map<String, String> getLauncherShortcutOverrides() {
             return Collections.EMPTY_MAP;
         }
     }

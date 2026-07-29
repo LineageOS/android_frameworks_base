@@ -41,8 +41,8 @@ import java.io.IOException;
 import java.util.Objects;
 
 /**
- * Class used to identify a policy that relates to a certain {@link IntentFilter}
- * (e.g. {@link DevicePolicyManager#addPersistentPreferredActivity}).
+ * Class used to identify a policy that relates to a certain {@link IntentFilter} (e.g. {@link
+ * DevicePolicyManager#addPersistentPreferredActivity}).
  */
 @SystemApi
 public final class IntentFilterPolicyKey extends PolicyKey {
@@ -69,9 +69,7 @@ public final class IntentFilterPolicyKey extends PolicyKey {
         mFilter = source.readTypedObject(IntentFilter.CREATOR);
     }
 
-    /**
-     * Returns the {@link IntentFilter} this policy relates to.
-     */
+    /** Returns the {@link IntentFilter} this policy relates to. */
     @NonNull
     public IntentFilter getIntentFilter() {
         return mFilter;

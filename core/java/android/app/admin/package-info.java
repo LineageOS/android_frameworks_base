@@ -15,13 +15,11 @@
  */
 
 /**
- * <p>Provides device administration features at the system level, allowing you to create
+ * Provides device administration features at the system level, allowing you to create
  * security-aware applications that are useful in enterprise settings, in which IT professionals
- * require rich control over employee devices.</p>
+ * require rich control over employee devices.
  *
- * <p>For more information, see the
- * <a href="{@docRoot}guide/topics/admin/device-admin.html">Device Administration</a> 
- * guide.</p>
- * {@more}
+ * <p>For more information, see the <a href="{@docRoot}guide/topics/admin/device-admin.html">Device
+ * Administration</a> guide. {@more}
  */
 package android.app.admin;

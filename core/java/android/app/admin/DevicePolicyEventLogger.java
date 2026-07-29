@@ -29,11 +29,10 @@ import java.util.Objects;
 
 /**
  * A wrapper for logging managed device events using {@link StatsLog}.
- * <p/>
- * This class allows chaining - each of its methods returns a reference to the current instance.
- * <p/>
- * Example usage:
- * <code><pre>
+ *
+ * <p>This class allows chaining - each of its methods returns a reference to the current instance.
+ *
+ * <p>Example usage: <code><pre>
  * import android.stats.devicepolicy.DevicePolicyEnums;
  *
  * DevicePolicyEventLogger
@@ -60,71 +59,55 @@ public class DevicePolicyEventLogger {
     }
 
     /**
-     * Creates a new {@link DevicePolicyEventLogger} instance for the specified
-     * <code>eventId</code>.
+     * Creates a new {@link DevicePolicyEventLogger} instance for the specified <code>eventId</code>
+     * .
      *
      * @param eventId one of {@link android.stats.devicepolicy.DevicePolicyEnums} as defined in
-     * <code>core/proto/android/stats/devicepolicy/device_policy_enums.proto</code>
+     *     <code>core/proto/android/stats/devicepolicy/device_policy_enums.proto</code>
      */
     public static DevicePolicyEventLogger createEvent(int eventId) {
         return new DevicePolicyEventLogger(eventId);
     }
 
-    /**
-     * Returns the event id.
-     */
+    /** Returns the event id. */
     public int getEventId() {
         return mEventId;
     }
 
-    /**
-     * Sets a generic <code>int</code> value.
-     */
+    /** Sets a generic <code>int</code> value. */
     public DevicePolicyEventLogger setInt(int value) {
         mIntValue = value;
         return this;
     }
 
-    /**
-     * Returns the generic <code>int</code> value.
-     */
+    /** Returns the generic <code>int</code> value. */
     public int getInt() {
         return mIntValue;
     }
 
-    /**
-     * Sets a generic <code>boolean</code> value.
-     */
+    /** Sets a generic <code>boolean</code> value. */
     public DevicePolicyEventLogger setBoolean(boolean value) {
         mBooleanValue = value;
         return this;
     }
 
-    /**
-     * Returns the generic <code>boolean</code> value.
-     */
+    /** Returns the generic <code>boolean</code> value. */
     public boolean getBoolean() {
         return mBooleanValue;
     }
 
-    /**
-     * Sets a time period in milliseconds.
-     */
+    /** Sets a time period in milliseconds. */
     public DevicePolicyEventLogger setTimePeriod(long timePeriodMillis) {
         mTimePeriodMs = timePeriodMillis;
         return this;
     }
 
-    /**
-     * Returns the time period in milliseconds.
-     */
+    /** Returns the time period in milliseconds. */
     public long getTimePeriod() {
         return mTimePeriodMs;
     }
 
-    /**
-     * Sets generic <code>String</code> values.
-     */
+    /** Sets generic <code>String</code> values. */
     public DevicePolicyEventLogger setStrings(String... values) {
         mStringArrayValue = values;
         return this;
@@ -132,9 +115,9 @@ public class DevicePolicyEventLogger {
 
     /**
      * Sets generic <code>String</code> values.
-     * <p/>
-     * {@link #write()} logs the concatenation of <code>value</code> and <code>values</code>,
-     * in that order.
+     *
+     * <p>{@link #write()} logs the concatenation of <code>value</code> and <code>values</code>, in
+     * that order.
      */
     public DevicePolicyEventLogger setStrings(String value, String[] values) {
         Objects.requireNonNull(values, "values parameter cannot be null");
@@ -146,9 +129,9 @@ public class DevicePolicyEventLogger {
 
     /**
      * Sets generic <code>String</code> values.
-     * <p/>
-     * {@link #write()} logs the concatenation of <code>value1</code>, <code>value2</code>
-     * and <code>values</code>, in that order.
+     *
+     * <p>{@link #write()} logs the concatenation of <code>value1</code>, <code>value2</code> and
+     * <code>values</code>, in that order.
      */
     public DevicePolicyEventLogger setStrings(String value1, String value2, String[] values) {
         Objects.requireNonNull(values, "values parameter cannot be null");
@@ -159,9 +142,7 @@ public class DevicePolicyEventLogger {
         return this;
     }
 
-    /**
-     * Returns a copy of the generic <code>String[]</code> value.
-     */
+    /** Returns a copy of the generic <code>String[]</code> value. */
     public String[] getStringArray() {
         if (mStringArrayValue == null) {
             return null;
@@ -169,43 +150,41 @@ public class DevicePolicyEventLogger {
         return Arrays.copyOf(mStringArrayValue, mStringArrayValue.length);
     }
 
-    /**
-     * Sets the package name of the admin application.
-     */
+    /** Sets the package name of the admin application. */
     public DevicePolicyEventLogger setAdmin(@Nullable String packageName) {
         mAdminPackageName = packageName;
         return this;
     }
 
-    /**
-     * Sets the package name of the admin application from the {@link ComponentName}.
-     */
+    /** Sets the package name of the admin application from the {@link ComponentName}. */
     public DevicePolicyEventLogger setAdmin(@Nullable ComponentName componentName) {
         mAdminPackageName = (componentName != null ? componentName.getPackageName() : null);
         return this;
     }
 
-    /**
-     * Returns the package name of the admin application.
-     */
+    /** Returns the package name of the admin application. */
     public String getAdminPackageName() {
         return mAdminPackageName;
     }
 
-    /**
-     * Writes the metric to {@link StatsLog}.
-     */
+    /** Writes the metric to {@link StatsLog}. */
     public void write() {
         byte[] bytes = stringArrayValueToBytes(mStringArrayValue);
-        FrameworkStatsLog.write(FrameworkStatsLog.DEVICE_POLICY_EVENT, mEventId, mAdminPackageName,
-                mIntValue, mBooleanValue, mTimePeriodMs, bytes);
+        FrameworkStatsLog.write(
+                FrameworkStatsLog.DEVICE_POLICY_EVENT,
+                mEventId,
+                mAdminPackageName,
+                mIntValue,
+                mBooleanValue,
+                mTimePeriodMs,
+                bytes);
     }
 
     /**
      * Converts the <code>String[] array</code> to <code>byte[]</code>.
-     * <p/>
-     * We can't log <code>String[]</code> using {@link StatsLog}. The convention is to assign
-     * the array to a proto object and convert it to <code>byte[]</code>.
+     *
+     * <p>We can't log <code>String[]</code> using {@link StatsLog}. The convention is to assign the
+     * array to a proto object and convert it to <code>byte[]</code>.
      */
     private static byte[] stringArrayValueToBytes(String[] array) {
         if (array == null) {

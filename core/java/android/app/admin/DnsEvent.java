@@ -29,8 +29,8 @@ import java.util.List;
 /**
  * A class that represents a DNS lookup event initiated through the standard network stack.
  *
- * <p>It contains information about the originating app as well as the DNS hostname and resolved
- * IP addresses.
+ * <p>It contains information about the originating app as well as the DNS hostname and resolved IP
+ * addresses.
  */
 public final class DnsEvent extends NetworkEvent implements Parcelable {
 
@@ -47,8 +47,12 @@ public final class DnsEvent extends NetworkEvent implements Parcelable {
     private final int mIpAddressesCount;
 
     @Hide
-    public DnsEvent(String hostname, String[] ipAddresses, int ipAddressesCount,
-            String packageName, long timestamp) {
+    public DnsEvent(
+            String hostname,
+            String[] ipAddresses,
+            int ipAddressesCount,
+            String packageName,
+            long timestamp) {
         super(packageName, timestamp);
         this.mHostname = hostname;
         this.mIpAddresses = ipAddresses;
@@ -97,26 +101,31 @@ public final class DnsEvent extends NetworkEvent implements Parcelable {
 
     @Override
     public String toString() {
-        return String.format("DnsEvent(%d, %s, %s, %d, %d, %s)", mId, mHostname,
+        return String.format(
+                "DnsEvent(%d, %s, %s, %d, %d, %s)",
+                mId,
+                mHostname,
                 (mIpAddresses == null) ? "NONE" : String.join(" ", mIpAddresses),
-                mIpAddressesCount, mTimestamp, mPackageName);
+                mIpAddressesCount,
+                mTimestamp,
+                mPackageName);
     }
 
-    public static final @android.annotation.NonNull Parcelable.Creator<DnsEvent> CREATOR
-            = new Parcelable.Creator<DnsEvent>() {
-        @Override
-        public DnsEvent createFromParcel(Parcel in) {
-            if (in.readInt() != PARCEL_TOKEN_DNS_EVENT) {
-                return null;
-            }
-            return new DnsEvent(in);
-        }
+    public static final @android.annotation.NonNull Parcelable.Creator<DnsEvent> CREATOR =
+            new Parcelable.Creator<DnsEvent>() {
+                @Override
+                public DnsEvent createFromParcel(Parcel in) {
+                    if (in.readInt() != PARCEL_TOKEN_DNS_EVENT) {
+                        return null;
+                    }
+                    return new DnsEvent(in);
+                }
 
-        @Override
-        public DnsEvent[] newArray(int size) {
-            return new DnsEvent[size];
-        }
-    };
+                @Override
+                public DnsEvent[] newArray(int size) {
+                    return new DnsEvent[size];
+                }
+            };
 
     @Override
     public int describeContents() {

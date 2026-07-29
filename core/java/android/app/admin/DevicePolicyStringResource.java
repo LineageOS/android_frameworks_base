@@ -28,8 +28,8 @@ import android.os.Parcelable;
 import java.util.Objects;
 
 /**
- * Used to pass in the required information for updating an enterprise string resource using
- * {@link DevicePolicyResourcesManager#setStrings}.
+ * Used to pass in the required information for updating an enterprise string resource using {@link
+ * DevicePolicyResourcesManager#setStrings}.
  */
 @SystemApi
 public final class DevicePolicyStringResource implements Parcelable {
@@ -42,21 +42,25 @@ public final class DevicePolicyStringResource implements Parcelable {
      * resource using {@link DevicePolicyResourcesManager#setStrings}.
      *
      * <p>It will be used to update the string defined by {@code stringId} to the string with ID
-     * {@code resourceIdInCallingPackage} in the calling package</p>
+     * {@code resourceIdInCallingPackage} in the calling package
      *
      * @param stringId The ID of the string to update.
      * @param resourceIdInCallingPackage The ID of the {@link StringRes} in the calling package to
-     * use as an updated resource.
-     *
+     *     use as an updated resource.
      * @throws IllegalStateException if the resource with ID {@code resourceIdInCallingPackage}
-     * doesn't exist in the {@code context} package.
+     *     doesn't exist in the {@code context} package.
      */
     public DevicePolicyStringResource(
             @NonNull Context context,
             @NonNull String stringId,
             @StringRes int resourceIdInCallingPackage) {
-        this(stringId, resourceIdInCallingPackage, new ParcelableResource(
-                context, resourceIdInCallingPackage, ParcelableResource.RESOURCE_TYPE_STRING));
+        this(
+                stringId,
+                resourceIdInCallingPackage,
+                new ParcelableResource(
+                        context,
+                        resourceIdInCallingPackage,
+                        ParcelableResource.RESOURCE_TYPE_STRING));
     }
 
     private DevicePolicyStringResource(
@@ -71,25 +75,20 @@ public final class DevicePolicyStringResource implements Parcelable {
         this.mResource = resource;
     }
 
-    /**
-     * Returns the ID of the string to update.
-     */
+    /** Returns the ID of the string to update. */
     @NonNull
     public String getStringId() {
         return mStringId;
     }
 
     /**
-     * Returns the ID of the {@link StringRes} in the calling package to use as an updated
-     * resource.
+     * Returns the ID of the {@link StringRes} in the calling package to use as an updated resource.
      */
     public int getResourceIdInCallingPackage() {
         return mResourceIdInCallingPackage;
     }
 
-    /**
-     * Returns the {@link ParcelableResource} of the string.
-     */
+    /** Returns the {@link ParcelableResource} of the string. */
     @Hide
     @NonNull
     public ParcelableResource getResource() {
@@ -125,18 +124,19 @@ public final class DevicePolicyStringResource implements Parcelable {
 
     public static final @NonNull Creator<DevicePolicyStringResource> CREATOR =
             new Creator<DevicePolicyStringResource>() {
-        @Override
-        public DevicePolicyStringResource createFromParcel(Parcel in) {
-            String stringId = in.readString();
-            int resourceIdInCallingPackage = in.readInt();
-            ParcelableResource resource = in.readTypedObject(ParcelableResource.CREATOR);
+                @Override
+                public DevicePolicyStringResource createFromParcel(Parcel in) {
+                    String stringId = in.readString();
+                    int resourceIdInCallingPackage = in.readInt();
+                    ParcelableResource resource = in.readTypedObject(ParcelableResource.CREATOR);
 
-            return new DevicePolicyStringResource(stringId, resourceIdInCallingPackage, resource);
-        }
+                    return new DevicePolicyStringResource(
+                            stringId, resourceIdInCallingPackage, resource);
+                }
 
-        @Override
-        public DevicePolicyStringResource[] newArray(int size) {
-            return new DevicePolicyStringResource[size];
-        }
-    };
+                @Override
+                public DevicePolicyStringResource[] newArray(int size) {
+                    return new DevicePolicyStringResource[size];
+                }
+            };
 }

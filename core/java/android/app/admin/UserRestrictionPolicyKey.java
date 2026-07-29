@@ -28,9 +28,9 @@ import android.os.Parcel;
 import java.util.Objects;
 
 /**
- * Class used to identify a policy that relates to a certain user restriction
- * (See {@link DevicePolicyManager#addUserRestriction} and
- * {@link DevicePolicyManager#addUserRestrictionGlobally}).
+ * Class used to identify a policy that relates to a certain user restriction (See {@link
+ * DevicePolicyManager#addUserRestriction} and {@link
+ * DevicePolicyManager#addUserRestrictionGlobally}).
  */
 @SystemApi
 public final class UserRestrictionPolicyKey extends PolicyKey {
@@ -48,9 +48,7 @@ public final class UserRestrictionPolicyKey extends PolicyKey {
         this(source.readString(), source.readString());
     }
 
-    /**
-     * Returns the user restriction associated with this policy.
-     */
+    /** Returns the user restriction associated with this policy. */
     @NonNull
     public String getRestriction() {
         return mRestriction;

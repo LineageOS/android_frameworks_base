@@ -19,12 +19,10 @@ package android.app.admin;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.TestApi;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * Class to identify a union resolution mechanism for {@code List} policies, it's used to resolve

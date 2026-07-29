@@ -22,8 +22,8 @@ import android.annotation.TestApi;
 import android.os.Parcelable;
 
 /**
- * Abstract class to identify a resolution mechanism that is used to resolve the enforced
- * policy when being set by multiple admins (see {@link PolicyState#getResolutionMechanism()}).
+ * Abstract class to identify a resolution mechanism that is used to resolve the enforced policy
+ * when being set by multiple admins (see {@link PolicyState#getResolutionMechanism()}).
  */
 // This is ok as the constructor is hidden and all subclasses have implemented
 // Parcelable.
@@ -32,5 +32,5 @@ import android.os.Parcelable;
 public abstract class ResolutionMechanism<V> implements Parcelable {
 
     @Hide
-    ResolutionMechanism(){}
+    ResolutionMechanism() {}
 }

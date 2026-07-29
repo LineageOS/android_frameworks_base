@@ -96,8 +96,17 @@ public final class PasswordMetrics implements Parcelable {
         this.credType = credType;
     }
 
-    public PasswordMetrics(int credType , int length, int letters, int upperCase, int lowerCase,
-            int numeric, int symbols, int nonLetter, int nonNumeric, int seqLength) {
+    public PasswordMetrics(
+            int credType,
+            int length,
+            int letters,
+            int upperCase,
+            int lowerCase,
+            int numeric,
+            int symbols,
+            int nonLetter,
+            int nonNumeric,
+            int seqLength) {
         this.credType = credType;
         this.length = length;
         this.letters = letters;
@@ -111,15 +120,24 @@ public final class PasswordMetrics implements Parcelable {
     }
 
     private PasswordMetrics(PasswordMetrics other) {
-        this(other.credType, other.length, other.letters, other.upperCase, other.lowerCase,
-                other.numeric, other.symbols, other.nonLetter, other.nonNumeric, other.seqLength);
+        this(
+                other.credType,
+                other.length,
+                other.letters,
+                other.upperCase,
+                other.lowerCase,
+                other.numeric,
+                other.symbols,
+                other.nonLetter,
+                other.nonNumeric,
+                other.seqLength);
     }
 
     /**
-     * Returns {@code complexityLevel} or {@link DevicePolicyManager#PASSWORD_COMPLEXITY_NONE}
-     * if {@code complexityLevel} is not valid.
+     * Returns {@code complexityLevel} or {@link DevicePolicyManager#PASSWORD_COMPLEXITY_NONE} if
+     * {@code complexityLevel} is not valid.
      *
-     * TODO: move to PasswordPolicy
+     * <p>TODO: move to PasswordPolicy
      */
     @PasswordComplexity
     public static int sanitizeComplexityLevel(@PasswordComplexity int complexityLevel) {
@@ -154,8 +172,8 @@ public final class PasswordMetrics implements Parcelable {
         dest.writeInt(seqLength);
     }
 
-    public static final @NonNull Parcelable.Creator<PasswordMetrics> CREATOR
-            = new Parcelable.Creator<PasswordMetrics>() {
+    public static final @NonNull Parcelable.Creator<PasswordMetrics> CREATOR =
+            new Parcelable.Creator<PasswordMetrics>() {
                 @Override
                 public PasswordMetrics createFromParcel(Parcel in) {
                     int credType = in.readInt();
@@ -168,23 +186,30 @@ public final class PasswordMetrics implements Parcelable {
                     int nonLetter = in.readInt();
                     int nonNumeric = in.readInt();
                     int seqLength = in.readInt();
-                    return new PasswordMetrics(credType, length, letters, upperCase, lowerCase,
-                            numeric, symbols, nonLetter, nonNumeric, seqLength);
+                    return new PasswordMetrics(
+                            credType,
+                            length,
+                            letters,
+                            upperCase,
+                            lowerCase,
+                            numeric,
+                            symbols,
+                            nonLetter,
+                            nonNumeric,
+                            seqLength);
                 }
 
                 @Override
                 public PasswordMetrics[] newArray(int size) {
                     return new PasswordMetrics[size];
                 }
-    };
+            };
 
-    /**
-     * Returns the {@code PasswordMetrics} for the given credential.
-     */
+    /** Returns the {@code PasswordMetrics} for the given credential. */
     public static PasswordMetrics computeForCredential(LockscreenCredential credential) {
         if (credential.isPassword() || credential.isPin()) {
             return computeForPasswordOrPin(credential.getCredential(), credential.isPin());
-        } else if (credential.isPattern())  {
+        } else if (credential.isPattern()) {
             PasswordMetrics metrics = new PasswordMetrics(CREDENTIAL_TYPE_PATTERN);
             metrics.length = credential.size();
             return metrics;
@@ -195,9 +220,7 @@ public final class PasswordMetrics implements Parcelable {
         }
     }
 
-    /**
-     * Returns the {@code PasswordMetrics} for the given password or pin.
-     */
+    /** Returns the {@code PasswordMetrics} for the given password or pin. */
     private static PasswordMetrics computeForPasswordOrPin(byte[] credential, boolean isPin) {
         // Analyze the characters used.
         int letters = 0;
@@ -234,23 +257,28 @@ public final class PasswordMetrics implements Parcelable {
 
         final int credType = isPin ? CREDENTIAL_TYPE_PIN : CREDENTIAL_TYPE_PASSWORD;
         final int seqLength = maxLengthSequence(credential);
-        return new PasswordMetrics(credType, length, letters, upperCase, lowerCase,
-                numeric, symbols, nonLetter, nonNumeric, seqLength);
+        return new PasswordMetrics(
+                credType,
+                length,
+                letters,
+                upperCase,
+                lowerCase,
+                numeric,
+                symbols,
+                nonLetter,
+                nonNumeric,
+                seqLength);
     }
 
     /**
-     * Returns the maximum length of a sequential characters. A sequence is defined as
-     * monotonically increasing characters with a constant interval or the same character repeated.
+     * Returns the maximum length of a sequential characters. A sequence is defined as monotonically
+     * increasing characters with a constant interval or the same character repeated.
      *
-     * For example:
-     * maxLengthSequence("1234") == 4
-     * maxLengthSequence("13579") == 5
-     * maxLengthSequence("1234abc") == 4
-     * maxLengthSequence("aabc") == 3
-     * maxLengthSequence("qwertyuio") == 1
-     * maxLengthSequence("@ABC") == 3
-     * maxLengthSequence(";;;;") == 4 (anything that repeats)
-     * maxLengthSequence(":;<=>") == 1  (ordered, but not composed of alphas or digits)
+     * <p>For example: maxLengthSequence("1234") == 4 maxLengthSequence("13579") == 5
+     * maxLengthSequence("1234abc") == 4 maxLengthSequence("aabc") == 3
+     * maxLengthSequence("qwertyuio") == 1 maxLengthSequence("@ABC") == 3 maxLengthSequence(";;;;")
+     * == 4 (anything that repeats) maxLengthSequence(":;<=>") == 1 (ordered, but not composed of
+     * alphas or digits)
      *
      * @param bytes the pass
      * @return the number of sequential letters or digits
@@ -258,11 +286,11 @@ public final class PasswordMetrics implements Parcelable {
     public static int maxLengthSequence(@NonNull byte[] bytes) {
         if (bytes.length == 0) return 0;
         char previousChar = (char) bytes[0];
-        @CharacterCatagory int category = categoryChar(previousChar); //current sequence category
-        int diff = 0; //difference between two consecutive characters
-        boolean hasDiff = false; //if we are currently targeting a sequence
-        int maxLength = 0; //maximum length of a sequence already found
-        int startSequence = 0; //where the current sequence started
+        @CharacterCatagory int category = categoryChar(previousChar); // current sequence category
+        int diff = 0; // difference between two consecutive characters
+        boolean hasDiff = false; // if we are currently targeting a sequence
+        int maxLength = 0; // maximum length of a sequence already found
+        int startSequence = 0; // where the current sequence started
         for (int current = 1; current < bytes.length; current++) {
             char currentChar = (char) bytes[current];
             @CharacterCatagory int categoryCurrent = categoryChar(currentChar);
@@ -272,9 +300,8 @@ public final class PasswordMetrics implements Parcelable {
                 startSequence = current;
                 hasDiff = false;
                 category = categoryCurrent;
-            }
-            else {
-                if(hasDiff && currentDiff != diff) {
+            } else {
+                if (hasDiff && currentDiff != diff) {
                     maxLength = Math.max(maxLength, current - startSequence);
                     startSequence = current - 1;
                 }
@@ -288,13 +315,11 @@ public final class PasswordMetrics implements Parcelable {
     }
 
     @Retention(RetentionPolicy.SOURCE)
-    @IntDef(prefix = { "CHAR_" }, value = {
-            CHAR_UPPER_CASE,
-            CHAR_LOWER_CASE,
-            CHAR_DIGIT,
-            CHAR_SYMBOL
-    })
+    @IntDef(
+            prefix = {"CHAR_"},
+            value = {CHAR_UPPER_CASE, CHAR_LOWER_CASE, CHAR_DIGIT, CHAR_SYMBOL})
     private @interface CharacterCatagory {}
+
     private static final int CHAR_LOWER_CASE = 0;
     private static final int CHAR_UPPER_CASE = 1;
     private static final int CHAR_DIGIT = 2;
@@ -323,7 +348,7 @@ public final class PasswordMetrics implements Parcelable {
     /**
      * Returns the weakest metrics that is stricter or equal to all given metrics.
      *
-     * TODO: move to PasswordPolicy
+     * <p>TODO: move to PasswordPolicy
      */
     public static PasswordMetrics merge(List<PasswordMetrics> metrics) {
         PasswordMetrics result = new PasswordMetrics(CREDENTIAL_TYPE_NONE);
@@ -337,7 +362,7 @@ public final class PasswordMetrics implements Parcelable {
     /**
      * Makes current metric at least as strong as {@code other} in every criterion.
      *
-     * TODO: move to PasswordPolicy
+     * <p>TODO: move to PasswordPolicy
      */
     public void maxWith(PasswordMetrics other) {
         credType = Math.max(credType, other.credType);
@@ -358,10 +383,10 @@ public final class PasswordMetrics implements Parcelable {
     /**
      * Returns minimum password quality for a given complexity level.
      *
-     * TODO: this function is used for determining allowed credential types, so it should return
+     * <p>TODO: this function is used for determining allowed credential types, so it should return
      * credential type rather than 'quality'.
      *
-     * TODO: move to PasswordPolicy
+     * <p>TODO: move to PasswordPolicy
      */
     public static int complexityLevelToMinQuality(int complexity) {
         switch (complexity) {
@@ -379,7 +404,7 @@ public final class PasswordMetrics implements Parcelable {
     /**
      * Enum representing requirements for each complexity level.
      *
-     * TODO: move to PasswordPolicy
+     * <p>TODO: move to PasswordPolicy
      */
     private enum ComplexityBucket {
         // Keep ordered high -> low.
@@ -451,7 +476,9 @@ public final class PasswordMetrics implements Parcelable {
         int mComplexityLevel;
 
         abstract boolean canHaveSequence();
+
         abstract int getMinimumLength(boolean containsNonNumeric);
+
         abstract boolean allowsCredType(int credType);
 
         ComplexityBucket(int complexityLevel) {
@@ -471,7 +498,7 @@ public final class PasswordMetrics implements Parcelable {
     /**
      * Returns whether current metrics satisfies a given complexity bucket.
      *
-     * TODO: move inside ComplexityBucket.
+     * <p>TODO: move inside ComplexityBucket.
      */
     private boolean satisfiesBucket(ComplexityBucket bucket) {
         if (!bucket.allowsCredType(credType)) {
@@ -487,7 +514,7 @@ public final class PasswordMetrics implements Parcelable {
     /**
      * Returns the maximum complexity level satisfied by password with this metrics.
      *
-     * TODO: move inside ComplexityBucket.
+     * <p>TODO: move inside ComplexityBucket.
      */
     public int determineComplexity() {
         for (ComplexityBucket bucket : ComplexityBucket.values()) {
@@ -504,10 +531,8 @@ public final class PasswordMetrics implements Parcelable {
      * @param adminMetrics minimum metrics to satisfy admin requirements
      * @param minComplexity minimum complexity imposed by the requester
      * @param credential the proposed lockscreen credential
-     *
      * @return a list of validation errors. An empty list means the credential is OK.
-     *
-     * TODO: move to PasswordPolicy
+     *     <p>TODO: move to PasswordPolicy
      */
     public static List<PasswordValidationError> validateCredential(
             PasswordMetrics adminMetrics, int minComplexity, LockscreenCredential credential) {
@@ -526,8 +551,7 @@ public final class PasswordMetrics implements Parcelable {
      * @param minComplexity - minimum complexity imposed by the requester.
      * @param actualMetrics - metrics for password to validate.
      * @return a list of password validation errors. An empty list means the password is OK.
-     *
-     * TODO: move to PasswordPolicy
+     *     <p>TODO: move to PasswordPolicy
      */
     public static List<PasswordValidationError> validatePasswordMetrics(
             PasswordMetrics adminMetrics, int minComplexity, PasswordMetrics actualMetrics) {
@@ -544,8 +568,8 @@ public final class PasswordMetrics implements Parcelable {
             // pattern length is unavailable (e.g., PasswordMetrics that was stored on-disk before
             // the pattern length started being included in it), assume it is okay.
             if (actualMetrics.length != 0 && actualMetrics.length < MIN_LOCK_PATTERN_SIZE) {
-                return Collections.singletonList(new PasswordValidationError(TOO_SHORT,
-                            MIN_LOCK_PATTERN_SIZE));
+                return Collections.singletonList(
+                        new PasswordValidationError(TOO_SHORT, MIN_LOCK_PATTERN_SIZE));
             }
             return Collections.emptyList();
         }
@@ -563,12 +587,13 @@ public final class PasswordMetrics implements Parcelable {
             result.add(new PasswordValidationError(TOO_LONG, MAX_PASSWORD_LENGTH));
         }
 
-        final PasswordMetrics minMetrics = applyComplexity(adminMetrics,
-                actualMetrics.credType == CREDENTIAL_TYPE_PIN, bucket);
+        final PasswordMetrics minMetrics =
+                applyComplexity(
+                        adminMetrics, actualMetrics.credType == CREDENTIAL_TYPE_PIN, bucket);
 
         // Clamp required length between maximum and minimum valid values.
-        minMetrics.length = Math.min(MAX_PASSWORD_LENGTH,
-                Math.max(minMetrics.length, MIN_LOCK_PASSWORD_SIZE));
+        minMetrics.length =
+                Math.min(MAX_PASSWORD_LENGTH, Math.max(minMetrics.length, MIN_LOCK_PASSWORD_SIZE));
         minMetrics.removeOverlapping();
 
         comparePasswordMetrics(minMetrics, bucket, actualMetrics, result);
@@ -576,24 +601,29 @@ public final class PasswordMetrics implements Parcelable {
         return result;
     }
 
-    /**
-     * TODO: move to PasswordPolicy
-     */
-    private static void comparePasswordMetrics(PasswordMetrics minMetrics, ComplexityBucket bucket,
-            PasswordMetrics actualMetrics, ArrayList<PasswordValidationError> result) {
+    /** TODO: move to PasswordPolicy */
+    private static void comparePasswordMetrics(
+            PasswordMetrics minMetrics,
+            ComplexityBucket bucket,
+            PasswordMetrics actualMetrics,
+            ArrayList<PasswordValidationError> result) {
         if (actualMetrics.length < minMetrics.length) {
             result.add(new PasswordValidationError(TOO_SHORT, minMetrics.length));
         }
-        if (actualMetrics.nonNumeric == 0 && minMetrics.nonNumeric == 0 && minMetrics.letters == 0
-                && minMetrics.lowerCase == 0 && minMetrics.upperCase == 0
+        if (actualMetrics.nonNumeric == 0
+                && minMetrics.nonNumeric == 0
+                && minMetrics.letters == 0
+                && minMetrics.lowerCase == 0
+                && minMetrics.upperCase == 0
                 && minMetrics.symbols == 0) {
             // When provided password is all numeric and all numeric password is allowed.
             int allNumericMinimumLength = bucket.getMinimumLength(false);
             if (allNumericMinimumLength > minMetrics.length
                     && allNumericMinimumLength > minMetrics.numeric
                     && actualMetrics.length < allNumericMinimumLength) {
-                result.add(new PasswordValidationError(
-                        TOO_SHORT_WHEN_ALL_NUMERIC, allNumericMinimumLength));
+                result.add(
+                        new PasswordValidationError(
+                                TOO_SHORT_WHEN_ALL_NUMERIC, allNumericMinimumLength));
             }
         }
         if (actualMetrics.letters < minMetrics.letters) {
@@ -624,10 +654,10 @@ public final class PasswordMetrics implements Parcelable {
 
     /**
      * Drop requirements that are superseded by others, e.g. if it is required to have 5 upper case
-     * letters and 5 lower case letters, there is no need to require minimum number of letters to
-     * be 10 since it will be fulfilled once upper and lower case requirements are fulfilled.
+     * letters and 5 lower case letters, there is no need to require minimum number of letters to be
+     * 10 since it will be fulfilled once upper and lower case requirements are fulfilled.
      *
-     * TODO: move to PasswordPolicy
+     * <p>TODO: move to PasswordPolicy
      */
     private void removeOverlapping() {
         // upperCase + lowerCase can override letters
@@ -644,8 +674,8 @@ public final class PasswordMetrics implements Parcelable {
         // numeric + nonNumeric can also override length, so max it with previous.
         final int effectiveNonLetter = Math.max(nonLetter, indirectNonLetter);
         final int effectiveNonNumeric = Math.max(nonNumeric, indirectNonNumeric);
-        final int indirectLength = Math.max(effectiveLetters + effectiveNonLetter,
-                numeric + effectiveNonNumeric);
+        final int indirectLength =
+                Math.max(effectiveLetters + effectiveNonLetter, numeric + effectiveNonNumeric);
 
         if (indirectLetters >= letters) {
             letters = 0;
@@ -666,15 +696,15 @@ public final class PasswordMetrics implements Parcelable {
      * password metrics to get resulting minimum metrics that the password has to satisfy. Always
      * returns a new PasswordMetrics object.
      *
-     * TODO: move to PasswordPolicy
+     * <p>TODO: move to PasswordPolicy
      */
-    public static PasswordMetrics applyComplexity(PasswordMetrics adminMetrics, boolean isPin,
-            int complexity) {
+    public static PasswordMetrics applyComplexity(
+            PasswordMetrics adminMetrics, boolean isPin, int complexity) {
         return applyComplexity(adminMetrics, isPin, ComplexityBucket.forComplexity(complexity));
     }
 
-    private static PasswordMetrics applyComplexity(PasswordMetrics adminMetrics, boolean isPin,
-            ComplexityBucket bucket) {
+    private static PasswordMetrics applyComplexity(
+            PasswordMetrics adminMetrics, boolean isPin, ComplexityBucket bucket) {
         final PasswordMetrics minMetrics = new PasswordMetrics(adminMetrics);
 
         if (!bucket.canHaveSequence()) {
@@ -688,6 +718,7 @@ public final class PasswordMetrics implements Parcelable {
 
     /**
      * Returns true if password is non-empty and contains digits only.
+     *
      * @param password
      * @return
      */
@@ -718,7 +749,16 @@ public final class PasswordMetrics implements Parcelable {
 
     @Override
     public int hashCode() {
-        return Objects.hash(credType, length, letters, upperCase, lowerCase, numeric, symbols,
-                nonLetter, nonNumeric, seqLength);
+        return Objects.hash(
+                credType,
+                length,
+                letters,
+                upperCase,
+                lowerCase,
+                numeric,
+                symbols,
+                nonLetter,
+                nonNumeric,
+                seqLength);
     }
 }

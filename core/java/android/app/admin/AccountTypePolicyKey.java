@@ -37,8 +37,8 @@ import java.io.IOException;
 import java.util.Objects;
 
 /**
- * Class used to identify a policy that relates to a certain account type
- * (e.g. {@link DevicePolicyManager#setAccountManagementDisabled}).
+ * Class used to identify a policy that relates to a certain account type (e.g. {@link
+ * DevicePolicyManager#setAccountManagementDisabled}).
  */
 @SystemApi
 public final class AccountTypePolicyKey extends PolicyKey {
@@ -64,9 +64,7 @@ public final class AccountTypePolicyKey extends PolicyKey {
         mAccountType = null;
     }
 
-    /**
-     * Returns the account type this policy relates to.
-     */
+    /** Returns the account type this policy relates to. */
     @NonNull
     public String getAccountType() {
         return mAccountType;
@@ -83,8 +81,7 @@ public final class AccountTypePolicyKey extends PolicyKey {
     @Override
     public AccountTypePolicyKey readFromXml(TypedXmlPullParser parser)
             throws XmlPullParserException, IOException {
-        String policyKey = parser.getAttributeValue(/* namespace= */ null,
-                ATTR_POLICY_IDENTIFIER);
+        String policyKey = parser.getAttributeValue(/* namespace= */ null, ATTR_POLICY_IDENTIFIER);
         String accountType = parser.getAttributeValue(/* namespace= */ null, ATTR_ACCOUNT_TYPE);
         return new AccountTypePolicyKey(policyKey, accountType);
     }
@@ -114,8 +111,11 @@ public final class AccountTypePolicyKey extends PolicyKey {
 
     @Override
     public String toString() {
-        return "AccountTypePolicyKey{mPolicyKey= " + getIdentifier()
-                + "; mAccountType= " + mAccountType + "}";
+        return "AccountTypePolicyKey{mPolicyKey= "
+                + getIdentifier()
+                + "; mAccountType= "
+                + mAccountType
+                + "}";
     }
 
     @Override

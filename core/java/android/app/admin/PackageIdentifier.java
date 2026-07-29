@@ -28,70 +28,64 @@ import java.util.Objects;
 /**
  * Identifies a package on the current device.
  *
- * <p>
- * Used as a policy value type to specify a package that the policy applies to.
+ * <p>Used as a policy value type to specify a package that the policy applies to.
  */
 @FlaggedApi(FLAG_POLICY_STREAMLINING)
 public final class PackageIdentifier {
-  @NonNull
-  private final String mPackageName;
+    @NonNull private final String mPackageName;
 
-  /**
-   * Constructs a new {@link PackageIdentifier} object.
-   *
-   * @param packageName the name of the package.
-   */
-  public PackageIdentifier(@NonNull String packageName) {
-    Objects.requireNonNull(packageName);
-    mPackageName = packageName;
-  }
+    /**
+     * Constructs a new {@link PackageIdentifier} object.
+     *
+     * @param packageName the name of the package.
+     */
+    public PackageIdentifier(@NonNull String packageName) {
+        Objects.requireNonNull(packageName);
+        mPackageName = packageName;
+    }
 
-  /**
-   * Constructs a new {@link PackageIdentifier} object from a transport object.
-   *
-   * @param transport the transport object.
-   */
-  @Hide
-  public PackageIdentifier(@NonNull PackageIdentifierTransport transport) {
-    Objects.requireNonNull(transport);
-    mPackageName = transport.packageName;
-  }
+    /**
+     * Constructs a new {@link PackageIdentifier} object from a transport object.
+     *
+     * @param transport the transport object.
+     */
+    @Hide
+    public PackageIdentifier(@NonNull PackageIdentifierTransport transport) {
+        Objects.requireNonNull(transport);
+        mPackageName = transport.packageName;
+    }
 
-  /**
-   * Returns the transport representation of the params.
-   */
-  @Hide
-  public @NonNull PackageIdentifierTransport createTransport() {
-    PackageIdentifierTransport transport = new PackageIdentifierTransport();
-    transport.packageName = mPackageName;
-    return transport;
-  }
+    /** Returns the transport representation of the params. */
+    @Hide
+    public @NonNull PackageIdentifierTransport createTransport() {
+        PackageIdentifierTransport transport = new PackageIdentifierTransport();
+        transport.packageName = mPackageName;
+        return transport;
+    }
 
-  /**
-   * @return the name of the package.
-   */
-  @NonNull
-  public String getPackageName() {
-    return mPackageName;
-  }
+    /**
+     * @return the name of the package.
+     */
+    @NonNull
+    public String getPackageName() {
+        return mPackageName;
+    }
 
-  @Override
-  public boolean equals(@Nullable Object o) {
-    if (this == o)
-      return true;
-    if (o == null || getClass() != o.getClass())
-      return false;
-    PackageIdentifier other = (PackageIdentifier) o;
-    return Objects.equals(mPackageName, other.mPackageName);
-  }
+    @Override
+    public boolean equals(@Nullable Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        PackageIdentifier other = (PackageIdentifier) o;
+        return Objects.equals(mPackageName, other.mPackageName);
+    }
 
-  @Override
-  public String toString() {
-    return "PackageIdentifier{ " + mPackageName + " }";
-  }
+    @Override
+    public String toString() {
+        return "PackageIdentifier{ " + mPackageName + " }";
+    }
 
-  @Override
-  public int hashCode() {
-    return Objects.hash(mPackageName);
-  }
+    @Override
+    public int hashCode() {
+        return Objects.hash(mPackageName);
+    }
 }
