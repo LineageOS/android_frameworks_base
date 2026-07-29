@@ -385,6 +385,7 @@ class SyntheticPasswordManager {
     private final RemoteCallbackList<IWeakEscrowTokenRemovedListener> mListeners =
             new RemoteCallbackList<>();
 
+    private final Duration mPreviousCredentialValidityPeriod;
     private final Supplier<Instant> mSystemTime;
     private final Supplier<Duration> mTimeSinceBoot;
 
@@ -394,6 +395,7 @@ class SyntheticPasswordManager {
             UserManager userManager,
             WeaverConnection weaver,
             KeyStore keyStore,
+            Duration previousCredentialValidityPeriod,
             Supplier<Instant> systemTime,
             Supplier<Duration> timeSinceBoot) {
         mContext = context;
@@ -401,6 +403,7 @@ class SyntheticPasswordManager {
         mUserManager = userManager;
         mWeaver = weaver;
         mKeyStore = keyStore;
+        mPreviousCredentialValidityPeriod = previousCredentialValidityPeriod;
         mSystemTime = systemTime;
         mTimeSinceBoot = timeSinceBoot;
     }

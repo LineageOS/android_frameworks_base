@@ -620,6 +620,7 @@ public class LockSettingsService extends ILockSettings.Stub {
                     getUserManager(),
                     new WeaverConnection(),
                     keyStore,
+                    getPreviousCredentialValidityPeriod(),
                     this::getSystemTime,
                     this::getTimeSinceBoot);
         }
@@ -697,6 +698,10 @@ public class LockSettingsService extends ILockSettings.Stub {
 
         public SupervisionManagerInternal getSupervisionManagerInternal() {
             return LocalServices.getService(SupervisionManagerInternal.class);
+        }
+
+        public Duration getPreviousCredentialValidityPeriod() {
+            return Duration.ofHours(72);
         }
     }
 
