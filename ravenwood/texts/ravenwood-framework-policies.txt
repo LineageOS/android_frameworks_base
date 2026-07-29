@@ -127,6 +127,8 @@ class android.app.appfunctions.AppFunctionManager exp
 class android.app.ActivityManager
     method getService exp
 
+class android.app.ActivityTaskManager exp
+
 class android.app.ApplicationPackageManager exp
     method checkPermission (Ljava/lang/String;Ljava/lang/String;)I redirect
     method getDefaultActivityIcon exp

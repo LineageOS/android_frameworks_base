@@ -17,6 +17,7 @@ package com.android.internal.pm.split;
 
 import android.content.res.ApkAssets;
 import android.content.res.AssetManager;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Simple interface for loading base Assets and Splits. Used by ParsingPackageUtils when parsing
@@ -24,6 +25,7 @@ import android.content.res.AssetManager;
  *
  * @hide
  */
+@RavenwoodKeepWholeClass
 public interface SplitAssetLoader extends AutoCloseable {
     AssetManager getBaseAssetManager() throws IllegalArgumentException;
     AssetManager getSplitAssetManager(int splitIdx) throws IllegalArgumentException;

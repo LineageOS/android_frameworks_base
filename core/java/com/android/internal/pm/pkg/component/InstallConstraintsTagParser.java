@@ -23,6 +23,7 @@ import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.content.res.XmlResourceParser;
 import android.os.Build;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.ArraySet;
 
 import com.android.internal.R;
@@ -40,6 +41,7 @@ import java.util.Set;
  *
  * @hide
  */
+@RavenwoodKeepWholeClass
 public class InstallConstraintsTagParser {
 
     private static final String TAG_FINGERPRINT_PREFIX = "fingerprint-prefix";

@@ -19,6 +19,7 @@ package com.android.internal.pm.permission;
 import android.Manifest;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.util.DataClass;
 
@@ -33,6 +34,7 @@ import com.android.internal.util.DataClass;
  * targeting older platform versions are implicitly granted the correct set of
  * permissions.
  */
+@RavenwoodKeepWholeClass
 @Hide
 @DataClass(genGetters = true, genBuilder = false)
 public class CompatibilityPermissionInfo {

@@ -17,6 +17,7 @@
 package com.android.server.pm.parsing
 
 import android.content.pm.ApplicationInfo
+import android.permission.PermissionManager
 import android.util.ArraySet
 import com.android.internal.pm.parsing.PackageParser2
 import java.io.File
@@ -36,6 +37,7 @@ class TestPackageParser2(var cacheDir: File? = null) : PackageParser2(
         return false
     }
 
+    override fun getSplitPermissions() = emptyList<PermissionManager.SplitPermissionInfo>()
     override fun getHiddenApiWhitelistedApps() = ArraySet<String>()
     override fun getInstallConstraintsAllowlist() = ArraySet<String>()
 })

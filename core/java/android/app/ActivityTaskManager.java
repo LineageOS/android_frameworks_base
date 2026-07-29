@@ -38,6 +38,8 @@ import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.RemoteException;
 import android.os.ServiceManager;
+import android.ravenwood.annotation.RavenwoodKeep;
+import android.ravenwood.annotation.RavenwoodKeepPartialClass;
 import android.util.DisplayMetrics;
 import android.util.Singleton;
 import android.view.RemoteAnimationDefinition;
@@ -51,6 +53,7 @@ import java.util.List;
  */
 @TestApi
 @SystemService(Context.ACTIVITY_TASK_SERVICE)
+@RavenwoodKeepPartialClass
 public class ActivityTaskManager {
 
     /** Invalid stack ID. */
@@ -200,6 +203,7 @@ public class ActivityTaskManager {
      * Return the maximum number of recents entries that we will maintain and show.
      */
     @Hide
+    @RavenwoodKeep
     public static int getMaxRecentTasksStatic() {
         if (sMaxRecentTasks < 0) {
             return sMaxRecentTasks = ActivityManager.isLowRamDeviceStatic() ? 36 : 48;
@@ -227,6 +231,7 @@ public class ActivityTaskManager {
      * Return the default limit on the number of recents that an app can make.
      */
     @Hide
+    @RavenwoodKeep
     public static int getDefaultAppRecentsLimitStatic() {
         return getMaxRecentTasksStatic() / 6;
     }

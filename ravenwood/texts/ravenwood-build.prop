@@ -10,6 +10,7 @@ ro.strongbox.manufacturer=Android
 ro.strongbox.model=Ravenwood
 ro.debuggable=1
 
+persist.sys.child_packages_enabled=0
 persist.sys.locale=en-US
 ro.product.locale=en-US
 

@@ -26,6 +26,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.SharedLibraryInfo;
 import android.content.pm.SigningDetails;
 import android.content.pm.VerifierInfo;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.util.CollectionUtils;
 import com.android.internal.util.DataClass;
@@ -37,6 +38,7 @@ import java.util.Set;
 /**
  * Lightweight parsed details about a single APK file.
  */
+@RavenwoodKeepWholeClass
 @Hide
 @DataClass(genConstructor = false, genConstDefs = false)
 public class ApkLite {

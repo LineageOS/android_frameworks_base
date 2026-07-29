@@ -39,6 +39,7 @@ import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.content.res.XmlResourceParser;
 import android.os.Build;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.ArraySet;
 import android.util.AttributeSet;
 import android.util.Log;
@@ -66,6 +67,7 @@ import java.util.Set;
 /**
  * @hide
  */
+@RavenwoodKeepWholeClass
 public class ParsedActivityUtils {
 
     private static final String TAG = ParsingUtils.TAG;

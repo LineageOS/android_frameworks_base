@@ -15,6 +15,9 @@
  */
 package com.android.internal.pm.parsing;
 
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
+@RavenwoodKeepWholeClass
 public class PackageParserException extends Exception {
     public final int error;
 

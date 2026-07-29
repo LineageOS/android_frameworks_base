@@ -97,6 +97,7 @@ import android.os.storage.VolumeInfo;
 import android.permission.PermissionManager;
 import android.ravenwood.annotation.RavenwoodKeep;
 import android.ravenwood.annotation.RavenwoodKeepPartialClass;
+import android.ravenwood.annotation.RavenwoodKeepStaticInitializer;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.ravenwood.annotation.RavenwoodSupported;
 import android.ravenwood.annotation.RavenwoodSupported.SupportType;
@@ -150,6 +151,7 @@ import java.util.function.Function;
  * </p>
  */
 @RavenwoodKeepPartialClass
+@RavenwoodKeepStaticInitializer
 public abstract class PackageManager {
     private static final String TAG = "PackageManager";
 
@@ -11649,6 +11651,7 @@ public abstract class PackageManager {
         }
     }
 
+    @RavenwoodKeep
     private static String packageInfoApi() {
         return PropertyInvalidatedCache.apiFromProperty(
             PermissionManager.CACHE_KEY_PACKAGE_INFO_CACHE);
