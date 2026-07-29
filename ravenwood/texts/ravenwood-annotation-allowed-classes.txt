@@ -497,6 +497,7 @@ android.os.vibrator.persistence.ParsedVibration
 android.os.vibrator.persistence.VibrationXmlParser
 android.os.vibrator.persistence.VibrationXmlSerializer
 android.preference.PreferenceManager
+android.provider.GenerationCache
 android.provider.Settings
 android.telephony.ActivityStatsTechSpecificInfo
 android.telephony.CellSignalStrength

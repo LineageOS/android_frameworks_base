@@ -130,6 +130,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
@@ -3652,83 +3653,26 @@ public final class Settings {
         }
     }
 
-    @RavenwoodKeepPartialClass(comment = "GenerationTracker not used on Ravenwood")
-    private static final class GenerationTracker {
-        @NonNull private final Key mKey;
-        @NonNull private final MemoryIntArray mArray;
-        @NonNull private final Consumer<Key> mErrorHandler;
-        private final int mIndex;
-        private int mCurrentGeneration;
+    @RavenwoodKeepWholeClass(comment = "SettingsKey is used for cache lookups")
+    private static final class SettingsKey {
+        private final String mName;
+        private final int mDeviceId;
 
-        GenerationTracker(@NonNull Key key, @NonNull MemoryIntArray array, int index,
-                int generation, @NonNull Consumer<Key> errorHandler) {
-            mKey = key;
-            mArray = array;
-            mIndex = index;
-            mErrorHandler = errorHandler;
-            mCurrentGeneration = generation;
-        }
-
-        // This method also updates the obsolete generation code stored locally
-        public boolean isGenerationChanged() {
-            final int currentGeneration = readCurrentGeneration();
-            if (currentGeneration >= 0) {
-                if (currentGeneration == mCurrentGeneration) {
-                    return false;
-                }
-                mCurrentGeneration = currentGeneration;
-            }
-            return true;
-        }
-
-        public int getCurrentGeneration() {
-            return mCurrentGeneration;
-        }
-
-        private int readCurrentGeneration() {
-            try {
-                return mArray.get(mIndex);
-            } catch (IOException e) {
-                Log.e(TAG, "Error getting current generation", e);
-                mErrorHandler.accept(mKey);
-            }
-            return -1;
-        }
-
-        public void destroy() {
-            maybeCloseGenerationArray(mArray);
+        SettingsKey(String name, int deviceId) {
+            mName = name;
+            mDeviceId = deviceId;
         }
 
         @Override
-        protected void finalize() throws Throwable {
-            try {
-                destroy();
-            } finally {
-                super.finalize();
-            }
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof SettingsKey key)) return false;
+            return mDeviceId == key.mDeviceId && Objects.equals(mName, key.mName);
         }
 
-        @RavenwoodKeepWholeClass(comment = "GenerationTracker not used, but we still generate keys")
-        private static final class Key {
-            private final String mName;
-            private final int mDeviceId;
-
-            Key(String name, int deviceId) {
-                mName = name;
-                mDeviceId = deviceId;
-            }
-
-            @Override
-            public boolean equals(Object o) {
-                if (this == o) return true;
-                if (!(o instanceof Key key)) return false;
-                return mDeviceId == key.mDeviceId && Objects.equals(mName, key.mName);
-            }
-
-            @Override
-            public int hashCode() {
-                return Objects.hash(mName, mDeviceId);
-            }
+        @Override
+        public int hashCode() {
+            return Objects.hash(mName, mDeviceId);
         }
     }
 
@@ -3788,14 +3732,16 @@ public final class Settings {
 
         // Cached values of queried settings.
         // Key is composed by the setting's name and deviceId, value is the setting's value.
-        // Must synchronize on 'this' to access mValues and mValuesVersion.
-        private final ArrayMap<GenerationTracker.Key, String> mValues = new ArrayMap<>();
+        // Thread-safe; reads are lock-free, updates use atomic ConcurrentHashMap operations.
+        private final GenerationCache<SettingsKey, String> mValues =
+                new GenerationCache<>(key -> {});
 
         // Cached values for queried prefixes.
         // Key is the prefix, value is all of the settings under the prefix, mapped from a setting's
         // name to a setting's value. The name string doesn't include the prefix.
-        // Must synchronize on 'this' to access.
-        private final ArrayMap<String, ArrayMap<String, String>> mPrefixToValues = new ArrayMap<>();
+        // Thread-safe; reads are lock-free, updates use atomic ConcurrentHashMap operations.
+        private final GenerationCache<String, ArrayMap<String, String>> mPrefixToValues =
+                new GenerationCache<>(key -> {});
 
         private final Uri mUri;
         @UnsupportedAppUsage
@@ -3814,24 +3760,21 @@ public final class Settings {
         private final ArrayMap<String, Integer> mReadableFieldsWithMaxTargetSdk;
         private final ArrayMap<String, String> mReadableFieldsWithRedactedValue;
 
-        // Mapping of key to generation trackers for queried settings.
-        // Key is composed by the setting's name and deviceId, value is the generation tracker.
-        // Must synchronize on 'this' to access mGenerationTrackers.
-        @GuardedBy("this")
-        private final ArrayMap<GenerationTracker.Key, GenerationTracker> mGenerationTrackers =
-                new ArrayMap<>();
+        private final boolean mConcurrentCacheEnabled;
 
-        private final Consumer<GenerationTracker.Key> mGenerationTrackerErrorHandler = (key) -> {
-            synchronized (NameValueCache.this) {
-                Log.e(TAG, "Error accessing generation tracker - removing");
-                final GenerationTracker tracker = mGenerationTrackers.get(key);
-                if (tracker != null) {
-                    tracker.destroy();
-                    mGenerationTrackers.remove(key);
+        private void populateKeyValues(ArrayMap<String, String> cachedSettings,
+                List<String> names, ArrayMap<String, String> keyValues) {
+            if (!names.isEmpty()) {
+                for (String name : names) {
+                    if (cachedSettings.containsKey(name)) {
+                        keyValues.put(name, cachedSettings.get(name));
+                    }
                 }
-                mValues.remove(key);
+            } else {
+                keyValues.putAll(cachedSettings);
+                keyValues.remove("");
             }
-        };
+        }
 
         <T extends NameValueTable> NameValueCache(Uri uri, String getCommand,
                 String setCommand, String deleteCommand, ContentProviderHolder providerHolder,
@@ -3856,6 +3799,7 @@ public final class Settings {
             mReadableFieldsWithRedactedValue = new ArrayMap<>();
             getPublicSettingsForClass(callerClass, mAllFields, mReadableFields,
                     mReadableFieldsWithMaxTargetSdk, mReadableFieldsWithRedactedValue);
+            mConcurrentCacheEnabled = Flags.concurrentSettingsCache();
         }
 
         public boolean putStringForUser(ContentResolver cr, String name, String value,
@@ -3939,247 +3883,109 @@ public final class Settings {
             final int deviceId = android.permission.flags.Flags.deviceAwarePermissionApisEnabled()
                     && attributionSource != null
                     ? attributionSource.getDeviceId() : Context.DEVICE_ID_DEFAULT;
-            final GenerationTracker.Key key = new GenerationTracker.Key(name, deviceId);
+            final SettingsKey key = new SettingsKey(name, deviceId);
             final boolean useCache = isSelf && !isInSystemServer();
-            boolean needsGenerationTracker = false;
 
             if (useCache) {
-                synchronized (NameValueCache.this) {
-                    final GenerationTracker generationTracker = mGenerationTrackers.get(key);
-                    if (generationTracker != null) {
-                        if (generationTracker.isGenerationChanged()) {
-                            if (DEBUG) {
-                                Log.i(TAG, "Generation changed for setting:" + name
-                                        + " type:" + mUri.getPath()
-                                        + " in package:" + cr.getPackageName()
-                                        + " and user:" + userId);
-                            }
-                            // When a generation number changes, remove cached value, remove the old
-                            // generation tracker and request a new one
-                            mValues.remove(key);
-                            generationTracker.destroy();
-                            mGenerationTrackers.remove(key);
-                        } else if (mValues.containsKey(key)) {
-                            if (DEBUG) {
-                                Log.i(TAG, "Cache hit for setting:" + name);
-                            }
-                            return mValues.get(key);
-                        }
-                    }
-                }
-                if (DEBUG) {
-                    Log.i(TAG, "Cache miss for setting:" + name + " for user:" + userId);
-                }
-                // Generation tracker doesn't exist or the value isn't cached
-                needsGenerationTracker = true;
-            } else {
-                if (DEBUG || LOCAL_LOGV) {
-                    Log.v(TAG, "get setting for user " + userId
-                            + " by user " + UserHandle.myUserId() + " so skipping cache");
-                }
-            }
-
-            IContentProvider cp = mProviderHolder.getProvider(cr);
-            if (cp == null) {
-                Log.w(TAG, "Can't get key " + name + " because cp is null");
-                return null;  // Return null, but don't cache it.
-            }
-
-            // Try the fast path first, not using query().  If this
-            // fails (alternate Settings provider that doesn't support
-            // this interface?) then we fall back to the query/table
-            // interface.
-            if (mCallGetCommand != null) {
-                try {
-                    Bundle args = new Bundle();
-                    if (!isSelf) {
-                        args.putInt(CALL_METHOD_USER_KEY, userId);
-                    }
-                    if (needsGenerationTracker) {
-                        args.putString(CALL_METHOD_TRACK_GENERATION_KEY, null);
-                        if (DEBUG) {
-                            Log.i(TAG, "Requested generation tracker for setting:" + name
-                                    + " type:" + mUri.getPath()
-                                    + " in package:" + cr.getPackageName()
-                                    + " and user:" + userId);
-                        }
-                    }
-                    Bundle b;
-                    // If we're in system server and in a binder transaction we need to clear the
-                    // calling uid. This works around code in system server that did not call
-                    // clearCallingIdentity, previously this wasn't needed because reading settings
-                    // did not do permission checking but thats no longer the case.
-                    // Long term this should be removed and callers should properly call
-                    // clearCallingIdentity or use a ContentResolver from the caller as needed.
-                    if (Settings.isInSystemServer() && Binder.getCallingUid() != Process.myUid()) {
-                        final long token = Binder.clearCallingIdentity();
-                        try {
-                            b = cp.call(cr.getAttributionSource(),
-                                    mProviderHolder.mUri.getAuthority(), mCallGetCommand, name,
-                                    args);
-                        } finally {
-                            Binder.restoreCallingIdentity(token);
-                        }
-                    } else {
-                        b = cp.call(cr.getAttributionSource(),
-                                mProviderHolder.mUri.getAuthority(), mCallGetCommand, name, args);
-                    }
-                    if (b != null) {
-                        String value = b.getString(Settings.NameValueTable.VALUE);
-                        // Don't update our cache for reads of other users' data
-                        if (isSelf) {
-                            synchronized (NameValueCache.this) {
-                                if (needsGenerationTracker) {
-                                    MemoryIntArray array = b.getParcelable(
-                                            CALL_METHOD_TRACK_GENERATION_KEY, android.util.MemoryIntArray.class);
-                                    final int index = b.getInt(
-                                            CALL_METHOD_GENERATION_INDEX_KEY, -1);
-                                    if (array != null && index >= 0) {
-                                        final int generation = b.getInt(
-                                                CALL_METHOD_GENERATION_KEY, 0);
-                                        if (DEBUG) {
-                                            Log.i(TAG, "Received generation tracker for setting:"
-                                                    + name
-                                                    + " type:" + mUri.getPath()
-                                                    + " in package:" + cr.getPackageName()
-                                                    + " and user:" + userId
-                                                    + " with index:" + index);
-                                        }
-                                        // Always make sure to close any pre-existing tracker before
-                                        // replacing it, to prevent memory leaks
-                                        var oldTracker = mGenerationTrackers.get(key);
-                                        if (oldTracker != null) {
-                                            oldTracker.destroy();
-                                        }
-                                        mGenerationTrackers.put(key, new GenerationTracker(key,
-                                                array, index, generation,
-                                                mGenerationTrackerErrorHandler));
-                                    } else {
-                                        maybeCloseGenerationArray(array);
-                                    }
-                                }
-                                GenerationTracker tracker = mGenerationTrackers.get(key);
-                                if (tracker != null && !tracker.isGenerationChanged()) {
-                                    if (DEBUG) {
-                                        Log.i(TAG, "Updating cache for setting:" + name);
-                                    }
-                                    mValues.put(key, value);
-                                }
-                            }
-                        } else {
-                            if (DEBUG || LOCAL_LOGV) {
-                                Log.i(TAG, "call-query of user " + userId
-                                        + " by " + UserHandle.myUserId()
-                                        + (isInSystemServer() ? " in system_server" : "")
-                                        + " so not updating cache");
-                            }
-                        }
-                        return value;
-                    }
-                    // If the response Bundle is null, we fall through
-                    // to the query interface below.
-                } catch (RemoteException e) {
-                    // Not supported by the remote side?  Fall through
-                    // to query().
-                }
-            }
-
-            Cursor c = null;
-            try {
-                Bundle queryArgs = ContentResolver.createSqlQueryBundle(
-                        NAME_EQ_PLACEHOLDER, new String[]{name}, null);
-                // Same workaround as above.
-                if (Settings.isInSystemServer() && Binder.getCallingUid() != Process.myUid()) {
-                    final long token = Binder.clearCallingIdentity();
-                    try {
-                        c = cp.query(cr.getAttributionSource(), mUri,
-                                SELECT_VALUE_PROJECTION, queryArgs, null);
-                    } finally {
-                        Binder.restoreCallingIdentity(token);
+                final boolean useLock = !mConcurrentCacheEnabled;
+                int liveGen;
+                GenerationCache.CacheEntry<String> entry;
+                if (useLock) {
+                    synchronized (this) {
+                        liveGen = mValues.readLiveGeneration(key);
+                        entry = mValues.getCacheEntry(key);
                     }
                 } else {
-                    c = cp.query(cr.getAttributionSource(), mUri,
-                            SELECT_VALUE_PROJECTION, queryArgs, null);
-                }
-                if (c == null) {
-                    Log.w(TAG, "Can't get key " + name + " from " + mUri);
-                    return null;
+                    liveGen = mValues.readLiveGeneration(key);
+                    entry = mValues.getCacheEntry(key);
                 }
 
-                String value = c.moveToNext() ? c.getString(0) : null;
-                synchronized (NameValueCache.this) {
-                    GenerationTracker tracker = mGenerationTrackers.get(key);
-                    if (tracker != null && !tracker.isGenerationChanged()) {
-                        if (DEBUG) {
-                            Log.i(TAG, "Updating cache for setting:" + name + " using query");
-                        }
-                        mValues.put(key, value);
+                if (liveGen >= 0 && entry != null && entry.generation != liveGen) {
+                    if (DEBUG) {
+                        Log.i(TAG, "Generation changed for setting:" + name);
                     }
+                    if (mConcurrentCacheEnabled) {
+                        mValues.destroyTracker(key);
+                    } else {
+                        synchronized (this) {
+                            mValues.destroyTracker(key);
+                        }
+                    }
+                    liveGen = -1;
+                    entry = null;
                 }
-                return value;
-            } catch (RemoteException e) {
-                Log.w(TAG, "Can't get key " + name + " from " + mUri, e);
-                return null;  // Return null, but don't cache it.
-            } finally {
-                if (c != null) c.close();
+
+                if (liveGen >= 0 && entry != null && entry.generation == liveGen) {
+                    if (DEBUG) {
+                        Log.i(TAG, "Cache hit for setting:" + name);
+                    }
+                    return entry.value;
+                }
+
+                if (DEBUG) {
+                    Log.i(TAG, "Cache miss for setting:" + name + " for user:" + userId
+                            + " liveGen:" + liveGen);
+                }
+
+                return fetchAndCacheString(cr, name, key, liveGen);
             }
+
+            if (DEBUG || LOCAL_LOGV) {
+                Log.v(TAG, "get setting for user " + userId
+                        + " by user " + UserHandle.myUserId() + " so skipping cache");
+            }
+            return fetchWithoutCache(cr, name, userId);
         }
 
         private Map<String, String> getStringsForPrefixStripPrefix(
                 ContentResolver cr, String prefix, List<String> names) {
-            final GenerationTracker.Key trackerKey = new GenerationTracker.Key(prefix,
-                    Context.DEVICE_ID_DEFAULT);
             String namespace = prefix.substring(0, prefix.length() - 1);
             ArrayMap<String, String> keyValues = new ArrayMap<>();
             int substringLength = prefix.length();
-            int currentGeneration = -1;
-            boolean needsGenerationTracker = false;
-            synchronized (NameValueCache.this) {
-                final GenerationTracker generationTracker = mGenerationTrackers.get(trackerKey);
-                if (generationTracker != null) {
-                    if (generationTracker.isGenerationChanged()) {
-                        if (DEBUG) {
-                            Log.i(TAG, "Generation changed for prefix:" + prefix
-                                    + " type:" + mUri.getPath()
-                                    + " in package:" + cr.getPackageName());
-                        }
-                        // When a generation number changes, remove cached values, remove the old
-                        // generation tracker and request a new one
-                        generationTracker.destroy();
-                        mGenerationTrackers.remove(trackerKey);
-                        mPrefixToValues.remove(prefix);
-                        needsGenerationTracker = true;
-                    } else {
-                        final ArrayMap<String, String> cachedSettings = mPrefixToValues.get(prefix);
-                        if (cachedSettings != null) {
-                            if (!names.isEmpty()) {
-                                for (String name : names) {
-                                    // The cache can contain "null" values, need to use containsKey.
-                                    if (cachedSettings.containsKey(name)) {
-                                        keyValues.put(
-                                                name,
-                                                cachedSettings.get(name));
-                                    }
-                                }
-                            } else {
-                                keyValues.putAll(cachedSettings);
-                                // Remove the hack added for the legacy behavior.
-                                keyValues.remove("");
-                            }
-                            return keyValues;
-                        }
-                    }
-                    currentGeneration = generationTracker.getCurrentGeneration();
-                } else {
-                    needsGenerationTracker = true;
+
+            final boolean useLock = !mConcurrentCacheEnabled;
+            int liveGen;
+            GenerationCache.CacheEntry<ArrayMap<String, String>> entry;
+            if (useLock) {
+                synchronized (this) {
+                    liveGen = mPrefixToValues.readLiveGeneration(prefix);
+                    entry = mPrefixToValues.getCacheEntry(prefix);
                 }
+            } else {
+                liveGen = mPrefixToValues.readLiveGeneration(prefix);
+                entry = mPrefixToValues.getCacheEntry(prefix);
             }
+
+            if (liveGen >= 0 && entry != null && entry.generation != liveGen) {
+                if (DEBUG) {
+                    Log.i(TAG, "Generation changed for prefix:" + prefix);
+                }
+                if (mConcurrentCacheEnabled) {
+                    mPrefixToValues.destroyTracker(prefix);
+                } else {
+                    synchronized (this) {
+                        mPrefixToValues.destroyTracker(prefix);
+                    }
+                }
+                liveGen = -1;
+                entry = null;
+            }
+
+            if (liveGen >= 0 && entry != null && entry.generation == liveGen) {
+                if (entry.value != null) {
+                    populateKeyValues(entry.value, names, keyValues);
+                }
+                return keyValues;
+            }
+
+            boolean needsGenerationTracker = (liveGen < 0);
+            int expectedGen = liveGen;
+
             if (mCallListCommand == null) {
-                // No list command specified, return empty map
                 return keyValues;
             }
             if (DEBUG) {
-                Log.i(TAG, "Cache miss for prefix:" + prefix);
+                Log.i(TAG, "Cache miss for prefix:" + prefix + " liveGen:" + liveGen);
             }
             IContentProvider cp = mProviderHolder.getProvider(cr);
             if (cp == null) {
@@ -4192,122 +3998,250 @@ public final class Settings {
                 args.putString(Settings.CALL_METHOD_PREFIX_KEY, prefix);
                 if (needsGenerationTracker) {
                     args.putString(CALL_METHOD_TRACK_GENERATION_KEY, null);
-                    if (DEBUG) {
-                        Log.i(TAG, "Requested generation tracker for prefix:" + prefix
-                                + " type: " + mUri.getPath()
-                                + " in package:" + cr.getPackageName());
-                    }
                 }
 
-                Bundle b;
-                // If we're in system server and the caller did not call
-                // clearCallingIdentity, the read would fail due to mismatched AttributionSources.
-                if (Settings.isInSystemServer() && Binder.getCallingUid() != Process.myUid()) {
-                    final long token = Binder.clearCallingIdentity();
-                    try {
-                        // Fetch all flags for the namespace at once for caching purposes
-                        b = cp.call(cr.getAttributionSource(),
-                                mProviderHolder.mUri.getAuthority(), mCallListCommand, null, args);
-                    } finally {
-                        Binder.restoreCallingIdentity(token);
-                    }
-                } else {
-                    // Fetch all flags for the namespace at once for caching purposes
-                    b = cp.call(cr.getAttributionSource(),
-                            mProviderHolder.mUri.getAuthority(), mCallListCommand, null, args);
-                }
+                Bundle b = callProvider(cr, cp, mCallListCommand, null, args);
                 if (b == null) {
-                    // Invalid response, return an empty map
                     return keyValues;
                 }
 
-                // All flags for the namespace
                 HashMap<String, String> flagsToValues =
                         (HashMap) b.getSerializable(Settings.NameValueTable.VALUE, java.util.HashMap.class);
                 if (flagsToValues == null) {
                     return keyValues;
                 }
-                // Only the flags requested by the caller
+
                 if (!names.isEmpty()) {
                     for (String name : names) {
-                        // flagsToValues can contain "null" values, need to use containsKey.
                         final String key = Config.createCompositeName(namespace, name);
                         if (flagsToValues.containsKey(key)) {
-                            keyValues.put(
-                                    name,
-                                    flagsToValues.get(key));
+                            keyValues.put(name, flagsToValues.get(key));
                         }
                     }
                 } else {
                     for (Map.Entry<String, String> flag : flagsToValues.entrySet()) {
-                        keyValues.put(
-                                flag.getKey().substring(substringLength),
-                                flag.getValue());
+                        String key = flag.getKey();
+                        if (key.startsWith(prefix)) {
+                            keyValues.put(key.substring(substringLength), flag.getValue());
+                        }
                     }
                 }
 
-                synchronized (NameValueCache.this) {
-                    if (needsGenerationTracker) {
-                        MemoryIntArray array = b.getParcelable(
-                                CALL_METHOD_TRACK_GENERATION_KEY, android.util.MemoryIntArray.class);
-                        final int index = b.getInt(
-                                CALL_METHOD_GENERATION_INDEX_KEY, -1);
-                        if (array != null && index >= 0) {
-                            final int generation = b.getInt(
-                                    CALL_METHOD_GENERATION_KEY, 0);
-                            if (DEBUG) {
-                                Log.i(TAG, "Received generation tracker for prefix:" + prefix
-                                        + " type:" + mUri.getPath()
-                                        + " in package:" + cr.getPackageName()
-                                        + " with index:" + index);
-                            }
-                            // Always make sure to close any pre-existing tracker before
-                            // replacing it, to prevent memory leaks
-                            var oldTracker = mGenerationTrackers.get(trackerKey);
-                            if (oldTracker != null) {
-                                oldTracker.destroy();
-                            }
-                            mGenerationTrackers.put(trackerKey,
-                                    new GenerationTracker(trackerKey, array, index, generation,
-                                            mGenerationTrackerErrorHandler));
-                            currentGeneration = generation;
-                        } else {
-                            maybeCloseGenerationArray(array);
-                        }
-                    }
-                    GenerationTracker tracker = mGenerationTrackers.get(trackerKey);
-                    if (tracker != null && currentGeneration == tracker.getCurrentGeneration()) {
-                        if (DEBUG) {
-                            Log.i(TAG, "Updating cache for prefix:" + prefix);
-                        }
-                        // Cache the complete list of flags for the namespace for bulk queries.
-                        // In this cached list, the setting's name doesn't include the prefix.
-                        ArrayMap<String, String> namesToValues =
-                                new ArrayMap<>(flagsToValues.size() + 1);
-                        for (Map.Entry<String, String> flag : flagsToValues.entrySet()) {
-                            namesToValues.put(
-                                    flag.getKey().substring(substringLength),
-                                    flag.getValue());
-                        }
-                        // Legacy behavior, we return <"", null> when queried with name = ""
-                        namesToValues.put("", null);
-                        mPrefixToValues.put(prefix, namesToValues);
+                ArrayMap<String, String> namesToValues = new ArrayMap<>(flagsToValues.size() + 1);
+                for (Map.Entry<String, String> flag : flagsToValues.entrySet()) {
+                    String key = flag.getKey();
+                    if (key.startsWith(prefix)) {
+                        namesToValues.put(key.substring(substringLength), flag.getValue());
                     }
                 }
+                namesToValues.put("", null);
+
+                if (needsGenerationTracker) {
+                    MemoryIntArray array = b.getParcelable(
+                            CALL_METHOD_TRACK_GENERATION_KEY, MemoryIntArray.class);
+                    final int index = b.getInt(
+                            CALL_METHOD_GENERATION_INDEX_KEY, -1);
+                    if (array != null && index >= 0) {
+                        final int generation = b.getInt(
+                                CALL_METHOD_GENERATION_KEY, 0);
+                        if (DEBUG) {
+                            Log.i(TAG, "Received generation tracker for prefix:" + prefix
+                                    + " gen:" + generation);
+                        }
+                        if (mConcurrentCacheEnabled) {
+                            mPrefixToValues.registerTracker(prefix, array, index);
+                            mPrefixToValues.put(prefix, namesToValues, generation);
+                        } else {
+                            synchronized (NameValueCache.this) {
+                                mPrefixToValues.registerTracker(prefix, array, index);
+                                mPrefixToValues.put(prefix, namesToValues, generation);
+                            }
+                        }
+                    } else {
+                        maybeCloseGenerationArray(array);
+                    }
+                } else {
+                    if (mConcurrentCacheEnabled) {
+                        mPrefixToValues.putIfUnchanged(prefix, namesToValues, expectedGen);
+                    } else {
+                        synchronized (NameValueCache.this) {
+                            mPrefixToValues.putIfUnchanged(prefix, namesToValues, expectedGen);
+                        }
+                    }
+                }
+
                 return keyValues;
             } catch (RemoteException e) {
-                // Not supported by the remote side, return an empty map
                 return keyValues;
             }
         }
 
-        public void clearGenerationTrackerForTest() {
-            synchronized (NameValueCache.this) {
-                for (int i = 0; i < mGenerationTrackers.size(); i++) {
-                    mGenerationTrackers.valueAt(i).destroy();
+        private Bundle callProvider(ContentResolver cr, IContentProvider cp, String command,
+                String arg, Bundle args) throws RemoteException {
+            if (Settings.isInSystemServer() && Binder.getCallingUid() != Process.myUid()) {
+                final long token = Binder.clearCallingIdentity();
+                try {
+                    return cp.call(cr.getAttributionSource(),
+                            mProviderHolder.mUri.getAuthority(), command, arg, args);
+                } finally {
+                    Binder.restoreCallingIdentity(token);
                 }
-                mGenerationTrackers.clear();
+            } else {
+                return cp.call(cr.getAttributionSource(),
+                        mProviderHolder.mUri.getAuthority(), command, arg, args);
+            }
+        }
+
+        private Cursor queryProvider(ContentResolver cr, IContentProvider cp, Uri uri,
+                String[] projection, Bundle queryArgs) throws RemoteException {
+            if (Settings.isInSystemServer() && Binder.getCallingUid() != Process.myUid()) {
+                final long token = Binder.clearCallingIdentity();
+                try {
+                    return cp.query(cr.getAttributionSource(), uri, projection, queryArgs, null);
+                } finally {
+                    Binder.restoreCallingIdentity(token);
+                }
+            } else {
+                return cp.query(cr.getAttributionSource(), uri, projection, queryArgs, null);
+            }
+        }
+
+
+        private String fetchAndCacheString(ContentResolver cr, String name,
+                SettingsKey key, int liveGen) {
+            IContentProvider cp = mProviderHolder.getProvider(cr);
+            if (cp == null) {
+                Log.w(TAG, "Can't get key " + name + " because cp is null");
+                return null;
+            }
+
+            boolean needsGenerationTracker = (liveGen < 0);
+            int expectedGen = liveGen;
+
+            if (mCallGetCommand != null) {
+                try {
+                    Bundle args = new Bundle();
+                    if (needsGenerationTracker) {
+                        args.putString(CALL_METHOD_TRACK_GENERATION_KEY, null);
+                    }
+                    Bundle b = callProvider(cr, cp, mCallGetCommand, name, args);
+                    if (b != null) {
+                        String value = b.getString(Settings.NameValueTable.VALUE);
+                        if (needsGenerationTracker) {
+                            MemoryIntArray array = b.getParcelable(
+                                    CALL_METHOD_TRACK_GENERATION_KEY, MemoryIntArray.class);
+                            final int index = b.getInt(
+                                    CALL_METHOD_GENERATION_INDEX_KEY, -1);
+                            if (array != null && index >= 0) {
+                                final int generation = b.getInt(
+                                        CALL_METHOD_GENERATION_KEY, 0);
+                                if (DEBUG) {
+                                    Log.i(TAG, "Received generation tracker for setting:" + name
+                                            + " with index:" + index + " gen:" + generation);
+                                }
+                                if (mConcurrentCacheEnabled) {
+                                    mValues.registerTracker(key, array, index);
+                                    mValues.put(key, value, generation);
+                                } else {
+                                    synchronized (NameValueCache.this) {
+                                        mValues.registerTracker(key, array, index);
+                                        mValues.put(key, value, generation);
+                                    }
+                                }
+                            } else {
+                                maybeCloseGenerationArray(array);
+                            }
+                        } else {
+                            if (mConcurrentCacheEnabled) {
+                                mValues.putIfUnchanged(key, value, expectedGen);
+                            } else {
+                                synchronized (NameValueCache.this) {
+                                    mValues.putIfUnchanged(key, value, expectedGen);
+                                }
+                            }
+                        }
+                        return value;
+                    }
+                } catch (RemoteException e) {
+                    // Fall through to query()
+                }
+            }
+
+            Cursor c = null;
+            try {
+                Bundle queryArgs = ContentResolver.createSqlQueryBundle(
+                        NAME_EQ_PLACEHOLDER, new String[]{name}, null);
+                c = queryProvider(cr, cp, mUri, SELECT_VALUE_PROJECTION, queryArgs);
+                if (c == null) {
+                    Log.w(TAG, "Can't get key " + name + " from " + mUri);
+                    return null;
+                }
+
+                String value = c.moveToNext() ? c.getString(0) : null;
+                if (!needsGenerationTracker) {
+                    if (mConcurrentCacheEnabled) {
+                        mValues.putIfUnchanged(key, value, expectedGen);
+                    } else {
+                        synchronized (NameValueCache.this) {
+                            mValues.putIfUnchanged(key, value, expectedGen);
+                        }
+                    }
+                }
+                return value;
+            } catch (RemoteException e) {
+                Log.w(TAG, "Can't get key " + name + " from " + mUri, e);
+                return null;
+            } finally {
+                if (c != null) c.close();
+            }
+        }
+
+        private String fetchWithoutCache(ContentResolver cr, String name, int userId) {
+            IContentProvider cp = mProviderHolder.getProvider(cr);
+            if (cp == null) {
+                Log.w(TAG, "Can't get key " + name + " because cp is null");
+                return null;
+            }
+            if (mCallGetCommand != null) {
+                try {
+                    Bundle args = new Bundle();
+                    if (userId != UserHandle.myUserId()) {
+                        args.putInt(CALL_METHOD_USER_KEY, userId);
+                    }
+                    Bundle b = callProvider(cr, cp, mCallGetCommand, name, args);
+                    if (b != null) {
+                        return b.getString(Settings.NameValueTable.VALUE);
+                    }
+                } catch (RemoteException e) {
+                    // Fall through to query
+                }
+            }
+            Cursor c = null;
+            try {
+                Bundle queryArgs = ContentResolver.createSqlQueryBundle(
+                        NAME_EQ_PLACEHOLDER, new String[]{name}, null);
+                c = queryProvider(cr, cp, mUri, SELECT_VALUE_PROJECTION, queryArgs);
+                if (c == null) {
+                    return null;
+                }
+                return c.moveToNext() ? c.getString(0) : null;
+            } catch (RemoteException e) {
+                Log.w(TAG, "Can't get key " + name + " from " + mUri, e);
+                return null;
+            } finally {
+                if (c != null) c.close();
+            }
+        }
+
+        void clearGenerationTrackerForTest() {
+            if (mConcurrentCacheEnabled) {
                 mValues.clear();
+                mPrefixToValues.clear();
+            } else {
+                synchronized (NameValueCache.this) {
+                    mValues.clear();
+                    mPrefixToValues.clear();
+                }
             }
         }
     }
@@ -11977,6 +11911,7 @@ public final class Settings {
          * Whether or not fingerprint virtual sensors are enabled.
          */
         @Hide
+        @FlaggedApi("com.android.server.biometrics.face_vhal_feature")
         public static final String BIOMETRIC_FINGERPRINT_VIRTUAL_ENABLED =
                 "biometric_fingerprint_virtual_enabled";
 
@@ -11984,6 +11919,7 @@ public final class Settings {
          * Whether or not face virtual sensors are enabled.
          */
         @Hide
+        @FlaggedApi("com.android.server.biometrics.face_vhal_feature")
         public static final String BIOMETRIC_FACE_VIRTUAL_ENABLED =
                 "biometric_face_virtual_enabled";
 
@@ -13904,6 +13840,8 @@ public final class Settings {
         public static final String OTP_NOTIFICATION_REDACTION_LOCK_TIME =
                 "otp_redaction_lock_time";
 
+
+
         /**
          * Secure settings which can be accessed by instant apps.
          */
@@ -14065,6 +14003,35 @@ public final class Settings {
         @Hide
         @Readable
         public static final String TEXT_SHOW_PASSWORD_PHYSICAL = "show_password_physical";
+
+        /**
+         * These entries are considered common between the personal and the managed profile,
+         * since the managed profile doesn't get to change them.
+         */
+        private static final Set<String> CLONE_TO_MANAGED_PROFILE = new ArraySet<>();
+
+        static {
+            CLONE_TO_MANAGED_PROFILE.add(ACCESSIBILITY_ENABLED);
+            CLONE_TO_MANAGED_PROFILE.add(ALLOW_MOCK_LOCATION);
+            CLONE_TO_MANAGED_PROFILE.add(ALLOWED_GEOLOCATION_ORIGINS);
+            CLONE_TO_MANAGED_PROFILE.add(CONTENT_CAPTURE_ENABLED);
+            CLONE_TO_MANAGED_PROFILE.add(ENABLED_ACCESSIBILITY_SERVICES);
+            CLONE_TO_MANAGED_PROFILE.add(LOCATION_CHANGER);
+            CLONE_TO_MANAGED_PROFILE.add(LOCATION_MODE);
+            CLONE_TO_MANAGED_PROFILE.add(SHOW_IME_WITH_HARD_KEYBOARD);
+            CLONE_TO_MANAGED_PROFILE.add(ACCESSIBILITY_BOUNCE_KEYS);
+            CLONE_TO_MANAGED_PROFILE.add(ACCESSIBILITY_SLOW_KEYS);
+            CLONE_TO_MANAGED_PROFILE.add(ACCESSIBILITY_STICKY_KEYS);
+            CLONE_TO_MANAGED_PROFILE.add(NOTIFICATION_BUBBLES);
+            CLONE_TO_MANAGED_PROFILE.add(NOTIFICATION_HISTORY_ENABLED);
+            CLONE_TO_MANAGED_PROFILE.add(TEXT_SHOW_PASSWORD_TOUCH);
+            CLONE_TO_MANAGED_PROFILE.add(TEXT_SHOW_PASSWORD_PHYSICAL);
+        }
+
+        @Hide
+        public static void getCloneToManagedProfileSettings(Set<String> outKeySet) {
+            outKeySet.addAll(CLONE_TO_MANAGED_PROFILE);
+        }
 
         /**
          * Whether personal context is enabled.
@@ -14258,41 +14225,6 @@ public final class Settings {
         @Readable
         public static final String DESKTOP_EFFECTS_CAMERA_FRAMING =
                 "desktop-effects-camera-framing";
-
-        /**
-         * These entries are considered common between the personal and the managed profile,
-         * since the managed profile doesn't get to change them.
-         */
-        private static final Set<String> CLONE_TO_MANAGED_PROFILE = new ArraySet<>();
-
-        static {
-            CLONE_TO_MANAGED_PROFILE.add(ACCESSIBILITY_ENABLED);
-            CLONE_TO_MANAGED_PROFILE.add(ALLOW_MOCK_LOCATION);
-            CLONE_TO_MANAGED_PROFILE.add(ALLOWED_GEOLOCATION_ORIGINS);
-            CLONE_TO_MANAGED_PROFILE.add(CONTENT_CAPTURE_ENABLED);
-            CLONE_TO_MANAGED_PROFILE.add(ENABLED_ACCESSIBILITY_SERVICES);
-            CLONE_TO_MANAGED_PROFILE.add(LOCATION_CHANGER);
-            CLONE_TO_MANAGED_PROFILE.add(LOCATION_MODE);
-            CLONE_TO_MANAGED_PROFILE.add(SHOW_IME_WITH_HARD_KEYBOARD);
-            CLONE_TO_MANAGED_PROFILE.add(ACCESSIBILITY_BOUNCE_KEYS);
-            CLONE_TO_MANAGED_PROFILE.add(ACCESSIBILITY_SLOW_KEYS);
-            CLONE_TO_MANAGED_PROFILE.add(ACCESSIBILITY_STICKY_KEYS);
-            CLONE_TO_MANAGED_PROFILE.add(NOTIFICATION_BUBBLES);
-            CLONE_TO_MANAGED_PROFILE.add(NOTIFICATION_HISTORY_ENABLED);
-            CLONE_TO_MANAGED_PROFILE.add(TEXT_SHOW_PASSWORD_TOUCH);
-            CLONE_TO_MANAGED_PROFILE.add(TEXT_SHOW_PASSWORD_PHYSICAL);
-        }
-
-        /**
-         * Returns the set of secure settings that are cloned to the managed profile.
-         *
-         * @param outKeySet The set to add the cloneable settings keys to.
-         * @hide
-         */
-        @Hide
-        public static void getCloneToManagedProfileSettings(Set<String> outKeySet) {
-            outKeySet.addAll(CLONE_TO_MANAGED_PROFILE);
-        }
     }
 
     /**

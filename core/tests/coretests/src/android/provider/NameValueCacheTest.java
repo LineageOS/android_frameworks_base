@@ -47,8 +47,17 @@ import org.mockito.MockitoAnnotations;
 
 import java.io.IOException;
 import java.util.Collections;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * These tests are verifying that Settings#NameValueCache is working as expected with DeviceConfig.
@@ -74,8 +83,12 @@ public class NameValueCacheTest {
     private MemoryIntArray mConfigsCacheGenerationStore;
     private MemoryIntArray mSettingsCacheGenerationStore;
 
-    private HashMap<String, HashMap<String, String>> mConfigsStorage;
-    private HashMap<String, String> mSettingsStorage;
+    private final ConcurrentHashMap<String, ConcurrentHashMap<String, String>> mConfigsStorage =
+            new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, String> mSettingsStorage =
+            new ConcurrentHashMap<>();
+    private final Object mSettingsLock = new Object();
+    private final List<MemoryIntArray> mCreatedArrays = new ArrayList<>();
 
 
     @Before
@@ -96,8 +109,8 @@ public class NameValueCacheTest {
         mSettingsCacheGenerationStore = new MemoryIntArray(3);
         mSettingsCacheGenerationStore.set(0, 234);
         mSettingsCacheGenerationStore.set(1, 567);
-        mConfigsStorage = new HashMap<>();
-        mSettingsStorage = new HashMap<>();
+        mConfigsStorage.clear();
+        mSettingsStorage.clear();
 
         // Stores keyValues for a given prefix and increments the generation. (Note that this
         // increments the generation no matter what, it doesn't pay attention to if anything
@@ -110,7 +123,11 @@ public class NameValueCacheTest {
                             (HashMap<String, String>) incomingBundle.getSerializable(
                                     Settings.CALL_METHOD_FLAGS_KEY, HashMap.class);
                     String prefix = incomingBundle.getString(Settings.CALL_METHOD_PREFIX_KEY);
-                    mConfigsStorage.put(prefix, keyValues);
+
+                    ConcurrentHashMap<String, String> concurrentKeyValues =
+                            new ConcurrentHashMap<>(keyValues);
+                    mConfigsStorage.put(prefix, concurrentKeyValues);
+
                     int currentGeneration;
                     // Different prefixes have different generation codes
                     if (prefix.equals(NAMESPACE + "/")) {
@@ -122,7 +139,7 @@ public class NameValueCacheTest {
                     }
                     Bundle result = new Bundle();
                     result.putInt(Settings.KEY_CONFIG_SET_ALL_RETURN,
-                            Settings.SET_ALL_RESULT_SUCCESS);
+                             Settings.SET_ALL_RESULT_SUCCESS);
                     return result;
                 });
 
@@ -136,22 +153,27 @@ public class NameValueCacheTest {
 
                     String prefix = incomingBundle.getString(Settings.CALL_METHOD_PREFIX_KEY);
 
-                    if (!mConfigsStorage.containsKey(prefix)) {
-                        mConfigsStorage.put(prefix, new HashMap<>());
-                    }
-                    HashMap<String, String> keyValues = mConfigsStorage.get(prefix);
+                    mConfigsStorage.putIfAbsent(prefix, new ConcurrentHashMap<>());
+                    ConcurrentHashMap<String, String> keyValues = mConfigsStorage.get(prefix);
 
                     Bundle bundle = new Bundle();
-                    bundle.putSerializable(Settings.NameValueTable.VALUE, keyValues);
+                    // HashMap is expected by the caller getSerializable
+                    bundle.putSerializable(Settings.NameValueTable.VALUE, new HashMap<>(keyValues));
 
                     if (!keyValues.isEmpty() && incomingBundle.containsKey(
                             Settings.CALL_METHOD_TRACK_GENERATION_KEY)) {
                         int index = prefix.equals(NAMESPACE + "/") ? 0 : 1;
+                        Parcel p = Parcel.obtain();
+                        mConfigsCacheGenerationStore.writeToParcel(p, 0);
+                        p.setDataPosition(0);
+                        MemoryIntArray parcelArray = MemoryIntArray.CREATOR.createFromParcel(p);
+                        mCreatedArrays.add(parcelArray);
                         bundle.putParcelable(Settings.CALL_METHOD_TRACK_GENERATION_KEY,
-                                mConfigsCacheGenerationStore);
+                                parcelArray);
                         bundle.putInt(Settings.CALL_METHOD_GENERATION_INDEX_KEY, index);
                         bundle.putInt(Settings.CALL_METHOD_GENERATION_KEY,
                                 mConfigsCacheGenerationStore.get(index));
+                        p.recycle();
                     }
                     return bundle;
                 });
@@ -169,7 +191,11 @@ public class NameValueCacheTest {
                     if (!mSettingsStorage.containsKey(key)) {
                         newSetting = true;
                     }
-                    mSettingsStorage.put(key, value);
+                    if (value == null) {
+                        mSettingsStorage.remove(key);
+                    } else {
+                        mSettingsStorage.put(key, value);
+                    }
                     int currentGeneration;
                     // Different settings have different generation codes
                     if (key.equals(SETTING)) {
@@ -188,55 +214,33 @@ public class NameValueCacheTest {
                     return null;
                 });
 
-        // Returns the value corresponding to a setting, or null if the setting
-        // doesn't have a value stored for it. Returns the generation key
-        // if the caller asked for the generation key.
-        when(mMockIContentProvider.call(any(), eq(Settings.Secure.CONTENT_URI.getAuthority()),
-                eq(Settings.CALL_METHOD_GET_SECURE), any(), any(Bundle.class))).thenAnswer(
-                invocationOnMock -> {
-                    Bundle incomingBundle = invocationOnMock.getArgument(4);
-                    String key = invocationOnMock.getArgument(3);
-                    String value = mSettingsStorage.get(key);
-
-                    Bundle bundle = new Bundle();
-                    bundle.putSerializable(Settings.NameValueTable.VALUE, value);
-
-                    if (incomingBundle.containsKey(
-                            Settings.CALL_METHOD_TRACK_GENERATION_KEY)) {
-                        int index;
-                        if (value != null) {
-                            index = key.equals(SETTING) ? 0 : 1;
-                        } else {
-                            // special index for unset settings
-                            index = 2;
-                        }
-                        // Manually make a copy of the memory int array to mimic sending it over IPC
-                        Parcel p = Parcel.obtain();
-                        mSettingsCacheGenerationStore.writeToParcel(p, 0);
-                        p.setDataPosition(0);
-                        MemoryIntArray parcelArray = MemoryIntArray.CREATOR.createFromParcel(p);
-                        bundle.putParcelable(Settings.CALL_METHOD_TRACK_GENERATION_KEY,
-                                parcelArray);
-                        bundle.putInt(Settings.CALL_METHOD_GENERATION_INDEX_KEY, index);
-                        bundle.putInt(Settings.CALL_METHOD_GENERATION_KEY,
-                                mSettingsCacheGenerationStore.get(index));
-                        p.recycle();
-                    }
-                    return bundle;
-                });
+        setupDefaultGetSecureMock();
     }
 
     @After
-    public void cleanUp() throws IOException {
+    public void cleanUp() {
         Settings.Config.clearProviderForTest();
         Settings.Secure.clearProviderForTest();
         mConfigsStorage.clear();
         mSettingsStorage.clear();
-        mSettingsCacheGenerationStore.close();
-        mConfigsCacheGenerationStore.close();
+        closeQuietly(mSettingsCacheGenerationStore);
+        closeQuietly(mConfigsCacheGenerationStore);
+        for (MemoryIntArray array : mCreatedArrays) {
+            closeQuietly(array);
+        }
+        mCreatedArrays.clear();
     }
 
-    @Ignore("b/297724333")
+    private static void closeQuietly(AutoCloseable closeable) {
+        if (closeable != null) {
+            try {
+                closeable.close();
+            } catch (Exception e) {
+                // ignore
+            }
+        }
+    }
+
     @Test
     public void testCaching_singleNamespace() throws Exception {
         HashMap<String, String> keyValues = new HashMap<>();
@@ -274,7 +278,6 @@ public class NameValueCacheTest {
         assertThat(cachedKeyValues2).containsExactlyEntriesIn(keyValues);
     }
 
-    @Ignore("b/297724333")
     @Test
     public void testCaching_multipleNamespaces() throws Exception {
         HashMap<String, String> keyValues = new HashMap<>();
@@ -314,7 +317,6 @@ public class NameValueCacheTest {
         assertThat(cachedKeyValues2).containsExactlyEntriesIn(keyValues2);
     }
 
-    @Ignore("b/297724333")
     @Test
     public void testCaching_emptyNamespace() throws Exception {
         Map<String, String> returnedValues = Settings.Config.getStrings(mMockContentResolver,
@@ -331,7 +333,6 @@ public class NameValueCacheTest {
         assertThat(cachedKeyValues).isEmpty();
     }
 
-    @Ignore("b/297724333")
     @Test
     public void testCaching_singleSetting() throws Exception {
         Settings.Secure.putString(mMockContentResolver, SETTING, "a");
@@ -362,7 +363,6 @@ public class NameValueCacheTest {
         assertThat(cachedValue2).isEqualTo("b");
     }
 
-    @Ignore("b/297724333")
     @Test
     public void testCaching_multipleSettings() throws Exception {
         Settings.Secure.putString(mMockContentResolver, SETTING, "a");
@@ -393,7 +393,6 @@ public class NameValueCacheTest {
         assertThat(cachedValue2).isEqualTo("b");
     }
 
-    @Ignore("b/297724333")
     @Test
     public void testCaching_unsetSetting() throws Exception {
         String returnedValue = Settings.Secure.getString(mMockContentResolver, SETTING);
@@ -428,5 +427,149 @@ public class NameValueCacheTest {
         verify(mMockIContentProvider, times(4)).call(any(), any(),
                 eq(Settings.CALL_METHOD_GET_SECURE), any(), any(Bundle.class));
         assertThat(returnedValue).isEqualTo("a");
+    }
+
+    private void setupDefaultGetSecureMock() throws Exception {
+        when(mMockIContentProvider.call(any(), eq(Settings.Secure.CONTENT_URI.getAuthority()),
+                eq(Settings.CALL_METHOD_GET_SECURE), any(), any(Bundle.class))).thenAnswer(
+                invocationOnMock -> {
+                    Bundle incomingBundle = invocationOnMock.getArgument(4);
+                    String key = invocationOnMock.getArgument(3);
+                    String value = mSettingsStorage.get(key);
+
+                    Bundle bundle = new Bundle();
+                    bundle.putSerializable(Settings.NameValueTable.VALUE, value);
+
+                    if (incomingBundle.containsKey(
+                            Settings.CALL_METHOD_TRACK_GENERATION_KEY)) {
+                        int index;
+                        if (value != null) {
+                            index = key.equals(SETTING) ? 0 : 1;
+                        } else {
+                            // special index for unset settings
+                            index = 2;
+                        }
+                        // Manually make a copy of the memory int array to mimic sending it over IPC
+                        Parcel p = Parcel.obtain();
+                        mSettingsCacheGenerationStore.writeToParcel(p, 0);
+                        p.setDataPosition(0);
+                        MemoryIntArray parcelArray = MemoryIntArray.CREATOR.createFromParcel(p);
+                        mCreatedArrays.add(parcelArray);
+                        bundle.putParcelable(Settings.CALL_METHOD_TRACK_GENERATION_KEY,
+                                parcelArray);
+                        bundle.putInt(Settings.CALL_METHOD_GENERATION_INDEX_KEY, index);
+                        bundle.putInt(Settings.CALL_METHOD_GENERATION_KEY,
+                                mSettingsCacheGenerationStore.get(index));
+                        p.recycle();
+                    }
+                    return bundle;
+                });
+    }
+
+    @Test
+    public void testStaleWritePrevention_secure() throws Exception {
+        Settings.Secure.putString(mMockContentResolver, SETTING, "val1");
+        assertThat(Settings.Secure.getString(mMockContentResolver, SETTING)).isEqualTo("val1");
+
+        // Force a soft miss by incrementing the generation
+        int genBefore = mSettingsCacheGenerationStore.get(0);
+        mSettingsCacheGenerationStore.set(0, genBefore + 1);
+        int expectedGen = genBefore + 1;
+
+        CountDownLatch fetchStartedLatch = new CountDownLatch(1);
+        CountDownLatch updateFinishedLatch = new CountDownLatch(1);
+
+        when(mMockIContentProvider.call(any(), eq(Settings.Secure.CONTENT_URI.getAuthority()),
+                eq(Settings.CALL_METHOD_GET_SECURE), any(), any(Bundle.class))).thenAnswer(
+                invocationOnMock -> {
+                    fetchStartedLatch.countDown();
+                    updateFinishedLatch.await();
+
+                    Bundle bundle = new Bundle();
+                    bundle.putSerializable(Settings.NameValueTable.VALUE, "val2");
+                    return bundle;
+                });
+
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        Future<String> readFuture = executor.submit(() ->
+                Settings.Secure.getString(mMockContentResolver, SETTING));
+
+        fetchStartedLatch.await();
+
+        mSettingsStorage.put(SETTING, "val3");
+        mSettingsCacheGenerationStore.set(0, expectedGen + 1);
+
+        updateFinishedLatch.countDown();
+
+        String readValue = readFuture.get();
+        assertThat(readValue).isEqualTo("val2");
+
+        setupDefaultGetSecureMock();
+
+        String finalValue = Settings.Secure.getString(mMockContentResolver, SETTING);
+        assertThat(finalValue).isEqualTo("val3");
+
+        executor.shutdown();
+    }
+
+    @Test
+    public void testClosedArrayRecovery_secure() throws Exception {
+        Settings.Secure.putString(mMockContentResolver, SETTING, "val1");
+        assertThat(Settings.Secure.getString(mMockContentResolver, SETTING)).isEqualTo("val1");
+
+        for (MemoryIntArray array : mCreatedArrays) {
+            array.close();
+        }
+
+        String value = Settings.Secure.getString(mMockContentResolver, SETTING);
+        assertThat(value).isEqualTo("val1");
+
+        assertThat(mCreatedArrays.size()).isAtLeast(2);
+    }
+
+    @Test
+    public void testConcurrencyStress_secure() throws Exception {
+        final int numThreads = 8;
+        final int numIterations = 500;
+        ExecutorService executor = Executors.newFixedThreadPool(numThreads);
+
+        Settings.Secure.putString(mMockContentResolver, SETTING, "val_0");
+
+        CountDownLatch latch = new CountDownLatch(1);
+        List<Future<?>> futures = new ArrayList<>();
+
+        for (int i = 0; i < numThreads; i++) {
+            final int threadId = i;
+            futures.add(executor.submit(() -> {
+                try {
+                    latch.await();
+                    for (int j = 0; j < numIterations; j++) {
+                        if (threadId % 2 == 0) {
+                            String nextVal;
+                            synchronized (mSettingsLock) {
+                                int currentGen = mSettingsCacheGenerationStore.get(0);
+                                nextVal = "val_" + (currentGen + 1);
+                                mSettingsStorage.put(SETTING, nextVal);
+                                mSettingsCacheGenerationStore.set(0, currentGen + 1);
+                            }
+                        } else {
+                            String val = Settings.Secure.getString(mMockContentResolver, SETTING);
+                            assertThat(val).startsWith("val_");
+                        }
+                    }
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            }));
+        }
+
+        latch.countDown();
+
+        for (Future<?> future : futures) {
+            future.get(10, TimeUnit.SECONDS);
+        }
+
+        executor.shutdown();
+        executor.awaitTermination(5, TimeUnit.SECONDS);
     }
 }
