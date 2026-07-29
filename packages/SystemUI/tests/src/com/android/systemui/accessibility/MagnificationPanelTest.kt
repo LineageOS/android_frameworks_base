@@ -22,7 +22,6 @@ import android.content.pm.ActivityInfo
 import android.database.ContentObserver
 import android.graphics.Insets
 import android.graphics.Rect
-import android.os.UserHandle
 import android.provider.Settings
 import android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CAPABILITY
 import android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED
@@ -53,6 +52,7 @@ import com.android.systemui.accessibility.MagnificationPanel.MagnificationSize
 import com.android.systemui.common.ui.view.SeekBarWithIconButtonsView
 import com.android.systemui.common.ui.view.SeekBarWithIconButtonsView.OnSeekBarWithIconButtonsChangeListener
 import com.android.systemui.res.R
+import com.android.systemui.settings.UserTracker
 import com.android.systemui.util.settings.SecureSettings
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.common.truth.Truth.assertThat
@@ -89,6 +89,7 @@ class MagnificationPanelTest : SysuiTestCase() {
     @Mock private lateinit var sfVsyncFrameProvider: SfVsyncFrameCallbackProvider
 
     @Mock private lateinit var secureSettings: SecureSettings
+    @Mock private lateinit var userTracker: UserTracker
 
     @Mock private lateinit var magnificationPanelCallback: MagnificationPanelCallback
 
@@ -111,6 +112,7 @@ class MagnificationPanelTest : SysuiTestCase() {
 
         context.addMockSystemService(Context.ACCESSIBILITY_SERVICE, accessibilityManager)
 
+        whenever(userTracker.userId).thenReturn(context.userId)
         whenever(secureSettings.getIntForUser(any(), any(), any())).then(returnsSecondArg<Int>())
         whenever(secureSettings.getFloatForUser(any(), any(), any()))
             .then(returnsSecondArg<Float>())
@@ -121,6 +123,7 @@ class MagnificationPanelTest : SysuiTestCase() {
                 magnificationPanelCallback,
                 sfVsyncFrameProvider,
                 secureSettings,
+                userTracker,
                 windowManager,
                 a11yLogger,
             )
@@ -144,7 +147,7 @@ class MagnificationPanelTest : SysuiTestCase() {
             .getIntForUser(
                 eq(Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING),
                 /* def = */ eq(1),
-                /* userHandle = */ any(),
+                /* userHandle = */ eq(context.userId),
             )
         assertThat(magnificationPanel.isDiagonalScrollingEnabled).isTrue()
     }
@@ -155,7 +158,7 @@ class MagnificationPanelTest : SysuiTestCase() {
             .getIntForUser(
                 eq(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED),
                 /* def = */ eq(1),
-                /* userHandle = */ any(),
+                /* userHandle = */ eq(context.userId),
             )
         assertThat(magnificationPanel.isMagnifyTypingEnabled).isTrue()
     }
@@ -167,7 +170,7 @@ class MagnificationPanelTest : SysuiTestCase() {
             .getIntForUser(
                 eq(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MAGNIFY_NAV_AND_IME),
                 /* def = */ eq(defaultValue),
-                /* userHandle = */ any(),
+                /* userHandle = */ eq(context.userId),
             )
         assertThat(magnificationPanel.isMagnifyKeyboardEnabled).isEqualTo(defaultValue == 1)
     }
@@ -414,9 +417,8 @@ class MagnificationPanelTest : SysuiTestCase() {
             .putIntForUser(
                 eq(Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING),
                 /* value = */ eq(if (isAllowed) 1 else 0),
-                /* userHandle = */ any(),
+                /* userHandle = */ eq(context.userId),
             )
-        verify(magnificationPanelCallback).onSetDiagonalScrolling(isAllowed)
     }
 
     @Test
@@ -438,9 +440,15 @@ class MagnificationPanelTest : SysuiTestCase() {
             .putIntForUser(
                 eq(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED),
                 /* value = */ eq(if (isAllowed) 1 else 0),
-                /* userHandle = */ any(),
+                /* userHandle = */ eq(context.userId),
             )
-        verify(magnificationPanelCallback).onSetMagnifyTyping(isAllowed)
+        val expectedEvent =
+            if (isAllowed) {
+                MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_FOLLOW_TYPING_ENABLED
+            } else {
+                MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_FOLLOW_TYPING_DISABLED
+            }
+        verify(a11yLogger).log(eq(expectedEvent))
     }
 
     @Test
@@ -462,9 +470,15 @@ class MagnificationPanelTest : SysuiTestCase() {
             .putIntForUser(
                 eq(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MAGNIFY_NAV_AND_IME),
                 /* value = */ eq(if (isAllowed) 1 else 0),
-                /* userHandle = */ any(),
+                /* userHandle = */ eq(context.userId),
             )
-        verify(magnificationPanelCallback).onSetMagnifyKeyboard(isAllowed)
+        val expectedEvent =
+            if (isAllowed) {
+                MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_MAGNIFY_IME_ENABLED
+            } else {
+                MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_MAGNIFY_IME_DISABLED
+            }
+        verify(a11yLogger).log(eq(expectedEvent))
     }
 
     @Test
@@ -561,7 +575,7 @@ class MagnificationPanelTest : SysuiTestCase() {
             .registerContentObserverForUserSync(
                 eq(ACCESSIBILITY_MAGNIFICATION_CAPABILITY),
                 any<ContentObserver>(),
-                eq(UserHandle.USER_CURRENT),
+                eq(context.userId),
             )
     }
 
@@ -578,7 +592,7 @@ class MagnificationPanelTest : SysuiTestCase() {
             .registerContentObserverForUserSync(
                 eq(ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED),
                 any<ContentObserver>(),
-                eq(UserHandle.USER_CURRENT),
+                eq(context.userId),
             )
     }
 
@@ -595,7 +609,7 @@ class MagnificationPanelTest : SysuiTestCase() {
             .registerContentObserverForUserSync(
                 eq(ACCESSIBILITY_MAGNIFICATION_MAGNIFY_NAV_AND_IME),
                 any<ContentObserver>(),
-                eq(UserHandle.USER_CURRENT),
+                eq(context.userId),
             )
     }
 
@@ -642,12 +656,87 @@ class MagnificationPanelTest : SysuiTestCase() {
     }
 
     @Test
+    fun showPanel_diagonalScrollingObserverRegistered() {
+        setupMagnificationCapabilityAndMode(
+            /* capability = */ ACCESSIBILITY_MAGNIFICATION_MODE_ALL,
+            /* mode = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
+        )
+
+        magnificationPanel.showPanel()
+
+        verify(secureSettings)
+            .registerContentObserverForUserSync(
+                eq(Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING),
+                any<ContentObserver>(),
+                eq(context.userId),
+            )
+    }
+
+    @Test
+    fun hidePanel_diagonalScrollingObserverUnregistered() {
+        setupMagnificationCapabilityAndMode(
+            /* capability = */ ACCESSIBILITY_MAGNIFICATION_MODE_ALL,
+            /* mode = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
+        )
+
+        magnificationPanel.showPanel()
+        magnificationPanel.hidePanel()
+
+        verify(secureSettings)
+            .unregisterContentObserverSync(magnificationPanel.mDiagonalScrollingObserver)
+    }
+
+    @Test
+    fun diagonalScrollingSwitch_settingsValueIsTrue_switchIsChecked() {
+        whenever(
+                secureSettings.getIntForUser(
+                    eq(Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING),
+                    any(),
+                    eq(context.userId),
+                )
+            )
+            .thenReturn(1)
+        setupMagnificationCapabilityAndMode(
+            /* capability = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
+            /* mode = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
+        )
+
+        magnificationPanel.showPanel()
+
+        val diagonalScrollingSwitch: CompoundButton =
+            getInternalView(R.id.magnifier_horizontal_lock_switch)
+        assertThat(diagonalScrollingSwitch.isChecked).isEqualTo(true)
+    }
+
+    @Test
+    fun diagonalScrollingSwitch_settingsValueIsFalse_switchIsUnchecked() {
+        whenever(
+                secureSettings.getIntForUser(
+                    eq(Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING),
+                    any(),
+                    eq(context.userId),
+                )
+            )
+            .thenReturn(0)
+        setupMagnificationCapabilityAndMode(
+            /* capability = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
+            /* mode = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
+        )
+
+        magnificationPanel.showPanel()
+
+        val diagonalScrollingSwitch: CompoundButton =
+            getInternalView(R.id.magnifier_horizontal_lock_switch)
+        assertThat(diagonalScrollingSwitch.isChecked).isEqualTo(false)
+    }
+
+    @Test
     fun magnifyTypingSwitch_settingsValueIsTrue_switchIsChecked() {
         whenever(
                 secureSettings.getIntForUser(
                     eq(ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED),
                     any(),
-                    eq(UserHandle.USER_CURRENT),
+                    eq(context.userId),
                 )
             )
             .thenReturn(1)
@@ -667,7 +756,7 @@ class MagnificationPanelTest : SysuiTestCase() {
                 secureSettings.getIntForUser(
                     eq(ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED),
                     any(),
-                    eq(UserHandle.USER_CURRENT),
+                    eq(context.userId),
                 )
             )
             .thenReturn(0)
@@ -687,7 +776,7 @@ class MagnificationPanelTest : SysuiTestCase() {
                 secureSettings.getIntForUser(
                     eq(ACCESSIBILITY_MAGNIFICATION_MAGNIFY_NAV_AND_IME),
                     any(),
-                    eq(UserHandle.USER_CURRENT),
+                    eq(context.userId),
                 )
             )
             .thenReturn(1)
@@ -707,7 +796,7 @@ class MagnificationPanelTest : SysuiTestCase() {
                 secureSettings.getIntForUser(
                     eq(ACCESSIBILITY_MAGNIFICATION_MAGNIFY_NAV_AND_IME),
                     any(),
-                    eq(UserHandle.USER_CURRENT),
+                    eq(context.userId),
                 )
             )
             .thenReturn(0)
@@ -908,7 +997,7 @@ class MagnificationPanelTest : SysuiTestCase() {
                 secureSettings.getIntForUser(
                     eq(ACCESSIBILITY_MAGNIFICATION_CAPABILITY),
                     any(),
-                    eq(UserHandle.USER_CURRENT),
+                    eq(context.userId),
                 )
             )
             .thenReturn(capability)
@@ -916,7 +1005,7 @@ class MagnificationPanelTest : SysuiTestCase() {
                 secureSettings.getIntForUser(
                     eq(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE),
                     any(),
-                    eq(UserHandle.USER_CURRENT),
+                    eq(context.userId),
                 )
             )
             .thenReturn(mode)

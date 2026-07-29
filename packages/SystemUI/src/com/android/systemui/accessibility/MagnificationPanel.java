@@ -36,7 +36,6 @@ import android.graphics.Insets;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.os.Bundle;
-import android.os.UserHandle;
 import android.provider.Settings;
 import android.util.MathUtils;
 import android.view.Gravity;
@@ -60,6 +59,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.graphics.SfVsyncFrameCallbackProvider;
 import com.android.systemui.common.ui.view.SeekBarWithIconButtonsView;
 import com.android.systemui.res.R;
+import com.android.systemui.settings.UserTracker;
 import com.android.systemui.util.settings.SecureSettings;
 
 import com.google.android.material.materialswitch.MaterialSwitch;
@@ -76,6 +76,7 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
     private final Context mContext;
     private final WindowManager mWindowManager;
     private final SecureSettings mSecureSettings;
+    private final UserTracker mUserTracker;
 
     private final Runnable mWindowInsetChangeRunnable;
     private final SfVsyncFrameCallbackProvider mSfVsyncFrameProvider;
@@ -107,7 +108,6 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
     private Button mEditButton;
     private ImageButton mFullScreenButton;
     private int mLastSelectedButtonIndex = MagnificationSize.DEFAULT;
-    private boolean mAllowDiagonalScrolling = false;
 
     /**
      * Amount by which magnification scale changes compared to seekbar in settings.
@@ -124,6 +124,8 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
     ContentObserver mMagnifyTypingObserver;
     @VisibleForTesting
     ContentObserver mMagnifyKeyboardObserver;
+    @VisibleForTesting
+    ContentObserver mDiagonalScrollingObserver;
 
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
@@ -147,17 +149,14 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
     @VisibleForTesting
     MagnificationPanel(Context context, MagnificationPanelCallback callback,
             SfVsyncFrameCallbackProvider sfVsyncFrameProvider, SecureSettings secureSettings,
-            WindowManager windowManager, AccessibilityLogger a11yLogger) {
+            UserTracker userTracker, WindowManager windowManager, AccessibilityLogger a11yLogger) {
         mContext = context;
         mWindowManager = windowManager;
         mSfVsyncFrameProvider = sfVsyncFrameProvider;
         mCallback = callback;
         mSecureSettings = secureSettings;
+        mUserTracker = userTracker;
         mA11yLogger = a11yLogger;
-
-        mAllowDiagonalScrolling = mSecureSettings.getIntForUser(
-                Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING, 1,
-                UserHandle.USER_CURRENT) == 1;
 
         mParams = createLayoutParams(context);
         mWindowInsetChangeRunnable = this::onWindowInsetChanged;
@@ -171,9 +170,7 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
                 mContext.getMainThreadHandler()) {
             @Override
             public void onChange(boolean selfChange) {
-                mPanelView.post(() -> {
-                    updateUIControlsIfNeeded();
-                });
+                updateUIControlsIfNeeded();
             }
         };
 
@@ -181,9 +178,7 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
                 mContext.getMainThreadHandler()) {
             @Override
             public void onChange(boolean selfChange) {
-                mPanelView.post(() -> {
-                    updateMagnifyTypingUI();
-                });
+                updateMagnifyTypingUI();
             }
         };
 
@@ -191,9 +186,15 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
                 mContext.getMainThreadHandler()) {
             @Override
             public void onChange(boolean selfChange) {
-                mPanelView.post(() -> {
-                    updateMagnifyKeyboardUI();
-                });
+                updateMagnifyKeyboardUI();
+            }
+        };
+
+        mDiagonalScrollingObserver = new ContentObserver(
+                mContext.getMainThreadHandler()) {
+            @Override
+            public void onChange(boolean selfChange) {
+                updateDiagonalScrollingUI();
             }
         };
     }
@@ -355,6 +356,7 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
         mSecureSettings.unregisterContentObserverSync(mMagnificationCapabilityObserver);
         mSecureSettings.unregisterContentObserverSync(mMagnifyTypingObserver);
         mSecureSettings.unregisterContentObserverSync(mMagnifyKeyboardObserver);
+        mSecureSettings.unregisterContentObserverSync(mDiagonalScrollingObserver);
         mWindowManager.removeView(mPanelView);
         mIsVisible = false;
         if (resetPosition) {
@@ -409,6 +411,7 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
             updatePanelSize(mContext);
             updateMagnifyTypingUI();
             updateMagnifyKeyboardUI();
+            updateDiagonalScrollingUI();
             setScaleSeekbar(getMagnificationScale());
             if (resetPosition) {
                 mDraggableWindowBounds.set(getDraggableWindowBounds());
@@ -421,17 +424,22 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
             mSecureSettings.registerContentObserverForUserSync(
                     Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CAPABILITY,
                     mMagnificationCapabilityObserver,
-                    UserHandle.USER_CURRENT);
+                    mUserTracker.getUserId());
 
             mSecureSettings.registerContentObserverForUserSync(
                     Settings.Secure.ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED,
                     mMagnifyTypingObserver,
-                    UserHandle.USER_CURRENT);
+                    mUserTracker.getUserId());
 
             mSecureSettings.registerContentObserverForUserSync(
                     Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MAGNIFY_NAV_AND_IME,
                     mMagnifyKeyboardObserver,
-                    UserHandle.USER_CURRENT);
+                    mUserTracker.getUserId());
+
+            mSecureSettings.registerContentObserverForUserSync(
+                    Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING,
+                    mDiagonalScrollingObserver,
+                    mUserTracker.getUserId());
 
             // Exclude magnification switch button from system gesture area.
             setSystemGestureExclusion();
@@ -452,26 +460,28 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
         return mSecureSettings.getIntForUser(
                 Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE,
                 defaultValue,
-                UserHandle.USER_CURRENT);
+                mUserTracker.getUserId());
     }
 
     private int getMagnificationCapability() {
         return mSecureSettings.getIntForUser(
                 Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CAPABILITY,
                 ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN,
-                UserHandle.USER_CURRENT);
+                mUserTracker.getUserId());
     }
 
     @VisibleForTesting
     boolean isDiagonalScrollingEnabled() {
-        return mAllowDiagonalScrolling;
+        return mSecureSettings.getIntForUser(
+                Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING,
+                1, mUserTracker.getUserId()) == 1;
     }
 
     @VisibleForTesting
     boolean isMagnifyTypingEnabled() {
         return mSecureSettings.getIntForUser(
                 Settings.Secure.ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED,
-                1, UserHandle.USER_CURRENT) == 1;
+                1, mUserTracker.getUserId()) == 1;
     }
 
     @VisibleForTesting
@@ -479,7 +489,7 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
         return mSecureSettings.getIntForUser(
                 Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MAGNIFY_NAV_AND_IME,
                 AccessibilityUtils.getMagnificationMagnifyKeyboardDefaultValue(mContext),
-                UserHandle.USER_CURRENT) == 1;
+                mUserTracker.getUserId()) == 1;
     }
 
     /**
@@ -578,6 +588,11 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
         mPanelView.requestLayout();
     }
 
+    private void updateDiagonalScrollingUI() {
+        mAllowDiagonalScrollingSwitch.setChecked(isDiagonalScrollingEnabled());
+        mPanelView.requestLayout();
+    }
+
     private final BroadcastReceiver mScreenOffReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -619,7 +634,7 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
         mAllowDiagonalScrollingView = mPanelView.findViewById(R.id.magnifier_horizontal_lock_view);
         mAllowDiagonalScrollingSwitch =
                 mPanelView.findViewById(R.id.magnifier_horizontal_lock_switch);
-        mAllowDiagonalScrollingSwitch.setChecked(mAllowDiagonalScrolling);
+        mAllowDiagonalScrollingSwitch.setChecked(isDiagonalScrollingEnabled());
         mAllowDiagonalScrollingSwitch.setOnCheckedChangeListener(
                 (view, isChecked) -> setDiagonalScrolling(isChecked));
 
@@ -739,27 +754,43 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
     }
 
     private void setDiagonalScrolling(boolean enabled) {
+        if (isDiagonalScrollingEnabled() == enabled) {
+            return;
+        }
         mSecureSettings.putIntForUser(
                 Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING, enabled ? 1 : 0,
-                UserHandle.USER_CURRENT);
-
-        mCallback.onSetDiagonalScrolling(enabled);
+                mUserTracker.getUserId());
     }
 
     private void setMagnifyTyping(boolean enabled) {
+        if (isMagnifyTypingEnabled() == enabled) {
+            return;
+        }
         mSecureSettings.putIntForUser(
-                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED, enabled ? 1 : 0,
-                UserHandle.USER_CURRENT);
-
-        mCallback.onSetMagnifyTyping(enabled);
+                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED,
+                enabled ? 1 : 0,
+                mUserTracker.getUserId());
+        if (mA11yLogger != null) {
+            mA11yLogger.log(enabled
+                    ? MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_FOLLOW_TYPING_ENABLED
+                    : MagnificationSettingsEvent
+                            .MAGNIFICATION_SETTINGS_PANEL_FOLLOW_TYPING_DISABLED);
+        }
     }
 
     private void setMagnifyKeyboard(boolean enabled) {
+        if (isMagnifyKeyboardEnabled() == enabled) {
+            return;
+        }
         mSecureSettings.putIntForUser(
                 Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MAGNIFY_NAV_AND_IME, enabled ? 1 : 0,
-                UserHandle.USER_CURRENT);
-
-        mCallback.onSetMagnifyKeyboard(enabled);
+                mUserTracker.getUserId());
+        if (mA11yLogger != null) {
+            mA11yLogger.log(enabled
+                    ? MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_MAGNIFY_IME_ENABLED
+                    : MagnificationSettingsEvent
+                            .MAGNIFICATION_SETTINGS_PANEL_MAGNIFY_IME_DISABLED);
+        }
     }
 
     private void setEditMagnifierSizeMode(boolean enable) {

@@ -35,27 +35,6 @@ public interface MagnificationPanelCallback {
     void onSetMagnifierSize(@MagnificationSize int index);
 
     /**
-     * Called when set allow diagonal scrolling.
-     *
-     * @param enable Allow diagonal scrolling enable value.
-     */
-    void onSetDiagonalScrolling(boolean enable);
-
-    /**
-     * Called when set magnify typing.
-     *
-     * @param enable Magnify typing enable value.
-     */
-    void onSetMagnifyTyping(boolean enable);
-
-    /**
-     * Called when set magnify keyboard.
-     *
-     * @param enable Magnify keyboard enable value.
-     */
-    void onSetMagnifyKeyboard(boolean enable);
-
-    /**
      * Called when change magnification size on free mode.
      *
      * @param enable Free mode enable value.

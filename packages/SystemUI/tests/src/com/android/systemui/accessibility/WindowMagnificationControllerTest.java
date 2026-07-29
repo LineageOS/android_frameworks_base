@@ -57,6 +57,7 @@ import android.content.Context;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.database.ContentObserver;
 import android.graphics.Insets;
 import android.graphics.PointF;
 import android.graphics.Rect;
@@ -64,6 +65,7 @@ import android.hardware.input.InputManager;
 import android.os.Handler;
 import android.os.RemoteException;
 import android.os.SystemClock;
+import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.provider.Settings;
@@ -100,6 +102,7 @@ import com.android.systemui.kosmos.KosmosJavaAdapter;
 import com.android.systemui.model.SysUiState;
 import com.android.systemui.res.R;
 import com.android.systemui.settings.FakeDisplayTracker;
+import com.android.systemui.settings.UserTracker;
 import com.android.systemui.util.FakeSharedPreferences;
 import com.android.systemui.util.leak.ReferenceTestUtils;
 import com.android.systemui.util.settings.SecureSettings;
@@ -121,6 +124,7 @@ import org.mockito.MockitoAnnotations;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
@@ -147,6 +151,8 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
     private SurfaceControl.Transaction mTransaction;
     @Mock
     private SecureSettings mSecureSettings;
+    @Mock
+    private UserTracker mUserTracker;
 
     @Mock
     private InputManager mMockInputManager;
@@ -246,6 +252,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
                         mWindowMagnifierCallback,
                         mSysUiState,
                         mSecureSettings,
+                        mUserTracker,
                         scvhSupplier,
                         mWindowManager,
                         mMockInputManager);
@@ -296,6 +303,125 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
                 /* def */ eq(defaultValue), /* userHandle= */ anyInt());
         assertThat(mWindowMagnificationController.isMagnifyKeyboardEnabled()).isEqualTo(
                 defaultValue == 1);
+    }
+
+    @Test
+    public void initWindowMagnificationController_registerSecureSettingsObserver() {
+        verify(mSecureSettings).registerContentObserverForUserAsync(
+                eq(Settings.Secure.getUriFor(
+                        Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING)),
+                eq(false), any(ContentObserver.class), eq(UserHandle.USER_ALL));
+        verify(mSecureSettings).registerContentObserverForUserAsync(
+                eq(Settings.Secure.getUriFor(
+                        Settings.Secure.ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED)),
+                eq(false), any(ContentObserver.class), eq(UserHandle.USER_ALL));
+        verify(mSecureSettings).registerContentObserverForUserAsync(
+                eq(Settings.Secure.getUriFor(
+                        Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MAGNIFY_NAV_AND_IME)),
+                eq(false), any(ContentObserver.class), eq(UserHandle.USER_ALL));
+    }
+
+    @Test
+    public void deleteWindowMagnification_unregisterSecureSettingsObserver() {
+        mInstrumentation.runOnMainSync(() -> {
+            mWindowMagnificationController.updateWindowMagnificationInternal(
+                    Float.NaN, Float.NaN, Float.NaN);
+            mWindowMagnificationController.deleteWindowMagnification();
+        });
+        verify(mSecureSettings).unregisterContentObserverAsync(any(ContentObserver.class));
+    }
+
+    @Test
+    public void onSecureSettingsObserverChanged_updatesSettingValues() {
+        ArgumentCaptor<ContentObserver> observerCaptor =
+                ArgumentCaptor.forClass(ContentObserver.class);
+        verify(mSecureSettings).registerContentObserverForUserAsync(
+                eq(Settings.Secure.getUriFor(
+                        Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING)),
+                eq(false), observerCaptor.capture(), eq(UserHandle.USER_ALL));
+
+        ContentObserver observer = observerCaptor.getValue();
+        assertThat(observer).isNotNull();
+
+        when(mSecureSettings.getIntForUser(
+                eq(Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING),
+                /* def */ eq(1), /* userHandle= */ anyInt())).thenReturn(0);
+
+        mInstrumentation.runOnMainSync(() -> {
+            observer.onChange(false, Settings.Secure.getUriFor(
+                    Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING));
+        });
+
+        assertThat(mWindowMagnificationController.isDiagonalScrollingEnabled()).isFalse();
+    }
+
+    @Test
+    public void onUserSwitched_reReadsSettings() {
+        ArgumentCaptor<UserTracker.Callback> callbackCaptor =
+                ArgumentCaptor.forClass(UserTracker.Callback.class);
+        verify(mUserTracker).addCallback(
+                callbackCaptor.capture(), any(Executor.class));
+
+        UserTracker.Callback callback = callbackCaptor.getValue();
+        assertThat(callback).isNotNull();
+
+        when(mSecureSettings.getIntForUser(
+                eq(Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING),
+                /* def */ eq(1), /* userHandle= */ anyInt())).thenReturn(0);
+
+        mInstrumentation.runOnMainSync(() -> {
+            callback.onUserChanged(10, mContext);
+        });
+
+        assertThat(mWindowMagnificationController.isDiagonalScrollingEnabled()).isFalse();
+    }
+
+    @Test
+    public void onSecureSettingsObserverChanged_typingUri_updatesTypingSettingValue() {
+        ArgumentCaptor<ContentObserver> observerCaptor =
+                ArgumentCaptor.forClass(ContentObserver.class);
+        verify(mSecureSettings).registerContentObserverForUserAsync(
+                eq(Settings.Secure.getUriFor(
+                        Settings.Secure.ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED)),
+                eq(false), observerCaptor.capture(), eq(UserHandle.USER_ALL));
+
+        ContentObserver observer = observerCaptor.getValue();
+        assertThat(observer).isNotNull();
+
+        when(mSecureSettings.getIntForUser(
+                eq(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED),
+                /* def */ eq(1), /* userHandle= */ anyInt())).thenReturn(0);
+
+        mInstrumentation.runOnMainSync(() -> {
+            observer.onChange(false, Settings.Secure.getUriFor(
+                    Settings.Secure.ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED));
+        });
+
+        assertThat(mWindowMagnificationController.isMagnifyTypingEnabled()).isFalse();
+    }
+
+    @Test
+    public void onSecureSettingsObserverChanged_keyboardUri_updatesKeyboardSettingValue() {
+        ArgumentCaptor<ContentObserver> observerCaptor =
+                ArgumentCaptor.forClass(ContentObserver.class);
+        verify(mSecureSettings).registerContentObserverForUserAsync(
+                eq(Settings.Secure.getUriFor(
+                        Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MAGNIFY_NAV_AND_IME)),
+                eq(false), observerCaptor.capture(), eq(UserHandle.USER_ALL));
+
+        ContentObserver observer = observerCaptor.getValue();
+        assertThat(observer).isNotNull();
+
+        when(mSecureSettings.getIntForUser(
+                eq(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MAGNIFY_NAV_AND_IME),
+                /* def */ anyInt(), /* userHandle= */ anyInt())).thenReturn(0);
+
+        mInstrumentation.runOnMainSync(() -> {
+            observer.onChange(false, Settings.Secure.getUriFor(
+                    Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MAGNIFY_NAV_AND_IME));
+        });
+
+        assertThat(mWindowMagnificationController.isMagnifyKeyboardEnabled()).isFalse();
     }
 
     @Test

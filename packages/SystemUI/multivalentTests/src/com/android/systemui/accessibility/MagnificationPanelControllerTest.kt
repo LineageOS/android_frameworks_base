@@ -24,6 +24,7 @@ import androidx.test.filters.SmallTest
 import com.android.internal.graphics.SfVsyncFrameCallbackProvider
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.accessibility.MagnificationPanel.MagnificationSize
+import com.android.systemui.settings.UserTracker
 import com.android.systemui.util.settings.SecureSettings
 import com.android.systemui.utils.windowmanager.WindowManagerProvider
 import org.junit.After
@@ -51,6 +52,7 @@ class MagnificationPanelControllerTest : SysuiTestCase() {
     @Mock private lateinit var sfVsyncFrameProvider: SfVsyncFrameCallbackProvider
 
     @Mock private lateinit var secureSettings: SecureSettings
+    @Mock private lateinit var userTracker: UserTracker
 
     @Mock private lateinit var windowManagerProvider: WindowManagerProvider
 
@@ -63,6 +65,7 @@ class MagnificationPanelControllerTest : SysuiTestCase() {
                 sfVsyncFrameProvider,
                 panelControllerCallback,
                 secureSettings,
+                userTracker,
                 windowManagerProvider,
                 magnificationPanel,
                 /* accessibilityLogger= */ null,
@@ -102,14 +105,6 @@ class MagnificationPanelControllerTest : SysuiTestCase() {
         magnificationPanelController.onConfigurationChanged(ActivityInfo.CONFIG_DENSITY)
 
         verify(magnificationPanel).onConfigurationChanged(ActivityInfo.CONFIG_DENSITY)
-    }
-
-    @Test
-    fun testPanelOnSetDiagonalScrolling_delegateToCallback() {
-        val enable = true
-        panelCallback.onSetDiagonalScrolling(enable)
-
-        verify(panelControllerCallback).onSetDiagonalScrolling(eq(context.displayId), eq(enable))
     }
 
     @Test

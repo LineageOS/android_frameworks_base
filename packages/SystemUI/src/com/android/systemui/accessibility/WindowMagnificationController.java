@@ -35,6 +35,7 @@ import android.content.Context;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.database.ContentObserver;
 import android.graphics.Insets;
 import android.graphics.Matrix;
 import android.graphics.PixelFormat;
@@ -44,9 +45,11 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Region;
 import android.hardware.input.InputManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.HandlerExecutor;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.provider.Settings;
@@ -85,6 +88,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.systemui.Flags;
 import com.android.systemui.model.SysUiState;
 import com.android.systemui.res.R;
+import com.android.systemui.settings.UserTracker;
 import com.android.systemui.util.settings.SecureSettings;
 
 import java.io.PrintWriter;
@@ -247,6 +251,21 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
     @VisibleForTesting
     WindowMagnificationFrameSizePrefs mWindowMagnificationFrameSizePrefs;
 
+    private final SecureSettings mSecureSettings;
+    private final UserTracker mUserTracker;
+    @VisibleForTesting
+    final ContentObserver mSecureSettingsObserver;
+    private boolean mSecureSettingsObserverRegistered = false;
+    @VisibleForTesting
+    final UserTracker.Callback mUserTrackerCallback = new UserTracker.Callback() {
+        @Override
+        public void onUserChanged(int newUser, @NonNull Context userContext) {
+            updateAllowDiagonalScrolling();
+            updateAllowMagnifyTyping();
+            updateAllowMagnifyKeyboard();
+        }
+    };
+
     @Nullable
     private final MirrorWindowControl mMirrorWindowControl;
 
@@ -295,6 +314,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
             @NonNull WindowMagnifierCallback callback,
             SysUiState sysUiState,
             SecureSettings secureSettings,
+            @NonNull UserTracker userTracker,
             Supplier<SurfaceControlViewHost> scvhSupplier,
             WindowManager windowManager,
             InputManager inputManager) {
@@ -305,6 +325,8 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
         mAnimationController.setWindowMagnificationController(this);
         mWindowMagnifierCallback = callback;
         mSysUiState = sysUiState;
+        mSecureSettings = secureSettings;
+        mUserTracker = userTracker;
         mScvhSupplier = scvhSupplier;
         mConfiguration = new Configuration(context.getResources().getConfiguration());
         mWindowMagnificationFrameSizePrefs = new WindowMagnificationFrameSizePrefs(mContext);
@@ -318,20 +340,32 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
         mWindowBounds = new Rect(mWm.getCurrentWindowMetrics().getBounds());
 
         mResources = mContext.getResources();
-        mScale = secureSettings.getFloatForUser(
+        mScale = mSecureSettings.getFloatForUser(
                 Settings.Secure.ACCESSIBILITY_DISPLAY_MAGNIFICATION_SCALE,
                 mResources.getInteger(R.integer.magnification_default_scale),
-                UserHandle.USER_CURRENT);
-        mAllowDiagonalScrolling = secureSettings.getIntForUser(
-                Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING, 1,
-                UserHandle.USER_CURRENT) == 1;
-        mAllowMagnifyTyping = secureSettings.getIntForUser(
-                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED, 1,
-                UserHandle.USER_CURRENT) == 1;
-        mAllowMagnifyKeyboard = secureSettings.getIntForUser(
-                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MAGNIFY_NAV_AND_IME,
-                AccessibilityUtils.getMagnificationMagnifyKeyboardDefaultValue(mContext),
-                UserHandle.USER_CURRENT) == 1;
+                mUserTracker.getUserId());
+
+        mSecureSettingsObserver = new ContentObserver(mHandler) {
+            @Override
+            public void onChange(boolean selfChange, @Nullable Uri uri) {
+                if (uri == null) {
+                    return;
+                }
+                if (Settings.Secure.getUriFor(
+                        Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING).equals(uri)) {
+                    updateAllowDiagonalScrolling();
+                } else if (Settings.Secure.getUriFor(
+                        Settings.Secure.ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED)
+                                .equals(uri)) {
+                    updateAllowMagnifyTyping();
+                } else if (Settings.Secure.getUriFor(
+                        Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MAGNIFY_NAV_AND_IME)
+                                .equals(uri)) {
+                    updateAllowMagnifyKeyboard();
+                }
+            }
+        };
+        registerSecureSettingsObserver();
 
         setupMagnificationSizeScaleOptions();
 
@@ -478,16 +512,56 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
         }
     }
 
-    void setDiagonalScrolling(boolean enable) {
-        mAllowDiagonalScrolling = enable;
+    private void updateAllowDiagonalScrolling() {
+        mAllowDiagonalScrolling = mSecureSettings.getIntForUser(
+                Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING, 1,
+                mUserTracker.getUserId()) == 1;
     }
 
-    void setMagnifyTyping(boolean enable) {
-        mAllowMagnifyTyping = enable;
+    private void updateAllowMagnifyTyping() {
+        mAllowMagnifyTyping = mSecureSettings.getIntForUser(
+                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED, 1,
+                mUserTracker.getUserId()) == 1;
     }
 
-    void setMagnifyKeyboard(boolean enable) {
-        mAllowMagnifyKeyboard = enable;
+    private void updateAllowMagnifyKeyboard() {
+        mAllowMagnifyKeyboard = mSecureSettings.getIntForUser(
+                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MAGNIFY_NAV_AND_IME,
+                AccessibilityUtils.getMagnificationMagnifyKeyboardDefaultValue(mContext),
+                mUserTracker.getUserId()) == 1;
+    }
+
+    private void registerSecureSettingsObserver() {
+        if (mSecureSettingsObserverRegistered) {
+            return;
+        }
+        updateAllowDiagonalScrolling();
+        updateAllowMagnifyTyping();
+        updateAllowMagnifyKeyboard();
+
+        mSecureSettings.registerContentObserverForUserAsync(
+                Settings.Secure.getUriFor(
+                        Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING),
+                /* notifyForDescendants= */ false, mSecureSettingsObserver, UserHandle.USER_ALL);
+        mSecureSettings.registerContentObserverForUserAsync(
+                Settings.Secure.getUriFor(
+                        Settings.Secure.ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED),
+                /* notifyForDescendants= */ false, mSecureSettingsObserver, UserHandle.USER_ALL);
+        mSecureSettings.registerContentObserverForUserAsync(
+                Settings.Secure.getUriFor(
+                        Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MAGNIFY_NAV_AND_IME),
+                /* notifyForDescendants= */ false, mSecureSettingsObserver, UserHandle.USER_ALL);
+        mUserTracker.addCallback(mUserTrackerCallback, new HandlerExecutor(mHandler));
+        mSecureSettingsObserverRegistered = true;
+    }
+
+    private void unregisterSecureSettingsObserver() {
+        if (!mSecureSettingsObserverRegistered) {
+            return;
+        }
+        mSecureSettings.unregisterContentObserverAsync(mSecureSettingsObserver);
+        mUserTracker.removeCallback(mUserTrackerCallback);
+        mSecureSettingsObserverRegistered = false;
     }
 
     /**
@@ -549,6 +623,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
         setEditMagnifierSizeMode(false);
 
         mContext.unregisterComponentCallbacks(this);
+        unregisterSecureSettingsObserver();
         // Notify source bounds empty when magnification is deleted.
         mWindowMagnifierCallback.onSourceBoundsChanged(mDisplayId, new Rect());
     }
@@ -1311,6 +1386,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
 
             mInputManager.registerInputDeviceListener(mInputDeviceListener, mHandler);
             mInputDeviceListener.onInputDeviceChanged(-1);
+            registerSecureSettingsObserver();
         } else {
             modifyWindowMagnification(false);
         }
@@ -1442,7 +1518,6 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
     float getMagnifierWindowY() {
         return isWindowCreated() ? (float) mMirrorViewBounds.top : Float.NaN;
     }
-
 
     @VisibleForTesting
     boolean isDiagonalScrollingEnabled() {

@@ -20,9 +20,12 @@ import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentat
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.AdditionalAnswers.returnsSecondArg;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyFloat;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.never;
@@ -40,6 +43,7 @@ import android.os.Handler;
 import android.os.RemoteException;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.provider.Settings;
 import android.testing.AndroidTestingRunner;
 import android.view.SurfaceControl;
 import android.view.SurfaceControlViewHost;
@@ -56,6 +60,7 @@ import com.android.systemui.SysuiTestCase;
 import com.android.systemui.animation.AnimatorTestRule;
 import com.android.systemui.model.SysUiState;
 import com.android.systemui.res.R;
+import com.android.systemui.settings.UserTracker;
 import com.android.systemui.util.settings.SecureSettings;
 
 import org.junit.After;
@@ -111,6 +116,8 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
     SecureSettings mSecureSettings;
     @Mock
     InputManager mInputManager;
+    @Mock
+    UserTracker mUserTracker;
     private SpyWindowMagnificationController mController;
     private WindowMagnificationController mSpyController;
     private WindowMagnificationAnimationController mWindowMagnificationAnimationController;
@@ -153,6 +160,10 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
         };
 
         when(mInputManager.getInputDeviceIds()).thenReturn(new int[]{});
+        when(mSecureSettings.getIntForUser(anyString(), anyInt(), anyInt())).then(
+                returnsSecondArg());
+        when(mSecureSettings.getFloatForUser(anyString(), anyFloat(), anyInt())).then(
+                returnsSecondArg());
 
         mTransaction = spy(new SurfaceControl.Transaction());
         mController = new SpyWindowMagnificationController(
@@ -164,6 +175,7 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
                 mWindowMagnifierCallback,
                 mSysUiState,
                 mSecureSettings,
+                mUserTracker,
                 scvhSupplier,
                 mSfVsyncFrameProvider,
                 mWindowManager,
@@ -813,8 +825,13 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    public void moveWindowMagnifierWithYXRatioLargerThanBase_enabled_movedOnlyVertically() {
+    public void moveWindowMagnifierWithYXRatioLargerThanBase_diagonalDisabled_movedVertically() {
         enableWindowMagnificationWithoutAnimation();
+        when(mSecureSettings.getIntForUser(
+                eq(Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING),
+                /* def */ anyInt(), /* userHandle= */ anyInt())).thenReturn(0);
+        mController.mSecureSettingsObserver.onChange(false,
+                Settings.Secure.getUriFor(Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING));
 
         // should move vertically since offsetY/offsetX > HORIZONTAL_LOCK_BASE
         final float offsetX = 50.0f;
@@ -828,8 +845,13 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    public void moveWindowMagnifierWithYXRatioLessThanBase_enabled_movedOnlyHorizontally() {
+    public void moveWindowMagnifierWithYXRatioLessThanBase_diagonalDisabled_movedHorizontally() {
         enableWindowMagnificationWithoutAnimation();
+        when(mSecureSettings.getIntForUser(
+                eq(Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING),
+                /* def */ anyInt(), /* userHandle= */ anyInt())).thenReturn(0);
+        mController.mSecureSettingsObserver.onChange(false,
+                Settings.Secure.getUriFor(Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING));
 
         // should move vertically since offsetY/offsetX <= HORIZONTAL_LOCK_BASE
         final float offsetX = 50.0f;
@@ -853,7 +875,6 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
         // while diagonal scrolling enabled,
         //  should move with both offsetX and offsetY without regrading offsetY/offsetX
         getInstrumentation().runOnMainSync(() -> {
-            mController.setDiagonalScrolling(true);
             mController.moveWindowMagnifier(offsetX, offsetY);
         });
 
@@ -970,6 +991,7 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
                 WindowMagnifierCallback callback,
                 SysUiState sysUiState,
                 SecureSettings secureSettings,
+                UserTracker userTracker,
                 Supplier<SurfaceControlViewHost> scvhSupplier,
                 SfVsyncFrameCallbackProvider sfVsyncFrameProvider,
                 WindowManager windowManager,
@@ -983,6 +1005,7 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
                     callback,
                     sysUiState,
                     secureSettings,
+                    userTracker,
                     scvhSupplier,
                     windowManager,
                     inputManager);

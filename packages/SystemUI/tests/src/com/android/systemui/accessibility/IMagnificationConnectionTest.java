@@ -48,6 +48,7 @@ import com.android.systemui.LauncherProxyService;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.model.SysUiState;
 import com.android.systemui.settings.FakeDisplayTracker;
+import com.android.systemui.settings.UserTracker;
 import com.android.systemui.statusbar.CommandQueue;
 import com.android.systemui.util.settings.SecureSettings;
 import com.android.systemui.utils.windowmanager.WindowManagerProvider;
@@ -98,6 +99,8 @@ public class IMagnificationConnectionTest extends SysuiTestCase {
     private WindowManagerProvider mWindowManagerProvider;
     @Mock
     private InputManager mInputManager;
+    @Mock
+    private UserTracker mUserTracker;
 
     private IMagnificationConnection mIMagnificationConnection;
     private MagnificationImpl mMagnification;
@@ -121,7 +124,7 @@ public class IMagnificationConnectionTest extends SysuiTestCase {
                 mLauncherProxyService, mSecureSettings,
                 mDisplayTracker, getContext().getSystemService(DisplayManager.class),
                 mA11yLogger, mIWindowManager, mAccessibilityManager, mWindowManagerProvider,
-                mInputManager);
+                mInputManager, mUserTracker);
         mMagnification.mWindowMagnificationControllerSupplier =
                 new FakeWindowMagnificationControllerSupplier(
                         mContext.getSystemService(DisplayManager.class));

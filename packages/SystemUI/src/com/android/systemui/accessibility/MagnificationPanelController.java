@@ -30,6 +30,7 @@ import androidx.annotation.UiContext;
 import com.android.internal.accessibility.common.MagnificationConstants;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.graphics.SfVsyncFrameCallbackProvider;
+import com.android.systemui.settings.UserTracker;
 import com.android.systemui.util.settings.SecureSettings;
 import com.android.systemui.utils.windowmanager.WindowManagerProvider;
 
@@ -39,7 +40,6 @@ import com.android.systemui.utils.windowmanager.WindowManagerProvider;
  * The settings panel callbacks will be delegated through
  * {@link MagnificationPanelController.Callback} to {@link Magnification}.
  */
-
 public class MagnificationPanelController implements ComponentCallbacks {
 
     // It should be consistent with the value defined in WindowMagnificationGestureHandler.
@@ -63,10 +63,11 @@ public class MagnificationPanelController implements ComponentCallbacks {
             SfVsyncFrameCallbackProvider sfVsyncFrameProvider,
             @NonNull Callback settingsControllerCallback,
             SecureSettings secureSettings,
+            UserTracker userTracker,
             WindowManagerProvider windowManagerProvider,
             AccessibilityLogger accessibilityLogger) {
         this(context, sfVsyncFrameProvider, settingsControllerCallback, secureSettings,
-                  windowManagerProvider, /* magnificationPanel= */ null,
+                  userTracker, windowManagerProvider, /* magnificationPanel= */ null,
                   accessibilityLogger);
     }
 
@@ -76,6 +77,7 @@ public class MagnificationPanelController implements ComponentCallbacks {
             SfVsyncFrameCallbackProvider sfVsyncFrameProvider,
             @NonNull Callback settingsControllerCallback,
             SecureSettings secureSettings,
+            UserTracker userTracker,
             WindowManagerProvider windowManagerProvider,
             MagnificationPanel magnificationPanel,
             AccessibilityLogger accessibilityLogger) {
@@ -93,7 +95,8 @@ public class MagnificationPanelController implements ComponentCallbacks {
             WindowManager windowManager = windowManagerProvider.getWindowManager(mContext);
             mMagnificationPanel = new MagnificationPanel(mContext,
                     mMagnificationPanelCallback,
-                    sfVsyncFrameProvider, secureSettings, windowManager, accessibilityLogger);
+                    sfVsyncFrameProvider, secureSettings, userTracker, windowManager,
+                    accessibilityLogger);
         }
     }
 
@@ -159,30 +162,6 @@ public class MagnificationPanelController implements ComponentCallbacks {
         void onSetMagnifierSize(int displayId, @MagnificationSize int index);
 
         /**
-         * Called when set allow diagonal scrolling.
-         *
-         * @param displayId The logical display id.
-         * @param enable Allow diagonal scrolling enable value.
-         */
-        void onSetDiagonalScrolling(int displayId, boolean enable);
-
-        /**
-         * Called when set magnify typing.
-         *
-         * @param displayId The logical display id.
-         * @param enable Magnify typing enable value.
-         */
-        void onSetMagnifyTyping(int displayId, boolean enable);
-
-        /**
-         * Called when set magnify keyboard.
-         *
-         * @param displayId The logical display id.
-         * @param enable Magnify keyboard enable value.
-         */
-        void onSetMagnifyKeyboard(int displayId, boolean enable);
-
-        /**
          * Called when change magnification size on free mode.
          *
          * @param displayId The logical display id.
@@ -220,21 +199,6 @@ public class MagnificationPanelController implements ComponentCallbacks {
 
     private final MagnificationPanelCallback mMagnificationPanelCallback =
             new MagnificationPanelCallback() {
-                @Override
-                public void onSetDiagonalScrolling(boolean enable) {
-                    mPanelControllerCallback.onSetDiagonalScrolling(mDisplayId, enable);
-                }
-
-                @Override
-                public void onSetMagnifyTyping(boolean enable) {
-                    mPanelControllerCallback.onSetMagnifyTyping(mDisplayId, enable);
-                }
-
-                @Override
-                public void onSetMagnifyKeyboard(boolean enable) {
-                    mPanelControllerCallback.onSetMagnifyKeyboard(mDisplayId, enable);
-                }
-
                 @Override
                 public void onModeSwitch(int newMode) {
                     mPanelControllerCallback.onModeSwitch(mDisplayId, newMode);

@@ -62,6 +62,7 @@ import com.android.systemui.LauncherProxyService;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.model.SysUiState;
 import com.android.systemui.settings.FakeDisplayTracker;
+import com.android.systemui.settings.UserTracker;
 import com.android.systemui.statusbar.CommandQueue;
 import com.android.systemui.util.settings.SecureSettings;
 import com.android.systemui.utils.windowmanager.WindowManagerProvider;
@@ -123,6 +124,8 @@ public class MagnificationTest extends SysuiTestCase {
     private WindowManagerProvider mWindowManagerProvider;
     @Mock
     private InputManager mInputManager;
+    @Mock
+    private UserTracker mUserTracker;
 
     private Magnification.MagnificationActivationChangedListener mEnabledListener =
             Mockito.mock(Magnification.MagnificationActivationChangedListener.class);
@@ -177,7 +180,7 @@ public class MagnificationTest extends SysuiTestCase {
                 mSysUiState, mLauncherProxyService, mSecureSettings, mDisplayTracker,
                 mDisplayManager, mA11yLogger, mIWindowManager,
                 getContext().getSystemService(AccessibilityManager.class), mWindowManagerProvider,
-                mInputManager);
+                mInputManager, mUserTracker);
         mMagnification.mWindowMagnificationControllerSupplier = new FakeSupplier<>(
                 mDisplayManager, mWindowMagnificationController);
         mMagnification.mFullscreenMagnificationControllerSupplier = new FakeSupplier<>(
@@ -286,54 +289,6 @@ public class MagnificationTest extends SysuiTestCase {
 
         verify(mWindowMagnificationController).changeMagnificationSize(eq(index));
     }
-
-    @Test
-    public void onSetDiagonalScrolling_delegateToMagnifier() {
-        mMagnification.mMagnificationPanelControllerCallback.onSetDiagonalScrolling(
-                TEST_DISPLAY, /* enable= */ true);
-        waitForIdleSync();
-
-        verify(mWindowMagnificationController).setDiagonalScrolling(eq(true));
-    }
-
-    @Test
-    public void onSetMagnifyKeyboard_delegateToMagnifier() {
-        mMagnification.mMagnificationPanelControllerCallback.onSetMagnifyKeyboard(
-                TEST_DISPLAY, /* enable= */ true);
-        waitForIdleSync();
-
-        verify(mWindowMagnificationController).setMagnifyKeyboard(eq(true));
-        verify(mA11yLogger).log(
-                eq(MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_MAGNIFY_IME_ENABLED));
-
-        mMagnification.mMagnificationPanelControllerCallback.onSetMagnifyKeyboard(
-                TEST_DISPLAY, /* enable= */ false);
-        waitForIdleSync();
-        verify(mA11yLogger).log(
-                eq(MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_MAGNIFY_IME_ENABLED));
-        verify(mA11yLogger).log(
-                eq(MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_MAGNIFY_IME_DISABLED));
-    }
-
-    @Test
-    public void onSetMagnifyTyping_delegateToMagnifier() {
-        mMagnification.mMagnificationPanelControllerCallback.onSetMagnifyTyping(
-                TEST_DISPLAY, /* enable= */ true);
-        waitForIdleSync();
-
-        verify(mWindowMagnificationController).setMagnifyTyping(eq(true));
-        verify(mA11yLogger).log(
-                eq(MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_FOLLOW_TYPING_ENABLED));
-
-        mMagnification.mMagnificationPanelControllerCallback.onSetMagnifyTyping(
-                TEST_DISPLAY, /* enable= */ false);
-        waitForIdleSync();
-        verify(mA11yLogger).log(
-                eq(MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_FOLLOW_TYPING_ENABLED));
-        verify(mA11yLogger).log(eq(
-                MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_FOLLOW_TYPING_DISABLED));
-    }
-
     @Test
     public void onEditMagnifierSizeMode_windowActivated_delegateToMagnifier() {
         when(mWindowMagnificationController.isActivated()).thenReturn(true);
