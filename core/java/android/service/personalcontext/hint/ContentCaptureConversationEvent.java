@@ -42,9 +42,12 @@ import java.util.Objects;
  * be sent, for the initial update and any subsequent messages sent or received. When the
  * conversation is exited, a single {@link ConversationExitEvent} will be sent, after which no other
  * events will be sent for that conversation.
+ *
+ * @deprecated Use {@link ConversationEvent} instead.
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+@Deprecated
 public abstract class ContentCaptureConversationEvent {
     private static final String TAG = "ContentCaptureConversationEvent";
 

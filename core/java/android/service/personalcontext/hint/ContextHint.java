@@ -83,7 +83,8 @@ public abstract class ContextHint {
                 HINT_TYPE_HINT_INVALIDATION,
                 HINT_TYPE_INSIGHT_REFERENCE,
                 HINT_TYPE_MESSAGE,
-                HINT_TYPE_ATTRIBUTION
+                HINT_TYPE_ATTRIBUTION,
+                HINT_TYPE_CONTENT_CAPTURE_CONVERSATION
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface HintType {}
@@ -103,7 +104,7 @@ public abstract class ContextHint {
     /** Hint type for {@link TextClassificationHint}. */
     static final int HINT_TYPE_TEXT_CLASSIFICATION = 3;
 
-    /** Hint type for {@link ContentCaptureConversationHint}. */
+    /** Hint type for {@link ConversationHint}. */
     static final int HINT_TYPE_CONVERSATION = 4;
 
     /** Hint type for {@link RecentViewHint}. */
@@ -131,6 +132,9 @@ public abstract class ContextHint {
 
     /** Hint type for {@link AttributionHint}. */
     static final int HINT_TYPE_ATTRIBUTION = 12;
+
+    /** Hint type for {@link ContentCaptureConversationHint}. */
+    static final int HINT_TYPE_CONTENT_CAPTURE_CONVERSATION = 13;
 
     /**
      * Object returned when there is an unparceling error.
@@ -430,7 +434,7 @@ public abstract class ContextHint {
                 case HINT_TYPE_TEXT_CLASSIFICATION ->
                         new TextClassificationHint(constructorParams, src);
                 case HINT_TYPE_CONVERSATION ->
-                        new ContentCaptureConversationHint(constructorParams, src);
+                        new ConversationHint(constructorParams, src);
                 case HINT_TYPE_RECENT_VIEW -> new RecentViewHint(constructorParams, src);
                 case HINT_TYPE_USER_INPUT -> new UserInputHint(constructorParams, src);
                 case HINT_TYPE_AUTOFILL_INLINE_REQUEST ->
@@ -442,6 +446,8 @@ public abstract class ContextHint {
                         new InsightReferenceHint(constructorParams, src);
                 case HINT_TYPE_MESSAGE -> new MessagesHint(constructorParams, src);
                 case HINT_TYPE_ATTRIBUTION -> new AttributionHint(constructorParams, src);
+                case HINT_TYPE_CONTENT_CAPTURE_CONVERSATION ->
+                        new ContentCaptureConversationHint(constructorParams, src);
                 default -> ERROR_HINT;
             };
         } catch (Exception e) {
@@ -479,8 +485,7 @@ public abstract class ContextHint {
                 case HINT_TYPE_NOTIFICATION -> new NotificationHint(constructorParams, data);
                 case HINT_TYPE_TEXT_CLASSIFICATION -> new TextClassificationHint(constructorParams,
                         data);
-                case HINT_TYPE_CONVERSATION ->new ContentCaptureConversationHint(constructorParams,
-                        data);
+                case HINT_TYPE_CONVERSATION -> new ConversationHint(constructorParams, data);
                 case HINT_TYPE_RECENT_VIEW -> new RecentViewHint(constructorParams, data);
                 case HINT_TYPE_USER_INPUT -> new UserInputHint(constructorParams, data);
                 case HINT_TYPE_AUTOFILL_INLINE_REQUEST -> new AutofillInlineRequestHint(
@@ -492,6 +497,8 @@ public abstract class ContextHint {
                         new InsightReferenceHint(constructorParams, data);
                 case HINT_TYPE_MESSAGE -> new MessagesHint(constructorParams, data);
                 case HINT_TYPE_ATTRIBUTION -> new AttributionHint(constructorParams, data);
+                case HINT_TYPE_CONTENT_CAPTURE_CONVERSATION -> new ContentCaptureConversationHint(
+                        constructorParams, data);
                 default -> ERROR_HINT;
             };
         } catch (Exception e) {
@@ -551,6 +558,16 @@ public abstract class ContextHint {
             mPublishedTimestamp = publishedTimestamp;
             mAttributionHints = attributionHints;
             mRenderTokens = renderTokens;
+        }
+
+        ConstructorParams(ContextHint hint) {
+            mId = hint.mId;
+            mTokens = hint.mTokens;
+            mCreationTime = hint.mCreationTime;
+            mPublishingPackage = hint.mPublishingPackage;
+            mPublishedTimestamp = hint.mPublishedTimestamp;
+            mAttributionHints = hint.mAttributionHints;
+            mRenderTokens = hint.mRenderTokens;
         }
 
         private ConstructorParams(Parcel src) {

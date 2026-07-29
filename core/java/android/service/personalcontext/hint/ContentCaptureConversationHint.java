@@ -38,38 +38,37 @@ import java.util.Objects;
  * <p>The data encapsulated in this hint originates from the Android Content Capture API and
  * represents the state of a conversation from on-screen content, primarily from messaging
  * applications. It captures messages and metadata at a specific moment.
+ *
+ * @deprecated Use {@link ConversationHint} instead.
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+@Deprecated
 public final class ContentCaptureConversationHint extends ContextHint {
     private static final String KEY_CONVERSATION_EVENT = "key_conversation_event";
     private final ContentCaptureConversationEvent mConversationEvent;
 
-    private ContentCaptureConversationHint(
+    ContentCaptureConversationHint(
             @NonNull ConstructorParams baseParams,
             @NonNull ContentCaptureConversationEvent conversationEvent) {
         super(baseParams);
         mConversationEvent = requireNonNull(conversationEvent);
     }
 
-    /**
-     * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
-     */
+    /** Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}. */
     @Hide
     ContentCaptureConversationHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
         this(
                 baseParams,
-                requireNonNull(
-                        ContentCaptureConversationEvent.fromBundle(
-                                requireNonNull(bundle.getBundle(KEY_CONVERSATION_EVENT))),
-                        "Bundle must contain conversation event"));
+                ContentCaptureConversationEvent.fromBundle(
+                        requireNonNull(
+                                bundle.getBundle(KEY_CONVERSATION_EVENT),
+                                "Bundle must contain conversation event")));
     }
 
     /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
     ContentCaptureConversationHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
-        this(
-                baseParams,
-                ContentCaptureConversationEvent.readFromParcel(src));
+        this(baseParams, ContentCaptureConversationEvent.readFromParcel(src));
     }
 
     @Override
@@ -80,7 +79,7 @@ public final class ContentCaptureConversationHint extends ContextHint {
     @Override
     @HintType
     int getHintType() {
-        return HINT_TYPE_CONVERSATION;
+        return HINT_TYPE_CONTENT_CAPTURE_CONVERSATION;
     }
 
     /** Returns the {@link ContentCaptureConversationEvent} contained in this hint. */

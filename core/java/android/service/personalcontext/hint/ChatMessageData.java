@@ -19,6 +19,7 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -32,9 +33,6 @@ import java.util.Objects;
 /**
  * Data for a single message within a conversation.
  *
- * <p>If this chat message originated from the Content Capture API, it will contain additional
- * metadata in {@link #getContentCaptureData()}.
- *
  * <p>Only message text is supported; attachments and media of any kind are not included.
  */
 @SystemApi
@@ -46,6 +44,22 @@ public final class ChatMessageData implements Parcelable {
     private final @NonNull Instant mReferenceTime;
     private final boolean mIsOutgoingMessage;
     private final @Nullable ChatMessageContentCaptureData mContentCaptureData;
+    private final @Nullable ChatMessageContextData mContextData;
+
+    private ChatMessageData(
+            @NonNull String text,
+            @NonNull String author,
+            @NonNull Instant referenceTime,
+            boolean isOutgoingMessage,
+            @Nullable ChatMessageContentCaptureData contentCaptureData,
+            @Nullable ChatMessageContextData contextData) {
+        mText = text;
+        mAuthor = author;
+        mReferenceTime = referenceTime;
+        mIsOutgoingMessage = isOutgoingMessage;
+        mContentCaptureData = contentCaptureData;
+        mContextData = contextData;
+    }
 
     private ChatMessageData(
             @NonNull String text,
@@ -53,11 +67,16 @@ public final class ChatMessageData implements Parcelable {
             @NonNull Instant referenceTime,
             boolean isOutgoingMessage,
             @Nullable ChatMessageContentCaptureData contentCaptureData) {
-        mText = text;
-        mAuthor = author;
-        mReferenceTime = referenceTime;
-        mIsOutgoingMessage = isOutgoingMessage;
-        mContentCaptureData = contentCaptureData;
+        this(text, author, referenceTime, isOutgoingMessage, contentCaptureData, null);
+    }
+
+    ChatMessageData(
+            @NonNull String text,
+            @NonNull String author,
+            @NonNull Instant referenceTime,
+            boolean isOutgoingMessage,
+            @Nullable ChatMessageContextData contextData) {
+        this(text, author, referenceTime, isOutgoingMessage, null, contextData);
     }
 
     private ChatMessageData(Parcel in) {
@@ -66,6 +85,7 @@ public final class ChatMessageData implements Parcelable {
         mReferenceTime = Instant.ofEpochMilli(in.readLong());
         mIsOutgoingMessage = in.readBoolean();
         mContentCaptureData = in.readTypedObject(ChatMessageContentCaptureData.CREATOR);
+        mContextData = in.readTypedObject(ChatMessageContextData.CREATOR);
     }
 
     /** Returns the text of the message. */
@@ -83,8 +103,7 @@ public final class ChatMessageData implements Parcelable {
     /**
      * Returns the timestamp of when the message was sent or received.
      *
-     * <p>If originating from the Content Capture API, this timestamp represents when the
-     * message content was detected by content capture.
+     * <p>This timestamp represents when the message content was detected.
      *
      * @deprecated Use {@link #getReferenceTimeMillis()} instead.
      */
@@ -98,8 +117,7 @@ public final class ChatMessageData implements Parcelable {
     /**
      * Returns the timestamp of when the message was sent or received in milliseconds since epoch.
      *
-     * <p>If originating from the Content Capture API, this timestamp represents when the
-     * message content was detected by content capture.
+     * <p>This timestamp represents when the message content was detected.
      */
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public long getReferenceTimeMillis() {
@@ -111,10 +129,35 @@ public final class ChatMessageData implements Parcelable {
         return mIsOutgoingMessage;
     }
 
-    /** Returns the content capture metadata associated with this message, if any. */
+    /**
+     * Returns the content capture metadata associated with this message, if any.
+     *
+     * @deprecated Use {@link #getContextData()} instead.
+     */
     @Nullable
+    @Deprecated
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public ChatMessageContentCaptureData getContentCaptureData() {
-        return mContentCaptureData;
+        if (mContentCaptureData != null) {
+            return mContentCaptureData;
+        }
+        if (mContextData != null) {
+            return mContextData.toChatMessageContentCaptureData();
+        }
+        return null;
+    }
+
+    /** Returns the context metadata associated with this message, if any. */
+    @Nullable
+    @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+    public ChatMessageContextData getContextData() {
+        if (mContextData != null) {
+            return mContextData;
+        }
+        if (mContentCaptureData != null) {
+            return ChatMessageContextData.fromChatMessageContentCaptureData(mContentCaptureData);
+        }
+        return null;
     }
 
     @Override
@@ -124,6 +167,7 @@ public final class ChatMessageData implements Parcelable {
         dest.writeLong(mReferenceTime.toEpochMilli());
         dest.writeBoolean(mIsOutgoingMessage);
         dest.writeTypedObject(mContentCaptureData, flags);
+        dest.writeTypedObject(mContextData, flags);
     }
 
     @Override
@@ -140,7 +184,8 @@ public final class ChatMessageData implements Parcelable {
                 && Objects.equals(mText, that.mText)
                 && Objects.equals(mAuthor, that.mAuthor)
                 && Objects.equals(mReferenceTime, that.mReferenceTime)
-                && Objects.equals(mContentCaptureData, that.mContentCaptureData);
+                && Objects.equals(mContentCaptureData, that.mContentCaptureData)
+                && Objects.equals(mContextData, that.mContextData);
     }
 
     @Override
@@ -150,7 +195,8 @@ public final class ChatMessageData implements Parcelable {
                 mAuthor,
                 mReferenceTime,
                 mIsOutgoingMessage,
-                mContentCaptureData);
+                mContentCaptureData,
+                mContextData);
     }
 
     @Override
@@ -164,7 +210,44 @@ public final class ChatMessageData implements Parcelable {
                 + mIsOutgoingMessage
                 + ", mContentCaptureData="
                 + mContentCaptureData
+                + ", mContextData="
+                + mContextData
                 + "}";
+    }
+
+    /**
+     * Converts a {@link ChatMessageData} containing {@link ChatMessageContentCaptureData} to one
+     * containing {@link ChatMessageContextData}.
+     */
+    @Hide
+    @NonNull
+    public ChatMessageData toContextMessageData() {
+        return new ChatMessageData(
+                mText,
+                mAuthor,
+                mReferenceTime,
+                mIsOutgoingMessage,
+                mContentCaptureData != null
+                        ? ChatMessageContextData.fromChatMessageContentCaptureData(
+                                mContentCaptureData)
+                        : null);
+    }
+
+    /**
+     * Converts a {@link ChatMessageData} containing {@link ChatMessageContextData}
+     * to one containing {@link ChatMessageContentCaptureData}.
+     */
+    @Hide
+    @NonNull
+    public ChatMessageData toContentCaptureMessageData() {
+        return new ChatMessageData(
+                mText,
+                mAuthor,
+                mReferenceTime,
+                mIsOutgoingMessage,
+                mContextData != null
+                        ? mContextData.toChatMessageContentCaptureData()
+                        : null);
     }
 
     /** Builder for {@link ChatMessageData}. */
@@ -176,6 +259,7 @@ public final class ChatMessageData implements Parcelable {
         private @Nullable Boolean mIsOutgoingMessage;
         private @Nullable String mContentDescription;
         private @Nullable ChatMessageContentCaptureData mContentCaptureData;
+        private @Nullable ChatMessageContextData mContextData;
 
         public Builder() {}
 
@@ -212,11 +296,24 @@ public final class ChatMessageData implements Parcelable {
             return this;
         }
 
-        /** Sets the content capture metadata associated with this message. */
+        /**
+         * Sets the content capture metadata associated with this message.
+         *
+         * @deprecated Use {@link #setContextData(ChatMessageContextData)} instead.
+         */
         @NonNull
+        @Deprecated
         public Builder setContentCaptureData(
                 @NonNull ChatMessageContentCaptureData contentCaptureData) {
             mContentCaptureData = requireNonNull(contentCaptureData);
+            return this;
+        }
+
+        /** Sets the context metadata associated with this message. */
+        @NonNull
+        @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+        public Builder setContextData(@NonNull ChatMessageContextData contextData) {
+            mContextData = requireNonNull(contextData);
             return this;
         }
 
@@ -228,7 +325,8 @@ public final class ChatMessageData implements Parcelable {
                     requireNonNull(mAuthor),
                     requireNonNull(mReferenceTime),
                     requireNonNull(mIsOutgoingMessage),
-                    mContentCaptureData);
+                    mContentCaptureData,
+                    mContextData);
         }
     }
 

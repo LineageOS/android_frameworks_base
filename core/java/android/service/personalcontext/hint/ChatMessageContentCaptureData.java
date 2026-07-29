@@ -30,9 +30,12 @@ import java.util.Objects;
 
 /**
  * Additional data for a single message extracted from a message view by the Content Capture API.
+ *
+ * @deprecated Use {@link ChatMessageContextData} instead.
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+@Deprecated
 public final class ChatMessageContentCaptureData implements Parcelable {
 
     private final @NonNull String mRawTimeString;
