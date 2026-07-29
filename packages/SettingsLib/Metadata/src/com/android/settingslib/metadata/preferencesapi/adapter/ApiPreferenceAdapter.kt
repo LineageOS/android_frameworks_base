@@ -200,11 +200,12 @@ private fun PersistentPreference<*>.getApiType(context: Context): ApiType<*, *> 
         step = getIncrementStep(context).takeIf { it != 0 } ?: 1
     )
 
-    valueType == Boolean::class.javaObjectType -> AnyBoolean
+    valueType == Boolean::class.javaObjectType || valueType == Boolean::class.java -> AnyBoolean
 
-    valueType == String::class.java -> AnyString
+    valueType == String::class.java ||
+            CharSequence::class.java.isAssignableFrom(valueType) -> AnyString
 
-    valueType == Int::class.javaObjectType -> AnyInt
+    valueType == Int::class.javaObjectType || valueType == Int::class.java -> AnyInt
 
     else -> error("Unsupported value type: $valueType")
 }
