@@ -19,5 +19,5 @@
 
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="whisper_default_content_description" msgid="5702462927180834382">"Съобщение от представител"</string>
+    <string name="whisper_default_content_description" msgid="5702462927180834382">"Съобщение от агент"</string>
 </resources>
