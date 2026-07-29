@@ -23,6 +23,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -76,7 +77,7 @@ fun ContentScope.ShortWhisperScene(
                 .limitWidthToCutout(LocalDisplayCutout.current)
                 // TODO: b/514310130: Use `alignWithCutout` modifier so the whisper is
                 // center-aligned with the cutout.
-                .clickable(role = Role.Button) { viewModel.launchAgentClickAction(bounds) }
+                .fillMaxHeight()
                 .semantics {
                     if (!TextUtils.isEmpty(viewModel.contentDescription)) {
                         contentDescription = viewModel.contentDescription?.toString() ?: ""
@@ -85,12 +86,18 @@ fun ContentScope.ShortWhisperScene(
                     }
                 }
     ) {
-        Box(modifier = Modifier.height(AgentIconDimensions.WhisperHeight)) {
+        Box(
+            modifier =
+                Modifier.height(AgentIconDimensions.WhisperHeight)
+                    .align(Alignment.Center)
+                    .clip(shape = MaterialTheme.shapes.extraLarge)
+                    .clickable(role = Role.Button) { viewModel.launchAgentClickAction(bounds) }
+        ) {
             val (backgroundPainter, textColor) = rememberWhisperBackground(viewModel = viewModel)
             Image(
                 painter = backgroundPainter,
                 contentDescription = null,
-                modifier = Modifier.matchParentSize().clip(shape = MaterialTheme.shapes.extraLarge),
+                modifier = Modifier.matchParentSize(),
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.CenterStart,
             )

@@ -25,6 +25,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +49,7 @@ import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
@@ -66,10 +69,19 @@ private val LOOPING_ICON_ANIMATION_DURATION = 60.seconds
 private const val TAG_LOOPING = "LOOPING"
 private const val TAG_ONE_SHOT = "ONE_SHOT"
 
+/**
+ * Renders the agent's current state icon as part of a scene.
+ *
+ * @param insetStart the amount of inset spacing to apply to the start of the icon to ensure the
+ *   icon aligns with the typical status bar bounds. This is passed to the composable instead of
+ *   being applied elsewhere so that the start inset area can be clickable.
+ */
 @Composable
 fun ContentScope.IconScene(
     viewModel: IconSceneViewModel,
     iconColor: Color,
+    insetStart: Dp,
+    onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var modifiableBounds by remember { mutableStateOf<Rect?>(null) }
@@ -78,29 +90,52 @@ fun ContentScope.IconScene(
     AgentIconContent(
         viewModel = viewModel,
         iconColor = iconColor,
+        insetStart = insetStart,
+        onAgentIconBoundsChangedForExternalApp = {
+            onAgentIconBoundsChangedForExternalApp.invoke(it)
+            modifiableBounds = it
+        },
         modifier =
-            modifier
-                .element(AgentIconStl.Elements.Icon)
-                .onLayoutRectChanged { modifiableBounds = it.boundsInScreen.toAndroidRect() }
-                .clickable { viewModel.launchAgentClickAction(bounds) },
+            modifier.element(AgentIconStl.Elements.Icon).clickable {
+                viewModel.launchAgentClickAction(bounds)
+            },
     )
 }
 
+/**
+ * Renders the agent's current state icon.
+ *
+ * @param insetStart the amount of inset spacing to apply to the start of the icon to ensure the
+ *   icon aligns with the typical status bar bounds. This is passed to the composable instead of
+ *   being applied elsewhere so that the start inset area can be clickable.
+ */
 @Composable
 fun AgentIconContent(
     viewModel: IconSceneViewModel,
     iconColor: Color,
+    insetStart: Dp,
+    onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val icon = viewModel.icon
     // TODO(b/514310130): Don't transition to scene when icon is null?
     if (icon != null) {
-        Box(modifier = modifier) {
+        Box(modifier = modifier.fillMaxHeight().padding(start = insetStart)) {
             Image(
                 painter = rememberIconDrawablePainter(viewModel = viewModel),
                 contentDescription = icon.contentDescription,
                 colorFilter = ColorFilter.tint(iconColor),
-                modifier = Modifier.size(AgentIconDimensions.IconSize),
+                modifier =
+                    Modifier.size(AgentIconDimensions.IconSize)
+                        .align(Alignment.Center)
+                        // Invoke `onAgentIconBoundsChangedForExternalApp` on just the image so that
+                        // it's the correct size. (`IconScene` is made much larger for clickability,
+                        // so it can't be invoked there.)
+                        .onLayoutRectChanged { bounds ->
+                            onAgentIconBoundsChangedForExternalApp(
+                                bounds.boundsInScreen.toAndroidRect()
+                            )
+                        },
             )
 
             if (viewModel.isEgressShowing) {
