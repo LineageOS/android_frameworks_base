@@ -42,16 +42,6 @@ flag {
 }
 
 flag {
-    name: "add_report_event_metrics"
-    namespace: "backstage_power"
-    description: "Feature flag for newly added metrics for reportEvent API"
-    bug: "434247851"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enforce_caller_check_on_usage_reporting"
     namespace: "backstage_power"
     description: "Feature flag to enforce caller check on usage reporting APIs"
