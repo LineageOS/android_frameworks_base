@@ -19,6 +19,11 @@
     <!-- Needed for storing the perfetto trace files in the sdcard/test_results-->
     <option name="isolated-storage" value="false"/>
 
+    <!-- Switch to a full user (i.e. login) before any setup step -->
+    <target_preparer class="com.android.tradefed.targetprep.SwitchUserTargetPreparer">
+        <option name="user-type" value="full" />
+    </target_preparer>
+
     <target_preparer class="com.android.tradefed.targetprep.DeviceSetup">
         <!-- keeps the screen on during tests -->
         <option name="screen-always-on" value="on"/>
@@ -49,8 +54,6 @@
         <option name="run-command" value="locksettings set-disabled false"/>
         <!-- restart launcher to activate TAPL -->
         <option name="run-command" value="am force-stop com.google.android.apps.nexuslauncher"/>
-        <!-- Dismiss login screen -->
-        <option name="run-command" value="am switch-user -w 10"/>
     </target_preparer>
     <target_preparer class="com.android.tradefed.targetprep.RunCommandTargetPreparer">
         <option name="test-user-token" value="%TEST_USER%"/>
