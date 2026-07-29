@@ -23,6 +23,7 @@ import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.os.Looper;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.AndroidRuntimeException;
 import android.util.FloatProperty;
 import android.view.View;
@@ -40,6 +41,7 @@ import java.util.ArrayList;
  *
  * @param <T> subclass of DynamicAnimation
  */
+@RavenwoodKeepWholeClass
 public abstract class DynamicAnimation<T extends DynamicAnimation<T>>
         implements AnimationHandler.AnimationFrameCallback {
 

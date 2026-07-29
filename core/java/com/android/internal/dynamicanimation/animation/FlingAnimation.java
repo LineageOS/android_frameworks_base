@@ -16,6 +16,8 @@
 package com.android.internal.dynamicanimation.animation;
 
 import android.annotation.FloatRange;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
 /**
  * <p>Fling animation is an animation that continues an initial momentum (most often from gesture
  * velocity) and gradually slows down. The fling animation will come to a stop when the velocity of
@@ -36,6 +38,7 @@ import android.annotation.FloatRange;
  * flingAnim.start();
  * </pre>
  */
+@RavenwoodKeepWholeClass
 public final class FlingAnimation extends DynamicAnimation<FlingAnimation> {
     private final DragForce mFlingForce = new DragForce();
     /**

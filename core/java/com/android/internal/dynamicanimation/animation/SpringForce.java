@@ -17,6 +17,7 @@
 package com.android.internal.dynamicanimation.animation;
 
 import android.annotation.FloatRange;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Spring Force defines the characteristics of the spring being used in the animation.
@@ -32,6 +33,7 @@ import android.annotation.FloatRange;
  * (i.e. under-damped), the mass tends to overshoot, and return, and overshoot again. Without any
  * damping (i.e. damping ratio = 0), the mass will oscillate forever.
  */
+@RavenwoodKeepWholeClass
 public final class SpringForce implements Force {
     /**
      * Stiffness constant for extremely stiff spring.
