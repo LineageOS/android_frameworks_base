@@ -1280,7 +1280,7 @@ android_app {
 android_ravenwood_test {
     name: "SystemUiRavenTests",
     strict_deps: "error",
-    package_name: "com.android.systemui.tests.raven",
+    manifest: "tests/AndroidManifest.xml",
     associates: [
         "SystemUI-core",
     ],

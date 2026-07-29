@@ -10,6 +10,7 @@ package {
 android_ravenwood_test {
     name: "RavenwoodRuntimeTest",
     target_sdk_version: "34",
+    build_resources: true,
     libs: ["ravenwood-junit-impl"],
     static_libs: [
         "androidx.annotation_annotation",
@@ -23,5 +24,4 @@ android_ravenwood_test {
     srcs: [
         "src/**/*.java",
     ],
-    auto_gen_config: true,
 }

@@ -26,7 +26,6 @@ android_ravenwood_test {
         "truth",
     ],
 
-    package_name: "com.android.ravenwood.bivalentinsttest_self_inst",
     manifest: "AndroidManifest-self-inst.xml",
     auto_gen_config: true,
     build_resources: true,
@@ -53,7 +52,6 @@ android_ravenwood_test {
         "truth",
     ],
 
-    package_name: "com.android.ravenwood.bivalentinsttest_nonself_inst",
     manifest: "AndroidManifest-nonself-inst.xml",
 
     instrumentation_for: "RavenwoodBivalentInstTestTarget",

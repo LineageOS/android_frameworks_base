@@ -26,9 +26,6 @@ java_defaults {
         "android.test.runner",
         "android.test.base",
     ],
-    auto_gen_config: true,
-
-    package_name: "com.android.ravenwoodtest.uitest",
     build_resources: true,
 }
 

@@ -16,9 +16,11 @@
 
 package android.platform.test.ravenwood;
 
+import static android.app.AppCompatCallbacks.CHANGES_DISABLED_FOR_SYSTEM_UID;
 import static android.os.Build.VERSION_CODES.S;
 import static android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
 import static android.os.UserHandle.SYSTEM;
+import static android.platform.test.ravenwood.RavenwoodVmState.DEFAULT_APPLICATION_UID;
 
 import static org.junit.Assert.assertThrows;
 
@@ -27,6 +29,7 @@ import android.app.ActivityManager_ravenwood;
 import android.app.AppCompatCallbacks;
 import android.app.RavenwoodAppDriver;
 import android.app.UiAutomation_ravenwood;
+import android.compat.Compatibility;
 import android.content.pm.ApplicationInfo;
 import android.graphics.Typeface;
 import android.icu.util.ULocale;
@@ -37,8 +40,8 @@ import android.os.Looper;
 import android.os.MessageQueue;
 import android.os.Process_ravenwood;
 import android.os.SystemProperties;
+import android.permission.PermissionManager;
 import android.provider.DeviceConfig_ravenwood;
-import android.system.ErrnoException;
 import android.system.Os;
 import android.text.Hyphenator;
 import android.util.Log;
@@ -49,6 +52,10 @@ import com.android.internal.compat.CompatibilityChangeInfo;
 import com.android.internal.compat.CompatibilityRules;
 import com.android.internal.os.ApplicationSharedMemory;
 import com.android.internal.os.RuntimeInit;
+import com.android.internal.pm.parsing.PackageParser2;
+import com.android.internal.pm.parsing.PackageParserException;
+import com.android.internal.pm.parsing.pkg.ParsedPackage;
+import com.android.internal.pm.pkg.component.ParsedInstrumentation;
 import com.android.internal.ravenwood.RavenwoodHelperBridge.CompatIdsForTest;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
 import com.android.ravenwood.common.SneakyThrow;
@@ -64,10 +71,13 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.net.URL;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -104,6 +114,10 @@ public class RavenwoodDriver {
     private static final String ANDROID_LOG_TAGS = "ANDROID_LOG_TAGS";
     private static final String RAVENWOOD_ANDROID_LOG_TAGS = "RAVENWOOD_" + ANDROID_LOG_TAGS;
 
+    /**
+     * Marker object to disable {@link #validateChangeId}.
+     */
+    private static final long[] ALLOW_ANY_COMPAT_ID = new long[0];
 
     // TODO: expose packCallingIdentity function in libbinder and use it directly
     // See: packCallingIdentity in frameworks/native/libs/binder/IPCThreadState.cpp
@@ -127,6 +141,7 @@ public class RavenwoodDriver {
     private static Throwable sExceptionFromGlobalInit;
 
     private static volatile long[] sAllKnownCompatIds = new long[0];
+    private static volatile PlatformCompat sBootstrapCompat;
 
     /**
      * Initialize the global environment.
@@ -184,9 +199,8 @@ public class RavenwoodDriver {
      * <ol>
      *   <li><b>Logging and Error Handling:</b>
      *       Validates bytecode manipulation tools (Mockito), redirects standard log streams to
-     *       {@code Log_ravenwood}, registers JVM shutdown log flush hooks, initializes
-     *       {@link RavenwoodErrorHandler}, and parses test properties into
-     *       {@link RavenwoodEnvironment}.</li>
+     *       {@code Log_ravenwood}, initializes {@link RavenwoodErrorHandler}, and parses
+     *       test properties into {@link RavenwoodEnvironment}.</li>
      *   <li><b>Initializer Native Library ({@code ravenwood_initializer}):</b>
      *       Loads {@code ravenwood_initializer} to set up stdout/stderr redirection and override
      *       native system property functions.</li>
@@ -196,13 +210,18 @@ public class RavenwoodDriver {
      *   <li><b>Runtime Native Libraries ({@code ravenwood_runtime} &amp;
      *       {@code android_runtime}):</b>
      *       Loads {@code ravenwood_runtime} and {@code android_runtime}, enables native logging,
-     *       configures {@code ANDROID_LOG_TAGS}, and verifies framework native integrity.</li>
+     *       and configures {@code ANDROID_LOG_TAGS}.</li>
+     *   <li><b>Manifest Parsing and VM State Initialization:</b>
+     *       Temporarily installs system UID app compat callbacks, parses
+     *       {@code AndroidManifest.xml} from resource APKs using {@code PackageParser2},
+     *       and initializes {@link RavenwoodVmState} with package names, target SDK
+     *       version, and instrumentation class.</li>
      *   <li><b>Early Framework and App Compat Bootstrapping:</b>
-     *       Class-initializes essential framework constants (e.g., {@link Build}), loads system
-     *       compatibility rules, and invokes {@link #bootstrapEarlyCompatIds()} using a
-     *       lightweight fake context ({@link RavenwoodBootstrapContext}) to install
-     *       {@link android.app.AppCompatCallbacks} before subsequent components run.
-     *       Additionally preloads system fonts and hyphenation tables.</li>
+     *       Verifies framework native integrity, class-initializes essential framework constants
+     *       (e.g., {@link Build}), loads system compatibility rules, and invokes
+     *       {@link #bootstrapEarlyCompatIds()} using {@link RavenwoodBootstrapContext} to install
+     *       {@link android.app.AppCompatCallbacks}. Additionally preloads system fonts and
+     *       hyphenation tables.</li>
      *   <li><b>Services, Networking, Main Thread, and App Lifecycle:</b>
      *       Enables method tracing, configures HTTP/HTTPS handlers via OkHttp, initializes
      *       {@link LocalServices} and {@code ActivityManager_ravenwood}, spawns the Ravenwood
@@ -270,6 +289,29 @@ public class RavenwoodDriver {
         RavenwoodNativeLoader.loadFrameworkNativeCode();
         timings.mark("Load android_runtime JNI");
 
+        // Initialize compatibility rules.
+        CompatibilityRules.loadSystemRules();
+        timings.mark("CompatibilityRules Init");
+
+        // Create a PlatformCompat instance backed by a fake context
+        sBootstrapCompat = new PlatformCompat(new RavenwoodBootstrapContext());
+
+        try {
+            // Set up the process-local compat IDs for system UID temporarily to allow
+            // package parser to work. We need package parser to get the information
+            // about ourselves to get the correct set of enabled/disabled IDs.
+            AppCompatCallbacks.install(CHANGES_DISABLED_FOR_SYSTEM_UID, new long[0], false);
+            sAllKnownCompatIds = ALLOW_ANY_COMPAT_ID;
+
+            // Parse AndroidManifest.xml after libandroid_runtime is loaded
+            parseManifestInfoAndInitVmState();
+            timings.mark("Parse Manifest Info & Init VmState");
+        } finally {
+            // Revert sAllKnownCompatIds to continue detecting incorrect compat id usages.
+            Compatibility.clearBehaviorChangeDelegate();
+            sAllKnownCompatIds = new long[0];
+        }
+
         // Integrity check.
         RavenwoodIntegrityChecker.onFrameworkNativeInitialized();
 
@@ -277,10 +319,6 @@ public class RavenwoodDriver {
         Objects.requireNonNull(Build.TYPE);
         Objects.requireNonNull(Build.VERSION.SDK);
         timings.mark("Misc Framework Init");
-
-        // Initialize compatibility rules.
-        CompatibilityRules.loadSystemRules();
-        timings.mark("CompatibilityRules Init");
 
         // Bootstrap process-local compat IDs early
         bootstrapEarlyCompatIds();
@@ -426,8 +464,8 @@ public class RavenwoodDriver {
         StringBuilder sb = new StringBuilder();
         sb.append("Ravenwood properties:\n");
         sb.append("  moduleName=").append(env.getTestModuleName()).append("\n");
-        sb.append("  targetPackageName=").append(env.getTargetPackageName()).append("\n");
-        sb.append("  testPackageName=").append(env.getInstPackageName()).append("\n");
+        sb.append("  targetPackageName=").append(state.getTargetPackageName()).append("\n");
+        sb.append("  testPackageName=").append(state.getInstPackageName()).append("\n");
         sb.append("  targetSdkLevel=").append(state.getTargetSdkVersion()).append("\n");
         sb.append("  Exp-API=").append(RavenwoodExperimentalApiChecker.isExperimentalApiEnabled()
                 ? "enabled" : "disabled").append("\n");
@@ -529,17 +567,15 @@ public class RavenwoodDriver {
                         "TEST_COMPAT_ID_5", -1, -1, false, false, false, "", false)
         );
 
+        var state = RavenwoodVmState.getInstance();
         ApplicationInfo appInfo = new ApplicationInfo();
-        appInfo.packageName = RavenwoodEnvironment.getInstance().getTargetPackageName();
-        appInfo.targetSdkVersion = RavenwoodVmState.getInstance().getTargetSdkVersion();
+        appInfo.packageName = state.getTargetPackageName();
+        appInfo.targetSdkVersion = state.getTargetSdkVersion();
 
-        // Create a temporary PlatformCompat instance backed by the fake context
-        PlatformCompat bootstrapCompat = new PlatformCompat(new RavenwoodBootstrapContext());
-
-        long[] allKnownCompatIds = bootstrapCompat.getAllChangeIds();
-        var disabledChanges = bootstrapCompat.getDisabledChanges(appInfo);
-        var enabledChanges = bootstrapCompat.getEnabledChanges(appInfo);
-        var loggableChanges = bootstrapCompat.getLoggableChanges(appInfo);
+        long[] allKnownCompatIds = sBootstrapCompat.getAllChangeIds();
+        var disabledChanges = sBootstrapCompat.getDisabledChanges(appInfo);
+        var enabledChanges = sBootstrapCompat.getEnabledChanges(appInfo);
+        var loggableChanges = sBootstrapCompat.getLoggableChanges(appInfo);
 
         // TODO: Inside the system server, all the compat-IDs should be enabled,
         // due to the `AppCompatCallbacks.install(CHANGES_DISABLED_FOR_SYSTEM_UID, ...)` call.
@@ -554,6 +590,9 @@ public class RavenwoodDriver {
      * Throws if a change ID is unknown.
      */
     public static void validateChangeId(long changeId) {
+        if (sAllKnownCompatIds == ALLOW_ANY_COMPAT_ID) {
+            return;
+        }
         if (sAllKnownCompatIds.length == 0) {
             throw new IllegalStateException("@ChangeId's not initialized yet!");
         }
@@ -563,5 +602,92 @@ public class RavenwoodDriver {
                     + " is not known to Ravenwood. Reach out to g/ravenwood to"
                     + " get it available on Ravenwood");
         }
+    }
+
+    private static final PackageParser2.Callback RAVENWOOD_PACKAGE_PARSER_CALLBACK =
+            new PackageParser2.Callback() {
+                @Override
+                public boolean isChangeEnabled(long changeId, ApplicationInfo appInfo) {
+                    return sBootstrapCompat.isChangeEnabledInternalNoLogging(changeId, appInfo);
+                }
+
+                @Override
+                public List<PermissionManager.SplitPermissionInfo> getSplitPermissions() {
+                    return Collections.emptyList();
+                }
+
+                @Override
+                public boolean hasFeature(String feature) {
+                    return false;
+                }
+
+                @Override
+                public Set<String> getHiddenApiWhitelistedApps() {
+                    return Collections.emptySet();
+                }
+
+                @Override
+                public Set<String> getInstallConstraintsAllowlist() {
+                    return Collections.emptySet();
+                }
+            };
+
+    @Nullable
+    private static ParsedPackage parsePackageSafely(PackageParser2 parser, String apkPath) {
+        if (apkPath == null) return null;
+        File file = new File(apkPath);
+        if (!file.exists()) return null;
+        try {
+            return parser.parsePackage(file, 0, false);
+        } catch (PackageParserException e) {
+            Log.e(TAG, "Failed to parse resource APK manifest: " + apkPath, e);
+            SneakyThrow.sneakyThrow(e);
+            return null;
+        }
+    }
+
+    /**
+     * Parse AndroidManifest.xml from resource APKs and initialize RavenwoodVmState.
+     */
+    private static void parseManifestInfoAndInitVmState() {
+        var env = RavenwoodEnvironment.getInstance();
+        String instPackageName = RavenwoodVmState.DEFAULT_PACKAGE_NAME;
+        String targetPackageName = null;
+        String instrumentationClass = RavenwoodVmState.DEFAULT_INSTRUMENTATION_CLASS;
+        int targetSdkVersion = RavenwoodVmState.DEFAULT_TARGET_SDK_LEVEL;
+
+        try (PackageParser2 parser = new PackageParser2(null, null, null,
+                RAVENWOOD_PACKAGE_PARSER_CALLBACK)) {
+            ParsedPackage testPackage = parsePackageSafely(parser, env.getResourceApk());
+            if (testPackage != null) {
+                instPackageName = testPackage.getPackageName();
+                targetSdkVersion = testPackage.getTargetSdkVersion();
+                if (!testPackage.getInstrumentations().isEmpty()) {
+                    ParsedInstrumentation inst = testPackage.getInstrumentations().getFirst();
+                    instrumentationClass = inst.getName();
+                    if (inst.getTargetPackage() != null) {
+                        targetPackageName = inst.getTargetPackage();
+                    }
+                }
+            }
+
+            ParsedPackage targetPackage = parsePackageSafely(parser,
+                    env.getTargetResourceApk());
+            if (targetPackage != null) {
+                targetPackageName = targetPackage.getPackageName();
+            }
+        }
+
+        if (targetPackageName == null) {
+            targetPackageName = instPackageName;
+        }
+
+        RavenwoodVmState.init(
+                DEFAULT_APPLICATION_UID,
+                targetSdkVersion,
+                instPackageName,
+                targetPackageName,
+                instrumentationClass
+        );
     }
 }
