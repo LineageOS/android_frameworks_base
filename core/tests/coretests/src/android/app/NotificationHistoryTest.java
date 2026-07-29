@@ -17,6 +17,7 @@
 package android.app;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 
 import android.app.NotificationHistory.HistoricalNotification;
 import android.graphics.drawable.Icon;
@@ -405,5 +406,67 @@ public class NotificationHistoryTest {
         }
         assertThat(parceledHistory.hasNextNotification()).isFalse();
         assertThat(parceledHistory.getNextNotification()).isNull();
+    }
+
+    private static Parcel createNotificationHistoryParcel(int historyCount, int index,
+            String[] stringPool, int listByteLength, int positionInParcel, byte[] listData) {
+        Parcel data = Parcel.obtain();
+        try {
+            data.writeInt(historyCount);
+            data.writeInt(index);
+            data.writeStringArray(stringPool);
+            data.writeInt(listByteLength);
+            data.writeInt(positionInParcel);
+            data.writeByteArray(listData);
+
+            Parcel parcel = Parcel.obtain();
+            parcel.writeBlob(data.marshall());
+            parcel.setDataPosition(0);
+            return parcel;
+        } finally {
+            data.recycle();
+        }
+    }
+
+    /**
+     * Verifies that unmarshalling a {@link NotificationHistory} parcel with a negative
+     * positionInParcel value throws an {@link IllegalStateException}.
+     */
+    @Test
+    public void testReadFromParcel_negativePositionInParcel_throws() {
+        Parcel parcel = createNotificationHistoryParcel(
+                /* historyCount= */ 1,
+                /* index= */ 0,
+                /* stringPool= */ new String[]{"pkg"},
+                /* listByteLength= */ 10,
+                /* positionInParcel= */ -1,
+                /* listData= */ new byte[10]);
+        try {
+            assertThrows(IllegalStateException.class,
+                    () -> NotificationHistory.CREATOR.createFromParcel(parcel));
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    /**
+     * Verifies that unmarshalling a {@link NotificationHistory} parcel with a positionInParcel
+     * value greater than the parcel data size throws an {@link IllegalStateException}.
+     */
+    @Test
+    public void testReadFromParcel_invalidPositionInParcel_throws() {
+        Parcel parcel = createNotificationHistoryParcel(
+                /* historyCount= */ 1,
+                /* index= */ 0,
+                /* stringPool= */ new String[]{"pkg"},
+                /* listByteLength= */ 10,
+                /* positionInParcel= */ 100,
+                /* listData= */ new byte[10]);
+        try {
+            assertThrows(IllegalStateException.class,
+                    () -> NotificationHistory.CREATOR.createFromParcel(parcel));
+        } finally {
+            parcel.recycle();
+        }
     }
 }
