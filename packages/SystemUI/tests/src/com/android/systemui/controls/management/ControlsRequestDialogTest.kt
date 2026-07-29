@@ -35,8 +35,10 @@ import com.android.systemui.activity.SingleActivityFactory
 import com.android.systemui.controls.controller.ControlInfo
 import com.android.systemui.controls.controller.ControlsController
 import com.android.systemui.settings.UserTracker
+import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.util.mockito.capture
 import com.android.systemui.util.mockito.eq
+import java.util.concurrent.Executor
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -45,12 +47,14 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
+import org.mockito.ArgumentMatchers
 import org.mockito.Captor
 import org.mockito.Mock
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
-import java.util.concurrent.Executor
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
 
 @MediumTest
 @RunWith(AndroidJUnit4::class)
@@ -65,34 +69,31 @@ class ControlsRequestDialogTest : SysuiTestCase() {
         private const val CONTROL_ID = "id"
     }
 
-    @Mock
-    private lateinit var controller: ControlsController
+    @Mock private lateinit var controller: ControlsController
 
-    @Mock
-    private lateinit var mainExecutor: Executor
-    @Mock
-    private lateinit var userTracker: UserTracker
-    @Mock
-    private lateinit var listingController: ControlsListingController
-    @Mock
-    private lateinit var iIntentSender: IIntentSender
-    @Captor
-    private lateinit var captor: ArgumentCaptor<ControlInfo>
+    @Mock private lateinit var mainExecutor: Executor
+    @Mock private lateinit var userTracker: UserTracker
+    @Mock private lateinit var listingController: ControlsListingController
+    @Mock private lateinit var dismissReceiverFactory: SystemUIDialog.DismissReceiver.Factory
+    @Mock private lateinit var iIntentSender: IIntentSender
+    @Captor private lateinit var captor: ArgumentCaptor<ControlInfo>
 
     @Rule
     @JvmField
-    var activityRule = ActivityTestRule(
-        /* activityFactory= */ SingleActivityFactory {
-            TestControlsRequestDialog(
+    var activityRule =
+        ActivityTestRule(
+            /* activityFactory= */ SingleActivityFactory {
+                TestControlsRequestDialog(
                     mainExecutor,
                     controller,
                     userTracker,
-                    listingController
-            )
-        },
-        /* initialTouchMode= */ false,
-        /* launchActivity= */ false,
-    )
+                    listingController,
+                    dismissReceiverFactory,
+                )
+            },
+            /* initialTouchMode= */ false,
+            /* launchActivity= */ false,
+        )
 
     private lateinit var control: Control
 
@@ -100,7 +101,11 @@ class ControlsRequestDialogTest : SysuiTestCase() {
     fun setUp() {
         MockitoAnnotations.initMocks(this)
 
-        control = Control.StatelessBuilder(CONTROL_ID, PendingIntent(iIntentSender))
+        `when`(dismissReceiverFactory.create(any(), ArgumentMatchers.anyBoolean()))
+            .thenReturn(mock<SystemUIDialog.DismissReceiver>())
+
+        control =
+            Control.StatelessBuilder(CONTROL_ID, PendingIntent(iIntentSender))
                 .setTitle("TITLE")
                 .setSubtitle("SUBTITLE")
                 .setDeviceType(DeviceTypes.TYPE_LIGHT)
@@ -126,8 +131,10 @@ class ControlsRequestDialogTest : SysuiTestCase() {
 
     @Test
     fun testActivityNotFinished() {
-        assertNotEquals(Lifecycle.State.DESTROYED,
-                activityRule.getActivity().lifecycle.currentState)
+        assertNotEquals(
+            Lifecycle.State.DESTROYED,
+            activityRule.getActivity().lifecycle.currentState,
+        )
     }
 
     @Test
@@ -135,7 +142,7 @@ class ControlsRequestDialogTest : SysuiTestCase() {
         activityRule.activity.onClick(null, Dialog.BUTTON_POSITIVE)
 
         verify(controller)
-                .addFavorite(eq(CONTROL_COMPONENT), eq(control.structure!!), capture(captor))
+            .addFavorite(eq(CONTROL_COMPONENT), eq(control.structure!!), capture(captor))
 
         captor.value.let {
             assertEquals(control.controlId, it.controlId)

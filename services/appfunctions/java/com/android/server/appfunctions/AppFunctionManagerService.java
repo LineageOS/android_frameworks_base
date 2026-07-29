@@ -20,6 +20,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.UriGrantsManager;
 
+import android.app.AppInteractionManagerInternal;
 import android.app.appfunctions.AppFunctionManagerConfiguration;
 import android.app.appfunctions.flags.Flags;
 import android.content.Context;
@@ -45,6 +46,7 @@ public class AppFunctionManagerService extends SystemService {
     private final AppFunctionManagerInternal mLocalService;
 
     @Nullable private AppInteractionService mAppInteractionService = null;
+    @Nullable private AppInteractionManagerInternal mAppInteractionManagerInternal = null;
 
     public AppFunctionManagerService(Context context) {
         super(context);
@@ -61,6 +63,10 @@ public class AppFunctionManagerService extends SystemService {
                         new ServiceConfigImpl());
         mLocalService =
                 new AppFunctionManagerInternalImpl(context, allowlistReader, metadataReader);
+        if (android.permission.flags.Flags.appInteractionAccessControlEnabled()) {
+            mAppInteractionManagerInternal =
+                    LocalServices.getService(AppInteractionManagerInternal.class);
+        }
         mServiceImpl =
                 new AppFunctionManagerServiceImpl(
                         context,
@@ -72,7 +78,8 @@ public class AppFunctionManagerService extends SystemService {
                         mAppInteractionService,
                         metadataReader,
                         LocalServices.getService(ActivityTaskManagerInternal.class),
-                        allowlistReader);
+                        allowlistReader,
+                        mAppInteractionManagerInternal);
     }
 
     @Override

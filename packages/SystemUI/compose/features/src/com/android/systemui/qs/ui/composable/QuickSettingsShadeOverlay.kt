@@ -16,6 +16,7 @@
 
 package com.android.systemui.qs.ui.composable
 
+import android.view.View
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
@@ -46,6 +47,7 @@ import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -69,6 +71,7 @@ import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -90,6 +93,8 @@ import com.android.compose.lifecycle.DisposableEffectWithLifecycle
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.LocalAndroidColorScheme
+import com.android.internal.jank.Cuj
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.blur.ui.composable.blur
 import com.android.systemui.brightness.ui.compose.BrightnessSliderContainer
 import com.android.systemui.brightness.ui.compose.BrightnessSliderDimensions
@@ -363,6 +368,22 @@ private fun ContentScope.QuickSettingsContainer(
         // becomes invisible. Otherwise, the animation may get paused and resumed when this overlay
         // becomes visible again.
         onDispose { coroutineScope.launch { animatedTransitionState.snapTo(currentTargetState) } }
+    }
+
+    val transitionJankMonitor = remember(animatedTransitionState) { TransitionJankMonitor() }
+    val view = LocalView.current
+    LaunchedEffectWithLifecycle(
+        view,
+        contentTransition.currentState,
+        contentTransition.targetState,
+        contentTransition.isRunning,
+    ) {
+        transitionJankMonitor.track(
+            view = view,
+            currentState = contentTransition.currentState,
+            targetState = contentTransition.targetState,
+            isRunning = contentTransition.isRunning,
+        )
     }
 
     contentTransition.AnimatedContent(
@@ -944,6 +965,90 @@ object QuickSettingsShade {
                         ),
                 )
             }
+        }
+    }
+}
+
+/** Monitors the transition animation for jank using [InteractionJankMonitor]. */
+private class TransitionJankMonitor : RememberObserver {
+    private val jankMonitor = InteractionJankMonitor.getInstance()
+
+    /** The CUJ type of the currently running transition being tracked, or null if none. */
+    @Cuj.CujType private var activeCuj: Int? = null
+
+    override fun onRemembered() {}
+
+    override fun onAbandoned() {
+        maybeCancelCurrentMonitor()
+    }
+
+    override fun onForgotten() {
+        maybeCancelCurrentMonitor()
+    }
+
+    /**
+     * Tracks the transition animation states to manage the lifecycle of the jank monitor.
+     *
+     * It dynamically starts, ends, or cancels jank monitoring based on the animation's running
+     * status and changes in target state (which may map to different CUJs).
+     *
+     * @param view The Android [View] required to initialize the jank monitor.
+     * @param currentState The starting state of the current animation step.
+     * @param targetState The target state of the animation transition.
+     * @param isRunning True if the transition is currently animating.
+     */
+    fun track(
+        view: View,
+        currentState: ShadeBodyState,
+        targetState: ShadeBodyState,
+        isRunning: Boolean,
+    ) {
+        val cuj = calculateCujIfAny(currentState, targetState)
+
+        if (isRunning) {
+            // If the target state changes with a running transition, cancel the active jank
+            // monitor session to start tracking the new target state transition instead.
+            if (cuj != activeCuj) {
+                maybeCancelCurrentMonitor()
+            }
+
+            if (cuj != null && activeCuj == null) {
+                activeCuj = cuj
+                jankMonitor.begin(view, cuj)
+            }
+        } else if (activeCuj != null) {
+            jankMonitor.end(activeCuj!!)
+            activeCuj = null
+        }
+    }
+
+    /**
+     * Cancels the active jank monitor session if one is currently being observed, and resets the
+     * tracked active CUJ state.
+     */
+    private fun maybeCancelCurrentMonitor() {
+        activeCuj?.let { cuj ->
+            jankMonitor.cancel(cuj)
+            activeCuj = null
+        }
+    }
+
+    @Cuj.CujType
+    private fun calculateCujIfAny(from: ShadeBodyState, to: ShadeBodyState): Int? {
+        return when {
+            from == ShadeBodyState.Default && to == ShadeBodyState.Editing -> {
+                Cuj.CUJ_QS_SHADE_OVERLAY_FROM_DEFAULT_TO_EDIT
+            }
+            from == ShadeBodyState.Editing && to == ShadeBodyState.Default -> {
+                Cuj.CUJ_QS_SHADE_OVERLAY_FROM_EDIT_TO_DEFAULT
+            }
+            from == ShadeBodyState.Default && to == ShadeBodyState.TileDetails -> {
+                Cuj.CUJ_QS_SHADE_OVERLAY_FROM_DEFAULT_TO_TILE_DETAILS
+            }
+            from == ShadeBodyState.TileDetails && to == ShadeBodyState.Default -> {
+                Cuj.CUJ_QS_SHADE_OVERLAY_FROM_TILE_DETAILS_TO_DEFAULT
+            }
+            else -> null
         }
     }
 }

@@ -514,11 +514,6 @@ public:
         }
     }
 
-    // Return the current token.
-    int64_t getToken() const {
-        return mToken;
-    }
-
     // Add the second operand to the limit value. What is special about this is that a limit
     // value of DISABLED is never altered.
     static int64_t incrLimit(int64_t limit, int64_t incr) {
@@ -553,18 +548,17 @@ public:
     }
 
     // Set the target limits.
-    void setLimits(int64_t memHigh, int64_t swapMax, int64_t anonSwap, int64_t token) {
+    void setLimits(int64_t memHigh, int64_t swapMax, int64_t anonSwap) {
         setLimit(MonitoredLimit::kMemoryHigh, memHigh);
         setLimit(MonitoredLimit::kSwapMax, swapMax);
         setLimit(MonitoredLimit::kAnonSwap, anonSwap);
-        mToken = token;
     }
 
     // Reset the stored limits.  The primary purpose is to add the margin to memory.high if the
     // swap event has fired.  This is only called when either the memory.high or swap.max events
     // have just fired.
     void resetLimits() {
-        setLimits(mMemoryHighLimit, mSwapMaxLimit, mAnonSwapLimit, mToken);
+        setLimits(mMemoryHighLimit, mSwapMaxLimit, mAnonSwapLimit);
     }
 
     // Set the "event" flag based on the limit.
@@ -664,9 +658,6 @@ private:
     // True if the anon+swap has triggered.
     bool mAnonSwapTriggered = false;
 
-    // The current target token of this limiter.
-    int64_t mToken = 0;
-
     // A simple wrapper to stop watching a watch descriptor.  This does nothing if the watch
     // descriptor is unset.   The wrapper returns UNSET so that it can be used in an assignment.
     int unwatch(int inotify_fd, wdmap_t& wdmap, int wd) {
@@ -760,7 +751,7 @@ public:
             throwRuntime(env, "failed to create global ref");
             return;
         }
-        mLimitExceeded = env->GetMethodID(service, "onLimitExceeded", "(IIIJJ)V");
+        mLimitExceeded = env->GetMethodID(service, "onLimitExceeded", "(IIIJ)V");
         if (mLimitExceeded == nullptr) {
             // Throws NoSuchMethodError, ExceptionInInitializerError, or OutOfMemoryError
             return;
@@ -803,7 +794,7 @@ public:
                                          cookie);
 
             env->CallVoidMethod(mLimiter, mLimitExceeded, target.getPid(), target.getUid(), type,
-                                target.getLimitValue(type), target.getToken());
+                                target.getLimitValue(type));
 
             ATRACE_ASYNC_FOR_TRACK_END(isUidLimiter ? ATRACE_MEMORYLIMITER_UID_TRACK
                                                     : ATRACE_MEMORYLIMITER_PID_TRACK,
@@ -938,7 +929,7 @@ public:
     // Set limits on a target.  This does nothing if the target cgroup files are not ready.
     // If watch is true, start monitoring events.
     void setLimits(int pid, int uid, int64_t memHigh, int64_t swapMax, int64_t anonSwap,
-                   int64_t token, bool watch) {
+                   bool watch) {
         std::lock_guard _l(mLock);
         if (auto p = findLocked(pid, uid); p.has_value()) {
             // Watching and unwatching do nothing if the Limiter is already in the desired state.
@@ -947,7 +938,7 @@ public:
             } else {
                 (*p)->unwatch(mInotifyFd, mWdMap);
             }
-            (*p)->setLimits(memHigh, swapMax, anonSwap, token);
+            (*p)->setLimits(memHigh, swapMax, anonSwap);
         }
     }
 
@@ -1356,9 +1347,9 @@ void startLimiter(JNIEnv* env, jclass, jlong service, jint pid, jint uid) {
 // Configure a limiter with memory and swap limits.  See writeLimit() for special handling of
 // non-positive limits.
 void configureLimiter(JNIEnv*, jclass, jlong service, jint pid, jint uid, jlong mem, jlong swap,
-                      jlong anonSwap, jlong token, jboolean watch) {
+                      jlong anonSwap, jboolean watch) {
     Monitor* m = getMonitor(service);
-    m->setLimits(pid, uid, mem, swap, anonSwap, token, watch);
+    m->setLimits(pid, uid, mem, swap, anonSwap, watch);
 }
 
 // Return the statistics for the memory limiter.  If the limiter is invalid, null is returned.
@@ -1491,7 +1482,7 @@ const JNINativeMethod sMethods[] = {
         {"initService", "(Lcom/android/server/am/MemoryLimiter$Controller;Z)J", (void*)initService},
         {"closeService", "(J)V", (void*)closeService},
         {"startLimiter", "(JII)V", (void*)startLimiter},
-        {"configureLimiter", "(JIIJJJJZ)V", (void*)configureLimiter},
+        {"configureLimiter", "(JIIJJJZ)V", (void*)configureLimiter},
         {"getStatistics", "(J)Ljava/lang/String;", (void*)getStatistics},
         {"getUidPids", "(I)[I", (void*)getUidPids},
         {"testParseCgroup", "(Ljava/lang/String;Ljava/lang/String;)[J", (void*)testParseCgroup},

@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -54,11 +54,11 @@ public final class HeuristicInferrer implements Parcelable {
     /**
      * Creates a {@link HeuristicInferrer} from the given parcel with recursion depth check.
      *
-     * @param in The parcel to read from.
      * @param depth The current recursion depth.
+     * @param in The parcel to read from.
      */
     @Hide
-    public HeuristicInferrer(@NonNull Parcel in, int depth) {
+    public HeuristicInferrer(int depth, @NonNull Parcel in) {
         depth = ParcelUtils.checkRecursionDepth(depth);
         mFilters = ParcelUtils.readTypedList(in, depth, Expression::new);
         mScorers = ParcelUtils.readTypedList(in, depth, Expression::new);
@@ -115,7 +115,7 @@ public final class HeuristicInferrer implements Parcelable {
             new Parcelable.Creator<HeuristicInferrer>() {
                 @Override
                 public HeuristicInferrer createFromParcel(@NonNull Parcel in) {
-                    return new HeuristicInferrer(in, /* depth= */ 0);
+                    return new HeuristicInferrer(/* depth= */ 0, in);
                 }
 
                 @Override

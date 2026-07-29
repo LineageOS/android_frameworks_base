@@ -2,7 +2,6 @@ package com.android.systemui.biometrics.ui.binder
 
 import android.hardware.biometrics.Flags
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.internal.widget.LockPatternUtils
 import com.android.internal.widget.LockPatternView
@@ -11,6 +10,7 @@ import com.android.systemui.biometrics.ui.CredentialView
 import com.android.systemui.biometrics.ui.viewmodel.CredentialViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.res.R
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.combine
 
 /** Sub-binder for the [CredentialPatternView]. */

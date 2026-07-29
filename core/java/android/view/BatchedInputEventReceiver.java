@@ -139,11 +139,7 @@ public class BatchedInputEventReceiver extends InputEventReceiver {
         public void onVsync(Choreographer.FrameData frameData) {
             try {
                 Trace.traceBegin(Trace.TRACE_TAG_INPUT, mTag);
-                if (android.view.flags.Flags.noMoreResync()) {
-                    doConsumeBatchedInput(frameData.getFrameTimeNanosForInput());
-                } else {
-                    doConsumeBatchedInput(frameData.getFrameTimeNanos());
-                }
+                doConsumeBatchedInput(frameData.getFrameTimeNanos());
             } finally {
                 Trace.traceEnd(Trace.TRACE_TAG_INPUT);
             }

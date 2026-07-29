@@ -178,6 +178,7 @@ import java.security.UnrecoverableKeyException;
 import java.security.cert.CertificateException;
 import java.text.SimpleDateFormat;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.Enumeration;
@@ -613,7 +614,13 @@ public class LockSettingsService extends ILockSettings.Stub {
         public SyntheticPasswordManager getSyntheticPasswordManager(
                 LockSettingsStorage storage, KeyStore keyStore) {
             return new SyntheticPasswordManager(
-                    getContext(), storage, getUserManager(), new PasswordSlotManager(), keyStore);
+                    getContext(),
+                    storage,
+                    getUserManager(),
+                    new PasswordSlotManager(),
+                    keyStore,
+                    this::getSystemTime,
+                    this::getTimeSinceBoot);
         }
 
         public RebootEscrowManager getRebootEscrowManager(RebootEscrowManager.Callbacks callbacks,
@@ -673,6 +680,10 @@ public class LockSettingsService extends ILockSettings.Stub {
 
         public boolean isHeadlessSystemUserMode() {
             return UserManager.isHeadlessSystemUserMode();
+        }
+
+        public Instant getSystemTime() {
+            return Instant.ofEpochMilli(System.currentTimeMillis());
         }
 
         public Duration getTimeSinceBoot() {

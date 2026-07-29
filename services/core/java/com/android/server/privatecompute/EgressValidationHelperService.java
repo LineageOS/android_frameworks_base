@@ -29,6 +29,7 @@ import android.app.privatecompute.AssistantQueryRequest;
 import android.app.privatecompute.AssistantQueryResponse;
 import android.app.privatecompute.EgressRequest;
 import android.app.privatecompute.EgressResponse;
+import android.app.privatecompute.PccSandboxManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.service.personalcontext.hint.ContextHint;
@@ -344,6 +345,17 @@ public final class EgressValidationHelperService extends SystemService {
 
         boolean auditModeEnabled() {
             return PccProperties.audit_mode_enabled().orElse(false);
+        }
+
+        int getAuditModeStatus() {
+            return PccProperties.audit_mode_status()
+                    .map(status -> switch (status) {
+                        case OFF -> PccSandboxManager.STATUS_OFF;
+                        case LIMITED -> PccSandboxManager.STATUS_LIMITED;
+                        case ALL -> PccSandboxManager.STATUS_ALL;
+                        default -> PccSandboxManager.STATUS_LIMITED;
+                    })
+                    .orElse(PccSandboxManager.STATUS_LIMITED);
         }
 
         EgressValidationDatabase getDatabase(Context context) {

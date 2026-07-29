@@ -395,6 +395,7 @@
   <java-symbol type="bool" name="config_createInitialAdminUserOnHsum"/>
   <java-symbol type="bool" name="config_experimental_designateMainUser"/>
   <java-symbol type="bool" name="config_canSwitchToHeadlessSystemUser"/>
+  <java-symbol type="bool" name="config_hsuAsLoginScreen"/>
   <java-symbol type="bool" name="config_hideUserSwitchingUiDuringSetup"/>
   <java-symbol type="bool" name="config_enableMultiuserManagement"/>
   <java-symbol type="bool" name="config_enableMultiUserUI"/>
@@ -3784,6 +3785,7 @@
   <java-symbol type="id" name="app_lock_settings_promo_dialog_positive_button" />
   <java-symbol type="id" name="app_lock_settings_promo_dialog_negative_button" />
   <java-symbol type="id" name="locked_app_activity_external_display_message_id" />
+  <java-symbol type="id" name="locked_app_activity_root_id" />
 
   <java-symbol type="integer" name="config_appLockGracePeriodMs" />
 
@@ -3811,6 +3813,7 @@
   <java-symbol type="string" name="app_lock_edu_dialog_description_pin" />
   <java-symbol type="string" name="app_lock_edu_dialog_enable_app_lock_title" />
   <java-symbol type="string" name="app_lock_edu_dialog_info_ai_disclaimer" />
+  <java-symbol type="string" name="app_lock_feature_label" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_subtitle_files" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_subtitle_messages" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_subtitle_photos" />
@@ -3825,7 +3828,10 @@
   <java-symbol type="string" name="enable_app_lock_biometric_prompt_subtitle" />
   <java-symbol type="string" name="enable_app_lock_failure_toast_message" />
   <java-symbol type="string" name="enable_app_lock_success_toast_message" />
-  <java-symbol type="string" name="locked_app_biometric_prompt_description" />
+  <java-symbol type="string" name="locked_app_biometric_prompt_desc_one_app" />
+  <java-symbol type="string" name="locked_app_biometric_prompt_desc_two_apps" />
+  <java-symbol type="string" name="locked_app_biometric_prompt_desc_three_apps" />
+  <java-symbol type="string" name="locked_app_biometric_prompt_desc_four_or_more_apps" />
 
   <java-symbol type="string" name="app_blocked_title" />
   <java-symbol type="string" name="app_blocked_message" />

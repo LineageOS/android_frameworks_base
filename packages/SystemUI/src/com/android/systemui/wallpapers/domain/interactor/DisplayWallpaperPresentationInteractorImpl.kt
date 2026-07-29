@@ -19,7 +19,6 @@ package com.android.systemui.wallpapers.domain.interactor
 import android.util.Log
 import android.view.Display
 import com.android.keyguard.KeyguardDisplayManager
-import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.PerDisplaySingleton
 import com.android.systemui.display.data.repository.DisplayRepository
@@ -39,7 +38,6 @@ import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /**
@@ -53,7 +51,6 @@ constructor(
     private val display: Display,
     @DisplayAware private val displayCoroutineScope: CoroutineScope,
     private val keyguardInteractor: Lazy<KeyguardInteractor>,
-    private val deviceEntryInteractor: Lazy<DeviceEntryInteractor>,
     private val deviceProvisioningRepository: Lazy<DeviceProvisioningRepository>,
     private val keyguardDisplayManager: Lazy<KeyguardDisplayManager>,
     private val shadeDisplaysInteractor: Lazy<ShadeDisplaysInteractor>,
@@ -61,7 +58,7 @@ constructor(
 ) : DisplayWallpaperPresentationInteractor {
 
     override val presentationFactoryFlow: StateFlow<WallpaperPresentationType> by lazy {
-        val keyguardShowingFlow = deviceEntryInteractor.get().isDeviceEntered.map { !it }
+        val keyguardShowingFlow = keyguardInteractor.get().isKeyguardShowing
         val deviceProvisionedFlow = deviceProvisioningRepository.get().isDeviceProvisioned
         // Use a "Pending" state to preemptively handle the shade's move to the default display.
         // This prevents a race condition where the keyguard is incorrectly shown on the old display

@@ -23,7 +23,6 @@ import android.os.UserManager
 import android.service.quicksettings.Tile
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.coroutineScope
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.internal.logging.MetricsLogger
 import com.android.settingslib.graph.SignalDrawable
 import com.android.systemui.animation.Expandable
@@ -47,6 +46,7 @@ import com.android.systemui.qs.tiles.impl.wifi.domain.interactor.WifiTileUserAct
 import com.android.systemui.qs.tiles.impl.wifi.domain.model.WifiTileModel
 import com.android.systemui.qs.tiles.impl.wifi.ui.mapper.WifiTileMapper
 import com.android.systemui.statusbar.pipeline.shared.ui.model.SignalIcon
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 

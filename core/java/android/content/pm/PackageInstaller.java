@@ -29,6 +29,9 @@ import static android.content.pm.Checksum.TYPE_WHOLE_SHA512;
 import static android.content.pm.PackageInfo.INSTALL_LOCATION_AUTO;
 import static android.content.pm.PackageInfo.INSTALL_LOCATION_INTERNAL_ONLY;
 import static android.content.pm.PackageInfo.INSTALL_LOCATION_PREFER_EXTERNAL;
+import static android.content.pm.PackageManager.GET_SIGNATURES;
+import static android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES;
+import static com.android.internal.pm.pkg.parsing.ParsingPackageUtils.PARSE_COLLECT_CERTIFICATES;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
@@ -224,7 +227,6 @@ public class PackageInstaller {
      *
      * @deprecated The automatic dependency installation feature is no longer supported.
      */
-    @FlaggedApi(Flags.FLAG_SDK_DEPENDENCY_INSTALLER_DEPRECATION)
     @Deprecated
     @SystemApi
     public static final String ACTION_INSTALL_DEPENDENCY =
@@ -2779,9 +2781,13 @@ public class PackageInstaller {
     @NonNull
     public InstallInfo readInstallInfo(@NonNull File file, int flags)
             throws PackageParsingException {
+        int parseFlags = 0;
+        if ((flags & (GET_SIGNATURES | GET_SIGNING_CERTIFICATES)) != 0) {
+            parseFlags |= PARSE_COLLECT_CERTIFICATES;
+        }
         final ParseTypeImpl input = ParseTypeImpl.forDefaultParsing();
         final ParseResult<PackageLite> result = ApkLiteParseUtils.parsePackageLite(
-                input.reset(), file, flags);
+                input.reset(), file, parseFlags);
         if (result.isError()) {
             throw new PackageParsingException(result.getErrorCode(), result.getErrorMessage());
         }
@@ -2793,15 +2799,21 @@ public class PackageInstaller {
      * the package wrapped in {@link InstallInfo}.
      * @throws PackageParsingException if the package source file(s) provided is(are) not valid,
      * or the parser isn't able to parse the supplied source(s).
+     *
+     * @param flags PackageInfo flags, such as {@link PackageManager#GET_SIGNING_CERTIFICATES}.
      */
     @SystemApi
     @NonNull
     @FlaggedApi(Flags.FLAG_READ_INSTALL_INFO)
     public InstallInfo readInstallInfo(@NonNull ParcelFileDescriptor pfd,
             @Nullable String debugPathName, int flags) throws PackageParsingException {
+        int parseFlags = 0;
+        if ((flags & (GET_SIGNATURES | GET_SIGNING_CERTIFICATES)) != 0) {
+            parseFlags |= PARSE_COLLECT_CERTIFICATES;
+        }
         final ParseTypeImpl input = ParseTypeImpl.forDefaultParsing();
         final ParseResult<PackageLite> result = ApkLiteParseUtils.parseMonolithicPackageLite(input,
-                pfd.getFileDescriptor(), debugPathName, flags);
+                pfd.getFileDescriptor(), debugPathName, parseFlags);
         if (result.isError()) {
             throw new PackageParsingException(result.getErrorCode(), result.getErrorMessage());
         }
@@ -4100,7 +4112,6 @@ public class PackageInstaller {
          * @deprecated The automatic dependency installation feature is no longer supported.
          */
         @Deprecated
-        @FlaggedApi(Flags.FLAG_SDK_DEPENDENCY_INSTALLER_DEPRECATION)
         public void setAutoInstallDependenciesEnabled(boolean enableAutoInstallDependencies) {
             isAutoInstallDependenciesEnabled = enableAutoInstallDependencies;
         }
@@ -5097,7 +5108,6 @@ public class PackageInstaller {
          * @deprecated The automatic dependency installation feature is no longer supported.
          */
         @Deprecated
-        @FlaggedApi(Flags.FLAG_SDK_DEPENDENCY_INSTALLER_DEPRECATION)
         public boolean isAutoInstallDependenciesEnabled() {
             return isAutoInstallingDependenciesEnabled;
         }

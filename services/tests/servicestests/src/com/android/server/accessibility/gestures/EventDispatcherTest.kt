@@ -17,6 +17,9 @@ package com.android.server.accessibility.gestures
 
 import android.content.Context
 import android.os.SystemClock
+import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
@@ -28,6 +31,7 @@ import android.view.MotionEvent.ACTION_UP
 import android.view.accessibility.AccessibilityEvent
 import com.android.server.accessibility.AccessibilityManagerService
 import com.android.server.accessibility.EventStreamTransformation
+import com.android.server.accessibility.Flags
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Rule
@@ -68,18 +72,40 @@ class EventDispatcherTest {
     }
 
     @Test
-    fun populateAccessibilityEvent_returnsEventWithCorrectProperties() {
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    fun populateAccessibilityEvent_flagEnabled_usesDisplayAssignedUser() {
         val windowId = 1
         val displayId = 2
+        val assignedUserId = 10
         val type = AccessibilityEvent.TYPE_TOUCH_INTERACTION_END
 
-        systemSupport.stub { on { getActiveWindowId(anyInt()) } doReturn windowId }
+        systemSupport.stub { on { getUserAssignedToDisplay(displayId) } doReturn assignedUserId }
+        systemSupport.stub { on { getActiveWindowId(assignedUserId) } doReturn windowId }
         dispatcher.mDisplayId = displayId
         val event = dispatcher.populateAccessibilityEvent(type)
 
         assertThat(event.windowId).isEqualTo(windowId)
         assertThat(event.displayId).isEqualTo(displayId)
         assertThat(event.eventType).isEqualTo(type)
+        verify(systemSupport).getUserAssignedToDisplay(displayId)
+        verify(systemSupport).getActiveWindowId(assignedUserId)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    fun populateAccessibilityEvent_flagDisabled_usesCurrentUser() {
+        val windowId = 1
+        val displayId = 2
+        val type = AccessibilityEvent.TYPE_TOUCH_INTERACTION_END
+
+        systemSupport.stub { on { getActiveWindowId(UserHandle.USER_CURRENT) } doReturn windowId }
+        dispatcher.mDisplayId = displayId
+        val event = dispatcher.populateAccessibilityEvent(type)
+
+        assertThat(event.windowId).isEqualTo(windowId)
+        assertThat(event.displayId).isEqualTo(displayId)
+        assertThat(event.eventType).isEqualTo(type)
+        verify(systemSupport).getActiveWindowId(UserHandle.USER_CURRENT)
     }
 
     @Test

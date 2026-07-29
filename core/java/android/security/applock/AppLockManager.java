@@ -21,10 +21,14 @@ import android.annotation.NonNull;
 import android.os.Build;
 import android.os.RemoteException;
 import android.util.ArrayMap;
+import android.util.ArraySet;
 import android.util.Log;
 
 import java.lang.ref.WeakReference;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.Executor;
 
 /**
@@ -195,6 +199,29 @@ public final class AppLockManager {
     public boolean isAppLockSupportedForUser(int userId) {
         try {
             return mService.isAppLockSupportedForUser(userId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Returns a set of package names that currently have a visible App Lock overlay for the
+     * specified user.
+     *
+     * <p>This is used in multi-window scenarios to identify all apps that are pending
+     * authentication. When a user authenticates one app, this list can be used to simultaneously
+     * authenticate all other visible locked apps, reducing user friction.
+     *
+     * @param userId the user ID to check.
+     * @return a set of package names corresponding to the visible App Lock overlay.
+     * @throws SecurityException if the caller is not the system.
+     * @see ActivityTaskManagerInternal#getPackagesWithVisibleAppLockOverlay(int)
+     */
+    @NonNull
+    public Set<String> getPackagesWithVisibleAppLockOverlay(int userId) {
+        try {
+            final List<String> packages = mService.getPackagesWithVisibleAppLockOverlay(userId);
+            return packages != null ? new ArraySet<>(packages) : Collections.emptySet();
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

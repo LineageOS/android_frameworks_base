@@ -75,7 +75,7 @@ package android {
     field public static final String BIND_CONTENT_CAPTURE_SERVICE = "android.permission.BIND_CONTENT_CAPTURE_SERVICE";
     field public static final String BIND_CONTENT_SUGGESTIONS_SERVICE = "android.permission.BIND_CONTENT_SUGGESTIONS_SERVICE";
     field @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final String BIND_CONTEXT_COMPONENT_SERVICE = "android.permission.BIND_CONTEXT_COMPONENT_SERVICE";
-    field @Deprecated @FlaggedApi("android.content.pm.sdk_dependency_installer_deprecation") public static final String BIND_DEPENDENCY_INSTALLER = "android.permission.BIND_DEPENDENCY_INSTALLER";
+    field @Deprecated public static final String BIND_DEPENDENCY_INSTALLER = "android.permission.BIND_DEPENDENCY_INSTALLER";
     field @FlaggedApi("android.content.pm.verification_service") public static final String BIND_DEVELOPER_VERIFICATION_AGENT = "android.permission.BIND_DEVELOPER_VERIFICATION_AGENT";
     field public static final String BIND_DIRECTORY_SEARCH = "android.permission.BIND_DIRECTORY_SEARCH";
     field public static final String BIND_DISPLAY_HASHING_SERVICE = "android.permission.BIND_DISPLAY_HASHING_SERVICE";
@@ -212,7 +212,7 @@ package android {
     field @FlaggedApi("android.os.initiate_bugreport_as_non_admin") public static final String INITIATE_BUGREPORT_AS_NON_ADMIN = "android.permission.INITIATE_BUGREPORT_AS_NON_ADMIN";
     field public static final String INJECT_EVENTS = "android.permission.INJECT_EVENTS";
     field @FlaggedApi("com.android.hardware.input.create_virtual_keyboard_api") public static final String INJECT_KEY_EVENTS = "android.permission.INJECT_KEY_EVENTS";
-    field @Deprecated @FlaggedApi("android.content.pm.sdk_dependency_installer_deprecation") public static final String INSTALL_DEPENDENCY_SHARED_LIBRARIES = "android.permission.INSTALL_DEPENDENCY_SHARED_LIBRARIES";
+    field @Deprecated public static final String INSTALL_DEPENDENCY_SHARED_LIBRARIES = "android.permission.INSTALL_DEPENDENCY_SHARED_LIBRARIES";
     field public static final String INSTALL_DPC_PACKAGES = "android.permission.INSTALL_DPC_PACKAGES";
     field public static final String INSTALL_DYNAMIC_SYSTEM = "android.permission.INSTALL_DYNAMIC_SYSTEM";
     field public static final String INSTALL_EXISTING_PACKAGES = "com.android.permission.INSTALL_EXISTING_PACKAGES";
@@ -795,12 +795,12 @@ package android.app {
     method @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public void updateAccessFlags(@NonNull String, @NonNull String, int, int);
     field public static final int ACCESS_FLAG_COMPAT_GRANTED = 8; // 0x8
     field public static final int ACCESS_FLAG_ONE_TIME = 64; // 0x40
-    field public static final int ACCESS_FLAG_OTHER_DENIED = 2; // 0x2
     field public static final int ACCESS_FLAG_OTHER_GRANTED = 1; // 0x1
+    field public static final int ACCESS_FLAG_OTHER_REVOKED = 2; // 0x2
     field public static final int ACCESS_FLAG_UNREQUESTABLE = 128; // 0x80
     field public static final int ACCESS_FLAG_UPGRADE_GRANTED = 4; // 0x4
-    field public static final int ACCESS_FLAG_USER_DENIED = 32; // 0x20
     field public static final int ACCESS_FLAG_USER_GRANTED = 16; // 0x10
+    field public static final int ACCESS_FLAG_USER_REVOKED = 32; // 0x20
     field public static final String ACTION_REQUEST_APP_INTERACTION_ACCESS = "android.app.action.REQUEST_APP_INTERACTION_ACCESS";
     field public static final String EXTRA_REQUEST_APP_INTERACTION_ACCESS_RESULT = "android.app.extra.REQUEST_APP_INTERACTION_ACCESS_RESULT";
     field public static final String EXTRA_TARGET_PACKAGE_NAMES = "android.app.extra.TARGET_PACKAGE_NAMES";
@@ -2735,6 +2735,8 @@ package android.app.motioncues {
 package android.app.people {
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class Constants {
+    field public static final int KEY_CURRENT_SCORE = -2; // 0xfffffffe
+    field public static final int KEY_CURRENT_TIME_MILLIS = -3; // 0xfffffffd
     field public static final int KEY_E = -1; // 0xffffffff
   }
 
@@ -3048,6 +3050,7 @@ package android.app.people {
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class RankingSpec implements android.os.Parcelable {
     method public int describeContents();
+    method @NonNull public java.util.Map<String, android.app.people.Expression> getEntityLabelers();
     method @NonNull public java.util.Map<Integer, android.app.people.FeatureSpec> getFeatures();
     method @NonNull public java.util.List<android.app.people.HeuristicInferrer> getHeuristicInferrers();
     method @Nullable public String getPredefinedSpecName();
@@ -3057,6 +3060,7 @@ package android.app.people {
 
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class RankingSpec.Builder {
     ctor public RankingSpec.Builder();
+    method @NonNull public android.app.people.RankingSpec.Builder addEntityLabeler(@NonNull String, @NonNull android.app.people.Expression);
     method @NonNull public android.app.people.RankingSpec.Builder addHeuristicInferrers(@NonNull android.app.people.HeuristicInferrer...);
     method @NonNull public android.app.people.RankingSpec build();
     method @NonNull public android.app.people.RankingSpec.Builder setFeatures(@NonNull java.util.Map<Integer, android.app.people.FeatureSpec>);
@@ -5328,7 +5332,7 @@ package android.content.pm {
     field @FlaggedApi("android.content.pm.verification_service") public static final String ACTION_CONFIRM_DEVELOPER_VERIFICATION = "android.content.pm.action.CONFIRM_DEVELOPER_VERIFICATION";
     field public static final String ACTION_CONFIRM_INSTALL = "android.content.pm.action.CONFIRM_INSTALL";
     field public static final String ACTION_CONFIRM_PRE_APPROVAL = "android.content.pm.action.CONFIRM_PRE_APPROVAL";
-    field @Deprecated @FlaggedApi("android.content.pm.sdk_dependency_installer_deprecation") public static final String ACTION_INSTALL_DEPENDENCY = "android.content.pm.action.INSTALL_DEPENDENCY";
+    field @Deprecated public static final String ACTION_INSTALL_DEPENDENCY = "android.content.pm.action.INSTALL_DEPENDENCY";
     field public static final int DATA_LOADER_TYPE_INCREMENTAL = 2; // 0x2
     field public static final int DATA_LOADER_TYPE_NONE = 0; // 0x0
     field public static final int DATA_LOADER_TYPE_STREAMING = 1; // 0x1
@@ -5810,7 +5814,7 @@ package android.content.pm {
 
 package android.content.pm.dependencyinstaller {
 
-  @Deprecated @FlaggedApi("android.content.pm.sdk_dependency_installer_deprecation") public final class DependencyInstallerCallback implements android.os.Parcelable {
+  @Deprecated public final class DependencyInstallerCallback implements android.os.Parcelable {
     method @Deprecated public int describeContents();
     method @Deprecated public void onAllDependenciesResolved(@NonNull int[]);
     method @Deprecated public void onFailureToResolveAllDependencies();
@@ -5818,7 +5822,7 @@ package android.content.pm.dependencyinstaller {
     field @Deprecated @NonNull public static final android.os.Parcelable.Creator<android.content.pm.dependencyinstaller.DependencyInstallerCallback> CREATOR;
   }
 
-  @Deprecated @FlaggedApi("android.content.pm.sdk_dependency_installer_deprecation") public abstract class DependencyInstallerService extends android.app.Service {
+  @Deprecated public abstract class DependencyInstallerService extends android.app.Service {
     ctor @Deprecated public DependencyInstallerService();
     method @Deprecated @NonNull public final android.os.IBinder onBind(@Nullable android.content.Intent);
     method @Deprecated public abstract void onDependenciesRequired(@NonNull java.util.List<android.content.pm.SharedLibraryInfo>, @NonNull android.content.pm.dependencyinstaller.DependencyInstallerCallback);
@@ -14316,6 +14320,7 @@ package android.provider {
     field public static final String ACTION_MANAGE_MORE_DEFAULT_APPS_SETTINGS = "android.settings.MANAGE_MORE_DEFAULT_APPS_SETTINGS";
     field @FlaggedApi("android.nfc.nfc_action_manage_services_settings") public static final String ACTION_MANAGE_OTHER_NFC_SERVICES_SETTINGS = "android.settings.MANAGE_OTHER_NFC_SERVICES_SETTINGS";
     field public static final String ACTION_NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS = "android.settings.NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS";
+    field @FlaggedApi("android.app.privatecompute.flags.enable_pcc_auditability_updates") public static final String ACTION_PRIVATE_COMPUTE_CORE_AUDIT_LOG_DASHBOARD = "android.settings.PRIVATE_COMPUTE_CORE_AUDIT_LOG_DASHBOARD";
     field public static final String ACTION_REQUEST_ENABLE_CONTENT_CAPTURE = "android.settings.REQUEST_ENABLE_CONTENT_CAPTURE";
     field public static final String ACTION_SHOW_ADMIN_SUPPORT_DETAILS = "android.settings.SHOW_ADMIN_SUPPORT_DETAILS";
     field public static final String ACTION_SHOW_RESTRICTED_SETTING_DIALOG = "android.settings.SHOW_RESTRICTED_SETTING_DIALOG";
@@ -15778,6 +15783,7 @@ package android.service.personalcontext {
     field @FlaggedApi("android.service.personalcontext.public_apis") public static final int DESTINATION_SCREEN_WHISPER = 4; // 0x4
     field @FlaggedApi("android.service.personalcontext.public_apis") public static final int DESTINATION_UNIVERSAL = 1; // 0x1
     field @FlaggedApi("android.service.personalcontext.public_apis") public static final int DESTINATION_UNKNOWN = 0; // 0x0
+    field @FlaggedApi("android.service.personalcontext.public_apis") public static final String EXTRA_FEEDBACK_REQUEST = "android.service.personalcontext.extra.FEEDBACK_REQUEST";
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_COMPONENT = "android.service.personalcontext.extra.PERSONAL_CONTEXT_UNDERSTANDER_COMPONENT";
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_TYPE = "android.service.personalcontext.extra.PERSONAL_CONTEXT_UNDERSTANDER_TYPE";
     field public static final String PERSONAL_CONTEXT_SERVICE = "personal_context";
@@ -16635,6 +16641,7 @@ package android.service.personalcontext.renderer {
     method public void onConnected();
     method @NonNull public abstract android.service.personalcontext.insight.InsightFilter onInitializeFilter();
     method public abstract void onRender(@NonNull android.service.personalcontext.insight.PublishedContextInsight, @NonNull android.service.personalcontext.RenderToken);
+    method @FlaggedApi("android.service.personalcontext.public_apis") public void onRender(@NonNull android.service.personalcontext.insight.PublishedContextInsight, @NonNull android.service.personalcontext.RenderToken, @Nullable android.app.PendingIntent);
     method public final void setExecutor(@NonNull java.util.concurrent.Executor);
     field public static final String SERVICE_INTERFACE = "android.service.personalcontext.renderer.InsightRendererService";
   }
@@ -16656,6 +16663,15 @@ package android.service.personalcontext.understander {
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String SERVICE_INTERFACE = "android.service.personalcontext.understander.ContextUnderstanderService";
   }
 
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class FeedbackRequest {
+    ctor public FeedbackRequest(@NonNull android.service.personalcontext.insight.ContextInsight, int);
+    method public int getProperties();
+    method @NonNull public android.service.personalcontext.insight.ContextInsight getSource();
+    field public static final int FEEDBACK_PROPERTY_NEGATIVE = 2; // 0x2
+    field public static final int FEEDBACK_PROPERTY_POSITIVE = 1; // 0x1
+    field public static final int FEEDBACK_PROPERTY_UNKNOWN = 0; // 0x0
+  }
+
   @FlaggedApi("android.service.personalcontext.public_apis") public final class UnderstandRequest {
     method public int getDestinations();
     method @NonNull public java.util.Set<android.service.personalcontext.hint.ContextHint> getHints();
@@ -16664,6 +16680,8 @@ package android.service.personalcontext.understander {
 
   @FlaggedApi("android.service.personalcontext.public_apis") public final class UnderstandResult {
     ctor public UnderstandResult(@NonNull android.service.personalcontext.understander.UnderstandRequest);
+    method @FlaggedApi("android.service.personalcontext.public_apis") @Nullable public android.app.PendingIntent getFeedbackActivity();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.understander.UnderstandResult setFeedbackActivity(@Nullable android.app.PendingIntent);
     method @NonNull public android.service.personalcontext.understander.UnderstandResult setResponseForDestination(int, @NonNull android.service.personalcontext.insight.ContextInsight);
   }
 

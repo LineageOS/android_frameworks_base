@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import com.android.app.tracing.coroutines.flow.flowName
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.Scale
+import com.android.systemui.Flags.fixDualShadeNsslAlphaOverlap
 import com.android.systemui.Flags.glanceableHubV2
 import com.android.systemui.biometrics.Utils.getInsetsOf
 import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor
@@ -812,13 +813,28 @@ constructor(
                 )
 
         // This needs to continue collecting the current value so that when it is selected in the
-        // flatMapLatest below, the last value gets emitted, to avoid the randomness of `merge`.
+        // flatMapLatest below, the last value gets emitted without delay.
         val alphaForTransitionsAndShade =
-            mergeAndLogAlphas(
-                    "alphaForTransitionsAndShade",
-                    alphaForTransitions(viewState) to "transitions",
-                    alphaForShadeAndQsExpansion to "shadeAndQs",
-                )
+            if (SceneContainerFlag.isEnabled && fixDualShadeNsslAlphaOverlap()) {
+                    // minOf is used to enforce the strictest visibility constraint between
+                    // transitions and shade expansion.
+                    combine(
+                            // alphaForTransitions only emits when an active keyguard transition
+                            // occurs.
+                            // There must be an initial value so `combine` does not hang.
+                            alphaForTransitions(viewState).onStart { emit(1f) },
+                            alphaForShadeAndQsExpansion,
+                        ) { transitionAlpha, shadeAlpha ->
+                            minOf(transitionAlpha, shadeAlpha)
+                        }
+                        .logAlphaForTable(columnName = "alphaForTransitionsAndShade")
+                } else {
+                    mergeAndLogAlphas(
+                        "alphaForTransitionsAndShade",
+                        alphaForTransitions(viewState) to "transitions",
+                        alphaForShadeAndQsExpansion to "shadeAndQs",
+                    )
+                }
                 .flowName("alphaForTransitionsAndShade")
                 .stateIn(
                     // Use view-level scope instead of ApplicationScope, to prevent collection that

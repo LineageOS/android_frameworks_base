@@ -931,17 +931,20 @@ public class FingerprintProvider implements IBinder.DeathRecipient, ServiceProvi
 
         final TypedArray sfpsProps = context.getResources().obtainTypedArray(
                 com.android.internal.R.array.config_sfps_sensor_props);
-        for (int i = 0; i < sfpsProps.length(); i++) {
-            final int id = sfpsProps.getResourceId(i, -1);
-            if (id > 0) {
-                final SensorLocationInternal location = parseSensorLocation(
-                        context.getResources().obtainTypedArray(id));
-                if (location != null) {
-                    sensorLocations.add(location);
+        try {
+            for (int i = 0; i < sfpsProps.length(); i++) {
+                final int id = sfpsProps.getResourceId(i, -1);
+                if (id > 0) {
+                    final SensorLocationInternal location = parseSensorLocation(
+                            context.getResources().obtainTypedArray(id));
+                    if (location != null) {
+                        sensorLocations.add(location);
+                    }
                 }
             }
+        } finally {
+            sfpsProps.recycle();
         }
-        sfpsProps.recycle();
 
         return sensorLocations;
     }
@@ -960,6 +963,8 @@ public class FingerprintProvider implements IBinder.DeathRecipient, ServiceProvi
                     array.getInt(3, 0));
         } catch (Exception e) {
             Slog.w(getTag(), "malformed sensor location", e);
+        } finally {
+            array.recycle();
         }
         return null;
     }

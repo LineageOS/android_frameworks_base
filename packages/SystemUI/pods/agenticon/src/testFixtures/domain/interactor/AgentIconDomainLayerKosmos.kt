@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
+import android.annotation.UserIdInt
 import android.app.role.roleManager
 import android.content.applicationContext
 import android.content.packageManager
@@ -53,6 +54,7 @@ val Kosmos.agentEgressInteractor: AgentEgressInteractor by Kosmos.Fixture {
     AgentEgressInteractorImpl(
         repository = agentEgressRepository,
         backgroundScope = backgroundScope,
+        selectedUserInteractor = selectedUserInteractor,
         logBuffer = agentIconLogger,
     )
 }
@@ -118,13 +120,18 @@ val Kosmos.defaultAgentIcon by Kosmos.Fixture {
     )
 }
 
-val Kosmos.defaultAgentIconState by Kosmos.Fixture {
+/** An [AgentDefaultStateModel] for the currentUser */
+val Kosmos.defaultAgentIconState by Kosmos.Fixture { defaultAgentIconState() }
+
+fun Kosmos.defaultAgentIconState(
+    @UserIdInt userId: Int = selectedUserInteractor.getSelectedUserId()
+) =
     AgentDefaultStateModel(
         "com.android.default",
+        userId,
         defaultAgentIcon,
         createPendingIntent(applicationContext),
     )
-}
 
 /**
  * Enable the agenticon setting for the current user, and start the agentIcon repository and

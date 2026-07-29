@@ -170,7 +170,10 @@ public class ServiceClientUnderstander
                             egressValidationHelper.endSession(
                                     mUserHandle.getIdentifier(), egressSessionId);
                         }
-                        callback.accept(getComponentId(), response.getInsights());
+                        callback.accept(
+                                getComponentId(),
+                                response.getInsights(),
+                                response.getFeedbackActivity());
                     }
                 };
 

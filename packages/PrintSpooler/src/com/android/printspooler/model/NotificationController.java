@@ -595,10 +595,12 @@ final class NotificationController {
         public void onReceive(Context context, Intent intent) {
             String action = intent.getAction();
             if (action != null && action.startsWith(INTENT_ACTION_CANCEL_PRINTJOB)) {
-                PrintJobId printJobId = intent.getExtras().getParcelable(EXTRA_PRINT_JOB_ID);
+                PrintJobId printJobId = intent.getExtras().getParcelable(
+                        EXTRA_PRINT_JOB_ID, PrintJobId.class);
                 handleCancelPrintJob(context, printJobId);
             } else if (action != null && action.startsWith(INTENT_ACTION_RESTART_PRINTJOB)) {
-                PrintJobId printJobId = intent.getExtras().getParcelable(EXTRA_PRINT_JOB_ID);
+                PrintJobId printJobId = intent.getExtras().getParcelable(
+                        EXTRA_PRINT_JOB_ID, PrintJobId.class);
                 handleRestartPrintJob(context, printJobId);
             }
         }

@@ -741,8 +741,8 @@ public class PersonalContextManagerService extends SystemService {
                 allSurfaces,
                 mLogger,
                 mExecutor,
-                (componentId, insights)
-                        -> startPublishedInsightWorkflow(userId, componentId, insights));
+                (componentId, renderParams)
+                        -> startPublishedInsightWorkflow(userId, componentId, renderParams));
     }
 
     @VisibleForTesting
@@ -768,7 +768,9 @@ public class PersonalContextManagerService extends SystemService {
     }
 
     void startPublishedInsightWorkflow(
-            @UserIdInt int userId, UUID componentId, Map<ContextSurface, ContextInsight> insights) {
+            @UserIdInt int userId,
+            UUID componentId,
+            Map<ContextSurface, InsightRenderParams> renderParams) {
         if (!isEnabledForUser(userId)) {
             Slog.w(TAG, "Can't start insight workflow because personal context is not enabled.");
             return;
@@ -780,21 +782,22 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
-        for (Map.Entry<ContextSurface, ContextInsight> insight : insights.entrySet()) {
-            final ContextInsight publishedInsight = insight.getValue()
+        for (Map.Entry<ContextSurface, InsightRenderParams> entry : renderParams.entrySet()) {
+            final InsightRenderParams params = entry.getValue();
+            final ContextInsight publishedInsight = params.getInsight()
                     .attachPublisherInfo(componentId);
 
             RendererWorkflow.start(
                     componentManager,
-                    publishedInsight,
-                    insight.getKey(),
+                    new InsightRenderParams(publishedInsight, params.getFeedbackActivity()),
+                    entry.getKey(),
                     mLogger,
                     mExecutor);
         }
     }
 
-    void startPublishedInsightWorkflow(@UserIdInt int userId, UUID componentId,
-            Set<ContextInsight> insights) {
+    void startPublishedInsightWorkflow(
+            @UserIdInt int userId, UUID componentId, Set<ContextInsight> insights) {
         if (!isEnabledForUser(userId)) {
             Slog.w(TAG, "Can't start insight workflow because personal context is not enabled.");
             return;
@@ -807,9 +810,10 @@ public class PersonalContextManagerService extends SystemService {
         }
 
         if (Flags.surfaceBasedWorkflows()) {
-            final Set<ContextInsight> publishedInsights = new HashSet<>();
+            final Set<InsightRenderParams> publishedInsights = new HashSet<>();
             for (ContextInsight insight : insights) {
-                publishedInsights.add(insight.attachPublisherInfo(componentId));
+                publishedInsights.add(new InsightRenderParams(
+                        insight.attachPublisherInfo(componentId), null));
             }
             RendererWorkflow.start(componentManager, publishedInsights, mLogger, mExecutor);
         } else {

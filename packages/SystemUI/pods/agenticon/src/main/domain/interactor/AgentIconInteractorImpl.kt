@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
+import android.annotation.UserIdInt
 import android.graphics.Rect
 import androidx.compose.runtime.snapshotFlow
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
@@ -154,10 +155,13 @@ constructor(
         }
     }
 
-    override suspend fun setAgentTask(request: AgentTaskUpdateModel?): SetAgentTaskResultModel {
+    override suspend fun setAgentTask(
+        request: AgentTaskUpdateModel?,
+        @UserIdInt userId: Int?,
+    ): SetAgentTaskResultModel {
         StatusBarAgentIcon.expectInNewMode()
 
-        val possibleError = isErrorState()
+        val possibleError = isErrorState(userId)
         if (possibleError != null) {
             logger.d({ "Error when processing $str1: $str2" }) {
                 str1 = request.toString()
@@ -377,7 +381,6 @@ constructor(
     private fun AgentTaskStateModel.resolveClickAction(): AgentTaskStateModel {
         return when {
             !supportsClick && clickAction != null -> copy(clickAction = null)
-            supportsClick && clickAction == null -> copy(clickAction = defaultState?.clickAction)
             else -> this
         }
     }
@@ -394,7 +397,13 @@ constructor(
         }
     }
 
-    private fun isErrorState(): SetAgentTaskResultModel.Error? {
+    /**
+     * Check if there is any possible error when trying to set the state
+     *
+     * Passing a non-`null` [userId] will check against the current user (user in the default
+     * state).
+     */
+    private fun isErrorState(@UserIdInt userId: Int? = null): SetAgentTaskResultModel.Error? {
         if (!isAgentIconSettingEnabled) {
             return SetAgentTaskResultModel.Error(
                 "User has disabled Agent Icon setting; " +
@@ -402,12 +411,19 @@ constructor(
             )
         }
 
-        if (defaultState == null) {
+        val defaultState =
+            defaultState
+                ?: return SetAgentTaskResultModel.Error(
+                    "No default state was provided in manifest; " +
+                        "see `StatusBarManager.ACTION_AGENT_TASK_MAIN`."
+                )
+
+        if (userId != null && userId != defaultState.userId) {
             return SetAgentTaskResultModel.Error(
-                "No default state was provided in manifest; " +
-                    "see `StatusBarManager.ACTION_AGENT_TASK_MAIN`."
+                "The request is for user $userId, but the current user is ${defaultState.userId}."
             )
         }
+
         return null
     }
 }

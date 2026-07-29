@@ -44,6 +44,4 @@ public class TvWMShellModule {
     static StartingWindowTypeAlgorithm provideStartingWindowTypeAlgorithm() {
         return new TvStartingWindowTypeAlgorithm();
     }
-
-
 }

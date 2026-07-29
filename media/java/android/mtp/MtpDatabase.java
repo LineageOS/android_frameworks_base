@@ -25,6 +25,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.res.AssetFileDescriptor;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Bitmap;
@@ -57,7 +58,6 @@ import com.google.android.collect.Sets;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -812,9 +812,11 @@ public class MtpDatabase implements AutoCloseable {
                         new ApplicationMediaCapabilities.Builder().addSupportedVideoMimeType(
                                 MediaFormat.MIMETYPE_VIDEO_HEVC).build());
             }
-            return mMediaProvider.openTypedAssetFileDescriptor(uri, "*/*", bundle)
-                    .getParcelFileDescriptor().detachFd();
-        } catch (RemoteException | FileNotFoundException e) {
+            try (AssetFileDescriptor afd =
+                    mMediaProvider.openTypedAssetFileDescriptor(uri, "*/*", bundle)) {
+                return afd != null ? afd.getParcelFileDescriptor().detachFd() : -1;
+            }
+        } catch (RemoteException | IOException e) {
             Log.w(TAG, "Failed to openFile with transcode support: " + path, e);
             return -1;
         }

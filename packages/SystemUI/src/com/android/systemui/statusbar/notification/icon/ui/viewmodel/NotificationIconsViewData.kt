@@ -29,6 +29,8 @@ data class NotificationIconsViewData(
     val iconLimit: Int = visibleIcons.size,
     /** How [iconLimit] is applied to [visibleIcons]. */
     val limitType: LimitType = LimitType.MaximumAmount,
+    /** Whether the overflow dot is enabled or not. */
+    val enableOverflowDot: Boolean = true,
 ) {
     // TODO(b/305739416): This can be removed once we are no longer looking up the StatusBarIconView
     //  instances from outside of the view-binder layer. Ideally, we would just use MaximumAmount,

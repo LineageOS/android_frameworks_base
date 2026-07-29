@@ -200,7 +200,7 @@ public final class AppInteractionManager {
      * not covered by another flag (e.g. ADB, self revoke)
      */
     @SystemApi
-    public static final int ACCESS_FLAG_OTHER_DENIED = 1 << 1;
+    public static final int ACCESS_FLAG_OTHER_REVOKED = 1 << 1;
 
     /**
      * A flag indicating the app interaction access state has been granted as part of a system
@@ -224,11 +224,11 @@ public final class AppInteractionManager {
     public static final int ACCESS_FLAG_USER_GRANTED = 1 << 4;
 
     /**
-     * A flag indicating the app interaction access state has been denied by the user. If set,
+     * A flag indicating the app interaction access state has been revoked by the user. If set,
      * overrides the {@link #ACCESS_FLAG_PREGRANTED} flag.
      */
     @SystemApi
-    public static final int ACCESS_FLAG_USER_DENIED = 1 << 5;
+    public static final int ACCESS_FLAG_USER_REVOKED = 1 << 5;
 
     /**
      * A flag indicating that the app interaction access has been granted for one time or this
@@ -256,14 +256,14 @@ public final class AppInteractionManager {
     @SuppressLint("OverlappingConstants")
     @TestApi
     public static final int ACCESS_FLAG_MASK_USER =
-            ACCESS_FLAG_USER_GRANTED | ACCESS_FLAG_USER_DENIED | ACCESS_FLAG_ONE_TIME;
+            ACCESS_FLAG_USER_GRANTED | ACCESS_FLAG_USER_REVOKED | ACCESS_FLAG_ONE_TIME;
 
     /**
      * All OTHER flags
      */
     @TestApi
     public static final int ACCESS_FLAG_MASK_OTHER =
-            ACCESS_FLAG_OTHER_GRANTED | ACCESS_FLAG_OTHER_DENIED;
+            ACCESS_FLAG_OTHER_GRANTED | ACCESS_FLAG_OTHER_REVOKED;
 
     /**
      * All access flags
@@ -274,9 +274,9 @@ public final class AppInteractionManager {
             ACCESS_FLAG_PREGRANTED
                     | ACCESS_FLAG_UPGRADE_GRANTED
                     | ACCESS_FLAG_OTHER_GRANTED
-                    | ACCESS_FLAG_OTHER_DENIED
+                    | ACCESS_FLAG_OTHER_REVOKED
                     | ACCESS_FLAG_USER_GRANTED
-                    | ACCESS_FLAG_USER_DENIED
+                    | ACCESS_FLAG_USER_REVOKED
                     | ACCESS_FLAG_UNREQUESTABLE
                     | ACCESS_FLAG_ONE_TIME;
 
@@ -288,9 +288,9 @@ public final class AppInteractionManager {
                     ACCESS_FLAG_PREGRANTED,
                     ACCESS_FLAG_UPGRADE_GRANTED,
                     ACCESS_FLAG_OTHER_GRANTED,
-                    ACCESS_FLAG_OTHER_DENIED,
+                    ACCESS_FLAG_OTHER_REVOKED,
                     ACCESS_FLAG_USER_GRANTED,
-                    ACCESS_FLAG_USER_DENIED,
+                    ACCESS_FLAG_USER_REVOKED,
                     ACCESS_FLAG_UNREQUESTABLE,
                     ACCESS_FLAG_ONE_TIME
             })
@@ -515,6 +515,29 @@ public final class AppInteractionManager {
     /**
      * Creates an app interaction session for the given params.
      *
+     * <p>Example usage:
+     * <pre>
+     * {@code
+     * AppInteractionSession.CreateParams createSessionParams =
+     *     new AppInteractionSession.CreateParams.Builder()
+     *         .setOnStartIntentSenderCallback(
+     *             executor,
+     *             intentSender -> {
+     *                 // The callback will be invoked if the session creation requires user consent
+     *                 try {
+     *                     context.startIntentSender(intentSender, null, 0, 0, 0);
+     *                 } catch (IntentSender.SendIntentException e) {
+     *                     // Handle exception
+     *                 }
+     *             }
+     *         )
+     *         .setTargetPackages(Arrays.asList("com.example.target1"))
+     *         .build();
+     *
+     * appInteractionManager.createSession(createSessionParams, executor, callback);
+     * }
+     * </pre>
+     *
      * @param params The params to create the session.
      * @param executor The executor to run the callback on.
      * @param callback The callback to be called when the session is created or an error occurs.
@@ -526,6 +549,9 @@ public final class AppInteractionManager {
             @NonNull OutcomeReceiver<AppInteractionSession, AppInteractionException> callback) {
         try {
             mService.createSession(
+                    mContext.getDisplayId(),
+                    mContext.getPackageName(),
+                    params.getTargetPackages().toArray(new String[0]),
                     mContext.getUserId(),
                     new IAppInteractionSessionCreateCallback.Stub() {
                         @Override

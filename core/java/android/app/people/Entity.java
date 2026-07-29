@@ -75,7 +75,8 @@ public final class Entity implements Parcelable {
 
     /**
      * Returns the labels on this entity. A label is an annotation on the entity as requested by the
-     * client. For example, it can be "CONFIDENCE_HIGH", "PRIMARY", etc.
+     * client via {@link RankingSpec#getEntityLabelers()}. For example, it can be "CONFIDENCE_HIGH",
+     * "PRIMARY", etc.
      */
     @NonNull
     public List<String> getLabels() {

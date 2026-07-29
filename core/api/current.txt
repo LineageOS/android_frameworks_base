@@ -235,6 +235,7 @@ package android {
     field public static final String MANAGE_DEVICE_POLICY_SYSTEM_APPS = "android.permission.MANAGE_DEVICE_POLICY_SYSTEM_APPS";
     field public static final String MANAGE_DEVICE_POLICY_SYSTEM_DIALOGS = "android.permission.MANAGE_DEVICE_POLICY_SYSTEM_DIALOGS";
     field public static final String MANAGE_DEVICE_POLICY_SYSTEM_UPDATES = "android.permission.MANAGE_DEVICE_POLICY_SYSTEM_UPDATES";
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_task_continuity_handoff") public static final String MANAGE_DEVICE_POLICY_TASK_CONTINUITY_HANDOFF = "android.permission.MANAGE_DEVICE_POLICY_TASK_CONTINUITY_HANDOFF";
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_tethering_settings") public static final String MANAGE_DEVICE_POLICY_TETHERING = "android.permission.MANAGE_DEVICE_POLICY_TETHERING";
     field @FlaggedApi("com.android.net.thread.platform.flags.thread_user_restriction_enabled") public static final String MANAGE_DEVICE_POLICY_THREAD_NETWORK = "android.permission.MANAGE_DEVICE_POLICY_THREAD_NETWORK";
     field public static final String MANAGE_DEVICE_POLICY_TIME = "android.permission.MANAGE_DEVICE_POLICY_TIME";
@@ -5411,6 +5412,7 @@ package android.app {
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public class AppInteractionDeniedException extends android.app.AppInteractionException {
     ctor public AppInteractionDeniedException(@Nullable String, int);
+    ctor public AppInteractionDeniedException(@Nullable String, int, @NonNull android.os.Bundle);
     method public int getReason();
     field public static final int REASON_AUTO_DENIED = 2; // 0x2
     field public static final int REASON_UNKNOWN = 0; // 0x0
@@ -5418,6 +5420,7 @@ package android.app {
   }
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public class AppInteractionException extends Exception {
+    method @NonNull public android.os.Bundle getExtras();
   }
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionManager {
@@ -9415,6 +9418,7 @@ package android.app.admin {
     field public static final int TAG_REMOTE_LOCK = 210022; // 0x33466
     field public static final int TAG_SYNC_RECV_FILE = 210003; // 0x33453
     field public static final int TAG_SYNC_SEND_FILE = 210004; // 0x33454
+    field @FlaggedApi("android.app.admin.flags.user_login_attempt_security_logging_enabled") public static final int TAG_USER_LOGIN_ATTEMPT = 210049; // 0x33481
     field @FlaggedApi("android.app.admin.flags.user_logout_security_logging_enabled") public static final int TAG_USER_LOGOUT = 210047; // 0x3347f
     field public static final int TAG_USER_RESTRICTION_ADDED = 210027; // 0x3346b
     field public static final int TAG_USER_RESTRICTION_REMOVED = 210028; // 0x3346c
@@ -11589,7 +11593,7 @@ package android.companion {
     method public int getId();
     method @FlaggedApi("android.companion.trust_pairing") @NonNull public String getObfuscatedId();
     method public int getSystemDataSyncFlags();
-    method @FlaggedApi("android.companion.trust_pairing") @Nullable public int[] getTrustTypes();
+    method @FlaggedApi("android.companion.trust_pairing") @NonNull public int[] getTrustTypes();
     method @FlaggedApi("android.companion.support_ai_agent") public boolean isRemoteAiAgentSupported();
     method public boolean isSelfManaged();
     method @FlaggedApi("android.companion.trust_pairing") public boolean isTrusted();
@@ -11685,7 +11689,7 @@ package android.companion {
     method @FlaggedApi("android.companion.enable_data_sync") @RequiresPermission(value="android.permission.ACCESS_COMPANION_MESSAGE_PCC", conditional=true) public boolean isSystemDataTransportAttached(int);
     method @FlaggedApi("android.companion.enable_data_sync") public void notifyActionResult(int, @NonNull android.companion.ActionResult);
     method @FlaggedApi("android.companion.unpair_associated_device") @RequiresPermission(android.Manifest.permission.BLUETOOTH_CONNECT) public boolean removeBond(int);
-    method @FlaggedApi("android.companion.trust_pairing") public void requestDeviceTrustPairing(int, @Nullable android.companion.OutOfBandPairingRequest, @Nullable int[], @NonNull java.util.concurrent.Executor, @NonNull android.companion.CompanionDeviceManager.TrustPairingCallback);
+    method @FlaggedApi("android.companion.trust_pairing") public void requestDeviceTrustPairing(int, @Nullable android.companion.OutOfBandPairingRequest, @NonNull int[], @NonNull java.util.concurrent.Executor, @NonNull android.companion.CompanionDeviceManager.TrustPairingCallback);
     method public void requestNotificationAccess(android.content.ComponentName);
     method @Deprecated @FlaggedApi("android.companion.association_verification") public void setDeviceId(int, @Nullable android.companion.DeviceId);
     method @RequiresPermission(android.Manifest.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE) public void startObservingDevicePresence(@NonNull android.companion.ObservingDevicePresenceRequest);
@@ -11814,7 +11818,7 @@ package android.companion {
 
   @FlaggedApi("android.companion.trust_pairing") public final class OutOfBandPairingRequest implements android.os.Parcelable {
     method public int describeContents();
-    method public boolean isBluetoothPairingRequested();
+    method public boolean isBluetoothLe();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.companion.OutOfBandPairingRequest> CREATOR;
   }
@@ -11822,7 +11826,7 @@ package android.companion {
   @FlaggedApi("android.companion.trust_pairing") public static final class OutOfBandPairingRequest.Builder {
     ctor public OutOfBandPairingRequest.Builder();
     method @NonNull public android.companion.OutOfBandPairingRequest build();
-    method @NonNull public android.companion.OutOfBandPairingRequest.Builder setBluetooth(boolean);
+    method @NonNull public android.companion.OutOfBandPairingRequest.Builder setBluetoothLe(boolean);
   }
 
   public final class WifiDeviceFilter implements android.companion.DeviceFilter<android.net.wifi.ScanResult> {
@@ -14867,7 +14871,7 @@ package android.content.pm {
     method public boolean hasParentSessionId();
     method public boolean isActive();
     method public boolean isApplicationEnabledSettingPersistent();
-    method @Deprecated @FlaggedApi("android.content.pm.sdk_dependency_installer_deprecation") public boolean isAutoInstallDependenciesEnabled();
+    method @Deprecated public boolean isAutoInstallDependenciesEnabled();
     method public boolean isCommitted();
     method public boolean isMultiPackage();
     method public boolean isPreApprovalRequested();
@@ -14901,7 +14905,7 @@ package android.content.pm {
     method public void setAppLabel(@Nullable CharSequence);
     method public void setAppPackageName(@Nullable String);
     method public void setApplicationEnabledSettingPersistent();
-    method @Deprecated @FlaggedApi("android.content.pm.sdk_dependency_installer_deprecation") public void setAutoInstallDependenciesEnabled(boolean);
+    method @Deprecated public void setAutoInstallDependenciesEnabled(boolean);
     method @Deprecated public void setAutoRevokePermissionsMode(boolean);
     method public void setDontKillApp(boolean);
     method @FlaggedApi("android.content.pm.verification_service") public void setExtensionParams(@NonNull android.os.PersistableBundle);
@@ -21225,7 +21229,7 @@ package android.hardware.biometrics {
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void pauseAuthentication();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void resumeAuthentication();
     method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void setNextTranslationOffset(int);
-    method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void startAuthenticationSession(@NonNull android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, int, @NonNull android.hardware.biometrics.EmbeddedBiometricPrompt.AuthenticationCallback);
+    method @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public void startAuthenticationSession(@NonNull android.os.CancellationSignal, int, @NonNull java.util.concurrent.Executor, @NonNull android.hardware.biometrics.EmbeddedBiometricPrompt.AuthenticationCallback);
     field @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public static final int START_MODE_DEFERRED = 2; // 0x2
     field @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public static final int START_MODE_IMMEDIATE = 0; // 0x0
     field @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public static final int START_MODE_IMMEDIATE_UNLESS_OCCLUDED = 1; // 0x1
@@ -21241,7 +21245,7 @@ package android.hardware.biometrics {
     method public void onAuthenticationSucceeded(@NonNull android.hardware.biometrics.BiometricPrompt.AuthenticationResult);
     method public void onBackPressed();
     method public void onSessionStarted(long);
-    method public void onTapOutside();
+    method public void onTappedOutside();
   }
 
   @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public static final class EmbeddedBiometricPrompt.Builder {

@@ -5969,6 +5969,8 @@
     <!-- Title of the button to unsuspend a suspended app immediately [CHAR LIMIT=50]-->
     <string name="app_suspended_unsuspend_message">Unpause app</string>
 
+    <!-- General label for the App Lock feature. [CHAR LIMIT=30] -->
+    <string name="app_lock_feature_label">App lock</string>
     <!-- Text of the button to navigate to screen lock settings. [CHAR LIMIT=50] -->
     <string name="app_lock_add_screen_lock_button_text">
         Add screen lock
@@ -6002,9 +6004,22 @@
         App lock will be removed from <xliff:g id="app_name" example="Gmail">%1$s</xliff:g>
     </string>
     <!-- Message shown on the system-provided BiometricPrompt, informing the user the app they're trying to open is locked by App Lock. [CHAR LIMIT=NONE] -->
-    <string name="locked_app_biometric_prompt_description">
+    <string name="locked_app_biometric_prompt_desc_one_app">
         This app is protected with app lock
     </string>
+    <!-- Message shown on the system-provided BiometricPrompt when authenticating two apps which are protected by App Lock. [CHAR LIMIT=NONE] -->
+    <string name="locked_app_biometric_prompt_desc_two_apps">
+        <xliff:g id="app1" example="Gmail">%1$s</xliff:g> and <xliff:g id="app2" example="Messages">%2$s</xliff:g> are protected with app lock
+    </string>
+    <!-- Message shown on the system-provided BiometricPrompt when authenticating three apps which are protected by App Lock. [CHAR LIMIT=NONE] -->
+    <string name="locked_app_biometric_prompt_desc_three_apps">
+        <xliff:g id="app1" example="Gmail">%1$s</xliff:g>, <xliff:g id="app2" example="Messages">%2$s</xliff:g>, and <xliff:g id="app3" example="Photos">%3$s</xliff:g> are protected with app lock
+    </string>
+    <!-- Message shown on the system-provided BiometricPrompt when authenticating more than three apps which are protected by App Lock. [CHAR LIMIT=NONE] -->
+    <string name="locked_app_biometric_prompt_desc_four_or_more_apps">{count, plural,
+        =1    {{app1}, {app2}, {app3}, and # other app are protected with app lock}
+        other {{app1}, {app2}, {app3}, and # other apps are protected with app lock}
+    }</string>
     <!-- Message shown on the system-provided activity, informing the user who is using an external display that the app they're trying to open needs to be unlocked on their other device. [CHAR LIMIT=NONE] -->
     <string name="locked_app_external_display_message">
         To access the app on this display, first verify it’s you on your other device

@@ -101,6 +101,7 @@ import android.util.StatsEvent;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.ProcessMap;
 import com.android.internal.app.procstats.ProcessStats;
 import com.android.internal.os.BackgroundThread;
@@ -323,6 +324,7 @@ public class AppProfiler {
 
     private final ActivityManagerService mService;
     private final Handler mBgHandler;
+    private final boolean mBuildIsDebuggable;
 
     final CachedAppsWatermarkData mCachedAppsWatermarkData = new CachedAppsWatermarkData();
 
@@ -938,7 +940,7 @@ public class AppProfiler {
         if (check != null) {
             if ((pss * 1024) >= check && profile.getThread() != null
                     && mMemWatchDumpProcName == null) {
-                if (Build.IS_DEBUGGABLE || proc.isDebuggable()) {
+                if (mBuildIsDebuggable || proc.isDebuggable()) {
                     Slog.w(TAG, "Process " + proc + " exceeded pss limit " + check + "; reporting");
                     startHeapDumpLPf(profile, false);
                 } else {
@@ -1001,7 +1003,7 @@ public class AppProfiler {
             long pss = Debug.getPss(profile.getPid(), null, null);
             if ((pss * 1024) >= check && profile.getThread() != null
                     && mMemWatchDumpProcName == null) {
-                if (Build.IS_DEBUGGABLE || proc.isDebuggable()) {
+                if (mBuildIsDebuggable || proc.isDebuggable()) {
                     Slog.w(TAG, "Process " + proc + " exceeded pss limit " + check + "; reporting");
                     startHeapDumpLPf(profile, false);
                 } else {
@@ -1548,7 +1550,7 @@ public class AppProfiler {
         // and the app that died was not running instrumentation,
         // then tell everyone we are now low on memory.
         if (!mService.mProcessList.haveBackgroundProcessLOSP()) {
-            boolean doReport = Build.IS_DEBUGGABLE;
+            boolean doReport = mBuildIsDebuggable;
             final long now = SystemClock.uptimeMillis();
             if (doReport) {
                 if (now < (mLastMemUsageReportTime + 5 * 60 * 1000)) {
@@ -2282,11 +2284,18 @@ public class AppProfiler {
     }
 
     AppProfiler(ActivityManagerService service, Looper bgLooper, LowMemDetector detector) {
+        this(service, bgLooper, detector, Build.IS_DEBUGGABLE);
+    }
+
+    @VisibleForTesting
+    AppProfiler(ActivityManagerService service, Looper bgLooper, LowMemDetector detector,
+            boolean isBuildDebuggable) {
         mService = service;
         mProcLock = service.mProcLock;
         mBgHandler = new BgHandler(bgLooper);
         mLowMemDetector = detector;
         mProcessCpuThread = new ProcessCpuThread("CpuTracker");
+        mBuildIsDebuggable = isBuildDebuggable;
     }
 
     void retrieveSettings() {
@@ -2332,16 +2341,23 @@ public class AppProfiler {
         synchronized (mProfilerLock) {
             if (mProfileData.getProfileApp() != null
                     && mProfileData.getProfileApp().equals(processName)) {
-                mProfileData.setProfileProc(app);
-                if (mProfileData.getProfilerInfo() != null) {
-                    // Send a profiler info object to the app if either a file is given, or
-                    // an agent should be loaded at bind-time.
-                    boolean needsInfo = mProfileData.getProfilerInfo().profileFile != null
-                            || mProfileData.getProfilerInfo().attachAgentDuringBind;
-                    profilerInfo = needsInfo
-                            ? new ProfilerInfo(mProfileData.getProfilerInfo()) : null;
-                    if (mProfileData.getProfilerInfo().agent != null) {
-                        preBindAgent = mProfileData.getProfilerInfo().agent;
+                boolean allowProfile = true;
+                if (Flags.preventDebuggingBypass()) {
+                    allowProfile = mBuildIsDebuggable || app.isDebuggable()
+                            || app.info.isProfileableByShell();
+                }
+                if (allowProfile) {
+                    mProfileData.setProfileProc(app);
+                    if (mProfileData.getProfilerInfo() != null) {
+                        // Send a profiler info object to the app if either a file is given, or
+                        // an agent should be loaded at bind-time.
+                        boolean needsInfo = mProfileData.getProfilerInfo().profileFile != null
+                                || mProfileData.getProfilerInfo().attachAgentDuringBind;
+                        profilerInfo = needsInfo
+                                ? new ProfilerInfo(mProfileData.getProfilerInfo()) : null;
+                        if (mProfileData.getProfilerInfo().agent != null) {
+                            preBindAgent = mProfileData.getProfilerInfo().agent;
+                        }
                     }
                 }
             } else if (instr != null && instr.mProfileFile != null) {

@@ -293,7 +293,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
         }
         mSetupInProgress = null;
 
-        mPrintJob = extras.getParcelable(PrintManager.EXTRA_PRINT_JOB);
+        mPrintJob = extras.getParcelable(PrintManager.EXTRA_PRINT_JOB, PrintJobInfo.class);
         if (mPrintJob == null) {
             throw new IllegalArgumentException(PrintManager.EXTRA_PRINT_JOB
                     + " cannot be null");
@@ -822,7 +822,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
         Log.d(LOG_TAG, "Printer setup activity finished with result=" + resultCode);
         if (resultCode == RESULT_OK && data != null) {
             PrinterInfo printerInfo = data.getParcelableExtra(
-                    SelectPrinterActivity.INTENT_EXTRA_PRINTER);
+                    SelectPrinterActivity.INTENT_EXTRA_PRINTER, PrinterInfo.class);
             if (printerInfo != null) {
                 Log.i(LOG_TAG, "SelectPrinterActivity new printer: " + printerInfo.getId());
                 mCurrentPrinter = printerInfo;
@@ -923,7 +923,8 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
             return;
         }
 
-        PrintJobInfo printJobInfo = data.getParcelableExtra(PrintService.EXTRA_PRINT_JOB_INFO);
+        PrintJobInfo printJobInfo = data.getParcelableExtra(
+                PrintService.EXTRA_PRINT_JOB_INFO, PrintJobInfo.class);
 
         if (printJobInfo == null) {
             return;

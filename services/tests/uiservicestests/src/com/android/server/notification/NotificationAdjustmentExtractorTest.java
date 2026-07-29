@@ -170,7 +170,8 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags({android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH,
+            android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI})
     public void testApplySingleHighlightRuleAdjustment_noActionOverrides() {
         NotificationRule rule = createHighlightRule(100, false);
         mRuleManager.addNotificationRule(mUserId, 0, rule);
@@ -203,7 +204,8 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags({android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH,
+            android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI})
     public void testApplySingleHighlightRuleAdjustment_actionOverrides() {
         NotificationRule rule = createHighlightRule(100, true);
         mRuleManager.addNotificationRule(mUserId, 0, rule);
@@ -304,7 +306,8 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags({android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH,
+            android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI})
     public void testApplyMultipleHighlightRuleAdjustments() {
         int defaultLightOn = mContext.getResources().getInteger(
                 com.android.internal.R.integer.config_defaultNotificationLedOn);
@@ -349,7 +352,8 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags({android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH,
+            android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI})
     public void testApplyMultipleHighlightRuleAdjustments_conflictingOverrides() {
         int defaultLightOn = mContext.getResources().getInteger(
                 com.android.internal.R.integer.config_defaultNotificationLedOn);
@@ -396,7 +400,8 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags({android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH,
+            android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI})
     public void testApplyMultipleMixedRuleAdjustments() {
         NotificationRule rule = createHighlightRule(100, false);
         NotificationRule rule2 = createLowRule(true);
@@ -437,7 +442,8 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags({android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH,
+            android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI})
     public void testApplyHighlightAndAlertRuleAdjustments_breaksThroughModes() {
         NotificationRule rule = createHighlightAndAlertRule(100, false);
         mRuleManager.addNotificationRule(mUserId, 0, rule);

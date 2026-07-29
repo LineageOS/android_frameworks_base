@@ -41,6 +41,7 @@ import com.android.compose.animation.scene.transformation.PropertyTransformation
 import com.android.compose.animation.scene.transformation.PropertyTransformationScope
 import com.android.compose.animation.scene.transformation.SharedElementPropertyTransformation
 import com.android.compose.animation.scene.transitions
+import com.android.internal.jank.Cuj
 import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.GoneScene
@@ -169,6 +170,31 @@ internal fun TransitionState.Transition.isGoneTransition(): Boolean {
 internal fun TransitionState.Transition.isBriefTransition(): Boolean {
     return fromContent.identity is HeadlineItemKey.HeadlineBriefItemKey ||
         toContent.identity is HeadlineItemKey.HeadlineBriefItemKey
+}
+
+/** Returns the cuj tag for a [HeadlineItemKey] */
+private fun HeadlineItemKey?.toCujTag(): String {
+    if (this == null || this == HeadlineItemKey.None) return "gone"
+    return this.cujTag
+}
+
+/**
+ * Resolves the appropriate CUJ and bounded tag for this Headline transition directly from
+ * [TransitionState.Transition], without modifying or relying on STL internal state storage.
+ */
+internal fun TransitionState.Transition.resolveHeadlineCuj(): Pair<Int, String> {
+    val fromKey = ((fromContent as? SceneKey)?.identity as? HeadlineItemKey)
+    val toKey = ((toContent as? SceneKey)?.identity as? HeadlineItemKey)
+    val tag = "${fromKey.toCujTag()}->${toKey.toCujTag()}"
+
+    val cuj =
+        when {
+            fromContent == GoneScene -> Cuj.CUJ_STATUS_BAR_HEADLINE_EXPAND
+            toContent == GoneScene -> Cuj.CUJ_STATUS_BAR_HEADLINE_COLLAPSE
+            isInitiatedByUserInput -> Cuj.CUJ_STATUS_BAR_HEADLINE_SWIPE
+            else -> Cuj.CUJ_STATUS_BAR_HEADLINE_SYSTEM_TRANSITION
+        }
+    return cuj to tag
 }
 
 /** The definition of the transition from/to the Gone scene. */

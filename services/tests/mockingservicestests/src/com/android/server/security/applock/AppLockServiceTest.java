@@ -33,7 +33,9 @@ import android.security.applock.IPackageLockedStateListener;
 
 import androidx.test.filters.SmallTest;
 
+import com.android.server.LocalServices;
 import com.android.server.am.AppLockLocalService;
+import com.android.server.wm.ActivityTaskManagerInternal;
 
 import com.google.testing.junit.testparameterinjector.TestParameter;
 import com.google.testing.junit.testparameterinjector.TestParameterInjector;
@@ -47,6 +49,7 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * Test class for {@link AppLockService}.
@@ -67,6 +70,8 @@ public class AppLockServiceTest {
     private IPackageLockedStateListener mListener;
     @Mock
     private AppLockService.Injector mInjector;
+    @Mock
+    private ActivityTaskManagerInternal mAtmInternal;
 
     private AppLockService mAppLockService;
     private AutoCloseable mAutoCloseable;
@@ -75,12 +80,15 @@ public class AppLockServiceTest {
     public void setUp() {
         mAutoCloseable = MockitoAnnotations.openMocks(this);
         AppLockService.setInjectorForTesting(mInjector);
+        LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
+        LocalServices.addService(ActivityTaskManagerInternal.class, mAtmInternal);
         mAppLockService = new AppLockService(mContext, mLocalService);
     }
 
     @After
     public void tearDown() throws Exception {
         AppLockService.setInjectorForTesting(null);
+        LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
         if (mAutoCloseable != null) {
             mAutoCloseable.close();
         }
@@ -215,6 +223,29 @@ public class AppLockServiceTest {
 
         assertThrows(SecurityException.class,
                 () -> mAppLockService.isAppLockSupportedForUser(TEST_USER_ID));
+    }
+
+    @Test
+    public void getPackagesWithVisibleAppLockOverlay_delegatesToActivityTaskManager(
+            @TestParameter(valuesProvider = AuthorizedUidProvider.class) int callingUid) {
+        when(mInjector.getCallingUid()).thenReturn(callingUid);
+        when(mAtmInternal.getPackagesWithVisibleAppLockOverlay(TEST_USER_ID))
+                .thenReturn(Set.of(TEST_PACKAGE_NAME));
+
+        final List<String> packages = mAppLockService.getPackagesWithVisibleAppLockOverlay(
+                TEST_USER_ID);
+
+        assertThat(packages).containsExactly(TEST_PACKAGE_NAME);
+        verify(mAtmInternal).getPackagesWithVisibleAppLockOverlay(TEST_USER_ID);
+    }
+
+    @Test
+    public void getPackagesWithVisibleAppLockOverlay_unauthorizedUid_throwsSecurityException(
+            @TestParameter(valuesProvider = UnauthorizedUidProvider.class) int callingUid) {
+        when(mInjector.getCallingUid()).thenReturn(callingUid);
+
+        assertThrows(SecurityException.class,
+                () -> mAppLockService.getPackagesWithVisibleAppLockOverlay(TEST_USER_ID));
     }
 
     private static class UnauthorizedUidProvider extends TestParameterValuesProvider {

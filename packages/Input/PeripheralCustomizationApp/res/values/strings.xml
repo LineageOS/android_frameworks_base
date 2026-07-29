@@ -34,6 +34,8 @@
     <string name="available_actions">Available actions</string>
     <string name="select_action">Select an Action</string>
     <string name="choose_action_placeholder">Choose Action</string>
+    <string name="action_do_nothing">Do Nothing</string>
+    <string name="action_partial_screenshot">Partial Screenshot</string>
     <string name="action_show_desktop">Show Desktop</string>
     <string name="action_lock">Lock</string>
     <string name="action_back">Back</string>

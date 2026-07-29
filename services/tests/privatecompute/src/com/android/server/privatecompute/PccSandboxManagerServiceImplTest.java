@@ -206,6 +206,8 @@ public class PccSandboxManagerServiceImplTest {
         doCallRealMethod().when(mInjector).deleteAuditLogFiles(anyInt());
         when(mInjector.getUnlockedUserIds()).thenReturn(new int[] {0});
         when(mInjector.getPermissionEnforcer(any())).thenReturn(mPermissionEnforcer);
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_ALL);
+        when(mInjector.auditModeEnabled()).thenReturn(true);
         mService = new PccSandboxManagerServiceImpl(mContext, mInjector);
         mService.setPccSandboxManagerInternal(mInternal);
     }
@@ -551,6 +553,7 @@ public class PccSandboxManagerServiceImplTest {
 
     @Test
     public void testWriteToAuditLogInternal_sysPropDisabled_returnsFalse() {
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_OFF);
         when(mInjector.auditModeEnabled()).thenReturn(false);
         when(mPackageManagerInternal.isSameApp(
                         TEST_PACKAGE_NAME, TEST_UID, UserHandle.getUserId(TEST_UID)))
@@ -621,13 +624,13 @@ public class PccSandboxManagerServiceImplTest {
 
         clearInvocations(mAlarmManager);
 
-        // Run "audit-stop"
+        // Run "audit-off"
         when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
         mService.onShellCommand(
                 FileDescriptor.in,
                 FileDescriptor.out,
                 FileDescriptor.err,
-                new String[] {"audit-stop"},
+                new String[] {"audit-off"},
                 null,
                 null);
 
@@ -669,7 +672,7 @@ public class PccSandboxManagerServiceImplTest {
     @Test
     @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testAlarmListener_auditModeDisabled_withUpdatesFlag_doesNotReschedule() {
-        when(mInjector.auditModeEnabled()).thenReturn(true);
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_ALL);
         when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
         when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
         List<PersistableBundle> data = new ArrayList<>(1);
@@ -683,7 +686,7 @@ public class PccSandboxManagerServiceImplTest {
         AlarmManager.OnAlarmListener listener = listenerCaptor.getValue();
 
         clearInvocations(mAlarmManager);
-        when(mInjector.auditModeEnabled()).thenReturn(false);
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_OFF);
 
         listener.onAlarm();
 
@@ -1297,7 +1300,9 @@ public class PccSandboxManagerServiceImplTest {
                             return mService.writeToAuditLogInternal(
                                     bundle, packageName, uId, Process.SYSTEM_UID);
                         });
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_ALL);
         when(mInjector.auditModeEnabled()).thenReturn(true);
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
         when(mPackageManagerInternal.getPackageUid(TEST_PACKAGE_NAME, 0, userId))
                 .thenReturn(targetUidForUser10);
         when(mInternal.isPccTrustedSystemComponent(targetUidForUser10, TEST_PACKAGE_NAME))
@@ -1315,6 +1320,11 @@ public class PccSandboxManagerServiceImplTest {
                     @Override
                     EgressValidationDatabase getDatabase(Context context) {
                         return null;
+                    }
+
+                    @Override
+                    int getAuditModeStatus() {
+                        return PccSandboxManager.STATUS_OFF;
                     }
                 };
         EgressValidationHelperService egressHelper =
@@ -1968,4 +1978,86 @@ public class PccSandboxManagerServiceImplTest {
                 TEST_PACKAGE_NAME,
                 entries.get(0).getGatewayPackageName());
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testInjector_getAndSetAuditModeStatus_flagEnabled() {
+        PccSandboxManagerServiceImpl.Injector injector =
+                new PccSandboxManagerServiceImpl.Injector();
+
+        try {
+            injector.setAuditModeStatus(PccSandboxManager.STATUS_OFF);
+            if (injector.getAuditModeStatus() == PccSandboxManager.STATUS_OFF) {
+                injector.setAuditModeStatus(PccSandboxManager.STATUS_LIMITED);
+                assertEquals(PccSandboxManager.STATUS_LIMITED, injector.getAuditModeStatus());
+
+                injector.setAuditModeStatus(PccSandboxManager.STATUS_ALL);
+                assertEquals(PccSandboxManager.STATUS_ALL, injector.getAuditModeStatus());
+            }
+        } catch (AssertionError e) {
+            throw e;
+        } catch (Throwable e) {
+            // Sysprop set non-permitted in non-root test environment
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testWriteToAuditLogInternal_statusOff_returnsFalse() {
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_OFF);
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
+        List<PersistableBundle> data = List.of(new PersistableBundle());
+
+        assertFalse(mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testInjector_setAuditModeStatus_invalidValue_defaultsToLimited() {
+        PccSandboxManagerServiceImpl.Injector injector =
+                new PccSandboxManagerServiceImpl.Injector();
+
+        try {
+            injector.setAuditModeStatus(-1);
+            assertEquals(PccSandboxManager.STATUS_LIMITED, injector.getAuditModeStatus());
+        } catch (AssertionError e) {
+            throw e;
+        } catch (RuntimeException e) {
+            // Sysprop set non-permitted in non-root test environment
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testShellCmd_auditModeStatusCommands() {
+        when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+
+        mService.onShellCommand(
+                FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"audit-all"}, null, null);
+        verify(mInjector).setAuditModeStatus(PccSandboxManager.STATUS_ALL);
+
+        mService.onShellCommand(
+                FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"audit-start"}, null, null);
+        verify(mInjector, times(2)).setAuditModeStatus(PccSandboxManager.STATUS_ALL);
+
+        mService.onShellCommand(
+                FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"audit-limited"}, null, null);
+        verify(mInjector).setAuditModeStatus(PccSandboxManager.STATUS_LIMITED);
+
+        mService.onShellCommand(
+                FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"audit-stop"}, null, null);
+        verify(mInjector, times(2)).setAuditModeStatus(PccSandboxManager.STATUS_LIMITED);
+
+        mService.onShellCommand(
+                FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
+                new String[]{"audit-off"}, null, null);
+        verify(mInjector).setAuditModeStatus(PccSandboxManager.STATUS_OFF);
+    }
+
 }
+

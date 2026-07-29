@@ -2744,6 +2744,9 @@
          that allows them to enable app lock. This is also granted to the recents component, which
          is typically the system launcher, to ensure a consistent user experience. App Lock is a
          feature that allows users to require authentication before opening apps.
+         <p>See {@link android.content.pm.PackageManager#getEnableAppLockIntentForPackage} and
+         {@link android.content.pm.PackageManager#GET_APP_LOCK_INFO} for more information about
+         App Lock.
          <p>Protection level: internal|role|recents
          @FlaggedApi(android.security.Flags.FLAG_APP_LOCK_APIS) -->
     <permission android:name="android.permission.LOCK_APPS"
@@ -4144,6 +4147,17 @@
         <p>Intended for use by the DEVICE_POLICY_MANAGEMENT role only.
     -->
     <permission android:name="android.permission.MANAGE_DEVICE_POLICY_CAMERA"
+                android:protectionLevel="internal|role" />
+
+    <!-- Allows an application to manage policy related to task continuity handoff.
+        <p>{@link Manifest.permission#MANAGE_DEVICE_POLICY_ACROSS_USERS} is required to call
+        APIs protected by this permission on users different to the calling user.
+        <p>Protection level: internal|role
+        <p>Intended for use by the DEVICE_POLICY_MANAGEMENT role only.
+        @FlaggedApi(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_TASK_CONTINUITY_HANDOFF)
+    -->
+    <permission android:name="android.permission.MANAGE_DEVICE_POLICY_TASK_CONTINUITY_HANDOFF"
+                android:featureFlag="android.app.admin.flags.policy_streamlining_task_continuity_handoff"
                 android:protectionLevel="internal|role" />
 
     <!-- Allows an application to manage policy related to keyguard features. Like whether the
@@ -9259,7 +9273,8 @@
         android:label="@string/permlab_postPromotedNotifications"
         android:description="@string/permdesc_postPromotedNotifications"
         android:protectionLevel="normal|appop"
-        android:featureFlag="android.app.api_rich_ongoing_permission" />
+        android:featureFlag="android.app.api_rich_ongoing_permission"
+        android:permissionFlags="allowedInPrivateComputeCore" />
 
     <!-- @SystemApi Required for the privileged assistant apps targeting
          {@link android.os.Build.VERSION_CODES#VANILLA_ICE_CREAM}
@@ -9321,7 +9336,6 @@
 
     <!-- @SystemApi Permission held by the system to allow binding to the dependency installer role
          holder.
-         @FlaggedApi(android.content.pm.Flags.FLAG_SDK_DEPENDENCY_INSTALLER_DEPRECATION)
          @deprecated The automatic dependency installation feature is no longer supported.
          @hide -->
     <permission android:name="android.permission.BIND_DEPENDENCY_INSTALLER"
@@ -9330,7 +9344,6 @@
     <!-- @SystemApi Allows an application to install shared libraries of types
          {@link android.content.pm.SharedLibraryInfo#TYPE_STATIC} or
          {@link android.content.pm.SharedLibraryInfo#TYPE_SDK_PACKAGE}.
-         @FlaggedApi(android.content.pm.Flags.FLAG_SDK_DEPENDENCY_INSTALLER_DEPRECATION)
          @deprecated The automatic dependency installation feature is no longer supported.
          @hide -->
     <permission android:name="android.permission.INSTALL_DEPENDENCY_SHARED_LIBRARIES"

@@ -546,7 +546,8 @@ final class AppLockOverlayController {
                     + " already exists: %s", overlayTask, topNonFinishingActivity);
             return;
         }
-        final Intent intent = createOverlayIntent(packageName, userId, /* isTaskOverlay= */ true);
+        final Intent intent = createOverlayIntent(packageName, userId,
+                overlayTask.getTaskDescription(), /* isTaskOverlay= */ true);
         startLockedAppActivityAsync(overlayTask, intent, userId, /* onSuccessLocked= */ null,
                 /* onFailureLocked= */ null);
     }
@@ -630,7 +631,11 @@ final class AppLockOverlayController {
         }
 
         mPendingActivityOverlayTargets.add(targetActivity);
-        final Intent intent = createOverlayIntent(packageName, userId, /* isTaskOverlay= */ false);
+        final ActivityManager.TaskDescription td = targetActivity.taskDescription != null
+                ? targetActivity.taskDescription : (targetActivity.getTask() != null
+                        ? targetActivity.getTask().getTaskDescription() : null);
+        final Intent intent = createOverlayIntent(packageName, userId, td,
+                /* isTaskOverlay= */ false);
         // Create a unique identifier to find the overlay activity later.
         final String overlayIdentifier = "unique:" + UUID.randomUUID();
         intent.setIdentifier(overlayIdentifier);
@@ -1137,15 +1142,20 @@ final class AppLockOverlayController {
      *
      * @param packageName   the package name of the app being locked.
      * @param userId        the user ID of the app being locked.
+     * @param td            the {@link ActivityManager.TaskDescription} of the target app to extract
+     *                      theme configurations.
      * @param isTaskOverlay whether the overlay is for a task (true) or an activity (false).
      * @return an intent configured to launch the overlay activity.
      */
     private Intent createOverlayIntent(@NonNull String packageName, int userId,
-            boolean isTaskOverlay) {
+            @Nullable ActivityManager.TaskDescription td, boolean isTaskOverlay) {
         Objects.requireNonNull(packageName);
-
+        final int targetAppBackgroundColor = td != null
+                ? td.getBackgroundColor() : LockedAppActivity.DEFAULT_TARGET_APP_BACKGROUND_COLOR;
+        final int targetAppAppearance = td != null
+                ? td.getSystemBarsAppearance() : LockedAppActivity.DEFAULT_TARGET_APP_APPEARANCE;
         final Intent intent = LockedAppActivity.createLockedAppActivityIntent(packageName, userId,
-                /* target= */ null);
+                targetAppBackgroundColor, targetAppAppearance, /* target= */ null);
         if (isTaskOverlay) {
             intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         }

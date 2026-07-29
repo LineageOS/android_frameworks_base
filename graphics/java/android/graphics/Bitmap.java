@@ -252,15 +252,32 @@ public final class Bitmap implements Parcelable {
      *      allocation size of the pixel data only, without actually releasing the
      *      native object that's associated with the bitmap instance.
      *
-     *   2. ObjectTracking: sObjectTrackingRegistry is the other static one with a
+     *   2. ObjectTracking: ObjectTrackingRegistry.REGISTRY is the other one with a
      *      valid freeFunction and a default (estimated) size to actually release
-     *      the native object associated with this bitmap.
+     *      the native object associated with this bitmap. Note, this is a static
+     *      registry and all bitmaps use the same one. It is initialized using
+     *      holder class idiom for thread-safe, lazy initialization.
      *
      *  mRecycler is the cleaner runner from #1, and is used in Bitmap#recycle()
      *  to update the native allocation size associated with the pixel data
      *  released.
      */
-    private static NativeAllocationRegistry sObjectTrackingRegistry = null;
+    private static class ObjectTrackingRegistry {
+        static final NativeAllocationRegistry REGISTRY = create();
+
+        private static NativeAllocationRegistry create() {
+            long free = nativeGetNativeFinalizer();
+            if (com.android.libcore.readonly.Flags.nativeMetrics()) {
+                return NativeAllocationRegistry.createMalloced(ObjectTrackingRegistry.class, free);
+            }
+            return NativeAllocationRegistry.createMalloced(
+                    ObjectTrackingRegistry.class.getClassLoader(), free);
+        }
+
+        public static Runnable registerNativeAllocation(@NonNull Object referent, long nativePtr) {
+            return REGISTRY.registerNativeAllocation(referent, nativePtr);
+        }
+    }
 
     private static NativeAllocationRegistry createSizeTrackingRegistry(int size, boolean malloc) {
         long noop = nativeGetNativeNoop();
@@ -271,14 +288,6 @@ public final class Bitmap implements Parcelable {
         ClassLoader loader = Bitmap.class.getClassLoader();
         return malloc ? NativeAllocationRegistry.createMalloced(loader, noop, size)
                       : NativeAllocationRegistry.createNonmalloced(loader, noop, size);
-    }
-
-    private static NativeAllocationRegistry createObjectTrackingRegistry() {
-        long free = nativeGetNativeFinalizer();
-        if (com.android.libcore.readonly.Flags.nativeMetrics()) {
-            return NativeAllocationRegistry.createMalloced(Bitmap.class, free);
-        }
-        return NativeAllocationRegistry.createMalloced(Bitmap.class.getClassLoader(), free);
     }
 
     private Runnable mRecycler;
@@ -313,10 +322,7 @@ public final class Bitmap implements Parcelable {
                     .registerNativeAllocation(this, mNativePtr);
         }
 
-        if (sObjectTrackingRegistry == null) {
-            sObjectTrackingRegistry = createObjectTrackingRegistry();
-        }
-        sObjectTrackingRegistry.registerNativeAllocation(this, mNativePtr);
+        ObjectTrackingRegistry.registerNativeAllocation(this, mNativePtr);
     }
 
     /**
@@ -568,8 +574,10 @@ public final class Bitmap implements Parcelable {
             mNinePatchChunk = null;
             mRecycled = true;
             mHardwareBuffer = null;
+            mGainmap = null;
             if (mRecycler != null) {
                 mRecycler.run();
+                mRecycler = null;
             }
         }
     }

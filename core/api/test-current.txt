@@ -599,6 +599,7 @@ package android.app.admin {
     method public boolean isRemovingAdmin(@NonNull android.content.ComponentName, int);
     method @NonNull public static String operationSafetyReasonToString(int);
     method @NonNull public static String operationToString(int);
+    method @FlaggedApi("android.app.admin.flags.user_login_attempt_security_logging_enabled") public void reportUserLoginAttempt(int, int);
     method @RequiresPermission(android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS) public void resetDefaultCrossProfileIntentFilters(int);
     method @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public void resetShouldAllowBypassingDevicePolicyManagementRoleQualificationState();
     method @RequiresPermission(allOf={android.Manifest.permission.MANAGE_DEVICE_ADMINS, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}) public void setActiveAdmin(@NonNull android.content.ComponentName, boolean, int);
@@ -613,6 +614,8 @@ package android.app.admin {
     field public static final String ACTION_DEVICE_POLICY_CONSTANTS_CHANGED = "android.app.action.DEVICE_POLICY_CONSTANTS_CHANGED";
     field public static final int DEVICE_OWNER_TYPE_DEFAULT = 0; // 0x0
     field public static final int DEVICE_OWNER_TYPE_FINANCED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.user_login_attempt_security_logging_enabled") public static final int LOGIN_ATTEMPT_STATUS_FAILED = 0; // 0x0
+    field @FlaggedApi("android.app.admin.flags.user_login_attempt_security_logging_enabled") public static final int LOGIN_ATTEMPT_STATUS_SUCCESS = 1; // 0x1
     field public static final int OPERATION_CLEAR_APPLICATION_USER_DATA = 23; // 0x17
     field public static final int OPERATION_CREATE_AND_MANAGE_USER = 5; // 0x5
     field public static final int OPERATION_INSTALL_CA_CERT = 24; // 0x18
@@ -1011,7 +1014,7 @@ package android.companion {
     method @NonNull public android.companion.AssociationInfo.Builder setTimeApproved(long);
     method @FlaggedApi("android.companion.enable_data_sync") @NonNull public android.companion.AssociationInfo.Builder setTimeMetadataSent(long);
     method @NonNull public android.companion.AssociationInfo.Builder setTransportFlags(int);
-    method @FlaggedApi("android.companion.trust_pairing") @NonNull public android.companion.AssociationInfo.Builder setTrustTypes(@Nullable int[]);
+    method @FlaggedApi("android.companion.trust_pairing") @NonNull public android.companion.AssociationInfo.Builder setTrustTypes(@NonNull int[]);
   }
 
   public final class AssociationRequest implements android.os.Parcelable {
@@ -1744,6 +1747,14 @@ package android.hardware.biometrics {
     method @RequiresPermission(android.Manifest.permission.TEST_BIOMETRIC) public void notifyError(int, int);
     method @RequiresPermission(android.Manifest.permission.TEST_BIOMETRIC) public void rejectAuthentication(int);
     method @RequiresPermission(android.Manifest.permission.TEST_BIOMETRIC) public void startEnroll(int);
+  }
+
+  @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public final class EmbeddedBiometricPrompt {
+    method public boolean isBackgroundAuthenticationAllowed();
+  }
+
+  @FlaggedApi("android.hardware.biometrics.embedded_bp_api") public static final class EmbeddedBiometricPrompt.Builder {
+    method @NonNull @RequiresPermission(anyOf={android.Manifest.permission.TEST_BIOMETRIC, "android.permission.USE_BIOMETRIC_INTERNAL"}) public android.hardware.biometrics.EmbeddedBiometricPrompt.Builder setBackgroundAuthenticationAllowed(boolean);
   }
 
   public final class IdentityCheckStatus implements android.os.Parcelable {

@@ -29,6 +29,7 @@ import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.shade.data.repository.shadeDialogContextInteractor
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
+import com.android.systemui.statusbar.phone.systemUIDialogDismissReceiverFactory
 import com.android.systemui.statusbar.phone.systemUIDialogDotFactory
 import com.android.systemui.testKosmos
 import kotlinx.coroutines.CoroutineDispatcher
@@ -94,6 +95,7 @@ class BluetoothTileDialogDelegateTest : SysuiTestCase() {
                 kosmos.shadeDialogContextInteractor,
                 bluetoothDetailsContentManagerFactory,
                 kosmos.shadeModeInteractor,
+                kosmos.systemUIDialogDismissReceiverFactory,
             )
 
         whenever(bluetoothDetailsContentManagerFactory.create(any(), anyInt(), anyBoolean(), any()))

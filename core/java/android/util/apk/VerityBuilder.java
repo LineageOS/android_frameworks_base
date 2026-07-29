@@ -20,10 +20,12 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
+import java.io.FileDescriptor;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.channels.FileChannel;
 import java.security.DigestException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -81,16 +83,31 @@ public abstract class VerityBuilder {
     public static VerityResult generateApkVerityTree(@NonNull RandomAccessFile apk,
             @Nullable SignatureInfo signatureInfo, @NonNull ByteBufferFactory bufferFactory)
             throws IOException, SecurityException, NoSuchAlgorithmException, DigestException {
+        return generateVerityTreeInternal(ApkChannel.of(apk), bufferFactory, signatureInfo);
+    }
+
+    @NonNull
+    public static VerityResult generateApkVerityTree(@NonNull FileChannel apk,
+            @Nullable FileDescriptor fd,
+            @Nullable SignatureInfo signatureInfo, @NonNull ByteBufferFactory bufferFactory)
+            throws IOException, SecurityException, NoSuchAlgorithmException, DigestException {
+        return generateVerityTreeInternal(ApkChannel.of(apk, fd), bufferFactory, signatureInfo);
+    }
+
+    @NonNull
+    static VerityResult generateApkVerityTree(@NonNull ApkChannel apk,
+            @Nullable SignatureInfo signatureInfo, @NonNull ByteBufferFactory bufferFactory)
+            throws IOException, SecurityException, NoSuchAlgorithmException, DigestException {
         return generateVerityTreeInternal(apk, bufferFactory, signatureInfo);
     }
 
     @NonNull
-    private static VerityResult generateVerityTreeInternal(@NonNull RandomAccessFile apk,
+    private static VerityResult generateVerityTreeInternal(@NonNull ApkChannel apk,
             @NonNull ByteBufferFactory bufferFactory, @Nullable SignatureInfo signatureInfo)
             throws IOException, SecurityException, NoSuchAlgorithmException, DigestException {
         long signingBlockSize =
                 signatureInfo.centralDirOffset - signatureInfo.apkSigningBlockOffset;
-        long dataSize = apk.getChannel().size() - signingBlockSize;
+        long dataSize = apk.size() - signingBlockSize;
         int[] levelOffset = calculateVerityLevelOffset(dataSize);
         int merkleTreeSize = levelOffset[levelOffset.length - 1];
 
@@ -159,7 +176,8 @@ public abstract class VerityBuilder {
             throws IOException, SignatureNotFoundException, SecurityException, DigestException,
                    NoSuchAlgorithmException {
         try (RandomAccessFile apk = new RandomAccessFile(apkPath, "r")) {
-            VerityResult result = generateVerityTreeInternal(apk, bufferFactory, signatureInfo);
+            VerityResult result = generateVerityTreeInternal(
+                    ApkChannel.of(apk), bufferFactory, signatureInfo);
             ByteBuffer footer = slice(result.verityData, result.merkleTreeSize,
                     result.verityData.limit());
             generateApkVerityFooter(apk, signatureInfo, footer);
@@ -289,12 +307,15 @@ public abstract class VerityBuilder {
         digester.fillUpLastOutputChunk();
     }
 
-    private static void generateApkVerityDigestAtLeafLevel(RandomAccessFile apk,
+    private static void generateApkVerityDigestAtLeafLevel(ApkChannel apk,
             SignatureInfo signatureInfo, byte[] salt, ByteBuffer output)
             throws IOException, NoSuchAlgorithmException, DigestException {
         BufferedDigester digester = new BufferedDigester(salt, output);
 
         // 1. Digest from the beginning of the file, until APK Signing Block is reached.
+        if (apk.getFD() == null) {
+            throw new IOException("FileDescriptor required for verity tree generation");
+        }
         consumeByChunk(digester,
                 DataSource.create(apk.getFD(), 0, signatureInfo.apkSigningBlockOffset),
                 MMAP_REGION_SIZE_BYTES);
@@ -320,11 +341,11 @@ public abstract class VerityBuilder {
                 eocdCdOffsetFieldPosition + ZIP_EOCD_CENTRAL_DIR_OFFSET_FIELD_SIZE;
         consumeByChunk(digester,
                 DataSource.create(apk.getFD(), offsetAfterEocdCdOffsetField,
-                    apk.getChannel().size() - offsetAfterEocdCdOffsetField),
+                    apk.size() - offsetAfterEocdCdOffsetField),
                 MMAP_REGION_SIZE_BYTES);
 
         // 5. Pad 0s up to the nearest 4096-byte block before hashing.
-        int lastIncompleteChunkSize = (int) (apk.getChannel().size() % CHUNK_SIZE_BYTES);
+        int lastIncompleteChunkSize = (int) (apk.size() % CHUNK_SIZE_BYTES);
         if (lastIncompleteChunkSize != 0) {
             digester.consume(ByteBuffer.allocate(CHUNK_SIZE_BYTES - lastIncompleteChunkSize));
         }
@@ -364,7 +385,7 @@ public abstract class VerityBuilder {
     }
 
     @NonNull
-    private static byte[] generateVerityTreeInternal(@NonNull RandomAccessFile apk,
+    private static byte[] generateVerityTreeInternal(@NonNull ApkChannel apk,
             @Nullable SignatureInfo signatureInfo, @Nullable byte[] salt,
             @NonNull int[] levelOffset, @NonNull ByteBuffer output)
             throws IOException, NoSuchAlgorithmException, DigestException {

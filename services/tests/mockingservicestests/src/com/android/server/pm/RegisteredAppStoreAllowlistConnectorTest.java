@@ -275,6 +275,19 @@ public class RegisteredAppStoreAllowlistConnectorTest {
     }
 
     @Test
+    public void testGetRegisteredAppStores_returnsAllowlistedStores() {
+        setAllowlistedStores(new RegisteredAppStoreRecord(mPackageA, mDefaultInfo));
+
+        List<RegisteredAppStoreRecord> stores = mConnector.getRegisteredAppStores(0);
+        assertThat(stores).hasSize(1);
+        assertThat(stores.get(0).getSignedPackage().getPackageName())
+                .isEqualTo(mPackageA.getPackageName());
+
+        setAllowlistedStores();
+        assertThat(mConnector.getRegisteredAppStores(0)).isEmpty();
+    }
+
+    @Test
     public void testUpdateAllowlistedPackages_duplicateCall_notifiesOnce() {
         setAllowlistedStores();
         TestListener listener = new TestListener();

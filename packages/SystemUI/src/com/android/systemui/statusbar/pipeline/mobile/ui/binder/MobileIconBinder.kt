@@ -27,8 +27,6 @@ import android.widget.ImageView
 import android.widget.Space
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.settingslib.graph.SignalDrawable
 import com.android.systemui.common.ui.binder.IconViewBinder
@@ -45,6 +43,8 @@ import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.LocationBased
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.ModernStatusBarViewBinding
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.ModernStatusBarViewVisibilityHelper
 import com.android.systemui.util.kotlin.pairwiseBy
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -92,7 +92,7 @@ object MobileIconBinder {
         var isCollecting = false
 
         view.repeatWhenAttached {
-            lifecycleScope.launch {
+            sysuiLifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.CREATED) {
                     // isVisible controls the visibility state of the outer group, and thus it needs
                     // to run in the CREATED lifecycle so it can continue to watch while invisible
@@ -113,7 +113,7 @@ object MobileIconBinder {
                 }
             }
 
-            lifecycleScope.launch {
+            sysuiLifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
                     logger.logCollectionStarted(view, viewModel)
                     isCollecting = true

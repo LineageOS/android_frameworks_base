@@ -60,6 +60,9 @@ interface IAppInteractionManager {
 
     @RequiresNoPermission
     void createSession(
+            int displayId,
+            in String callingPackageName,
+            in String[] targetPackageNames,
             int targetUserId,
             in IAppInteractionSessionCreateCallback callback);
 }

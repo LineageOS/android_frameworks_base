@@ -237,6 +237,10 @@ public class LauncherApps {
          * This can happen, for example, when the package is updated or when
          * one or more components are enabled or disabled.
          *
+         * <p>This callback is also invoked when the App Lock enablement state changes for a
+         * package. See {@link PackageManager#getEnableAppLockIntentForPackage} for more
+         * information about App Lock.
+         *
          * @param packageName The name of the package that has changed.
          * @param user The UserHandle of the profile that generated the change.
          */
@@ -797,6 +801,13 @@ public class LauncherApps {
      * caller should have normal {@link android.Manifest.permission#ACCESS_HIDDEN_PROFILES}
      * permission and the {@link android.app.role.RoleManager#ROLE_HOME} role.
      *
+     * <p>For the returned {@link LauncherActivityInfo} objects, the App Lock fields
+     * ({@link ApplicationInfo#isAppLockEnabled} and {@link ApplicationInfo#isAppLockSupported})
+     * within the underlying {@link ApplicationInfo} (retrieved via
+     * {@link LauncherActivityInfo#getApplicationInfo}) are present if the caller has the
+     * {@link android.Manifest.permission#LOCK_APPS} permission. See
+     * {@link PackageManager#getEnableAppLockIntentForPackage} for more information about App Lock.
+     *
      * @param packageName The specific package to query. If null, it checks all installed packages
      *            in the profile.
      * @param user The UserHandle of the profile.
@@ -988,6 +999,13 @@ public class LauncherApps {
      * <p>If the user in question is a hidden profile {@link UserManager#USER_TYPE_PROFILE_PRIVATE},
      * caller should have normal {@link android.Manifest.permission#ACCESS_HIDDEN_PROFILES}
      * permission and the {@link android.app.role.RoleManager#ROLE_HOME} role.
+     *
+     * <p>For the returned {@link LauncherActivityInfo} object, the App Lock fields
+     * ({@link ApplicationInfo#isAppLockEnabled} and {@link ApplicationInfo#isAppLockSupported})
+     * within the underlying {@link ApplicationInfo} (retrieved via
+     * {@link LauncherActivityInfo#getApplicationInfo}) are present if the caller has the
+     * {@link android.Manifest.permission#LOCK_APPS} permission. See
+     * {@link PackageManager#getEnableAppLockIntentForPackage} for more information about App Lock.
      *
      * @param intent The intent to find a match for.
      * @param user The profile to look in for a match.
@@ -1400,6 +1418,11 @@ public class LauncherApps {
      * <p>If the user in question is a hidden profile {@link UserManager#USER_TYPE_PROFILE_PRIVATE},
      * caller should have normal {@link android.Manifest.permission#ACCESS_HIDDEN_PROFILES}
      * permission and the {@link android.app.role.RoleManager#ROLE_HOME} role.
+     *
+     * <p>App Lock fields in the returned {@link ApplicationInfo} object
+     * ({@link ApplicationInfo#isAppLockEnabled} and {@link ApplicationInfo#isAppLockSupported}) are
+     * present if the caller has the {@link android.Manifest.permission#LOCK_APPS} permission. See
+     * {@link PackageManager#getEnableAppLockIntentForPackage} for more information about App Lock.
      *
      * @param packageName The package name of the application
      * @param flags Additional option flags {@link PackageManager#getApplicationInfo}

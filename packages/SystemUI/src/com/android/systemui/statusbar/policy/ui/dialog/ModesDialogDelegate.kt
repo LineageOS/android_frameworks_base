@@ -76,6 +76,7 @@ constructor(
     @Main private val mainCoroutineContext: CoroutineContext,
     @Background private val bgContext: CoroutineContext,
     private val shadeDisplayContextRepository: ShadeDialogContextInteractor,
+    private val dismissReceiverFactory: SystemUIDialog.DismissReceiver.Factory,
 ) : SystemUIDialog.Delegate {
     // NOTE: This should only be accessed/written from the main thread.
     @VisibleForTesting var currentDialog: SystemUIDialog? = null
@@ -204,8 +205,9 @@ constructor(
             )
         }
 
-        val animationController =
-            currentDialog?.let { dialogTransitionAnimator.createActivityTransitionController(it) }
+        val animationController = currentDialog?.let {
+            dialogTransitionAnimator.createActivityTransitionController(it)
+        }
         if (animationController == null) {
             currentDialog?.dismiss()
         }
@@ -228,7 +230,7 @@ constructor(
                 .createDialog()
         SystemUIDialog.applyFlags(dialog)
         SystemUIDialog.setShowForAllUsers(dialog, true)
-        SystemUIDialog.registerDismissListener(dialog)
+        SystemUIDialog.registerDismissListener(dialog, dismissReceiverFactory)
         SystemUIDialog.setDialogSize(dialog)
         return dialog
     }

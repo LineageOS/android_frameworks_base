@@ -29,7 +29,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.modifiers.onUnplaced
 import com.android.systemui.notifications.ui.composable.Notifications.Elements
@@ -40,10 +40,8 @@ import com.android.systemui.statusbar.notification.stack.ui.viewmodel.Notificati
 /**
  * The fundamental composable that reserves space for the main list of notifications.
  *
+ * @param tag used in Compose debug logs.
  * @param stackScrollView The legacy view that hosts the notification stack.
- * @param useStackBounds A lambda to determine whether this instance should report its bounds. This
- *   is used to avoid conflicting bounds updates during scene transitions when multiple placeholders
- *   might co-exist.
  * @param viewModel The view model for placeholder state.
  * @param modifier The [Modifier] to be applied to this placeholder.
  */
@@ -54,9 +52,9 @@ internal fun ContentScope.StackPlaceholder(
     stackScrollView: NotificationScrollView,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val stackTopPadding =
-        context.resources.getDimensionPixelSize(R.dimen.notification_side_paddings_single).toFloat()
+        resources.getDimensionPixelSize(R.dimen.notification_side_paddings_single).toFloat()
 
     Box(
         modifier =

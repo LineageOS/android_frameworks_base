@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
+import android.os.UserHandle
 import com.android.systemui.agenticon.data.repository.AgentEgressRepository
 import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.model.AppEgressModel
@@ -23,6 +24,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
+import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +37,7 @@ class AgentEgressInteractorImpl
 constructor(
     private val repository: AgentEgressRepository,
     @Background private val backgroundScope: CoroutineScope,
+    private val selectedUserInteractor: SelectedUserInteractor,
     @AgentIconLog logBuffer: LogBuffer,
 ) : AgentEgressInteractor {
     private val logger = Logger(logBuffer, tag = "EgressInteractor")
@@ -45,6 +48,13 @@ constructor(
         get() = repository.egress
 
     override fun notePccEgressFromApp(egress: AppEgressModel.Egress) {
+        if (
+            egress.userId != UserHandle.USER_NULL &&
+                egress.userId != selectedUserInteractor.getSelectedUserId()
+        ) {
+            logger.w({ "Egress requested for non-current user $int1" }) { int1 = egress.userId }
+            return
+        }
         logger.d({ "Egress noted for $str1 ($int1)" }) {
             str1 = egress.packageName
             int1 = egress.userId

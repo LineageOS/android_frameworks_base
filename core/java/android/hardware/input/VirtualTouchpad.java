@@ -19,7 +19,6 @@ package android.hardware.input;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.RemoteException;
-import android.util.Log;
 
 import java.io.Closeable;
 import java.util.Objects;
@@ -63,14 +62,32 @@ public class VirtualTouchpad implements Closeable {
      *
      * @param events the events to send
      * @throws IllegalArgumentException if {@code events} is empty, contains null elements, or if
-     *   the events do not all have the same timestamp.
+     *                                  the events do not all have the same timestamp.
+     * @throws IllegalStateException if the touch events could not be sent to the virtual touchpad.
      */
     public void sendTouchEvents(@NonNull VirtualTouchEvent[] events) {
         Objects.requireNonNull(events, "events cannot be null");
         try {
             if (!mVirtualTouchpad.sendTouchEvents(events)) {
-                Log.w(TAG, "Failed to send " + events.length
+                throw new IllegalStateException("Failed to send " + events.length
                         + " touch events to virtual touchpad " + mConfig.name);
+            }
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Sends a button event to the system.
+     *
+     * @param event the button event to send
+     */
+    public void sendButtonEvent(@NonNull VirtualTouchpadButtonEvent event) {
+        Objects.requireNonNull(event, "event cannot be null");
+        try {
+            if (!mVirtualTouchpad.sendButtonEvent(event.getAidl())) {
+                throw new IllegalStateException(
+                        "Failed to send button event to virtual touchpad " + mConfig.name);
             }
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();

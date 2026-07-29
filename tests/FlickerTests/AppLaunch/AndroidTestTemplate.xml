@@ -29,19 +29,12 @@
         <option name="set-system-setting" key="pointer_location" value="1"/>
         <!-- Automatically restore all settings modified by DeviceSetup -->
         <option name="restore-settings" value="true"/>
-        <!-- set WM tracing verbose level to all -->
-        <option name="run-command" value="cmd window tracing level all"/>
-        <!-- set WM tracing to frame (avoid incomplete states) -->
-        <option name="run-command" value="cmd window tracing frame"/>
         <!-- ensure lock screen mode is swipe -->
         <option name="run-command" value="locksettings set-disabled false"/>
         <!-- disable betterbug as it's log collection dialogues cause flakes in e2e tests -->
         <option name="run-command" value="pm disable com.google.android.internal.betterbug"/>
         <!-- restart launcher to activate TAPL -->
         <option name="run-command" value="am force-stop com.google.android.apps.nexuslauncher"/>
-        <!-- Increase trace size: 20mb for WM and 80mb for SF -->
-        <option name="run-command" value="cmd window tracing size 20480"/>
-        <option name="run-command" value="su root service call SurfaceFlinger 1029 i32 81920"/>
         <!-- b/307664397 - Ensure camera has the correct permissions and doesn't show a dialog -->
         <option name="run-command"
                 value="pm grant com.google.android.GoogleCamera android.permission.CAMERA"/>

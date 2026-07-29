@@ -55,6 +55,7 @@ import com.android.systemui.res.R
 import com.android.systemui.statusbar.chips.media.domain.interactor.HeadlineMediaChipsInteractor
 import com.android.systemui.statusbar.chips.media.domain.interactor.HeadlineMediaChipsInteractor.MediaChipInteractor
 import com.android.systemui.statusbar.chips.ui.model.ColorsModel
+import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Active as ActiveChipModel
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ChipIcon
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ClickBehavior
@@ -168,7 +169,16 @@ private fun ongoingActivityChip(
     activityStarter: ActivityStarter,
 ): HeadlineChipItemViewModel =
     HeadlineChipItemViewModel(
-        key = HeadlineItemKey.HeadlineChipItemKey(chip.notificationKey ?: chip.key),
+        key =
+            HeadlineItemKey.HeadlineChipItemKey(
+                key = chip.notificationKey ?: chip.key,
+                cujTag =
+                    if (chip.notificationKey != null) {
+                        "notif:${chip.managingPackageName ?: "unknown"}"
+                    } else {
+                        chip.key
+                    },
+            ),
         startContents = chip.startContents(),
         endContents = chip.endContents(),
         expandable = chip.expandable ?: Expandable.empty(),
@@ -212,7 +222,7 @@ private fun mediaChip(
             isPlaying = interactor.state == MediaSessionState.Playing,
         )
     return HeadlineChipItemViewModel(
-        key = HeadlineItemKey.HeadlineChipItemKey(interactor.sessionId),
+        key = HeadlineItemKey.HeadlineChipItemKey(interactor.sessionId, cujTag = "media"),
         startContents = listOf(startContent),
         endContents = listOf(endContent),
         expandable = expandable,
@@ -238,11 +248,16 @@ private fun ActiveChipModel.longClickBehavior(
 }
 
 private fun ActiveChipModel.startContents(): List<HeadlineItemContent> =
-    icon?.toHeadlineIcon(toHeadlineIconBackgroundModel())?.let { listOf(it) } ?: emptyList()
+    icon?.toHeadlineIcon(colors.toHeadlineIconBackgroundModel())?.let { listOf(it) } ?: emptyList()
 
-// TODO(b/525401712): Add decorative icon for the combo chip
-private fun ActiveChipModel.endContents(): List<HeadlineItemContent> =
-    content.toHeadlineContent()?.let { listOf(it) } ?: emptyList()
+/** Returns the decorative icon if present, or the text based content otherwise. */
+private fun ActiveChipModel.endContents(): List<HeadlineItemContent> {
+    return if (decorativeIcon != null) {
+        decorativeIcon?.toHeadlineIcon()?.let { listOf(it) } ?: emptyList()
+    } else {
+        content.toHeadlineContent()?.let { listOf(it) } ?: emptyList()
+    }
+}
 
 private fun ChipIcon.toHeadlineIcon(colors: HeadlineIconBackgroundModel): IconBasedContent =
     when (this) {
@@ -254,10 +269,14 @@ private fun ChipIcon.toHeadlineIcon(colors: HeadlineIconBackgroundModel): IconBa
         is ChipIcon.AppIcon -> IconBasedContent.DrawableItem(drawable, contentDescription, colors)
     }
 
-private fun ActiveChipModel.toHeadlineIconBackgroundModel(): HeadlineIconBackgroundModel {
-    return when (val colorsModel = colors) {
+private fun OngoingActivityChipModel.DecorativeIcon.toHeadlineIcon(): IconBasedContent {
+    return IconBasedContent.IconItem(icon, colors.toHeadlineIconBackgroundModel())
+}
+
+private fun ColorsModel.toHeadlineIconBackgroundModel(): HeadlineIconBackgroundModel {
+    return when (this) {
         is ColorsModel.Custom ->
-            HeadlineIconBackgroundModel.Custom(backgroundColorInt = colorsModel.backgroundColorInt)
+            HeadlineIconBackgroundModel.Custom(backgroundColorInt = backgroundColorInt)
         ColorsModel.Red -> HeadlineIconBackgroundModel.Red
         else -> HeadlineIconBackgroundModel.Default
     }

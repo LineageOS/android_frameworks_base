@@ -46,12 +46,17 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
+import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.content.pm.VersionedPackage;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
@@ -61,12 +66,18 @@ import android.os.RemoteException;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.provider.Settings;
 import android.security.Flags;
 import android.security.applock.AppLockManager;
 import android.security.applock.IAppLockManager;
 import android.security.applock.IPackageLockedStateListener;
+import android.util.PluralsMessageFormatter;
+import android.view.ContextThemeWrapper;
 import android.view.Display;
 import android.view.View;
+import android.view.WindowInsetsController;
+import android.widget.ImageView;
+import android.widget.TextView;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
@@ -91,6 +102,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Map;
+
 @RunWith(TestParameterInjector.class)
 public class LockedAppActivityTest {
     @Rule
@@ -100,6 +115,12 @@ public class LockedAppActivityTest {
     private static final String TEST_PACKAGE_NAME = "com.android.test";
     private static final String TEST_APP_LABEL = "Test App";
     private static final int TEST_USER_ID = 1;
+    private static final String TEST_SETTINGS_PACKAGE_NAME = "com.android.settings.test";
+    private static final String TEST_SETTINGS_APP_LABEL = "Settings Test";
+    private static final String PLURALS_COUNT = "count";
+    private static final String PLURALS_APP_1 = "app1";
+    private static final String PLURALS_APP_2 = "app2";
+    private static final String PLURALS_APP_3 = "app3";
 
     private final Context mContext = ApplicationProvider.getApplicationContext();
 
@@ -149,13 +170,33 @@ public class LockedAppActivityTest {
         // Default to the package being locked. Tests that need a different state can override.
         when(mIAppLockManager.isPackageLocked(TEST_PACKAGE_NAME, TEST_USER_ID)).thenReturn(true);
 
+        // Default to single visible package locked.
+        when(mIAppLockManager.getPackagesWithVisibleAppLockOverlay(TEST_USER_ID))
+                .thenReturn(Collections.singletonList(TEST_PACKAGE_NAME));
+
         // Default to keyguard not locked. Tests that need keyguard locked can override.
         when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
+
+        // Mock Settings app icon and label for multi-app prompt.
+        final ResolveInfo settingsResolveInfo = new ResolveInfo();
+        settingsResolveInfo.activityInfo = new ActivityInfo();
+        settingsResolveInfo.activityInfo.packageName = TEST_SETTINGS_PACKAGE_NAME;
+        when(mPackageManager.resolveActivityAsUser(argThat(intent -> intent != null && Settings
+                .ACTION_SETTINGS.equals(intent.getAction())), any(), eq(TEST_USER_ID))).thenReturn(
+                        settingsResolveInfo);
+
+        final ApplicationInfo settingsAppInfo = spy(new ApplicationInfo());
+        when(mPackageManager.getApplicationInfo(eq(TEST_SETTINGS_PACKAGE_NAME), anyInt()))
+                .thenReturn(settingsAppInfo);
+        when(settingsAppInfo.loadLabel(mPackageManager)).thenReturn(TEST_SETTINGS_APP_LABEL);
+        when(mPackageManager.getApplicationIcon(eq(TEST_SETTINGS_PACKAGE_NAME))).thenReturn(
+                mDrawable);
 
         // Mock the BiometricPrompt and its builder to prevent the actual prompt from showing.
         when(mBiometricPromptBuilder.setTitle(any())).thenReturn(mBiometricPromptBuilder);
         when(mBiometricPromptBuilder.setDescription(any())).thenReturn(mBiometricPromptBuilder);
         when(mBiometricPromptBuilder.setLogoDescription(any())).thenReturn(mBiometricPromptBuilder);
+        when(mBiometricPromptBuilder.setLogoBitmap(any())).thenReturn(mBiometricPromptBuilder);
         when(mBiometricPromptBuilder.setAllowedAuthenticators(anyInt())).thenReturn(
                 mBiometricPromptBuilder);
         when(mBiometricPromptBuilder.build()).thenReturn(mBiometricPrompt);
@@ -440,6 +481,141 @@ public class LockedAppActivityTest {
 
     @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
     @Test
+    public void launchActivity_inLockedTaskMode_singleThemeLightApp_appliesLightAppearance() {
+        final int targetAppearance = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+        final Intent intent = createTestLockedAppActivityIntent(ActivityMode.LOCKED_TASK)
+                .putExtra(LockedAppActivity.EXTRA_TARGET_APP_SYSTEM_BARS_APPEARANCE,
+                        targetAppearance);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            scenario.onActivity(activity -> verifyThemedColors(activity,
+                    Configuration.UI_MODE_NIGHT_NO));
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_inLockedTaskMode_singleThemeLightApp_inDarkMode_lightAppearance() {
+        final Intent intent = createTestLockedAppActivityIntent(
+                ActivityMode.LOCKED_TASK, LockedAppActivity.DEFAULT_TARGET_APP_BACKGROUND_COLOR,
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+        verifyResolvedNightModeOnDarkDevice(intent, Configuration.UI_MODE_NIGHT_NO);
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void
+            launchActivity_inLockedTaskMode_singleThemeLightNavBarApp_inDarkMode_lightAppearance() {
+        final Intent intent = createTestLockedAppActivityIntent(
+                ActivityMode.LOCKED_TASK, LockedAppActivity.DEFAULT_TARGET_APP_BACKGROUND_COLOR,
+                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        verifyResolvedNightModeOnDarkDevice(intent, Configuration.UI_MODE_NIGHT_NO);
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_inLockedTaskMode_opaqueBarsApp_inLightMode_retainsLightAppearance() {
+        final Intent intent = createTestLockedAppActivityIntent(
+                ActivityMode.LOCKED_TASK, LockedAppActivity.DEFAULT_TARGET_APP_BACKGROUND_COLOR,
+                WindowInsetsController.APPEARANCE_OPAQUE_STATUS_BARS);
+        verifyResolvedNightModeOnLightDevice(intent, Configuration.UI_MODE_NIGHT_NO);
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_inLockedTaskMode_darkBackgroundColor_inLightMode_darkAppearance() {
+        final Intent intent = createTestLockedAppActivityIntent(
+                ActivityMode.LOCKED_TASK, Color.DKGRAY,
+                LockedAppActivity.DEFAULT_TARGET_APP_APPEARANCE);
+        verifyResolvedNightModeOnLightDevice(intent, Configuration.UI_MODE_NIGHT_YES);
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_inLockedTaskMode_lightBackgroundColor_inLightMode_lightAppearance() {
+        final Intent intent = createTestLockedAppActivityIntent(
+                ActivityMode.LOCKED_TASK, Color.LTGRAY,
+                LockedAppActivity.DEFAULT_TARGET_APP_APPEARANCE);
+        verifyResolvedNightModeOnLightDevice(intent, Configuration.UI_MODE_NIGHT_NO);
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_inLockedTaskMode_singleThemeDarkApp_inLightMode_darkAppearance() {
+        final Intent intent = createTestLockedAppActivityIntent(
+                ActivityMode.LOCKED_TASK, Color.BLACK,
+                WindowInsetsController.APPEARANCE_OPAQUE_STATUS_BARS);
+        verifyResolvedNightModeOnLightDevice(intent, Configuration.UI_MODE_NIGHT_YES);
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void
+            launchActivity_inLockedTaskMode_appearancePrecedesBackgroundColor_lightAppearance() {
+        final Intent intent = createTestLockedAppActivityIntent(
+                ActivityMode.LOCKED_TASK, Color.DKGRAY,
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+        verifyResolvedNightModeOnDarkDevice(intent, Configuration.UI_MODE_NIGHT_NO);
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_inLockedTaskMode_multiThemeApp_inDarkMode_retainsDarkAppearance() {
+        final Intent intent = createTestLockedAppActivityIntent(
+                ActivityMode.LOCKED_TASK, LockedAppActivity.DEFAULT_TARGET_APP_BACKGROUND_COLOR,
+                LockedAppActivity.DEFAULT_TARGET_APP_APPEARANCE);
+        verifyResolvedNightModeOnDarkDevice(intent, Configuration.UI_MODE_NIGHT_YES);
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_inLockedTaskMode_multiThemeApp_inLightMode_retainsLightAppearance() {
+        final Intent intent = createTestLockedAppActivityIntent(
+                ActivityMode.LOCKED_TASK, LockedAppActivity.DEFAULT_TARGET_APP_BACKGROUND_COLOR,
+                LockedAppActivity.DEFAULT_TARGET_APP_APPEARANCE);
+        verifyResolvedNightModeOnLightDevice(intent, Configuration.UI_MODE_NIGHT_NO);
+    }
+
+    private void verifyResolvedNightModeOnLightDevice(Intent intent, int expectedOverlayNightMode) {
+        verifyResolvedNightMode(intent, Configuration.UI_MODE_NIGHT_NO, expectedOverlayNightMode);
+    }
+
+    private void verifyResolvedNightModeOnDarkDevice(Intent intent, int expectedOverlayNightMode) {
+        verifyResolvedNightMode(intent, Configuration.UI_MODE_NIGHT_YES, expectedOverlayNightMode);
+    }
+
+    private void verifyResolvedNightMode(Intent intent, int initialNightMode,
+            int expectedNightMode) {
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            scenario.onActivity(activity -> {
+                setNightModeConfiguration(activity, initialNightMode);
+                verifyThemedColors(activity, expectedNightMode);
+            });
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void onConfigurationChanged_inLockedTaskMode_reEvaluatesThemeAndUpdatesColors() {
+        final int targetAppearance = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+        final Intent intent = createTestLockedAppActivityIntent(ActivityMode.LOCKED_TASK)
+                .putExtra(LockedAppActivity.EXTRA_TARGET_APP_SYSTEM_BARS_APPEARANCE,
+                        targetAppearance);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            scenario.onActivity(activity -> {
+                final Configuration newConfig = new Configuration(
+                        activity.getResources().getConfiguration());
+                newConfig.uiMode = (newConfig.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                        | Configuration.UI_MODE_NIGHT_YES;
+                activity.onConfigurationChanged(newConfig);
+                verifyThemedColors(activity, Configuration.UI_MODE_NIGHT_NO);
+            });
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
     public void onConfigurationChanged_inLockedTaskMode_retainsThemeAndContentView() {
         Intent intent = createTestLockedAppActivityIntent(ActivityMode.LOCKED_TASK);
 
@@ -539,14 +715,96 @@ public class LockedAppActivityTest {
     @Test
     public void launchActivity_withValidIntent_setsCorrectBiometricPromptContent(
             @TestParameter ActivityMode activityMode) {
-        Intent intent = createTestLockedAppActivityIntent(activityMode);
+        final Intent intent = createTestLockedAppActivityIntent(activityMode);
         final String expectedDescription = mContext.getString(
-                R.string.locked_app_biometric_prompt_description,
-                TEST_APP_LABEL);
+                R.string.locked_app_biometric_prompt_desc_one_app);
 
         try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
-            verifyBiometricPromptDisplayed(expectedDescription, /* expectedLogoDescription= */
-                    TEST_APP_LABEL);
+            verifyBiometricPromptDisplayedWithAppLogo(expectedDescription,
+                    /* expectedLogoDescription= */ TEST_APP_LABEL);
+            assertThat(scenario.getState()).isNotEqualTo(Lifecycle.State.DESTROYED);
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_withTwoVisibleAppLockOverlays_setsCorrectPromptDescription(
+            @TestParameter ActivityMode activityMode) throws Exception {
+        final Intent intent = createTestLockedAppActivityIntent(activityMode);
+        mockPackageLabel("com.android.test2", "App 2");
+        when(mIAppLockManager.getPackagesWithVisibleAppLockOverlay(TEST_USER_ID))
+                .thenReturn(Arrays.asList(TEST_PACKAGE_NAME, "com.android.test2"));
+        final String expectedDescription = mContext.getString(
+                R.string.locked_app_biometric_prompt_desc_two_apps,
+                TEST_APP_LABEL, "App 2");
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            verifyBiometricPromptDisplayedWithSettingsLogo(expectedDescription);
+            assertThat(scenario.getState()).isNotEqualTo(Lifecycle.State.DESTROYED);
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_withThreeVisibleAppLockOverlays_setsCorrectPromptDescription(
+            @TestParameter ActivityMode activityMode) throws Exception {
+        final Intent intent = createTestLockedAppActivityIntent(activityMode);
+        mockPackageLabel("com.android.test2", "App 2");
+        mockPackageLabel("com.android.test3", "App 3");
+        when(mIAppLockManager.getPackagesWithVisibleAppLockOverlay(TEST_USER_ID))
+                .thenReturn(Arrays.asList(TEST_PACKAGE_NAME, "com.android.test2",
+                        "com.android.test3"));
+        final String expectedDescription = mContext.getString(
+                R.string.locked_app_biometric_prompt_desc_three_apps,
+                TEST_APP_LABEL, "App 2", "App 3");
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            verifyBiometricPromptDisplayedWithSettingsLogo(expectedDescription);
+            assertThat(scenario.getState()).isNotEqualTo(Lifecycle.State.DESTROYED);
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_withFourVisibleAppLockOverlays_setsCorrectPromptDescription(
+            @TestParameter ActivityMode activityMode) throws Exception {
+        final Intent intent = createTestLockedAppActivityIntent(activityMode);
+        mockPackageLabel("com.android.test2", "App 2");
+        mockPackageLabel("com.android.test3", "App 3");
+        mockPackageLabel("com.android.test4", "App 4");
+        when(mIAppLockManager.getPackagesWithVisibleAppLockOverlay(TEST_USER_ID))
+                .thenReturn(Arrays.asList(TEST_PACKAGE_NAME, "com.android.test2",
+                        "com.android.test3", "com.android.test4"));
+        final Map<String, Object> pluralsMap = Map.of(PLURALS_COUNT, /* count= */ 1, PLURALS_APP_1,
+                TEST_APP_LABEL, PLURALS_APP_2, "App 2", PLURALS_APP_3, "App 3");
+        final String expectedDescription = PluralsMessageFormatter.format(mContext.getResources(),
+                pluralsMap, R.string.locked_app_biometric_prompt_desc_four_or_more_apps);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            verifyBiometricPromptDisplayedWithSettingsLogo(expectedDescription);
+            assertThat(scenario.getState()).isNotEqualTo(Lifecycle.State.DESTROYED);
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_withFiveVisibleAppLockOverlays_setsCorrectPromptDescription(
+            @TestParameter ActivityMode activityMode) throws Exception {
+        final Intent intent = createTestLockedAppActivityIntent(activityMode);
+        mockPackageLabel("com.android.test2", "App 2");
+        mockPackageLabel("com.android.test3", "App 3");
+        mockPackageLabel("com.android.test4", "App 4");
+        mockPackageLabel("com.android.test5", "App 5");
+        when(mIAppLockManager.getPackagesWithVisibleAppLockOverlay(TEST_USER_ID))
+                .thenReturn(Arrays.asList(TEST_PACKAGE_NAME, "com.android.test2",
+                        "com.android.test3", "com.android.test4", "com.android.test5"));
+        final Map<String, Object> pluralsMap = Map.of(PLURALS_COUNT, /* count= */ 2, PLURALS_APP_1,
+                TEST_APP_LABEL, PLURALS_APP_2, "App 2", PLURALS_APP_3, "App 3");
+        final String expectedDescription = PluralsMessageFormatter.format(mContext.getResources(),
+                pluralsMap, R.string.locked_app_biometric_prompt_desc_four_or_more_apps);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            verifyBiometricPromptDisplayedWithSettingsLogo(expectedDescription);
             assertThat(scenario.getState()).isNotEqualTo(Lifecycle.State.DESTROYED);
         }
     }
@@ -555,15 +813,14 @@ public class LockedAppActivityTest {
     @Test
     public void launchActivity_whenPackageLabelIsPackageName_setsBiometricPromptWithPackageName(
             @TestParameter ActivityMode activityMode) {
-        Intent intent = createTestLockedAppActivityIntent(activityMode);
+        final Intent intent = createTestLockedAppActivityIntent(activityMode);
         when(mApplicationInfo.loadLabel(mPackageManager)).thenReturn(TEST_PACKAGE_NAME);
         final String expectedDescription = mContext.getString(
-                R.string.locked_app_biometric_prompt_description,
-                TEST_PACKAGE_NAME);
+                R.string.locked_app_biometric_prompt_desc_one_app);
 
         try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
-            verifyBiometricPromptDisplayed(expectedDescription, /* expectedLogoDescription= */
-                    TEST_PACKAGE_NAME);
+            verifyBiometricPromptDisplayedWithAppLogo(expectedDescription,
+                    /* expectedLogoDescription= */ TEST_PACKAGE_NAME);
             assertThat(scenario.getState()).isNotEqualTo(Lifecycle.State.DESTROYED);
         }
     }
@@ -1245,7 +1502,7 @@ public class LockedAppActivityTest {
         return callbackCaptor.getValue();
     }
 
-    private void verifyBiometricPromptDisplayed(String expectedDescription,
+    private void verifyBiometricPromptDisplayedWithAppLogo(String expectedDescription,
             String expectedLogoDescription) {
         final String expectedTitle = mContext.getString(R.string.biometric_dialog_default_title);
 
@@ -1257,6 +1514,28 @@ public class LockedAppActivityTest {
                         | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
         verify(mBiometricPromptBuilder).build();
         verify(mBiometricPrompt).authenticateUser(any(), any(), any(), anyInt());
+    }
+
+    private void verifyBiometricPromptDisplayedWithSettingsLogo(String expectedDescription) {
+        final String expectedTitle = mContext.getString(R.string.biometric_dialog_default_title);
+
+        verify(mBiometricPromptBuilder).setTitle(expectedTitle);
+        verify(mBiometricPromptBuilder).setDescription(expectedDescription);
+        verify(mBiometricPromptBuilder).setLogoDescription(mContext.getString(
+                R.string.app_lock_feature_label));
+        verify(mBiometricPromptBuilder).setLogoBitmap(any());
+        verify(mBiometricPromptBuilder).setAllowedAuthenticators(
+                BiometricManager.Authenticators.BIOMETRIC_STRONG
+                        | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+        verify(mBiometricPromptBuilder).build();
+        verify(mBiometricPrompt).authenticateUser(any(), any(), any(), anyInt());
+    }
+
+    private void mockPackageLabel(String packageName, String label)
+            throws PackageManager.NameNotFoundException {
+        final ApplicationInfo appInfo = spy(new ApplicationInfo());
+        when(mPackageManager.getApplicationInfo(eq(packageName), anyInt())).thenReturn(appInfo);
+        when(appInfo.loadLabel(mPackageManager)).thenReturn(label);
     }
 
     private Intent createBaseTestLockedAppActivityIntent() {
@@ -1284,6 +1563,57 @@ public class LockedAppActivityTest {
             intent.putExtra(Intent.EXTRA_INTENT, intentSender);
         }
         return intent;
+    }
+
+    private Intent createTestLockedAppActivityIntent(ActivityMode activityMode,
+            int targetAppBackgroundColor, int targetAppAppearance) {
+        return createTestLockedAppActivityIntent(activityMode)
+                .putExtra(LockedAppActivity.EXTRA_TARGET_APP_BACKGROUND_COLOR,
+                        targetAppBackgroundColor)
+                .putExtra(LockedAppActivity.EXTRA_TARGET_APP_SYSTEM_BARS_APPEARANCE,
+                        targetAppAppearance);
+    }
+
+    private void setNightModeConfiguration(@NonNull Activity activity, int nightMode) {
+        final Configuration config = new Configuration(activity.getResources().getConfiguration());
+        config.uiMode = (config.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | nightMode;
+        activity.onConfigurationChanged(config);
+    }
+
+    private void verifyThemedColors(@NonNull Activity activity, int expectedNightMode) {
+        final View containerView = activity.findViewById(R.id.locked_app_activity_root_id);
+        assertThat(containerView).isNotNull();
+        assertThat(containerView.getBackground()).isInstanceOf(ColorDrawable.class);
+
+        final Configuration config = new Configuration(activity.getResources().getConfiguration());
+        config.uiMode = (config.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | expectedNightMode;
+        final Context baseContext = activity.getApplicationContext() != null
+                ? activity.getApplicationContext() : activity;
+        final int themeResId = activity.getThemeResId() != 0
+                ? activity.getThemeResId()
+                : android.R.style.Theme_DeviceDefault_NoActionBar;
+        final Context expectedContext = new ContextThemeWrapper(
+                baseContext.createConfigurationContext(config), themeResId);
+
+        final int expectedSurfaceColor = expectedContext.getColor(
+                R.color.materialColorSurfaceContainer);
+        assertThat(((ColorDrawable) containerView.getBackground()).getColor())
+                .isEqualTo(expectedSurfaceColor);
+
+        final ImageView iconView = activity.findViewById(R.id.icon);
+        assertThat(iconView).isNotNull();
+        assertThat(iconView.getColorFilter()).isInstanceOf(PorterDuffColorFilter.class);
+        final int expectedPrimaryColor = expectedContext.getColor(R.color.materialColorPrimary);
+        assertThat(((PorterDuffColorFilter) iconView.getColorFilter()).getColor())
+                .isEqualTo(expectedPrimaryColor);
+
+        final TextView externalDisplayMessage = activity.findViewById(
+                R.id.locked_app_activity_external_display_message_id);
+        assertThat(externalDisplayMessage).isNotNull();
+        final int expectedOnSurfaceColor = expectedContext.getColor(
+                R.color.materialColorOnSurface);
+        assertThat(externalDisplayMessage.getCurrentTextColor())
+                .isEqualTo(expectedOnSurfaceColor);
     }
 
     private void triggerKeyguardDismissFailure(KeyguardManager.KeyguardDismissCallback callback,

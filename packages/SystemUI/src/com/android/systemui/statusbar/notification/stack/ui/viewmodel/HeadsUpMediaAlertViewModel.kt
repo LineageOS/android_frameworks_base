@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.notification.stack.ui.viewmodel
 
 import androidx.compose.ui.geometry.Rect
+import com.android.internal.logging.InstanceId
 import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpMediaAlertInteractor
 
@@ -24,6 +25,10 @@ class HeadsUpMediaAlertViewModel(
     val mediaViewModelFactory: MediaViewModel.Factory,
     private val interactor: HeadsUpMediaAlertInteractor,
 ) {
+    /** Unique id for this media session. */
+    val sessionId: InstanceId
+        get() = interactor.sessionId
+
     /** Called when the user touches down on the media HUN. */
     fun onTouchDown() {
         interactor.onTouchDown()
@@ -48,9 +53,7 @@ class HeadsUpMediaAlertViewModel(
         interactor.onSwipeUp()
     }
 
-    /**
-     * Handles horizontal swipe-to-dismiss gesture completion on media HUN.
-     */
+    /** Handles horizontal swipe-to-dismiss gesture completion on media HUN. */
     fun onSwipeDismissed() {
         interactor.onSwipeDismiss()
     }

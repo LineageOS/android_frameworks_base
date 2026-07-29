@@ -256,7 +256,7 @@ public class AuthContainerView extends LinearLayout
         }
 
         @Override
-        public void onTapOutside() {
+        public void onTappedOutside() {
             if (embeddedBpApi() && mConfig.mPromptInfo.isEmbeddedPrompt()) {
                 mConfig.mCallback.onSystemEvent(
                         BiometricConstants.BIOMETRIC_SYSTEM_EVENT_TAPOUT, getRequestId());

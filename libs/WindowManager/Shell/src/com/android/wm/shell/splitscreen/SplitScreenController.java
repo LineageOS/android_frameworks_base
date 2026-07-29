@@ -98,6 +98,7 @@ import com.android.wm.shell.common.RemoteCallable;
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.common.SingleInstanceRemoteListener;
 import com.android.wm.shell.common.SyncTransactionQueue;
+import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities;
 import com.android.wm.shell.common.split.SplitScreenUtils;
 import com.android.wm.shell.common.split.SplitState;
 import com.android.wm.shell.desktopmode.DesktopTasksController;
@@ -124,6 +125,8 @@ import com.android.wm.shell.transition.Transitions;
 import com.android.wm.shell.windowdecor.WindowDecorViewModel;
 
 import com.google.android.msdl.domain.MSDLPlayer;
+
+import dagger.Lazy;
 
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
@@ -242,6 +245,8 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     private final Optional<PackageUpdateController> mPackageUpdateController;
     private final InputManager mInputManager;
 
+    private final Lazy<FormFactorCapabilities> mFormFactorCapabilitiesLazy;
+
     @VisibleForTesting
     StageCoordinator mStageCoordinator;
 
@@ -285,7 +290,8 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             Optional<PackageUpdateController> packageUpdateController,
             FocusTransitionObserver focusTransitionObserver,
             InputManager inputManager,
-            Optional<DesksController> desksController) {
+            Optional<DesksController> desksController,
+            Lazy<FormFactorCapabilities> formFactorCapabilitiesLazy) {
         mShellCommandHandler = shellCommandHandler;
         mShellController = shellController;
         mTaskOrganizer = shellTaskOrganizer;
@@ -314,6 +320,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         mActivityTaskManager = activityTaskManager;
         mFocusTransitionObserver = focusTransitionObserver;
         mDesksController = desksController;
+        mFormFactorCapabilitiesLazy = formFactorCapabilitiesLazy;
         mSplitScreenShellCommandHandler = new SplitScreenShellCommandHandler(this);
         mDesktopState = desktopState;
         mMSDLPlayer = msdlPlayer;
@@ -675,6 +682,14 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             @Nullable Bundle options2, @SplitPosition int splitPosition,
             @PersistentSnapPosition int snapPosition,
             @Nullable RemoteTransition remoteTransition, InstanceId instanceId) {
+        if (FLAG_ENABLE_3_APP_SPLIT) {
+            SplitLaunchRequest request = new SplitLaunchRequest.Builder(0)
+                    .addLeafByTaskId(0.5f, taskId1)
+                    .addLeafByTaskId(0.5f, taskId2)
+                    .build();
+            startSplitGroup(request, instanceId, remoteTransition);
+            return;
+        }
         mStageCoordinator.startTasks(taskId1, options1, taskId2, options2, splitPosition,
                 snapPosition, remoteTransition, instanceId);
     }
@@ -752,14 +767,6 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         }
     }
 
-//    /**
-//     * Starts an existing task via StageCoordinator.
-//     */
-//    public void startTask(int taskId, @SplitPosition int position, @Nullable Bundle options,
-//            @Nullable WindowContainerToken hideTaskToken, int index) {
-//        mStageCoordinator.startTask(taskId, position, options, hideTaskToken);
-//    }
-
     /**
      * See {@link #startShortcut(String, String, int, Bundle, UserHandle)}
      * @param instanceId to be used by {@link SplitscreenEventLogger}
@@ -808,6 +815,14 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             int taskId, @Nullable Bundle options2, @SplitPosition int splitPosition,
             @PersistentSnapPosition int snapPosition, @Nullable RemoteTransition remoteTransition,
             InstanceId instanceId) {
+        if (FLAG_ENABLE_3_APP_SPLIT) {
+            SplitLaunchRequest request = new SplitLaunchRequest.Builder(0)
+                    .addLeafByShortcut(0.5f, shortcutInfo)
+                    .addLeafByTaskId(0.5f, taskId)
+                    .build();
+            startSplitGroup(request, instanceId, remoteTransition);
+            return;
+        }
         if (options1 == null) options1 = new Bundle();
         final ActivityOptions activityOptions = ActivityOptions.fromBundle(options1);
         final String shortcutPackageName = shortcutInfo.getPackage();
@@ -862,6 +877,14 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             @Nullable Bundle options1, int taskId, @Nullable Bundle options2,
             @SplitPosition int splitPosition, @PersistentSnapPosition int snapPosition,
             @Nullable RemoteTransition remoteTransition, InstanceId instanceId) {
+        if (FLAG_ENABLE_3_APP_SPLIT) {
+            SplitLaunchRequest request = new SplitLaunchRequest.Builder(0)
+                    .addLeafByPendingIntent(0.5f, pendingIntent)
+                    .addLeafByTaskId(0.5f, taskId)
+                    .build();
+            startSplitGroup(request, instanceId, remoteTransition);
+            return;
+        }
         Intent fillInIntent = null;
         if (mRecentTasksOptional.isEmpty()) {
             Log.w(TAG, splitFailureMessage("startIntentAndTask",
@@ -905,6 +928,21 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             @Nullable Bundle options2, @SplitPosition int splitPosition,
             @PersistentSnapPosition int snapPosition, @Nullable RemoteTransition remoteTransition,
             InstanceId instanceId) {
+        if (FLAG_ENABLE_3_APP_SPLIT) {
+            SplitLaunchRequest.Builder builder = new SplitLaunchRequest.Builder(0);
+            if (shortcutInfo1 != null) {
+                builder.addLeafByShortcut(0.5f, shortcutInfo1);
+            } else {
+                builder.addLeafByPendingIntent(0.5f, pendingIntent1);
+            }
+            if (shortcutInfo2 != null) {
+                builder.addLeafByShortcut(0.5f, shortcutInfo2);
+            } else if (pendingIntent2 != null) {
+                builder.addLeafByPendingIntent(0.5f, pendingIntent2);
+            }
+            startSplitGroup(builder.build(), instanceId, remoteTransition);
+            return;
+        }
         Intent fillInIntent1 = null;
         Intent fillInIntent2 = null;
         final String packageName1 = ComponentUtils.getPackageName(pendingIntent1);
@@ -961,12 +999,16 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     }
 
     public void startSplitGroup(SplitLaunchRequest splitLaunchRequest, InstanceId instanceId,
-            RemoteTransition remoteTransition) {
+            @Nullable RemoteTransition remoteTransition) {
         if (!FLAG_ENABLE_3_APP_SPLIT) {
             return;
         }
-        StageCoordinator2 stageCoordinator = (StageCoordinator2) mStageCoordinator;
-        stageCoordinator.startSplitIntents(splitLaunchRequest, instanceId, remoteTransition);
+        SplitMode sm = mFormFactorCapabilitiesLazy.get().getMode(SplitMode.class);
+        WindowContainerTransaction wct = new WindowContainerTransaction();
+        // Populate the WCT with the split hierarchy setup AND the actual app launches
+        // (via SplitLaunchRequestExecutor) defined in the splitLaunchRequest.
+        sm.populateEnterModeTransaction(DEFAULT_DISPLAY, splitLaunchRequest, wct);
+        mTransitions.startTransition(WindowManager.TRANSIT_TO_FRONT, wct, null);
     }
 
     /**
@@ -1278,12 +1320,13 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             }
 
             @Override
-            public void onSplitBoundsChanged(Rect rootBounds, Rect mainBounds, Rect sideBounds) {
+            public void onSplitBoundsChangeFinished(Rect rootBounds, Rect mainBounds,
+                    Rect sideBounds, boolean changed) {
                 for (int i = 0; i < mExecutors.size(); i++) {
                     final int index = i;
                     mExecutors.valueAt(index).execute(() -> {
-                        mExecutors.keyAt(index).onSplitBoundsChanged(rootBounds, mainBounds,
-                                sideBounds);
+                        mExecutors.keyAt(index).onSplitBoundsChangeFinished(rootBounds, mainBounds,
+                                sideBounds, changed);
                     });
                 }
             }

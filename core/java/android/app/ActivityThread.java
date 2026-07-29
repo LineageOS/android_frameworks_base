@@ -1791,14 +1791,14 @@ public final class ActivityThread extends ClientTransactionHandler
         private void dumpMemInfoSharedBitmaps(PrintWriter pw, Debug.MemoryInfo memInfo) {
             pw.println(" ");
             pw.println(" Shared Bitmaps");
-            printRow(pw, TWO_COUNT_COLUMN_HEADER, "", "Count", "", "Size(KB)");
-            printRow(pw, TWO_COUNT_COLUMN_HEADER, "", "------", "", "------");
-            printRow(pw, TWO_COUNT_COLUMNS,
+            printTwoCountHeader(pw, "", "Count", "", "Size(KB)");
+            printTwoCountHeader(pw, "", "------", "", "------");
+            printTwoCountColumns(pw,
                     "Mapped:", memInfo.totalBitmapCount, "", memInfo.totalBitmapSize);
             if (SystemProperties.getBoolean("debug.hwui.bitmap_ashmem_long_name", false)) {
                 // Shared bitmap memory maps have long names that uniquely identify the underlying
                 // allocation. We can use this information to count unique instances.
-                printRow(pw, TWO_COUNT_COLUMNS,
+                printTwoCountColumns(pw,
                         "Unique:", memInfo.uniqueBitmapCount, "", memInfo.uniqueBitmapSize);
             } else {
                 pw.println(
@@ -1807,31 +1807,7 @@ public final class ActivityThread extends ClientTransactionHandler
             }
         }
 
-        @NeverCompile
-        private void dumpMemInfoNativeAllocations(PrintWriter pw) {
-            pw.println(" ");
-            pw.println(" Native Allocations");
-            printRow(pw, TWO_COUNT_COLUMN_HEADER, "", "Count", "", "Total(kB)");
-            printRow(pw, TWO_COUNT_COLUMN_HEADER, "", "------", "", "------");
 
-            for (NativeAllocationRegistry.Metrics m : NativeAllocationRegistry.getMetrics()) {
-                // group into 3 major categories: Bitmap, HardwareBuffer and Other
-                final String className = switch (m.getClassName()) {
-                    case "android.graphics.Bitmap" -> "Bitmap";
-                    case "android.hardware.HardwareBuffer" -> "HardwareBuffer";
-                    default -> "Other";
-                };
-
-                if (m.getMallocedCount() != 0 || m.getMallocedBytes() != 0) {
-                    printRow(pw, TWO_COUNT_COLUMNS, className + " (malloced):",
-                        m.getMallocedCount(), "", m.getMallocedBytes() / 1024);
-                }
-                if (m.getNonmallocedCount() != 0 || m.getNonmallocedBytes() != 0) {
-                    printRow(pw, TWO_COUNT_COLUMNS, className + " (nonmalloced):",
-                        m.getNonmallocedCount(), "", m.getNonmallocedBytes() / 1024);
-                }
-            }
-        }
 
         @NeverCompile
         private void dumpMemInfo(PrintWriter pw, Debug.MemoryInfo memInfo, boolean checkin,
@@ -1915,20 +1891,20 @@ public final class ActivityThread extends ClientTransactionHandler
 
             pw.println(" ");
             pw.println(" Objects");
-            printRow(pw, TWO_COUNT_COLUMNS, "Views:", viewInstanceCount, "ViewRootImpl:",
+            printTwoCountColumns(pw, "Views:", viewInstanceCount, "ViewRootImpl:",
                     viewRootInstanceCount);
 
-            printRow(pw, TWO_COUNT_COLUMNS, "AppContexts:", appContextInstanceCount,
+            printTwoCountColumns(pw, "AppContexts:", appContextInstanceCount,
                     "Activities:", activityInstanceCount);
 
-            printRow(pw, TWO_COUNT_COLUMNS, "Assets:", globalAssetCount,
+            printTwoCountColumns(pw, "Assets:", globalAssetCount,
                     "AssetManagers:", globalAssetManagerCount);
 
-            printRow(pw, TWO_COUNT_COLUMNS, "Local Binders:", binderLocalObjectCount,
+            printTwoCountColumns(pw, "Local Binders:", binderLocalObjectCount,
                     "Proxy Binders:", binderProxyObjectCount);
-            printRow(pw, TWO_COUNT_COLUMNS, "Parcel memory:", parcelSize/1024,
+            printTwoCountColumns(pw, "Parcel memory:", parcelSize / 1024,
                     "Parcel count:", parcelCount);
-            printRow(pw, TWO_COUNT_COLUMNS, "Death Recipients:", binderDeathObjectCount,
+            printTwoCountColumns(pw, "Death Recipients:", binderDeathObjectCount,
                     "WebViews:", webviewInstanceCount);
 
             if (com.android.libcore.readonly.Flags.nativeMetrics()) {
@@ -1939,8 +1915,8 @@ public final class ActivityThread extends ClientTransactionHandler
             // SQLite mem info
             pw.println(" ");
             pw.println(" SQL");
-            printRow(pw, ONE_COUNT_COLUMN, "MEMORY_USED:", stats.memoryUsed / 1024);
-            printRow(pw, TWO_COUNT_COLUMNS, "PAGECACHE_OVERFLOW:",
+            printOneCountColumn(pw, "MEMORY_USED:", stats.memoryUsed / 1024);
+            printTwoCountColumns(pw, "PAGECACHE_OVERFLOW:",
                     stats.pageCacheOverflow / 1024, "MALLOC_SIZE:", stats.largestMemAlloc / 1024);
             pw.println(" ");
             int N = stats.dbStats.size();
@@ -3628,21 +3604,223 @@ public final class ActivityThread extends ClientTransactionHandler
         }
     }
 
-    private static final String HEAP_FULL_COLUMN =
-            "%13s %8s %8s %8s %8s %8s %8s %8s %8s %8s %8s %8s";
-    private static final String HEAP_COLUMN =
-            "%13s %8s %8s %8s %8s %8s %8s %8s %8s";
-    private static final String ONE_COUNT_COLUMN = "%21s %8d";
-    private static final String TWO_COUNT_COLUMNS = "%21s %8d %21s %8d";
-    private static final String THREE_COUNT_COLUMNS = "%21s %8d %21s %8d %21s %8d";
-    private static final String TWO_COUNT_COLUMN_HEADER = "%21s %8s %21s %8s";
-    private static final String ONE_ALT_COUNT_COLUMN = "%21s %8s %21s %8d";
-
     // Formatting for checkin service - update version if row format changes
     private static final int ACTIVITY_THREAD_CHECKIN_VERSION = 4;
 
-    static void printRow(PrintWriter pw, String format, Object...objs) {
-        pw.println(String.format(Locale.US, format, objs));
+    /**
+     * Prints a row of full heap info columns with long max/alloc/free values.
+     */
+    private static void printHeapFullColumn(@NonNull PrintWriter pw, @NonNull String label,
+            long pss, long swappablePss, long sharedDirty, long privateDirty, long sharedClean,
+            long privateClean, long swap, long rss, long max, long alloc, long free) {
+        printHeapFullColumn(pw, label, pss, swappablePss, sharedDirty, privateDirty,
+                sharedClean, privateClean, swap, rss, Long.toString(max),
+                Long.toString(alloc), Long.toString(free));
+    }
+
+    /**
+     * Prints a row of full heap info columns with String max/alloc/free values.
+     */
+    private static void printHeapFullColumn(@NonNull PrintWriter pw, @NonNull String label,
+            long pss, long swappablePss, long sharedDirty, long privateDirty, long sharedClean,
+            long privateClean, long swap, long rss, @NonNull String max, @NonNull String alloc,
+            @NonNull String free) {
+        printColumn(pw, label, 13); pw.print(' ');
+        printColumn(pw, pss, 8); pw.print(' ');
+        printColumn(pw, swappablePss, 8); pw.print(' ');
+        printColumn(pw, sharedDirty, 8); pw.print(' ');
+        printColumn(pw, privateDirty, 8); pw.print(' ');
+        printColumn(pw, sharedClean, 8); pw.print(' ');
+        printColumn(pw, privateClean, 8); pw.print(' ');
+        printColumn(pw, swap, 8); pw.print(' ');
+        printColumn(pw, rss, 8); pw.print(' ');
+        printColumn(pw, max, 8); pw.print(' ');
+        printColumn(pw, alloc, 8); pw.print(' ');
+        printColumn(pw, free, 8); pw.println();
+    }
+
+    /**
+     * Prints a row of standard heap info columns with long max/alloc/free values.
+     */
+    private static void printHeapColumn(@NonNull PrintWriter pw, @NonNull String label, long pss,
+            long privateDirty, long privateClean, long swap, long rss, long max, long alloc,
+            long free) {
+        printHeapColumn(pw, label, pss, privateDirty, privateClean, swap, rss,
+                Long.toString(max), Long.toString(alloc), Long.toString(free));
+    }
+
+    /**
+     * Prints a row of standard heap info columns with String max/alloc/free values.
+     */
+    private static void printHeapColumn(@NonNull PrintWriter pw, @NonNull String label, long pss,
+            long privateDirty, long privateClean, long swap, long rss, @NonNull String max,
+            @NonNull String alloc, @NonNull String free) {
+        printColumn(pw, label, 13); pw.print(' ');
+        printColumn(pw, pss, 8); pw.print(' ');
+        printColumn(pw, privateDirty, 8); pw.print(' ');
+        printColumn(pw, privateClean, 8); pw.print(' ');
+        printColumn(pw, swap, 8); pw.print(' ');
+        printColumn(pw, rss, 8); pw.print(' ');
+        printColumn(pw, max, 8); pw.print(' ');
+        printColumn(pw, alloc, 8); pw.print(' ');
+        printColumn(pw, free, 8); pw.println();
+    }
+
+    /**
+     * Prints the header for the full heap info table.
+     */
+    private static void printHeapFullHeader(@NonNull PrintWriter pw, @NonNull String col1,
+            @NonNull String col2, @NonNull String col3, @NonNull String col4, @NonNull String col5,
+            @NonNull String col6, @NonNull String col7, @NonNull String col8, @NonNull String col9,
+            @NonNull String col10, @NonNull String col11, @NonNull String col12) {
+        printColumn(pw, col1, 13); pw.print(' ');
+        printColumn(pw, col2, 8); pw.print(' ');
+        printColumn(pw, col3, 8); pw.print(' ');
+        printColumn(pw, col4, 8); pw.print(' ');
+        printColumn(pw, col5, 8); pw.print(' ');
+        printColumn(pw, col6, 8); pw.print(' ');
+        printColumn(pw, col7, 8); pw.print(' ');
+        printColumn(pw, col8, 8); pw.print(' ');
+        printColumn(pw, col9, 8); pw.print(' ');
+        printColumn(pw, col10, 8); pw.print(' ');
+        printColumn(pw, col11, 8); pw.print(' ');
+        printColumn(pw, col12, 8); pw.println();
+    }
+
+    /**
+     * Prints the header for the standard heap info table.
+     */
+    private static void printHeapHeader(@NonNull PrintWriter pw, @NonNull String col1,
+            @NonNull String col2, @NonNull String col3, @NonNull String col4, @NonNull String col5,
+            @NonNull String col6, @NonNull String col7, @NonNull String col8,
+            @NonNull String col9) {
+        printColumn(pw, col1, 13); pw.print(' ');
+        printColumn(pw, col2, 8); pw.print(' ');
+        printColumn(pw, col3, 8); pw.print(' ');
+        printColumn(pw, col4, 8); pw.print(' ');
+        printColumn(pw, col5, 8); pw.print(' ');
+        printColumn(pw, col6, 8); pw.print(' ');
+        printColumn(pw, col7, 8); pw.print(' ');
+        printColumn(pw, col8, 8); pw.print(' ');
+        printColumn(pw, col9, 8); pw.println();
+    }
+
+    /**
+     * Prints two labeled long values in a two-column format.
+     */
+    private static void printTwoCountColumns(@NonNull PrintWriter pw, @NonNull String label1,
+            long val1, @NonNull String label2, long val2) {
+        printTwoCountHeader(pw, label1, Long.toString(val1), label2, Long.toString(val2));
+    }
+
+    /**
+     * Prints a row with a string value for the first column and a long value for the second column.
+     */
+    private static void printOneAltCountColumn(@NonNull PrintWriter pw, @NonNull String label1,
+            @NonNull String val1, @NonNull String label2, long val2) {
+        printTwoCountHeader(pw, label1, val1, label2, Long.toString(val2));
+    }
+
+    /**
+     * Prints a two-column header row.
+     */
+    private static void printTwoCountHeader(@NonNull PrintWriter pw, @NonNull String label1,
+            @NonNull String val1, @NonNull String label2, @NonNull String val2) {
+        printColumn(pw, label1, 21); pw.print(' ');
+        printColumn(pw, val1, 8); pw.print(' ');
+        printColumn(pw, label2, 21); pw.print(' ');
+        printColumn(pw, val2, 8); pw.println();
+    }
+
+    /**
+     * Prints a single labeled long value in a one-column format.
+     */
+    private static void printOneCountColumn(@NonNull PrintWriter pw, @NonNull String label,
+            long val) {
+        printColumn(pw, label, 21); pw.print(' ');
+        printColumn(pw, val, 8); pw.println();
+    }
+
+    /**
+     * Prints three labeled long values in a three-column format.
+     */
+    private static void printThreeCountColumns(@NonNull PrintWriter pw, @NonNull String label1,
+            long val1, @NonNull String label2, long val2, @NonNull String label3, long val3) {
+        printColumn(pw, label1, 21); pw.print(' ');
+        printColumn(pw, val1, 8); pw.print(' ');
+        printColumn(pw, label2, 21); pw.print(' ');
+        printColumn(pw, val2, 8); pw.print(' ');
+        printColumn(pw, label3, 21); pw.print(' ');
+        printColumn(pw, val3, 8); pw.println();
+    }
+
+    /**
+     * Prints a long integer right-aligned within a field of the specified width.
+     */
+    private static void printColumn(@NonNull PrintWriter pw, long val, int width) {
+        printColumn(pw, Long.toString(val), width);
+    }
+
+    /**
+     * Prints a string right-aligned within a field of the specified width.
+     */
+    private static void printColumn(@NonNull PrintWriter pw, @NonNull String val, int width) {
+        for (int i = val.length(); i < width; i++) {
+            pw.print(' ');
+        }
+        pw.print(val);
+    }
+
+    /**
+     * Formats and prints a row using standard Locale.US formatting, appending a newline.
+     */
+    private static void printRow(@NonNull PrintWriter pw, @NonNull String format, Object... objs) {
+        pw.format(Locale.US, format, objs);
+        pw.println();
+    }
+
+    /**
+     * Dumps native allocation memory statistics using live system metrics.
+     *
+     * @param pw the target {@link PrintWriter} to write output to
+     */
+    @NeverCompile
+    public static void dumpMemInfoNativeAllocations(@NonNull PrintWriter pw) {
+        dumpMemInfoNativeAllocations(pw, NativeAllocationRegistry.getMetrics());
+    }
+
+    /**
+     * Dumps native allocation memory statistics for the given metrics collection.
+     *
+     * @param pw the target {@link PrintWriter} to write output to
+     * @param metrics the collection of {@link NativeAllocationRegistry.Metrics} to dump
+     */
+    @NeverCompile
+    @VisibleForTesting
+    public static void dumpMemInfoNativeAllocations(@NonNull PrintWriter pw,
+            @NonNull Iterable<NativeAllocationRegistry.Metrics> metrics) {
+        pw.println(" ");
+        pw.println(" Native Allocations");
+        printTwoCountHeader(pw, "", "Count", "", "Total(kB)");
+        printTwoCountHeader(pw, "", "------", "", "------");
+
+        for (NativeAllocationRegistry.Metrics m : metrics) {
+            // group into 3 major categories: Bitmap, HardwareBuffer and Other
+            final String className = switch (m.getClassName()) {
+                case "android.graphics.Bitmap" -> "Bitmap";
+                case "android.hardware.HardwareBuffer" -> "HardwareBuffer";
+                default -> "Other";
+            };
+
+            if (m.getMallocedCount() != 0 || m.getMallocedBytes() != 0) {
+                printTwoCountColumns(pw, className + " (malloced):",
+                        m.getMallocedCount(), "", m.getMallocedBytes() / 1024);
+            }
+            if (m.getNonmallocedCount() != 0 || m.getNonmallocedBytes() != 0) {
+                printTwoCountColumns(pw, className + " (nonmalloced):",
+                        m.getNonmallocedCount(), "", m.getNonmallocedBytes() / 1024);
+            }
+        }
     }
 
     @NeverCompile
@@ -3756,41 +3934,41 @@ public final class ActivityThread extends ClientTransactionHandler
 
         if (!dumpSummaryOnly) {
             if (dumpFullInfo) {
-                printRow(pw, HEAP_FULL_COLUMN, "", "Pss", "Pss", "Shared", "Private",
+                printHeapFullHeader(pw, "", "Pss", "Pss", "Shared", "Private",
                         "Shared", "Private", memInfo.hasSwappedOutPss ? "SwapPss" : "Swap",
                         "Rss", "Heap", "Heap", "Heap");
-                printRow(pw, HEAP_FULL_COLUMN, "", "Total", "Clean", "Dirty", "Dirty",
+                printHeapFullHeader(pw, "", "Total", "Clean", "Dirty", "Dirty",
                         "Clean", "Clean", "Dirty", "Total",
                         "Size", "Alloc", "Free");
-                printRow(pw, HEAP_FULL_COLUMN, "", "------", "------", "------", "------",
+                printHeapFullHeader(pw, "", "------", "------", "------", "------",
                         "------", "------", "------", "------", "------", "------", "------");
-                printRow(pw, HEAP_FULL_COLUMN, "Native Heap", memInfo.nativePss,
+                printHeapFullColumn(pw, "Native Heap", memInfo.nativePss,
                         memInfo.nativeSwappablePss, memInfo.nativeSharedDirty,
                         memInfo.nativePrivateDirty, memInfo.nativeSharedClean,
                         memInfo.nativePrivateClean, memInfo.hasSwappedOutPss ?
                         memInfo.nativeSwappedOutPss : memInfo.nativeSwappedOut,
                         memInfo.nativeRss, nativeMax, nativeAllocated, nativeFree);
-                printRow(pw, HEAP_FULL_COLUMN, "Dalvik Heap", memInfo.dalvikPss,
+                printHeapFullColumn(pw, "Dalvik Heap", memInfo.dalvikPss,
                         memInfo.dalvikSwappablePss, memInfo.dalvikSharedDirty,
                         memInfo.dalvikPrivateDirty, memInfo.dalvikSharedClean,
                         memInfo.dalvikPrivateClean, memInfo.hasSwappedOutPss ?
                         memInfo.dalvikSwappedOutPss : memInfo.dalvikSwappedOut,
                         memInfo.dalvikRss, dalvikMax, dalvikAllocated, dalvikFree);
             } else {
-                printRow(pw, HEAP_COLUMN, "", "Pss", "Private",
+                printHeapHeader(pw, "", "Pss", "Private",
                         "Private", memInfo.hasSwappedOutPss ? "SwapPss" : "Swap",
                         "Rss", "Heap", "Heap", "Heap");
-                printRow(pw, HEAP_COLUMN, "", "Total", "Dirty",
+                printHeapHeader(pw, "", "Total", "Dirty",
                         "Clean", "Dirty", "Total", "Size", "Alloc", "Free");
-                printRow(pw, HEAP_COLUMN, "", "------", "------", "------",
-                        "------", "------", "------", "------", "------", "------");
-                printRow(pw, HEAP_COLUMN, "Native Heap", memInfo.nativePss,
+                printHeapHeader(pw, "", "------", "------", "------",
+                        "------", "------", "------", "------", "------");
+                printHeapColumn(pw, "Native Heap", memInfo.nativePss,
                         memInfo.nativePrivateDirty,
                         memInfo.nativePrivateClean,
                         memInfo.hasSwappedOutPss ? memInfo.nativeSwappedOutPss :
                         memInfo.nativeSwappedOut, memInfo.nativeRss,
                         nativeMax, nativeAllocated, nativeFree);
-                printRow(pw, HEAP_COLUMN, "Dalvik Heap", memInfo.dalvikPss,
+                printHeapColumn(pw, "Dalvik Heap", memInfo.dalvikPss,
                         memInfo.dalvikPrivateDirty,
                         memInfo.dalvikPrivateClean,
                         memInfo.hasSwappedOutPss ? memInfo.dalvikSwappedOutPss :
@@ -3822,17 +4000,17 @@ public final class ActivityThread extends ClientTransactionHandler
                         || mySharedClean != 0 || myPrivateClean != 0 || myRss != 0
                         || (memInfo.hasSwappedOutPss ? mySwappedOutPss : mySwappedOut) != 0) {
                     if (dumpFullInfo) {
-                        printRow(pw, HEAP_FULL_COLUMN, Debug.MemoryInfo.getOtherLabel(i),
+                        printHeapFullColumn(pw, Debug.MemoryInfo.getOtherLabel(i),
                                 myPss, mySwappablePss, mySharedDirty, myPrivateDirty,
                                 mySharedClean, myPrivateClean,
                                 memInfo.hasSwappedOutPss ? mySwappedOutPss : mySwappedOut,
-                                myRss, "", "", "");
+                                myRss, /* max= */ "", /* alloc= */ "", /* free= */ "");
                     } else {
-                        printRow(pw, HEAP_COLUMN, Debug.MemoryInfo.getOtherLabel(i),
+                        printHeapColumn(pw, Debug.MemoryInfo.getOtherLabel(i),
                                 myPss, myPrivateDirty,
                                 myPrivateClean,
                                 memInfo.hasSwappedOutPss ? mySwappedOutPss : mySwappedOut,
-                                myRss, "", "", "");
+                                myRss, /* max= */ "", /* alloc= */ "", /* free= */ "");
                     }
                     otherPss -= myPss;
                     otherSwappablePss -= mySwappablePss;
@@ -3847,11 +4025,11 @@ public final class ActivityThread extends ClientTransactionHandler
             }
 
             if (dumpFullInfo) {
-                printRow(pw, HEAP_FULL_COLUMN, "Unknown", otherPss, otherSwappablePss,
+                printHeapFullColumn(pw, "Unknown", otherPss, otherSwappablePss,
                         otherSharedDirty, otherPrivateDirty, otherSharedClean, otherPrivateClean,
                         memInfo.hasSwappedOutPss ? otherSwappedOutPss : otherSwappedOut,
-                        otherRss, "", "", "");
-                printRow(pw, HEAP_FULL_COLUMN, "TOTAL", memInfo.getTotalPss(),
+                        otherRss, /* max= */ "", /* alloc= */ "", /* free= */ "");
+                printHeapFullColumn(pw, "TOTAL", memInfo.getTotalPss(),
                         memInfo.getTotalSwappablePss(),
                         memInfo.getTotalSharedDirty(), memInfo.getTotalPrivateDirty(),
                         memInfo.getTotalSharedClean(), memInfo.getTotalPrivateClean(),
@@ -3860,11 +4038,11 @@ public final class ActivityThread extends ClientTransactionHandler
                         nativeMax+dalvikMax, nativeAllocated+dalvikAllocated,
                         nativeFree+dalvikFree);
             } else {
-                printRow(pw, HEAP_COLUMN, "Unknown", otherPss,
+                printHeapColumn(pw, "Unknown", otherPss,
                         otherPrivateDirty, otherPrivateClean,
                         memInfo.hasSwappedOutPss ? otherSwappedOutPss : otherSwappedOut,
-                        otherRss, "", "", "");
-                printRow(pw, HEAP_COLUMN, "TOTAL", memInfo.getTotalPss(),
+                        otherRss, /* max= */ "", /* alloc= */ "", /* free= */ "");
+                printHeapColumn(pw, "TOTAL", memInfo.getTotalPss(),
                         memInfo.getTotalPrivateDirty(),
                         memInfo.getTotalPrivateClean(),
                         memInfo.hasSwappedOutPss ? memInfo.getTotalSwappedOutPss() :
@@ -3892,17 +4070,17 @@ public final class ActivityThread extends ClientTransactionHandler
                             || mySharedClean != 0 || myPrivateClean != 0
                             || (memInfo.hasSwappedOutPss ? mySwappedOutPss : mySwappedOut) != 0) {
                         if (dumpFullInfo) {
-                            printRow(pw, HEAP_FULL_COLUMN, Debug.MemoryInfo.getOtherLabel(i),
+                            printHeapFullColumn(pw, Debug.MemoryInfo.getOtherLabel(i),
                                     myPss, mySwappablePss, mySharedDirty, myPrivateDirty,
                                     mySharedClean, myPrivateClean,
                                     memInfo.hasSwappedOutPss ? mySwappedOutPss : mySwappedOut,
-                                    myRss, "", "", "");
+                                    myRss, /* max= */ "", /* alloc= */ "", /* free= */ "");
                         } else {
-                            printRow(pw, HEAP_COLUMN, Debug.MemoryInfo.getOtherLabel(i),
+                            printHeapColumn(pw, Debug.MemoryInfo.getOtherLabel(i),
                                     myPss, myPrivateDirty,
                                     myPrivateClean,
                                     memInfo.hasSwappedOutPss ? mySwappedOutPss : mySwappedOut,
-                                    myRss, "", "", "");
+                                    myRss, /* max= */ "", /* alloc= */ "", /* free= */ "");
                         }
                     }
                 }
@@ -3911,33 +4089,33 @@ public final class ActivityThread extends ClientTransactionHandler
 
         pw.println(" ");
         pw.println(" App Summary");
-        printRow(pw, TWO_COUNT_COLUMN_HEADER, "", "Pss(KB)", "", "Rss(KB)");
-        printRow(pw, TWO_COUNT_COLUMN_HEADER, "", "------", "", "------");
-        printRow(pw, TWO_COUNT_COLUMNS,
+        printTwoCountHeader(pw, "", "Pss(KB)", "", "Rss(KB)");
+        printTwoCountHeader(pw, "", "------", "", "------");
+        printTwoCountColumns(pw,
                 "Java Heap:", memInfo.getSummaryJavaHeap(), "", memInfo.getSummaryJavaHeapRss());
-        printRow(pw, TWO_COUNT_COLUMNS,
+        printTwoCountColumns(pw,
                 "Native Heap:", memInfo.getSummaryNativeHeap(), "",
                 memInfo.getSummaryNativeHeapRss());
-        printRow(pw, TWO_COUNT_COLUMNS,
+        printTwoCountColumns(pw,
                 "Code:", memInfo.getSummaryCode(), "", memInfo.getSummaryCodeRss());
-        printRow(pw, TWO_COUNT_COLUMNS,
+        printTwoCountColumns(pw,
                 "Stack:", memInfo.getSummaryStack(), "", memInfo.getSummaryStackRss());
-        printRow(pw, TWO_COUNT_COLUMNS,
+        printTwoCountColumns(pw,
                 "Graphics:", memInfo.getSummaryGraphics(), "", memInfo.getSummaryGraphicsRss());
-        printRow(pw, ONE_COUNT_COLUMN,
+        printOneCountColumn(pw,
                 "Private Other:", memInfo.getSummaryPrivateOther());
-        printRow(pw, ONE_COUNT_COLUMN,
+        printOneCountColumn(pw,
                 "System:", memInfo.getSummarySystem());
-        printRow(pw, ONE_ALT_COUNT_COLUMN,
+        printOneAltCountColumn(pw,
                 "Unknown:", "", "", memInfo.getSummaryUnknownRss());
         pw.println(" ");
         if (memInfo.hasSwappedOutPss) {
-            printRow(pw, THREE_COUNT_COLUMNS,
+            printThreeCountColumns(pw,
                     "TOTAL PSS:", memInfo.getSummaryTotalPss(),
                     "TOTAL RSS:", memInfo.getTotalRss(),
                     "TOTAL SWAP PSS:", memInfo.getSummaryTotalSwapPss());
         } else {
-            printRow(pw, THREE_COUNT_COLUMNS,
+            printThreeCountColumns(pw,
                     "TOTAL PSS:", memInfo.getSummaryTotalPss(),
                     "TOTAL RSS:", memInfo.getTotalRss(),
                     "TOTAL SWAP (KB):", memInfo.getSummaryTotalSwap());

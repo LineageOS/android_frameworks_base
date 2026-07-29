@@ -90,8 +90,6 @@ import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced
 import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ContentScope
@@ -158,6 +156,8 @@ import com.android.systemui.statusbar.policy.ConfigurationController
 import com.android.systemui.statusbar.policy.ConfigurationController.ConfigurationListener
 import com.android.systemui.util.LifecycleFragment
 import com.android.systemui.util.kotlin.pairwise
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import java.io.PrintWriter
 import java.util.function.Consumer
 import javax.inject.Inject
@@ -210,10 +210,10 @@ constructor(
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        viewModel = qsFragmentComposeViewModelFactory.create(lifecycleScope)
+        viewModel = qsFragmentComposeViewModelFactory.create(sysuiLifecycleScope)
 
         setListenerCollections()
-        lifecycleScope.launch { viewModel.activate() }
+        sysuiLifecycleScope.launch { viewModel.activate() }
     }
 
     override fun onCreateView(
@@ -627,7 +627,7 @@ constructor(
         }
 
     private fun setListenerCollections() {
-        lifecycleScope.launch {
+        sysuiLifecycleScope.launch {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 var lastQqsHeight = -1
                 var lastQqsMediaVisible: Boolean? = null
@@ -978,7 +978,7 @@ constructor(
         // DumpManager doesn't like repeated identifiers. Also, put it first because DumpHandler
         // matches by end.
         val stringId = "$instanceId-QSFragmentCompose"
-        lifecycleScope.launch {
+        sysuiLifecycleScope.launch {
             lifecycle.repeatOnLifecycle(Lifecycle.State.CREATED) {
                 try {
                     dumpManager.registerNormalDumpable(stringId, this@QSFragmentCompose)

@@ -32,13 +32,29 @@ filegroup {
     path: "src",
 }
 
+filegroup {
+    name: "wm_shell_bubbles-sources",
+    srcs: [
+        "bubbles/src/**/*.java",
+        "bubbles/src/**/*.kt",
+    ],
+    path: "bubbles/src",
+}
+
 // Aidls which can be used directly downstream of this library
 java_library {
     name: "WindowManager-Shell-aidls",
-    srcs: ["src/**/*.aidl"],
+    srcs: [
+        "src/**/*.aidl",
+        "bubbles/src/**/*.aidl",
+    ],
     aidl: {
         include_dirs: ["frameworks/native/libs/gui"],
-        local_include_dirs: ["shared/src/"],
+        local_include_dirs: [
+            "shared/src/",
+            "src",
+            "bubbles/src",
+        ],
     },
     static_libs: ["WindowManager-Shell-shared"],
 }
@@ -48,6 +64,7 @@ java_genrule {
     srcs: [
         ":protolog-impl",
         ":wm_shell-sources",
+        ":wm_shell_bubbles-sources",
         ":wm_shell_protolog-groups",
     ],
     tools: [
@@ -59,7 +76,8 @@ java_genrule {
         "--loggroups-jar $(location :wm_shell_protolog-groups) " +
         "--viewer-config-file-path /system_ext/etc/wmshell.protolog.pb " +
         "--output-srcjar $(out) " +
-        "$(locations :wm_shell-sources)",
+        "$(locations :wm_shell-sources) " +
+        "$(locations :wm_shell_bubbles-sources)",
     out: ["wm_shell_protolog.srcjar"],
 }
 
@@ -183,6 +201,7 @@ android_library {
     defaults: ["WindowManager-Shell-defaults"],
     srcs: [
         ":wm_shell-sources",
+        ":wm_shell_bubbles-sources",
         "src/com/android/wm/shell/EventLogTags.logtags",
     ],
     lint: {

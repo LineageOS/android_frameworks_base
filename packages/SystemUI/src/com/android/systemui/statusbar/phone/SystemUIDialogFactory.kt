@@ -18,7 +18,6 @@ package com.android.systemui.statusbar.phone
 
 import android.content.Context
 import com.android.systemui.animation.DialogTransitionAnimator
-import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.util.Assert
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
@@ -30,7 +29,7 @@ class SystemUIDialogFactory
 constructor(
     @Application val applicationContext: Context,
     private val dialogManager: SystemUIDialogManager,
-    private val broadcastDispatcher: BroadcastDispatcher,
+    private val dismissReceiverFactory: SystemUIDialog.DismissReceiver.Factory,
     private val dialogTransitionAnimator: DialogTransitionAnimator,
     private val blurInteractor: WindowRootViewBlurInteractor,
 ) {
@@ -66,7 +65,7 @@ constructor(
             dismissOnDeviceLock,
             refreshBackgroundOnThemeChange,
             dialogManager,
-            broadcastDispatcher,
+            dismissReceiverFactory,
             dialogTransitionAnimator,
             blurInteractor,
             dialogDelegate,

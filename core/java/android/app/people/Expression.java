@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -64,11 +64,11 @@ public final class Expression implements Parcelable {
     /**
      * Creates an {@link Expression} from the given parcel with recursion depth check.
      *
-     * @param in The parcel to read from.
      * @param depth The current recursion depth.
+     * @param in The parcel to read from.
      */
     @Hide
-    public Expression(@NonNull Parcel in, int depth) {
+    public Expression(int depth, @NonNull Parcel in) {
         depth = ParcelUtils.checkRecursionDepth(depth);
         List<Operator> operators = new ArrayList<>();
         in.readTypedList(operators, Operator.CREATOR);
@@ -123,7 +123,7 @@ public final class Expression implements Parcelable {
             new Parcelable.Creator<Expression>() {
                 @Override
                 public Expression createFromParcel(@NonNull Parcel in) {
-                    return new Expression(in, /* depth= */ 0);
+                    return new Expression(/* depth= */ 0, in);
                 }
 
                 @Override

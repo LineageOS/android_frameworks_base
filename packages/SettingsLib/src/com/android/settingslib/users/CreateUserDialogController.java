@@ -65,6 +65,7 @@ public class CreateUserDialogController {
     private static final String KEY_SAVED_PHOTO = "pending_photo";
     private static final String KEY_SAVED_NAME = "saved_name";
     private static final String KEY_IS_ADMIN = "admin_status";
+    private static final String KEY_USER_TYPE = "user_type";
     private static final String KEY_ADD_USER_LONG_MESSAGE_DISPLAYED =
             "key_add_user_long_message_displayed";
     public static final int MESSAGE_PADDING = 10;
@@ -81,6 +82,7 @@ public class CreateUserDialogController {
     private static final int CREATE_USER_AND_CLOSE = 3;
 
     private @AddUserState int mCurrentState;
+    private String mUserType;
 
     private CustomDialogHelper mCustomDialogHelper;
 
@@ -139,6 +141,7 @@ public class CreateUserDialogController {
         mCurrentState = INITIAL_DIALOG;
         mCanCreateAdminUser = false;
         mCanEditUserInfo = true;
+        mUserType = null;
     }
 
     /**
@@ -152,6 +155,7 @@ public class CreateUserDialogController {
         }
         mSavedName = savedInstanceState.getString(KEY_SAVED_NAME);
         mWaitingForActivityResult = savedInstanceState.getBoolean(KEY_AWAITING_RESULT, false);
+        mUserType = savedInstanceState.getString(KEY_USER_TYPE);
     }
 
     /**
@@ -171,6 +175,7 @@ public class CreateUserDialogController {
         savedInstanceState.putString(KEY_SAVED_NAME, mUserNameView.getText().toString().trim());
         savedInstanceState.putInt(KEY_CURRENT_STATE, mCurrentState);
         savedInstanceState.putBoolean(KEY_AWAITING_RESULT, mWaitingForActivityResult);
+        savedInstanceState.putString(KEY_USER_TYPE, mUserType);
     }
 
     /**
@@ -199,6 +204,7 @@ public class CreateUserDialogController {
             @NonNull ActivityStarter activityStarter,
             boolean canCreateAdminUser,
             boolean canEditUserInfo,
+            @NonNull String userType,
             NewUserData successCallback,
             Runnable cancelCallback) {
         mActivity = activity;
@@ -206,7 +212,9 @@ public class CreateUserDialogController {
         mSuccessCallback = successCallback;
         mCancelCallback = cancelCallback;
         mActivityStarter = activityStarter;
-        mCanCreateAdminUser = canCreateAdminUser;
+        mUserType = userType;
+        mCanCreateAdminUser = canCreateAdminUser
+                && UserManager.USER_TYPE_FULL_SECONDARY.equals(mUserType);
         mCanEditUserInfo = canEditUserInfo;
         addCustomViews();
         mUserCreationDialog = mCustomDialogHelper.getDialog();
@@ -298,7 +306,10 @@ public class CreateUserDialogController {
                 mCustomDialogHelper
                         .setVisibility(mCustomDialogHelper.ICON, false)
                         .setVisibility(mCustomDialogHelper.MESSAGE, false)
-                        .setTitle(R.string.user_info_settings_title)
+                        .setTitle(
+                                UserManager.USER_TYPE_FULL_RESTRICTED.equals(mUserType)
+                                        ? R.string.profile_info_settings_title
+                                        : R.string.user_info_settings_title)
                         .setNegativeButtonText(R.string.back)
                         .setPositiveButtonText(R.string.done);
                 focus();
@@ -311,7 +322,10 @@ public class CreateUserDialogController {
                         ? mEditUserPhotoController.getNewUserPhotoDrawable()
                         : mSavedDrawable;
                 String newName = mUserNameView.getText().toString().trim();
-                String defaultName = mActivity.getString(R.string.user_new_user_name);
+                String defaultName = mActivity.getString(
+                        UserManager.USER_TYPE_FULL_RESTRICTED.equals(mUserType)
+                                ? R.string.user_new_profile_name
+                                : R.string.user_new_user_name);
                 mUserName = !newName.isEmpty() ? newName : defaultName;
                 mCustomDialogHelper.getDialog().dismiss();
                 break;
@@ -382,7 +396,10 @@ public class CreateUserDialogController {
     private void setUserName() {
         mUserNameView = mEditUserInfoView.findViewById(R.id.user_name);
         if (mSavedName == null) {
-            mUserNameView.setText(R.string.user_new_user_name);
+            mUserNameView.setText(
+                    UserManager.USER_TYPE_FULL_RESTRICTED.equals(mUserType)
+                            ? R.string.user_new_profile_name
+                            : R.string.user_new_user_name);
         } else {
             mUserNameView.setText(mSavedName);
         }

@@ -21,14 +21,17 @@ import android.annotation.Nullable;
 import android.app.Activity;
 import android.app.ActivityOptions;
 import android.app.KeyguardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.content.pm.VersionedPackage;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.hardware.biometrics.BiometricManager.Authenticators;
@@ -37,12 +40,18 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.UserHandle;
+import android.provider.Settings;
 import android.security.applock.AppLockManager;
 import android.security.applock.AppLockManager.PackageLockedStateListener;
 import android.util.Log;
+import android.util.PluralsMessageFormatter;
 import android.util.Slog;
+import android.view.ContextThemeWrapper;
 import android.view.Display;
 import android.view.View;
+import android.view.WindowInsetsController;
+import android.view.WindowInsetsController.Appearance;
+import android.widget.ImageView;
 import android.widget.TextView;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
@@ -50,7 +59,11 @@ import android.window.OnBackInvokedDispatcher;
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -106,8 +119,22 @@ public final class LockedAppActivity extends Activity {
     private static final String TAG = "LockedAppActivity";
     private static final boolean DEBUG = Build.IS_DEBUGGABLE && Log.isLoggable(TAG, Log.DEBUG);
     private static final String SYSTEM_PACKAGE_NAME = "android";
+    private static final String DEFAULT_SETTINGS_PACKAGE = "com.android.settings";
+    private static final String PLURALS_COUNT = "count";
+    private static final String PLURALS_APP_1 = "app1";
+    private static final String PLURALS_APP_2 = "app2";
+    private static final String PLURALS_APP_3 = "app3";
+    /** W3C luminance threshold below which a background color is considered dark. */
+    private static final float DARK_BACKGROUND_LUMINANCE_THRESHOLD = 0.5f;
+
+    public static final int DEFAULT_TARGET_APP_BACKGROUND_COLOR = Color.TRANSPARENT;
+    public static final int DEFAULT_TARGET_APP_APPEARANCE = 0;
 
     public static final String EXTRA_ACTIVITY_MODE = "com.android.internal.app.extra.ACTIVITY_MODE";
+    public static final String EXTRA_TARGET_APP_BACKGROUND_COLOR =
+            "com.android.internal.app.extra.TARGET_APP_BACKGROUND_COLOR";
+    public static final String EXTRA_TARGET_APP_SYSTEM_BARS_APPEARANCE =
+            "com.android.internal.app.extra.TARGET_APP_SYSTEM_BARS_APPEARANCE";
     public static final String EXTRA_VERSIONED_PACKAGE =
             "com.android.internal.app.extra.VERSIONED_PACKAGE";
     public static final String EXTRA_UNINSTALL_FLAGS =
@@ -220,6 +247,9 @@ public final class LockedAppActivity extends Activity {
      * background) and is cleared once the window gains focus and the prompt is shown.
      */
     private boolean mIsPromptPending;
+    private int mTargetAppBackgroundColor;
+    @Appearance
+    private int mTargetAppAppearance;
     /**
      * Tracks whether the target intent has already been sent in intercept mode to avoid duplicate
      * launches.
@@ -230,6 +260,7 @@ public final class LockedAppActivity extends Activity {
     private String mPackageName;
     private int mUserId;
     private CharSequence mPackageLabel;
+    private String mSettingsPackageName;
     @Nullable
     private IntentSender mTarget;
     @Nullable
@@ -267,6 +298,18 @@ public final class LockedAppActivity extends Activity {
                 .putExtra(Intent.EXTRA_USER_ID, userId)
                 .putExtra(Intent.EXTRA_INTENT, target)
                 .setFlags(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
+    }
+
+    /**
+     * Creates an {@link Intent} to launch {@link LockedAppActivity} in locked task mode with target
+     * app background color and system bar appearance configuration parameters.
+     */
+    public static Intent createLockedAppActivityIntent(@NonNull String packageName,
+            int userId, int targetAppBackgroundColor, int targetAppAppearance,
+            @Nullable IntentSender target) {
+        return createLockedAppActivityIntent(packageName, userId, target)
+                .putExtra(EXTRA_TARGET_APP_BACKGROUND_COLOR, targetAppBackgroundColor)
+                .putExtra(EXTRA_TARGET_APP_SYSTEM_BARS_APPEARANCE, targetAppAppearance);
     }
 
     /**
@@ -385,6 +428,7 @@ public final class LockedAppActivity extends Activity {
             return;
         }
         mPackageLogo = convertDrawableToBitmap(getPackageLogo(mPackageName));
+        mSettingsPackageName = resolveSettingsPackageName();
 
         if (!isOneShotAuthMode()) {
             // Register locked state listener. This is unnecessary for uninstall and clear storage
@@ -409,18 +453,24 @@ public final class LockedAppActivity extends Activity {
     }
 
     /**
-     * Initializes member variables by parsing the launching intent. This method should be called at
-     * the beginning of {@link #onCreate(Bundle)}.
+     * Initializes member variables by parsing the launching intent. This method must be called at
+     * the beginning of {@link #onCreate(Bundle)} before {@code super.onCreate(Bundle)} and resource
+     * initialization.
      */
     private void initStateFromIntent() {
         final Intent intent = getIntent();
         mPackageName = intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME);
         mUserId = intent.getIntExtra(Intent.EXTRA_USER_ID, UserHandle.USER_NULL);
         mTarget = mInjector.getIntentSender(intent);
+        mTargetAppBackgroundColor = intent.getIntExtra(EXTRA_TARGET_APP_BACKGROUND_COLOR,
+                DEFAULT_TARGET_APP_BACKGROUND_COLOR);
+        mTargetAppAppearance = intent.getIntExtra(EXTRA_TARGET_APP_SYSTEM_BARS_APPEARANCE,
+                DEFAULT_TARGET_APP_APPEARANCE);
 
-        ActivityMode implicitMode = mTarget != null ? ActivityMode.INTERCEPT
+        final ActivityMode implicitMode = mTarget != null ? ActivityMode.INTERCEPT
                 : ActivityMode.LOCKED_TASK;
-        int modeInt = intent.getIntExtra(EXTRA_ACTIVITY_MODE, implicitMode.ordinal());
+        // TODO(b/535612551): Avoid calling Enum.ordinal() here.
+        final int modeInt = intent.getIntExtra(EXTRA_ACTIVITY_MODE, implicitMode.ordinal());
         mActivityMode = ActivityMode.fromInt(modeInt);
 
         if (mActivityMode == null) {
@@ -468,7 +518,7 @@ public final class LockedAppActivity extends Activity {
         super.onConfigurationChanged(newConfig);
         // The UI must be re-initialized on configuration changes, such as when moving to a
         // different display.
-        setupUi();
+        setupUi(newConfig);
     }
 
     /**
@@ -479,15 +529,25 @@ public final class LockedAppActivity extends Activity {
      * @return {@code true} if the UI was successfully configured, {@code false} otherwise.
      */
     private boolean setupUi() {
+        return setupUi(getResources().getConfiguration());
+    }
+
+    /**
+     * Configures the user interface for the given {@link Configuration}.
+     *
+     * @param config the configuration to set up the UI for.
+     * @return {@code true} if the UI was successfully configured, {@code false} otherwise.
+     */
+    private boolean setupUi(@NonNull Configuration config) {
         if (isInterceptMode() || isOneShotAuthMode()) {
             // In intercept, uninstall, and clear storage modes, ensure the activity is translucent.
             mInjector.setTranslucent(this, true);
             return true;
         }
-        return setupLockedTaskModeUi();
+        return setupLockedTaskModeUi(config);
     }
 
-    private boolean setupLockedTaskModeUi() {
+    private boolean setupLockedTaskModeUi(@NonNull Configuration config) {
         // Show a default UI.
         mInjector.setContentView(this, R.layout.locked_app_activity_layout);
 
@@ -506,7 +566,72 @@ public final class LockedAppActivity extends Activity {
             requestShowBiometricPromptForLockedTask();
         });
 
-        // Set up the external display message.
+        final Context themedContext = getThemedContext(config);
+        final View containerView = mInjector.findViewById(this, R.id.locked_app_activity_root_id);
+        if (containerView != null) {
+            containerView.setBackgroundColor(
+                    themedContext.getColor(R.color.materialColorSurfaceContainer));
+        }
+
+        final ImageView iconView = (ImageView) mInjector.findViewById(this, R.id.icon);
+        if (iconView != null) {
+            iconView.setColorFilter(themedContext.getColor(R.color.materialColorPrimary));
+        }
+
+        setupExternalDisplayMessage(themedContext);
+        return true;
+    }
+
+    private Context getThemedContext(@NonNull Configuration currentConfig) {
+        final int targetNightMode = resolveTargetNightMode(currentConfig);
+        final int baseNightMode = getBaseContext() != null
+                ? getBaseContext().getResources().getConfiguration().uiMode
+                        & Configuration.UI_MODE_NIGHT_MASK
+                : currentConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        if (targetNightMode != baseNightMode) {
+            final Configuration config = new Configuration(currentConfig);
+            config.uiMode = (config.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | targetNightMode;
+            return new ContextThemeWrapper(createConfigurationContext(config), getThemeResId());
+        }
+        return this;
+    }
+
+    /**
+     * Resolves the appropriate night mode for the activity.
+     *
+     * <p>Custom theme adaptation only applies in {@code LOCKED_TASK} mode, where the overlay
+     * replaces the target app's task surface in Overview and must match its visual theme.
+     * Theme resolution proceeds in order:
+     * <ol>
+     *   <li>Target app's light system bar appearance flags (if present).
+     *   <li>Target app's background color luminance threshold (if non-zero).
+     *   <li>Fallback to current device night mode.
+     * </ol>
+     * For all other activity modes (e.g., authentication dialogs), the system device night mode is
+     * retained.
+     */
+    private int resolveTargetNightMode(@NonNull Configuration config) {
+        final int currentNightMode = config.uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        if (!isLockedTaskMode()) {
+            return currentNightMode;
+        }
+
+        final boolean hasLightSystemBars = (mTargetAppAppearance & (
+                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                        | WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS)) != 0;
+        if (hasLightSystemBars) {
+            return Configuration.UI_MODE_NIGHT_NO;
+        }
+        if (mTargetAppBackgroundColor != 0) {
+            return Color.luminance(mTargetAppBackgroundColor) < DARK_BACKGROUND_LUMINANCE_THRESHOLD
+                    ? Configuration.UI_MODE_NIGHT_YES
+                    : Configuration.UI_MODE_NIGHT_NO;
+        }
+
+        return currentNightMode;
+    }
+
+    private void setupExternalDisplayMessage(@NonNull Context themedContext) {
         final int displayId = mInjector.getDisplayId(this);
         // An external display is any valid display that is not the primary one.
         final boolean isDisplayedOnExternalDisplay = displayId != Display.INVALID_DISPLAY
@@ -514,10 +639,11 @@ public final class LockedAppActivity extends Activity {
         final TextView externalDisplayMessage = (TextView) mInjector.findViewById(this,
                 R.id.locked_app_activity_external_display_message_id);
         if (externalDisplayMessage != null) {
+            externalDisplayMessage.setTextColor(
+                    themedContext.getColor(R.color.materialColorOnSurface));
             externalDisplayMessage.setVisibility(isDisplayedOnExternalDisplay
                     ? View.VISIBLE : View.GONE);
         }
-        return true;
     }
 
     private boolean isInterceptMode() {
@@ -675,7 +801,11 @@ public final class LockedAppActivity extends Activity {
     /**
      * Builds and displays the {@link BiometricPrompt} to the user.
      *
-     * <p>The {@link BiometricPrompt} is configured with the application's label and icon.
+     * <p>For a single app, the {@link BiometricPrompt} is configured with that specific
+     * application's label and icon. In multi-window or split-screen scenarios where multiple locked
+     * apps with visible App Lock overlays are present on the screen, the description is formatted
+     * to show labels of all such apps, and the prompt uses the Settings app icon as logo and
+     * "App lock" as logo description.
      */
     private void showBiometricPrompt() {
         final KeyguardManager km = mInjector.getKeyguardManager(this);
@@ -685,22 +815,103 @@ public final class LockedAppActivity extends Activity {
             return;
         }
 
+        final List<String> appLabels = getPackagesWithVisibleAppLockOverlayLabels();
+        final boolean areMultipleAppLockOverlaysVisible = appLabels.size() > 1;
+
         final BiometricPrompt.Builder biometricPromptBuilder = mInjector.getBiometricPromptBuilder(
                         this)
                 .setTitle(getString(R.string.biometric_dialog_default_title))
-                .setDescription(getString(R.string.locked_app_biometric_prompt_description))
-                .setLogoDescription(mPackageLabel.toString())
+                .setDescription(getBiometricPromptDescription(appLabels))
                 .setAllowedAuthenticators(
                         Authenticators.BIOMETRIC_STRONG | Authenticators.DEVICE_CREDENTIAL);
-        if (mPackageLogo != null) {
-            biometricPromptBuilder.setLogoBitmap(mPackageLogo);
+
+        if (!areMultipleAppLockOverlaysVisible) {
+            biometricPromptBuilder.setLogoDescription(mPackageLabel.toString());
+            if (mPackageLogo != null) {
+                biometricPromptBuilder.setLogoBitmap(mPackageLogo);
+            }
+        } else {
+            biometricPromptBuilder.setLogoDescription(getString(R.string.app_lock_feature_label));
+            final Drawable settingsLogoDrawable = getPackageLogo(mSettingsPackageName);
+            if (settingsLogoDrawable != null) {
+                final Bitmap settingsLogo = convertDrawableToBitmap(settingsLogoDrawable);
+                if (settingsLogo != null) {
+                    biometricPromptBuilder.setLogoBitmap(settingsLogo);
+                }
+            }
         }
+
         final BiometricPrompt biometricPrompt = biometricPromptBuilder.build();
         mCancellationSignal = new CancellationSignal();
 
         biometricPrompt.authenticateUser(mCancellationSignal, getMainExecutor(),
                 mAuthenticationCallback, mUserId);
         mIsAuthFlowActive = true;
+    }
+
+    private String resolveSettingsPackageName() {
+        final Intent intent = new Intent(Settings.ACTION_SETTINGS);
+        final PackageManager pm = mInjector.getPackageManager(this);
+        if (pm != null) {
+            final ResolveInfo resolveInfo = pm.resolveActivityAsUser(intent,
+                    PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY), mUserId);
+            if (resolveInfo != null && resolveInfo.activityInfo != null) {
+                return resolveInfo.activityInfo.packageName;
+            }
+        }
+        return DEFAULT_SETTINGS_PACKAGE;
+    }
+
+    /**
+     * Returns a list of user-facing application labels for all package names that currently have a
+     * visible App Lock overlay. The current application's label is guaranteed to be the first
+     * element in the returned list.
+     */
+    private List<String> getPackagesWithVisibleAppLockOverlayLabels() {
+        final List<String> appLabels = new ArrayList<>();
+
+        // Keep the current package as the first element in the list.
+        appLabels.add(mPackageLabel.toString());
+
+        if (mAppLockManager == null) {
+            Slog.e(TAG, "mAppLockManager is null when querying visible app lock overlays");
+            return appLabels;
+        }
+        final Set<String> packages = mAppLockManager.getPackagesWithVisibleAppLockOverlay(
+                mUserId);
+
+        for (String pkg : packages) {
+            if (!pkg.equals(mPackageName)) {
+                final CharSequence label = getPackageLabel(pkg);
+                appLabels.add(label != null ? label.toString() : pkg);
+            }
+        }
+        return appLabels;
+    }
+
+    /**
+     * Resolves the appropriate description text to display on the {@link BiometricPrompt}. If
+     * {@code appLabels} size is less than or equal to 1, it shows the standard single-app
+     * description. Otherwise, it formats the description containing the app names (2, 3, or more
+     * apps).
+     */
+    private String getBiometricPromptDescription(List<String> appLabels) {
+        if (appLabels.size() <= 1) {
+            return getString(R.string.locked_app_biometric_prompt_desc_one_app);
+        }
+        if (appLabels.size() == 2) {
+            return getString(R.string.locked_app_biometric_prompt_desc_two_apps,
+                    appLabels.get(0), appLabels.get(1));
+        }
+        if (appLabels.size() == 3) {
+            return getString(R.string.locked_app_biometric_prompt_desc_three_apps,
+                    appLabels.get(0), appLabels.get(1), appLabels.get(2));
+        }
+        final int otherAppsCount = appLabels.size() - 3;
+        final Map<String, Object> pluralsMap = Map.of(PLURALS_COUNT, otherAppsCount, PLURALS_APP_1,
+                appLabels.get(0), PLURALS_APP_2, appLabels.get(1), PLURALS_APP_3, appLabels.get(2));
+        return PluralsMessageFormatter.format(getResources(), pluralsMap,
+                R.string.locked_app_biometric_prompt_desc_four_or_more_apps);
     }
 
     private void onKeyguardDismissFailed(String errorMsg) {

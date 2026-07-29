@@ -2459,6 +2459,28 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         return mRegisteredAppStoreController.getRegisteredAppStoreInfo(packageName, userId);
     }
 
+    @Override
+    @EnforcePermission(android.Manifest.permission.GET_REGISTERED_APP_STORE_INFO)
+    public @NonNull List<String> getRegisteredAppStores(int userId) {
+        getRegisteredAppStores_enforcePermission();
+
+        final int callingUid = Binder.getCallingUid();
+        mPm.snapshotComputer().enforceCrossUserPermission(
+                callingUid, userId, true, false, "getRegisteredAppStores");
+
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return Collections.emptyList();
+        }
+
+        final List<RegisteredAppStoreRecord> records =
+                mRegisteredAppStoreController.getRegisteredAppStores(userId);
+        final List<String> result = new ArrayList<>(records.size());
+        for (int i = 0; i < records.size(); i++) {
+            result.add(records.get(i).getSignedPackage().getPackageName());
+        }
+        return result;
+    }
+
     private static int getSessionCount(SparseArray<PackageInstallerSession> sessions,
             int installerUid) {
         int count = 0;
@@ -2948,10 +2970,6 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
                             if (shouldRemove) {
                                 removeActiveSession(session, /* isSessionExpired= */ false);
                             }
-                        }
-
-                        if (!Flags.sdkDependencyInstallerDeprecation()) {
-                            mInstallDependencyHelper.notifySessionComplete(session.sessionId);
                         }
 
                         final File appIconFile = buildAppIconFile(session.sessionId);

@@ -71,13 +71,15 @@ constructor(
     }
 
     private fun setToolbarVisibility(visible: Boolean) {
+        if (isDismissed) return
         _visibleTransitionState.targetState =
-            _visibleTransitionState.currentState.copy(shouldShowToolbar = visible)
+            _visibleTransitionState.targetState.copy(shouldShowToolbar = visible)
     }
 
     private fun setOverlayVisibility(visible: Boolean) {
+        if (isDismissed) return
         _visibleTransitionState.targetState =
-            _visibleTransitionState.currentState.copy(shouldShowOverlay = visible)
+            _visibleTransitionState.targetState.copy(shouldShowOverlay = visible)
     }
 
     @AssistedFactory

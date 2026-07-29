@@ -39,6 +39,7 @@ import android.util.apk.ApkSignatureVerifier;
 import com.android.internal.util.ArrayUtils;
 import com.android.modules.utils.build.UnboundedSdkLevel;
 
+import java.io.FileDescriptor;
 import java.security.KeyFactory;
 import java.security.NoSuchAlgorithmException;
 import java.security.PublicKey;
@@ -237,6 +238,15 @@ public class FrameworkParsingPackageUtils {
     public static ParseResult<SigningDetails> getSigningDetails(ParseInput input,
             String baseCodePath, boolean skipVerify, boolean isStaticSharedLibrary,
             @NonNull SigningDetails existingSigningDetails, int targetSdk) {
+        return getSigningDetails(input, null /* fd */, baseCodePath, skipVerify,
+                isStaticSharedLibrary, existingSigningDetails, targetSdk);
+    }
+
+    @CheckResult
+    public static ParseResult<SigningDetails> getSigningDetails(ParseInput input,
+            FileDescriptor fd, String baseCodePath, boolean skipVerify,
+            boolean isStaticSharedLibrary, @NonNull SigningDetails existingSigningDetails,
+            int targetSdk) {
         int minSignatureScheme = ApkSignatureVerifier.getMinimumSignatureSchemeVersionForTargetSdk(
                 targetSdk);
         if (isStaticSharedLibrary) {
@@ -248,10 +258,10 @@ public class FrameworkParsingPackageUtils {
             // systemDir APKs are already trusted, save time by not verifying; since the
             // signature is not verified and some system apps can have their V2+ signatures
             // stripped allow pulling the certs from the jar signature.
-            verified = ApkSignatureVerifier.unsafeGetCertsWithoutVerification(input, baseCodePath,
-                    SigningDetails.SignatureSchemeVersion.JAR);
+            verified = ApkSignatureVerifier.unsafeGetCertsWithoutVerification(
+                    input, fd, baseCodePath, SigningDetails.SignatureSchemeVersion.JAR);
         } else {
-            verified = ApkSignatureVerifier.verify(input, baseCodePath, minSignatureScheme);
+            verified = ApkSignatureVerifier.verify(input, fd, baseCodePath, minSignatureScheme);
         }
 
         if (verified.isError()) {

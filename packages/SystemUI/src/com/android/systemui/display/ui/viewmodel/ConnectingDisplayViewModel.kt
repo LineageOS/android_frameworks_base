@@ -92,6 +92,7 @@ constructor(
     private val bottomSheetDialogFactory: SystemUIBottomSheetDialog.Factory,
     private val externalDisplayDialogWindowLayout: WindowLayout.ExternalDisplayDialogWindowLayout,
     private val dialogFactory: SystemUIDialogFactory,
+    private val dismissReceiverFactory: SystemUIDialog.DismissReceiver.Factory,
 ) : CoreStartable {
 
     private var dialog: Dialog? = null
@@ -171,7 +172,7 @@ constructor(
                         }
                     )
                     .also {
-                        SystemUIDialog.registerDismissListener(it)
+                        SystemUIDialog.registerDismissListener(it, dismissReceiverFactory)
                         it.show()
                     }
         } else {
@@ -195,7 +196,7 @@ constructor(
 
             dialog =
                 bottomSheetDialogFactory.create(delegate, externalDisplayDialogWindowLayout).also {
-                    SystemUIDialog.registerDismissListener(it)
+                    SystemUIDialog.registerDismissListener(it, dismissReceiverFactory)
                     it.show()
                 }
         }

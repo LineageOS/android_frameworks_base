@@ -16,11 +16,9 @@
 
 package android.content.pm.dependencyinstaller;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
-import android.content.pm.Flags;
 import android.os.IBinder;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -35,7 +33,6 @@ import android.os.RemoteException;
  */
 @SystemApi
 @Deprecated
-@FlaggedApi(Flags.FLAG_SDK_DEPENDENCY_INSTALLER_DEPRECATION)
 public final class DependencyInstallerCallback implements Parcelable {
     private final IBinder mBinder;
     private final IDependencyInstallerCallback mCallback;

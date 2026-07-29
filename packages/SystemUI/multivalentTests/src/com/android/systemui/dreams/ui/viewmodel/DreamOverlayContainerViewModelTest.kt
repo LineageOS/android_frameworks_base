@@ -50,6 +50,7 @@ import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.settings.userTracker
 import com.android.systemui.statusbar.phone.SystemUIDialog
+import com.android.systemui.statusbar.phone.systemUIDialogDismissReceiverFactory
 import com.android.systemui.testKosmos
 import com.android.systemui.util.Assert
 import com.google.common.truth.Truth.assertThat
@@ -71,55 +72,53 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
 
     private lateinit var activatableJob: Job
 
-    private val Kosmos.dialog: SystemUIDialog by
-        Kosmos.Fixture {
-            var dismissListener: DialogInterface.OnDismissListener? = null
-            var showListener: DialogInterface.OnShowListener? = null
+    private val Kosmos.dialog: SystemUIDialog by Kosmos.Fixture {
+        var dismissListener: DialogInterface.OnDismissListener? = null
+        var showListener: DialogInterface.OnShowListener? = null
 
-            mock {
-                on { setOnDismissListener(any()) } doAnswer
-                    { invocation ->
-                        dismissListener = invocation.getArgument(0)
-                    }
+        mock {
+            on { setOnDismissListener(any()) } doAnswer
+                { invocation ->
+                    dismissListener = invocation.getArgument(0)
+                }
 
-                on { dismiss() } doAnswer
-                    { invocation ->
-                        dismissListener?.onDismiss(invocation.mock as DialogInterface)
-                        Unit
-                    }
+            on { dismiss() } doAnswer
+                { invocation ->
+                    dismissListener?.onDismiss(invocation.mock as DialogInterface)
+                    Unit
+                }
 
-                on { setOnShowListener(any()) } doAnswer
-                    { invocation ->
-                        showListener = invocation.getArgument(0)
-                    }
+            on { setOnShowListener(any()) } doAnswer
+                { invocation ->
+                    showListener = invocation.getArgument(0)
+                }
 
-                on { show() } doAnswer
-                    { invocation ->
-                        showListener?.onShow(invocation.mock as DialogInterface)
-                        Unit
-                    }
-            }
+            on { show() } doAnswer
+                { invocation ->
+                    showListener?.onShow(invocation.mock as DialogInterface)
+                    Unit
+                }
         }
+    }
 
-    private val Kosmos.dialogDelegate: DreamSwitcherDialogDelegate by
-        Kosmos.Fixture {
-            val d = dialog
-            mock { on { createDialog() } doReturn d }
-        }
+    private val Kosmos.dialogDelegate: DreamSwitcherDialogDelegate by Kosmos.Fixture {
+        val d = dialog
+        mock { on { createDialog() } doReturn d }
+    }
 
-    private val Kosmos.dialogDelegateFactory: DreamSwitcherDialogDelegate.Factory by
-        Kosmos.Fixture { DreamSwitcherDialogDelegate.Factory { dialogDelegate } }
+    private val Kosmos.dialogDelegateFactory: DreamSwitcherDialogDelegate.Factory by Kosmos
+        .Fixture { DreamSwitcherDialogDelegate.Factory { dialogDelegate } }
 
-    private val Kosmos.underTest: DreamOverlayContainerViewModel by
-        Kosmos.Fixture {
-            DreamOverlayContainerViewModel(
-                dreamOcclusionInteractor,
-                dialogDelegateFactory,
-                dreamEdgeSwipeViewModelFactory,
-                powerInteractor,
-                accessibilityInteractor,
-            )
-        }
+    private val Kosmos.underTest: DreamOverlayContainerViewModel by Kosmos.Fixture {
+        DreamOverlayContainerViewModel(
+            dreamOcclusionInteractor,
+            dialogDelegateFactory,
+            dreamEdgeSwipeViewModelFactory,
+            powerInteractor,
+            accessibilityInteractor,
+            systemUIDialogDismissReceiverFactory,
+        )
+    }
 
     @Before
     fun setUp() {
@@ -133,140 +132,130 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun showDialog_succeedsIfSingleDream() =
-        kosmos.runTest {
-            setDreamPlaylist(TEST_DREAM_2, activeIndex = 0)
+    fun showDialog_succeedsIfSingleDream() = kosmos.runTest {
+        setDreamPlaylist(TEST_DREAM_2, activeIndex = 0)
 
-            assertThat(underTest.showDialog()).isTrue()
-            assertThat(dreamOcclusionInteractor.dreamSwitcherDialogShowing.value).isTrue()
-        }
-
-    @Test
-    fun showDialog_succeedsIfMultipleDreams() =
-        kosmos.runTest {
-            setDreamPlaylist(TEST_DREAM_1, TEST_DREAM_2, activeIndex = 0)
-
-            assertThat(underTest.showDialog()).isTrue()
-            assertDreamSwitcherDialogShowing(true)
-        }
+        assertThat(underTest.showDialog()).isTrue()
+        assertThat(dreamOcclusionInteractor.dreamSwitcherDialogShowing.value).isTrue()
+    }
 
     @Test
-    fun dismissDialog_resetsState() =
-        kosmos.runTest {
-            setDreamPlaylist(TEST_DREAM_1, TEST_DREAM_2, activeIndex = 0)
+    fun showDialog_succeedsIfMultipleDreams() = kosmos.runTest {
+        setDreamPlaylist(TEST_DREAM_1, TEST_DREAM_2, activeIndex = 0)
 
-            assertThat(underTest.showDialog()).isTrue()
-            assertDreamSwitcherDialogShowing(true)
-
-            underTest.dismissDialog()
-
-            assertDreamSwitcherDialogShowing(false)
-        }
+        assertThat(underTest.showDialog()).isTrue()
+        assertDreamSwitcherDialogShowing(true)
+    }
 
     @Test
-    fun accessibilityAction_nonNullIfSingleDream() =
-        kosmos.runTest {
-            setDreamPlaylist(TEST_DREAM_2, activeIndex = 0)
+    fun dismissDialog_resetsState() = kosmos.runTest {
+        setDreamPlaylist(TEST_DREAM_1, TEST_DREAM_2, activeIndex = 0)
 
-            assertThat(underTest.dreamSwitcherAction).isNotNull()
-            assertDreamSwitcherDialogShowing(false)
+        assertThat(underTest.showDialog()).isTrue()
+        assertDreamSwitcherDialogShowing(true)
 
-            underTest.dreamSwitcherAction?.action?.invoke()
-            assertDreamSwitcherDialogShowing(true)
-        }
+        underTest.dismissDialog()
 
-    @Test
-    fun accessibilityAction_nonNullIfMultipleDreams() =
-        kosmos.runTest {
-            setDreamPlaylist(TEST_DREAM_1, TEST_DREAM_2, activeIndex = 0)
-
-            assertThat(underTest.dreamSwitcherAction).isNotNull()
-            assertDreamSwitcherDialogShowing(false)
-
-            underTest.dreamSwitcherAction?.action?.invoke()
-            assertDreamSwitcherDialogShowing(true)
-        }
+        assertDreamSwitcherDialogShowing(false)
+    }
 
     @Test
-    fun isOccluded_dialogShowing_true() =
-        kosmos.runTest {
-            underTest.showDialog()
-            assertDreamSwitcherDialogShowing(true)
-        }
+    fun accessibilityAction_nonNullIfSingleDream() = kosmos.runTest {
+        setDreamPlaylist(TEST_DREAM_2, activeIndex = 0)
+
+        assertThat(underTest.dreamSwitcherAction).isNotNull()
+        assertDreamSwitcherDialogShowing(false)
+
+        underTest.dreamSwitcherAction?.action?.invoke()
+        assertDreamSwitcherDialogShowing(true)
+    }
+
+    @Test
+    fun accessibilityAction_nonNullIfMultipleDreams() = kosmos.runTest {
+        setDreamPlaylist(TEST_DREAM_1, TEST_DREAM_2, activeIndex = 0)
+
+        assertThat(underTest.dreamSwitcherAction).isNotNull()
+        assertDreamSwitcherDialogShowing(false)
+
+        underTest.dreamSwitcherAction?.action?.invoke()
+        assertDreamSwitcherDialogShowing(true)
+    }
+
+    @Test
+    fun isOccluded_dialogShowing_true() = kosmos.runTest {
+        underTest.showDialog()
+        assertDreamSwitcherDialogShowing(true)
+    }
 
     @Test
     @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
-    fun occlusionTimeout_usesAccessibilityTimeout() =
-        kosmos.runTest {
-            // First, ensure the dream is not occluded so we can trigger a fresh occlusion
-            setSceneTransition(Idle(Scenes.Dream))
+    fun occlusionTimeout_usesAccessibilityTimeout() = kosmos.runTest {
+        // First, ensure the dream is not occluded so we can trigger a fresh occlusion
+        setSceneTransition(Idle(Scenes.Dream))
 
-            // Set custom accessibility timeout
-            val customTimeout = 60.seconds
-            fakeAccessibilityRepository.setRecommendedTimeout(customTimeout)
+        // Set custom accessibility timeout
+        val customTimeout = 60.seconds
+        fakeAccessibilityRepository.setRecommendedTimeout(customTimeout)
 
-            // Make dream occluded by switching to Shade scene. This will evaluate the new custom
-            // timeout.
-            setSceneTransition(Idle(Scenes.Shade))
-            Assert.runWithCurrentThreadAsMainThread { advanceTimeBy(16.seconds) }
+        // Make dream occluded by switching to Shade scene. This will evaluate the new custom
+        // timeout.
+        setSceneTransition(Idle(Scenes.Shade))
+        Assert.runWithCurrentThreadAsMainThread { advanceTimeBy(16.seconds) }
 
-            // Verify unocclude was NOT called yet because the timeout is longer
-            assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Shade)
-            Assert.runWithCurrentThreadAsMainThread { advanceTimeBy(45.seconds) }
+        // Verify unocclude was NOT called yet because the timeout is longer
+        assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Shade)
+        Assert.runWithCurrentThreadAsMainThread { advanceTimeBy(45.seconds) }
 
-            // Verify unocclude was called after custom timeout
-            assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Dream)
-        }
-
-    @Test
-    @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
-    fun occlusionTimeout_triggersUnocclude() =
-        kosmos.runTest {
-            // Make dream occluded by switching to Shade scene
-            setSceneTransition(Idle(Scenes.Shade))
-
-            Assert.runWithCurrentThreadAsMainThread { advanceTimeBy(16.seconds) }
-
-            // Verify unocclude was called by checking if scene changed back to Dream
-            assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Dream)
-        }
+        // Verify unocclude was called after custom timeout
+        assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Dream)
+    }
 
     @Test
     @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
-    fun occlusionTimeout_cancelledWhenUnoccluded() =
-        kosmos.runTest {
-            setSceneTransition(Idle(Scenes.Shade))
+    fun occlusionTimeout_triggersUnocclude() = kosmos.runTest {
+        // Make dream occluded by switching to Shade scene
+        setSceneTransition(Idle(Scenes.Shade))
 
-            advanceTimeBy(5.seconds)
+        Assert.runWithCurrentThreadAsMainThread { advanceTimeBy(16.seconds) }
 
-            // Unocclude by switching back to Dream scene
-            setSceneTransition(Idle(Scenes.Dream))
-
-            advanceTimeBy(11.seconds)
-
-            // Should still be on Dream scene
-            assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Dream)
-        }
+        // Verify unocclude was called by checking if scene changed back to Dream
+        assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Dream)
+    }
 
     @Test
     @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
-    fun occlusionTimeout_resetOnUserTouch() =
-        kosmos.runTest {
-            setSceneTransition(Idle(Scenes.Shade))
+    fun occlusionTimeout_cancelledWhenUnoccluded() = kosmos.runTest {
+        setSceneTransition(Idle(Scenes.Shade))
 
-            advanceTimeBy(5.seconds)
-            fakePowerRepository.userTouch()
+        advanceTimeBy(5.seconds)
 
-            advanceTimeBy(14.seconds)
+        // Unocclude by switching back to Dream scene
+        setSceneTransition(Idle(Scenes.Dream))
 
-            // Should still be on Shade scene (not timed out yet)
-            assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Shade)
+        advanceTimeBy(11.seconds)
 
-            Assert.runWithCurrentThreadAsMainThread { advanceTimeBy(2.seconds) }
+        // Should still be on Dream scene
+        assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Dream)
+    }
 
-            // Now it should have timed out and switched to Dream scene
-            assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Dream)
-        }
+    @Test
+    @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
+    fun occlusionTimeout_resetOnUserTouch() = kosmos.runTest {
+        setSceneTransition(Idle(Scenes.Shade))
+
+        advanceTimeBy(5.seconds)
+        fakePowerRepository.userTouch()
+
+        advanceTimeBy(14.seconds)
+
+        // Should still be on Shade scene (not timed out yet)
+        assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Shade)
+
+        Assert.runWithCurrentThreadAsMainThread { advanceTimeBy(2.seconds) }
+
+        // Now it should have timed out and switched to Dream scene
+        assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Dream)
+    }
 
     private fun Kosmos.setDreamPlaylist(
         vararg dreams: DreamItemModel,

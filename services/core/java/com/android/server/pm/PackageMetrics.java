@@ -489,52 +489,6 @@ public final class PackageMetrics {
         );
     }
 
-    static void onDependencyInstallationFailure(
-            int sessionId, String packageName, int errorCode, int installerPackageUid,
-            PackageInstaller.SessionParams params, int missingDependenciesCount) {
-        if (params == null) {
-            return;
-        }
-        int dataLoaderType = DataLoaderType.NONE;
-        if (params.dataLoaderParams != null) {
-            dataLoaderType = params.dataLoaderParams.getType();
-        }
-
-        FrameworkStatsLog.write(FrameworkStatsLog.PACKAGE_INSTALLATION_SESSION_REPORTED,
-                sessionId /* session_id */,
-                packageName /* package_name */,
-                INVALID_UID /* uid */,
-                null /* user_ids */,
-                null /* user_types */,
-                null /* original_user_ids */,
-                null /* original_user_types */,
-                errorCode /* public_return_code */,
-                0 /* internal_error_code */,
-                0 /* apks_size_bytes */,
-                0 /* version_code */,
-                null /* install_steps */,
-                null /* step_duration_millis */,
-                0 /* total_duration_millis */,
-                0 /* install_flags */,
-                installerPackageUid /* installer_package_uid */,
-                INVALID_UID /* original_installer_package_uid */,
-                dataLoaderType /* data_loader_type */,
-                params.requireUserAction /* user_action_required_type */,
-                (params.installFlags & PackageManager.INSTALL_INSTANT_APP) != 0 /* is_instant */,
-                false /* is_replace */,
-                false /* is_system */,
-                params.mode
-                        == PackageInstaller.SessionParams.MODE_INHERIT_EXISTING /* is_inherit */,
-                false /* is_installing_existing_as_user */,
-                false /* is_move_install */,
-                params.isStaged /* is_staged */,
-                true /* is_install_dependencies_enabled */,
-                missingDependenciesCount /* missing_dependencies_count */,
-                0 /* app_importance */,
-                false /* is_pqc_signed */
-        );
-    }
-
     private void reportInstallationToSecurityLog(int userId) {
         if (!SecurityLog.isLoggingEnabled()) {
             return;

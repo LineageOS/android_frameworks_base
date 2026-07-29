@@ -22,7 +22,6 @@ import android.view.WindowManager
 import android.window.TaskCreationParams
 import android.window.WindowContainerTransaction
 import com.android.wm.shell.hierarchy.containers.Container
-import com.android.wm.shell.hierarchy.modes.Mode
 import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
 
 /**
@@ -40,6 +39,8 @@ class SplitHierarchyManager(
     private val rootsPerDisplay = mutableMapOf<Int, Container>()
     private val nodeRoots = mutableMapOf<Container, MutableList<Container>>()
 
+    fun getDisplayForRoot(root: Container): Int? =
+        rootsPerDisplay.entries.firstOrNull { it.value == root }?.key
     fun getRootForDisplay(displayId: Int): Container? = rootsPerDisplay[displayId]
     fun getNodesForRoot(root: Container): MutableList<Container>? = nodeRoots[root]
     fun getRegisteredDisplays(): List<Int> = rootsPerDisplay.keys.toList()

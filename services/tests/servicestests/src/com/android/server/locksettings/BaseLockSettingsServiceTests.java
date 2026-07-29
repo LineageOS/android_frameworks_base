@@ -201,7 +201,9 @@ public abstract class BaseLockSettingsServiceTests {
                         mStorage,
                         mUserManager,
                         mPasswordSlotManager,
-                        mKeyStoreRule.getKeyStore());
+                        mKeyStoreRule.getKeyStore(),
+                        () -> mInjector.getSystemTime(),
+                        () -> mInjector.getTimeSinceBoot());
         mAuthSecretService = mock(IAuthSecret.class);
         mInjector =
                 new LockSettingsServiceTestable.MockInjector(

@@ -7791,7 +7791,7 @@ public class AudioService extends IAudioService.Stub
         SetModeDeathHandler currentModeHandler = null;
         synchronized (mDeviceBroker.mSetModeLock) {
             for (SetModeDeathHandler h : mSetModeDeathHandlers) {
-                if (h.getPid() == pid) {
+                if (Objects.equals(h.getBinder(), cb)) {
                     currentModeHandler = h;
                     break;
                 }

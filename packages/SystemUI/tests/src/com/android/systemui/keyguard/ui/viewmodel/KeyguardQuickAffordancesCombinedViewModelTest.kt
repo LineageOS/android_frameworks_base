@@ -74,6 +74,7 @@ import com.android.systemui.settings.UserFileManager
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shared.keyguard.shared.model.KeyguardQuickAffordanceSlots
+import com.android.systemui.statusbar.phone.systemUIDialogDismissReceiverFactory
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.testKosmos
 import com.android.systemui.util.FakeSharedPreferences
@@ -316,6 +317,7 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
                         accessibilityInteractor = kosmos.accessibilityInteractor,
                         sceneInteractor = { kosmos.sceneInteractor },
                         msdlPlayer = { kosmos.msdlPlayer },
+                        dismissReceiverFactory = kosmos.systemUIDialogDismissReceiverFactory,
                     ),
                 keyguardInteractor = keyguardInteractor,
                 shadeInteractor = shadeInteractor,
@@ -346,193 +348,146 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun startButton_present_visibleModel_startsActivityOnClick() =
-        testScope.runTest {
-            repository.setKeyguardShowing(true)
-            val latest = collectLastValue(underTest.startButton)
+    fun startButton_present_visibleModel_startsActivityOnClick() = testScope.runTest {
+        repository.setKeyguardShowing(true)
+        val latest = collectLastValue(underTest.startButton)
 
-            val testConfig =
-                TestConfig(
-                    isVisible = true,
-                    isClickable = true,
-                    isActivated = true,
-                    icon = testIcon,
-                    canShowWhileLocked = false,
-                    intent = Intent("action"),
-                    slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
-                )
-            val configKey =
-                setUpQuickAffordanceModel(
-                    position = KeyguardQuickAffordancePosition.BOTTOM_START,
-                    testConfig = testConfig,
-                )
-
-            assertQuickAffordanceViewModel(
-                viewModel = latest(),
+        val testConfig =
+            TestConfig(
+                isVisible = true,
+                isClickable = true,
+                isActivated = true,
+                icon = testIcon,
+                canShowWhileLocked = false,
+                intent = Intent("action"),
+                slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
+            )
+        val configKey =
+            setUpQuickAffordanceModel(
+                position = KeyguardQuickAffordancePosition.BOTTOM_START,
                 testConfig = testConfig,
-                configKey = configKey,
             )
-        }
+
+        assertQuickAffordanceViewModel(
+            viewModel = latest(),
+            testConfig = testConfig,
+            configKey = configKey,
+        )
+    }
 
     @Test
-    fun nonTintedIcon_clearsTintFromIcon() =
-        testScope.runTest {
-            val drawable: Drawable = mock()
-            val icon = Icon.Loaded(drawable = drawable, contentDescription = null)
+    fun nonTintedIcon_clearsTintFromIcon() = testScope.runTest {
+        val drawable: Drawable = mock()
+        val icon = Icon.Loaded(drawable = drawable, contentDescription = null)
 
-            underTest.nonTintedIcon(icon)
+        underTest.nonTintedIcon(icon)
 
-            verify(drawable).setTintList(isNull())
-        }
+        verify(drawable).setTintList(isNull())
+    }
 
     @Test
-    fun startButton_hiddenWhenDevicePolicyDisablesAllKeyguardFeatures() =
-        testScope.runTest {
-            whenever(devicePolicyManager.getKeyguardDisabledFeatures(null, userTracker.userId))
-                .thenReturn(DevicePolicyManager.KEYGUARD_DISABLE_FEATURES_ALL)
-            repository.setKeyguardShowing(true)
-            val latest by collectLastValue(underTest.startButton)
+    fun startButton_hiddenWhenDevicePolicyDisablesAllKeyguardFeatures() = testScope.runTest {
+        whenever(devicePolicyManager.getKeyguardDisabledFeatures(null, userTracker.userId))
+            .thenReturn(DevicePolicyManager.KEYGUARD_DISABLE_FEATURES_ALL)
+        repository.setKeyguardShowing(true)
+        val latest by collectLastValue(underTest.startButton)
 
-            val testConfig =
+        val testConfig =
+            TestConfig(
+                isVisible = true,
+                isClickable = true,
+                isActivated = true,
+                icon = testIcon,
+                canShowWhileLocked = false,
+                intent = Intent("action"),
+                slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
+            )
+        val configKey =
+            setUpQuickAffordanceModel(
+                position = KeyguardQuickAffordancePosition.BOTTOM_START,
+                testConfig = testConfig,
+            )
+
+        assertQuickAffordanceViewModel(
+            viewModel = latest,
+            testConfig =
                 TestConfig(
-                    isVisible = true,
-                    isClickable = true,
-                    isActivated = true,
-                    icon = testIcon,
-                    canShowWhileLocked = false,
-                    intent = Intent("action"),
+                    isVisible = false,
                     slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
-                )
-            val configKey =
-                setUpQuickAffordanceModel(
-                    position = KeyguardQuickAffordancePosition.BOTTOM_START,
-                    testConfig = testConfig,
-                )
-
-            assertQuickAffordanceViewModel(
-                viewModel = latest,
-                testConfig =
-                    TestConfig(
-                        isVisible = false,
-                        slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
-                    ),
-                configKey = configKey,
-            )
-        }
+                ),
+            configKey = configKey,
+        )
+    }
 
     @Test
-    fun startButton_inPreviewMode_onPreviewQuickAffordanceSelected() =
-        testScope.runTest {
-            underTest.onPreviewSlotSelected(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START)
-            underTest.enablePreviewMode(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START, true)
+    fun startButton_inPreviewMode_onPreviewQuickAffordanceSelected() = testScope.runTest {
+        underTest.onPreviewSlotSelected(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START)
+        underTest.enablePreviewMode(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START, true)
 
-            repository.setKeyguardShowing(false)
-            val latest = collectLastValue(underTest.startButton)
+        repository.setKeyguardShowing(false)
+        val latest = collectLastValue(underTest.startButton)
 
-            val icon = testIcon
-            val testConfig =
-                TestConfig(
-                    isVisible = true,
-                    isClickable = true,
-                    isActivated = true,
-                    icon = icon,
-                    canShowWhileLocked = false,
-                    intent = null,
-                    slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
-                )
-            val defaultConfigKey =
-                setUpQuickAffordanceModel(
-                    position = KeyguardQuickAffordancePosition.BOTTOM_START,
-                    testConfig = testConfig,
-                )
-
-            // Set up the quick access wallet config
-            val quickAccessWalletAffordanceConfigKey =
-                quickAccessWalletAffordanceConfig
-                    .apply {
-                        onTriggeredResult =
-                            KeyguardQuickAffordanceConfig.OnTriggeredResult.StartActivity(
-                                intent = Intent("action"),
-                                canShowWhileLocked = false,
-                            )
-                        setState(
-                            KeyguardQuickAffordanceConfig.LockScreenState.Visible(
-                                icon = icon,
-                                activationState = ActivationState.Active,
-                            )
-                        )
-                    }
-                    .let {
-                        KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId() +
-                            "::${quickAccessWalletAffordanceConfig.key}"
-                    }
-
-            // onPreviewQuickAffordanceSelected should trigger the override with the quick access
-            // wallet quick affordance
-            underTest.onPreviewQuickAffordanceSelected(
-                KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START,
-                BuiltInKeyguardQuickAffordanceKeys.QUICK_ACCESS_WALLET,
+        val icon = testIcon
+        val testConfig =
+            TestConfig(
+                isVisible = true,
+                isClickable = true,
+                isActivated = true,
+                icon = icon,
+                canShowWhileLocked = false,
+                intent = null,
+                slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
             )
-            Truth.assertThat(latest()?.configKey).isEqualTo(quickAccessWalletAffordanceConfigKey)
+        val defaultConfigKey =
+            setUpQuickAffordanceModel(
+                position = KeyguardQuickAffordancePosition.BOTTOM_START,
+                testConfig = testConfig,
+            )
 
-            // onClearPreviewQuickAffordances should make the default quick affordance shows again
-            underTest.onClearPreviewQuickAffordances()
-            Truth.assertThat(latest()?.configKey).isEqualTo(defaultConfigKey)
-        }
-
-    @Test
-    fun startButton_inPreviewMode_visibleEvenWhenKeyguardNotShowing() =
-        testScope.runTest {
-            underTest.onPreviewSlotSelected(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START)
-            underTest.enablePreviewMode(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START, true)
-
-            repository.setKeyguardShowing(false)
-            val latest = collectLastValue(underTest.startButton)
-
-            val icon = testIcon
-            val configKey =
-                setUpQuickAffordanceModel(
-                    position = KeyguardQuickAffordancePosition.BOTTOM_START,
-                    testConfig =
-                        TestConfig(
-                            isVisible = true,
-                            isClickable = true,
-                            isActivated = true,
-                            icon = icon,
-                            canShowWhileLocked = false,
+        // Set up the quick access wallet config
+        val quickAccessWalletAffordanceConfigKey =
+            quickAccessWalletAffordanceConfig
+                .apply {
+                    onTriggeredResult =
+                        KeyguardQuickAffordanceConfig.OnTriggeredResult.StartActivity(
                             intent = Intent("action"),
-                            slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
-                        ),
-                )
+                            canShowWhileLocked = false,
+                        )
+                    setState(
+                        KeyguardQuickAffordanceConfig.LockScreenState.Visible(
+                            icon = icon,
+                            activationState = ActivationState.Active,
+                        )
+                    )
+                }
+                .let {
+                    KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId() +
+                        "::${quickAccessWalletAffordanceConfig.key}"
+                }
 
-            assertQuickAffordanceViewModel(
-                viewModel = latest(),
-                testConfig =
-                    TestConfig(
-                        isVisible = true,
-                        isClickable = false,
-                        isActivated = false,
-                        icon = icon,
-                        canShowWhileLocked = false,
-                        intent = Intent("action"),
-                        isSelected = true,
-                        slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
-                    ),
-                configKey = configKey,
-            )
-            Truth.assertThat(latest()?.isSelected).isTrue()
-        }
+        // onPreviewQuickAffordanceSelected should trigger the override with the quick access
+        // wallet quick affordance
+        underTest.onPreviewQuickAffordanceSelected(
+            KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START,
+            BuiltInKeyguardQuickAffordanceKeys.QUICK_ACCESS_WALLET,
+        )
+        Truth.assertThat(latest()?.configKey).isEqualTo(quickAccessWalletAffordanceConfigKey)
+
+        // onClearPreviewQuickAffordances should make the default quick affordance shows again
+        underTest.onClearPreviewQuickAffordances()
+        Truth.assertThat(latest()?.configKey).isEqualTo(defaultConfigKey)
+    }
 
     @Test
-    fun endButton_inHighlightedPreviewMode_dimmedWhenOtherIsSelected() =
-        testScope.runTest {
-            underTest.onPreviewSlotSelected(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START)
-            underTest.enablePreviewMode(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START, true)
+    fun startButton_inPreviewMode_visibleEvenWhenKeyguardNotShowing() = testScope.runTest {
+        underTest.onPreviewSlotSelected(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START)
+        underTest.enablePreviewMode(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START, true)
 
-            repository.setKeyguardShowing(false)
-            val endButton = collectLastValue(underTest.endButton)
+        repository.setKeyguardShowing(false)
+        val latest = collectLastValue(underTest.startButton)
 
-            val icon = testIcon
+        val icon = testIcon
+        val configKey =
             setUpQuickAffordanceModel(
                 position = KeyguardQuickAffordancePosition.BOTTOM_START,
                 testConfig =
@@ -546,308 +501,332 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
                         slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
                     ),
             )
-            val configKey =
-                setUpQuickAffordanceModel(
-                    position = KeyguardQuickAffordancePosition.BOTTOM_END,
-                    testConfig =
-                        TestConfig(
-                            isVisible = true,
-                            isClickable = true,
-                            isActivated = true,
-                            icon = icon,
-                            canShowWhileLocked = false,
-                            intent = Intent("action"),
-                            slotId = KeyguardQuickAffordancePosition.BOTTOM_END.toSlotId(),
-                        ),
-                )
 
-            assertQuickAffordanceViewModel(
-                viewModel = endButton(),
-                testConfig =
-                    TestConfig(
-                        isVisible = true,
-                        isClickable = false,
-                        isActivated = false,
-                        icon = icon,
-                        canShowWhileLocked = false,
-                        intent = Intent("action"),
-                        isDimmed = true,
-                        slotId = KeyguardQuickAffordancePosition.BOTTOM_END.toSlotId(),
-                    ),
-                configKey = configKey,
-            )
-        }
-
-    @Test
-    fun endButton_present_visibleModel_doNothingOnClick() =
-        testScope.runTest {
-            repository.setKeyguardShowing(true)
-            val latest = collectLastValue(underTest.endButton)
-
-            val config =
+        assertQuickAffordanceViewModel(
+            viewModel = latest(),
+            testConfig =
                 TestConfig(
                     isVisible = true,
-                    isClickable = true,
-                    icon = testIcon,
+                    isClickable = false,
+                    isActivated = false,
+                    icon = icon,
                     canShowWhileLocked = false,
-                    intent =
-                        null, // This will cause it to tell the system that the click was handled.
-                    slotId = KeyguardQuickAffordancePosition.BOTTOM_END.toSlotId(),
-                )
-            val configKey =
-                setUpQuickAffordanceModel(
-                    position = KeyguardQuickAffordancePosition.BOTTOM_END,
-                    testConfig = config,
-                )
-
-            assertQuickAffordanceViewModel(
-                viewModel = latest(),
-                testConfig = config,
-                configKey = configKey,
-            )
-        }
-
-    @Test
-    fun startButton_notPresent_modelIsHidden() =
-        testScope.runTest {
-            val latest = collectLastValue(underTest.startButton)
-
-            val config =
-                TestConfig(
-                    isVisible = false,
+                    intent = Intent("action"),
+                    isSelected = true,
                     slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
-                )
-            val configKey =
-                setUpQuickAffordanceModel(
-                    position = KeyguardQuickAffordancePosition.BOTTOM_START,
-                    testConfig = config,
-                )
-
-            assertQuickAffordanceViewModel(
-                viewModel = latest(),
-                testConfig = config,
-                configKey = configKey,
-            )
-        }
+                ),
+            configKey = configKey,
+        )
+        Truth.assertThat(latest()?.isSelected).isTrue()
+    }
 
     @Test
-    fun animateButtonReveal() =
-        testScope.runTest {
-            repository.setKeyguardShowing(true)
-            val testConfig =
+    fun endButton_inHighlightedPreviewMode_dimmedWhenOtherIsSelected() = testScope.runTest {
+        underTest.onPreviewSlotSelected(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START)
+        underTest.enablePreviewMode(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START, true)
+
+        repository.setKeyguardShowing(false)
+        val endButton = collectLastValue(underTest.endButton)
+
+        val icon = testIcon
+        setUpQuickAffordanceModel(
+            position = KeyguardQuickAffordancePosition.BOTTOM_START,
+            testConfig =
                 TestConfig(
                     isVisible = true,
                     isClickable = true,
-                    icon = testIcon,
+                    isActivated = true,
+                    icon = icon,
                     canShowWhileLocked = false,
                     intent = Intent("action"),
                     slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
-                )
+                ),
+        )
+        val configKey =
+            setUpQuickAffordanceModel(
+                position = KeyguardQuickAffordancePosition.BOTTOM_END,
+                testConfig =
+                    TestConfig(
+                        isVisible = true,
+                        isClickable = true,
+                        isActivated = true,
+                        icon = icon,
+                        canShowWhileLocked = false,
+                        intent = Intent("action"),
+                        slotId = KeyguardQuickAffordancePosition.BOTTOM_END.toSlotId(),
+                    ),
+            )
 
+        assertQuickAffordanceViewModel(
+            viewModel = endButton(),
+            testConfig =
+                TestConfig(
+                    isVisible = true,
+                    isClickable = false,
+                    isActivated = false,
+                    icon = icon,
+                    canShowWhileLocked = false,
+                    intent = Intent("action"),
+                    isDimmed = true,
+                    slotId = KeyguardQuickAffordancePosition.BOTTOM_END.toSlotId(),
+                ),
+            configKey = configKey,
+        )
+    }
+
+    @Test
+    fun endButton_present_visibleModel_doNothingOnClick() = testScope.runTest {
+        repository.setKeyguardShowing(true)
+        val latest = collectLastValue(underTest.endButton)
+
+        val config =
+            TestConfig(
+                isVisible = true,
+                isClickable = true,
+                icon = testIcon,
+                canShowWhileLocked = false,
+                intent = null, // This will cause it to tell the system that the click was handled.
+                slotId = KeyguardQuickAffordancePosition.BOTTOM_END.toSlotId(),
+            )
+        val configKey =
+            setUpQuickAffordanceModel(
+                position = KeyguardQuickAffordancePosition.BOTTOM_END,
+                testConfig = config,
+            )
+
+        assertQuickAffordanceViewModel(
+            viewModel = latest(),
+            testConfig = config,
+            configKey = configKey,
+        )
+    }
+
+    @Test
+    fun startButton_notPresent_modelIsHidden() = testScope.runTest {
+        val latest = collectLastValue(underTest.startButton)
+
+        val config =
+            TestConfig(
+                isVisible = false,
+                slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
+            )
+        val configKey =
+            setUpQuickAffordanceModel(
+                position = KeyguardQuickAffordancePosition.BOTTOM_START,
+                testConfig = config,
+            )
+
+        assertQuickAffordanceViewModel(
+            viewModel = latest(),
+            testConfig = config,
+            configKey = configKey,
+        )
+    }
+
+    @Test
+    fun animateButtonReveal() = testScope.runTest {
+        repository.setKeyguardShowing(true)
+        val testConfig =
+            TestConfig(
+                isVisible = true,
+                isClickable = true,
+                icon = testIcon,
+                canShowWhileLocked = false,
+                intent = Intent("action"),
+                slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
+            )
+
+        setUpQuickAffordanceModel(
+            position = KeyguardQuickAffordancePosition.BOTTOM_START,
+            testConfig = testConfig,
+        )
+
+        val value = collectLastValue(underTest.startButton.map { it.animateReveal })
+
+        Truth.assertThat(value()).isFalse()
+        repository.setAnimateDozingTransitions(true)
+        Truth.assertThat(value()).isTrue()
+        repository.setAnimateDozingTransitions(false)
+        Truth.assertThat(value()).isFalse()
+    }
+
+    @Test
+    fun isClickable_trueWhenAlphaAtThreshold() = testScope.runTest {
+        repository.setKeyguardShowing(true)
+        repository.setKeyguardAlpha(
+            KeyguardQuickAffordancesCombinedViewModel.AFFORDANCE_FULLY_OPAQUE_ALPHA_THRESHOLD
+        )
+
+        val testConfig =
+            TestConfig(
+                isVisible = true,
+                isClickable = true,
+                icon = testIcon,
+                canShowWhileLocked = false,
+                intent = Intent("action"),
+                slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
+            )
+        val configKey =
             setUpQuickAffordanceModel(
                 position = KeyguardQuickAffordancePosition.BOTTOM_START,
                 testConfig = testConfig,
             )
 
-            val value = collectLastValue(underTest.startButton.map { it.animateReveal })
+        val latest = collectLastValue(underTest.startButton)
 
-            Truth.assertThat(value()).isFalse()
-            repository.setAnimateDozingTransitions(true)
-            Truth.assertThat(value()).isTrue()
-            repository.setAnimateDozingTransitions(false)
-            Truth.assertThat(value()).isFalse()
-        }
-
-    @Test
-    fun isClickable_trueWhenAlphaAtThreshold() =
-        testScope.runTest {
-            repository.setKeyguardShowing(true)
-            repository.setKeyguardAlpha(
-                KeyguardQuickAffordancesCombinedViewModel.AFFORDANCE_FULLY_OPAQUE_ALPHA_THRESHOLD
-            )
-
-            val testConfig =
-                TestConfig(
-                    isVisible = true,
-                    isClickable = true,
-                    icon = testIcon,
-                    canShowWhileLocked = false,
-                    intent = Intent("action"),
-                    slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
-                )
-            val configKey =
-                setUpQuickAffordanceModel(
-                    position = KeyguardQuickAffordancePosition.BOTTOM_START,
-                    testConfig = testConfig,
-                )
-
-            val latest = collectLastValue(underTest.startButton)
-
-            assertQuickAffordanceViewModel(
-                viewModel = latest(),
-                testConfig = testConfig,
-                configKey = configKey,
-            )
-        }
+        assertQuickAffordanceViewModel(
+            viewModel = latest(),
+            testConfig = testConfig,
+            configKey = configKey,
+        )
+    }
 
     @Test
-    fun isClickable_trueWhenAlphaAboveThreshold() =
-        testScope.runTest {
-            repository.setKeyguardShowing(true)
-            val latest = collectLastValue(underTest.startButton)
-            repository.setKeyguardAlpha(
-                min(
-                    1f,
-                    KeyguardQuickAffordancesCombinedViewModel
-                        .AFFORDANCE_FULLY_OPAQUE_ALPHA_THRESHOLD + 0.1f,
-                )
-            )
-
-            val testConfig =
-                TestConfig(
-                    isVisible = true,
-                    isClickable = true,
-                    icon = testIcon,
-                    canShowWhileLocked = false,
-                    intent = Intent("action"),
-                    slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
-                )
-            val configKey =
-                setUpQuickAffordanceModel(
-                    position = KeyguardQuickAffordancePosition.BOTTOM_START,
-                    testConfig = testConfig,
-                )
-
-            assertQuickAffordanceViewModel(
-                viewModel = latest(),
-                testConfig = testConfig,
-                configKey = configKey,
-            )
-        }
-
-    @Test
-    fun isClickable_falseWhenAlphaBelowThreshold() =
-        testScope.runTest {
-            intendedAlphaMutableStateFlow.value =
-                KeyguardQuickAffordancesCombinedViewModel.AFFORDANCE_FULLY_OPAQUE_ALPHA_THRESHOLD -
-                    .1f
-            // the viewModel does a `map { 1 - it }` on this value, which is why it's different
-            intendedShadeAlphaMutableStateFlow.value =
+    fun isClickable_trueWhenAlphaAboveThreshold() = testScope.runTest {
+        repository.setKeyguardShowing(true)
+        val latest = collectLastValue(underTest.startButton)
+        repository.setKeyguardAlpha(
+            min(
+                1f,
                 KeyguardQuickAffordancesCombinedViewModel.AFFORDANCE_FULLY_OPAQUE_ALPHA_THRESHOLD +
-                    .1f
-            repository.setKeyguardShowing(true)
-            val latest = collectLastValue(underTest.startButton)
-
-            val testConfig =
-                TestConfig(
-                    isVisible = false,
-                    isClickable = false,
-                    icon = testIcon,
-                    canShowWhileLocked = false,
-                    intent = Intent("action"),
-                    slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
-                )
-            val configKey =
-                setUpQuickAffordanceModel(
-                    position = KeyguardQuickAffordancePosition.BOTTOM_START,
-                    testConfig = testConfig,
-                )
-
-            assertQuickAffordanceViewModel(
-                viewModel = latest(),
-                testConfig = testConfig,
-                configKey = configKey,
+                    0.1f,
             )
-        }
+        )
+
+        val testConfig =
+            TestConfig(
+                isVisible = true,
+                isClickable = true,
+                icon = testIcon,
+                canShowWhileLocked = false,
+                intent = Intent("action"),
+                slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
+            )
+        val configKey =
+            setUpQuickAffordanceModel(
+                position = KeyguardQuickAffordancePosition.BOTTOM_START,
+                testConfig = testConfig,
+            )
+
+        assertQuickAffordanceViewModel(
+            viewModel = latest(),
+            testConfig = testConfig,
+            configKey = configKey,
+        )
+    }
 
     @Test
-    fun isClickable_falseWhenAlphaAtZero() =
-        testScope.runTest {
-            intendedAlphaMutableStateFlow.value = 0f
-            intendedShadeAlphaMutableStateFlow.value = 1f
-            repository.setKeyguardShowing(true)
-            val latest = collectLastValue(underTest.startButton)
+    fun isClickable_falseWhenAlphaBelowThreshold() = testScope.runTest {
+        intendedAlphaMutableStateFlow.value =
+            KeyguardQuickAffordancesCombinedViewModel.AFFORDANCE_FULLY_OPAQUE_ALPHA_THRESHOLD - .1f
+        // the viewModel does a `map { 1 - it }` on this value, which is why it's different
+        intendedShadeAlphaMutableStateFlow.value =
+            KeyguardQuickAffordancesCombinedViewModel.AFFORDANCE_FULLY_OPAQUE_ALPHA_THRESHOLD + .1f
+        repository.setKeyguardShowing(true)
+        val latest = collectLastValue(underTest.startButton)
 
-            val testConfig =
-                TestConfig(
-                    isVisible = false,
-                    isClickable = false,
-                    icon = testIcon,
-                    canShowWhileLocked = false,
-                    intent = Intent("action"),
-                    slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
-                )
-            val configKey =
-                setUpQuickAffordanceModel(
-                    position = KeyguardQuickAffordancePosition.BOTTOM_START,
-                    testConfig = testConfig,
-                )
-
-            assertQuickAffordanceViewModel(
-                viewModel = latest(),
-                testConfig = testConfig,
-                configKey = configKey,
+        val testConfig =
+            TestConfig(
+                isVisible = false,
+                isClickable = false,
+                icon = testIcon,
+                canShowWhileLocked = false,
+                intent = Intent("action"),
+                slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
             )
-        }
+        val configKey =
+            setUpQuickAffordanceModel(
+                position = KeyguardQuickAffordancePosition.BOTTOM_START,
+                testConfig = testConfig,
+            )
+
+        assertQuickAffordanceViewModel(
+            viewModel = latest(),
+            testConfig = testConfig,
+            configKey = configKey,
+        )
+    }
 
     @Test
-    fun shadeExpansionAlpha_changes_whenOnLockscreen() =
-        testScope.runTest {
-            kosmos.setTransition(
-                sceneTransition = Idle(Scenes.Lockscreen),
-                stateTransition = TransitionStep(from = AOD, to = LOCKSCREEN),
-            )
-            intendedShadeAlphaMutableStateFlow.value = 0.25f
-            val underTest = collectLastValue(underTest.transitionAlpha)
-            assertEquals(0.75f, underTest())
+    fun isClickable_falseWhenAlphaAtZero() = testScope.runTest {
+        intendedAlphaMutableStateFlow.value = 0f
+        intendedShadeAlphaMutableStateFlow.value = 1f
+        repository.setKeyguardShowing(true)
+        val latest = collectLastValue(underTest.startButton)
 
-            intendedShadeAlphaMutableStateFlow.value = 0.3f
-            assertEquals(0.7f, underTest())
-        }
+        val testConfig =
+            TestConfig(
+                isVisible = false,
+                isClickable = false,
+                icon = testIcon,
+                canShowWhileLocked = false,
+                intent = Intent("action"),
+                slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
+            )
+        val configKey =
+            setUpQuickAffordanceModel(
+                position = KeyguardQuickAffordancePosition.BOTTOM_START,
+                testConfig = testConfig,
+            )
+
+        assertQuickAffordanceViewModel(
+            viewModel = latest(),
+            testConfig = testConfig,
+            configKey = configKey,
+        )
+    }
+
+    @Test
+    fun shadeExpansionAlpha_changes_whenOnLockscreen() = testScope.runTest {
+        kosmos.setTransition(
+            sceneTransition = Idle(Scenes.Lockscreen),
+            stateTransition = TransitionStep(from = AOD, to = LOCKSCREEN),
+        )
+        intendedShadeAlphaMutableStateFlow.value = 0.25f
+        val underTest = collectLastValue(underTest.transitionAlpha)
+        assertEquals(0.75f, underTest())
+
+        intendedShadeAlphaMutableStateFlow.value = 0.3f
+        assertEquals(0.7f, underTest())
+    }
 
     @Test
     @EnableSceneContainer
-    fun shadeExpansionAlpha_changes_whenTransitioningFromShadeToLockscreen() =
-        testScope.runTest {
-            kosmos.setTransition(
-                sceneTransition = Idle(Scenes.Shade),
-                stateTransition = TransitionStep(from = LOCKSCREEN, to = UNDEFINED, value = 1f),
-            )
+    fun shadeExpansionAlpha_changes_whenTransitioningFromShadeToLockscreen() = testScope.runTest {
+        kosmos.setTransition(
+            sceneTransition = Idle(Scenes.Shade),
+            stateTransition = TransitionStep(from = LOCKSCREEN, to = UNDEFINED, value = 1f),
+        )
 
-            // Ignores shadeInteractor if not in transition
-            intendedShadeAlphaMutableStateFlow.value = 0.25f
-            val alpha by collectLastValue(underTest.transitionAlpha)
-            assertEquals(0f, alpha)
+        // Ignores shadeInteractor if not in transition
+        intendedShadeAlphaMutableStateFlow.value = 0.25f
+        val alpha by collectLastValue(underTest.transitionAlpha)
+        assertEquals(0f, alpha)
 
-            kosmos.setTransition(
-                sceneTransition =
-                    Transition(
-                        from = Scenes.Shade,
-                        to = Scenes.Lockscreen,
-                        progress = flowOf(0.1f),
-                    ),
-                stateTransition = TransitionStep(from = UNDEFINED, to = LOCKSCREEN, value = 0.1f),
-            )
-            runCurrent()
-            intendedShadeAlphaMutableStateFlow.value = 0.3f
-            assertEquals(0.7f, alpha)
-        }
+        kosmos.setTransition(
+            sceneTransition =
+                Transition(from = Scenes.Shade, to = Scenes.Lockscreen, progress = flowOf(0.1f)),
+            stateTransition = TransitionStep(from = UNDEFINED, to = LOCKSCREEN, value = 0.1f),
+        )
+        runCurrent()
+        intendedShadeAlphaMutableStateFlow.value = 0.3f
+        assertEquals(0.7f, alpha)
+    }
 
     @Test
-    fun shadeExpansionAlpha_alwaysZero_whenNotOnLockscreen() =
-        testScope.runTest {
-            kosmos.setTransition(
-                sceneTransition = Idle(Scenes.Gone),
-                stateTransition = TransitionStep(from = AOD, to = GONE),
-                skipChangeScene = true,
-            )
-            intendedShadeAlphaMutableStateFlow.value = 0.5f
-            val underTest = collectLastValue(underTest.transitionAlpha)
-            assertEquals(0f, underTest())
+    fun shadeExpansionAlpha_alwaysZero_whenNotOnLockscreen() = testScope.runTest {
+        kosmos.setTransition(
+            sceneTransition = Idle(Scenes.Gone),
+            stateTransition = TransitionStep(from = AOD, to = GONE),
+            skipChangeScene = true,
+        )
+        intendedShadeAlphaMutableStateFlow.value = 0.5f
+        val underTest = collectLastValue(underTest.transitionAlpha)
+        assertEquals(0f, underTest())
 
-            intendedShadeAlphaMutableStateFlow.value = 0.25f
-            assertEquals(0f, underTest())
-        }
+        intendedShadeAlphaMutableStateFlow.value = 0.25f
+        assertEquals(0f, underTest())
+    }
 
     private suspend fun setUpQuickAffordanceModel(
         position: KeyguardQuickAffordancePosition,

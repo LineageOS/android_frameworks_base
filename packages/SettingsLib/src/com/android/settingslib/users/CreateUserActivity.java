@@ -22,6 +22,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.os.UserManager;
 import android.view.MotionEvent;
 
 import androidx.annotation.NonNull;
@@ -95,6 +96,7 @@ public class CreateUserActivity extends Activity {
                 this::startActivity,
                 canCreateAdminUser,
                 canEditUserInfo,
+                UserManager.USER_TYPE_FULL_SECONDARY,
                 this::setSuccessResult,
                 this::cancel
         );

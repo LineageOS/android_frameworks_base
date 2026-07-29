@@ -436,6 +436,8 @@ public class StatusBarManager {
      * that as the default icon and action to launch before a call to {@link #setAgentTask} with a
      * non {@code null} {@link AgentTaskState} is made. This is effectively the default state.
      *
+     * <p>Default icons will <b>not</b> be animated, unlike icons for active tasks.
+     *
      * <p>In order to revert to this state, call {@link #setAgentTask} with a {@code null} request.
      *
      * <p>Having an activity with this {@code intent-filter} is a requirement to be able to use the
@@ -1904,6 +1906,9 @@ public class StatusBarManager {
      *
      * <p>A {@code null} request will reset the state to the default, defined using
      * {@link #ACTION_AGENT_TASK_MAIN}.
+     *
+     * <p>This operation can only be performed for the current user. Trying to set an update for
+     * a user that is not the current user will not succeed.
      *
      * @param request         the agent task information to show to the user, or {@code null} to
      *                        reset to default

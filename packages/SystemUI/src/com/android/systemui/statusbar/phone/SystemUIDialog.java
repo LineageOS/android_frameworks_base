@@ -53,13 +53,16 @@ import androidx.savedstate.SavedStateRegistryController;
 import androidx.savedstate.SavedStateRegistryOwner;
 import androidx.savedstate.ViewTreeSavedStateRegistryOwner;
 
-import com.android.systemui.Dependency;
 import com.android.systemui.animation.DialogTransitionAnimator;
 import com.android.systemui.broadcast.BroadcastDispatcher;
 import com.android.systemui.dagger.qualifiers.Application;
 import com.android.systemui.res.R;
 import com.android.systemui.util.DialogKt;
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor;
+
+import dagger.assisted.Assisted;
+import dagger.assisted.AssistedFactory;
+import dagger.assisted.AssistedInject;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -127,7 +130,7 @@ public final class SystemUIDialog extends AlertDialog {
     public static class Factory {
         private final Context mContext;
         private final SystemUIDialogManager mSystemUIDialogManager;
-        private final BroadcastDispatcher mBroadcastDispatcher;
+        private final DismissReceiver.Factory mDismissReceiverFactory;
         private final DialogTransitionAnimator mDialogTransitionAnimator;
         private final WindowRootViewBlurInteractor mBlurInteractor;
 
@@ -135,12 +138,12 @@ public final class SystemUIDialog extends AlertDialog {
         public Factory(
                 @Application Context context,
                 SystemUIDialogManager systemUIDialogManager,
-                BroadcastDispatcher broadcastDispatcher,
+                DismissReceiver.Factory dismissReceiverFactory,
                 DialogTransitionAnimator dialogTransitionAnimator,
                 WindowRootViewBlurInteractor blurInteractor) {
             mContext = context;
             mSystemUIDialogManager = systemUIDialogManager;
-            mBroadcastDispatcher = broadcastDispatcher;
+            mDismissReceiverFactory = dismissReceiverFactory;
             mDialogTransitionAnimator = dialogTransitionAnimator;
             mBlurInteractor = blurInteractor;
         }
@@ -208,7 +211,7 @@ public final class SystemUIDialog extends AlertDialog {
                     dismissOnDeviceLock,
                     false /* refreshBackgroundOnThemeChange */,
                     mSystemUIDialogManager,
-                    mBroadcastDispatcher,
+                    mDismissReceiverFactory,
                     mDialogTransitionAnimator,
                     mBlurInteractor,
                     dialogDelegate,
@@ -251,7 +254,7 @@ public final class SystemUIDialog extends AlertDialog {
             boolean dismissOnDeviceLock,
             boolean refreshBackgroundOnThemeChange,
             @NonNull SystemUIDialogManager dialogManager,
-            @NonNull BroadcastDispatcher broadcastDispatcher,
+            @NonNull DismissReceiver.Factory dismissReceiverFactory,
             @NonNull DialogTransitionAnimator dialogTransitionAnimator,
             @NonNull WindowRootViewBlurInteractor blurInteractor,
             DialogDelegate<SystemUIDialog> delegate,
@@ -273,9 +276,10 @@ public final class SystemUIDialog extends AlertDialog {
         mLastNightMode = context.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK;
 
-        boolean dismissOnAcsd = shouldAcsdDismissDialog && delegate.shouldDismissOnAcsd(this);
-        mDismissReceiver = dismissOnDeviceLock ? new DismissReceiver(this, broadcastDispatcher,
-                dialogTransitionAnimator, dismissOnAcsd) : null;
+        boolean dismissOnAcsd = shouldAcsdDismissDialog
+                && (delegate == null || delegate.shouldDismissOnAcsd(this));
+        mDismissReceiver = dismissOnDeviceLock ? dismissReceiverFactory.create(this,
+                dismissOnAcsd) : null;
         mDialogManager = dialogManager;
         mRefreshBackgroundOnThemeChange = refreshBackgroundOnThemeChange;
     }
@@ -655,8 +659,9 @@ public final class SystemUIDialog extends AlertDialog {
      *
      * @param dialog The dialog to be associated with the listener.
      */
-    public static void registerDismissListener(Dialog dialog) {
-        registerDismissListener(dialog, null);
+    public static void registerDismissListener(Dialog dialog,
+            DismissReceiver.Factory dismissReceiverFactory) {
+        registerDismissListener(dialog, dismissReceiverFactory, null);
     }
 
     /**
@@ -669,11 +674,11 @@ public final class SystemUIDialog extends AlertDialog {
      * @param dialog        The dialog to be associated with the listener.
      * @param dismissAction An action to run when the dialog is dismissed.
      */
-    public static void registerDismissListener(Dialog dialog, @Nullable Runnable dismissAction) {
-        // TODO(b/219008720): Remove those calls to Dependency.get.
-        DismissReceiver dismissReceiver = new DismissReceiver(dialog,
-                Dependency.get(BroadcastDispatcher.class),
-                Dependency.get(DialogTransitionAnimator.class),
+    // TODO: b/539228462 - Convert callers to proper SystemUIDialogs to avoid the inner factory.
+    public static void registerDismissListener(Dialog dialog,
+            DismissReceiver.Factory dismissReceiverFactory,
+            @Nullable Runnable dismissAction) {
+        DismissReceiver dismissReceiver = dismissReceiverFactory.create(dialog,
                 true /* shouldAcsdDismissDialog */);
         dialog.setOnDismissListener(d -> {
             dismissReceiver.unregister();
@@ -794,7 +799,7 @@ public final class SystemUIDialog extends AlertDialog {
         }
     }
 
-    private static class DismissReceiver extends BroadcastReceiver {
+    public static class DismissReceiver extends BroadcastReceiver {
         private final IntentFilter mIntentFilter = new IntentFilter();
 
         private final Dialog mDialog;
@@ -802,9 +807,18 @@ public final class SystemUIDialog extends AlertDialog {
         private final BroadcastDispatcher mBroadcastDispatcher;
         private final DialogTransitionAnimator mDialogTransitionAnimator;
 
-        DismissReceiver(Dialog dialog, BroadcastDispatcher broadcastDispatcher,
+        @AssistedFactory
+        public interface Factory {
+            /** Creates a {@link DismissReceiver} for the given dialog. */
+            DismissReceiver create(Dialog dialog, boolean shouldAcsdDismissDialog);
+        }
+
+        @AssistedInject
+        DismissReceiver(
+                @Assisted Dialog dialog,
+                BroadcastDispatcher broadcastDispatcher,
                 DialogTransitionAnimator dialogTransitionAnimator,
-                boolean shouldAcsdDismissDialog) {
+                @Assisted boolean shouldAcsdDismissDialog) {
             mDialog = dialog;
             mBroadcastDispatcher = broadcastDispatcher;
             mDialogTransitionAnimator = dialogTransitionAnimator;

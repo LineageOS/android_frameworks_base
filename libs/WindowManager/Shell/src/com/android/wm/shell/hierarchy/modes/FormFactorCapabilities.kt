@@ -20,6 +20,9 @@ import com.android.wm.shell.hierarchy.modes.PresentationState.ExitStateParams
 
 /** Interface to the available capabilities on each display on this form factor. */
 interface FormFactorCapabilities {
+    /** Gets the mode instance of the specified class if supported by this form factor. */
+    fun <T : Mode> getMode(modeClass: Class<T>): T? = null
+
     /**
      * Returns the list of available modes for a display. This list is used to notify modes when
      * displays are added/removed to allow them to prepopulate the hierarchy with necessary

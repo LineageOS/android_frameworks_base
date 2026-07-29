@@ -982,7 +982,8 @@ public class VolumeHelperTest {
         mAudioService.setDeviceForStream(AudioManager.STREAM_ASSISTANT,
                 AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP);
         mAudioService.setAvrcpAbsoluteVolumeSupported(true);
-        mAudioService.setMode(AudioManager.MODE_ASSISTANT_CONVERSATION, new Binder(),
+        Binder modeToken = new Binder();
+        mAudioService.setMode(AudioManager.MODE_ASSISTANT_CONVERSATION, modeToken,
                 mContext.getOpPackageName());
         mTestLooper.dispatchAll();
 
@@ -990,7 +991,7 @@ public class VolumeHelperTest {
 
         // Change mode to NORMAL, but do not dispatch looper yet so driving stream transition
         // is pending
-        mAudioService.setMode(AudioManager.MODE_NORMAL, new Binder(), mContext.getOpPackageName());
+        mAudioService.setMode(AudioManager.MODE_NORMAL, modeToken, mContext.getOpPackageName());
 
         // 1. Try setStreamVolume with abs volume flag -> should be ignored
         int externalNewVol = originalMusicVol + 2;

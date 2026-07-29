@@ -19,7 +19,6 @@ package com.android.systemui.qs.tiles.dialog
 import android.app.AlertDialog
 import android.content.Context
 import android.content.DialogInterface
-import android.content.Intent
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.net.Network
@@ -70,7 +69,6 @@ import com.android.settings.flags.Flags as SettingsFlags
 import com.android.settingslib.satellite.SatelliteDialogUtils.TYPE_IS_WIFI
 import com.android.settingslib.satellite.SatelliteDialogUtils.mayStartSatelliteWarningDialog
 import com.android.settingslib.wifi.WifiEnterpriseRestrictionUtils
-import com.android.settingslib.wifi.WifiUtils
 import com.android.systemui.Flags
 import com.android.systemui.Prefs
 import com.android.systemui.accessibility.floatingmenu.AnnotationLinkSpan
@@ -114,6 +112,7 @@ constructor(
     private val userRepository: UserRepository,
     private val troubleshootingViewModelFactory: TroubleshootingViewModel.Factory,
     @Main private val mainDispatcher: CoroutineDispatcher,
+    private val dismissReceiverFactory: SystemUIDialog.DismissReceiver.Factory,
 ) {
     private val isFlagEnabledAndInDialog: Boolean
         get() = Flags.internetDialogDelegateLegacyDeprecation() && isInDialog
@@ -154,7 +153,6 @@ constructor(
     private lateinit var mobileDataToggle: CompoundButton
     private lateinit var wifiToggle: CompoundButton
     private lateinit var shareWifiButton: View
-    private var addNetworkButton: LinearLayout? = null
     private lateinit var airplaneModeButton: View
     private var doneButton: View? = null
     private var mobileToggleDivider: View? = null
@@ -318,22 +316,6 @@ constructor(
         }
         setButtonAccessibilityRole(shareWifiButton)
 
-        // Add network
-        addNetworkButton = contentView.findViewById(R.id.add_network_button)
-        if (QsWifiConfig.isEnabled) {
-            addNetworkButton?.let { button ->
-                button.setOnClickListener {
-                    val intent =
-                        WifiUtils.getWifiDialogIntent(null, true /* connectForCaller */).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-                        }
-                    internetDetailsContentController.startActivityForDialog(intent)
-                }
-                setButtonAccessibilityRole(button)
-            }
-        }
-
         // Airplane mode
         airplaneModeButton = contentView.requireViewById(R.id.apm_button)
         airplaneModeButton.setOnClickListener {
@@ -445,36 +427,34 @@ constructor(
         mobileToggleDivider = contentView.findViewById(R.id.mobile_toggle_divider)
 
         // Set click listeners for mobile data related views
-        val mobileLayoutClickListener =
-            View.OnClickListener {
-                val autoSwitchNonDdsSubId: Int =
-                    internetDetailsContentController.getActiveAutoSwitchNonDdsSubId()
-                if (autoSwitchNonDdsSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
-                    showTurnOffAutoDataSwitchDialog(autoSwitchNonDdsSubId)
-                }
-                internetDetailsContentController.connectCarrierNetwork()
+        val mobileLayoutClickListener = View.OnClickListener {
+            val autoSwitchNonDdsSubId: Int =
+                internetDetailsContentController.getActiveAutoSwitchNonDdsSubId()
+            if (autoSwitchNonDdsSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+                showTurnOffAutoDataSwitchDialog(autoSwitchNonDdsSubId)
             }
+            internetDetailsContentController.connectCarrierNetwork()
+        }
         if (connectedMobileLayout != null) {
             connectedMobileLayout?.setOnClickListener(mobileLayoutClickListener)
         } else if (isFlagEnabledAndInDialog) {
             mobileNetworkLayout.setOnClickListener(mobileLayoutClickListener)
         }
 
-        val mobileToggleClickListener =
-            View.OnClickListener {
-                val isChecked = mobileDataToggle.isChecked
-                if (!isChecked && shouldShowMobileDialog()) {
-                    mobileDataToggle.isChecked = true
-                    showTurnOffMobileDialog()
-                } else if (internetDetailsContentController.isMobileDataEnabled != isChecked) {
-                    internetDetailsContentController.setMobileDataEnabled(
-                        context,
-                        defaultDataSubId,
-                        isChecked,
-                        false,
-                    )
-                }
+        val mobileToggleClickListener = View.OnClickListener {
+            val isChecked = mobileDataToggle.isChecked
+            if (!isChecked && shouldShowMobileDialog()) {
+                mobileDataToggle.isChecked = true
+                showTurnOffMobileDialog()
+            } else if (internetDetailsContentController.isMobileDataEnabled != isChecked) {
+                internetDetailsContentController.setMobileDataEnabled(
+                    context,
+                    defaultDataSubId,
+                    isChecked,
+                    false,
+                )
             }
+        }
 
         // Mobile data toggle entry
         if (turnMobileOnLayout != null) {
@@ -577,7 +557,6 @@ constructor(
         wifiRecyclerView.visibility = View.GONE
         seeAllLayout.visibility = View.GONE
         shareWifiButton.visibility = View.GONE
-        addNetworkButton?.visibility = View.GONE
     }
 
     private fun setProgressBarAnimating(isAnimating: Boolean) {
@@ -620,7 +599,7 @@ constructor(
                 .create()
         alertDialog!!.window?.setType(WindowManager.LayoutParams.TYPE_KEYGUARD_DIALOG)
         SystemUIDialog.setShowForAllUsers(alertDialog, true)
-        SystemUIDialog.registerDismissListener(alertDialog)
+        SystemUIDialog.registerDismissListener(alertDialog, dismissReceiverFactory)
         SystemUIDialog.setWindowOnTop(alertDialog, keyguard.isShowing())
         alertDialog!!.show()
     }
@@ -662,7 +641,7 @@ constructor(
                 .create()
         alertDialog!!.window?.setType(WindowManager.LayoutParams.TYPE_KEYGUARD_DIALOG)
         SystemUIDialog.setShowForAllUsers(alertDialog, true)
-        SystemUIDialog.registerDismissListener(alertDialog)
+        SystemUIDialog.registerDismissListener(alertDialog, dismissReceiverFactory)
         SystemUIDialog.setWindowOnTop(alertDialog, keyguard.isShowing())
         alertDialog!!.show()
     }
@@ -1055,11 +1034,8 @@ constructor(
         if (!internetContent.isWifiEnabled || internetContent.isDeviceLocked || hideAllWifiForHsu) {
             wifiRecyclerView.visibility = View.GONE
             seeAllLayout.visibility = View.GONE
-            addNetworkButton?.visibility = View.GONE
             return
         }
-        val isAddNetworkVisible = QsWifiConfig.isEnabled && !internetContent.isHeadlessSystemUser
-        addNetworkButton?.visibility = if (isAddNetworkVisible) View.VISIBLE else View.GONE
         if (QsWifiConfig.isEnabled && internetContent.showAllWifiInList) {
             hasMoreWifiEntries = false
             adapter.setShowAllWifi()
@@ -1078,16 +1054,6 @@ constructor(
         }
         wifiRecyclerView.invalidateItemDecorations()
         updateWifiContentDescription(wifiRecyclerView, adapter.itemCount)
-
-        // Here using `View.setBackgroundResource` instead of setting the background directly. This
-        // is a deliberate choice to avoid issues where a shared Drawable's state can cause
-        // rendering problems (e.g., an empty background).
-        if (!isFlagEnabledAndInDialog) {
-            seeAllLayout.setBackgroundResource(
-                if (isAddNetworkVisible) R.drawable.settingslib_entry_bg_off_middle
-                else R.drawable.settingslib_entry_bg_off_end
-            )
-        }
         wifiRecyclerView.visibility = View.VISIBLE
     }
 
@@ -1220,13 +1186,11 @@ constructor(
         turnMobileOnLayout?.setOnClickListener(null)
         mobileDataToggle.setOnClickListener(null)
         shareWifiButton.setOnClickListener(null)
-        addNetworkButton?.setOnClickListener(null)
         airplaneModeButton.setOnClickListener(null)
 
         connectedMobileLayout = null
         secondaryMobileNetworkLayout = null
         turnMobileOnLayout = null
-        addNetworkButton = null
         doneButton = null
         mobileToggleDivider = null
         internetDialogTitle = null

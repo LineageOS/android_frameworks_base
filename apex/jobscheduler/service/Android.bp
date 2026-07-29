@@ -9,6 +9,19 @@ package {
     default_applicable_licenses: ["frameworks_base_license"],
 }
 
+filegroup {
+    name: "service-deviceidle-sources",
+    srcs: [
+        "java/com/android/server/DeviceIdleController.java",
+    ],
+    path: "java",
+    visibility: [
+        "//frameworks/base/apex/jobscheduler:__subpackages__",
+        // To help detect shell commands -> API calls in xTS tests.
+        "//cts/tools/shell-api-extractor",
+    ],
+}
+
 java_library {
     name: "service-jobscheduler",
     installable: true,

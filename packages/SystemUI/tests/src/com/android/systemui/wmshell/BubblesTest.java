@@ -28,7 +28,7 @@ import static android.service.notification.NotificationListenerService.REASON_PA
 import static android.service.notification.NotificationListenerService.REASON_PACKAGE_CHANGED;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
-
+import static com.android.systemui.log.table.TableLogBufferHelperKt.logcatTableLogBuffer;
 import static com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -52,7 +52,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import android.app.ActivityManager;
@@ -425,34 +424,36 @@ public class BubblesTest extends SysuiTestCase {
         mShadeInteractor = mKosmos.getShadeInteractor();
         mNotificationShadeWindowModel = mKosmos.getNotificationShadeWindowModel();
 
-        mNotificationShadeWindowController = new NotificationShadeWindowControllerImpl(
-                mContext,
-                new FakeWindowRootViewComponent.Factory(mNotificationShadeWindowView),
-                mWindowManager,
-                mActivityManager,
-                mDozeParameters,
-                mStatusBarStateController,
-                mConfigurationController,
-                mKeyguardViewMediator,
-                mKeyguardBypassController,
-                syncExecutor,
-                syncExecutor,
-                mColorExtractor,
-                mDumpManager,
-                mKeyguardStateController,
-                mAuthController,
-                () -> mShadeInteractor,
-                mShadeWindowLogger,
-                () -> mSelectedUserInteractor,
-                mUserTracker,
-                mNotificationShadeWindowModel,
-                mKosmos::getCommunalSceneInteractor,
-                mKosmos::getSceneInteractor,
-                mKosmos.getShadeLayoutParams(),
-                mKosmos.getTopUiController(),
-                mKosmos.getKeyguardSurfaceBehindInteractor(),
-                mKosmos.getJavaAdapter()
-        );
+        mNotificationShadeWindowController =
+                new NotificationShadeWindowControllerImpl(
+                        mContext,
+                        new FakeWindowRootViewComponent.Factory(mNotificationShadeWindowView),
+                        mWindowManager,
+                        mActivityManager,
+                        mDozeParameters,
+                        mStatusBarStateController,
+                        mConfigurationController,
+                        mKeyguardViewMediator,
+                        mKeyguardBypassController,
+                        syncExecutor,
+                        syncExecutor,
+                        mColorExtractor,
+                        mDumpManager,
+                        mKeyguardStateController,
+                        mAuthController,
+                        () -> mShadeInteractor,
+                        mShadeWindowLogger,
+                        () -> mSelectedUserInteractor,
+                        mUserTracker,
+                        mNotificationShadeWindowModel,
+                        mKosmos::getCommunalSceneInteractor,
+                        mKosmos::getSceneInteractor,
+                        mKosmos.getShadeLayoutParams(),
+                        mKosmos.getTopUiController(),
+                        mKosmos.getKeyguardSurfaceBehindInteractor(),
+                        mKosmos.getJavaAdapter(),
+                        logcatTableLogBuffer(
+                                mKosmos.getClock(), "NotificationShadeWindowTableLog"));
         mNotificationShadeWindowController.fetchWindowRootView();
         mNotificationShadeWindowController.attach();
 
@@ -632,6 +633,10 @@ public class BubblesTest extends SysuiTestCase {
 
     @After
     public void tearDown() throws Exception {
+        if (mBubbleController != null) {
+            mBubbleController.collapseStack();
+        }
+
         if (mBubbleData != null) {
             ArrayList<Bubble> bubbles = new ArrayList<>(mBubbleData.getBubbles());
             for (int i = 0; i < bubbles.size(); i++) {

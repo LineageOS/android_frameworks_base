@@ -27,7 +27,9 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.pm.PackageManager;
 import android.content.pm.ParceledListSlice;
+import android.content.pm.ServiceInfo;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.IBinder.DeathRecipient;
@@ -39,11 +41,14 @@ import android.util.Slog;
 import android.util.TimeUtils;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 
 import java.io.PrintWriter;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Base class representing a remote service.
@@ -106,6 +111,10 @@ public abstract class AbstractRemoteService<S extends AbstractRemoteService<S, I
     private int mServiceExitReason;
     private int mServiceExitSubReason;
 
+    private static final Map<ServiceKey, Long> sLastCrashTimes = new ConcurrentHashMap<>();
+    static final long STABILITY_COOLDOWN_MS = 60000L;
+    private final ServiceKey mServiceKey;
+
     /** Requests that have been scheduled, but that are not finished yet */
     protected final ArrayList<BasePendingRequest<S, I>> mUnfinishedRequests = new ArrayList<>();
 
@@ -137,6 +146,47 @@ public abstract class AbstractRemoteService<S extends AbstractRemoteService<S, I
         mBindingFlags = bindingFlags;
         mServiceExitReason = SERVICE_NOT_EXIST;
         mServiceExitSubReason = SERVICE_NOT_EXIST;
+        mServiceKey = new ServiceKey(componentName, userId);
+    }
+
+    /**
+     * Returns whether this service should apply a backoff cooldown period (e.g., 60 seconds)
+     * after a crash before allowing reconnect binding attempts.
+     *
+     * <p>Subclasses can override this to implement rate-limiting/backoff on persistent crash loops.
+     * By default, returns {@code false} (no backoff).
+     */
+    protected boolean shouldBackoffOnCrash() {
+        return false;
+    }
+
+    /** @hide */
+    protected final boolean checkIsPccService() {
+        try {
+            ServiceInfo serviceInfo = mContext
+                    .createContextAsUser(UserHandle.of(mUserId), 0)
+                    .getPackageManager()
+                    .getServiceInfo(mComponentName,
+                            PackageManager.MATCH_DIRECT_BOOT_AWARE
+                                    | PackageManager.MATCH_DIRECT_BOOT_UNAWARE);
+            return serviceInfo != null
+                    && (serviceInfo.flags & ServiceInfo.FLAG_RUN_IN_PCC_SANDBOX) != 0;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    /** @hide */
+    @VisibleForTesting
+    public static void clearLastCrashTime(@NonNull ComponentName componentName, int userId) {
+        sLastCrashTimes.remove(new ServiceKey(componentName, userId));
+    }
+
+    /** @hide */
+    @VisibleForTesting
+    public static void setLastCrashTime(@NonNull ComponentName componentName, int userId,
+            long time) {
+        sLastCrashTimes.put(new ServiceKey(componentName, userId), time);
     }
 
     /**
@@ -244,6 +294,10 @@ public abstract class AbstractRemoteService<S extends AbstractRemoteService<S, I
         mConnecting = true;
         mService = null;
         mServiceDied = true;
+        if (shouldBackoffOnCrash()) {
+            sLastCrashTimes.put(mServiceKey,
+                    SystemClock.elapsedRealtime()); // Cooldown starts now
+        }
         cancelScheduledUnbind();
         @SuppressWarnings("unchecked") // TODO(b/117779333): fix this warning
         final S castService = (S) this;
@@ -494,6 +548,12 @@ public abstract class AbstractRemoteService<S extends AbstractRemoteService<S, I
     private void handleEnsureBound() {
         if (handleIsBound() || mConnecting) return;
 
+        if (fastFailRequired()) {
+            Slog.w(mTag, "Service is in crash backoff. Refusing to bind: " + mComponentName);
+            handleBindFailure(); // Fails all queued/pending requests immediately
+            return;
+        }
+
         if (mVerbose) Slog.v(mTag, "ensureBound()");
         mConnecting = true;
 
@@ -514,6 +574,18 @@ public abstract class AbstractRemoteService<S extends AbstractRemoteService<S, I
         }
     }
 
+    private boolean fastFailRequired() {
+        if (!shouldBackoffOnCrash()) {
+            return false;
+        }
+        Long lastCrashTime = sLastCrashTimes.get(mServiceKey);
+        if (lastCrashTime == null) {
+            return false; // Service is healthy or running
+        }
+        long timeSinceCrash = SystemClock.elapsedRealtime() - lastCrashTime;
+        return timeSinceCrash < STABILITY_COOLDOWN_MS;
+    }
+
     private void handleEnsureUnbound() {
         if (!handleIsBound() && !mConnecting) return;
 
@@ -528,6 +600,10 @@ public abstract class AbstractRemoteService<S extends AbstractRemoteService<S, I
         }
         mNextUnbind = 0;
         if (mBound) {
+            if (shouldBackoffOnCrash() && !mServiceDied) {
+                sLastCrashTimes.remove(mServiceKey);
+                // Reset crash state on voluntary unbinds
+            }
             mContext.unbindService(mServiceConnection);
             mBound = false;
         }
@@ -552,6 +628,10 @@ public abstract class AbstractRemoteService<S extends AbstractRemoteService<S, I
             mService = getServiceInterface(service);
             mServiceExitReason = SERVICE_NOT_EXIST;
             mServiceExitSubReason = SERVICE_NOT_EXIST;
+            if (shouldBackoffOnCrash()) {
+                sLastCrashTimes.remove(mServiceKey);
+                // Successfully connected, clear crash cooldown
+            }
             handleOnConnectedStateChangedInternal(true);
             mServiceDied = false;
         }
@@ -612,7 +692,7 @@ public abstract class AbstractRemoteService<S extends AbstractRemoteService<S, I
         @GuardedBy("mLock")
         boolean mCompleted;
 
-        BasePendingRequest(@NonNull S service) {
+        protected BasePendingRequest(@NonNull S service) {
             mWeakService = new WeakReference<>(service);
         }
 
@@ -801,4 +881,6 @@ public abstract class AbstractRemoteService<S extends AbstractRemoteService<S, I
             }
         }
     }
+
+    private record ServiceKey(ComponentName componentName, int userId) {}
 }

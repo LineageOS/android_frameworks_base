@@ -1399,6 +1399,13 @@
         <xliff:g id="ime_application_name">%1$s</xliff:g>.
         Use this input method?</string>
 
+    <!-- Title of the "unsupported IME" warning dialog that's shown when user attempts to enable an IME but it isn't configured as a supported IME. -->
+    <string name="ime_unsupported_warning_dialog_title"><xliff:g id="ime_application_name">%1$s</xliff:g> isn\'t fully supported</string>
+    <!-- Message shown in the "unsupported IME" warning dialog that's shown when user attempts to enable an IME but it isn't configured as a supported IME. -->
+    <string name="ime_unsupported_warning_dialog_message">Some keys might not work as intended.</string>
+    <!-- Label of a button in the "unsupported IME" warning dialog (shown when user attempts to enable an IME that's not configured as supported). User can activate this button to proceed with enabling the IME. -->
+    <string name="ime_unsupported_warning_dialog_turn_on_anyway_button_label">Turn on anyway</string>
+
     <!-- [CHAR LIMIT=NONE] Dialog body explaining that the app just selected by the user will not work after a reboot until after the user enters their credentials, such as a PIN or password. -->
     <string name="direct_boot_unaware_dialog_message">Note: After a reboot, this app can\'t start until you unlock your device</string>
 

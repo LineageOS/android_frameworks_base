@@ -345,7 +345,8 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                 });
             };
 
-    private DeviceConfig.OnPropertiesChangedListener mOnPropertiesChangedListener;
+    @VisibleForTesting
+    DeviceConfig.OnPropertiesChangedListener mOnPropertiesChangedListener;
 
     private final RemoteCallbackList<ILifecycleListener> mLifecycleListeners =
             new RemoteCallbackList.Builder<ILifecycleListener>(
@@ -1820,8 +1821,19 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
         }
     }
 
-    private void registerDeviceConfigChangeListener() {
+    @VisibleForTesting
+    void registerDeviceConfigChangeListener() {
         Log.d(TAG, "registerDeviceConfigChangeListener");
+        synchronized (mUseIsolatedProcessLock) {
+            if (!computeShouldUseIsolatedProcessLocked()) {
+                Slog.i(TAG, "Not registering device config listener for non-isolated service.");
+                if (mOnPropertiesChangedListener != null) {
+                    DeviceConfig.removeOnPropertiesChangedListener(mOnPropertiesChangedListener);
+                    mOnPropertiesChangedListener = null;
+                }
+                return;
+            }
+        }
         String configNamespace = getConfigNamespace();
         if (configNamespace.isEmpty()) {
             Slog.e(TAG, "config_defaultOnDeviceIntelligenceDeviceConfigNamespace is empty");
@@ -1848,9 +1860,16 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
         }
     }
 
-    private void sendUpdatedConfig(
+    @VisibleForTesting
+    void sendUpdatedConfig(
             DeviceConfig.Properties props) {
         Log.d(TAG, "sendUpdatedConfig");
+        synchronized (mUseIsolatedProcessLock) {
+            if (!computeShouldUseIsolatedProcessLocked()) {
+                Slog.i(TAG, "Skipping config update for non-isolated inference service.");
+                return;
+            }
+        }
         PersistableBundle persistableBundle = new PersistableBundle();
         for (String key : props.getKeyset()) {
             persistableBundle.putString(key, props.getString(key, ""));
@@ -2393,11 +2412,16 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
         }
     }
 
-    private void recomputeShouldUseIsolatedProcess() {
+    @VisibleForTesting
+    void recomputeShouldUseIsolatedProcess() {
         synchronized (mUseIsolatedProcessLock) {
             mShouldUseIsolatedProcess = null;
             boolean result = computeShouldUseIsolatedProcessLocked();
             Slog.i(TAG, "recomputeShouldUseIsolatedProcess result: " + result);
+            if (!result && mOnPropertiesChangedListener != null) {
+                DeviceConfig.removeOnPropertiesChangedListener(mOnPropertiesChangedListener);
+                mOnPropertiesChangedListener = null;
+            }
         }
     }
 

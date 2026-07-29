@@ -4749,7 +4749,8 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags({android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH,
+            android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI})
     public void highlightedNotification_isInAlwaysGroupSection() {
         NotificationRecord record = getNotificationRecord(mPkg, 1, "", mUser, null, false,
                 IMPORTANCE_DEFAULT);
@@ -4920,7 +4921,8 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH})
+    @EnableFlags({android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH,
+            android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI})
     public void testMoveSections_notificationHighlighted() {
         NotificationRule rule = new NotificationRule.Builder(101,
                 new NotificationRule.Action.Builder(PRIMARY_ACTION_HIGHLIGHT)

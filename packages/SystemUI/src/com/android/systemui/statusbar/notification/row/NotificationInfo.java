@@ -16,14 +16,13 @@
 
 package com.android.systemui.statusbar.notification.row;
 
-import static android.app.Flags.nmContextualDisplayLaunch;
 import static android.app.Notification.EXTRA_BUILDER_APPLICATION_INFO;
 import static android.app.NotificationManager.IMPORTANCE_DEFAULT;
 import static android.app.NotificationManager.IMPORTANCE_LOW;
 import static android.app.NotificationManager.IMPORTANCE_UNSPECIFIED;
 import static android.app.NotificationRule.RESERVED_ID_IMPORTANT_NOTIFICATIONS;
 import static android.service.notification.Adjustment.KEY_CONTEXTUAL_ACTIONS;
-import static android.service.notification.Adjustment.KEY_HIGHLIGHT;
+import static android.service.notification.Adjustment.KEY_NOTIFICATION_RULES;
 import static android.service.notification.Adjustment.KEY_SUMMARIZATION;
 import static android.service.notification.Adjustment.KEY_TEXT_REPLIES;
 import static android.service.notification.Adjustment.KEY_TYPE;
@@ -82,6 +81,7 @@ import com.android.systemui.notifications.content.icon.NotificationIconStyleProv
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.collection.EntryAdapter;
 import com.android.systemui.statusbar.notification.promoted.domain.interactor.PackageDemotionInteractor;
+import com.android.systemui.statusbar.notification.stack.shared.HighlightsSectionUi;
 
 import java.lang.annotation.Retention;
 import java.util.ArrayList;
@@ -415,11 +415,11 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
 
             intent.putExtra(NotificationAssistantService.EXTRA_NOTIFICATION_KEY, key);
             boolean isHighlighted =
-                    nmContextualDisplayLaunch() && (ranking.getHighestPriorityMatchingRule()
+                    HighlightsSectionUi.isEnabled() && (ranking.getHighestPriorityMatchingRule()
                             == RESERVED_ID_IMPORTANT_NOTIFICATIONS);
             if (isHighlighted) {
                 intent.putExtra(NotificationAssistantService.EXTRA_NOTIFICATION_ADJUSTMENT,
-                        KEY_HIGHLIGHT);
+                        KEY_NOTIFICATION_RULES);
             } else if (ranking.getSummarization() != null
                     || ranking.getChannel().isBundleChannel()) {
                 intent.putExtra(NotificationAssistantService.EXTRA_NOTIFICATION_ADJUSTMENT,
@@ -442,7 +442,7 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
 
             // Check if it's highlighted
             if (isHighlighted) {
-                keys.add(KEY_HIGHLIGHT);
+                keys.add(KEY_NOTIFICATION_RULES);
             }
 
             // Check for animated smart actions

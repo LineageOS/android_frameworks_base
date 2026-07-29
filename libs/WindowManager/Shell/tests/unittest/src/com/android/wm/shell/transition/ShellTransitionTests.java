@@ -298,7 +298,9 @@ public class ShellTransitionTests extends ShellTestCase {
         mMainExecutor.flushAll();
     }
 
+    // TODO(b/539907077): Port to Mixpatcher when RemotePlanner is landed
     @Test
+    @RequiresFlagsDisabled(Flags.FLAG_TRANSIT_MIXPATCHER_BASE)
     public void testRequestRemoteTransition() {
         Transitions transitions = createTestTransitions();
         transitions.replaceDefaultHandlerForTest(mDefaultHandler);

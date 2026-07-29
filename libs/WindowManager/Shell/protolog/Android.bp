@@ -33,6 +33,7 @@ java_genrule {
     name: "gen-wmshell.protolog.pb",
     srcs: [
         ":wm_shell-sources",
+        ":wm_shell_bubbles-sources",
         ":wm_shell-pip-sources",
         ":wm_shell_protolog-groups",
     ],
@@ -45,6 +46,7 @@ java_genrule {
         "--loggroups-jar $(location :wm_shell_protolog-groups) " +
         "--viewer-config $(out) " +
         "$(locations :wm_shell-sources) " +
+        "$(locations :wm_shell_bubbles-sources) " +
         "$(locations :wm_shell-pip-sources)",
     out: ["wmshell.protolog.pb"],
 }

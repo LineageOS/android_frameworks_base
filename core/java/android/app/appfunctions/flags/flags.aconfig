@@ -101,3 +101,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "fix_is_app_function_enabled_exception"
+    namespace: "app_function"
+    description: "Fix the unexpected exception type thrown when AppFunction is missing runtime metadata."
+    bug: "536750020"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

@@ -360,6 +360,7 @@
             <LinearLayout
                 android:id="@+id/see_all_layout"
                 style="@style/InternetDetails.Network"
+                android:background="@drawable/settingslib_entry_bg_off_end"
                 android:layout_marginTop="@dimen/tile_details_entry_gap"
                 android:layout_height="@dimen/tile_details_entry_height"
                 android:paddingStart="20dp">
@@ -391,46 +392,6 @@
                         android:layout_height="match_parent"
                         android:gravity="start|center_vertical"
                         android:text="@string/see_all_networks"
-                        android:textAppearance="@style/TextAppearance.TileDetailsEntryTitle.Inactive"
-                        android:textSize="14sp" />
-                </FrameLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/add_network_button"
-                style="@style/InternetDetails.Network"
-                android:background="@drawable/settingslib_entry_bg_off_end"
-                android:layout_marginTop="@dimen/tile_details_entry_gap"
-                android:layout_height="64dp"
-                android:paddingStart="20dp"
-                android:visibility="gone">
-
-                <FrameLayout
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_gravity="center_vertical|start"
-                    android:clickable="false">
-
-                    <ImageView
-                        android:src="@drawable/ic_add"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:tint="@color/materialColorOnSurface" />
-                </FrameLayout>
-
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="@dimen/internet_dialog_network_layout_margin"
-                    android:clickable="false"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:text="@string/add_network_button_text"
-                        android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
-                        android:gravity="start|center_vertical"
                         android:textAppearance="@style/TextAppearance.TileDetailsEntryTitle.Inactive"
                         android:textSize="14sp" />
                 </FrameLayout>

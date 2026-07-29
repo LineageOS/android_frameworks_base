@@ -32,6 +32,7 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -55,6 +56,7 @@ import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
 import android.os.Handler;
+import android.provider.DeviceConfig;
 import android.os.IBinder;
 import android.os.PersistableBundle;
 import android.os.UserHandle;
@@ -155,6 +157,10 @@ public class OnDeviceIntelligenceManagerServiceTest {
         when(mMockResources.getString(
                         com.android.internal.R.string.config_defaultGatewayInferenceService))
                 .thenReturn(TEST_SERVICE_NAME);
+        when(mMockResources.getString(
+                        com.android.internal.R.string
+                                .config_defaultOnDeviceIntelligenceDeviceConfigNamespace))
+                .thenReturn("test_namespace");
 
         when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
         mMockServiceInfo = createSandboxServiceInfo(true);
@@ -843,6 +849,101 @@ public class OnDeviceIntelligenceManagerServiceTest {
         OnDeviceIntelligenceManagerService localService =
                 new OnDeviceIntelligenceManagerService(mMockContext);
         assertTrue(localService.computeShouldUseIsolatedProcessLocked());
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testRegisterDeviceConfigChangeListener_nonIsolatedService_removesListener()
+            throws Exception {
+        DeviceConfig.OnPropertiesChangedListener mockListener =
+                mock(DeviceConfig.OnPropertiesChangedListener.class);
+        mService.mOnPropertiesChangedListener = mockListener;
+        mService.mShouldUseIsolatedProcess = false;
+
+        mService.registerDeviceConfigChangeListener();
+
+        assertNull(mService.mOnPropertiesChangedListener);
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testRegisterDeviceConfigChangeListener_isolatedService_registersListener()
+            throws Exception {
+        mService.mOnPropertiesChangedListener = null;
+        mService.mShouldUseIsolatedProcess = true;
+
+        try {
+            mService.registerDeviceConfigChangeListener();
+
+            assertNotNull(mService.mOnPropertiesChangedListener);
+        } finally {
+            if (mService.mOnPropertiesChangedListener != null) {
+                DeviceConfig.removeOnPropertiesChangedListener(
+                        mService.mOnPropertiesChangedListener);
+                mService.mOnPropertiesChangedListener = null;
+            }
+        }
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testSendUpdatedConfig_nonIsolatedService_skipsUpdate() throws Exception {
+        RemoteOnDeviceSandboxedInferenceService mockRemoteService =
+                mock(RemoteOnDeviceSandboxedInferenceService.class);
+        mService.mRemoteInferenceService = mockRemoteService;
+        mService.mShouldUseIsolatedProcess = false;
+
+        mService.sendUpdatedConfig(mock(DeviceConfig.Properties.class));
+
+        verify(mockRemoteService, never()).run(any());
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testSendUpdatedConfig_isolatedService_sendsUpdate() throws Exception {
+        RemoteOnDeviceSandboxedInferenceService mockRemoteService =
+                mock(RemoteOnDeviceSandboxedInferenceService.class);
+        when(mockRemoteService.getComponentName()).thenReturn(TEST_COMPONENT_NAME);
+        mService.mRemoteInferenceService = mockRemoteService;
+        mService.mShouldUseIsolatedProcess = true;
+
+        DeviceConfig.Properties mockProps = mock(DeviceConfig.Properties.class);
+        when(mockProps.getKeyset()).thenReturn(Collections.emptySet());
+
+        mService.sendUpdatedConfig(mockProps);
+
+        verify(mockRemoteService).run(any());
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testRecomputeShouldUseIsolatedProcess_notIsolated_removesListener()
+            throws Exception {
+        when(mMockPackageManager.getServiceInfo(any(ComponentName.class), eq(0)))
+                .thenReturn(createGatewayServiceInfo(true));
+
+        DeviceConfig.OnPropertiesChangedListener mockListener =
+                mock(DeviceConfig.OnPropertiesChangedListener.class);
+        mService.mOnPropertiesChangedListener = mockListener;
+
+        mService.recomputeShouldUseIsolatedProcess();
+
+        assertNull(mService.mOnPropertiesChangedListener);
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testRecomputeShouldUseIsolatedProcess_isolated_keepsListener() throws Exception {
+        when(mMockPackageManager.getServiceInfo(any(ComponentName.class), eq(0)))
+                .thenThrow(new PackageManager.NameNotFoundException());
+
+        DeviceConfig.OnPropertiesChangedListener mockListener =
+                mock(DeviceConfig.OnPropertiesChangedListener.class);
+        mService.mOnPropertiesChangedListener = mockListener;
+
+        mService.recomputeShouldUseIsolatedProcess();
+
+        assertEquals(mockListener, mService.mOnPropertiesChangedListener);
     }
 
     @Test

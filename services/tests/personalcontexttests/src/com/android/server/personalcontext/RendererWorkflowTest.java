@@ -27,6 +27,7 @@ import static org.mockito.Mockito.verify;
 
 import static java.util.Collections.emptyList;
 
+import android.app.PendingIntent;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.destination.UnknownDestinationSpec;
 import android.service.personalcontext.hint.BundleHint;
@@ -86,7 +87,7 @@ public class RendererWorkflowTest {
 
         RendererWorkflow.start(
                 provider,
-                insight,
+                new InsightRenderParams(insight, null),
                 null,
                 listener,
                 INLINE_EXECUTOR);
@@ -109,7 +110,7 @@ public class RendererWorkflowTest {
 
         RendererWorkflow.start(
                 provider,
-                insight,
+                new InsightRenderParams(insight, null),
                 new ContextSurface(UUID.randomUUID(), UnknownDestinationSpec.INSTANCE),
                 listener,
                 INLINE_EXECUTOR);
@@ -138,7 +139,7 @@ public class RendererWorkflowTest {
 
         RendererWorkflow.start(
                 provider,
-                List.of(insight),
+                List.of(new InsightRenderParams(insight, null)),
                 listener,
                 INLINE_EXECUTOR);
 
@@ -148,7 +149,7 @@ public class RendererWorkflowTest {
         verify(listener).onRendererWorkflowFinished(anyLong());
         verify(listener, never()).onRendererWorkflowError(anyLong(), any());
         verify(renderer).render(eq(insight), argThat(cs -> renderToken.equals(
-                ((ContextSurface.RenderTokenContextSurface) cs).getRenderToken())));
+                ((ContextSurface.RenderTokenContextSurface) cs).getRenderToken())), eq(null));
         verify(renderer, never()).isInterestedInInsight(any());
         verify(provider, never()).getRenderers();
     }
@@ -170,7 +171,7 @@ public class RendererWorkflowTest {
 
         RendererWorkflow.start(
                 provider,
-                insight,
+                new InsightRenderParams(insight, null),
                 surface,
                 listener,
                 INLINE_EXECUTOR);
@@ -180,7 +181,40 @@ public class RendererWorkflowTest {
                 eq(renderer));
         verify(listener).onRendererWorkflowFinished(anyLong());
         verify(listener, never()).onRendererWorkflowError(anyLong(), any());
-        verify(renderer).render(eq(insight), eq(surface));
+        verify(renderer).render(eq(insight), eq(surface), eq(null));
+        verify(renderer, never()).isInterestedInInsight(any());
+        verify(provider, never()).getRenderers();
+    }
+
+    @Test
+    public void testWorkflowWithFeedbackActivityPassedToRenderer() throws GeneralSecurityException {
+        final UUID componentId = UUID.randomUUID();
+        final SecretKeySpec key = ContextHintTestUtils.generateSignedHintKey();
+        final Renderer renderer = mock(Renderer.class);
+        final PendingIntent feedbackActivity = mock(PendingIntent.class);
+        final RendererWorkflow.EventListener listener = mock(RendererWorkflow.EventListener.class);
+        final RendererWorkflow.ComponentProvider provider =
+                mock(RendererWorkflow.ComponentProvider.class);
+        final ContextInsight insight = buildInsight(List.of(), key);
+        final ContextSurface surface =
+                new ContextSurface(componentId, UnknownDestinationSpec.INSTANCE);
+
+        doReturn(componentId).when(renderer).getComponentId();
+        doReturn(renderer).when(provider).getRendererById(eq(componentId));
+
+        RendererWorkflow.start(
+                provider,
+                new InsightRenderParams(insight, feedbackActivity),
+                surface,
+                listener,
+                INLINE_EXECUTOR);
+
+        verify(listener).onRendererWorkflowStarted(anyLong(), eq(insight));
+        verify(listener).onInsightSentToRenderer(anyLong(), eq(insight),
+                eq(renderer));
+        verify(listener).onRendererWorkflowFinished(anyLong());
+        verify(listener, never()).onRendererWorkflowError(anyLong(), any());
+        verify(renderer).render(eq(insight), eq(surface), eq(feedbackActivity));
         verify(renderer, never()).isInterestedInInsight(any());
         verify(provider, never()).getRenderers();
     }

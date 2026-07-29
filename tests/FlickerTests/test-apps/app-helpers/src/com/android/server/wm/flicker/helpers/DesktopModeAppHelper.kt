@@ -1117,7 +1117,7 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
     }
 
     private companion object {
-        val TIMEOUT: Duration = Duration.ofSeconds(3)
+        val TIMEOUT: Duration = Duration.ofSeconds(5)
         const val SNAP_RESIZE_DRAG_INSET: Int = 5 // inset to avoid dragging to display edge
         const val CAPTION: String = "desktop_mode_caption"
         const val MAXIMIZE_BUTTON_VIEW: String = "maximize_button_view"

@@ -59,6 +59,7 @@ import static org.testng.Assert.assertThrows;
 
 import static java.util.Objects.requireNonNull;
 
+import android.Manifest;
 import android.app.AppOpsManager;
 import android.app.AppOpsManagerInternal;
 import android.app.admin.DevicePolicyManager;
@@ -85,6 +86,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.hardware.Sensor;
@@ -315,6 +317,10 @@ public class VirtualDeviceManagerServiceTest {
     private WindowManagerInternal mWindowManagerInternalMock;
     @Mock
     private AppOpsManagerInternal mAppOpsManagerInternalMock;
+    @Mock
+    private PackageManager mPackageManagerMock;
+    @Mock
+    private AppOpsManager mAppOpsManagerMock;
 
     private Intent createRestrictedActivityBlockedIntent(Set<String> displayCategories,
             String targetDisplayCategory) {
@@ -2471,5 +2477,109 @@ public class VirtualDeviceManagerServiceTest {
         verify(mAppOpsManagerInternalMock, times(2)).notifyAppOpsChangedForUid(
                 aryEq(new int[]{opCode}), eq(UID_1));
         assertThat(mLocalService.isAppOpRestricted(UID_1, deviceId, opCode)).isFalse();
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void createVirtualDevice_mirrorCapable_defaultAppOps_temporarilyAllowsOverlays()
+            throws Exception {
+        when(mContext.getPackageManager()).thenReturn(mPackageManagerMock);
+        when(mContext.getSystemService(AppOpsManager.class)).thenReturn(mAppOpsManagerMock);
+        when(mContext.checkCallingOrSelfPermission(Manifest.permission.ADD_MIRROR_DISPLAY))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        PackageInfo packageInfo = new PackageInfo();
+        packageInfo.requestedPermissions = new String[] { Manifest.permission.SYSTEM_ALERT_WINDOW };
+        when(mPackageManagerMock.getPackageInfoAsUser(
+                eq(VIRTUAL_DEVICE_OWNER_PACKAGE), anyInt(), anyInt()))
+                .thenReturn(packageInfo);
+        when(mAppOpsManagerMock.unsafeCheckOpRawNoThrow(
+                eq(AppOpsManager.OP_SYSTEM_ALERT_WINDOW), anyInt(),
+                eq(VIRTUAL_DEVICE_OWNER_PACKAGE)))
+                .thenReturn(AppOpsManager.MODE_DEFAULT, AppOpsManager.MODE_ALLOWED);
+        when(mAppOpsManagerMock.unsafeCheckOpRawNoThrow(
+                eq(AppOpsManager.OP_SYSTEM_APPLICATION_OVERLAY), anyInt(),
+                eq(VIRTUAL_DEVICE_OWNER_PACKAGE)))
+                .thenReturn(AppOpsManager.MODE_DEFAULT, AppOpsManager.MODE_ALLOWED);
+
+        VirtualDeviceImpl deviceImpl = createVirtualDevice(VIRTUAL_DEVICE_ID_2, DEVICE_OWNER_UID_1);
+
+        verify(mAppOpsManagerMock).setMode(
+                eq(AppOpsManager.OP_SYSTEM_ALERT_WINDOW),
+                eq(DEVICE_OWNER_UID_1),
+                eq(VIRTUAL_DEVICE_OWNER_PACKAGE),
+                eq(AppOpsManager.MODE_ALLOWED));
+        verify(mAppOpsManagerMock).setUidMode(
+                eq(AppOpsManager.OP_SYSTEM_APPLICATION_OVERLAY),
+                eq(DEVICE_OWNER_UID_1),
+                eq(AppOpsManager.MODE_ALLOWED));
+
+        deviceImpl.close();
+
+        verify(mAppOpsManagerMock).setMode(
+                eq(AppOpsManager.OP_SYSTEM_ALERT_WINDOW),
+                eq(DEVICE_OWNER_UID_1),
+                eq(VIRTUAL_DEVICE_OWNER_PACKAGE),
+                eq(AppOpsManager.MODE_DEFAULT));
+        verify(mAppOpsManagerMock).setUidMode(
+                eq(AppOpsManager.OP_SYSTEM_APPLICATION_OVERLAY),
+                eq(DEVICE_OWNER_UID_1),
+                eq(AppOpsManager.MODE_DEFAULT));
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void createVirtualDevice_notMirrorCapable_doesNotChangeAppOps() throws Exception {
+        when(mContext.getPackageManager()).thenReturn(mPackageManagerMock);
+        when(mContext.getSystemService(AppOpsManager.class)).thenReturn(mAppOpsManagerMock);
+        when(mContext.checkCallingOrSelfPermission(Manifest.permission.ADD_MIRROR_DISPLAY))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        VirtualDeviceImpl deviceImpl = createComputerControlVirtualDevice();
+
+        verify(mAppOpsManagerMock, never()).setMode(anyInt(), anyInt(), anyString(), anyInt());
+        verify(mAppOpsManagerMock, never()).setUidMode(anyInt(), anyInt(), anyInt());
+
+        deviceImpl.close();
+
+        verify(mAppOpsManagerMock, never()).setMode(anyInt(), anyInt(), anyString(), anyInt());
+        verify(mAppOpsManagerMock, never()).setUidMode(anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(FLAG_SUPPORT_SINGLE_APP_MIRRORING)
+    public void createVirtualDevice_userDeniedAppOp_doesNotOverrideDeniedState() throws Exception {
+        when(mContext.getPackageManager()).thenReturn(mPackageManagerMock);
+        when(mContext.getSystemService(AppOpsManager.class)).thenReturn(mAppOpsManagerMock);
+        when(mContext.checkCallingOrSelfPermission(Manifest.permission.ADD_MIRROR_DISPLAY))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        PackageInfo packageInfo = new PackageInfo();
+        packageInfo.requestedPermissions = new String[] { Manifest.permission.SYSTEM_ALERT_WINDOW };
+        when(mPackageManagerMock.getPackageInfoAsUser(
+                eq(VIRTUAL_DEVICE_OWNER_PACKAGE), anyInt(), anyInt()))
+                .thenReturn(packageInfo);
+        when(mAppOpsManagerMock.unsafeCheckOpRawNoThrow(
+                eq(AppOpsManager.OP_SYSTEM_ALERT_WINDOW), anyInt(),
+                eq(VIRTUAL_DEVICE_OWNER_PACKAGE)))
+                .thenReturn(AppOpsManager.MODE_IGNORED);
+        when(mAppOpsManagerMock.unsafeCheckOpRawNoThrow(
+                eq(AppOpsManager.OP_SYSTEM_APPLICATION_OVERLAY), anyInt(),
+                eq(VIRTUAL_DEVICE_OWNER_PACKAGE)))
+                .thenReturn(AppOpsManager.MODE_ERRORED);
+
+        VirtualDeviceImpl deviceImpl = createVirtualDevice(VIRTUAL_DEVICE_ID_2, DEVICE_OWNER_UID_1);
+
+        verify(mAppOpsManagerMock, never()).setMode(
+                eq(AppOpsManager.OP_SYSTEM_ALERT_WINDOW), anyInt(), anyString(), anyInt());
+        verify(mAppOpsManagerMock, never()).setUidMode(
+                eq(AppOpsManager.OP_SYSTEM_APPLICATION_OVERLAY), anyInt(), anyInt());
+
+        deviceImpl.close();
+
+        verify(mAppOpsManagerMock, never()).setMode(
+                eq(AppOpsManager.OP_SYSTEM_ALERT_WINDOW), anyInt(), anyString(), anyInt());
+        verify(mAppOpsManagerMock, never()).setUidMode(
+                eq(AppOpsManager.OP_SYSTEM_APPLICATION_OVERLAY), anyInt(), anyInt());
     }
 }

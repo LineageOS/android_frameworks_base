@@ -42,6 +42,7 @@ import com.android.server.pm.pkg.PackageStateInternal;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -386,6 +387,17 @@ public class RegisteredAppStoreController {
             return null;
         }
         return mAllowlistConnector.getRegisteredAppStoreInfo(packageName, userId);
+    }
+
+    /**
+     * Returns the list of allowlisted registered app store records for the given user.
+     */
+    @NonNull
+    public List<RegisteredAppStoreRecord> getRegisteredAppStores(int userId) {
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return Collections.emptyList();
+        }
+        return mAllowlistConnector.getRegisteredAppStores(userId);
     }
 
     /**

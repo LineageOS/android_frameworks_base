@@ -22,7 +22,6 @@ import static com.android.server.backup.BackupManagerService.DEBUG;
 import static com.android.server.backup.BackupManagerService.TAG;
 import static com.android.server.backup.UserBackupManagerService.KEY_WIDGET_STATE;
 import static com.android.server.backup.UserBackupManagerService.PACKAGE_MANAGER_SENTINEL;
-import static com.android.server.backup.UserBackupManagerService.SETTINGS_PACKAGE;
 import static com.android.server.backup.internal.BackupHandler.MSG_BACKUP_RESTORE_STEP;
 import static com.android.server.backup.internal.BackupHandler.MSG_RESTORE_OPERATION_TIMEOUT;
 import static com.android.server.backup.internal.BackupHandler.MSG_RESTORE_SESSION_TIMEOUT;
@@ -972,6 +971,11 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
         while (in.readNextHeader()) {
             final String key = in.getKey();
             final int size = in.getDataSize();
+
+            if (size < 0) {
+                Slog.e(TAG, "Invalid data size " + size + " for key " + key + ", skipping");
+                continue;
+            }
 
             if (excludedKeysForPackage != null && excludedKeysForPackage.contains(key)) {
                 Slog.i(TAG, "Skipping blocked key " + key);

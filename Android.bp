@@ -500,6 +500,7 @@ java_defaults {
             "ClearIdentityCallNotFollowedByTryFinally",
             "NestedClearCallingIdentityCalls",
             "NonFinalTokenOfOriginalCallingIdentity",
+            "Recycle",
             "RestoreIdentityCallNotInFinallyBlock",
             "ResultOfClearIdentityCallNotStoredInVariable",
             "UnsafeParcelApi",

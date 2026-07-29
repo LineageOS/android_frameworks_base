@@ -36,6 +36,7 @@ import com.android.systemui.kosmos.mainCoroutineContext
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.statusbar.phone.systemUIDialogDismissReceiverFactory
 import com.android.systemui.testKosmos
 import com.android.systemui.util.settings.SecureSettings
 import com.android.window.flags.Flags
@@ -84,47 +85,46 @@ class ConnectingDisplayViewModelTest : SysuiTestCase() {
                 bottomSheetDialogFactory = mock(),
                 externalDisplayDialogWindowLayout = mock(),
                 dialogFactory = mock(),
+                dismissReceiverFactory = kosmos.systemUIDialogDismissReceiverFactory,
             )
     }
 
     @Test
     @RequiresFlagsDisabled(Flags.FLAG_ENABLE_EXTERNAL_DISPLAY_CONNECTION_WHILE_LOCKED)
-    fun handleNewPendingDisplay_keyguardShowingInExtendedMode_ignoresDisplay() =
-        testScope.runTest {
-            val pendingDisplay = FakePendingDisplay(id = 100)
-            desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
-            whenever(kioskModeRepository.isInKioskMode).thenReturn(MutableStateFlow(false))
-            whenever(secureSettings.getInt(anyString(), anyInt())).thenReturn(0)
+    fun handleNewPendingDisplay_keyguardShowingInExtendedMode_ignoresDisplay() = testScope.runTest {
+        val pendingDisplay = FakePendingDisplay(id = 100)
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
+        whenever(kioskModeRepository.isInKioskMode).thenReturn(MutableStateFlow(false))
+        whenever(secureSettings.getInt(anyString(), anyInt())).thenReturn(0)
 
-            underTest.handleNewPendingDisplay(
-                pendingDisplay = pendingDisplay,
-                isKeyguardShowing = true,
-                isInKioskMode = false,
-                concurrentDisplaysInProgress = false,
-            )
+        underTest.handleNewPendingDisplay(
+            pendingDisplay = pendingDisplay,
+            isKeyguardShowing = true,
+            isInKioskMode = false,
+            concurrentDisplaysInProgress = false,
+        )
 
-            assertThat(pendingDisplay.isEnabled).isNull()
-        }
+        assertThat(pendingDisplay.isEnabled).isNull()
+    }
 
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_ENABLE_EXTERNAL_DISPLAY_CONNECTION_WHILE_LOCKED)
-    fun handleNewPendingDisplay_keyguardShowingInExtendedMode_enablesDisplay() =
-        testScope.runTest {
-            val pendingDisplay = FakePendingDisplay(id = 101)
-            desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
-            whenever(kioskModeRepository.isInKioskMode).thenReturn(MutableStateFlow(false))
-            whenever(secureSettings.getInt(anyString(), anyInt())).thenReturn(0)
+    fun handleNewPendingDisplay_keyguardShowingInExtendedMode_enablesDisplay() = testScope.runTest {
+        val pendingDisplay = FakePendingDisplay(id = 101)
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
+        whenever(kioskModeRepository.isInKioskMode).thenReturn(MutableStateFlow(false))
+        whenever(secureSettings.getInt(anyString(), anyInt())).thenReturn(0)
 
-            underTest.handleNewPendingDisplay(
-                pendingDisplay = pendingDisplay,
-                isKeyguardShowing = true,
-                isInKioskMode = false,
-                concurrentDisplaysInProgress = false,
-            )
+        underTest.handleNewPendingDisplay(
+            pendingDisplay = pendingDisplay,
+            isKeyguardShowing = true,
+            isInKioskMode = false,
+            concurrentDisplaysInProgress = false,
+        )
 
-            assertThat(pendingDisplay.isEnabled).isNotNull()
-            assertThat(pendingDisplay.isEnabled).isTrue()
-        }
+        assertThat(pendingDisplay.isEnabled).isNotNull()
+        assertThat(pendingDisplay.isEnabled).isTrue()
+    }
 
     private class FakePendingDisplay(
         override val id: Int,

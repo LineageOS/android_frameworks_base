@@ -22,7 +22,6 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.annotation.ColorInt
 import androidx.collection.ArrayMap
-import androidx.lifecycle.lifecycleScope
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.app.tracing.traceSection
 import com.android.internal.R as RInternal
@@ -43,6 +42,7 @@ import com.android.systemui.statusbar.notification.icon.ui.viewmodel.Notificatio
 import com.android.systemui.statusbar.phone.NotificationIconContainer
 import com.android.systemui.statusbar.ui.SystemBarUtilsState
 import com.android.systemui.util.kotlin.mapValuesNotNullTo
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -93,7 +93,7 @@ object NotificationIconContainerViewBinder {
         viewStore: IconViewStore,
     ): DisposableHandle {
         return view.repeatWhenAttached {
-            lifecycleScope.launch {
+            sysuiLifecycleScope.launch {
                 bind(view, viewModel, configuration, systemBarUtilsState, failureTracker, viewStore)
             }
         }
@@ -268,6 +268,7 @@ object NotificationIconContainerViewBinder {
                         }
                     }
                 view.setMaxIconsAmount(maxIconsAmount)
+                view.setEnableOverflowDot(iconsData.enableOverflowDot)
 
                 // Track the binding failures so that they appear in dumpsys.
                 notifyBindingFailures(failedBindings)

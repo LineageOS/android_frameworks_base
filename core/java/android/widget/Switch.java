@@ -139,7 +139,8 @@ public class Switch extends CompoundButton {
     private int mTouchSlop;
     private float mTouchX;
     private float mTouchY;
-    private VelocityTracker mVelocityTracker = VelocityTracker.obtain();
+    // Created on-demand for each touch sequence.
+    private VelocityTracker mVelocityTracker;
     private int mMinFlingVelocity;
 
     private float mThumbPosition;
@@ -1093,6 +1094,9 @@ public class Switch extends CompoundButton {
 
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
+        if (mVelocityTracker == null) {
+            mVelocityTracker = VelocityTracker.obtain();
+        }
         mVelocityTracker.addMovement(ev);
         final int action = ev.getActionMasked();
         switch (action) {
@@ -1155,14 +1159,20 @@ public class Switch extends CompoundButton {
 
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL: {
-                if (mTouchMode == TOUCH_MODE_DRAGGING) {
-                    stopDrag(ev);
-                    // Allow super class to handle pressed state, etc.
-                    super.onTouchEvent(ev);
-                    return true;
+                try {
+                    if (mTouchMode == TOUCH_MODE_DRAGGING) {
+                        stopDrag(ev);
+                        // Allow super class to handle pressed state, etc.
+                        super.onTouchEvent(ev);
+                        return true;
+                    }
+                    mTouchMode = TOUCH_MODE_IDLE;
+                } finally {
+                    if (mVelocityTracker != null) {
+                        mVelocityTracker.recycle();
+                        mVelocityTracker = null;
+                    }
                 }
-                mTouchMode = TOUCH_MODE_IDLE;
-                mVelocityTracker.clear();
                 break;
             }
         }
@@ -1172,9 +1182,12 @@ public class Switch extends CompoundButton {
 
     private void cancelSuperTouch(MotionEvent ev) {
         MotionEvent cancel = MotionEvent.obtain(ev);
-        cancel.setAction(MotionEvent.ACTION_CANCEL);
-        super.onTouchEvent(cancel);
-        cancel.recycle();
+        try {
+            cancel.setAction(MotionEvent.ACTION_CANCEL);
+            super.onTouchEvent(cancel);
+        } finally {
+            cancel.recycle();
+        }
     }
 
     /**

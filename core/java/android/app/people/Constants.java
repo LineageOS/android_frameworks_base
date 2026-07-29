@@ -32,4 +32,10 @@ public final class Constants {
 
     /** The ID of the mathematical constant e. */
     public static final int KEY_E = -1;
+
+    /** The ID for referring to the current score of the {@link Entity} being evaluated. */
+    public static final int KEY_CURRENT_SCORE = -2;
+
+    /** The ID for referring to the current time in milliseconds. */
+    public static final int KEY_CURRENT_TIME_MILLIS = -3;
 }

@@ -20,16 +20,15 @@ import android.graphics.Rect
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toAndroidRect
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
@@ -54,11 +53,19 @@ class AgentIconImpl @Inject constructor() : AgentIcon {
     override fun Content(
         viewModel: AgentIconViewModel,
         iconColor: Color,
-        onAgentIconWidthChanged: (Dp) -> Unit,
-        onAgentIconBoundsChanged: (Rect?) -> Unit,
+        insetStart: Dp,
+        onAgentIconWidthChangedForStatusBar: (Dp) -> Unit,
+        onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
         modifier: Modifier,
     ) {
-        AgentUi(viewModel, iconColor, onAgentIconWidthChanged, onAgentIconBoundsChanged, modifier)
+        AgentUi(
+            viewModel = viewModel,
+            iconColor = iconColor,
+            insetStart = insetStart,
+            onAgentIconWidthChangedForStatusBar = onAgentIconWidthChangedForStatusBar,
+            onAgentIconBoundsChangedForExternalApp = onAgentIconBoundsChangedForExternalApp,
+            modifier = modifier,
+        )
     }
 
     @Composable
@@ -67,7 +74,13 @@ class AgentIconImpl @Inject constructor() : AgentIcon {
         iconColor: Color,
         modifier: Modifier,
     ) {
-        AgentIconContent(viewModel = viewModel, iconColor = iconColor, modifier = modifier)
+        AgentIconContent(
+            viewModel = viewModel,
+            iconColor = iconColor,
+            insetStart = 0.dp,
+            onAgentIconBoundsChangedForExternalApp = {},
+            modifier = modifier,
+        )
     }
 }
 
@@ -159,8 +172,9 @@ private val agentIconTransitions = transitions {
 private fun AgentUi(
     viewModel: AgentIconViewModel,
     iconColor: Color,
-    onAgentIconWidthChanged: (Dp) -> Unit,
-    onAgentIconBoundsChanged: (Rect?) -> Unit,
+    insetStart: Dp,
+    onAgentIconWidthChangedForStatusBar: (Dp) -> Unit,
+    onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -168,10 +182,14 @@ private fun AgentUi(
 
     // TODO(b/514310130): Move this logic into interactor instead of using callback lambda
     val isIdleOnGone = viewModel.stlState.isIdle(AgentIconStl.Scenes.Gone)
-    LaunchedEffect(isIdleOnGone, onAgentIconWidthChanged, onAgentIconBoundsChanged) {
+    LaunchedEffect(
+        isIdleOnGone,
+        onAgentIconWidthChangedForStatusBar,
+        onAgentIconBoundsChangedForExternalApp,
+    ) {
         if (isIdleOnGone) {
-            onAgentIconWidthChanged(0.dp)
-            onAgentIconBoundsChanged(null)
+            onAgentIconWidthChangedForStatusBar(0.dp)
+            onAgentIconBoundsChangedForExternalApp(null)
         }
     }
 
@@ -207,30 +225,30 @@ private fun AgentUi(
         scene(AgentIconStl.Scenes.Gone) {
             // The gone scene needs to have the same height as the other scenes otherwise the STL
             // size itself is animating which interferes with the defined scene transitions
-            Spacer(modifier = Modifier.height(AgentIconDimensions.IconSize))
+            Spacer(modifier = Modifier.fillMaxHeight())
         }
 
         scene(AgentIconStl.Scenes.Icon) {
             IconScene(
                 viewModel = viewModel.iconSceneViewModel,
                 iconColor = iconColor,
+                insetStart = insetStart,
+                onAgentIconBoundsChangedForExternalApp = onAgentIconBoundsChangedForExternalApp,
                 modifier =
-                    modifier
-                        .onGloballyPositioned { coordinates ->
-                            val agentIconWidthPx = coordinates.size.width
-                            // Note: `onAgentIconWidthChanged` will set a value on a view model,
-                            // which
-                            // means there could be a 1-frame delay between the agent icon width
-                            // changing and the rest of the status bar updating appropriately. We've
-                            // accepted this delay because `StatusBarRoot` is at a very different
-                            // level
-                            // of hierarchy from `AgentIcon`, and it's infeasible to write a custom
-                            // `layout` that includes both at the moment.
-                            with(density) { onAgentIconWidthChanged(agentIconWidthPx.toDp()) }
+                    modifier.onGloballyPositioned { coordinates ->
+                        val agentIconWidthPx = coordinates.size.width
+                        // Note: `onAgentIconWidthChangedForStatusBar` will set a value on a view
+                        // model, which  means there could be a 1-frame delay between the agent icon
+                        // width changing and the rest of the status bar updating appropriately.
+                        // We've accepted this delay because `StatusBarRoot` is at a very different
+                        // level of hierarchy from `AgentIcon`, and it's infeasible to write a
+                        // custom `layout` that includes both at the moment.
+                        with(density) {
+                            onAgentIconWidthChangedForStatusBar(
+                                agentIconWidthPx.toDp() - insetStart
+                            )
                         }
-                        .onLayoutRectChanged { bounds ->
-                            onAgentIconBoundsChanged(bounds.boundsInScreen.toAndroidRect())
-                        },
+                    },
             )
         }
 
@@ -238,7 +256,10 @@ private fun AgentUi(
             key = AgentIconStl.Scenes.ShortWhisper,
             userActions = mapOf(Swipe.Start to UserActionResult(AgentIconStl.Scenes.Icon)),
         ) {
-            ShortWhisperScene(viewModel.shortWhisperSceneViewModel)
+            ShortWhisperScene(
+                viewModel.shortWhisperSceneViewModel,
+                modifier = Modifier.padding(start = insetStart),
+            )
         }
     }
 }

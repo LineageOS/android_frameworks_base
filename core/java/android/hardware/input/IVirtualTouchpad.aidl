@@ -16,6 +16,7 @@
 
 package android.hardware.input;
 
+import android.hardware.input.AidlVirtualTouchpadButtonEvent;
 import android.hardware.input.VirtualTouchEvent;
 
 /**
@@ -36,6 +37,14 @@ interface IVirtualTouchpad {
      */
     @RequiresNoPermission
     boolean sendTouchEvents(in VirtualTouchEvent[] events);
+
+    /**
+     * Injects a button event (e.g. primary or secondary button press/release).
+     *
+     * @return {@code true} if the event was successfully injected, {@code false} otherwise.
+     */
+    @RequiresNoPermission
+    boolean sendButtonEvent(in AidlVirtualTouchpadButtonEvent event);
 
     /**
      * Remove the input device from the system.

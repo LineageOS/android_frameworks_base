@@ -70,6 +70,7 @@ import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shared.Flags.FLAG_APP_LAUNCH_QUICK_AFFORDANCES
 import com.android.systemui.shared.customization.data.content.CustomizationProviderContract as Contract
 import com.android.systemui.shared.keyguard.shared.model.KeyguardQuickAffordanceSlots
+import com.android.systemui.statusbar.phone.systemUIDialogDismissReceiverFactory
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.testKosmos
 import com.android.systemui.util.FakeSharedPreferences
@@ -217,6 +218,7 @@ class CustomizationProviderTest : SysuiTestCase() {
                 accessibilityInteractor = kosmos.accessibilityInteractor,
                 sceneInteractor = { kosmos.sceneInteractor },
                 msdlPlayer = { kosmos.msdlPlayer },
+                dismissReceiverFactory = kosmos.systemUIDialogDismissReceiverFactory,
             )
         val previewManager =
             KeyguardRemotePreviewManager(

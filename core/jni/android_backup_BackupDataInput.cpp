@@ -96,7 +96,8 @@ readEntityData_native(JNIEnv* env, jobject clazz, jlong r, jbyteArray data, jint
     int err;
     BackupDataReader* reader = (BackupDataReader*)r;
 
-    if (env->GetArrayLength(data) < (size+offset)) {
+    int arraySize = env->GetArrayLength(data);
+    if (size < 0 || offset < 0 || size > arraySize - offset) {
         // size mismatch
         return -1;
     }

@@ -33,6 +33,7 @@ import android.hardware.broadcastradio.V2_0.ProgramListChunk;
 import android.hardware.broadcastradio.V2_0.ProgramSelector;
 import android.hardware.broadcastradio.V2_0.Result;
 import android.hardware.broadcastradio.V2_0.VendorKeyValue;
+import android.hardware.radio.ProgramList;
 import android.hardware.radio.RadioManager;
 import android.os.DeadObjectException;
 import android.os.Handler;
@@ -82,7 +83,7 @@ final class RadioModule {
     private final ProgramInfoCache mProgramInfoCache = new ProgramInfoCache(/* filter= */ null);
 
     @GuardedBy("mLock")
-    private android.hardware.radio.ProgramList.Filter mUnionOfAidlProgramFilters = null;
+    private ProgramList.Filter mUnionOfAidlProgramFilters = null;
 
     // Callback registered with the HAL to relay callbacks to AIDL clients.
     private final ITunerCallback mHalTunerCallback = new ITunerCallback.Stub() {
@@ -246,15 +247,14 @@ final class RadioModule {
 
     @GuardedBy("mLock")
     @Nullable
-    private android.hardware.radio.ProgramList.Filter
-            buildUnionOfTunerSessionFiltersLocked() {
+    private ProgramList.Filter buildUnionOfTunerSessionFiltersLocked() {
         Set<Integer> idTypes = null;
         Set<android.hardware.radio.ProgramSelector.Identifier> ids = null;
         boolean includeCategories = false;
         boolean excludeModifications = true;
 
         for (TunerSession tunerSession : mAidlTunerSessions) {
-            android.hardware.radio.ProgramList.Filter filter =
+            ProgramList.Filter filter =
                     tunerSession.getProgramListFilter();
             if (filter == null) {
                 continue;
@@ -287,7 +287,7 @@ final class RadioModule {
             excludeModifications &= filter.areModificationsExcluded();
         }
 
-        return idTypes == null ? null : new android.hardware.radio.ProgramList.Filter(idTypes, ids,
+        return idTypes == null ? null : new ProgramList.Filter(idTypes, ids,
                 includeCategories, excludeModifications);
     }
 
@@ -299,8 +299,7 @@ final class RadioModule {
 
     @GuardedBy("mLock")
     private void onTunerSessionProgramListFilterChangedLocked(@Nullable TunerSession session) {
-        android.hardware.radio.ProgramList.Filter newFilter =
-                buildUnionOfTunerSessionFiltersLocked();
+        ProgramList.Filter newFilter = buildUnionOfTunerSessionFiltersLocked();
         if (newFilter == null) {
             // If there are no AIDL clients remaining, we can stop updates from the HAL as well.
             if (mUnionOfAidlProgramFilters == null) {
@@ -326,13 +325,19 @@ final class RadioModule {
 
         // Otherwise, update the HAL's filter, and AIDL clients will be updated when
         // mHalTunerCallback.onProgramListUpdated() is called.
+        ProgramList.Filter previousFilter = mUnionOfAidlProgramFilters;
         mUnionOfAidlProgramFilters = newFilter;
         try {
             int halResult = mHalTunerSession.startProgramListUpdates(Convert.programFilterToHal(
                     newFilter));
             Convert.throwOnError("startProgramListUpdates", halResult);
         } catch (RemoteException ex) {
+            mUnionOfAidlProgramFilters = previousFilter;
             Slogf.e(TAG, "mHalTunerSession.startProgramListUpdates() failed: ", ex);
+            throw new RuntimeException(ex);
+        } catch (RuntimeException ex) {
+            mUnionOfAidlProgramFilters = previousFilter;
+            throw ex;
         }
     }
 

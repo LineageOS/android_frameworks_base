@@ -18,10 +18,10 @@ package com.android.systemui.statusbar.pipeline.shared.ui.binder
 
 import android.view.View
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.statusbar.phone.ui.IconManager
 import com.android.systemui.statusbar.phone.ui.StatusBarIconController
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.Flow
 
 object HomeStatusBarIconBlockListBinder {

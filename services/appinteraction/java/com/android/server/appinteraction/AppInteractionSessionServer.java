@@ -16,7 +16,10 @@
 
 package com.android.server.appinteraction;
 
+import android.Manifest;
+import android.annotation.EnforcePermission;
 import android.app.AppInteractionException;
+import android.app.AppInteractionManagerInternal;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
@@ -32,6 +35,7 @@ import android.os.RemoteException;
 import android.util.Slog;
 import com.android.server.FgThread;
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
@@ -44,6 +48,7 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
 
     private final int mTargetUserId;
     private final int mCallingUid;
+    private final ArrayList<String> mAllowThisTimePackageNames;
 
     private final AtomicInteger mClosedReason = new AtomicInteger(CLOSED_REASON_UNSET);
 
@@ -56,6 +61,8 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
 
     private final ServiceConfig mServiceConfig;
 
+    @NonNull private final AppInteractionManagerInternal mAppInteractionManagerInternal;
+
     private final Handler mHandler;
     private final Runnable mTimeoutRunnable =
             () -> closeSessionInternal(AppInteractionSession.CLOSE_REASON_TIMEOUT);
@@ -63,12 +70,16 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
     private AppInteractionSessionServer(
             int targetUserId,
             int callingUid,
+            @NonNull ArrayList<String> allowThisTimePackageNames,
             @NonNull IBinder callerBinder,
-            @NonNull ServiceConfig serviceConfig) {
+            @NonNull ServiceConfig serviceConfig,
+            @NonNull AppInteractionManagerInternal appInteractionManagerInternal) {
         mTargetUserId = targetUserId;
         mCallingUid = callingUid;
+        mAllowThisTimePackageNames = Objects.requireNonNull(allowThisTimePackageNames);
         mCallerBinder = Objects.requireNonNull(callerBinder);
         mServiceConfig = Objects.requireNonNull(serviceConfig);
+        mAppInteractionManagerInternal = Objects.requireNonNull(appInteractionManagerInternal);
         mHandler = FgThread.getHandler();
     }
 
@@ -174,22 +185,61 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
         }
     }
 
+    @Override
+    @EnforcePermission(Manifest.permission.MANAGE_APP_INTERACTION_ACCESS)
+    public boolean checkAccess(
+            @NonNull String interactorPackageName, @NonNull String targetPackageName, int userId) {
+        checkAccess_enforcePermission();
+        int accessState =
+                mAppInteractionManagerInternal.checkAccess(
+                        interactorPackageName, targetPackageName, userId);
+        if (mAllowThisTimePackageNames.contains(targetPackageName)) {
+            if (accessState == AppInteractionManagerInternal.ACCESS_DENIED) {
+                // The access has been overridden by user even when they originally allowed the
+                // access for this session.
+                return false;
+            }
+            return true;
+        }
+
+        if (accessState == mAppInteractionManagerInternal.ACCESS_ALLOWED) {
+            return true;
+        } else if (accessState == mAppInteractionManagerInternal.ACCESS_REQUESTABLE
+                || accessState == mAppInteractionManagerInternal.ACCESS_DENIED) {
+            return false;
+        } else {
+            Slog.w(TAG, "Unknown access state: " + accessState);
+            return false;
+        }
+    }
+
     /**
      * Starts an app interaction session server.
      *
+     * @param targetUserId The user id of the target.
+     * @param callingUid The uid of the caller.
+     * @param allowThisTimePackageNames The package names that are allowed this time.
      * @param callerBinder The binder of the caller.
      * @param serviceConfig The service config.
+     * @param appInteractionManagerInternal The app interaction manager internal.
      * @return The app interaction session if successful, null otherwise.
      */
     @Nullable
     public static AppInteractionSessionServer startSession(
             int targetUserId,
             int callingUid,
+            @NonNull ArrayList<String> allowThisTimePackageNames,
             @NonNull IBinder callerBinder,
-            @NonNull ServiceConfig serviceConfig) {
+            @NonNull ServiceConfig serviceConfig,
+            @NonNull AppInteractionManagerInternal appInteractionManagerInternal) {
         AppInteractionSessionServer session =
                 new AppInteractionSessionServer(
-                        targetUserId, callingUid, callerBinder, serviceConfig);
+                        targetUserId,
+                        callingUid,
+                        allowThisTimePackageNames,
+                        callerBinder,
+                        serviceConfig,
+                        appInteractionManagerInternal);
         try {
             callerBinder.linkToDeath(session.mDeathRecipient, 0);
         } catch (RemoteException e) {

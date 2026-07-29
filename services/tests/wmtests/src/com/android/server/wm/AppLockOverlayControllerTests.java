@@ -41,11 +41,14 @@ import android.app.ActivityOptions;
 import android.app.AppLockInternal;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.graphics.Color;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.security.Flags;
 import android.util.ArraySet;
 import android.view.Display;
+import android.view.WindowInsetsController;
 import android.window.TaskSnapshot;
 
 import androidx.test.filters.MediumTest;
@@ -1150,6 +1153,10 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
         final Intent expectedIntent = LockedAppActivity.createLockedAppActivityIntent(
                 TEST_PACKAGE_1, TEST_USER_ID_1, /* target= */ null);
         assertThat(intent.getComponent()).isEqualTo(expectedIntent.getComponent());
+        assertThat(intent.getIntExtra(
+                LockedAppActivity.EXTRA_TARGET_APP_SYSTEM_BARS_APPEARANCE, /* defaultValue= */ 0))
+                .isEqualTo(task.getTaskDescription() != null
+                        ? task.getTaskDescription().getSystemBarsAppearance() : 0);
         // Verify that task overlay intent has the required flags
         final int expectedFlags =
                 Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_CLEAR_TOP;
@@ -1158,6 +1165,32 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
         final ActivityOptions options = new ActivityOptions(optionsCaptor.getValue());
         assertThat(options.getLaunchTaskId()).isEqualTo(task.mTaskId);
         assertThat(options.getTaskOverlay()).isTrue();
+    }
+
+    @Test
+    public void addLockedByAppLockTaskOverlay_withCustomTaskDescription_populatesAppearance() {
+        // GIVEN a task with a custom TaskDescription background color
+        final Task task = getTestTask();
+        final ActivityManager.TaskDescription td = new ActivityManager.TaskDescription.Builder()
+                .setBackgroundColor(Color.RED)
+                .build();
+        task.setTaskDescription(td);
+
+        // WHEN a task overlay is added
+        mAppLockOverlayController.addLockedByAppLockTaskOverlay(task, TEST_PACKAGE_1,
+                TEST_USER_ID_1);
+        waitHandlerIdle(mAtm.mH);
+
+        // THEN LockedAppActivity intent receives the custom appearance
+        ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        verify(mAtm).startActivityAsUser(any(), any(), any(), intentCaptor.capture(), any(), any(),
+                any(), anyInt(), anyInt(), any(), any(), eq(TEST_USER_ID_1));
+
+        final Intent intent = intentCaptor.getValue();
+        assertThat(intent.getIntExtra(
+                LockedAppActivity.EXTRA_TARGET_APP_SYSTEM_BARS_APPEARANCE, /* defaultValue= */ 0))
+                .isEqualTo(task.getTaskDescription() != null
+                        ? task.getTaskDescription().getSystemBarsAppearance() : 0);
     }
 
     @Test
@@ -1210,8 +1243,14 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
         waitHandlerIdle(mAtm.mH);
 
         // THEN the overlay is positioned on top
-        verify(mAtm).startActivityAsUser(any(), any(), any(), any(), any(), any(), any(), anyInt(),
-                anyInt(), any(), any(), anyInt());
+        ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        verify(mAtm).startActivityAsUser(any(), any(), any(), intentCaptor.capture(), any(), any(),
+                any(), anyInt(), anyInt(), any(), any(), anyInt());
+        final Intent intent = intentCaptor.getValue();
+        assertThat(intent.getIntExtra(
+                LockedAppActivity.EXTRA_TARGET_APP_SYSTEM_BARS_APPEARANCE, /* defaultValue= */ 0))
+                .isEqualTo(targetActivity.taskDescription != null
+                        ? targetActivity.taskDescription.getSystemBarsAppearance() : 0);
         final TaskFragment parent = targetActivity.getParent().asTaskFragment();
         assertThat(parent.mChildren.size()).isEqualTo(2);
         assertThat(parent.mChildren.get(0)).isEqualTo(targetActivity);
@@ -1228,6 +1267,80 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
         // And both the overlay and target activities are registered
         verify(mAppLockOverlayController).registerActivity(eq(targetActivity));
         verify(mAppLockOverlayController).registerActivity(eq(overlayActivity));
+    }
+
+    @Test
+    public void addLockedByAppLockActivityOverlay_withCustomTaskDescription_populatesAppearance() {
+        // GIVEN a task with a target activity having a custom TaskDescription
+        final Task task = getTestTask();
+        final ActivityRecord targetActivity = task.getTopMostActivity();
+        final ActivityManager.TaskDescription td = new ActivityManager.TaskDescription(
+                /* label= */ null, /* icon= */ null, /* badge= */ null,
+                /* colorPrimary= */ 0, /* colorBackground= */ Color.BLUE,
+                /* topOpaqueColorBackground= */ 0,
+                /* statusBarColor= */ 0, /* navigationBarColor= */ 0,
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
+                /* topOpaqueSystemBarsAppearance= */ 0,
+                /* ensureStatusBarContrastWhenTransparent= */ false,
+                /* ensureNavigationBarContrastWhenTransparent= */ false,
+                ActivityInfo.RESIZE_MODE_RESIZEABLE, -1, -1, 0);
+        targetActivity.taskDescription = td;
+
+        mockStartActivityToAddTask(task, TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        // WHEN an activity overlay is added
+        mAppLockOverlayController.addLockedByAppLockActivityOverlay(targetActivity);
+        waitHandlerIdle(mAtm.mH);
+
+        // THEN LockedAppActivity intent receives the custom appearance
+        ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        verify(mAtm).startActivityAsUser(any(), any(), any(), intentCaptor.capture(), any(), any(),
+                any(), anyInt(), anyInt(), any(), any(), anyInt());
+
+        final Intent intent = intentCaptor.getValue();
+        assertThat(intent.getIntExtra(LockedAppActivity.EXTRA_TARGET_APP_BACKGROUND_COLOR,
+                /* defaultValue= */ 0)).isEqualTo(Color.BLUE);
+        assertThat(intent.getIntExtra(LockedAppActivity.EXTRA_TARGET_APP_SYSTEM_BARS_APPEARANCE,
+                /* defaultValue= */ 0))
+                .isEqualTo(WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+    }
+
+    @Test
+    public void
+            addLockedByAppLockActivityOverlay_withNullActivityTaskDescription_fallsBackToTask() {
+        // GIVEN a task with a custom TaskDescription, but targetActivity has null taskDescription
+        final Task task = getTestTask();
+        final ActivityRecord targetActivity = task.getTopMostActivity();
+        targetActivity.taskDescription = null;
+        final ActivityManager.TaskDescription taskTd = new ActivityManager.TaskDescription(
+                /* label= */ null, /* icon= */ null, /* badge= */ null,
+                /* colorPrimary= */ 0, /* colorBackground= */ Color.RED,
+                /* topOpaqueColorBackground= */ 0,
+                /* statusBarColor= */ 0, /* navigationBarColor= */ 0,
+                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                /* topOpaqueSystemBarsAppearance= */ 0,
+                /* ensureStatusBarContrastWhenTransparent= */ false,
+                /* ensureNavigationBarContrastWhenTransparent= */ false,
+                ActivityInfo.RESIZE_MODE_RESIZEABLE, -1, -1, 0);
+        task.setTaskDescription(taskTd);
+
+        mockStartActivityToAddTask(task, TEST_PACKAGE_1, TEST_USER_ID_1);
+
+        // WHEN an activity overlay is added
+        mAppLockOverlayController.addLockedByAppLockActivityOverlay(targetActivity);
+        waitHandlerIdle(mAtm.mH);
+
+        // THEN LockedAppActivity intent receives appearance from parent task
+        ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        verify(mAtm).startActivityAsUser(any(), any(), any(), intentCaptor.capture(), any(), any(),
+                any(), anyInt(), anyInt(), any(), any(), anyInt());
+
+        final Intent intent = intentCaptor.getValue();
+        assertThat(intent.getIntExtra(LockedAppActivity.EXTRA_TARGET_APP_BACKGROUND_COLOR,
+                /* defaultValue= */ 0)).isEqualTo(Color.RED);
+        assertThat(intent.getIntExtra(LockedAppActivity.EXTRA_TARGET_APP_SYSTEM_BARS_APPEARANCE,
+                /* defaultValue= */ 0))
+                .isEqualTo(WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
     }
 
     @Test

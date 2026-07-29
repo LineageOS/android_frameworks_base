@@ -16,6 +16,7 @@
 
 package com.android.server.appfunctions
 
+import android.app.AppInteractionManagerInternal
 import android.app.IUriGrantsManager
 import android.app.appfunctions.flags.Flags
 import android.content.pm.PackageManagerInternal
@@ -80,6 +81,7 @@ class AppFunctionManagerServiceImplTest {
             mock<AppFunctionMetadataReader>(),
             mock<ActivityTaskManagerInternal>(),
             mock<AppFunctionAllowlistReader>(),
+            mock<AppInteractionManagerInternal>(),
         )
 
     @Test

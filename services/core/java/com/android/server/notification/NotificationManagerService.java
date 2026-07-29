@@ -13915,6 +13915,7 @@ public class NotificationManagerService extends SystemService {
             }
 
             String summarization = record.getSummarization();
+            ShortcutInfo shortcutInfo = record.getShortcutInfo();
             if (android.security.Flags.appLockCore()) {
                 StatusBarNotification sbn = record.getSbn();
                 // remove Smart actions/replies if the package is locked and it's not the NAS
@@ -13924,6 +13925,14 @@ public class NotificationManagerService extends SystemService {
                     smartActions = null;
                     smartReplies = null;
                     summarization = null;
+                    if (record.getShortcutInfo() != null) {
+                        ShortcutInfo.Builder shortcutBuilder = new ShortcutInfo.Builder(
+                                getContext(),
+                                record.getShortcutInfo());
+                        final String label = mListeners.getPkgLabelFromSbn(sbn);
+                        shortcutBuilder.setLongLabel(label).setShortLabel(label);
+                        shortcutInfo = shortcutBuilder.build();
+                    }
                 }
             }
 
@@ -13962,7 +13971,7 @@ public class NotificationManagerService extends SystemService {
                     record.canBubble(),
                     record.isTextChanged(),
                     record.isConversation(),
-                    record.getShortcutInfo(),
+                    shortcutInfo,
                     record.getNotification().isBubbleNotification(),
                     record.getProposedImportance(),
                     hasSensitiveContent,
@@ -14602,9 +14611,13 @@ public class NotificationManagerService extends SystemService {
             final StatusBarNotification sbn = r.getSbn();
 
             for (final ManagedServiceInfo info : NotificationAssistants.this.getServices()) {
+                boolean canSeeNotificationForUser =
+                        nmContextualDisplayLaunch()
+                                ? true
+                                : info.isSameUser(r.getUserId());
                 boolean sbnVisible = isVisibleToListener(
                         sbn, r.getNotificationType(), info)
-                        && info.isSameUser(r.getUserId());
+                        && canSeeNotificationForUser;
                 if (sbnVisible) {
                     TrimCache trimCache = new TrimCache(sbn);
                     final INotificationListener assistant = (INotificationListener) info.service;
@@ -16215,7 +16228,8 @@ public class NotificationManagerService extends SystemService {
             return sbn.cloneShallow(redacted);
         }
 
-        private String getPkgLabelFromSbn(StatusBarNotification sbn) {
+        @VisibleForTesting
+        String getPkgLabelFromSbn(StatusBarNotification sbn) {
             ApplicationInfo appInfo = sbn.getNotification().extras.getParcelable(
                     EXTRA_BUILDER_APPLICATION_INFO, ApplicationInfo.class);
             if (appInfo != null) {
@@ -16247,7 +16261,7 @@ public class NotificationManagerService extends SystemService {
                     (originalNotification.isBubbleNotification() && isAppLocked) || !isAppLocked)) {
                 Person sender;
                 if (isAppLocked) {
-                    // Once an locked notification has been bubbled, keep the sender.
+                    // Once a locked notification has been bubbled, keep the sender.
                     MessagingStyle.Message latestMessage = MessagingStyle.findLatestIncomingMessage(
                             ((MessagingStyle) redactedNotifBuilder.getStyle()).getMessages());
 

@@ -40,6 +40,7 @@ constructor(
     private val shadeDialogContextInteractor: ShadeDialogContextInteractor,
     private val bluetoothDetailsContentManagerFactory: BluetoothDetailsContentManager.Factory,
     private val shadeModeInteractor: ShadeModeInteractor,
+    private val dismissReceiverFactory: SystemUIDialog.DismissReceiver.Factory,
 ) : SystemUIDialog.Delegate {
 
     lateinit var contentManager: BluetoothDetailsContentManager
@@ -58,7 +59,7 @@ constructor(
     }
 
     override fun onCreate(dialog: SystemUIDialog, savedInstanceState: Bundle?) {
-        SystemUIDialog.registerDismissListener(dialog, dismissListener)
+        SystemUIDialog.registerDismissListener(dialog, dismissReceiverFactory, dismissListener)
         uiEventLogger.log(BluetoothTileDialogUiEvent.BLUETOOTH_TILE_DIALOG_SHOWN)
         val context = dialog.context
 

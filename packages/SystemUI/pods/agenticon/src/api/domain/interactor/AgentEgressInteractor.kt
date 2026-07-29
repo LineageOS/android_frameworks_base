@@ -25,6 +25,8 @@ interface AgentEgressInteractor {
      *
      * The indicator will be shown for a short period of time. Calling this again will reset the
      * timer.
+     *
+     * The user in [egress] must match the current user or be [UserHandle.USER_NULL]
      */
     fun notePccEgressFromApp(egress: AppEgressModel.Egress)
 }

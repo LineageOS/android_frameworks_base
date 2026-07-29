@@ -16,238 +16,290 @@
 
 package com.android.systemui.shade
 
-import com.android.systemui.common.buffer.RingBuffer
-import com.android.systemui.dump.DumpsysTableLogger
-import com.android.systemui.dump.Row
-import com.android.systemui.shade.NotificationShadeWindowState.Buffer
+import com.android.systemui.log.table.Diffable
+import com.android.systemui.log.table.TableLogBuffer
+import com.android.systemui.log.table.TableRowLogger
 import com.android.systemui.statusbar.StatusBarState
 
 /**
- * Represents state of shade window, used by [NotificationShadeWindowControllerImpl]. Contains
- * nested class [Buffer] for pretty table logging in bug reports.
+ * Represents state of shade window, used by [NotificationShadeWindowControllerImpl]. Implements
+ * [Diffable] for state tracking and logging in [TableLogBuffer].
  */
-class NotificationShadeWindowState(
-    @JvmField var keyguardShowing: Boolean = false,
-    @JvmField var keyguardOccluded: Boolean = false,
-    @JvmField var keyguardNeedsInput: Boolean = false,
-    @JvmField var panelVisible: Boolean = false,
+data class NotificationShadeWindowState(
+    @JvmField val keyguardShowing: Boolean = false,
+    @JvmField val keyguardOccluded: Boolean = false,
+    @JvmField val keyguardNeedsInput: Boolean = false,
+    @JvmField val panelVisible: Boolean = false,
     /** shade panel is expanded (expansion fraction > 0) */
-    @JvmField var shadeOrQsExpanded: Boolean = false,
-    @JvmField var notificationShadeFocusable: Boolean = false,
-    @JvmField var bouncerShowing: Boolean = false,
-    @JvmField var glanceableHubShowing: Boolean = false,
-    @JvmField var glanceableHubOrientationAware: Boolean = false,
-    @JvmField var keyguardFadingAway: Boolean = false,
-    @JvmField var keyguardGoingAway: Boolean = false,
-    @JvmField var qsExpanded: Boolean = false,
-    @JvmField var headsUpNotificationShowing: Boolean = false,
-    @JvmField var lightRevealScrimOpaque: Boolean = false,
-    @JvmField var pendingDisplayChange: Boolean = false,
-    @JvmField var isSwitchingUsers: Boolean = false,
-    @JvmField var forceWindowCollapsed: Boolean = false,
-    @JvmField var forceDozeBrightness: Boolean = false,
-    // TODO: forceUserActivity seems to be unused, delete?
-    @JvmField var forceUserActivity: Boolean = false,
-    @JvmField var launchingActivityFromNotification: Boolean = false,
-    @JvmField var forceHideAfterActivityLaunch: Boolean = false,
-    @JvmField var mediaBackdropShowing: Boolean = false,
-    @JvmField var windowNotTouchable: Boolean = false,
-    @JvmField var forceOpenTokens: MutableSet<Any> = mutableSetOf(),
+    @JvmField val shadeOrQsExpanded: Boolean = false,
+    @JvmField val notificationShadeFocusable: Boolean = false,
+    @JvmField val bouncerShowing: Boolean = false,
+    @JvmField val glanceableHubShowing: Boolean = false,
+    @JvmField val glanceableHubOrientationAware: Boolean = false,
+    @JvmField val keyguardFadingAway: Boolean = false,
+    @JvmField val keyguardGoingAway: Boolean = false,
+    @JvmField val qsExpanded: Boolean = false,
+    @JvmField val headsUpNotificationShowing: Boolean = false,
+    @JvmField val lightRevealScrimOpaque: Boolean = false,
+    @JvmField val pendingDisplayChange: Boolean = false,
+    @JvmField val isSwitchingUsers: Boolean = false,
+    @JvmField val forceWindowCollapsed: Boolean = false,
+    @JvmField val forceDozeBrightness: Boolean = false,
+    @JvmField val forceUserActivity: Boolean = false,
+    @JvmField val launchingActivityFromNotification: Boolean = false,
+    @JvmField val forceHideAfterActivityLaunch: Boolean = false,
+    @JvmField val mediaBackdropShowing: Boolean = false,
+    @JvmField val windowNotTouchable: Boolean = false,
+    @JvmField val forceOpenTokens: Set<Any> = emptySet(),
     /** one of [StatusBarState] */
-    @JvmField var statusBarState: Int = 0,
-    @JvmField var remoteInputActive: Boolean = false,
-    @JvmField var forcePluginOpen: Boolean = false,
-    @JvmField var dozing: Boolean = false,
-    @JvmField var dreaming: Boolean = false,
-    @JvmField var scrimsVisibility: Int = 0,
-    @JvmField var backgroundBlurRadius: Int = 0,
-    @JvmField var communalVisible: Boolean = false,
-    @JvmField var isOnOrGoingToDream: Boolean = false,
-    @JvmField var isAnimatingSurfaceBehind: Boolean = false,
-    @JvmField var isAnimatingGoneToAod: Boolean = false,
-    @JvmField var launchingActivityFromWidget: Boolean = false,
-) {
+    @JvmField val statusBarState: Int = 0,
+    @JvmField val remoteInputActive: Boolean = false,
+    @JvmField val forcePluginOpen: Boolean = false,
+    @JvmField val dozing: Boolean = false,
+    @JvmField val dreaming: Boolean = false,
+    @JvmField val scrimsVisibility: Int = 0,
+    @JvmField val backgroundBlurRadius: Int = 0,
+    @JvmField val communalVisible: Boolean = false,
+    @JvmField val isOnOrGoingToDream: Boolean = false,
+    @JvmField val isAnimatingSurfaceBehind: Boolean = false,
+    @JvmField val isAnimatingGoneToAod: Boolean = false,
+    @JvmField val launchingActivityFromWidget: Boolean = false,
+) : Diffable<NotificationShadeWindowState> {
 
-    fun isKeyguardShowingAndNotOccluded(): Boolean {
-        return keyguardShowing && !keyguardOccluded
+    override fun logDiffs(prevVal: NotificationShadeWindowState, row: TableRowLogger) =
+        logState(row, prevVal)
+
+    override fun logFull(row: TableRowLogger) = logState(row, prev = null)
+
+    @JvmOverloads
+    fun logFull(
+        tableLogBuffer: TableLogBuffer,
+        columnPrefix: String = "",
+        isInitial: Boolean = true,
+    ) {
+        tableLogBuffer.logChange(columnPrefix, isInitial) { row -> logFull(row) }
     }
 
-    fun isCommunalVisibleAndNotOccluded(): Boolean {
-        return communalVisible && !keyguardOccluded
-    }
-
-    /** List of [String] to be used as a [Row] with [DumpsysTableLogger]. */
-    val asStringList: List<String> by lazy {
-        listOf(
-            keyguardShowing.toString(),
-            keyguardOccluded.toString(),
-            keyguardNeedsInput.toString(),
-            panelVisible.toString(),
-            shadeOrQsExpanded.toString(),
-            notificationShadeFocusable.toString(),
-            bouncerShowing.toString(),
-            glanceableHubShowing.toString(),
-            glanceableHubOrientationAware.toString(),
-            keyguardFadingAway.toString(),
-            keyguardGoingAway.toString(),
-            qsExpanded.toString(),
-            headsUpNotificationShowing.toString(),
-            lightRevealScrimOpaque.toString(),
-            pendingDisplayChange.toString(),
-            isSwitchingUsers.toString(),
-            forceWindowCollapsed.toString(),
-            forceDozeBrightness.toString(),
-            forceUserActivity.toString(),
-            launchingActivityFromNotification.toString(),
-            mediaBackdropShowing.toString(),
-            windowNotTouchable.toString(),
-            forceOpenTokens.toString(),
-            StatusBarState.toString(statusBarState),
-            remoteInputActive.toString(),
-            forcePluginOpen.toString(),
-            dozing.toString(),
-            scrimsVisibility.toString(),
-            backgroundBlurRadius.toString(),
-            communalVisible.toString(),
-            isOnOrGoingToDream.toString(),
-            isAnimatingSurfaceBehind.toString(),
-            isAnimatingGoneToAod.toString(),
-            launchingActivityFromWidget.toString(),
+    private fun logState(row: TableRowLogger, prev: NotificationShadeWindowState?) {
+        row.logIfDiff("keyguardShowing", keyguardShowing, prev?.keyguardShowing)
+        row.logIfDiff("keyguardOccluded", keyguardOccluded, prev?.keyguardOccluded)
+        row.logIfDiff("keyguardNeedsInput", keyguardNeedsInput, prev?.keyguardNeedsInput)
+        row.logIfDiff("panelVisible", panelVisible, prev?.panelVisible)
+        row.logIfDiff("panelExpanded", shadeOrQsExpanded, prev?.shadeOrQsExpanded)
+        row.logIfDiff(
+            "notificationShadeFocusable",
+            notificationShadeFocusable,
+            prev?.notificationShadeFocusable,
+        )
+        row.logIfDiff("bouncerShowing", bouncerShowing, prev?.bouncerShowing)
+        row.logIfDiff("glanceableHubShowing", glanceableHubShowing, prev?.glanceableHubShowing)
+        row.logIfDiff(
+            "glanceableHubOrientationAware",
+            glanceableHubOrientationAware,
+            prev?.glanceableHubOrientationAware,
+        )
+        row.logIfDiff("keyguardFadingAway", keyguardFadingAway, prev?.keyguardFadingAway)
+        row.logIfDiff("keyguardGoingAway", keyguardGoingAway, prev?.keyguardGoingAway)
+        row.logIfDiff("qsExpanded", qsExpanded, prev?.qsExpanded)
+        row.logIfDiff(
+            "headsUpShowing",
+            headsUpNotificationShowing,
+            prev?.headsUpNotificationShowing,
+        )
+        row.logIfDiff(
+            "lightRevealScrimOpaque",
+            lightRevealScrimOpaque,
+            prev?.lightRevealScrimOpaque,
+        )
+        row.logIfDiff("pendingDisplayChange", pendingDisplayChange, prev?.pendingDisplayChange)
+        row.logIfDiff("isSwitchingUsers", isSwitchingUsers, prev?.isSwitchingUsers)
+        row.logIfDiff("forceCollapsed", forceWindowCollapsed, prev?.forceWindowCollapsed)
+        row.logIfDiff("forceDozeBrightness", forceDozeBrightness, prev?.forceDozeBrightness)
+        row.logIfDiff("forceUserActivity", forceUserActivity, prev?.forceUserActivity)
+        row.logIfDiff(
+            "launchingActivity",
+            launchingActivityFromNotification,
+            prev?.launchingActivityFromNotification,
+        )
+        row.logIfDiff(
+            "forceHideAfterActivityLaunch",
+            forceHideAfterActivityLaunch,
+            prev?.forceHideAfterActivityLaunch,
+        )
+        row.logIfDiff("backdropShowing", mediaBackdropShowing, prev?.mediaBackdropShowing)
+        row.logIfDiff("notTouchable", windowNotTouchable, prev?.windowNotTouchable)
+        row.logIfDiff("forceOpenTokens", forceOpenTokens, prev?.forceOpenTokens)
+        row.logIfDiff("statusBarState", statusBarState, prev?.statusBarState) {
+            StatusBarState.toString(it)
+        }
+        row.logIfDiff("remoteInputActive", remoteInputActive, prev?.remoteInputActive)
+        row.logIfDiff("forcePluginOpen", forcePluginOpen, prev?.forcePluginOpen)
+        row.logIfDiff("dozing", dozing, prev?.dozing)
+        row.logIfDiff("dreaming", dreaming, prev?.dreaming)
+        row.logIfDiff("scrimsVisibility", scrimsVisibility, prev?.scrimsVisibility)
+        row.logIfDiff("backgroundBlurRadius", backgroundBlurRadius, prev?.backgroundBlurRadius)
+        row.logIfDiff("communalVisible", communalVisible, prev?.communalVisible)
+        row.logIfDiff("isOnOrGoingToDream", isOnOrGoingToDream, prev?.isOnOrGoingToDream)
+        row.logIfDiff(
+            "isAnimatingSurfaceBehind",
+            isAnimatingSurfaceBehind,
+            prev?.isAnimatingSurfaceBehind,
+        )
+        row.logIfDiff("isAnimatingGoneToAod", isAnimatingGoneToAod, prev?.isAnimatingGoneToAod)
+        row.logIfDiff(
+            "launchingActivityFromWidget",
+            launchingActivityFromWidget,
+            prev?.launchingActivityFromWidget,
         )
     }
 
-    /**
-     * [RingBuffer] to store [NotificationShadeWindowState]. After the buffer is full, it will
-     * recycle old events.
-     */
-    class Buffer(capacity: Int) {
+    fun isKeyguardShowingAndNotOccluded(): Boolean = keyguardShowing && !keyguardOccluded
 
-        private val buffer = RingBuffer(capacity) { NotificationShadeWindowState() }
+    fun isCommunalVisibleAndNotOccluded(): Boolean = communalVisible && !keyguardOccluded
 
-        /** Insert a new element in the buffer. */
-        fun insert(
-            keyguardShowing: Boolean,
-            keyguardOccluded: Boolean,
-            keyguardNeedsInput: Boolean,
-            panelVisible: Boolean,
-            panelExpanded: Boolean,
-            notificationShadeFocusable: Boolean,
-            glanceableHubShowing: Boolean,
-            glanceableHubOrientationAware: Boolean,
-            bouncerShowing: Boolean,
-            keyguardFadingAway: Boolean,
-            keyguardGoingAway: Boolean,
-            qsExpanded: Boolean,
-            headsUpShowing: Boolean,
-            lightRevealScrimOpaque: Boolean,
-            pendingDisplayChange: Boolean,
-            isSwitchingUsers: Boolean,
-            forceCollapsed: Boolean,
-            forceDozeBrightness: Boolean,
-            forceUserActivity: Boolean,
-            launchingActivity: Boolean,
-            backdropShowing: Boolean,
-            notTouchable: Boolean,
-            forceOpenTokens: MutableSet<Any>,
-            statusBarState: Int,
-            remoteInputActive: Boolean,
-            forcePluginOpen: Boolean,
-            dozing: Boolean,
-            scrimsVisibility: Int,
-            backgroundBlurRadius: Int,
-            communalVisible: Boolean,
-            isOnOrGoingToDream: Boolean,
-            isAnimatingSurfaceBehind: Boolean,
-            isAnimatingGoneToAod: Boolean,
-            launchingActivityFromWidget: Boolean,
-        ) {
-            buffer.advance().apply {
-                this.keyguardShowing = keyguardShowing
-                this.keyguardOccluded = keyguardOccluded
-                this.keyguardNeedsInput = keyguardNeedsInput
-                this.panelVisible = panelVisible
-                this.shadeOrQsExpanded = panelExpanded
-                this.notificationShadeFocusable = notificationShadeFocusable
-                this.glanceableHubShowing = glanceableHubShowing
-                this.glanceableHubOrientationAware = glanceableHubOrientationAware
-                this.bouncerShowing = bouncerShowing
-                this.keyguardFadingAway = keyguardFadingAway
-                this.keyguardGoingAway = keyguardGoingAway
-                this.qsExpanded = qsExpanded
-                this.headsUpNotificationShowing = headsUpShowing
-                this.lightRevealScrimOpaque = lightRevealScrimOpaque
-                this.pendingDisplayChange = pendingDisplayChange
-                this.isSwitchingUsers = isSwitchingUsers
-                this.forceWindowCollapsed = forceCollapsed
-                this.forceDozeBrightness = forceDozeBrightness
-                this.forceUserActivity = forceUserActivity
-                this.launchingActivityFromNotification = launchingActivity
-                this.mediaBackdropShowing = backdropShowing
-                this.windowNotTouchable = notTouchable
-                this.forceOpenTokens.clear()
-                this.forceOpenTokens.addAll(forceOpenTokens)
-                this.statusBarState = statusBarState
-                this.remoteInputActive = remoteInputActive
-                this.forcePluginOpen = forcePluginOpen
-                this.dozing = dozing
-                this.scrimsVisibility = scrimsVisibility
-                this.backgroundBlurRadius = backgroundBlurRadius
-                this.communalVisible = communalVisible
-                this.isOnOrGoingToDream = isOnOrGoingToDream
-                this.isAnimatingSurfaceBehind = isAnimatingSurfaceBehind
-                this.isAnimatingGoneToAod = isAnimatingGoneToAod
-                this.launchingActivityFromWidget = launchingActivityFromWidget
-            }
-        }
-
-        /**
-         * Returns the content of the buffer (sorted from latest to newest).
-         *
-         * @see [NotificationShadeWindowState.asStringList]
-         */
-        fun toList(): List<Row> {
-            return buffer.map { it.asStringList }
-        }
+    fun withForceOpenToken(token: Any, forceOpen: Boolean): NotificationShadeWindowState {
+        val contains = forceOpenTokens.contains(token)
+        if (forceOpen == contains) return this
+        val newTokens = if (forceOpen) forceOpenTokens + token else forceOpenTokens - token
+        return copy(forceOpenTokens = newTokens, forcePluginOpen = newTokens.isNotEmpty())
     }
 
-    companion object {
-        /** Headers for dumping a table using [DumpsysTableLogger]. */
-        @JvmField
-        val TABLE_HEADERS =
-            listOf(
-                "keyguardShowing",
-                "keyguardOccluded",
-                "keyguardNeedsInput",
-                "panelVisible",
-                "panelExpanded",
-                "notificationShadeFocusable",
-                "glanceableHubShowing",
-                "glanceableHubOrientationAware",
-                "bouncerShowing",
-                "keyguardFadingAway",
-                "keyguardGoingAway",
-                "qsExpanded",
-                "headsUpShowing",
-                "lightRevealScrimOpaque",
-                "pendingDisplayChange",
-                "isSwitchingUsers",
-                "forceCollapsed",
-                "forceDozeBrightness",
-                "forceUserActivity",
-                "launchingActivity",
-                "backdropShowing",
-                "notTouchable",
-                "forceOpenTokens",
-                "statusBarState",
-                "remoteInputActive",
-                "forcePluginOpen",
-                "dozing",
-                "scrimsVisibility",
-                "backgroundBlurRadius",
-                "communalVisible",
-                "isOnOrGoingToDream",
-                "isAnimatingSurfaceBehind",
-                "launchingActivityFromWidget",
-            )
+    fun withKeyguardShowing(value: Boolean) =
+        update(keyguardShowing, value) { copy(keyguardShowing = it) }
+
+    fun withKeyguardOccluded(value: Boolean) =
+        update(keyguardOccluded, value) { copy(keyguardOccluded = it) }
+
+    fun withKeyguardNeedsInput(value: Boolean) =
+        update(keyguardNeedsInput, value) { copy(keyguardNeedsInput = it) }
+
+    fun withPanelVisible(value: Boolean) = update(panelVisible, value) { copy(panelVisible = it) }
+
+    fun withShadeOrQsExpanded(value: Boolean) =
+        update(shadeOrQsExpanded, value) { copy(shadeOrQsExpanded = it) }
+
+    fun withNotificationShadeFocusable(value: Boolean) =
+        update(notificationShadeFocusable, value) { copy(notificationShadeFocusable = it) }
+
+    fun withBouncerShowing(value: Boolean) =
+        update(bouncerShowing, value) { copy(bouncerShowing = it) }
+
+    fun withGlanceableHubShowing(value: Boolean) =
+        update(glanceableHubShowing, value) { copy(glanceableHubShowing = it) }
+
+    fun withGlanceableHubOrientationAware(value: Boolean) =
+        update(glanceableHubOrientationAware, value) { copy(glanceableHubOrientationAware = it) }
+
+    fun withKeyguardFadingAway(value: Boolean) =
+        update(keyguardFadingAway, value) { copy(keyguardFadingAway = it) }
+
+    fun withKeyguardGoingAway(value: Boolean) =
+        update(keyguardGoingAway, value) { copy(keyguardGoingAway = it) }
+
+    fun withQsExpanded(value: Boolean) = update(qsExpanded, value) { copy(qsExpanded = it) }
+
+    fun withHeadsUpNotificationShowing(value: Boolean) =
+        update(headsUpNotificationShowing, value) { copy(headsUpNotificationShowing = it) }
+
+    fun withLightRevealScrimOpaque(value: Boolean) =
+        update(lightRevealScrimOpaque, value) { copy(lightRevealScrimOpaque = it) }
+
+    fun withPendingDisplayChange(value: Boolean) =
+        update(pendingDisplayChange, value) { copy(pendingDisplayChange = it) }
+
+    fun withIsSwitchingUsers(value: Boolean) =
+        update(isSwitchingUsers, value) { copy(isSwitchingUsers = it) }
+
+    fun withForceWindowCollapsed(value: Boolean) =
+        update(forceWindowCollapsed, value) { copy(forceWindowCollapsed = it) }
+
+    fun withForceDozeBrightness(value: Boolean) =
+        update(forceDozeBrightness, value) { copy(forceDozeBrightness = it) }
+
+    fun withForceUserActivity(value: Boolean) =
+        update(forceUserActivity, value) { copy(forceUserActivity = it) }
+
+    fun withLaunchingActivityFromNotification(value: Boolean) =
+        update(launchingActivityFromNotification, value) {
+            copy(launchingActivityFromNotification = it)
+        }
+
+    fun withForceHideAfterActivityLaunch(value: Boolean) =
+        update(forceHideAfterActivityLaunch, value) { copy(forceHideAfterActivityLaunch = it) }
+
+    fun withMediaBackdropShowing(value: Boolean) =
+        update(mediaBackdropShowing, value) { copy(mediaBackdropShowing = it) }
+
+    fun withWindowNotTouchable(value: Boolean) =
+        update(windowNotTouchable, value) { copy(windowNotTouchable = it) }
+
+    fun withStatusBarState(value: Int) = update(statusBarState, value) { copy(statusBarState = it) }
+
+    fun withRemoteInputActive(value: Boolean) =
+        update(remoteInputActive, value) { copy(remoteInputActive = it) }
+
+    fun withDozing(value: Boolean) = update(dozing, value) { copy(dozing = it) }
+
+    fun withDreaming(value: Boolean) = update(dreaming, value) { copy(dreaming = it) }
+
+    fun withScrimsVisibility(value: Int) =
+        update(scrimsVisibility, value) { copy(scrimsVisibility = it) }
+
+    fun withBackgroundBlurRadius(value: Int) =
+        update(backgroundBlurRadius, value) { copy(backgroundBlurRadius = it) }
+
+    fun withCommunalVisible(value: Boolean) =
+        update(communalVisible, value) { copy(communalVisible = it) }
+
+    fun withIsOnOrGoingToDream(value: Boolean) =
+        update(isOnOrGoingToDream, value) { copy(isOnOrGoingToDream = it) }
+
+    fun withIsAnimatingSurfaceBehind(value: Boolean) =
+        update(isAnimatingSurfaceBehind, value) { copy(isAnimatingSurfaceBehind = it) }
+
+    fun withIsAnimatingGoneToAod(value: Boolean) =
+        update(isAnimatingGoneToAod, value) { copy(isAnimatingGoneToAod = it) }
+
+    fun withLaunchingActivityFromWidget(value: Boolean) =
+        update(launchingActivityFromWidget, value) { copy(launchingActivityFromWidget = it) }
+}
+
+private fun TableRowLogger.logIfDiff(column: String, curr: Boolean, prev: Boolean?) {
+    if (prev == null || prev != curr) {
+        logChange(column, curr)
     }
 }
+
+private fun TableRowLogger.logIfDiff(column: String, curr: Int, prev: Int?) {
+    if (prev == null || prev != curr) {
+        logChange(column, curr)
+    }
+}
+
+private inline fun TableRowLogger.logIfDiff(
+    column: String,
+    curr: Int,
+    prev: Int?,
+    stringifier: (Int) -> String,
+) {
+    if (prev == null || prev != curr) {
+        logChange(column, stringifier(curr))
+    }
+}
+
+private fun TableRowLogger.logIfDiff(column: String, curr: Set<Any>, prev: Set<Any>?) {
+    if (prev == null || prev != curr) {
+        logChange(column, curr.toString())
+    }
+}
+
+private inline fun <T> NotificationShadeWindowState.update(
+    current: T,
+    new: T,
+    crossinline copyBlock: (T) -> NotificationShadeWindowState,
+): NotificationShadeWindowState =
+    if (current == new) {
+        this
+    } else {
+        copyBlock(new)
+    }

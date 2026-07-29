@@ -17,6 +17,8 @@
 package android.hardware.biometrics;
 
 import static android.Manifest.permission.SET_BIOMETRIC_DIALOG_ADVANCED;
+import static android.Manifest.permission.TEST_BIOMETRIC;
+import static android.Manifest.permission.USE_BIOMETRIC_INTERNAL;
 import static android.hardware.biometrics.BiometricConstants.BIOMETRIC_REQUEST_ID_UNSET;
 import static android.hardware.biometrics.Flags.FLAG_EMBEDDED_BP_API;
 import static android.hardware.biometrics.Flags.FLAG_PROMPT_AUTH_PURPOSE;
@@ -29,6 +31,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
+import android.annotation.TestApi;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
@@ -505,11 +508,26 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
         @Hide
         @NonNull
         @VisibleForTesting
-        @RequiresPermission(anyOf = {
-                android.Manifest.permission.TEST_BIOMETRIC,
-                android.Manifest.permission.USE_BIOMETRIC_INTERNAL})
+        @RequiresPermission(anyOf = { TEST_BIOMETRIC, USE_BIOMETRIC_INTERNAL })
         public Builder setService(@NonNull IAuthService service) {
             mPromptBuilder.setService(service);
+            return this;
+        }
+
+        /**
+         * For testing purposes only.
+         *
+         * @param allow If true, allows authentication when the calling package is not
+         *              in the foreground. This is set to false by default.
+         * @return This builder
+         */
+        @Hide
+        @NonNull
+        @VisibleForTesting
+        @TestApi
+        @RequiresPermission(anyOf = { TEST_BIOMETRIC, USE_BIOMETRIC_INTERNAL })
+        public Builder setBackgroundAuthenticationAllowed(boolean allow) {
+            mPromptBuilder.setAllowBackgroundAuthentication(allow);
             return this;
         }
 
@@ -665,13 +683,16 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
      * DialogInterface.OnClickListener)}.
      *
      * @param cancel   An object that can be used to cancel authentication.
+     * @param startMode The mode determining when authentication starts (e.g. {@link
+     * #START_MODE_IMMEDIATE}, {@link #START_MODE_IMMEDIATE_UNLESS_OCCLUDED}, or {@link
+     * #START_MODE_DEFERRED}).
      * @param executor An executor to handle callback events.
      * @param callback An object to receive authentication events.
      */
     @FlaggedApi(FLAG_EMBEDDED_BP_API)
     public void startAuthenticationSession(@NonNull CancellationSignal cancel,
-            @NonNull @CallbackExecutor Executor executor,
             @StartMode int startMode,
+            @NonNull @CallbackExecutor Executor executor,
             @NonNull AuthenticationCallback callback) {
         mAuthenticated = false;
         mAuthenticationCallback = callback;
@@ -906,6 +927,15 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
     @Nullable
     public CharSequence getNegativeButtonText() {
         return mBiometricPrompt.getNegativeButtonText();
+    }
+
+    /**
+     * @return The value set by
+     *         {@link Builder#setAllowBackgroundAuthentication(boolean)}
+     */
+    @TestApi
+    public boolean isBackgroundAuthenticationAllowed() {
+        return mBiometricPrompt.isAllowBackgroundAuthentication();
     }
 
     /**
@@ -1328,7 +1358,7 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
 
     /**
      * Callback structure provided to {@link EmbeddedBiometricPrompt#startAuthenticationSession(
-     * CancellationSignal, Executor, int, AuthenticationCallback)}. Users must provide an
+     * CancellationSignal, int, Executor, AuthenticationCallback)}. Users must provide an
      * implementation of this for listening to authentication events.
      */
     @FlaggedApi(FLAG_EMBEDDED_BP_API)
@@ -1389,7 +1419,7 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
          * cancel using the {@link android.os.CancellationSignal} provided when starting the
          * session.
          */
-        public void onTapOutside() {}
+        public void onTappedOutside() {}
 
         /**
          * Called when the user triggers a back gesture or back key press.

@@ -1339,6 +1339,69 @@ public class WindowManagerServiceTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void setContentRecordingSession_dlpBlocked_returnsFalse() {
+        WindowManagerInternal wmInternal = LocalServices.getService(WindowManagerInternal.class);
+
+        Task task = createTask(mDefaultDisplay);
+        WindowState appWindow = createAppWindow(task,
+                android.view.WindowManager.LayoutParams.TYPE_BASE_APPLICATION, "appWindow");
+        makeWindowVisible(appWindow);
+
+        when(mDlpManagerInternal.isScreenCaptureDataLeakPreventionEnabled(any())).thenReturn(true);
+        when(mDlpManagerInternal.checkScreenRecordingAction(any(), anyInt(), anyInt()))
+                .thenReturn(mock(DataLeakPreventionVerdictBlock.class));
+
+        ContentRecordingSession session =
+                ContentRecordingSession.createDisplaySession(mDefaultDisplay.getDisplayId());
+        session.setVirtualDisplayId(DEFAULT_DISPLAY);
+        session.setRecordingOwnerUid(12345);
+
+        boolean result = wmInternal.setContentRecordingSession(session);
+
+        assertThat(result).isFalse();
+    }
+
+    @Test
+    @EnableFlags(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void setContentRecordingSession_dlpAllowed_returnsTrue() {
+        WindowManagerInternal wmInternal = LocalServices.getService(WindowManagerInternal.class);
+
+        Task task = createTask(mDefaultDisplay);
+        WindowState appWindow = createAppWindow(task,
+                android.view.WindowManager.LayoutParams.TYPE_BASE_APPLICATION, "appWindow");
+        makeWindowVisible(appWindow);
+
+        when(mDlpManagerInternal.isScreenCaptureDataLeakPreventionEnabled(any())).thenReturn(true);
+        when(mDlpManagerInternal.checkScreenRecordingAction(any(), anyInt(), anyInt()))
+                .thenReturn(mock(DataLeakPreventionVerdictAllow.class));
+
+        ContentRecordingSession session =
+                ContentRecordingSession.createDisplaySession(mDefaultDisplay.getDisplayId());
+        session.setVirtualDisplayId(DEFAULT_DISPLAY);
+        session.setRecordingOwnerUid(12345);
+
+        boolean result = wmInternal.setContentRecordingSession(session);
+
+        assertThat(result).isTrue();
+    }
+
+    @Test
+    @EnableFlags(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void setContentRecordingSession_missingRecordingOwnerUid_returnsFalse() {
+        WindowManagerInternal wmInternal = LocalServices.getService(WindowManagerInternal.class);
+
+        ContentRecordingSession session =
+                ContentRecordingSession.createDisplaySession(mDefaultDisplay.getDisplayId());
+        session.setVirtualDisplayId(DEFAULT_DISPLAY);
+        session.setRecordingOwnerUid(android.os.Process.INVALID_UID);
+
+        boolean result = wmInternal.setContentRecordingSession(session);
+
+        assertThat(result).isFalse();
+    }
+
+    @Test
     public void setContentRecordingSession_sessionContentTask_noMatchingTask_returnsFalse() {
         WindowManagerInternal wmInternal = LocalServices.getService(WindowManagerInternal.class);
         IBinder launchCookie = new Binder();

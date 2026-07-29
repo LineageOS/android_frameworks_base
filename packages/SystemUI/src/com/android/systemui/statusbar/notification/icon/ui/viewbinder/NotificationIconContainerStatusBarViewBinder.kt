@@ -17,7 +17,6 @@
 package com.android.systemui.statusbar.notification.icon.ui.viewbinder
 
 import android.view.Display
-import androidx.lifecycle.lifecycleScope
 import com.android.app.displaylib.PerDisplayRepository
 import com.android.app.tracing.traceSection
 import com.android.systemui.common.ui.ConfigurationState
@@ -27,6 +26,7 @@ import com.android.systemui.statusbar.notification.collection.NotifPipeline
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.NotificationIconContainerViewBinder.IconViewStore
 import com.android.systemui.statusbar.notification.icon.ui.viewmodel.NotificationIconContainerStatusBarViewModel
 import com.android.systemui.statusbar.phone.NotificationIconContainer
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import javax.inject.Inject
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.launch
@@ -51,7 +51,7 @@ constructor(
                         defaultDisplayViewStore
                     } else {
                         connectedDisplaysViewStoreFactory.create(displayId = displayId).also {
-                            lifecycleScope.launch { it.activate() }
+                            sysuiLifecycleScope.launch { it.activate() }
                         }
                     }
                 val displaySubcomponent =
@@ -59,7 +59,7 @@ constructor(
                         ?: perDisplaySubcomponentRepository[Display.DEFAULT_DISPLAY]!!
                 val configurationState: ConfigurationState = displaySubcomponent.configurationState
                 val systemBarUtilsState = displaySubcomponent.systemBarUtilsState
-                lifecycleScope.launch {
+                sysuiLifecycleScope.launch {
                     NotificationIconContainerViewBinder.bind(
                         displayId = displayId,
                         view = view,

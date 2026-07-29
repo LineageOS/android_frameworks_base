@@ -119,6 +119,9 @@ class PinnedLayerControllerTest : ShellTestCase() {
         shellDesktopState = FakeShellDesktopState(desktopState)
 
         whenever(transactionPool.acquire()).thenReturn(poolTransaction)
+        whenever(transitions.startTransition(any(), any(), anyOrNull())).thenAnswer {
+            mock<IBinder>()
+        }
 
         setupDisplay(DEFAULT_DISPLAY, defaultDisplayToken, isDesktopModeSupported = true)
 

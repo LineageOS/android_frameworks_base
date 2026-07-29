@@ -56,6 +56,7 @@ import com.android.systemui.qs.tiles.dialog.shared.model.TroubleshootingState
 import com.android.systemui.qs.tiles.dialog.ui.viewmodel.TroubleshootingViewModel
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.phone.SystemUIDialog
+import com.android.systemui.statusbar.phone.systemUIDialogDismissReceiverFactory
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.fakeUserRepository
@@ -127,14 +128,14 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
     private var wifiScanNotify: LinearLayout? = null
     private var airplaneModeSummaryText: TextView? = null
     private var sharedWifiButton: View? = null
-    private var addNetworkButton: View? = null
     private lateinit var contentView: View
     private var mobileTroubleshootingEntry: TextView? = null
     private val troubleshootingRepository = mock<TroubleshootingRepository>()
     private val troubleshootingViewModel =
         spy(TroubleshootingViewModel(repository = troubleshootingRepository))
-    private val troubleshootingViewModelFactory =
-        TroubleshootingViewModel.Factory { troubleshootingViewModel }
+    private val troubleshootingViewModelFactory = TroubleshootingViewModel.Factory {
+        troubleshootingViewModel
+    }
     private lateinit var emptyContentDescription: String
 
     @Before
@@ -197,6 +198,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
                 userRepository = userRepository,
                 troubleshootingViewModelFactory = troubleshootingViewModelFactory,
                 mainDispatcher = kosmos.testDispatcher,
+                dismissReceiverFactory = kosmos.systemUIDialogDismissReceiverFactory,
             )
 
         internetDetailsContentManager.bind(contentView, null, testScope)
@@ -216,7 +218,6 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
         wifiScanNotify = contentView.requireViewById(R.id.wifi_scan_notify_layout)
         airplaneModeSummaryText = contentView.requireViewById(R.id.airplane_mode_summary)
         sharedWifiButton = contentView.findViewById(R.id.share_wifi_button)
-        addNetworkButton = contentView.findViewById(R.id.add_network_button)
         mobileTroubleshootingEntry = contentView.requireViewById(R.id.mobile_troubleshooting_entry)
     }
 
@@ -474,7 +475,6 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             val secondaryLayout =
                 contentView.requireViewById<LinearLayout>(R.id.secondary_mobile_network_layout)
             assertThat(secondaryLayout.visibility).isEqualTo(View.GONE)
-            addNetworkButton?.let { assertThat(it.visibility).isEqualTo(View.GONE) }
         }
     }
 
@@ -492,7 +492,6 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             internetDetailsContentManager.lifecycleOwner!!
         ) {
             assertThat(connectedWifi!!.visibility).isEqualTo(View.GONE)
-            addNetworkButton?.let { assertThat(it.visibility).isEqualTo(View.GONE) }
         }
     }
 
@@ -513,7 +512,6 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             assertThat(wifiList.visibility).isEqualTo(View.VISIBLE)
             verify(internetAdapter).setMaxEntriesCount(3)
             assertThat(seeAll!!.visibility).isEqualTo(View.INVISIBLE)
-            addNetworkButton?.let { assertThat(it.visibility).isEqualTo(View.GONE) }
         }
     }
 
@@ -534,7 +532,6 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             assertThat(wifiList.visibility).isEqualTo(View.VISIBLE)
             verify(internetAdapter).setMaxEntriesCount(3)
             assertThat(seeAll!!.visibility).isEqualTo(View.INVISIBLE)
-            addNetworkButton?.let { assertThat(it.visibility).isEqualTo(View.GONE) }
         }
     }
 
@@ -554,7 +551,6 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             assertThat(wifiList.visibility).isEqualTo(View.VISIBLE)
             verify(internetAdapter).setMaxEntriesCount(2)
             assertThat(seeAll!!.visibility).isEqualTo(View.INVISIBLE)
-            addNetworkButton?.let { assertThat(it.visibility).isEqualTo(View.GONE) }
         }
     }
 
@@ -576,7 +572,6 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             assertThat(wifiList.visibility).isEqualTo(View.VISIBLE)
             verify(internetAdapter).setMaxEntriesCount(3)
             assertThat(seeAll!!.visibility).isEqualTo(View.VISIBLE)
-            addNetworkButton?.let { assertThat(it.visibility).isEqualTo(View.GONE) }
         }
     }
 
@@ -597,7 +592,6 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             assertThat(wifiList.visibility).isEqualTo(View.VISIBLE)
             verify(internetAdapter).setMaxEntriesCount(2)
             assertThat(seeAll!!.visibility).isEqualTo(View.VISIBLE)
-            addNetworkButton?.let { assertThat(it.visibility).isEqualTo(View.GONE) }
         }
     }
 
@@ -619,7 +613,6 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             assertThat(connectedWifi!!.visibility).isEqualTo(View.GONE)
             assertThat(wifiList.visibility).isEqualTo(View.GONE)
             assertThat(seeAll!!.visibility).isEqualTo(View.GONE)
-            addNetworkButton?.let { assertThat(it.visibility).isEqualTo(View.GONE) }
         }
     }
 
@@ -640,47 +633,6 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             assertThat(connectedWifi!!.visibility).isEqualTo(View.GONE)
             assertThat(wifiList.visibility).isEqualTo(View.GONE)
             assertThat(seeAll!!.visibility).isEqualTo(View.GONE)
-            addNetworkButton?.let { assertThat(it.visibility).isEqualTo(View.GONE) }
-        }
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_QS_WIFI_MULTIUSER)
-    fun updateContent_showAddNetworkButton() {
-        if (isInDialog) {
-            return
-        }
-        // The preconditions WiFi ON and WiFi entries are already in setUp()
-        internetDetailsContentManager.wifiEntriesCount =
-            InternetDetailsContentController.MAX_WIFI_ENTRY_COUNT - 1
-        internetDetailsContentManager.hasMoreWifiEntries = true
-        internetDetailsContentManager.updateContent(false)
-        bgExecutor.runAllReady()
-
-        internetDetailsContentManager.internetContentData.observe(
-            internetDetailsContentManager.lifecycleOwner!!
-        ) {
-            addNetworkButton?.let { assertThat(it.visibility).isEqualTo(View.VISIBLE) }
-        }
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_QS_WIFI_CONFIG, Flags.FLAG_QS_WIFI_MULTIUSER)
-    fun updateContent_notShowAddNetworkButtonWhenFlagDisabled() {
-        if (isInDialog) {
-            return
-        }
-        // The preconditions WiFi ON and WiFi entries are already in setUp()
-        internetDetailsContentManager.wifiEntriesCount =
-            InternetDetailsContentController.MAX_WIFI_ENTRY_COUNT - 1
-        internetDetailsContentManager.hasMoreWifiEntries = true
-        internetDetailsContentManager.updateContent(false)
-        bgExecutor.runAllReady()
-
-        internetDetailsContentManager.internetContentData.observe(
-            internetDetailsContentManager.lifecycleOwner!!
-        ) {
-            addNetworkButton?.let { assertThat(it.visibility).isEqualTo(View.GONE) }
         }
     }
 
@@ -1136,6 +1088,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
                 userRepository = userRepository,
                 troubleshootingViewModelFactory = troubleshootingViewModelFactory,
                 mainDispatcher = kosmos.testDispatcher,
+                dismissReceiverFactory = kosmos.systemUIDialogDismissReceiverFactory,
             )
         internetDetailsContentManager.bind(contentView, null, testScope)
         mobileToggleSwitch = contentView.requireViewById(R.id.mobile_toggle)
@@ -1168,6 +1121,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
                 userRepository = userRepository,
                 troubleshootingViewModelFactory = troubleshootingViewModelFactory,
                 mainDispatcher = kosmos.testDispatcher,
+                dismissReceiverFactory = kosmos.systemUIDialogDismissReceiverFactory,
             )
         internetDetailsContentManager.bind(contentView, null, testScope)
         whenever(internetDetailsContentController.activeAutoSwitchNonDdsSubId).thenReturn(1)
@@ -1210,7 +1164,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
 
     @Test
     @EnableFlags(Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING, Flags.FLAG_QS_WIFI_MULTIUSER)
-    fun updateContent_hsu_withCommercialNetworking_showWifiContentWithoutAddNetwork() {
+    fun updateContent_hsu_withCommercialNetworking_showWifiContent() {
         if (isInDialog) {
             return
         }
@@ -1225,7 +1179,6 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
         ) {
             expect.that(connectedWifi!!.visibility).isEqualTo(View.VISIBLE)
             expect.that(wifiList.visibility).isEqualTo(View.VISIBLE)
-            addNetworkButton?.let { expect.that(it.visibility).isEqualTo(View.GONE) }
         }
     }
 
@@ -1238,13 +1191,6 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
         val seeAllNodeInfo = AccessibilityNodeInfoCompat.obtain()
         ViewCompat.onInitializeAccessibilityNodeInfo(seeAll!!, seeAllNodeInfo)
         assertThat(seeAllNodeInfo.className).isEqualTo(Button::class.java.name)
-
-        // Test Add Network Button
-        addNetworkButton?.let { button ->
-            val addNetworkNodeInfo = AccessibilityNodeInfoCompat.obtain()
-            ViewCompat.onInitializeAccessibilityNodeInfo(button, addNetworkNodeInfo)
-            assertThat(addNetworkNodeInfo.className).isEqualTo(Button::class.java.name)
-        }
     }
 
     @Test

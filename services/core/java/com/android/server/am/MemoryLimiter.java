@@ -30,6 +30,7 @@ import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
 import android.app.ActivityManager.RunningAppProcessInfo;
+import android.app.ActivityManager.RunningAppProcessInfo.Importance;
 import android.app.ActivityManagerInternal;
 import android.app.ApplicationExitInfo;
 import android.app.UidObserver;
@@ -76,6 +77,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.WeakHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -346,6 +348,40 @@ class MemoryLimiter implements AutoCloseable {
     }
 
     /**
+     * Every limit has a source, which is important when evaluating over-limit events.
+     */
+
+    /**
+     * The source of the limits is the vendor-supplied configuration file.
+     */
+    private static final int LIMIT_SOURCE_SYSTEM = 0;
+
+    /**
+     * The source of the limits is the application manifest;
+     */
+    private static final int LIMIT_SOURCE_MANIFEST = 1;
+
+    /**
+     * The source of the limits is one of setPackageBudget() or setProcessBudget().
+     */
+    private static final int LIMIT_SOURCE_DYNAMIC = 2;
+
+    /**
+     * The source of the limits is a manual override. This should only appear during testing.
+     */
+    private static final int LIMIT_SOURCE_OVERRIDE = 3;
+
+    @IntDef(prefix = "LIMIT_SOURCE_", value = {
+        LIMIT_SOURCE_SYSTEM,
+        LIMIT_SOURCE_MANIFEST,
+        LIMIT_SOURCE_DYNAMIC,
+        LIMIT_SOURCE_OVERRIDE,
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    @interface LimitSource {
+    }
+
+    /**
      * This is a single set of limits to be applied to a target simultaneously.  memHigh limits
      * memory use and swapHigh limits swap use. Their values have units of bytes and must be
      * non-negative, except for two distinguished values:
@@ -361,31 +397,20 @@ class MemoryLimiter implements AutoCloseable {
      * native layer.
      */
     @VisibleForTesting
-    record Limits(long memHigh, long swapHigh, long anonSwap, @TargetBucket int bucket) {
+    record Limits(long memHigh, long swapHigh, long anonSwap) {
 
-        Limits(long memHigh, long swapHigh, long anonSwap, @TargetBucket int bucket) {
+        Limits(long memHigh, long swapHigh, long anonSwap) {
             checkArgument(memHigh >= LIMIT_IS_IGNORED, "Invalid memHigh %d", memHigh);
             checkArgument(swapHigh >= LIMIT_IS_IGNORED, "Invalid swapHigh %d", swapHigh);
             checkArgument(anonSwap >= LIMIT_IS_IGNORED, "Invalid anonSwap %d", anonSwap);
             this.memHigh = memHigh;
             this.swapHigh = swapHigh;
             this.anonSwap = anonSwap;
-            this.bucket = bucket;
         }
 
-        // Construct a Limits with the default bucket (IGNORED).  This is a convenience for when
-        // the bucket does not matter, mostly because the result will be passed into
-        // ProcessLimits, and ProcessLimits fixes up the bucket information.
-        Limits(long memHigh, long swapHigh, long anonSwap) {
-            this(memHigh, swapHigh, anonSwap, BUCKET_IGNORED);
-        }
-
-        // Return a Limits object with the specified bucket.  If 'this' has the correct bucket,
-        // 'this' is returned.  Otherwise a new Limits object is created with the same memory and
-        // swap limits and the correct bucket.
-        final Limits withBucket(@TargetBucket int bucket) {
-            return (bucket == this.bucket) ? this
-                    : new Limits(this.memHigh, this.swapHigh, this.anonSwap, bucket);
+        // A convenience constructor that sets anonSwap to the sum of memHigh and swapHigh.
+        Limits(long memHigh, long swapHigh) {
+            this(memHigh, swapHigh, sum(memHigh, swapHigh));
         }
 
         // Return a Limits object as a budget.  The memHigh is replaced by the input parameter.
@@ -393,7 +418,7 @@ class MemoryLimiter implements AutoCloseable {
         final Limits asBudget(long memHigh) {
             checkArgument(memHigh >= 0, "Invalid memHigh %d", memHigh);
             return !contains(this.memHigh, memHigh) ? this
-                    : new Limits(memHigh, this.swapHigh, this.anonSwap, this.bucket);
+                    : new Limits(memHigh, this.swapHigh, this.anonSwap);
         }
 
         // Return true if the single limit value A contains the limit value B.  A contains B if A
@@ -453,7 +478,7 @@ class MemoryLimiter implements AutoCloseable {
 
         @Override
         public String toString() {
-            return formatSimple("memHigh=%s swapHigh=%s anonSwap=%s",
+            return formatSimple("mem=%s swap=%s anonSwap=%s",
                     limStr(memHigh), limStr(swapHigh), limStr(anonSwap));
         }
     }
@@ -471,9 +496,9 @@ class MemoryLimiter implements AutoCloseable {
 
         // Three well-known Limits that are shared by all ProcessLimits. The bucket information is
         // correct.  Cached and Unlimited limits have the same limits but different buckets.
-        static final Limits sCachedLimits = new Limits(DIS, DIS, DIS, BUCKET_CACHED);
-        static final Limits sUnlimitedLimits = new Limits(DIS, DIS, DIS, BUCKET_UNLIMITED);
-        static final Limits sIgnoredLimits = new Limits(IGN, IGN, IGN, BUCKET_IGNORED);
+        static final Limits sCachedLimits = new Limits(DIS, DIS, DIS);
+        static final Limits sUnlimitedLimits = sCachedLimits;
+        static final Limits sIgnoredLimits = new Limits(IGN, IGN, IGN);
 
         // A convenience declaration for "don't set any limits at all".
         static final ProcessLimits sIgnored =
@@ -495,9 +520,9 @@ class MemoryLimiter implements AutoCloseable {
             checkNotNull(foreground);
             checkNotNull(perceptible);
             checkNotNull(background);
-            this.foreground = foreground.withBucket(BUCKET_FOREGROUND);
-            this.perceptible = perceptible.withBucket(BUCKET_PERCEPTIBLE);
-            this.background = background.withBucket(BUCKET_BACKGROUND);
+            this.foreground = foreground;
+            this.perceptible = perceptible;
+            this.background = background;
         }
 
         // Return a new ProcessLimits that applies the new, lower memory limit.  If the new memory
@@ -908,6 +933,51 @@ class MemoryLimiter implements AutoCloseable {
         @VisibleForTesting
         volatile boolean mDisableKill = DISABLE_KILL_DEFAULT;
 
+        /**
+         * The global list of Limiters.  This list is queried in two situations: a limit is
+         * breached (the list is queried for the associated Limiter) or a debug dumpsys is being
+         * run.  Limiters are inserted when they become ready (which means their uid and pid are
+         * known and will not change).  Limiters are removed if the underlying process is known to
+         * have exited.  That only occurs for UID limiters; PID limiters are removed when the
+         * limiter is GC'ed.
+         */
+        private static class LimiterMap {
+            private final WeakHashMap<LimiterEnabled, Void> mLimiters = new WeakHashMap<>();
+
+            void add(LimiterEnabled limiter) {
+                synchronized (this) {
+                    mLimiters.put(limiter, null);
+                }
+            }
+
+            void remove(LimiterEnabled limiter) {
+                synchronized (this) {
+                    mLimiters.remove(limiter);
+                }
+            }
+
+            // This method iterates across all of the current limiters to find a match, but it is
+            // only called when a limit is breached.
+            LimiterEnabled get(int uid, int pid) {
+                synchronized (this) {
+                    for (LimiterEnabled e : mLimiters.keySet()) {
+                        if (e.mUid == uid && e.mPid == pid) {
+                            return e;
+                        }
+                    }
+                    return null;
+                }
+            }
+
+            // Return the size of the map, for short dumpsys status.
+            int size() {
+                synchronized (this) {
+                    return mLimiters.size();
+                }
+            }
+        }
+        private final LimiterMap mLimiterMap = new LimiterMap();
+
         /** The system limits for system apps. */
         final ProcessLimits mSystemAppLimits;
 
@@ -944,8 +1014,10 @@ class MemoryLimiter implements AutoCloseable {
             @Override
             public void onUidGone(int uid, boolean disabled) {
                 synchronized (mLimiters) {
-                    if (mLimiters.removeReturnOld(uid) != null) {
+                    LimiterEnabled old = mLimiters.removeReturnOld(uid);
+                    if (old != null) {
                         mCurrent.decrementAndGet();
+                        mLimiterMap.remove(old);
                     }
                 }
             }
@@ -1000,6 +1072,7 @@ class MemoryLimiter implements AutoCloseable {
                     // The existing limiter is missing manifest information.  Remove it and
                     // recreate it with the correct information.
                     mLimiters.remove(uid);
+                    mLimiterMap.remove(limiter);
                     mCurrent.decrementAndGet();
                     mUpdated.incrementAndGet();
                     getLimiter(uid, manifest, limiter);
@@ -1068,8 +1141,7 @@ class MemoryLimiter implements AutoCloseable {
                                     if (pid == 0) {
                                         swap = LIMIT_IS_IGNORED;
                                     }
-                                    configureLimiter(service, pid, uid, mem, swap, anonSwap,
-                                            limit.bucket, true);
+                                    configureLimiter(service, pid, uid, mem, swap, anonSwap, true);
                                 }
                             }
 
@@ -1086,8 +1158,7 @@ class MemoryLimiter implements AutoCloseable {
                                     // updating mIgnoredUid, because test code monitors that value
                                     // to know that the command has completed.
                                     final long lim = LIMIT_IS_IGNORED;
-                                    configureLimiter(service, 0, uid, lim, lim, lim,
-                                            BUCKET_IGNORED, false);
+                                    configureLimiter(service, 0, uid, lim, lim, lim, false);
                                 }
 
                                 String oldValue = ignoredUid();
@@ -1152,11 +1223,9 @@ class MemoryLimiter implements AutoCloseable {
             mConfiguration = config;
             if (config != null) {
                 // If there is a matching configuration, convert to limits.
-                Limits visible = new Limits(config.memVisible, config.swapVisible,
-                        Limits.sum(config.memVisible, config.swapVisible), BUCKET_FOREGROUND);
+                Limits visible = new Limits(config.memVisible, config.swapVisible);
                 Limits perceptible = ProcessLimits.sUnlimitedLimits;
-                Limits notVisible = new Limits(config.memNotVisible, config.swapNotVisible,
-                        Limits.sum(config.memNotVisible, config.swapNotVisible), BUCKET_BACKGROUND);
+                Limits notVisible = new Limits(config.memNotVisible, config.swapNotVisible);
                 mUserAppLimits = new ProcessLimits(visible, perceptible, notVisible);
             } else {
                 // If there is no matching configuration, limits are disabled.  A disabled limit is
@@ -1186,7 +1255,7 @@ class MemoryLimiter implements AutoCloseable {
                 }
             }
 
-            // Any process that is managed by pmgd is exempt from MemoryLimier control.
+            // Any process that is managed by pmgd is exempt from MemoryLimiter control.
             for (PmgdConfigReader.WatchedProcess process : mInjector.readPmgdProcesses()) {
                 mExemptList.add(process.name());
             }
@@ -1349,7 +1418,6 @@ class MemoryLimiter implements AutoCloseable {
             return shouldLogAtom(System.currentTimeMillis());
         }
 
-
         /**
          * The callback from the native code when a limit is exceeded.  The type is one of the
          * LIMIT_TYPE_* constants.  The limit is the value of the limit that was breached.  The
@@ -1357,16 +1425,23 @@ class MemoryLimiter implements AutoCloseable {
          * call back.  If the pid is zero then this is an over-limit event for the uid group.
          */
         @UsedByNative
-        private void onLimitExceeded(int pid, int uid, int type, long limit, long token) {
-            final String pkg = (pid != 0) ? mInjector.getPackageNameForPid(pid)
-                               : mInjector.getPackageNameForUid(uid);
-
-            @TargetBucket int bucket = (int) token;
+        private void onLimitExceeded(int pid, int uid, int type, long limit) {
+            final LimiterEnabled limiter = mLimiterMap.get(uid, pid);
+            String pkg = null;
+            @TargetBucket int bucket = BUCKET_IGNORED;
+            @Importance int importance = RunningAppProcessInfo.IMPORTANCE_GONE;
+            if (limiter != null) {
+                synchronized (limiter) {
+                    pkg = limiter.mPkg;
+                    bucket = limiter.getBucketLocked(limiter.mProcState);
+                    importance = RunningAppProcessInfo.procStateToImportance(limiter.mProcState);
+                }
+            }
 
             Slog.i(TAG, formatSimple("onLimitExceeded: pid=%d uid=%d type=%s limit=%s"
-                            + " bucket=%s pkg=%s",
+                            + " bucket=%s importance=%d pkg=%s",
                             pid, uid, limitTypeToString(type), Limits.limStr(limit),
-                            bucketName(bucket), pkg));
+                            bucketName(bucket), importance, pkg));
 
             // TODO (491137082) The limit is no longer a percentage of available memory and a new
             // definition must be found.  For the moment, the percentage is set to zero.
@@ -1383,7 +1458,7 @@ class MemoryLimiter implements AutoCloseable {
             // holding  any locks.
             if (type == LIMIT_TYPE_ANON_SWAP) {
                 configureLimiter(mNative.get(), pid, uid, LIMIT_IS_DISABLED, LIMIT_IS_DISABLED,
-                        LIMIT_IS_DISABLED, BUCKET_UNLIMITED, false);
+                        LIMIT_IS_DISABLED, false);
             }
 
             // Forward to the next handler, which may be a test override.
@@ -1478,6 +1553,11 @@ class MemoryLimiter implements AutoCloseable {
             pw.println(out.toString().stripTrailing());
         }
 
+        // Print a limit.
+        private void dumpLimit(PrintWriter pw, String label, Limits limit) {
+            dumpLine(pw, formatSimple("%s: %s", label, limit.toString()));
+        }
+
         @Override
         public void dump(PrintWriter pw) {
             final String stats;
@@ -1490,8 +1570,9 @@ class MemoryLimiter implements AutoCloseable {
             final boolean killing = limiting && !mDisableKill && (mConfiguration != null);
             final String a = "enabled limits=%s killing=%s ignored=%s";
             dumpLine(pw, formatSimple(a, limiting, killing, ignoredUid()));
-            dumpLine(pw, mUserAppLimits.toString());
-            dumpLine(pw, mUidObserver.toString());
+            dumpLimit(pw, "visible", mUserAppLimits.foreground);
+            dumpLimit(pw, "not-visible", mUserAppLimits.background);
+            dumpLine(pw, formatSimple("active=%d %s", mLimiterMap.size(), mUidObserver.toString()));
 
             if (stats != null) {
                 // Format the output.  Use the line splits provided by the native layer but put
@@ -1523,11 +1604,13 @@ class MemoryLimiter implements AutoCloseable {
 
             // The last limit assigned to the process or UID;
             private Limits mLimit = null;
-            // The last bucket computed for this process.  This is only used when the process
-            // limits are refreshed asynchronously.
-            private @TargetBucket int mBucket;
+
+            // The last process state that was seen by this limiter.
+            @GuardedBy("this")
+            private @ProcessState int mProcState;
 
             // No limits are applied until this flag goes true.
+            @GuardedBy("this")
             private boolean mIsReady = false;
 
             // The baseline limits.  This may not be null.  The baseline limits are the manifest
@@ -1540,9 +1623,20 @@ class MemoryLimiter implements AutoCloseable {
             @Nullable
             private final ProcessLimits mManifest;
 
-            // Override the system limits, if not null.
+            // Override the system and manifest limits, if not null.
             @Nullable
+            @GuardedBy("this")
             private ProcessLimits mDynamic;
+
+            // Override all other limits, if not null.
+            @Nullable
+            @GuardedBy("this")
+            private ProcessLimits mOverride;
+
+            // The source of any limits.  All limiters have system limits, even if the limits are
+            // unlimited and will never trigger an over-limit event.
+            @GuardedBy("this")
+            private @LimitSource int mSource = LIMIT_SOURCE_SYSTEM;
 
             LimiterEnabled(int uid, @Nullable String pkg, boolean uidLimiter,
                     @Nullable ManifestMemoryBudgets manifest, @Nullable LimiterEnabled orig) {
@@ -1556,15 +1650,37 @@ class MemoryLimiter implements AutoCloseable {
                     // Copy the state of the original limiter.  This is necessary when the UID
                     // limiter is upgraded with manifest information.  The state must be assigned
                     // before maybeStart() tries to set the first limit.
-                    mBucket = orig.mBucket;
+                    mProcState = orig.mProcState;
                     mDynamic = orig.mDynamic;
+                    mOverride = orig.mOverride;
                 }
+                computeSource();
                 maybeStart();
             }
 
             LimiterEnabled(int uid, @Nullable String pkg, boolean uidLimiter,
                     @Nullable ManifestMemoryBudgets manifest) {
                 this(uid, pkg, uidLimiter, manifest, null);
+            }
+
+            // Two limiters are the same if their pid and uid are the same.
+            @Override
+            public boolean equals(Object o) {
+                if (this == o) {
+                    return true;
+                } else if (o instanceof LimiterEnabled r) {
+                    return mUid == r.mUid && mPid == r.mPid;
+                }
+                return false;
+            }
+
+            // The hash function respects the equality condition.
+            @Override
+            public int hashCode() {
+                int hash = 17;
+                hash = hash * 31 + mUid;
+                hash = hash * 31 + mPid;
+                return hash;
             }
 
             /**
@@ -1578,8 +1694,8 @@ class MemoryLimiter implements AutoCloseable {
                     return mSystemAppLimits;
                 } else if (mIsUidLimiter && !mInjector.limitUids()) {
                     // This is a UID limiter but we are not limiting UIDs.  This condition can
-                    // only in test code, since if the flag is disabled, the feature does not even
-                    // create UID limiters.
+                    // only occur in test code, since if the flag is disabled, the feature does
+                    // not even create UID limiters.
                     return mSystemAppLimits;
                 } else if (mInjector.isRestrictedPccUid(mUid, mPkg)) {
                     return ProcessLimits.sRestrictedPccProcessLimits;
@@ -1640,6 +1756,43 @@ class MemoryLimiter implements AutoCloseable {
             }
 
             /**
+             * Compute the source of any limits.
+             */
+            @GuardedBy("this")
+            private void computeSource() {
+                if (mOverride != null) {
+                    mSource = LIMIT_SOURCE_OVERRIDE;
+                } else if (mDynamic != null) {
+                    mSource = LIMIT_SOURCE_DYNAMIC;
+                } else if (mManifest != null) {
+                    mSource = LIMIT_SOURCE_MANIFEST;
+                } else {
+                    // By construction, the system limits are always present.
+                    mSource = LIMIT_SOURCE_SYSTEM;
+                }
+            }
+
+            /**
+             * Return the set of limits that constrain the specified source.  This cannot be null
+             * because there are always system limits.  The method finds the "nearest" set of
+             * limits that constrain the input source.  If the input source is OVERRIDE then the
+             * result will the first set that is not null, out of DYNAMIC, MANIFEST, and SYSTEM.
+             * Similarly, if the input source is DYNAMIC, then the result be the first set that is
+             * not null, out of MANIFEST and SYSTEM.
+             */
+            @GuardedBy("this")
+            @NonNull
+            private ProcessLimits baseLimits(@LimitSource int source) {
+                if (source > LIMIT_SOURCE_DYNAMIC && mDynamic != null) {
+                    return mDynamic;
+                } else if (source > LIMIT_SOURCE_MANIFEST && mManifest != null) {
+                    return mManifest;
+                } else {
+                    return mBaseline;
+                }
+            }
+
+            /**
              * Update the "ready" state of the Limiter.  This is called whenever the pid or uid
              * changes, whenever the manual limits change, and whenever the manifest or dynamic
              * budgets change.  Return the final state of the flag.
@@ -1655,6 +1808,7 @@ class MemoryLimiter implements AutoCloseable {
              */
             private void maybeStart() {
                 if (!updateIsReady()) return;
+                mLimiterMap.add(this);
                 mLimit = null;
                 ControllerEnabled.this.setPidUid(mPid, mUid);
                 synchronized (this) {
@@ -1676,29 +1830,53 @@ class MemoryLimiter implements AutoCloseable {
                     if (pid == mPid) {
                         return;
                     }
+                    // In the unusual case that the pid was valid but is about to change, remove
+                    // the limiter from the map.  It will be put back in the map with the new pid
+                    // if the new value is valid.
+                    if (mIsReady) {
+                        mLimiterMap.remove(this);
+                    }
                     mPid = pid;
                     maybeStart();
                 }
             }
 
+            /**
+             * Return the correct bucket for the proc state, given the current source of limits.
+             */
+            @GuardedBy("this")
+            private @TargetBucket int getBucketLocked(@ProcessState int state) {
+                return switch (mSource) {
+                    case LIMIT_SOURCE_SYSTEM -> bucketForLimit(state);
+                    case LIMIT_SOURCE_MANIFEST -> bucketForBudget(state);
+                    case LIMIT_SOURCE_DYNAMIC -> bucketForBudget(state);
+                    case LIMIT_SOURCE_OVERRIDE -> bucketForLimit(state);
+                    default -> {
+                        throw new IllegalStateException("invalid source " + mSource);
+                    }
+                };
+            }
+
+            /**
+             * Return the limit set appropriate to the target bucket.  If the feature is disabled
+             * at runtime, then a wide-open limit set is returned.  Otherwise, the limit
+             * corresponding to the source is returned.
+             */
             @GuardedBy("this")
             @Nullable
             private Limits getBucketLimitLocked(@TargetBucket int bucket) {
-                // If the feature is enabled at runtime then return the limit set appropriate to
-                // the proc state.  If the feature is disabled at runtime, return the wide-open
-                // limit set.  Every process that is currently under the feature's control will
-                // have its limits set to "max" on the next proc state change.
                 if (mDisableLimits) {
                     return ProcessLimits.sDisabled.limitForBucket(bucket);
-                } else if (mDynamic != null) {
-                    return mDynamic.limitForBucket(bucket);
-                } else if (mManifest != null) {
-                    return mManifest.limitForBucket(bucket);
-                } else if (mBaseline != null) {
-                    return mBaseline.limitForBucket(bucket);
-                } else {
-                    return null;
                 }
+                return switch (mSource) {
+                    case LIMIT_SOURCE_SYSTEM -> mBaseline.limitForBucket(bucket);
+                    case LIMIT_SOURCE_MANIFEST -> mManifest.limitForBucket(bucket);
+                    case LIMIT_SOURCE_DYNAMIC -> mDynamic.limitForBucket(bucket);
+                    case LIMIT_SOURCE_OVERRIDE -> mOverride.limitForBucket(bucket);
+                    default -> {
+                        throw new IllegalStateException("invalid source " + mSource);
+                    }
+                };
             }
 
             /**
@@ -1710,7 +1888,8 @@ class MemoryLimiter implements AutoCloseable {
                 // Do not assign limits if the process is not ready.
                 if (!mIsReady) return;
 
-                final Limits newLimit = getBucketLimitLocked(mBucket);
+                final @TargetBucket int bucket = getBucketLocked(mProcState);
+                final Limits newLimit = getBucketLimitLocked(bucket);
                 if (newLimit != null && !Objects.equals(mLimit, newLimit)) {
                     mLimit = newLimit;
                     setLimit(mPid, mUid, mLimit);
@@ -1724,38 +1903,58 @@ class MemoryLimiter implements AutoCloseable {
             @Override
             public void onProcStateUpdated(@ProcessState int newState) {
                 synchronized (this) {
-                    // The bucket map for budgets is different than the one for limits.
-                    final @TargetBucket int bucket;
-                    if (mDynamic != null || mManifest != null) {
-                        bucket = bucketForBudget(newState);
-                    } else {
-                        bucket = bucketForLimit(newState);
-                    }
-
-                    // Remember the bucket in case the object needs to be refreshed.  Because the
-                    // bucket is used during refresh, never check the new bucket against the saved
-                    // bucket.
-                    mBucket = bucket;
+                    // Remember the proc state in case this target goes over-limit.
+                    mProcState = newState;
                     refreshLimitsLocked();
                 }
             }
 
-            // Set new limits for the process.  This will throw an InvalidLimitsException if the
-            // new limits exceed the system limits or the manifest limits (if any).
+            // Set or clear dynamic limits for the process.  This will throw an
+            // InvalidLimitsException if the new limits exceed the system limits or the manifest
+            // limits (if any).
+            @VisibleForTesting
+            void setDynamicLimits(@Nullable ProcessLimits proposed) {
+                synchronized (this) {
+                    try {
+                        if (proposed == null) {
+                            // It is always okay to clear the dynamic limits.
+                            mDynamic = null;
+                        } else {
+                            ProcessLimits reference = baseLimits(LIMIT_SOURCE_DYNAMIC);
+                            if (!reference.contains(proposed)) {
+                                throw new InvalidLimitsException(
+                                    formatSimple("limit %s out of bounds %s",
+                                            proposed.toString(), reference.toString()));
+                            }
+                            mDynamic = proposed;
+                        }
+                    } finally {
+                        computeSource();
+                    }
+                }
+            }
+
+            // Set or clear override limits for the process.  This will throw an
+            // InvalidLimitsException if the new limits exceed the system limits or the manifest
+            // limits (if any).  This method is only used for testing.
             @VisibleForTesting
             void setOverrideLimits(@Nullable ProcessLimits proposed) {
                 synchronized (this) {
-                    if (proposed != null && !mBaseline.contains(proposed)) {
-                        throw new InvalidLimitsException(
-                            formatSimple("limit %s out of bounds %s",
-                                    proposed.toString(), mBaseline.toString()));
+                    try {
+                        if (proposed == null) {
+                            mOverride = null;
+                        } else {
+                            ProcessLimits reference = baseLimits(LIMIT_SOURCE_OVERRIDE);
+                            if (!reference.contains(proposed)) {
+                                throw new InvalidLimitsException(
+                                    formatSimple("limit %s out of bounds %s",
+                                            proposed.toString(), reference.toString()));
+                            }
+                            mOverride = proposed;
+                        }
+                    } finally {
+                        computeSource();
                     }
-                    if (mBaseline.equals(proposed)) {
-                        // Do not treat this as an override if the new limits are the same as the
-                        // baseline.
-                        proposed = null;
-                    }
-                    mDynamic = proposed;
                 }
             }
 
@@ -1769,10 +1968,8 @@ class MemoryLimiter implements AutoCloseable {
                     if (limit == LIMIT_IS_IGNORED) {
                         // Clear the manual override.
                         setOverrideLimits(null);
-                    } else if (limit == LIMIT_IS_DISABLED) {
-                        setOverrideLimits(ProcessLimits.sDisabled);
                     } else {
-                        Limits manual = new Limits(limit, limit, Limits.sum(limit, limit));
+                        Limits manual = new Limits(limit, limit);
                         setOverrideLimits(new ProcessLimits(manual, manual, manual));
                     }
                     refreshLimitsLocked();
@@ -1787,11 +1984,10 @@ class MemoryLimiter implements AutoCloseable {
             public void setBudget(long budget) {
                 synchronized (this) {
                     if (budget == LIMIT_IS_IGNORED) {
-                        setOverrideLimits(null);
-                    } else if (mManifest != null) {
-                        setOverrideLimits(mManifest.asBudget(budget));
+                        setDynamicLimits(null);
                     } else {
-                        setOverrideLimits(mBaseline.asBudget(budget));
+                        ProcessLimits reference = baseLimits(LIMIT_SOURCE_DYNAMIC);
+                        setDynamicLimits(reference.asBudget(budget));
                     }
                     refreshLimitsLocked();
                 }
@@ -2122,11 +2318,9 @@ class MemoryLimiter implements AutoCloseable {
      * process's memory events are monitored as well.  If watch is false, the native stops
      * monitoring memory events.
      * Note that the pid can be zero, in which case the object being configured is the UID cgroup.
-     * The token is an opaque long that travels with the limiter in the native side.  The token is
-     * returned to the Java layer by the over-limit event handler.
      */
     private static native void configureLimiter(long service, int pid, int uid, long memHigh,
-            long swapHigh, long anonSwap, long token, boolean watch);
+            long swapHigh, long anonSwap, boolean watch);
 
     /**
      * Fetch the native statistics.  This returns an null pointer if the service pointer is
@@ -2316,8 +2510,6 @@ class MemoryLimiter implements AutoCloseable {
                     long limit;
                     if ("none".equals(limitStr)) {
                         limit = MemoryLimiter.LIMIT_IS_IGNORED;
-                    } else if ("max".equals(limitStr)) {
-                        limit = MemoryLimiter.LIMIT_IS_DISABLED;
                     } else {
                         try {
                             limit = parseSizeToBytes(limitStr);
@@ -2491,13 +2683,12 @@ class MemoryLimiter implements AutoCloseable {
         pw.println("      ignore <UID|none|all>: do not configure limits for the UID.");
         pw.println("          none: resume normal operation for all UIDs.");
         pw.println("          all: ignore all processes (disable limiting globally).");
-        pw.println("      manual [-u <UID> | [-p] <PID>] <SIZE|max|none>: set a manual memory limit"
+        pw.println("      manual [-u <UID> | [-p] <PID>] <SIZE|none>: set a manual memory limit"
                 + " for a process or a UID.");
         pw.println("          -u <UID>: apply the limit to all processes in the UID.");
         pw.println("          -p <PID>: apply the limit to the process with PID.");
         pw.println("          SIZE: absolute memory limit (integer)."
                 + " May be suffixed with MB or GB.");
-        pw.println("          max: set the limit to \"unlimited\".");
         pw.println("          none: remove the manual limit override.");
         pw.format("          For back-compat: a SIZE less than %d with no suffix is "
                 + "interpreted as MB.\n", LEGACY_MANUAL_LIMIT);

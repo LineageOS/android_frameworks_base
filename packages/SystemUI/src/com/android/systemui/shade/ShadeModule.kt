@@ -22,6 +22,9 @@ import com.android.systemui.brightness.domain.interactor.BrightnessMirrorShowing
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.LogBufferFactory
+import com.android.systemui.log.dagger.NotificationShadeWindowTableLog
+import com.android.systemui.log.table.TableLogBuffer
+import com.android.systemui.log.table.TableLogBufferFactory
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.carrier.ShadeCarrierGroupControllerLog
 import com.android.systemui.shade.data.repository.PrivacyChipRepository
@@ -177,6 +180,15 @@ abstract class ShadeModule {
         @ShadeCarrierGroupControllerLog
         fun provideShadeCarrierLog(factory: LogBufferFactory): LogBuffer {
             return factory.create("ShadeCarrierGroupControllerLog", 400)
+        }
+
+        @Provides
+        @SysUISingleton
+        @NotificationShadeWindowTableLog
+        fun provideNotificationShadeWindowTableLogBuffer(
+            factory: TableLogBufferFactory
+        ): TableLogBuffer {
+            return factory.create("NotificationShadeWindowTableLog", 100)
         }
     }
 

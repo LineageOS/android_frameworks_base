@@ -33,6 +33,7 @@ object LightRevealScrimViewBinder {
         viewModel: LightRevealScrimViewModel,
         wallpaperViewModel: WallpaperViewModel,
     ) {
+        revealScrim.scrimLogger = viewModel.scrimLogger
         revealScrim.repeatWhenAttached {
             repeatOnLifecycle(Lifecycle.State.CREATED) {
                 launch("$TAG#wallpaperViewModel.wallpaperSupportsAmbientMode") {

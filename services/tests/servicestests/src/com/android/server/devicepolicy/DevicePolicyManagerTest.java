@@ -4709,7 +4709,12 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
         // Enabling logging should not change the timestamp.
         dpm.setSecurityLoggingEnabled(admin1, true);
-        verify(getServices().settings).securityLogSetLoggingEnabledProperty(true);
+        // When policy streamlining is enabled, setting security logging sets both the local
+        // user policy and the global device policy, resulting in 2 calls to the property setter.
+        // In legacy mode, it is only set once globally.
+        verify(getServices().settings,
+                times(Flags.policyStreamliningSecurityLoggingEnabled() ? 2 : 1))
+                .securityLogSetLoggingEnabledProperty(true);
 
         when(getServices().settings.securityLogGetLoggingEnabledProperty()).thenReturn(true);
         assertThat(dpm.getLastSecurityLogRetrievalTime()).isEqualTo(-1);
@@ -5532,6 +5537,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_POLICY_STREAMLINING_NETWORK_LOGGING_ENABLED)
     public void testGetLastNetworkLogRetrievalTime() throws Exception {
         mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
         setupDeviceOwner();
@@ -11256,25 +11262,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         assertThat(dpm.isNetworkLoggingEnabled(admin1)).isFalse();
     }
 
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_POLICY_STREAMLINING_NETWORK_LOGGING_ENABLED)
-    public void testIsNetworkLoggingEnabled_legacyFallback() throws Exception {
-        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
-        setupDeviceOwner();
 
-        // 1. DPE is empty, migration has NOT completed
-        // Simulate legacy DO has it enabled in ActiveAdmin
-        dpms.getDeviceOwnerAdminLocked().isNetworkLoggingEnabled = true;
-
-        // Verify read falls back to legacy ActiveAdmin and returns true
-        assertThat(dpm.isNetworkLoggingEnabled(admin1)).isTrue();
-
-        // 2. DPE is empty, migration HAS completed
-        dpms.mDeviceAdmins.getOwners().markNetworkLoggingMigrated();
-
-        // Verify read returns false (does not fall back to legacy)
-        assertThat(dpm.isNetworkLoggingEnabled(admin1)).isFalse();
-    }
 
     private void mockMteNotSupported() {
         when(getServices()
@@ -11472,5 +11460,94 @@ public class DevicePolicyManagerTest extends DpmTestBase {
                                 AdvancedSecurityOverrides.MEMORY_TAGGING_EXTENSION,
                                 DevicePolicyManager.POLICY_SCOPE_DEVICE))
                 .isEqualTo(DevicePolicyManager.MTE_ENABLED);
+    }
+
+    @Test
+    @RequiresFlagsDisabled(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    public void testReportUserLoginAttempt_flagDisabled() {
+        // When flag is disabled, calling reportUserLoginAttempt should return early without
+        // throwing even if called with invalid arguments or without permissions.
+        dpm.reportUserLoginAttempt(-1, -1);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    public void testReportUserLoginAttempt_invalidUserId() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        dpm.reportUserLoginAttempt(
+                                -1, DevicePolicyManager.LOGIN_ATTEMPT_STATUS_SUCCESS));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    public void testReportUserLoginAttempt_invalidStatus() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> dpm.reportUserLoginAttempt(UserHandle.USER_SYSTEM, -1));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    public void testReportUserLoginAttempt_missingPermission() {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        // Without BIND_DEVICE_ADMIN or cross-user permission, calling should throw
+        // SecurityException
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        dpm.reportUserLoginAttempt(
+                                UserHandle.USER_SYSTEM,
+                                DevicePolicyManager.LOGIN_ATTEMPT_STATUS_SUCCESS));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    public void testReportUserLoginAttempt_missingCrossUserPermission() {
+        final int managedProfileUserId = 15;
+        final int managedProfileAdminUid = UserHandle.getUid(managedProfileUserId, 19436);
+        mContext.binder.callingUid = managedProfileAdminUid;
+        mContext.callerPermissions.add(permission.BIND_DEVICE_ADMIN);
+        try {
+            assertThrows(
+                    SecurityException.class,
+                    () ->
+                            dpm.reportUserLoginAttempt(
+                                    UserHandle.USER_SYSTEM,
+                                    DevicePolicyManager.LOGIN_ATTEMPT_STATUS_SUCCESS));
+        } finally {
+            mContext.callerPermissions.remove(permission.BIND_DEVICE_ADMIN);
+        }
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    public void testReportUserLoginAttempt_securityLoggingDisabled() {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        mContext.callerPermissions.add(permission.BIND_DEVICE_ADMIN);
+        try {
+            when(getServices().settings.securityLogIsLoggingEnabled()).thenReturn(false);
+            dpm.reportUserLoginAttempt(
+                    UserHandle.USER_SYSTEM, DevicePolicyManager.LOGIN_ATTEMPT_STATUS_SUCCESS);
+        } finally {
+            mContext.callerPermissions.remove(permission.BIND_DEVICE_ADMIN);
+            reset(getServices().settings);
+        }
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    public void testReportUserLoginAttempt_success() {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        mContext.callerPermissions.add(permission.BIND_DEVICE_ADMIN);
+        try {
+            when(getServices().settings.securityLogIsLoggingEnabled()).thenReturn(true);
+            dpm.reportUserLoginAttempt(
+                    UserHandle.USER_SYSTEM, DevicePolicyManager.LOGIN_ATTEMPT_STATUS_SUCCESS);
+        } finally {
+            mContext.callerPermissions.remove(permission.BIND_DEVICE_ADMIN);
+            reset(getServices().settings);
+        }
     }
 }

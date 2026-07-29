@@ -25,6 +25,7 @@ import static android.app.admin.SecurityLog.TAG_KEY_IMPORT;
 import static android.app.admin.SecurityLog.TAG_KEY_INTEGRITY_VIOLATION;
 import static android.app.admin.SecurityLog.TAG_MEDIA_MOUNT;
 import static android.app.admin.SecurityLog.TAG_MEDIA_UNMOUNT;
+import static android.app.admin.SecurityLog.TAG_USER_LOGIN_ATTEMPT;
 import static android.app.admin.SecurityLog.TAG_USER_LOGOUT;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -185,6 +186,18 @@ public class SecurityEventTest extends DpmTestBase {
             EventLog.writeEvent(TAG_USER_LOGOUT, 10);
         }, TAG_USER_LOGOUT);
         assertThat(event.getData()).isEqualTo(UserHandle.of(10));
+        assertThat(event.redact(10)).isNotNull();
+        assertThat(event.redact(11)).isNull();
+
+        // TAG_USER_LOGIN_ATTEMPT will be fully redacted if user does not match
+        event = createEvent(() -> {
+            EventLog.writeEvent(TAG_USER_LOGIN_ATTEMPT,
+                    new Object[] {/* userId */ 10, /* status */ 1});
+        }, TAG_USER_LOGIN_ATTEMPT);
+        assertThat((Object[]) event.getData())
+                .asList()
+                .containsExactly(UserHandle.of(10), 1)
+                .inOrder();
         assertThat(event.redact(10)).isNotNull();
         assertThat(event.redact(11)).isNull();
     }

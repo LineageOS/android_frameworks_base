@@ -628,6 +628,32 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
     }
 
     @Test
+    fun suppressHeightUpdates_singleShade_transitionGoneToQuickSettings_None() {
+        kosmos.runTest {
+            enableSingleShade()
+            val suppressHeightUpdates by collectLastValue(underTest.suppressHeightUpdates)
+
+            // GIVEN a transition from Gone to QuickSettings scene
+            sceneContainerRepository.setTransitionState(
+                flowOf(
+                    Transition(
+                        fromScene = Scenes.Gone,
+                        toScene = Scenes.QuickSettings,
+                        currentScene = flowOf(Scenes.Gone),
+                        progress = flowOf(0.5f),
+                        isInitiatedByUserInput = true,
+                        isUserInputOngoing = flowOf(true),
+                    )
+                )
+            )
+
+            // THEN suppressHeightUpdates is None
+            assertThat(suppressHeightUpdates)
+                .isEqualTo(NotificationScrollViewModel.HeightSuppressionState.None)
+        }
+    }
+
+    @Test
     @EnableFlags(FLAG_DUAL_SHADE)
     fun suppressHeightUpdates_dualShade_transitionShadeToQuickSettings_EndHeightOnly() {
         kosmos.runTest {

@@ -212,6 +212,7 @@ import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
 import com.android.wm.shell.shared.desktopmode.DesktopConfig;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
 import com.android.wm.shell.shared.pip.PipFlags;
+import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities;
 import com.android.wm.shell.splitscreen.SplitScreenController;
 import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellController;
@@ -603,7 +604,8 @@ public abstract class WMShellModule {
             Optional<PackageUpdateController> packageUpdateController,
             FocusTransitionObserver focusTransitionObserver,
             InputManager inputManager,
-            Optional<DesksController> desksController) {
+            Optional<DesksController> desksController,
+            Lazy<FormFactorCapabilities> formFactorCapabilitiesLazy) {
         return new SplitScreenController(
                 context,
                 shellInit,
@@ -638,7 +640,8 @@ public abstract class WMShellModule {
                 packageUpdateController,
                 focusTransitionObserver,
                 inputManager,
-                desksController);
+                desksController,
+                formFactorCapabilitiesLazy);
     }
 
     //

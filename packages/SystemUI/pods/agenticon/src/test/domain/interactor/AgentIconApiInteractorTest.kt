@@ -41,6 +41,7 @@ import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.testKosmosNew
+import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -584,10 +585,35 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
     fun pccEgress_egressSet() = kosmos.runTest {
         enableAgentIconSetting()
         underTest.start()
-        val userId = 0
+        val userId = selectedUserInteractor.getSelectedUserId()
 
         fakeCommandQueuePodInterface.notePccAppEgress("pkg", userId)
 
         assertThat(agentEgressInteractor.egress).isEqualTo(AppEgressModel.Egress("pkg", userId))
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_withStateAndEvent_differentUser_error() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+        realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+        val otherUser = defaultAgentIconState.userId + 1
+
+        val state = createAgentTaskState(context)
+        val event = createAgentTaskEvent(context)
+        val update = createAgentTaskUpdate(state = state, event = event)
+        val callback = FakeAgentTaskCallback()
+        fakeCommandQueuePodInterface.setAgentTask(
+            request = update,
+            callback = callback,
+            packageName = "pkg",
+            userId = otherUser,
+        )
+
+        assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIconState.icon)
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isNull()
+        assertThat(callback.error).isNotNull()
     }
 }

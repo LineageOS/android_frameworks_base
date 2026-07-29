@@ -3168,11 +3168,7 @@ public class MediaQualityService extends SystemService {
                     pictureParameters.pictureParameters =
                             MediaQualityUtils.convertPersistableBundleToPictureParameterList(
                                     params, halVersion);
-                    Parcel parcel = Parcel.obtain();
-                    if (params != null) {
-                        setVendorPictureParameters(pictureParameters, parcel, params);
-                    }
-                    parcel.recycle();
+                    setVendorPictureParameters(pictureParameters, params);
                     mPpChangedListener.onPictureProfileVariantChanged(
                             idForHal, halStreamStatus, pictureParameters);
                 } catch (RemoteException e) {
@@ -3196,10 +3192,7 @@ public class MediaQualityService extends SystemService {
                     MediaQualityUtils.convertPersistableBundleToPictureParameterList(
                             params, halVersion);
 
-            Parcel parcel = Parcel.obtain();
-            if (params != null) {
-                setVendorPictureParameters(pictureParameters, parcel, params);
-            }
+            setVendorPictureParameters(pictureParameters, params);
 
             android.hardware.tv.mediaquality.PictureProfile toReturn =
                     new android.hardware.tv.mediaquality.PictureProfile();
@@ -3208,7 +3201,6 @@ public class MediaQualityService extends SystemService {
             toReturn.streamStatusConfiguration = MediaQualityUtils
                     .convertVariantsToStreamStatusConfiguration(variants, halVersion);
 
-            parcel.recycle();
             return toReturn;
         }
 
@@ -3238,17 +3230,13 @@ public class MediaQualityService extends SystemService {
             soundParameters.soundParameters = MediaQualityUtils
                     .convertPersistableBundleToSoundParameterList(params, halVersion);
 
-            Parcel parcel = Parcel.obtain();
-            if (params != null) {
-                setVendorSoundParameters(soundParameters, parcel, params);
-            }
+            setVendorSoundParameters(soundParameters, params);
 
             android.hardware.tv.mediaquality.SoundProfile toReturn =
                     new android.hardware.tv.mediaquality.SoundProfile();
             toReturn.soundProfileId = id;
             toReturn.parameters = soundParameters;
 
-            parcel.recycle();
             return toReturn;
         }
 
@@ -3836,26 +3824,40 @@ public class MediaQualityService extends SystemService {
 
     private void setVendorPictureParameters(
             PictureParameters pictureParameters,
-            Parcel parcel,
             PersistableBundle vendorPictureParameters) {
-        vendorPictureParameters.writeToParcel(parcel, 0);
-        byte[] vendorBundleToByteArray = parcel.marshall();
-        DefaultExtension defaultExtension = new DefaultExtension();
-        defaultExtension.bytes = Arrays.copyOf(
-                vendorBundleToByteArray, vendorBundleToByteArray.length);
-        pictureParameters.vendorPictureParameters.setParcelable(defaultExtension);
+        if (vendorPictureParameters == null) {
+            return;
+        }
+        Parcel parcel = Parcel.obtain();
+        try {
+            vendorPictureParameters.writeToParcel(parcel, 0);
+            byte[] vendorBundleToByteArray = parcel.marshall();
+            DefaultExtension defaultExtension = new DefaultExtension();
+            defaultExtension.bytes = Arrays.copyOf(
+                    vendorBundleToByteArray, vendorBundleToByteArray.length);
+            pictureParameters.vendorPictureParameters.setParcelable(defaultExtension);
+        } finally {
+            parcel.recycle();
+        }
     }
 
     private void setVendorSoundParameters(
             SoundParameters soundParameters,
-            Parcel parcel,
             PersistableBundle vendorSoundParameters) {
-        vendorSoundParameters.writeToParcel(parcel, 0);
-        byte[] vendorBundleToByteArray = parcel.marshall();
-        DefaultExtension defaultExtension = new DefaultExtension();
-        defaultExtension.bytes = Arrays.copyOf(
-                vendorBundleToByteArray, vendorBundleToByteArray.length);
-        soundParameters.vendorSoundParameters.setParcelable(defaultExtension);
+        if (vendorSoundParameters == null) {
+            return;
+        }
+        Parcel parcel = Parcel.obtain();
+        try {
+            vendorSoundParameters.writeToParcel(parcel, 0);
+            byte[] vendorBundleToByteArray = parcel.marshall();
+            DefaultExtension defaultExtension = new DefaultExtension();
+            defaultExtension.bytes = Arrays.copyOf(
+                    vendorBundleToByteArray, vendorBundleToByteArray.length);
+            soundParameters.vendorSoundParameters.setParcelable(defaultExtension);
+        } finally {
+            parcel.recycle();
+        }
     }
 
     @GuardedBy("mPictureProfileLock")
@@ -3885,8 +3887,7 @@ public class MediaQualityService extends SystemService {
                     PictureParameter[] pictureParameters = MediaQualityUtils
                             .convertPersistableBundleToPictureParameterList(params, halVersion);
 
-                    Parcel parcel = Parcel.obtain();
-                    setVendorPictureParameters(pp, parcel, params);
+                    setVendorPictureParameters(pp, params);
 
                     pp.pictureParameters = pictureParameters;
 
@@ -3896,7 +3897,6 @@ public class MediaQualityService extends SystemService {
                                 mHalNotifier.convertToHalPictureProfile(longId, params,
                                         pictureProfile.getStreamStatusVariants()));
                     }
-                    parcel.recycle();
                     return true;
                 }
             } catch (RemoteException e) {
@@ -3932,12 +3932,10 @@ public class MediaQualityService extends SystemService {
                     SoundParameter[] soundParameters = MediaQualityUtils
                             .convertPersistableBundleToSoundParameterList(params, halVersion);
 
-                    Parcel parcel = Parcel.obtain();
-                    setVendorSoundParameters(sp, parcel, params);
+                    setVendorSoundParameters(sp, params);
                     sp.soundParameters = soundParameters;
 
                     mMediaQuality.sendDefaultSoundParameters(sp);
-                    parcel.recycle();
                     if (halVersion > 1) {
                         mMediaQuality.sendDefaultSoundProfile(
                                 mHalNotifier.convertToHalSoundProfile(longId, params));

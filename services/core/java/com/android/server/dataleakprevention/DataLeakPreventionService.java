@@ -16,9 +16,12 @@
 
 package com.android.server.dataleakprevention;
 
+import static com.android.internal.util.ConcurrentUtils.DIRECT_EXECUTOR;
+
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
+import android.app.StatsManager;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
 import android.app.admin.dataleakprevention.DataLeakPreventionRules;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
@@ -36,10 +39,12 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.os.UserHandle;
 import android.util.ArraySet;
 import android.util.LruCache;
 import android.util.Slog;
+import android.util.StatsEvent;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.SystemServerLock;
@@ -47,6 +52,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.CollectionUtils;
+import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.LocalServices;
 import com.android.server.LockGuard;
 import com.android.server.SystemService;
@@ -55,6 +61,7 @@ import com.android.server.dataleakprevention.policymatcher.PreEvaluationKey;
 import com.android.server.wm.ActivityInterceptorCallback;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -115,6 +122,9 @@ public final class DataLeakPreventionService {
     @GuardedBy("getLockObject()")
     private List<FastRule> mCachedPolicy = Collections.emptyList();
 
+    @GuardedBy("getLockObject()")
+    private int mPolicySizeBytes;
+
     /** The clipboard write event that has been pre-evaluated. */
     @GuardedBy("getLockObject()")
     @VisibleForTesting
@@ -143,9 +153,12 @@ public final class DataLeakPreventionService {
                 newRules.add(new FastRule(r));
             }
 
+            int policySizeBytes = calculatePolicySizeBytes(policy);
+
             synchronized (getLockObject()) {
                 mCurrentUserId = userId;
                 mCachedPolicy = Collections.unmodifiableList(newRules);
+                mPolicySizeBytes = policySizeBytes;
                 mPreEvaluationCache.evictAll();
             }
         }
@@ -563,8 +576,11 @@ public final class DataLeakPreventionService {
             return null;
         }
 
+        Instant startTime = Instant.now();
         List<FastRule> activeRules;
+        long lockWaitTime;
         synchronized (getLockObject()) {
+            lockWaitTime = Duration.between(startTime, Instant.now()).toMillis();
             if (userId != mCurrentUserId) {
                 return null;
             }
@@ -573,18 +589,30 @@ public final class DataLeakPreventionService {
 
         int userAffiliatedState = getUserAffiliatedState(userId, destUserId);
 
-        if (activeRules == null) {
-            return null;
-        }
-        for (int i = 0; i < activeRules.size(); i++) {
-            FastRule rule = activeRules.get(i);
+        int rulesEvaluatedCount = 0;
+        DataLeakPreventionRule matchedRule = null;
+        if (activeRules != null) {
+            for (int i = 0; i < activeRules.size(); i++) {
+                rulesEvaluatedCount++;
+                FastRule rule = activeRules.get(i);
 
-            if (rule.matches(sourcePackage, destPackage, userAffiliatedState, actionType)) {
-                return rule.getOriginalRule();
+                if (rule.matches(sourcePackage, destPackage, userAffiliatedState, actionType)) {
+                    matchedRule = rule.getOriginalRule();
+                    break;
+                }
             }
         }
-        // No matching rules found
-        return null;
+
+        logEvaluationLatency(
+                actionType,
+                startTime,
+                lockWaitTime,
+                rulesEvaluatedCount,
+                matchedRule,
+                FrameworkStatsLog
+                        .DATA_LEAK_PREVENTION_EVALUATION_LATENCY_REPORTED__CACHE_STATUS__CACHE_STATUS_MISS_CACHE);
+
+        return matchedRule;
     }
 
     /** Similar to the previous method, but evaluates against the given pre-evaluated rules. */
@@ -616,17 +644,30 @@ public final class DataLeakPreventionService {
     @Nullable
     List<FastRule> evaluateDataLeakPreventionWithSourceAndActionType(
             int userId, @NonNull String sourcePackage, @TransferAction.ActionType int actionType) {
+        Instant startTime = Instant.now();
         PreEvaluationKey key = new PreEvaluationKey(sourcePackage, actionType);
         List<FastRule> activeRules;
+        List<FastRule> cached = null;
+        long lockWaitTime;
         synchronized (getLockObject()) {
+            lockWaitTime = Duration.between(startTime, Instant.now()).toMillis();
             if (userId != mCurrentUserId) {
                 return null;
             }
-            List<FastRule> cached = mPreEvaluationCache.get(key);
-            if (cached != null) {
-                return cached;
-            }
+            cached = mPreEvaluationCache.get(key);
             activeRules = mCachedPolicy;
+        }
+
+        if (cached != null) {
+            logEvaluationLatency(
+                    actionType,
+                    startTime,
+                    lockWaitTime,
+                    0,
+                    null,
+                    FrameworkStatsLog
+                            .DATA_LEAK_PREVENTION_EVALUATION_LATENCY_REPORTED__CACHE_STATUS__CACHE_STATUS_HIT_CACHE);
+            return cached;
         }
 
         if (activeRules == null) {
@@ -634,6 +675,7 @@ public final class DataLeakPreventionService {
         }
 
         List<FastRule> matches = new ArrayList<>();
+        int rulesEvaluatedCount = activeRules.size();
         for (int i = 0; i < activeRules.size(); i++) {
             FastRule rule = activeRules.get(i);
             if (rule.matchesSourceAndActionType(sourcePackage, actionType)) {
@@ -651,11 +693,23 @@ public final class DataLeakPreventionService {
             }
         }
 
+        Instant lockWaitStart = Instant.now();
         synchronized (getLockObject()) {
+            lockWaitTime += Duration.between(lockWaitStart, Instant.now()).toMillis();
             if (activeRules == mCachedPolicy) {
                 mPreEvaluationCache.put(key, matches);
             }
         }
+
+        logEvaluationLatency(
+                actionType,
+                startTime,
+                lockWaitTime,
+                rulesEvaluatedCount,
+                null,
+                FrameworkStatsLog
+                        .DATA_LEAK_PREVENTION_EVALUATION_LATENCY_REPORTED__CACHE_STATUS__CACHE_STATUS_MISS_CACHE);
+
         return matches;
     }
 
@@ -707,12 +761,14 @@ public final class DataLeakPreventionService {
 
         @Override
         public void onBootPhase(int phase) {
-            if (phase == SystemService.PHASE_ACTIVITY_MANAGER_READY) {
-                ActivityTaskManagerInternal activityTaskManagerInternal =
+            if (phase == PHASE_ACTIVITY_MANAGER_READY) {
+                ActivityTaskManagerInternal atm =
                         LocalServices.getService(ActivityTaskManagerInternal.class);
-                activityTaskManagerInternal.registerActivityStartInterceptor(
-                        ActivityInterceptorCallback.DATA_LEAK_PREVENTION_ORDERED_ID,
-                        mService.mActivityInterceptorCallback);
+                if (atm != null) {
+                    atm.registerActivityStartInterceptor(
+                            ActivityInterceptorCallback.DATA_LEAK_PREVENTION_ORDERED_ID,
+                            mService.mActivityInterceptorCallback);
+                }
             }
         }
     }
@@ -723,6 +779,13 @@ public final class DataLeakPreventionService {
             LockGuard.guard(LockGuard.INDEX_DATA_LEAK_PREVENTION);
         }
         return mLock;
+    }
+
+    private int getUserAffiliatedState(int userId, int destUserId) {
+        if (userId == destUserId) {
+            return DestinationMatcher.USER_AFFILIATED_STATE_SELF;
+        }
+        return DestinationMatcher.USER_AFFILIATED_STATE_OTHER;
     }
 
     /**
@@ -750,9 +813,96 @@ public final class DataLeakPreventionService {
         return uri != null && ContentResolver.SCHEME_CONTENT.equals(uri.getScheme());
     }
 
-    private static int getUserAffiliatedState(int userId, int targetUserId) {
-        return userId == targetUserId
-                ? DestinationMatcher.USER_AFFILIATED_STATE_SELF
-                : DestinationMatcher.USER_AFFILIATED_STATE_OTHER;
+    @VisibleForTesting
+    void initLogging() {
+        StatsManager statsManager = mContext.getSystemService(StatsManager.class);
+        if (statsManager != null) {
+            statsManager.setPullAtomCallback(
+                    FrameworkStatsLog.DATA_LEAK_PREVENTION_STATE,
+                    null,
+                    DIRECT_EXECUTOR,
+                    this::onPullAtom);
+        }
+    }
+
+    private int onPullAtom(int atomTag, List<StatsEvent> data) {
+        if (atomTag == FrameworkStatsLog.DATA_LEAK_PREVENTION_STATE) {
+            synchronized (getLockObject()) {
+                data.add(
+                        FrameworkStatsLog.buildStatsEvent(
+                                FrameworkStatsLog.DATA_LEAK_PREVENTION_STATE,
+                                mCurrentUserId,
+                                mCachedPolicy.size(),
+                                mPolicySizeBytes));
+            }
+            return StatsManager.PULL_SUCCESS;
+        }
+        return StatsManager.PULL_SKIP;
+    }
+
+    private int calculatePolicySizeBytes(DataLeakPreventionRules policy) {
+        if (policy == null) return 0;
+        Parcel p = Parcel.obtain();
+        try {
+            policy.writeToParcel(p, 0);
+            return p.dataSize();
+        } finally {
+            p.recycle();
+        }
+    }
+
+    private static int toProtoEnforcementAction(@Nullable EnforcementAction enforcementAction) {
+        if (enforcementAction == null) {
+            return FrameworkStatsLog
+                    .DATA_LEAK_PREVENTION_EVALUATION_LATENCY_REPORTED__ENFORCEMENT_ACTION__ENFORCEMENT_ACTION_ALLOW;
+        }
+        switch (enforcementAction.getVerdict()) {
+            case EnforcementAction.VERDICT_ALLOWED:
+            case EnforcementAction.VERDICT_REDACTED:
+                return FrameworkStatsLog
+                        .DATA_LEAK_PREVENTION_EVALUATION_LATENCY_REPORTED__ENFORCEMENT_ACTION__ENFORCEMENT_ACTION_ALLOW;
+            case EnforcementAction.VERDICT_BLOCKED:
+                return FrameworkStatsLog
+                        .DATA_LEAK_PREVENTION_EVALUATION_LATENCY_REPORTED__ENFORCEMENT_ACTION__ENFORCEMENT_ACTION_BLOCK;
+            default:
+                return FrameworkStatsLog
+                        .DATA_LEAK_PREVENTION_EVALUATION_LATENCY_REPORTED__ENFORCEMENT_ACTION__ENFORCEMENT_ACTION_UNKNOWN;
+        }
+    }
+
+    private void logEvaluationLatency(
+            int actionType,
+            Instant startTimeMs,
+            long lockWaitTimeMs,
+            int rulesEvaluatedCount,
+            @Nullable DataLeakPreventionRule matchedRule,
+            int cacheStatus) {
+        if (actionType
+                != FrameworkStatsLog
+                        .DATA_LEAK_PREVENTION_EVALUATION_LATENCY_REPORTED__ACTION_TYPE__ACTION_TYPE_DATA_TRANSFER) {
+            // currently only data transfer type is added in logging.
+            return;
+        }
+        long dlpEvaluationTimeMs = Duration.between(startTimeMs, Instant.now()).toMillis();
+        int enforcementProto =
+                toProtoEnforcementAction(
+                        matchedRule != null ? matchedRule.getEnforcementAction() : null);
+        int matchedRuleId = -1;
+        if (matchedRule != null) {
+            try {
+                matchedRuleId = Integer.parseInt(matchedRule.getRuleId());
+            } catch (NumberFormatException e) {
+                // Keep -1
+            }
+        }
+        FrameworkStatsLog.write(
+                FrameworkStatsLog.DATA_LEAK_PREVENTION_EVALUATION_LATENCY_REPORTED,
+                actionType,
+                (int) dlpEvaluationTimeMs,
+                cacheStatus,
+                (int) lockWaitTimeMs,
+                rulesEvaluatedCount,
+                enforcementProto,
+                matchedRuleId);
     }
 }

@@ -43,6 +43,7 @@ import com.android.internal.annotations.GuardedBy;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -458,6 +459,21 @@ public class RegisteredAppStoreAllowlistConnector {
             }
             RegisteredAppStoreRecord record = userState.mRegisteredAppStores.get(packageName);
             return record != null ? record.getRegisteredAppStoreInfo() : null;
+        }
+    }
+
+    /**
+     * Returns the list of {@link RegisteredAppStoreRecord} for all currently
+     * allowlisted registered app stores for the given user.
+     */
+    @NonNull
+    public List<RegisteredAppStoreRecord> getRegisteredAppStores(int userId) {
+        synchronized (mLock) {
+            UserState userState = mUserStates.get(userId);
+            if (userState == null || userState.mRegisteredAppStores.isEmpty()) {
+                return Collections.emptyList();
+            }
+            return new ArrayList<>(userState.mRegisteredAppStores.values());
         }
     }
 

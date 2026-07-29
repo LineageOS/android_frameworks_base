@@ -20,6 +20,7 @@ import static android.companion.virtualdevice.flags.Flags.supportSingleAppMirror
 import static android.text.TextUtils.formatSimple;
 
 import static com.android.hardware.input.Flags.disableSettingsForVirtualDevices;
+import static com.android.internal.util.Preconditions.checkArgument;
 
 import android.Manifest;
 import android.annotation.EnforcePermission;
@@ -32,6 +33,7 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.graphics.PointF;
 import android.hardware.display.DisplayManagerInternal;
+import android.hardware.input.AidlVirtualTouchpadButtonEvent;
 import android.hardware.input.IVirtualDpad;
 import android.hardware.input.IVirtualGamepad;
 import android.hardware.input.IVirtualKeyboard;
@@ -65,7 +67,6 @@ import android.util.ArrayMap;
 import android.util.Slog;
 import android.util.SparseIntArray;
 import android.view.Display;
-import android.view.DisplayInfo;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -73,7 +74,6 @@ import android.view.MotionEvent;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
-import com.android.server.wm.WindowManagerInternal;
 
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
@@ -500,6 +500,8 @@ class VirtualInputDeviceController {
     private static native boolean nativeWriteTouchpadEvent(long ptr, int pointerId, int toolType,
             int action, float locationX, float locationY, float pressure, float majorAxisSize,
             long eventTimeNanos);
+    private static native boolean nativeWriteTouchpadButtonEvent(long ptr, int buttonCode,
+            int action, long eventTimeNanos);
     private static native boolean nativeWriteSyncTouchpadEvent(long ptr, long eventTimeNanos);
     private static native boolean nativeWriteRelativeEvent(long ptr, float relativeX,
             float relativeY, long eventTimeNanos);
@@ -599,6 +601,11 @@ class VirtualInputDeviceController {
                 long eventTimeNanos) {
             return nativeWriteTouchpadEvent(ptr, pointerId, toolType,
                     action, locationX, locationY, pressure, majorAxisSize, eventTimeNanos);
+        }
+
+        public boolean writeTouchpadButtonEvent(long ptr, int buttonCode, int action,
+                long eventTimeNanos) {
+            return nativeWriteTouchpadButtonEvent(ptr, buttonCode, action, eventTimeNanos);
         }
 
         public boolean writeSyncTouchpadEvent(long ptr, long eventTimeNanos) {
@@ -1189,6 +1196,35 @@ class VirtualInputDeviceController {
                                 mDevice.getNativePointerLocked(), timestampNanos);
                         return allEventsWritten && syncEventWritten;
                     });
+        }
+
+        @RequiresNoPermission
+        @Override
+        public boolean sendButtonEvent(AidlVirtualTouchpadButtonEvent event) {
+            Objects.requireNonNull(event, "event cannot be null");
+            checkArgument(event.eventTimeNanos >= 0, "eventTimeNanos must be non-negative");
+            switch (event.action) {
+                case MotionEvent.ACTION_BUTTON_PRESS:
+                case MotionEvent.ACTION_BUTTON_RELEASE:
+                    break;
+                default:
+                    throw new IllegalArgumentException("Unsupported action: " + event.action);
+            }
+            switch (event.buttonCode) {
+                case MotionEvent.BUTTON_PRIMARY:
+                case MotionEvent.BUTTON_SECONDARY:
+                case MotionEvent.BUTTON_TERTIARY:
+                    break;
+                default:
+                    throw new IllegalArgumentException(
+                            "Unsupported button code: " + event.buttonCode);
+            }
+            return mDevice.injectInput(
+                    () -> mNativeWrapper.writeTouchpadButtonEvent(
+                            mDevice.getNativePointerLocked(),
+                            event.buttonCode,
+                            event.action,
+                            event.eventTimeNanos));
         }
 
         @RequiresNoPermission

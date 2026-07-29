@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -77,8 +77,10 @@ public final class RequestParams implements Parcelable {
     }
 
     /**
-     * Returns the target labels. If not empty, the response will only contain {@link Entity}s
-     * having one or more of the target labels.
+     * Returns the target labels for filtering the result {@link Entity}s. If not empty, the
+     * response will consist of only the {@link Entity}s of which {@link Entity#getLabels()}
+     * contains one or more of the target labels. The specified labels must be defined in {@link
+     * RankingSpec#getEntityLabelers()}.
      */
     @NonNull
     public List<String> getTargetLabels() {

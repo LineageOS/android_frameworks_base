@@ -17,7 +17,6 @@
 package com.android.systemui.statusbar.notification.footer.ui.viewbinder
 
 import android.view.View
-import androidx.lifecycle.lifecycleScope
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.Flags.notificationShadeBlur
@@ -30,6 +29,7 @@ import com.android.systemui.statusbar.notification.footer.ui.viewmodel.FooterVie
 import com.android.systemui.util.ui.isAnimating
 import com.android.systemui.util.ui.stopAnimating
 import com.android.systemui.util.ui.value
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.coroutineScope
 
@@ -43,7 +43,7 @@ object FooterViewBinder {
     ): DisposableHandle {
         SceneContainerFlag.assertInLegacyMode()
         return footer.repeatWhenAttached {
-            lifecycleScope.launch {
+            sysuiLifecycleScope.launch {
                 bind(footer, viewModel, clearAllNotifications, notificationActivityStarter)
             }
         }

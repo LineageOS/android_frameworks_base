@@ -67,6 +67,7 @@ import static com.android.wm.shell.splitscreen.SplitScreen.stageTypeToString;
 import static com.android.wm.shell.splitscreen.SplitScreenController.ENTER_REASON_LAUNCHER;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_APP_DOES_NOT_SUPPORT_MULTIWINDOW;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_APP_FINISHED;
+import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_APP_LAUNCH_ABORTED_BY_SYSTEM;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_CHILD_TASK_ENTER_BUBBLE;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_CHILD_TASK_ENTER_PIP;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_DESKTOP_MODE;
@@ -79,7 +80,6 @@ import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_SCREEN_LOCKED_SHOW_ON_TOP;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_TRANSITION_CANCELLED;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_UNKNOWN;
-import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_APP_LAUNCH_ABORTED_BY_SYSTEM;
 import static com.android.wm.shell.splitscreen.SplitScreenController.exitReasonToString;
 import static com.android.wm.shell.transition.MixedTransitionHelper.getPipReplacingChange;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_SPLIT_SCREEN_OPEN_TO_SIDE;
@@ -1572,7 +1572,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 onLayoutSizeChanged(mSplitLayout);
             } else {
                 updateWindowBounds(mSplitLayout, wct);
-                sendOnBoundsChanged();
+                sendOnBoundsChangeFinished(true /* changed */);
             }
         }
     }
@@ -1887,8 +1887,13 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 stageTypeToString(stageToTop), exitReasonToString(exitReason));
         final boolean moveStageToTop = !Flags.transitInvisibleExistenceChangeV2()
                 || isSplitScreenVisible();
-        mSideStage.removeAllTasks(wct, stageToTop == STAGE_TYPE_SIDE && moveStageToTop,
-                getNewParentTokenForStage(mSideStage, mRootTDAOrganizer));
+
+        if (!setRemainingSplitStageWindowingModeOnDesktopExit()) {
+            mSideStage.removeAllTasks(
+                    wct,
+                    stageToTop == STAGE_TYPE_SIDE && moveStageToTop,
+                    getNewParentTokenForStage(mSideStage, mRootTDAOrganizer));
+        }
 
         final StageTaskListener targetStage;
         if (exitReason != EXIT_REASON_DESKTOP_MODE) {
@@ -1916,6 +1921,13 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                                 taskInfo.taskId,
                                 taskInfo.displayId);
                     });
+        }
+
+        if (setRemainingSplitStageWindowingModeOnDesktopExit()) {
+            mSideStage.removeAllTasks(
+                    wct,
+                    stageToTop == STAGE_TYPE_SIDE && moveStageToTop,
+                    getNewParentTokenForStage(mSideStage, mRootTDAOrganizer));
         }
 
         // Reparent split root task to default display if `ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX`
@@ -2203,8 +2215,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         listener.onStagePositionChanged(STAGE_TYPE_SIDE, getSideStagePosition());
         listener.onSplitVisibilityChanged(isSplitScreenVisible());
         if (mSplitLayout != null) {
-            listener.onSplitBoundsChanged(mSplitLayout.getRootBounds(), getMainStageBounds(),
-                    getSideStageBounds());
+            listener.onSplitBoundsChangeFinished(mSplitLayout.getRootBounds(), getMainStageBounds(),
+                    getSideStageBounds(), true);
         }
         mSideStage.onSplitScreenListenerRegistered(listener, STAGE_TYPE_SIDE);
         mMainStage.onSplitScreenListenerRegistered(listener, STAGE_TYPE_MAIN);
@@ -2218,11 +2230,11 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         }
     }
 
-    private void sendOnBoundsChanged() {
+    private void sendOnBoundsChangeFinished(boolean changed) {
         if (mSplitLayout == null) return;
         for (int i = mListeners.size() - 1; i >= 0; --i) {
-            mListeners.get(i).onSplitBoundsChanged(mSplitLayout.getRootBounds(),
-                    getMainStageBounds(), getSideStageBounds());
+            mListeners.get(i).onSplitBoundsChangeFinished(mSplitLayout.getRootBounds(),
+                    getMainStageBounds(), getSideStageBounds(), changed);
         }
     }
 
@@ -2382,7 +2394,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             final SplitScreen.SplitScreenListener l = mListeners.get(i);
             l.onSplitVisibilityChanged(visible);
         }
-        sendOnBoundsChanged();
+        sendOnBoundsChangeFinished(true /* changed */);
     }
 
     @Override
@@ -2751,6 +2763,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             mMainStage.onResized(t);
             mSideStage.onResized(t);
             mTransactionPool.release(t);
+            sendOnBoundsChangeFinished(false /* changed */);
             return;
         }
         final List<SplitDecorManager> decorManagers;
@@ -2763,7 +2776,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         if (sideDecor != null) {
             decorManagers.add(sideDecor);
         }
-        sendOnBoundsChanged();
+        sendOnBoundsChangeFinished(true /* changed */);
         mSplitLayout.setDividerInteractive(false, false, "onSplitResizeStart");
         mSplitTransitions.startResizeTransition(wct, this, (aborted, finishT) -> {
             mSplitLayout.setDividerInteractive(true, false, "onSplitResizeConsumed");
@@ -2905,7 +2918,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             mSplitLayout.rotateTo(toRotation);
         }
         updateWindowBounds(mSplitLayout, wct);
-        sendOnBoundsChanged();
+        sendOnBoundsChangeFinished(true /* changed */);
     }
 
     @VisibleForTesting

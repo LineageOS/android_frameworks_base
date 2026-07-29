@@ -45,18 +45,22 @@ fun ContentScope.CalendarPopup(viewModel: CalendarPopupViewModel, modifier: Modi
         val colors =
             DatePickerDefaults.colors(
                 containerColor = OverlayPanel.Colors.panelBackground(transparencyEnabled = false),
-                // Override colors to ensure sufficient contrast against the custom panel background
-                // (b/520285060).
-                todayContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                todayDateBorderColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                selectedDayContainerColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                // Ensure sufficient contrast against the custom panel background across all
+                // schemes, incl. MONOCHROMATIC (b/520285060, b/537952623).
+                // "today" is drawn un-filled on the panel, so use a surface role (dark in
+                // light mode for every seed) rather than an accent role.
+                todayContentColor = MaterialTheme.colorScheme.onSurface,
+                todayDateBorderColor = MaterialTheme.colorScheme.onSurface,
+                // Selected day is a filled chip: use the matched primary/onPrimary pair so
+                // the text contrasts with its own fill, not the panel.
+                selectedDayContainerColor = MaterialTheme.colorScheme.primary,
                 selectedDayContentColor = MaterialTheme.colorScheme.onPrimary,
                 titleContentColor = MaterialTheme.colorScheme.onSurface,
                 headlineContentColor = MaterialTheme.colorScheme.onSurface,
                 navigationContentColor = MaterialTheme.colorScheme.onSurface,
                 subheadContentColor = MaterialTheme.colorScheme.onSurface,
                 yearContentColor = MaterialTheme.colorScheme.onSurface,
-                selectedYearContainerColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                selectedYearContainerColor = MaterialTheme.colorScheme.primary,
                 selectedYearContentColor = MaterialTheme.colorScheme.onPrimary,
             )
         VerticalExpandContainer(

@@ -30,6 +30,7 @@ import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.testKosmosNew
+import com.android.systemui.user.data.repository.userRepository
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,6 +68,7 @@ class IconSceneRepositoryTest : SysuiTestCase() {
         assertThat(underTest.icon).isEqualTo(icon)
         assertThat(underTest.clickIntent).isEqualTo(fakeClickAction)
         assertThat(underTest.shouldLoopAnimation).isTrue()
+        assertThat(underTest.shouldPlayAnimation).isTrue()
         assertThat(underTest.isShowingDefaultState).isFalse()
     }
 
@@ -75,6 +77,7 @@ class IconSceneRepositoryTest : SysuiTestCase() {
         val defaultState =
             AgentDefaultStateModel(
                 packageName = FAKE_PACKAGE,
+                userId = userRepository.getSelectedUserInfo().id,
                 icon = icon,
                 clickAction = fakeClickAction,
             )
@@ -84,6 +87,7 @@ class IconSceneRepositoryTest : SysuiTestCase() {
         assertThat(underTest.icon).isEqualTo(icon)
         assertThat(underTest.clickIntent).isEqualTo(fakeClickAction)
         assertThat(underTest.shouldLoopAnimation).isFalse()
+        assertThat(underTest.shouldPlayAnimation).isFalse()
         assertThat(underTest.isShowingDefaultState).isTrue()
     }
 
@@ -100,12 +104,14 @@ class IconSceneRepositoryTest : SysuiTestCase() {
         assertThat(underTest.icon).isEqualTo(icon)
         assertThat(underTest.clickIntent).isEqualTo(fakeClickAction)
         assertThat(underTest.shouldLoopAnimation).isTrue()
+        assertThat(underTest.shouldPlayAnimation).isTrue()
 
         underTest.clearIcon()
 
         assertThat(underTest.icon).isNull()
         assertThat(underTest.clickIntent).isNull()
         assertThat(underTest.shouldLoopAnimation).isNull()
+        assertThat(underTest.shouldPlayAnimation).isNull()
     }
 
     @Test

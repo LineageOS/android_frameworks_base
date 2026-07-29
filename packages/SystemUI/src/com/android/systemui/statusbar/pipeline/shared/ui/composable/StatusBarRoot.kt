@@ -92,10 +92,10 @@ import com.android.systemui.clock.ClockModernization
 import com.android.systemui.clock.ui.composable.Clock
 import com.android.systemui.clock.ui.viewmodel.AmPmStyle
 import com.android.systemui.clock.ui.viewmodel.ClockViewModel
+import com.android.systemui.common.ui.compose.gestures.detectLongPressGesture
 import com.android.systemui.common.ui.compose.gestures.detectTapGesturesStrict
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.common.ui.compose.windowinsets.rememberDisplayCutout
-import com.android.systemui.communal.ui.compose.extensions.detectLongPressGesture
 import com.android.systemui.compose.modifiers.sysUiResTagContainer
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.display.dagger.DisplayAware
@@ -514,7 +514,7 @@ fun StatusBarRoot(
                 agentIconViewModel != null &&
                 statusBarViewModel.isAgentIconVisible
         ) {
-            val paddingStart =
+            val insetStart =
                 with(LocalDensity.current) {
                     val insets = statusBarViewModel.contentInsets
                     if (LocalContext.current.isRtl) {
@@ -526,19 +526,21 @@ fun StatusBarRoot(
                 }
             WithAdaptiveTint(
                 isDarkProvider = { bounds -> statusBarViewModel.areaDark.isDarkTheme(bounds) },
-                modifier = Modifier.padding(start = paddingStart).align(Alignment.CenterStart),
+                modifier = Modifier,
             ) { tint ->
                 agentIconComposer.Content(
                     viewModel = agentIconViewModel,
                     iconColor = tint,
-                    onAgentIconWidthChanged = statusBarViewModel::onAgentIconWidthChanged,
-                    onAgentIconBoundsChanged = { bounds ->
+                    insetStart = insetStart,
+                    onAgentIconWidthChangedForStatusBar =
+                        statusBarViewModel::onAgentIconWidthChanged,
+                    onAgentIconBoundsChangedForExternalApp = { bounds ->
                         agentIconViewModel?.updateAgentStateIconBounds(
                             displayId = displayId,
                             bounds = bounds,
                         )
                     },
-                    modifier = Modifier,
+                    modifier = Modifier.fillMaxHeight(),
                 )
             }
 

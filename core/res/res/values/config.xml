@@ -3479,6 +3479,13 @@
          This config is only relevant on Headless System User Mode (HSUM) devices. -->
     <bool name="config_canSwitchToHeadlessSystemUser">false</bool>
 
+    <!-- Whether the Headless System User (HSU) is designated as a login screen.
+         This is only relevant on Headless System User Mode (HSUM) devices
+         with config_canSwitchToHeadlessSystemUser set to true.
+         If true, the HSU is expected to handle displaying a login screen when
+         it is the foreground user. -->
+    <bool name="config_hsuAsLoginScreen">false</bool>
+
     <!-- Whether to automatically hide user switching UI during setup.
          If it's true and the device setup is not complete, then the user switching dialog is
          skipped. -->
@@ -8216,7 +8223,7 @@
     <bool name="config_supportNativeSerialService">false</bool>
 
     <!-- Whether Airplane Mode sync is supported by this device. -->
-    <bool name="config_supportAirplaneModeSync">true</bool>
+    <bool name="config_supportAirplaneModeSync">false</bool>
 
     <!-- Enable wallpaper local color extraction by default -->
     <bool name="config_enableWallpaperLocalColorExtraction">true</bool>

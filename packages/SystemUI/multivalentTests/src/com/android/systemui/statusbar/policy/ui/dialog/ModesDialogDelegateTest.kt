@@ -32,6 +32,7 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.plugins.activityStarter
 import com.android.systemui.shade.data.repository.shadeDialogContextInteractor
 import com.android.systemui.statusbar.phone.SystemUIDialog
+import com.android.systemui.statusbar.phone.systemUIDialogDismissReceiverFactory
 import com.android.systemui.statusbar.phone.systemUIDialogFactory
 import com.android.systemui.statusbar.policy.ui.dialog.viewmodel.modesDialogViewModel
 import com.android.systemui.testKosmos
@@ -82,42 +83,37 @@ class ModesDialogDelegateTest : SysuiTestCase() {
                 kosmos.mainCoroutineContext,
                 kosmos.backgroundCoroutineContext,
                 kosmos.shadeDialogContextInteractor,
+                kosmos.systemUIDialogDismissReceiverFactory,
             )
     }
 
     @Test
-    fun launchFromDialog_whenDialogNotOpen() =
-        testScope.runTest {
-            val intent: Intent = mock()
+    fun launchFromDialog_whenDialogNotOpen() = testScope.runTest {
+        val intent: Intent = mock()
 
-            underTest.launchFromDialog(intent)
-            runCurrent()
+        underTest.launchFromDialog(intent)
+        runCurrent()
 
-            verify(activityStarter)
-                .startActivity(
-                    eq(intent),
-                    eq(true),
-                    eq<ActivityTransitionAnimator.Controller?>(null),
-                )
-        }
+        verify(activityStarter)
+            .startActivity(eq(intent), eq(true), eq<ActivityTransitionAnimator.Controller?>(null))
+    }
 
     @Test
-    fun launchFromDialog_whenDialogOpen() =
-        testScope.runTest {
-            val intent: Intent = mock()
-            lateinit var dialog: Dialog
+    fun launchFromDialog_whenDialogOpen() = testScope.runTest {
+        val intent: Intent = mock()
+        lateinit var dialog: Dialog
 
-            kosmos.applicationCoroutineScope.launch { dialog = underTest.showDialog() }
-            runCurrent()
-            underTest.launchFromDialog(intent)
-            runCurrent()
+        kosmos.applicationCoroutineScope.launch { dialog = underTest.showDialog() }
+        runCurrent()
+        underTest.launchFromDialog(intent)
+        runCurrent()
 
-            verify(mockDialogTransitionAnimator)
-                .createActivityTransitionController(any<Dialog>(), eq(null))
-            verify(activityStarter).startActivity(eq(intent), eq(true), eq(mockAnimationController))
+        verify(mockDialogTransitionAnimator)
+            .createActivityTransitionController(any<Dialog>(), eq(null))
+        verify(activityStarter).startActivity(eq(intent), eq(true), eq(mockAnimationController))
 
-            dialog.dismiss()
-        }
+        dialog.dismiss()
+    }
 
     @Test
     fun dismiss_clearsDialogReference() {
@@ -132,10 +128,9 @@ class ModesDialogDelegateTest : SysuiTestCase() {
     }
 
     @Test
-    fun openSettings_logsEvent() =
-        testScope.runTest {
-            val dialog: SystemUIDialog = mock()
-            underTest.openSettings(dialog)
-            verify(mockDialogEventLogger).logDialogSettings()
-        }
+    fun openSettings_logsEvent() = testScope.runTest {
+        val dialog: SystemUIDialog = mock()
+        underTest.openSettings(dialog)
+        verify(mockDialogEventLogger).logDialogSettings()
+    }
 }
