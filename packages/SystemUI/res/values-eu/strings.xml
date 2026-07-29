@@ -109,18 +109,15 @@
     <string name="screenshot_failed_to_save_text" msgid="7232739948999195960">"Ezin da gorde pantaila-argazkia"</string>
     <string name="screenshot_failed_to_capture_text" msgid="7818288545874407451">"Aplikazioak edo erakundeak ez du onartzen pantaila-argazkiak ateratzea"</string>
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"IKT saileko administratzaileak blokeatu egin dizu pantaila-argazkiak ateratzeko aukera"</string>
-    <string name="screenshot_copy_label" msgid="3551237076438128722">"Kopiatu"</string>
     <string name="screenshot_copy_description" msgid="2857172429942249976">"Kopiatu pantaila-argazkia arbelean"</string>
     <string name="screenshot_copied_label" msgid="8377141745994076903">"Kopiatu da pantaila-argazkia"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Editatu"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"Editatu pantaila-argazkia"</string>
     <string name="screenshot_window_title" msgid="6928680903770799009">"Pantaila-argazkiaren aurrebista"</string>
-    <string name="screenshot_share_label" msgid="1653061117238861559">"Partekatu"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"Partekatu pantaila-argazkia"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"Kapturatu eduki gehiago"</string>
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"Baztertu pantaila-argazkia"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"Baztertu laneko profilean jasotako mezua"</string>
-    <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"Ikusi"</string>
     <string name="screenshot_open_in_folder_description" msgid="6414208224523034449">"Ikusi pantaila-argazkia Files aplikazioan"</string>
     <string name="screenshot_preview_description" msgid="7606510140714080474">"Pantaila-argazkiaren aurrebista"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"Goiko ertza: ehuneko <xliff:g id="PERCENT">%1$d</xliff:g>"</string>
@@ -143,10 +140,8 @@
     <string name="screenrecord_permission_dialog_option_text_single_app" msgid="1996450687814647583">"Grabatu aplikazio bat"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen" msgid="4882406311415082016">"Grabatu pantaila hau"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"Grabatu %s"</string>
-    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app (5148175832511031492) -->
-    <skip />
-    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app (7847961218812063009) -->
-    <skip />
+    <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"<xliff:g id="APPNAME">%1$s</xliff:g> aplikazioak pantaila grabatzeko baimena eskatu du. Pantaila osoa grabatzen ari zarenean, pantailan agertzen den guztia grabatzen da. Beraz, kontuz ibili pasahitzekin, ordainketen xehetasunekin, mezuekin, argazkiekin, audioekin eta bideoekin, besteak beste."</string>
+    <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"<xliff:g id="APPNAME">%1$s</xliff:g> aplikazioak pantaila grabatzeko baimena eskatu du. Aplikazio bat grabatzen ari zarenean, aplikazio horretan agertzen den edo bertan erreproduzitzen ari den guztia grabatzen da. Beraz, kontuz ibili pasahitzekin, ordainketen xehetasunekin, mezuekin, argazkiekin, audioekin eta bideoekin, besteak beste."</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"Pantaila osoa grabatzen ari zarenean, pantailan agertzen den guztia grabatzen da. Beraz, kontuz ibili pasahitzekin, ordainketen xehetasunekin, mezuekin, argazkiekin, audioekin eta bideoekin, besteak beste."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"Aplikazio bat grabatzen ari zarenean, aplikazio horretan agertzen den edo bertan erreproduzitzen ari den guztia grabatzen da. Beraz, kontuz ibili pasahitzekin, ordainketen xehetasunekin, mezuekin, argazkiekin, audioekin eta bideoekin, besteak beste."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"Grabatu pantaila"</string>
@@ -1112,8 +1107,7 @@
     <string name="keyboard_key_move_home" msgid="3496502501803911971">"Hasiera"</string>
     <string name="keyboard_key_move_end" msgid="99190401463834854">"Amaitu"</string>
     <string name="keyboard_key_insert" msgid="4621692715704410493">"Txertatu"</string>
-    <!-- no translation found for keyboard_key_quick_insert (5154869362046553868) -->
-    <skip />
+    <string name="keyboard_key_quick_insert" msgid="5154869362046553868">"Txertatze bizkorra"</string>
     <string name="keyboard_key_num_lock" msgid="7209960042043090548">"Blok Zenb"</string>
     <string name="keyboard_key_numpad_template" msgid="7316338238459991821">"Zenbaki-teklatuko <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="notif_inline_reply_remove_attachment_description" msgid="7954075334095405429">"Kendu eranskina"</string>
@@ -1156,8 +1150,7 @@
     <string name="group_system_access_contextual_cursor" msgid="1326407815108422772">"Erakusle magikoa"</string>
     <string name="group_system_lock_screen" msgid="7391191300363416543">"Blokeatu pantaila"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"Egin ohar bat"</string>
-    <!-- no translation found for group_system_access_help (664792259883782368) -->
-    <skip />
+    <string name="group_system_access_help" msgid="664792259883782368">"Ireki Laguntza"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"Zeregin bat baino gehiago aldi berean exekutatzea"</string>
     <string name="system_multitasking_rhs" msgid="8779289852395243004">"Erabili pantaila zatitua eta ezarri aplikazio hau eskuinean"</string>
     <string name="system_multitasking_lhs" msgid="7348595296208696452">"Erabili pantaila zatitua eta ezarri aplikazio hau ezkerrean"</string>
@@ -1180,8 +1173,7 @@
     <string name="group_input_dim_keyboard" msgid="3401082821962057718">"Ilundu teklatua"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Aldatu hurrengo hizkuntzara"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"Aldatu aurreko hizkuntzara"</string>
-    <!-- no translation found for input_toggle_caps_lock (6151823895808463168) -->
-    <skip />
+    <string name="input_toggle_caps_lock" msgid="6151823895808463168">"Gaitu/Desgaitu maiuskulen blokeoa"</string>
     <string name="input_access_emoji" msgid="8105642858900406351">"Atzitu emojiak"</string>
     <string name="input_access_voice_typing" msgid="7291201476395326141">"Atzitu ahozko idazketa"</string>
     <string name="keyboard_shortcut_group_applications" msgid="7386239431100651266">"Aplikazioak"</string>
@@ -1712,6 +1704,12 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"Aplikazioak exekutatzeko %1$d lasterbide sor ditzakezu gehienez. Beste %2$d lasterbide sor ditzakezu.\nAplikazio bat exekutatzeko lehendik dagoen lasterbide bat konfiguratzeko edo kentzeko, saka ezazu luze."</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"Aplikazioak exekutatzeko %1$d lasterbideko mugara iritsi zara. Lehenengo, ezabatu aplikazio bat exekutatzeko lehendik dagoen lasterbide bat.\nAplikazio bat exekutatzeko lehendik dagoen lasterbide bat konfiguratzeko edo kentzeko, saka ezazu luze."</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"Hautatu aplikazioa"</string>
+    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
+    <skip />
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"Instalatutako ohar-aplikazioek pantaila blokeatutik lehendik dituzun oharrak atzitzeko baimena eman dezakete"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"Ados"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"Oharrak pantaila blokeatuan"</string>
@@ -2004,12 +2002,8 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Ezarpenen botoia"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Gustatu zaizula adierazteko botoia"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Gustatu ez zaizula adierazteko botoia"</string>
-    <!-- no translation found for personal_context_consent_title (8970718877140355770) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (2537076923044575960) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (5923711628944515820) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_dont_allow (4810117582403661286) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8970718877140355770">"Pantailako eta jakinarazpenetako datuak atzitzeko baimena eman nahi diozu &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; aplikazioari?"</string>
+    <string name="personal_context_consent_message" msgid="2537076923044575960">"Pantailan dituzun aplikazioetako edukia, jakinarazpenak eta kokapena atzitu ahalko ditu <xliff:g id="APP_NAME_0">%1$s</xliff:g> aplikazioak, iradokizunak egiteko.\n\n<xliff:g id="APP_NAME_1">%1$s</xliff:g> aplikazioarekin partekatuko dira zure datuak."</string>
+    <string name="personal_context_consent_allow_all" msgid="5923711628944515820">"Eman baimena aplikazio guztietarako"</string>
+    <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"Ez eman baimenik"</string>
 </resources>

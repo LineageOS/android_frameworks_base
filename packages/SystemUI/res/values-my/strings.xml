@@ -109,18 +109,15 @@
     <string name="screenshot_failed_to_save_text" msgid="7232739948999195960">"ဖန်သားပြင်ဓာတ်ပုံကို သိမ်း၍မရပါ"</string>
     <string name="screenshot_failed_to_capture_text" msgid="7818288545874407451">"ဖန်သားပြင်ဓာတ်ပုံရိုက်ကူးခြင်းကို ဤအက်ပ် သို့မဟုတ် သင်၏အဖွဲ့အစည်းက ခွင့်မပြုပါ"</string>
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"ဖန်သားပြင်ဓာတ်ပုံရိုက်ခြင်းကို သင့် IT စီမံခန့်ခွဲသူက ပိတ်ထားသည်"</string>
-    <string name="screenshot_copy_label" msgid="3551237076438128722">"မိတ္တူကူးရန်"</string>
     <string name="screenshot_copy_description" msgid="2857172429942249976">"စခရင်ပုံကို ကလစ်ဘုတ်သို့ မိတ္တူကူးနိုင်သည်"</string>
     <string name="screenshot_copied_label" msgid="8377141745994076903">"စခရင်ပုံကူးယူပြီးပြီ"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"တည်းဖြတ်ရန်"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"ဖန်သားပြင်ဓာတ်ပုံကို တည်းဖြတ်သည်"</string>
     <string name="screenshot_window_title" msgid="6928680903770799009">"စခရင်ပုံ အစမ်းကြည့်ရှုခြင်း"</string>
-    <string name="screenshot_share_label" msgid="1653061117238861559">"မျှဝေရန်"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"ဖန်သားပြင်ဓာတ်ပုံကို မျှဝေနိုင်သည်"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"နောက်ထပ် ရိုက်ကူးရန်"</string>
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"ဖန်သားပြင်ဓာတ်ပုံကို ပယ်သည်"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"အလုပ်ပရိုဖိုင်မက်ဆေ့ဂျ်ကို ပယ်ရန်"</string>
-    <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"ကြည့်ရန်"</string>
     <string name="screenshot_open_in_folder_description" msgid="6414208224523034449">"Files ရှိ စခရင်ပုံကို ကြည့်ရန်"</string>
     <string name="screenshot_preview_description" msgid="7606510140714080474">"ဖန်သားပြင်ပုံ အစမ်းကြည့်ရှုခြင်း"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"ထိပ်ပိုင်းအနားသတ် <xliff:g id="PERCENT">%1$d</xliff:g> ရာခိုင်နှုန်း"</string>
@@ -143,10 +140,8 @@
     <string name="screenrecord_permission_dialog_option_text_single_app" msgid="1996450687814647583">"အက်ပ်တစ်ခုကို ရိုက်ကူးရန်"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen" msgid="4882406311415082016">"ဤစခရင်ကို ရိုက်ကူးရန်"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"%s ကို ရိုက်ကူးရန်"</string>
-    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app (5148175832511031492) -->
-    <skip />
-    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app (7847961218812063009) -->
-    <skip />
+    <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"<xliff:g id="APPNAME">%1$s</xliff:g> သည် သင့်စခရင်ကို ရိုက်ကူးရန် တောင်းဆိုနေသည်။ စခရင်တစ်ခုလုံးကို ရိုက်ကူးနေချိန်တွင် သင်၏စခရင်၌ ပြထားသည့် အရာအားလုံးကို ရိုက်ကူးပါသည်။ ထို့ကြောင့် စကားဝှက်၊ ငွေပေးချေမှု အချက်အလက်၊ မက်ဆေ့ဂျ်၊ ဓာတ်ပုံ၊ အသံနှင့် ဗီဒီယိုကဲ့သို့သော အရာများကို သတိပြုပါ။"</string>
+    <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"<xliff:g id="APPNAME">%1$s</xliff:g> သည် သင့်စခရင်ကို ရိုက်ကူးရန် တောင်းဆိုနေသည်။ အက်ပ်ကို ရိုက်ကူးနေချိန်တွင် ယင်းအက်ပ်၌ ပြထားသည့်၊ ဖွင့်ထားသည့် အရာအားလုံးကို ရိုက်ကူးပါသည်။ ထို့ကြောင့် စကားဝှက်၊ ငွေပေးချေမှု အချက်အလက်၊ မက်ဆေ့ဂျ်၊ ဓာတ်ပုံ၊ အသံနှင့် ဗီဒီယိုကဲ့သို့သော အရာများကို သတိပြုပါ။"</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"သင့်ဖန်သားပြင်တစ်ခုလုံး ရိုက်ကူးနေချိန်တွင် ဖန်သားပြင်တွင် ပြထားသည့် အရာအားလုံးကို ရိုက်ကူးသည်။ စကားဝှက်၊ ငွေပေးချေမှု အချက်အလက်၊ မက်ဆေ့ဂျ်၊ ဓာတ်ပုံ၊ အသံနှင့် ဗီဒီယိုကဲ့သို့ အရာများကို ဂရုစိုက်ပါ။"</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"အက်ပ်ကို ရိုက်ကူးနေချိန်တွင် ယင်းအက်ပ်တွင် ပြထားသော (သို့) ဖွင့်ထားသော အရာအားလုံးကို ရိုက်ကူးသည်။ စကားဝှက်၊ ငွေပေးချေမှု အချက်အလက်၊ မက်ဆေ့ဂျ်၊ ဓာတ်ပုံ၊ အသံနှင့် ဗီဒီယိုကဲ့သို့ အရာများကို ဂရုစိုက်ပါ။"</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"ဖန်သားပြင်ကို ရိုက်ကူးရန်"</string>
@@ -1112,8 +1107,7 @@
     <string name="keyboard_key_move_home" msgid="3496502501803911971">"ပင်မ"</string>
     <string name="keyboard_key_move_end" msgid="99190401463834854">"ပြီးပါပြီ"</string>
     <string name="keyboard_key_insert" msgid="4621692715704410493">"ထည့်ပါ"</string>
-    <!-- no translation found for keyboard_key_quick_insert (5154869362046553868) -->
-    <skip />
+    <string name="keyboard_key_quick_insert" msgid="5154869362046553868">"အမြန်ထည့်"</string>
     <string name="keyboard_key_num_lock" msgid="7209960042043090548">"Num Lock"</string>
     <string name="keyboard_key_numpad_template" msgid="7316338238459991821">"ဂဏန်းကွက်<xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="notif_inline_reply_remove_attachment_description" msgid="7954075334095405429">"ပူးတွဲပါဖိုင်ကို ဖယ်ရှားရန်"</string>
@@ -1156,8 +1150,7 @@
     <string name="group_system_access_contextual_cursor" msgid="1326407815108422772">"Magic Pointer"</string>
     <string name="group_system_lock_screen" msgid="7391191300363416543">"လော့ခ်စခရင်"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"မှတ်စုရေးရန်"</string>
-    <!-- no translation found for group_system_access_help (664792259883782368) -->
-    <skip />
+    <string name="group_system_access_help" msgid="664792259883782368">"အကူအညီ ဖွင့်ရန်"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"တစ်ပြိုင်နက် များစွာလုပ်ခြင်း"</string>
     <string name="system_multitasking_rhs" msgid="8779289852395243004">"အက်ပ်ကို ညာ၌ထားကာ မျက်နှာပြင် ခွဲ၍ပြသခြင်း သုံးရန်"</string>
     <string name="system_multitasking_lhs" msgid="7348595296208696452">"အက်ပ်ကို ဘယ်၌ထားကာ မျက်နှာပြင် ခွဲ၍ပြသခြင်း သုံးရန်"</string>
@@ -1180,8 +1173,7 @@
     <string name="group_input_dim_keyboard" msgid="3401082821962057718">"ကီးဘုတ် အလင်းမှိန်ရန်"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"နောက်ဘာသာစကားသို့ ပြောင်းရန်"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"ယခင်ဘာသာစကားသို့ ပြောင်းရန်"</string>
-    <!-- no translation found for input_toggle_caps_lock (6151823895808463168) -->
-    <skip />
+    <string name="input_toggle_caps_lock" msgid="6151823895808463168">"စာလုံးကြီး ဖွင့်ရန် / ပိတ်ရန်"</string>
     <string name="input_access_emoji" msgid="8105642858900406351">"အီမိုဂျီ သုံးရန်"</string>
     <string name="input_access_voice_typing" msgid="7291201476395326141">"အသံဖြင့်စာရိုက်ခြင်း သုံးရန်"</string>
     <string name="keyboard_shortcut_group_applications" msgid="7386239431100651266">"အက်ပ်များ"</string>
@@ -1712,6 +1704,12 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"အက်ပ်စတင်ခြင်း ဖြတ်လမ်းလင့်ခ် %1$d ခုအထိ ပြုလုပ်နိုင်သည်။ နောက်ထပ် ဖြတ်လမ်းလင့်ခ် %2$d ခု ပြုလုပ်နိုင်သည်။\nစီစဉ်သတ်မှတ်ရန် (သို့) ဖယ်ရှားရန် ရှိပြီးသား အက်ပ်စတင်ခြင်း ဖြတ်လမ်းလင့်ခ်ကို ကြာကြာနှိပ်ပါ။"</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"အက်ပ်စတင်ခြင်း ဖြတ်လမ်းလင့်ခ် အများဆုံးကန့်သတ်ချက် %1$d ခု ပြည့်သွားပါပြီ။ ရှိပြီးသား အက်ပ်စတင်ခြင်း ဖြတ်လမ်းလင့်ခ်ကို ဦးစွာဖျက်ပါ။\nစီစဉ်သတ်မှတ်ရန် (သို့) ဖယ်ရှားရန် ရှိပြီးသား အက်ပ်စတင်ခြင်း ဖြတ်လမ်းလင့်ခ်ကို ကြာကြာနှိပ်ပါ။"</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"အက်ပ်ရွေးရန်"</string>
+    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
+    <skip />
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"ထည့်သွင်းထားသော မှတ်စုအက်ပ်များသည် လော့ခ်စခရင်ရှိ သင်၏လက်ရှိမှတ်စုများကို သုံးခွင့်ပြုနိုင်သည်"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"OK"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"လော့ခ်စခရင်ရှိ မှတ်စုများ"</string>
@@ -2004,12 +2002,8 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"ဆက်တင်များ ခလုတ်"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"လက်မထောင် တုံ့ပြန်ချက်ခလုတ်"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"လက်မအောက်စိုက် တုံ့ပြန်ချက်ခလုတ်"</string>
-    <!-- no translation found for personal_context_consent_title (8970718877140355770) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (2537076923044575960) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (5923711628944515820) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_dont_allow (4810117582403661286) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8970718877140355770">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; အား သင့်စခရင်နှင့် အကြောင်းကြားချက်များမှ ဒေတာကို သုံးခွင့်ပြုမလား"</string>
+    <string name="personal_context_consent_message" msgid="2537076923044575960">"အကြံပြုချက်များ ပေးနိုင်ရန် <xliff:g id="APP_NAME_0">%1$s</xliff:g> သည် သင့်စခရင်ပေါ်ရှိ အက်ပ်များ၊ အကြောင်းကြားချက်များနှင့် တည်နေရာတို့မှ အကြောင်းအရာများကို အသုံးပြုနိုင်မည်။\n\nသင်၏ဒေတာကို <xliff:g id="APP_NAME_1">%1$s</xliff:g> နှင့် မျှဝေပါမည်။"</string>
+    <string name="personal_context_consent_allow_all" msgid="5923711628944515820">"အက်ပ်အားလုံးအတွက် ခွင့်ပြုရန်"</string>
+    <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"ခွင့်မပြုပါ"</string>
 </resources>

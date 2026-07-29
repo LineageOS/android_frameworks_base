@@ -109,18 +109,15 @@
     <string name="screenshot_failed_to_save_text" msgid="7232739948999195960">"មិនអាច​រក្សាទុករូបថត​អេក្រង់បានទេ"</string>
     <string name="screenshot_failed_to_capture_text" msgid="7818288545874407451">"ការថត​រូបអេក្រង់​មិនត្រូវ​បាន​អនុញ្ញាត​ដោយ​កម្មវិធី​នេះ ឬ​ស្ថាប័ន​របស់អ្នក"</string>
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"ការថតអេក្រង់ត្រូវបានទប់ស្កាត់ដោយអ្នកគ្រប់គ្រង​ផ្នែកព័ត៌មានវិទ្យារបស់អ្នក"</string>
-    <string name="screenshot_copy_label" msgid="3551237076438128722">"ចម្លង"</string>
     <string name="screenshot_copy_description" msgid="2857172429942249976">"ចម្លងរូបថតអេក្រង់ទៅឃ្លីបបត"</string>
     <string name="screenshot_copied_label" msgid="8377141745994076903">"បានចម្លងរូបថតអេក្រង់"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"កែ"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"កែ​រូបថត​អេក្រង់"</string>
     <string name="screenshot_window_title" msgid="6928680903770799009">"ការមើល​រូបថត​អេក្រង់​សាកល្បង"</string>
-    <string name="screenshot_share_label" msgid="1653061117238861559">"ចែករំលែក"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"ចែករំលែករូបថតអេក្រង់"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"ថត​ច្រើនទៀត"</string>
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"ច្រានចោល​រូបថត​អេក្រង់"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"ច្រានចោល​សារ​កម្រងព័ត៌មានការងារ"</string>
-    <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"មើល"</string>
     <string name="screenshot_open_in_folder_description" msgid="6414208224523034449">"មើលរូបថត​អេក្រង់នៅក្នុង Files"</string>
     <string name="screenshot_preview_description" msgid="7606510140714080474">"ការមើល​រូបថត​អេក្រង់​សាកល្បង"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"បន្ទាត់បែងចែក​ខាងលើ <xliff:g id="PERCENT">%1$d</xliff:g> ភាគរយ"</string>
@@ -143,10 +140,8 @@
     <string name="screenrecord_permission_dialog_option_text_single_app" msgid="1996450687814647583">"ថត​កម្មវិធី​មួយ"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen" msgid="4882406311415082016">"ថតអេក្រង់នេះ"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"ថត %s"</string>
-    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app (5148175832511031492) -->
-    <skip />
-    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app (7847961218812063009) -->
-    <skip />
+    <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"<xliff:g id="APPNAME">%1$s</xliff:g> កំពុងស្នើសុំថតអេក្រង់របស់អ្នក។ នៅពេល​អ្នកកំពុង​ថតអេក្រង់​ទាំងមូល​របស់អ្នក អ្វីគ្រប់យ៉ាង​ដែលបង្ហាញ​នៅលើ​អេក្រង់​របស់អ្នក​ត្រូវបាន​ថត។ ដូច្នេះ សូមប្រុងប្រយ័ត្នចំពោះអ្វីៗ ដូចជាពាក្យសម្ងាត់ ព័ត៌មានទូទាត់ប្រាក់ សារ រូបថត ព្រមទាំងសំឡេង និងវីដេអូ។"</string>
+    <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"<xliff:g id="APPNAME">%1$s</xliff:g> កំពុងស្នើសុំថតអេក្រង់របស់អ្នក។ នៅពេលអ្នក​កំពុង​ថតកម្មវិធី​ណាមួយ អ្វីគ្រប់យ៉ាង​ដែលបង្ហាញ ឬលេង​នៅក្នុង​កម្មវិធីនោះ​ត្រូវបាន​ថត។ ដូច្នេះ សូមប្រុងប្រយ័ត្នចំពោះអ្វីៗ ដូចជាពាក្យសម្ងាត់ ព័ត៌មានទូទាត់ប្រាក់ សារ រូបថត ព្រមទាំងសំឡេង និងវីដេអូ។"</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"នៅពេល​អ្នកកំពុង​ថតអេក្រង់​ទាំងមូល​របស់អ្នក អ្វីគ្រប់យ៉ាង​ដែលបង្ហាញ​នៅលើ​អេក្រង់​របស់អ្នក​ត្រូវបាន​ថត។ ដូច្នេះ សូមប្រុងប្រយ័ត្នចំពោះអ្វីៗដូចជា ពាក្យសម្ងាត់ ព័ត៌មានលម្អិតអំពីការទូទាត់ប្រាក់ សារ រូបថត ព្រមទាំងសំឡេង និងវីដេអូ។"</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"នៅពេលអ្នក​កំពុង​ថតកម្មវិធី​ណាមួយ អ្វីគ្រប់យ៉ាង​ដែលបង្ហាញ ឬចាក់​នៅក្នុង​កម្មវិធីនោះ​ត្រូវបាន​ថត។ ដូច្នេះ សូមប្រុងប្រយ័ត្នចំពោះអ្វីៗដូចជា ពាក្យសម្ងាត់ ព័ត៌មានលម្អិតអំពីការទូទាត់ប្រាក់ សារ រូបថត ព្រមទាំងសំឡេង និងវីដេអូ។"</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"ថត​អេក្រង់"</string>
@@ -201,7 +196,7 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"បើក​សំឡេង"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> នៃ <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"ច្បិច អូស និងចុចសែលហ្វី ដើម្បីកែតម្រូវ"</string>
-    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"អូស និងច្បិច ដើម្បីកែតម្រូវ"</string>
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"អូស និងច្បិច ដើម្បីសារ៉េ"</string>
     <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"អូស ដើម្បីប្ដូរទីតាំង និងច្បិច ដើម្បីផ្លាស់ប្ដូរទំហំសែលហ្វីរបស់អ្នក។"</string>
     <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"ចុច​ដើម្បី​ផ្លាស់ប្ដូរ​រូបរាង"</string>
     <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"ចុចលើសែលហ្វីរបស់អ្នក ដើម្បីផ្លាស់ប្ដូររូបរាងផ្ទៃខាងក្រោយរបស់វា។"</string>
@@ -1112,8 +1107,7 @@
     <string name="keyboard_key_move_home" msgid="3496502501803911971">"Home"</string>
     <string name="keyboard_key_move_end" msgid="99190401463834854">"End"</string>
     <string name="keyboard_key_insert" msgid="4621692715704410493">"Insert"</string>
-    <!-- no translation found for keyboard_key_quick_insert (5154869362046553868) -->
-    <skip />
+    <string name="keyboard_key_quick_insert" msgid="5154869362046553868">"បញ្ចូលរហ័ស"</string>
     <string name="keyboard_key_num_lock" msgid="7209960042043090548">"Num Lock"</string>
     <string name="keyboard_key_numpad_template" msgid="7316338238459991821">"Numpad <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="notif_inline_reply_remove_attachment_description" msgid="7954075334095405429">"លុប​ឯកសារ​ភ្ជាប់ចេញ"</string>
@@ -1156,8 +1150,7 @@
     <string name="group_system_access_contextual_cursor" msgid="1326407815108422772">"ព្រួញវេទមន្ត"</string>
     <string name="group_system_lock_screen" msgid="7391191300363416543">"ចាក់​សោ​អេក្រង់"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"កត់​ចំណាំ"</string>
-    <!-- no translation found for group_system_access_help (664792259883782368) -->
-    <skip />
+    <string name="group_system_access_help" msgid="664792259883782368">"បើកជំនួយ"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"ការដំណើរការបានច្រើន"</string>
     <string name="system_multitasking_rhs" msgid="8779289852395243004">"ប្រើមុខងារបំបែកអេក្រង់ជាមួយកម្មវិធីនៅខាងស្ដាំ"</string>
     <string name="system_multitasking_lhs" msgid="7348595296208696452">"ប្រើមុខងារបំបែកអេក្រង់ជាមួយកម្មវិធីនៅខាងឆ្វេង"</string>
@@ -1180,8 +1173,7 @@
     <string name="group_input_dim_keyboard" msgid="3401082821962057718">"បន្ថយ​ពន្លឺក្ដារចុច"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"ប្ដូរទៅភាសាបន្ទាប់"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"ប្ដូរទៅភាសាមុន"</string>
-    <!-- no translation found for input_toggle_caps_lock (6151823895808463168) -->
-    <skip />
+    <string name="input_toggle_caps_lock" msgid="6151823895808463168">"បើក / បិទ Caps Lock"</string>
     <string name="input_access_emoji" msgid="8105642858900406351">"ចូលប្រើប្រាស់រូបអារម្មណ៍"</string>
     <string name="input_access_voice_typing" msgid="7291201476395326141">"ចូលប្រើប្រាស់ការវាយបញ្ចូលដោយប្រើសំឡេង"</string>
     <string name="keyboard_shortcut_group_applications" msgid="7386239431100651266">"កម្មវិធី"</string>
@@ -1712,6 +1704,12 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"អ្នកអាចបង្កើតផ្លូវកាត់បើកដំណើរការកម្មវិធីបានរហូតដល់ %1$d។ អ្នកអាចបង្កើតផ្លូវកាត់ %2$d ទៀត។\nចុចឱ្យយូរលើផ្លូវកាត់បើកដំណើរការកម្មវិធីដែលមានស្រាប់ ដើម្បីកំណត់រចនាសម្ព័ន្ធ ឬដកចេញ។"</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"អ្នកបានឈានដល់ដែនកំណត់អតិបរមានៃផ្លូវកាត់បើកដំណើរការកម្មវិធីចំនួន %1$d ហើយ។ សូមលុបផ្លូវកាត់បើកដំណើរការកម្មវិធីដែលមានស្រាប់ជាមុនសិន។\nចុចឱ្យយូរលើផ្លូវកាត់បើកដំណើរការកម្មវិធីដែលមានស្រាប់ ដើម្បីកំណត់រចនាសម្ព័ន្ធ ឬដកចេញ។"</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"ជ្រើសរើសកម្មវិធី"</string>
+    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
+    <skip />
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"កម្មវិធីកត់ចំណាំដែលបានដំឡើងអាចអនុញ្ញាតឱ្យចូលប្រើកំណត់ចំណាំដែលមានស្រាប់របស់អ្នកនៅលើអេក្រង់ចាក់សោ"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"យល់ព្រម"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"កំណត់ចំណាំនៅលើអេក្រង់ចាក់សោ"</string>
@@ -2004,12 +2002,8 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"ប៊ូតុងការកំណត់"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"ប៊ូតុងប្រតិកម្មដោយលើកមេដៃ"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"ប៊ូតុងប្រតិកម្មដោយឱ្យមេដៃ​ចុះ"</string>
-    <!-- no translation found for personal_context_consent_title (8970718877140355770) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (2537076923044575960) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (5923711628944515820) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_dont_allow (4810117582403661286) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8970718877140355770">"អនុញ្ញាតឱ្យ &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; ចូលប្រើទិន្នន័យពីអេក្រង់ និងការជូនដំណឹងរបស់អ្នកឬ?"</string>
+    <string name="personal_context_consent_message" msgid="2537076923044575960">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> នឹងអាចចូលប្រើខ្លឹមសារពីកម្មវិធី ការជូនដំណឹង និងទីតាំងនៅលើអេក្រង់របស់អ្នក ដើម្បីធ្វើការណែនាំ។\n\nទិន្នន័យរបស់អ្នកនឹងត្រូវបានចែករំលែកជាមួយ <xliff:g id="APP_NAME_1">%1$s</xliff:g>។"</string>
+    <string name="personal_context_consent_allow_all" msgid="5923711628944515820">"អនុញ្ញាតសម្រាប់កម្មវិធីទាំងអស់"</string>
+    <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"កុំអនុញ្ញាត"</string>
 </resources>
