@@ -30,3 +30,10 @@ flag {
     description: "Feature flag to enable USB host authorization"
     bug: "540074358"
 }
+
+flag {
+    name: "enable_usb4_platform"
+    namespace: "usb_desktop"
+    description: "Feature flag to enable USB4 platform support"
+    bug: "540412995"
+}
