@@ -53,6 +53,7 @@ import com.android.systemui.statusbar.chips.notification.domain.interactor.statu
 import com.android.systemui.statusbar.chips.ui.model.ColorsModel
 import com.android.systemui.statusbar.chips.ui.model.MultipleOngoingActivityChipsModel
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
+import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ClickBehavior
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsRefiner
 import com.android.systemui.statusbar.chips.ui.viewmodel.chipsRefinerSet
 import com.android.systemui.statusbar.notification.data.model.activeNotificationModel
@@ -185,6 +186,8 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
         assertThat(actualModel.startContents).hasSize(1)
         assertThat(actualModel.endContents).hasSize(1)
         assertThat(actualModel.expandable).isNotNull()
+        assertThat(actualModel.clickBehavior).isNotInstanceOf(ClickBehavior.None::class.java)
+        assertThat(actualModel.longClickBehavior).isNotInstanceOf(ClickBehavior.None::class.java)
     }
 
     @Test
