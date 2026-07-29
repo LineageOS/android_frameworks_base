@@ -2519,17 +2519,22 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 return;
             }
 
-            AsyncInteraction interaction = interactionBuilder.apply(sender);
-            currentInteractionRef.set(interaction);
+            try {
+                AsyncInteraction interaction = interactionBuilder.apply(sender);
+                currentInteractionRef.set(interaction);
 
-            synchronized (mInputInteractionLock) {
-                var ongoingInteraction = mInputInteraction;
-                mInputInteraction = interaction;
-                if (ongoingInteraction != null) {
-                    Slog.d(TAG, "Canceling input interaction: performAsyncInteraction");
-                    ongoingInteraction.cancel(/* isRemoteCancelRequest= */false);
+                synchronized (mInputInteractionLock) {
+                    var ongoingInteraction = mInputInteraction;
+                    mInputInteraction = interaction;
+                    if (ongoingInteraction != null) {
+                        Slog.d(TAG, "Canceling input interaction: performAsyncInteraction");
+                        ongoingInteraction.cancel(/* isRemoteCancelRequest= */false);
+                    }
+                    interaction.run();
                 }
-                interaction.run();
+            } catch (RuntimeException e) {
+                Slog.e(TAG, "Failed to execute async interaction", e);
+                sender.send(IInteractionResultReceiver.Result.FAILED);
             }
         });
 
