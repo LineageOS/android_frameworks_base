@@ -53053,6 +53053,7 @@ package android.util {
     ctor public ArrayMap(android.util.ArrayMap<K, V>);
     ctor public ArrayMap(int);
     method public void clear();
+    method @Nullable public V compute(@Nullable K, @NonNull java.util.function.BiFunction<? super K, ? super V, ? extends V>);
     method public boolean containsAll(java.util.Collection<?>);
     method public boolean containsKey(Object);
     method public boolean containsValue(Object);
