@@ -210,3 +210,13 @@ flag {
   description: "Guard the camera compatibility target override OVERRIDE_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION."
   bug: "387235770"
 }
+
+flag {
+  name: "cleanup_letterbox_repository_on_task_removal"
+  namespace: "large_screen_experiences_app_compat"
+  description: "Fix memory leak of WindowContainerTokens in LetterboxTaskInfoRepository on task removal."
+  bug: "539352634"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

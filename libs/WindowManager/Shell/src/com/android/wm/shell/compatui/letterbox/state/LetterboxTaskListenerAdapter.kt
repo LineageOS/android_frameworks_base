@@ -22,6 +22,8 @@ import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTaskOrganizer.TaskAppearedListener
 import com.android.wm.shell.ShellTaskOrganizer.TaskInfoChangedListener
 import com.android.wm.shell.ShellTaskOrganizer.TaskVanishedListener
+import com.android.wm.shell.common.TaskStackListenerCallback
+import com.android.wm.shell.common.TaskStackListenerImpl
 import com.android.wm.shell.compatui.letterbox.lifecycle.isALeafTask
 import com.android.wm.shell.dagger.WMSingleton
 import com.android.wm.shell.sysui.ShellInit
@@ -37,8 +39,9 @@ class LetterboxTaskListenerAdapter
 constructor(
     shellInit: ShellInit,
     shellTaskOrganizer: ShellTaskOrganizer,
+    private val taskStackListener: TaskStackListenerImpl,
     private val letterboxTaskInfoRepository: LetterboxTaskInfoRepository,
-) : TaskVanishedListener, TaskAppearedListener, TaskInfoChangedListener {
+) : TaskVanishedListener, TaskAppearedListener, TaskInfoChangedListener, TaskStackListenerCallback {
 
     init {
         shellInit.addInitCallback(
@@ -46,6 +49,9 @@ constructor(
                 shellTaskOrganizer.addTaskAppearedListener(this)
                 shellTaskOrganizer.addTaskVanishedListener(this)
                 shellTaskOrganizer.addTaskInfoChangedListener(this)
+                if (com.android.window.flags.Flags.cleanupLetterboxRepositoryOnTaskRemoval()) {
+                    taskStackListener.addListener(this)
+                }
             },
             this,
         )
@@ -67,5 +73,9 @@ constructor(
 
     override fun onTaskVanished(taskInfo: RunningTaskInfo) {
         letterboxTaskInfoRepository.delete(taskInfo.taskId)
+    }
+
+    override fun onTaskRemoved(taskId: Int) {
+        letterboxTaskInfoRepository.delete(taskId)
     }
 }
