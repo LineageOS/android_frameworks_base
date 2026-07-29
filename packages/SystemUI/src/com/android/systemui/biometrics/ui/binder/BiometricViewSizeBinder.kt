@@ -41,7 +41,6 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintSet
 import androidx.constraintlayout.widget.Group
 import androidx.constraintlayout.widget.Guideline
-import androidx.lifecycle.lifecycleScope
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.biometrics.domain.interactor.BiometricPromptView
 import com.android.systemui.biometrics.ui.BiometricPromptLayoutState
@@ -52,6 +51,7 @@ import com.android.systemui.biometrics.ui.isSmall
 import com.android.systemui.biometrics.ui.viewmodel.PromptViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.res.R
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import com.android.systemui.utils.windowmanager.WindowManagerUtils
 import kotlin.math.abs
 import kotlinx.coroutines.flow.combine
@@ -184,7 +184,7 @@ object BiometricViewSizeBinder {
         largeConstraintSet.setVisibility(R.id.fallback_view, View.GONE)
 
         view.repeatWhenAttached {
-            lifecycleScope.launch {
+            sysuiLifecycleScope.launch {
                 var activeGlobalLayoutListener: ViewTreeObserver.OnGlobalLayoutListener? = null
                 try {
                     combine(
