@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import com.android.systemui.activateIn
 import com.android.systemui.common.shared.model.Icon
@@ -43,6 +44,8 @@ class MobileIconStateKairos(
         builder.hydratedComposeStateOf("contentDescriptions", viewModel.contentDescription, null)
     override val roaming: Boolean by
         builder.hydratedComposeStateOf("roaming", viewModel.roaming, false)
+
+    override val mobileContext: Context by lazy { viewModel.mobileContext }
     override val networkTypeIcon: NetworkType? by
         builder.hydratedComposeStateOf("networkTypeIcon", viewModel.networkTypeIcon, null)
     override val networkTypeBackground: Icon.Resource? by

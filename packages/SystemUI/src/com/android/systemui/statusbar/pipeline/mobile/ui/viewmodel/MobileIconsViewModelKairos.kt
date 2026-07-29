@@ -39,6 +39,7 @@ import com.android.systemui.kairos.stateOf
 import com.android.systemui.kairos.util.nameTag
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.TableLogBufferFactory
+import com.android.systemui.statusbar.connectivity.ui.MobileContextProvider
 import com.android.systemui.statusbar.phone.StatusBarLocation
 import com.android.systemui.statusbar.pipeline.airplane.domain.interactor.AirplaneModeInteractor
 import com.android.systemui.statusbar.pipeline.mobile.StatusBarMobileIconKairos
@@ -81,6 +82,7 @@ constructor(
     private val interactor: MobileIconsInteractorKairos,
     private val airplaneModeInteractor: AirplaneModeInteractor,
     private val constants: ConnectivityConstants,
+    private val mobileContextProvider: MobileContextProvider,
     private val logFactory: TableLogBufferFactory,
     private val context: Context,
 ) : BaseKairosActivatableWithBuilder() {
@@ -100,10 +102,9 @@ constructor(
                 .applyLatestSpecForKey(name = nameTag("MobileIconsViewModelKairos.icons"))
         }
 
-    private val iconsAreAllVisible: State<Boolean> =
-        icons.flatMap { icons ->
-            icons.map { (_, icon) -> icon.isVisible }.combine { visStates -> visStates.all { it } }
-        }
+    private val iconsAreAllVisible: State<Boolean> = icons.flatMap { icons ->
+        icons.map { (_, icon) -> icon.isVisible }.combine { visStates -> visStates.all { it } }
+    }
 
     val isStackable: State<Boolean> = allOf(iconsAreAllVisible, interactor.isStackable)
 
@@ -136,7 +137,9 @@ constructor(
                 interactor.icons.map { it[subId] }
 
             fun <T> latest(default: T, block: MobileIconInteractorKairos.() -> State<T>): State<T> =
-                iconInteractorState.flatMap { it?.block() ?: stateOf(default) }
+                iconInteractorState.flatMap {
+                    it?.block() ?: stateOf(default)
+                }
 
             override val tableLogBuffer: TableLogBuffer =
                 logFactory.getOrCreate(tableBufferLogName(subId), MOBILE_CONNECTION_BUFFER_SIZE)
@@ -191,6 +194,9 @@ constructor(
             override val contentDescription: State<MobileContentDescription?> =
                 latest(null) { contentDescription }
             override val roaming: State<Boolean> = latest(false) { roaming }
+            override val mobileContext by lazy {
+                mobileContextProvider.getMobileContextForSub(subId, context)
+            }
             override val networkTypeIcon: State<NetworkType?> = latest(null) { networkTypeIcon }
             override val networkTypeBackground: State<Icon.Resource?> =
                 latest(null) { networkTypeBackground }
@@ -206,6 +212,8 @@ constructor(
                 subscriptionId = subId,
                 iconInteractor = iconInteractor,
                 airplaneModeInteractor = airplaneModeInteractor,
+                mobileContextProvider = mobileContextProvider,
+                applicationContext = context,
                 constants = constants,
             )
         }

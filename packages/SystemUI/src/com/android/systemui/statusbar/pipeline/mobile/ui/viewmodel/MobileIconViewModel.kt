@@ -16,12 +16,14 @@
 
 package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 
+import android.content.Context
 import com.android.settingslib.R as settingsLibR
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.Text
 import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.res.R
+import com.android.systemui.statusbar.connectivity.ui.MobileContextProvider
 import com.android.systemui.statusbar.core.NewStatusBarIcons
 import com.android.systemui.statusbar.pipeline.airplane.domain.interactor.AirplaneModeInteractor
 import com.android.systemui.statusbar.pipeline.mobile.NewSatelliteIcon
@@ -62,6 +64,8 @@ interface MobileIconViewModelCommon {
      */
     val contentDescriptionComponents: Flow<MobileContentDescriptionComponents?>
     val roaming: Flow<Boolean>
+    /** [Context] to use for loading [networkTypeIcon] with mcc-mnc tuple overlays */
+    val mobileContext: Context
     /** The RAT icon (LTE, 3G, 5G, etc) to be displayed. Null if we shouldn't show anything */
     val networkTypeIcon: Flow<NetworkType?>
     /** The slice attribution. Drawn as a background layer */
@@ -89,13 +93,22 @@ class MobileIconViewModel(
     iconInteractor: MobileIconInteractor,
     airplaneModeInteractor: AirplaneModeInteractor,
     constants: ConnectivityConstants,
+    mobileContextProvider: MobileContextProvider,
+    applicationContext: Context,
     scope: CoroutineScope,
 ) : MobileIconViewModelCommon {
+
+    // This is the canonical mobile context no matter the subtype
+    private val contextProvider = lazy {
+        mobileContextProvider.getMobileContextForSub(subscriptionId, applicationContext)
+    }
+
     private val cellProvider by lazy {
         CellularIconViewModel(
             subscriptionId,
             iconInteractor,
             airplaneModeInteractor,
+            contextProvider,
             constants,
             scope,
         )
@@ -105,6 +118,7 @@ class MobileIconViewModel(
         CarrierBasedSatelliteViewModelImpl(
             subscriptionId,
             airplaneModeInteractor,
+            contextProvider,
             iconInteractor,
             scope,
         )
@@ -133,35 +147,46 @@ class MobileIconViewModel(
     override val icon: Flow<SignalIconModel> = vmProvider.flatMapLatest { it.icon }
 
     override val contentDescriptionComponents: Flow<MobileContentDescriptionComponents?> =
-        vmProvider.flatMapLatest { it.contentDescriptionComponents }
+        vmProvider.flatMapLatest {
+            it.contentDescriptionComponents
+        }
 
-    override val contentDescription: Flow<MobileContentDescription?> =
-        vmProvider.flatMapLatest { it.contentDescription }
+    override val contentDescription: Flow<MobileContentDescription?> = vmProvider.flatMapLatest {
+        it.contentDescription
+    }
 
     override val roaming: Flow<Boolean> = vmProvider.flatMapLatest { it.roaming }
 
-    override val networkTypeIcon: Flow<NetworkType?> =
-        vmProvider.flatMapLatest { it.networkTypeIcon }
+    // In order to use the same context across cell / sat, just use the provider defined above
+    override val mobileContext: Context by contextProvider
+
+    override val networkTypeIcon: Flow<NetworkType?> = vmProvider.flatMapLatest {
+        it.networkTypeIcon
+    }
 
     override val networkTypeBackground: StateFlow<Icon.Resource?> =
         vmProvider
             .flatMapLatest { it.networkTypeBackground }
             .stateIn(scope, SharingStarted.WhileSubscribed(), null)
 
-    override val activityInVisible: Flow<Boolean> =
-        vmProvider.flatMapLatest { it.activityInVisible }
+    override val activityInVisible: Flow<Boolean> = vmProvider.flatMapLatest {
+        it.activityInVisible
+    }
 
-    override val activityOutVisible: Flow<Boolean> =
-        vmProvider.flatMapLatest { it.activityOutVisible }
+    override val activityOutVisible: Flow<Boolean> = vmProvider.flatMapLatest {
+        it.activityOutVisible
+    }
 
-    override val activityContainerVisible: Flow<Boolean> =
-        vmProvider.flatMapLatest { it.activityContainerVisible }
+    override val activityContainerVisible: Flow<Boolean> = vmProvider.flatMapLatest {
+        it.activityContainerVisible
+    }
 }
 
 /** Representation of this network when it is non-terrestrial (e.g., satellite) */
 private class CarrierBasedSatelliteViewModelImpl(
     override val subscriptionId: Int,
     airplaneModeInteractor: AirplaneModeInteractor,
+    contextProvider: Lazy<Context>,
     interactor: MobileIconInteractor,
     scope: CoroutineScope,
 ) : MobileIconViewModelCommon {
@@ -213,6 +238,8 @@ private class CarrierBasedSatelliteViewModelImpl(
             }
         }
 
+    override val mobileContext: Context by contextProvider
+
     override val networkTypeIcon: Flow<NetworkType?> =
         flowOf(
             if (NewSatelliteIcon.isEnabled) {
@@ -255,6 +282,7 @@ private class CellularIconViewModel(
     override val subscriptionId: Int,
     iconInteractor: MobileIconInteractor,
     airplaneModeInteractor: AirplaneModeInteractor,
+    contextProvider: Lazy<Context>,
     constants: ConnectivityConstants,
     scope: CoroutineScope,
 ) : MobileIconViewModelCommon {
@@ -340,7 +368,9 @@ private class CellularIconViewModel(
         }
 
     override val contentDescription: Flow<MobileContentDescription?> =
-        contentDescriptionComponents.map { components -> components?.toMobileContentDescription() }
+        contentDescriptionComponents.map { components ->
+            components?.toMobileContentDescription()
+        }
 
     private fun SignalIconModel.CellularTypeIconModel.Cellular.levelDescriptionRes() =
         when (level) {
@@ -364,6 +394,8 @@ private class CellularIconViewModel(
             }
             else -> R.string.accessibility_no_signal
         }
+
+    override val mobileContext: Context by contextProvider
 
     override val networkTypeIcon: Flow<NetworkType.Drawable?> =
         combine(iconInteractor.networkTypeIconGroup, showNetworkTypeIcon) {

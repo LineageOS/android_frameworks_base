@@ -27,6 +27,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.statusbar.connectivity.MobileIconCarrierIdOverridesFake
+import com.android.systemui.statusbar.connectivity.ui.mobileContextProvider
 import com.android.systemui.statusbar.pipeline.airplane.domain.interactor.airplaneModeInteractor
 import com.android.systemui.statusbar.pipeline.mobile.data.model.DataConnectionState
 import com.android.systemui.statusbar.pipeline.mobile.data.model.ResolvedNetworkType
@@ -54,80 +55,83 @@ import org.mockito.kotlin.mock
 class LocationBasedMobileIconViewModelKairosTest : SysuiTestCase() {
 
     private val Kosmos.commonImpl: MobileIconViewModelKairosCommon by ActivatedKairosFixture {
-        MobileIconViewModelKairos(SUB_1_ID, interactor, airplaneModeInteractor, constants)
+        MobileIconViewModelKairos(
+            SUB_1_ID,
+            interactor,
+            airplaneModeInteractor,
+            mobileContextProvider,
+            context,
+            constants,
+        )
     }
 
-    private val Kosmos.homeIcon: HomeMobileIconViewModelKairos by
-        Kosmos.Fixture { HomeMobileIconViewModelKairos(commonImpl, mock()) }
+    private val Kosmos.homeIcon: HomeMobileIconViewModelKairos by Kosmos.Fixture {
+        HomeMobileIconViewModelKairos(commonImpl, mock())
+    }
 
-    private val Kosmos.qsIcon: QsMobileIconViewModelKairos by
-        Kosmos.Fixture { QsMobileIconViewModelKairos(commonImpl) }
+    private val Kosmos.qsIcon: QsMobileIconViewModelKairos by Kosmos.Fixture {
+        QsMobileIconViewModelKairos(commonImpl)
+    }
 
-    private val Kosmos.keyguardIcon: KeyguardMobileIconViewModelKairos by
-        Kosmos.Fixture { KeyguardMobileIconViewModelKairos(commonImpl) }
+    private val Kosmos.keyguardIcon: KeyguardMobileIconViewModelKairos by Kosmos.Fixture {
+        KeyguardMobileIconViewModelKairos(commonImpl)
+    }
 
     private val Kosmos.iconsInteractor: MobileIconsInteractorKairos
         get() = mobileIconsInteractorKairos
 
-    private val Kosmos.interactor: MobileIconInteractorKairos by
-        Kosmos.Fixture {
-            MobileIconInteractorKairosImpl(
-                iconsInteractor.activeDataConnectionHasDataEnabled,
-                iconsInteractor.alwaysShowDataRatIcon,
-                iconsInteractor.alwaysUseCdmaLevel,
-                iconsInteractor.isSingleCarrier,
-                iconsInteractor.mobileIsDefault,
-                iconsInteractor.defaultMobileIconMapping,
-                iconsInteractor.defaultMobileIconGroup,
-                iconsInteractor.isDefaultConnectionFailed,
-                iconsInteractor.isForceHidden,
-                repository,
-                context,
-                MobileIconCarrierIdOverridesFake(),
-                connectivityInteractor = connectivityInteractor,
-            )
-        }
+    private val Kosmos.interactor: MobileIconInteractorKairos by Kosmos.Fixture {
+        MobileIconInteractorKairosImpl(
+            iconsInteractor.activeDataConnectionHasDataEnabled,
+            iconsInteractor.alwaysShowDataRatIcon,
+            iconsInteractor.alwaysUseCdmaLevel,
+            iconsInteractor.isSingleCarrier,
+            iconsInteractor.mobileIsDefault,
+            iconsInteractor.defaultMobileIconMapping,
+            iconsInteractor.defaultMobileIconGroup,
+            iconsInteractor.isDefaultConnectionFailed,
+            iconsInteractor.isForceHidden,
+            repository,
+            context,
+            MobileIconCarrierIdOverridesFake(),
+            connectivityInteractor = connectivityInteractor,
+        )
+    }
 
-    private val Kosmos.repository: FakeMobileConnectionRepositoryKairos by
-        Kosmos.Fixture {
-            FakeMobileConnectionRepositoryKairos(SUB_1_ID, tableLogBuffer).apply {
-                isInService.setValue(true)
-                cdmaLevel.setValue(1)
-                primaryLevel.setValue(1)
-                isEmergencyOnly.setValue(false)
-                numberOfLevels.setValue(4)
-                resolvedNetworkType.setValue(
-                    ResolvedNetworkType.DefaultNetworkType(lookupKey = "3G")
-                )
-                dataConnectionState.setValue(DataConnectionState.Connected)
-            }
+    private val Kosmos.repository: FakeMobileConnectionRepositoryKairos by Kosmos.Fixture {
+        FakeMobileConnectionRepositoryKairos(SUB_1_ID, tableLogBuffer).apply {
+            isInService.setValue(true)
+            cdmaLevel.setValue(1)
+            primaryLevel.setValue(1)
+            isEmergencyOnly.setValue(false)
+            numberOfLevels.setValue(4)
+            resolvedNetworkType.setValue(ResolvedNetworkType.DefaultNetworkType(lookupKey = "3G"))
+            dataConnectionState.setValue(DataConnectionState.Connected)
         }
+    }
 
     private val Kosmos.constants: ConnectivityConstants by Kosmos.Fixture { mock() }
-    private val Kosmos.tableLogBuffer by
-        Kosmos.Fixture { logcatTableLogBuffer(this, "LocationBasedMobileIconViewModelTest") }
+    private val Kosmos.tableLogBuffer by Kosmos.Fixture {
+        logcatTableLogBuffer(this, "LocationBasedMobileIconViewModelTest")
+    }
 
     private val kosmos =
         testKosmos().apply {
             useUnconfinedTestDispatcher()
-            mobileConnectionsRepositoryKairos =
-                fakeMobileConnectionsRepositoryKairos.apply {
-                    setActiveMobileDataSubscriptionId(SUB_1_ID)
-                    subscriptions.setValue(
-                        listOf(
-                            SubscriptionModel(
-                                SUB_1_ID,
-                                carrierName = "carrierName",
-                                profileClass = 0,
-                            )
-                        )
+            mobileConnectionsRepositoryKairos = fakeMobileConnectionsRepositoryKairos.apply {
+                setActiveMobileDataSubscriptionId(SUB_1_ID)
+                subscriptions.setValue(
+                    listOf(
+                        SubscriptionModel(SUB_1_ID, carrierName = "carrierName", profileClass = 0)
                     )
-                }
+                )
+            }
             connectivityRepository.fake.apply { setMobileConnected() }
         }
 
-    private fun runTest(block: suspend KairosTestScope.() -> Unit) =
-        kosmos.run { runKairosTest { block() } }
+    private fun runTest(block: suspend KairosTestScope.() -> Unit) = kosmos.run {
+        runKairosTest { block() }
+    }
 
     @Test
     fun locationBasedViewModelsReceiveSameIconIdWhenCommonImplUpdates() = runTest {

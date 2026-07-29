@@ -35,6 +35,7 @@ import com.android.systemui.kairos.util.eitherValue
 import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.connectivity.MobileIconCarrierIdOverridesFake
+import com.android.systemui.statusbar.connectivity.ui.mobileContextProvider
 import com.android.systemui.statusbar.core.NewStatusBarIcons
 import com.android.systemui.statusbar.pipeline.airplane.data.repository.AirplaneModeRepository
 import com.android.systemui.statusbar.pipeline.airplane.data.repository.airplaneModeRepository
@@ -59,7 +60,6 @@ import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityMod
 import com.android.systemui.statusbar.pipeline.shared.data.repository.FakeConnectivityRepository
 import com.android.systemui.statusbar.pipeline.shared.data.repository.connectivityRepository
 import com.android.systemui.statusbar.pipeline.shared.data.repository.fake
-import com.android.systemui.statusbar.pipeline.shared.domain.interactor.ConnectivityInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.connectivityInteractor
 import com.android.systemui.statusbar.policy.data.repository.FakeUserSetupRepository
 import com.android.systemui.statusbar.systemstatusicons.flags.DisableSystemStatusIconsInCompose
@@ -159,1207 +159,1135 @@ class MobileIconViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun isVisible_notDataCapable_alwaysFalse() =
-        testScope.runTest {
-            // Create a new view model here so the constants are properly read
-            whenever(constants.hasDataCapabilities).thenReturn(false)
-            createAndSetViewModel()
+    fun isVisible_notDataCapable_alwaysFalse() = testScope.runTest {
+        // Create a new view model here so the constants are properly read
+        whenever(constants.hasDataCapabilities).thenReturn(false)
+        createAndSetViewModel()
 
-            var latest: Boolean? = null
-            val job = underTest.isVisible.onEach { latest = it }.launchIn(this)
+        var latest: Boolean? = null
+        val job = underTest.isVisible.onEach { latest = it }.launchIn(this)
 
-            assertThat(latest).isFalse()
+        assertThat(latest).isFalse()
 
-            job.cancel()
-        }
-
-    @Test
-    fun isVisible_notAirplane_notForceHidden_true() =
-        testScope.runTest {
-            var latest: Boolean? = null
-            val job = underTest.isVisible.onEach { latest = it }.launchIn(this)
-
-            airplaneModeRepository.setIsAirplaneMode(false)
-
-            assertThat(latest).isTrue()
-
-            job.cancel()
-        }
+        job.cancel()
+    }
 
     @Test
-    fun isVisible_airplaneAndNotAllowed_false() =
-        testScope.runTest {
-            var latest: Boolean? = null
-            val job = underTest.isVisible.onEach { latest = it }.launchIn(this)
+    fun isVisible_notAirplane_notForceHidden_true() = testScope.runTest {
+        var latest: Boolean? = null
+        val job = underTest.isVisible.onEach { latest = it }.launchIn(this)
 
-            airplaneModeRepository.setIsAirplaneMode(true)
-            repository.isAllowedDuringAirplaneMode.value = false
-            connectivityRepository.setForceHiddenIcons(setOf())
+        airplaneModeRepository.setIsAirplaneMode(false)
 
-            assertThat(latest).isFalse()
+        assertThat(latest).isTrue()
 
-            job.cancel()
-        }
+        job.cancel()
+    }
+
+    @Test
+    fun isVisible_airplaneAndNotAllowed_false() = testScope.runTest {
+        var latest: Boolean? = null
+        val job = underTest.isVisible.onEach { latest = it }.launchIn(this)
+
+        airplaneModeRepository.setIsAirplaneMode(true)
+        repository.isAllowedDuringAirplaneMode.value = false
+        connectivityRepository.setForceHiddenIcons(setOf())
+
+        assertThat(latest).isFalse()
+
+        job.cancel()
+    }
 
     /** Regression test for b/291993542. */
     @Test
-    fun isVisible_airplaneButAllowed_true() =
-        testScope.runTest {
-            var latest: Boolean? = null
-            val job = underTest.isVisible.onEach { latest = it }.launchIn(this)
+    fun isVisible_airplaneButAllowed_true() = testScope.runTest {
+        var latest: Boolean? = null
+        val job = underTest.isVisible.onEach { latest = it }.launchIn(this)
 
-            airplaneModeRepository.setIsAirplaneMode(true)
-            repository.isAllowedDuringAirplaneMode.value = true
-            connectivityRepository.setForceHiddenIcons(setOf())
+        airplaneModeRepository.setIsAirplaneMode(true)
+        repository.isAllowedDuringAirplaneMode.value = true
+        connectivityRepository.setForceHiddenIcons(setOf())
 
-            assertThat(latest).isTrue()
+        assertThat(latest).isTrue()
 
-            job.cancel()
-        }
-
-    @Test
-    fun isVisible_forceHidden_false() =
-        testScope.runTest {
-            var latest: Boolean? = null
-            val job = underTest.isVisible.onEach { latest = it }.launchIn(this)
-
-            airplaneModeRepository.setIsAirplaneMode(false)
-            connectivityRepository.setForceHiddenIcons(setOf(ConnectivitySlot.MOBILE))
-
-            assertThat(latest).isFalse()
-
-            job.cancel()
-        }
+        job.cancel()
+    }
 
     @Test
-    fun isVisible_respondsToUpdates() =
-        testScope.runTest {
-            var latest: Boolean? = null
-            val job = underTest.isVisible.onEach { latest = it }.launchIn(this)
+    fun isVisible_forceHidden_false() = testScope.runTest {
+        var latest: Boolean? = null
+        val job = underTest.isVisible.onEach { latest = it }.launchIn(this)
 
-            airplaneModeRepository.setIsAirplaneMode(false)
-            connectivityRepository.setForceHiddenIcons(setOf())
+        airplaneModeRepository.setIsAirplaneMode(false)
+        connectivityRepository.setForceHiddenIcons(setOf(ConnectivitySlot.MOBILE))
 
-            assertThat(latest).isTrue()
+        assertThat(latest).isFalse()
 
-            airplaneModeRepository.setIsAirplaneMode(true)
-            assertThat(latest).isFalse()
-
-            repository.isAllowedDuringAirplaneMode.value = true
-            assertThat(latest).isTrue()
-
-            connectivityRepository.setForceHiddenIcons(setOf(ConnectivitySlot.MOBILE))
-            assertThat(latest).isFalse()
-
-            job.cancel()
-        }
+        job.cancel()
+    }
 
     @Test
-    fun isVisible_satellite_respectsAirplaneMode() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.isVisible)
+    fun isVisible_respondsToUpdates() = testScope.runTest {
+        var latest: Boolean? = null
+        val job = underTest.isVisible.onEach { latest = it }.launchIn(this)
 
-            repository.isNonTerrestrial.value = true
-            airplaneModeInteractor.setIsAirplaneMode(false)
+        airplaneModeRepository.setIsAirplaneMode(false)
+        connectivityRepository.setForceHiddenIcons(setOf())
 
-            assertThat(latest).isTrue()
+        assertThat(latest).isTrue()
 
-            airplaneModeInteractor.setIsAirplaneMode(true)
+        airplaneModeRepository.setIsAirplaneMode(true)
+        assertThat(latest).isFalse()
 
-            assertThat(latest).isFalse()
-        }
+        repository.isAllowedDuringAirplaneMode.value = true
+        assertThat(latest).isTrue()
 
-    @Test
-    fun contentDescription_notInService_usesNoPhone() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.contentDescription)
+        connectivityRepository.setForceHiddenIcons(setOf(ConnectivitySlot.MOBILE))
+        assertThat(latest).isFalse()
 
-            repository.isInService.value = false
-
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
-        }
+        job.cancel()
+    }
 
     @Test
-    fun contentDescription_includesNetworkName() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.contentDescription)
+    fun isVisible_satellite_respectsAirplaneMode() = testScope.runTest {
+        val latest by collectLastValue(underTest.isVisible)
 
-            repository.isInService.value = true
-            repository.networkName.value = NetworkNameModel.SubscriptionDerived("Test Network Name")
-            repository.numberOfLevels.value = 5
-            repository.setAllLevels(3)
+        repository.isNonTerrestrial.value = true
+        airplaneModeInteractor.setIsAirplaneMode(false)
 
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(
-                    expectedCellular(
-                        networkName = "Test Network Name",
-                        networkTypeRes = THREE_G.dataContentDescription,
-                        levelDescriptionRes = THREE_BARS,
-                    )
+        assertThat(latest).isTrue()
+
+        airplaneModeInteractor.setIsAirplaneMode(true)
+
+        assertThat(latest).isFalse()
+    }
+
+    @Test
+    fun contentDescription_notInService_usesNoPhone() = testScope.runTest {
+        val latest by collectLastValue(underTest.contentDescription)
+
+        repository.isInService.value = false
+
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
+    }
+
+    @Test
+    fun contentDescription_includesNetworkName() = testScope.runTest {
+        val latest by collectLastValue(underTest.contentDescription)
+
+        repository.isInService.value = true
+        repository.networkName.value = NetworkNameModel.SubscriptionDerived("Test Network Name")
+        repository.numberOfLevels.value = 5
+        repository.setAllLevels(3)
+
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(
+                expectedCellular(
+                    networkName = "Test Network Name",
+                    networkTypeRes = THREE_G.dataContentDescription,
+                    levelDescriptionRes = THREE_BARS,
                 )
-        }
+            )
+    }
 
     @Test
-    fun contentDescription_inService_usesLevel() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.contentDescription)
+    fun contentDescription_inService_usesLevel() = testScope.runTest {
+        val latest by collectLastValue(underTest.contentDescription)
 
-            repository.setAllLevels(2)
+        repository.setAllLevels(2)
 
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS))
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS))
 
-            repository.setAllLevels(0)
+        repository.setAllLevels(0)
 
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
-        }
-
-    @Test
-    fun contentDescription_nonInflated_invalidLevelUsesNoSignalText() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.contentDescription)
-
-            repository.inflateSignalStrength.value = false
-            repository.setAllLevels(-1)
-
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
-
-            repository.setAllLevels(100)
-
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
-        }
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
+    }
 
     @Test
-    fun contentDescription_nonInflated_levelStrings() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.contentDescription)
+    fun contentDescription_nonInflated_invalidLevelUsesNoSignalText() = testScope.runTest {
+        val latest by collectLastValue(underTest.contentDescription)
 
-            repository.inflateSignalStrength.value = false
-            repository.setAllLevels(0)
+        repository.inflateSignalStrength.value = false
+        repository.setAllLevels(-1)
 
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
 
-            repository.setAllLevels(1)
+        repository.setAllLevels(100)
 
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = ONE_BAR))
-
-            repository.setAllLevels(2)
-
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS))
-
-            repository.setAllLevels(3)
-
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = THREE_BARS))
-
-            repository.setAllLevels(4)
-
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = FULL_BARS))
-        }
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
+    }
 
     @Test
-    fun contentDescription_inflated_invalidLevelUsesNoSignalText() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.contentDescription)
+    fun contentDescription_nonInflated_levelStrings() = testScope.runTest {
+        val latest by collectLastValue(underTest.contentDescription)
 
-            repository.inflateSignalStrength.value = true
-            repository.numberOfLevels.value = 6
+        repository.inflateSignalStrength.value = false
+        repository.setAllLevels(0)
 
-            repository.setAllLevels(-2)
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
 
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
+        repository.setAllLevels(1)
 
-            repository.setAllLevels(100)
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = ONE_BAR))
 
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
-        }
+        repository.setAllLevels(2)
 
-    @Test
-    fun contentDescription_inflated_levelStrings() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.contentDescription)
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS))
 
-            repository.inflateSignalStrength.value = true
-            repository.numberOfLevels.value = 6
+        repository.setAllLevels(3)
 
-            // Note that the _repo_ level is 1 lower than the reported level through the interactor
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = THREE_BARS))
 
-            repository.setAllLevels(0)
+        repository.setAllLevels(4)
 
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = ONE_BAR))
-
-            repository.setAllLevels(1)
-
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS))
-
-            repository.setAllLevels(2)
-
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = THREE_BARS))
-
-            repository.setAllLevels(3)
-
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = FOUR_BARS))
-
-            repository.setAllLevels(4)
-
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = FULL_BARS))
-        }
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = FULL_BARS))
+    }
 
     @Test
-    fun contentDescription_nonInflated_testABunchOfLevelsForNull() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.contentDescription)
+    fun contentDescription_inflated_invalidLevelUsesNoSignalText() = testScope.runTest {
+        val latest by collectLastValue(underTest.contentDescription)
 
-            repository.inflateSignalStrength.value = false
-            repository.numberOfLevels.value = 5
+        repository.inflateSignalStrength.value = true
+        repository.numberOfLevels.value = 6
 
-            // -1 and 5 are out of the bounds for non-inflated content descriptions
-            for (i in -1..5) {
-                repository.setAllLevels(i)
-                when (i) {
-                    -1,
-                    5 ->
-                        assertWithMessage("Level $i is expected to be 'no signal'")
-                            .that(
-                                (latest as MobileContentDescription.Cellular)
-                                    .elements
-                                    .last()
-                                    .eitherValue
-                            )
-                            .isEqualTo(NO_SIGNAL)
+        repository.setAllLevels(-2)
 
-                    else ->
-                        assertWithMessage("Level $i is expected not to be null")
-                            .that(latest)
-                            .isNotNull()
-                }
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
+
+        repository.setAllLevels(100)
+
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
+    }
+
+    @Test
+    fun contentDescription_inflated_levelStrings() = testScope.runTest {
+        val latest by collectLastValue(underTest.contentDescription)
+
+        repository.inflateSignalStrength.value = true
+        repository.numberOfLevels.value = 6
+
+        // Note that the _repo_ level is 1 lower than the reported level through the interactor
+
+        repository.setAllLevels(0)
+
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = ONE_BAR))
+
+        repository.setAllLevels(1)
+
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS))
+
+        repository.setAllLevels(2)
+
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = THREE_BARS))
+
+        repository.setAllLevels(3)
+
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = FOUR_BARS))
+
+        repository.setAllLevels(4)
+
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = FULL_BARS))
+    }
+
+    @Test
+    fun contentDescription_nonInflated_testABunchOfLevelsForNull() = testScope.runTest {
+        val latest by collectLastValue(underTest.contentDescription)
+
+        repository.inflateSignalStrength.value = false
+        repository.numberOfLevels.value = 5
+
+        // -1 and 5 are out of the bounds for non-inflated content descriptions
+        for (i in -1..5) {
+            repository.setAllLevels(i)
+            when (i) {
+                -1,
+                5 ->
+                    assertWithMessage("Level $i is expected to be 'no signal'")
+                        .that(
+                            (latest as MobileContentDescription.Cellular)
+                                .elements
+                                .last()
+                                .eitherValue
+                        )
+                        .isEqualTo(NO_SIGNAL)
+
+                else ->
+                    assertWithMessage("Level $i is expected not to be null")
+                        .that(latest)
+                        .isNotNull()
             }
         }
+    }
 
     @Test
-    fun contentDescription_inflated_testABunchOfLevelsForNull() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.contentDescription)
-            repository.inflateSignalStrength.value = true
-            repository.numberOfLevels.value = 6
-            // -1 and 6 are out of the bounds for inflated content descriptions
-            // Note that the interactor adds 1 to the reported level, hence the -2 to 5 range
-            for (i in -2..5) {
-                repository.setAllLevels(i)
-                when (i) {
-                    -2,
-                    5 ->
-                        assertWithMessage("Level $i is expected to be 'no signal'")
-                            .that(
-                                (latest as MobileContentDescription.Cellular)
-                                    .elements
-                                    .last()
-                                    .eitherValue
-                            )
-                            .isEqualTo(NO_SIGNAL)
+    fun contentDescription_inflated_testABunchOfLevelsForNull() = testScope.runTest {
+        val latest by collectLastValue(underTest.contentDescription)
+        repository.inflateSignalStrength.value = true
+        repository.numberOfLevels.value = 6
+        // -1 and 6 are out of the bounds for inflated content descriptions
+        // Note that the interactor adds 1 to the reported level, hence the -2 to 5 range
+        for (i in -2..5) {
+            repository.setAllLevels(i)
+            when (i) {
+                -2,
+                5 ->
+                    assertWithMessage("Level $i is expected to be 'no signal'")
+                        .that(
+                            (latest as MobileContentDescription.Cellular)
+                                .elements
+                                .last()
+                                .eitherValue
+                        )
+                        .isEqualTo(NO_SIGNAL)
 
-                    else ->
-                        assertWithMessage("Level $i is not expected to be null")
-                            .that(latest)
-                            .isNotNull()
-                }
+                else ->
+                    assertWithMessage("Level $i is not expected to be null")
+                        .that(latest)
+                        .isNotNull()
             }
         }
+    }
 
     @Test
-    fun contentDescription_roaming_true() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.contentDescription)
+    fun contentDescription_roaming_true() = testScope.runTest {
+        val latest by collectLastValue(underTest.contentDescription)
 
-            repository.setAllRoaming(true)
-            repository.setAllLevels(2)
+        repository.setAllRoaming(true)
+        repository.setAllLevels(2)
 
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS, isRoaming = true))
-        }
-
-    @Test
-    fun contentDescription_roaming_false() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.contentDescription)
-
-            repository.setAllRoaming(false)
-            repository.setAllLevels(2)
-
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS, isRoaming = false))
-        }
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS, isRoaming = true))
+    }
 
     @Test
-    fun contentDescription_showNetworkType_true() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.contentDescription)
+    fun contentDescription_roaming_false() = testScope.runTest {
+        val latest by collectLastValue(underTest.contentDescription)
 
-            repository.setAllLevels(2)
-            repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
-            repository.setDataEnabled(true)
-            repository.dataConnectionState.value = DataConnectionState.Connected
-            connectionsRepository.mobileIsDefault.value = true
+        repository.setAllRoaming(false)
+        repository.setAllLevels(2)
 
-            yield()
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS, isRoaming = false))
+    }
 
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(
-                    expectedCellular(
-                        levelDescriptionRes = TWO_BARS,
-                        networkTypeRes = THREE_G.dataContentDescription,
-                    )
+    @Test
+    fun contentDescription_showNetworkType_true() = testScope.runTest {
+        val latest by collectLastValue(underTest.contentDescription)
+
+        repository.setAllLevels(2)
+        repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
+        repository.setDataEnabled(true)
+        repository.dataConnectionState.value = DataConnectionState.Connected
+        connectionsRepository.mobileIsDefault.value = true
+
+        yield()
+
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(
+                expectedCellular(
+                    levelDescriptionRes = TWO_BARS,
+                    networkTypeRes = THREE_G.dataContentDescription,
                 )
-        }
+            )
+    }
 
     @Test
-    fun contentDescription_showNetworkType_false() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.contentDescription)
+    fun contentDescription_showNetworkType_false() = testScope.runTest {
+        val latest by collectLastValue(underTest.contentDescription)
 
-            repository.setAllLevels(2)
-            repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
-            repository.setDataEnabled(false)
-            connectionsRepository.mobileIsDefault.value = true
+        repository.setAllLevels(2)
+        repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
+        repository.setDataEnabled(false)
+        connectionsRepository.mobileIsDefault.value = true
 
-            yield()
+        yield()
 
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(
-                    expectedCellular(
-                        levelDescriptionRes = TWO_BARS,
-                        networkTypeRes = R.string.accessibility_cellular,
-                    )
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(
+                expectedCellular(
+                    levelDescriptionRes = TWO_BARS,
+                    networkTypeRes = R.string.accessibility_cellular,
                 )
-        }
+            )
+    }
 
     @Test
-    fun contentDescription_showCarrier_true() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.contentDescription)
+    fun contentDescription_showCarrier_true() = testScope.runTest {
+        val latest by collectLastValue(underTest.contentDescription)
 
-            connectionsRepository.subscriptions.value = listOf(SUB_1, SUB_2)
+        connectionsRepository.subscriptions.value = listOf(SUB_1, SUB_2)
 
-            repository.setAllLevels(2)
+        repository.setAllLevels(2)
 
-            yield()
+        yield()
 
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS, showCarrier = true))
-        }
-
-    @Test
-    fun contentDescription_showCarrier_false() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.contentDescription)
-
-            connectionsRepository.subscriptions.value = listOf(SUB_1)
-
-            repository.setAllLevels(2)
-
-            yield()
-
-            assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS, showCarrier = false))
-        }
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS, showCarrier = true))
+    }
 
     @Test
-    fun networkType_dataEnabled_groupIsRepresented() =
-        testScope.runTest {
-            val expected =
-                NetworkType.Drawable(
-                    Icon.Resource(
-                        THREE_G.dataType,
-                        ContentDescription.Resource(THREE_G.dataContentDescription),
-                    )
+    fun contentDescription_showCarrier_false() = testScope.runTest {
+        val latest by collectLastValue(underTest.contentDescription)
+
+        connectionsRepository.subscriptions.value = listOf(SUB_1)
+
+        repository.setAllLevels(2)
+
+        yield()
+
+        assertThat(latest as MobileContentDescription.Cellular)
+            .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS, showCarrier = false))
+    }
+
+    @Test
+    fun networkType_dataEnabled_groupIsRepresented() = testScope.runTest {
+        val expected =
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
                 )
-            connectionsRepository.mobileIsDefault.value = true
-            repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
+            )
+        connectionsRepository.mobileIsDefault.value = true
+        repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
 
-            var latest: NetworkType? = null
-            val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
+        var latest: NetworkType? = null
+        val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
-            assertThat(latest).isEqualTo(expected)
+        assertThat(latest).isEqualTo(expected)
 
-            job.cancel()
-        }
-
-    @Test
-    fun networkType_null_whenDisabled() =
-        testScope.runTest {
-            repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
-            repository.setDataEnabled(false)
-            connectionsRepository.mobileIsDefault.value = true
-            var latest: NetworkType? = null
-            val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
-
-            assertThat(latest).isNull()
-
-            job.cancel()
-        }
+        job.cancel()
+    }
 
     @Test
-    fun networkType_null_whenCarrierNetworkChangeActive() =
-        testScope.runTest {
-            repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
-            repository.carrierNetworkChangeActive.value = true
-            connectionsRepository.mobileIsDefault.value = true
-            var latest: NetworkType? = null
-            val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
+    fun networkType_null_whenDisabled() = testScope.runTest {
+        repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
+        repository.setDataEnabled(false)
+        connectionsRepository.mobileIsDefault.value = true
+        var latest: NetworkType? = null
+        val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
-            assertThat(latest).isNull()
+        assertThat(latest).isNull()
 
-            job.cancel()
-        }
+        job.cancel()
+    }
 
     @Test
-    fun networkTypeIcon_notNull_whenEnabled() =
-        testScope.runTest {
-            val expected =
-                NetworkType.Drawable(
-                    Icon.Resource(
-                        THREE_G.dataType,
-                        ContentDescription.Resource(THREE_G.dataContentDescription),
-                    )
+    fun networkType_null_whenCarrierNetworkChangeActive() = testScope.runTest {
+        repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
+        repository.carrierNetworkChangeActive.value = true
+        connectionsRepository.mobileIsDefault.value = true
+        var latest: NetworkType? = null
+        val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
+
+        assertThat(latest).isNull()
+
+        job.cancel()
+    }
+
+    @Test
+    fun networkTypeIcon_notNull_whenEnabled() = testScope.runTest {
+        val expected =
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
                 )
-            repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
-            repository.setDataEnabled(true)
-            repository.dataConnectionState.value = DataConnectionState.Connected
-            connectionsRepository.mobileIsDefault.value = true
-            var latest: NetworkType? = null
-            val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
+            )
+        repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
+        repository.setDataEnabled(true)
+        repository.dataConnectionState.value = DataConnectionState.Connected
+        connectionsRepository.mobileIsDefault.value = true
+        var latest: NetworkType? = null
+        val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
-            assertThat(latest).isEqualTo(expected)
+        assertThat(latest).isEqualTo(expected)
 
-            job.cancel()
-        }
+        job.cancel()
+    }
 
     @Test
-    fun networkType_nullWhenDataDisconnects() =
-        testScope.runTest {
-            val initial =
-                NetworkType.Drawable(
-                    Icon.Resource(
-                        THREE_G.dataType,
-                        ContentDescription.Resource(THREE_G.dataContentDescription),
-                    )
+    fun networkType_nullWhenDataDisconnects() = testScope.runTest {
+        val initial =
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
                 )
+            )
 
-            repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
-            var latest: NetworkType? = null
-            val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
+        repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
+        var latest: NetworkType? = null
+        val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
-            assertThat(latest).isEqualTo(initial)
+        assertThat(latest).isEqualTo(initial)
 
-            repository.dataConnectionState.value = DataConnectionState.Disconnected
+        repository.dataConnectionState.value = DataConnectionState.Disconnected
 
-            assertThat(latest).isNull()
+        assertThat(latest).isNull()
 
-            job.cancel()
-        }
+        job.cancel()
+    }
 
     @Test
-    fun networkType_null_changeToDisabled() =
-        testScope.runTest {
-            val expected =
-                NetworkType.Drawable(
-                    Icon.Resource(
-                        THREE_G.dataType,
-                        ContentDescription.Resource(THREE_G.dataContentDescription),
-                    )
+    fun networkType_null_changeToDisabled() = testScope.runTest {
+        val expected =
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
                 )
-            repository.dataEnabled.value = true
-            var latest: NetworkType? = null
-            val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
+            )
+        repository.dataEnabled.value = true
+        var latest: NetworkType? = null
+        val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
-            assertThat(latest).isEqualTo(expected)
+        assertThat(latest).isEqualTo(expected)
 
-            repository.dataEnabled.value = false
+        repository.dataEnabled.value = false
 
-            assertThat(latest).isNull()
+        assertThat(latest).isNull()
 
-            job.cancel()
-        }
+        job.cancel()
+    }
 
     @Test
-    fun networkType_alwaysShow_shownEvenWhenDisabled() =
-        testScope.runTest {
-            repository.dataEnabled.value = false
+    fun networkType_alwaysShow_shownEvenWhenDisabled() = testScope.runTest {
+        repository.dataEnabled.value = false
 
-            connectionsRepository.defaultDataSubRatConfig.value =
-                MobileMappings.Config().also { it.alwaysShowDataRatIcon = true }
+        connectionsRepository.defaultDataSubRatConfig.value =
+            MobileMappings.Config().also { it.alwaysShowDataRatIcon = true }
 
-            var latest: NetworkType? = null
-            val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
+        var latest: NetworkType? = null
+        val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
-            val expected =
-                NetworkType.Drawable(
-                    Icon.Resource(
-                        THREE_G.dataType,
-                        ContentDescription.Resource(THREE_G.dataContentDescription),
-                    )
+        val expected =
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
                 )
-            assertThat(latest).isEqualTo(expected)
+            )
+        assertThat(latest).isEqualTo(expected)
 
-            job.cancel()
-        }
+        job.cancel()
+    }
 
     @Test
-    fun networkType_alwaysShow_shownEvenWhenDisconnected() =
-        testScope.runTest {
-            repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
-            repository.dataConnectionState.value = DataConnectionState.Disconnected
+    fun networkType_alwaysShow_shownEvenWhenDisconnected() = testScope.runTest {
+        repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
+        repository.dataConnectionState.value = DataConnectionState.Disconnected
 
-            connectionsRepository.defaultDataSubRatConfig.value =
-                MobileMappings.Config().also { it.alwaysShowDataRatIcon = true }
+        connectionsRepository.defaultDataSubRatConfig.value =
+            MobileMappings.Config().also { it.alwaysShowDataRatIcon = true }
 
-            var latest: NetworkType? = null
-            val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
+        var latest: NetworkType? = null
+        val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
-            val expected =
-                NetworkType.Drawable(
-                    Icon.Resource(
-                        THREE_G.dataType,
-                        ContentDescription.Resource(THREE_G.dataContentDescription),
-                    )
+        val expected =
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
                 )
-            assertThat(latest).isEqualTo(expected)
+            )
+        assertThat(latest).isEqualTo(expected)
 
-            job.cancel()
-        }
+        job.cancel()
+    }
 
     @Test
-    fun networkType_alwaysShow_shownEvenWhenFailedConnection() =
-        testScope.runTest {
-            repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
-            connectionsRepository.mobileIsDefault.value = true
-            connectionsRepository.defaultDataSubRatConfig.value =
-                MobileMappings.Config().also { it.alwaysShowDataRatIcon = true }
+    fun networkType_alwaysShow_shownEvenWhenFailedConnection() = testScope.runTest {
+        repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
+        connectionsRepository.mobileIsDefault.value = true
+        connectionsRepository.defaultDataSubRatConfig.value =
+            MobileMappings.Config().also { it.alwaysShowDataRatIcon = true }
 
-            var latest: NetworkType? = null
-            val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
+        var latest: NetworkType? = null
+        val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
-            val expected =
-                NetworkType.Drawable(
-                    Icon.Resource(
-                        THREE_G.dataType,
-                        ContentDescription.Resource(THREE_G.dataContentDescription),
-                    )
+        val expected =
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
                 )
-            assertThat(latest).isEqualTo(expected)
+            )
+        assertThat(latest).isEqualTo(expected)
 
-            job.cancel()
-        }
+        job.cancel()
+    }
 
     @Test
-    fun networkType_alwaysShow_usesDefaultIconWhenInvalid() =
-        testScope.runTest {
-            // The UNKNOWN icon group doesn't have a valid data type icon ID, and the logic from the
-            // old pipeline was to use the default icon group if the map doesn't exist
-            repository.setNetworkTypeKey(UNKNOWN.name)
-            connectionsRepository.defaultDataSubRatConfig.value =
-                MobileMappings.Config().also { it.alwaysShowDataRatIcon = true }
+    fun networkType_alwaysShow_usesDefaultIconWhenInvalid() = testScope.runTest {
+        // The UNKNOWN icon group doesn't have a valid data type icon ID, and the logic from the
+        // old pipeline was to use the default icon group if the map doesn't exist
+        repository.setNetworkTypeKey(UNKNOWN.name)
+        connectionsRepository.defaultDataSubRatConfig.value =
+            MobileMappings.Config().also { it.alwaysShowDataRatIcon = true }
 
-            var latest: NetworkType? = null
-            val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
+        var latest: NetworkType? = null
+        val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
-            val expected =
-                NetworkType.Drawable(
-                    Icon.Resource(
-                        connectionsRepository.defaultMobileIconGroup.value.dataType,
-                        ContentDescription.Resource(G.dataContentDescription),
-                    )
+        val expected =
+            NetworkType.Drawable(
+                Icon.Resource(
+                    connectionsRepository.defaultMobileIconGroup.value.dataType,
+                    ContentDescription.Resource(G.dataContentDescription),
                 )
+            )
 
-            assertThat(latest).isEqualTo(expected)
+        assertThat(latest).isEqualTo(expected)
 
-            job.cancel()
-        }
+        job.cancel()
+    }
 
     @Test
-    fun networkType_alwaysShow_shownWhenNotDefault() =
-        testScope.runTest {
-            repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
-            connectionsRepository.mobileIsDefault.value = false
-            connectionsRepository.defaultDataSubRatConfig.value =
-                MobileMappings.Config().also { it.alwaysShowDataRatIcon = true }
+    fun networkType_alwaysShow_shownWhenNotDefault() = testScope.runTest {
+        repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
+        connectionsRepository.mobileIsDefault.value = false
+        connectionsRepository.defaultDataSubRatConfig.value =
+            MobileMappings.Config().also { it.alwaysShowDataRatIcon = true }
 
-            var latest: NetworkType? = null
-            val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
+        var latest: NetworkType? = null
+        val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
-            val expected =
-                NetworkType.Drawable(
-                    Icon.Resource(
-                        THREE_G.dataType,
-                        ContentDescription.Resource(THREE_G.dataContentDescription),
-                    )
+        val expected =
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
                 )
-            assertThat(latest).isEqualTo(expected)
+            )
+        assertThat(latest).isEqualTo(expected)
 
-            job.cancel()
-        }
-
-    @Test
-    fun networkType_notShownWhenNotDefault() =
-        testScope.runTest {
-            repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
-            repository.dataConnectionState.value = DataConnectionState.Connected
-            connectionsRepository.mobileIsDefault.value = false
-
-            var latest: NetworkType? = null
-            val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
-
-            assertThat(latest).isNull()
-
-            job.cancel()
-        }
+        job.cancel()
+    }
 
     @Test
-    fun roaming() =
-        testScope.runTest {
-            repository.setAllRoaming(true)
+    fun networkType_notShownWhenNotDefault() = testScope.runTest {
+        repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
+        repository.dataConnectionState.value = DataConnectionState.Connected
+        connectionsRepository.mobileIsDefault.value = false
 
-            var latest: Boolean? = null
-            val job = underTest.roaming.onEach { latest = it }.launchIn(this)
+        var latest: NetworkType? = null
+        val job = underTest.networkTypeIcon.onEach { latest = it }.launchIn(this)
 
-            assertThat(latest).isTrue()
+        assertThat(latest).isNull()
 
-            repository.setAllRoaming(false)
-
-            assertThat(latest).isFalse()
-
-            job.cancel()
-        }
+        job.cancel()
+    }
 
     @Test
-    fun dataActivity_nullWhenConfigIsOff() =
-        testScope.runTest {
-            // Create a new view model here so the constants are properly read
-            whenever(constants.shouldShowActivityConfig).thenReturn(false)
-            createAndSetViewModel()
+    fun roaming() = testScope.runTest {
+        repository.setAllRoaming(true)
 
-            var inVisible: Boolean? = null
-            val inJob = underTest.activityInVisible.onEach { inVisible = it }.launchIn(this)
+        var latest: Boolean? = null
+        val job = underTest.roaming.onEach { latest = it }.launchIn(this)
 
-            var outVisible: Boolean? = null
-            val outJob = underTest.activityInVisible.onEach { outVisible = it }.launchIn(this)
+        assertThat(latest).isTrue()
 
-            var containerVisible: Boolean? = null
-            val containerJob =
-                underTest.activityInVisible.onEach { containerVisible = it }.launchIn(this)
+        repository.setAllRoaming(false)
 
-            repository.dataActivityDirection.value =
-                DataActivityModel(hasActivityIn = true, hasActivityOut = true)
+        assertThat(latest).isFalse()
 
-            assertThat(inVisible).isFalse()
-            assertThat(outVisible).isFalse()
-            assertThat(containerVisible).isFalse()
+        job.cancel()
+    }
 
-            inJob.cancel()
-            outJob.cancel()
-            containerJob.cancel()
-        }
+    @Test
+    fun dataActivity_nullWhenConfigIsOff() = testScope.runTest {
+        // Create a new view model here so the constants are properly read
+        whenever(constants.shouldShowActivityConfig).thenReturn(false)
+        createAndSetViewModel()
+
+        var inVisible: Boolean? = null
+        val inJob = underTest.activityInVisible.onEach { inVisible = it }.launchIn(this)
+
+        var outVisible: Boolean? = null
+        val outJob = underTest.activityInVisible.onEach { outVisible = it }.launchIn(this)
+
+        var containerVisible: Boolean? = null
+        val containerJob =
+            underTest.activityInVisible.onEach { containerVisible = it }.launchIn(this)
+
+        repository.dataActivityDirection.value =
+            DataActivityModel(hasActivityIn = true, hasActivityOut = true)
+
+        assertThat(inVisible).isFalse()
+        assertThat(outVisible).isFalse()
+        assertThat(containerVisible).isFalse()
+
+        inJob.cancel()
+        outJob.cancel()
+        containerJob.cancel()
+    }
 
     @Test
     @DisableSystemStatusIconsInCompose
-    fun dataActivity_configOn_testIndicators_iconsInComposeFlagOff() =
-        testScope.runTest {
-            // Create a new view model here so the constants are properly read
-            whenever(constants.shouldShowActivityConfig).thenReturn(true)
-            createAndSetViewModel()
+    fun dataActivity_configOn_testIndicators_iconsInComposeFlagOff() = testScope.runTest {
+        // Create a new view model here so the constants are properly read
+        whenever(constants.shouldShowActivityConfig).thenReturn(true)
+        createAndSetViewModel()
 
-            var inVisible: Boolean? = null
-            val inJob = underTest.activityInVisible.onEach { inVisible = it }.launchIn(this)
+        var inVisible: Boolean? = null
+        val inJob = underTest.activityInVisible.onEach { inVisible = it }.launchIn(this)
 
-            var outVisible: Boolean? = null
-            val outJob = underTest.activityOutVisible.onEach { outVisible = it }.launchIn(this)
+        var outVisible: Boolean? = null
+        val outJob = underTest.activityOutVisible.onEach { outVisible = it }.launchIn(this)
 
-            var containerVisible: Boolean? = null
-            val containerJob =
-                underTest.activityContainerVisible.onEach { containerVisible = it }.launchIn(this)
+        var containerVisible: Boolean? = null
+        val containerJob =
+            underTest.activityContainerVisible.onEach { containerVisible = it }.launchIn(this)
 
-            repository.dataActivityDirection.value =
-                DataActivityModel(hasActivityIn = true, hasActivityOut = false)
+        repository.dataActivityDirection.value =
+            DataActivityModel(hasActivityIn = true, hasActivityOut = false)
 
-            yield()
+        yield()
 
-            assertThat(inVisible).isTrue()
-            assertThat(outVisible).isFalse()
-            assertThat(containerVisible).isTrue()
+        assertThat(inVisible).isTrue()
+        assertThat(outVisible).isFalse()
+        assertThat(containerVisible).isTrue()
 
-            repository.dataActivityDirection.value =
-                DataActivityModel(hasActivityIn = false, hasActivityOut = true)
+        repository.dataActivityDirection.value =
+            DataActivityModel(hasActivityIn = false, hasActivityOut = true)
 
-            assertThat(inVisible).isFalse()
-            assertThat(outVisible).isTrue()
-            assertThat(containerVisible).isTrue()
+        assertThat(inVisible).isFalse()
+        assertThat(outVisible).isTrue()
+        assertThat(containerVisible).isTrue()
 
-            repository.dataActivityDirection.value =
-                DataActivityModel(hasActivityIn = false, hasActivityOut = false)
+        repository.dataActivityDirection.value =
+            DataActivityModel(hasActivityIn = false, hasActivityOut = false)
 
-            assertThat(inVisible).isFalse()
-            assertThat(outVisible).isFalse()
-            assertThat(containerVisible).isFalse()
+        assertThat(inVisible).isFalse()
+        assertThat(outVisible).isFalse()
+        assertThat(containerVisible).isFalse()
 
-            inJob.cancel()
-            outJob.cancel()
-            containerJob.cancel()
-        }
+        inJob.cancel()
+        outJob.cancel()
+        containerJob.cancel()
+    }
 
     @Test
     @EnableSystemStatusIconsInCompose
-    fun dataActivity_configOn_testIndicators_iconsInComposeFlagOn() =
-        testScope.runTest {
-            // Create a new view model here so the constants are properly read
-            whenever(constants.shouldShowActivityConfig).thenReturn(true)
-            createAndSetViewModel()
+    fun dataActivity_configOn_testIndicators_iconsInComposeFlagOn() = testScope.runTest {
+        // Create a new view model here so the constants are properly read
+        whenever(constants.shouldShowActivityConfig).thenReturn(true)
+        createAndSetViewModel()
 
-            var inVisible: Boolean? = null
-            val inJob = underTest.activityInVisible.onEach { inVisible = it }.launchIn(this)
+        var inVisible: Boolean? = null
+        val inJob = underTest.activityInVisible.onEach { inVisible = it }.launchIn(this)
 
-            var outVisible: Boolean? = null
-            val outJob = underTest.activityOutVisible.onEach { outVisible = it }.launchIn(this)
+        var outVisible: Boolean? = null
+        val outJob = underTest.activityOutVisible.onEach { outVisible = it }.launchIn(this)
 
-            var containerVisible: Boolean? = null
-            val containerJob =
-                underTest.activityContainerVisible.onEach { containerVisible = it }.launchIn(this)
+        var containerVisible: Boolean? = null
+        val containerJob =
+            underTest.activityContainerVisible.onEach { containerVisible = it }.launchIn(this)
 
-            repository.dataActivityDirection.value =
-                DataActivityModel(hasActivityIn = true, hasActivityOut = false)
+        repository.dataActivityDirection.value =
+            DataActivityModel(hasActivityIn = true, hasActivityOut = false)
 
-            yield()
+        yield()
 
-            assertThat(inVisible).isTrue()
-            assertThat(outVisible).isFalse()
-            assertThat(containerVisible).isTrue()
+        assertThat(inVisible).isTrue()
+        assertThat(outVisible).isFalse()
+        assertThat(containerVisible).isTrue()
 
-            repository.dataActivityDirection.value =
-                DataActivityModel(hasActivityIn = false, hasActivityOut = true)
+        repository.dataActivityDirection.value =
+            DataActivityModel(hasActivityIn = false, hasActivityOut = true)
 
-            assertThat(inVisible).isFalse()
-            assertThat(outVisible).isTrue()
-            assertThat(containerVisible).isTrue()
+        assertThat(inVisible).isFalse()
+        assertThat(outVisible).isTrue()
+        assertThat(containerVisible).isTrue()
 
-            repository.dataActivityDirection.value =
-                DataActivityModel(hasActivityIn = false, hasActivityOut = false)
+        repository.dataActivityDirection.value =
+            DataActivityModel(hasActivityIn = false, hasActivityOut = false)
 
-            assertThat(inVisible).isFalse()
-            assertThat(outVisible).isFalse()
-            assertThat(containerVisible).isTrue()
+        assertThat(inVisible).isFalse()
+        assertThat(outVisible).isFalse()
+        assertThat(containerVisible).isTrue()
 
-            inJob.cancel()
-            outJob.cancel()
-            containerJob.cancel()
-        }
+        inJob.cancel()
+        outJob.cancel()
+        containerJob.cancel()
+    }
 
     @Test
-    fun netTypeBackground_nullWhenNoPrioritizedCapabilities() =
-        testScope.runTest {
-            createAndSetViewModel()
+    fun netTypeBackground_nullWhenNoPrioritizedCapabilities() = testScope.runTest {
+        createAndSetViewModel()
 
-            val latest by collectLastValue(underTest.networkTypeBackground)
+        val latest by collectLastValue(underTest.networkTypeBackground)
 
-            repository.hasPrioritizedNetworkCapabilities.value = false
+        repository.hasPrioritizedNetworkCapabilities.value = false
 
-            assertThat(latest).isNull()
-        }
+        assertThat(latest).isNull()
+    }
 
     @Test
     @EnableFlags(NewStatusBarIcons.FLAG_NAME)
-    fun netTypeBackground_notNullWhenPrioritizedCapabilities_newIcons() =
-        testScope.runTest {
-            createAndSetViewModel()
+    fun netTypeBackground_notNullWhenPrioritizedCapabilities_newIcons() = testScope.runTest {
+        createAndSetViewModel()
 
-            val latest by collectLastValue(underTest.networkTypeBackground)
+        val latest by collectLastValue(underTest.networkTypeBackground)
 
-            repository.hasPrioritizedNetworkCapabilities.value = true
+        repository.hasPrioritizedNetworkCapabilities.value = true
 
-            assertThat(latest)
-                .isEqualTo(Icon.Resource(R.drawable.mobile_network_type_background_updated, null))
-        }
+        assertThat(latest)
+            .isEqualTo(Icon.Resource(R.drawable.mobile_network_type_background_updated, null))
+    }
 
     @Test
     @DisableFlags(NewStatusBarIcons.FLAG_NAME)
-    fun netTypeBackground_notNullWhenPrioritizedCapabilities_oldIcons() =
-        testScope.runTest {
-            createAndSetViewModel()
+    fun netTypeBackground_notNullWhenPrioritizedCapabilities_oldIcons() = testScope.runTest {
+        createAndSetViewModel()
 
-            val latest by collectLastValue(underTest.networkTypeBackground)
+        val latest by collectLastValue(underTest.networkTypeBackground)
 
-            repository.hasPrioritizedNetworkCapabilities.value = true
+        repository.hasPrioritizedNetworkCapabilities.value = true
 
-            assertThat(latest)
-                .isEqualTo(Icon.Resource(R.drawable.mobile_network_type_background, null))
-        }
+        assertThat(latest).isEqualTo(Icon.Resource(R.drawable.mobile_network_type_background, null))
+    }
 
     @Test
     @DisableFlags(NewSatelliteIcon.FLAG_NAME)
-    fun nonTerrestrial_defaultProperties() =
-        testScope.runTest {
-            repository.isNonTerrestrial.value = true
+    fun nonTerrestrial_defaultProperties() = testScope.runTest {
+        repository.isNonTerrestrial.value = true
 
-            val roaming by collectLastValue(underTest.roaming)
-            val networkTypeIcon by collectLastValue(underTest.networkTypeIcon)
-            val networkTypeBackground by collectLastValue(underTest.networkTypeBackground)
-            val activityInVisible by collectLastValue(underTest.activityInVisible)
-            val activityOutVisible by collectLastValue(underTest.activityOutVisible)
-            val activityContainerVisible by collectLastValue(underTest.activityContainerVisible)
+        val roaming by collectLastValue(underTest.roaming)
+        val networkTypeIcon by collectLastValue(underTest.networkTypeIcon)
+        val networkTypeBackground by collectLastValue(underTest.networkTypeBackground)
+        val activityInVisible by collectLastValue(underTest.activityInVisible)
+        val activityOutVisible by collectLastValue(underTest.activityOutVisible)
+        val activityContainerVisible by collectLastValue(underTest.activityContainerVisible)
 
-            assertThat(roaming).isFalse()
-            assertThat(networkTypeIcon).isNull()
-            assertThat(networkTypeBackground).isNull()
-            assertThat(activityInVisible).isFalse()
-            assertThat(activityOutVisible).isFalse()
-            assertThat(activityContainerVisible).isFalse()
-        }
+        assertThat(roaming).isFalse()
+        assertThat(networkTypeIcon).isNull()
+        assertThat(networkTypeBackground).isNull()
+        assertThat(activityInVisible).isFalse()
+        assertThat(activityOutVisible).isFalse()
+        assertThat(activityContainerVisible).isFalse()
+    }
 
     @Test
     @EnableFlags(NewSatelliteIcon.FLAG_NAME)
     @DisableSystemStatusIconsInCompose
-    fun nonTerrestrial_defaultProperties_newSatelliteIconEnabled() =
-        testScope.runTest {
-            repository.isNonTerrestrial.value = true
+    fun nonTerrestrial_defaultProperties_newSatelliteIconEnabled() = testScope.runTest {
+        repository.isNonTerrestrial.value = true
 
-            val roaming by collectLastValue(underTest.roaming)
-            val networkTypeIcon by collectLastValue(underTest.networkTypeIcon)
-            val networkTypeBackground by collectLastValue(underTest.networkTypeBackground)
-            val activityInVisible by collectLastValue(underTest.activityInVisible)
-            val activityOutVisible by collectLastValue(underTest.activityOutVisible)
-            val activityContainerVisible by collectLastValue(underTest.activityContainerVisible)
+        val roaming by collectLastValue(underTest.roaming)
+        val networkTypeIcon by collectLastValue(underTest.networkTypeIcon)
+        val networkTypeBackground by collectLastValue(underTest.networkTypeBackground)
+        val activityInVisible by collectLastValue(underTest.activityInVisible)
+        val activityOutVisible by collectLastValue(underTest.activityOutVisible)
+        val activityContainerVisible by collectLastValue(underTest.activityContainerVisible)
 
-            assertThat(roaming).isFalse()
-            assertThat(networkTypeIcon)
-                .isEqualTo(
-                    NetworkType.Drawable(
-                        Icon.Resource(
-                            ic_sat_mobiledata,
-                            ContentDescription.Resource(
-                                R.string.accessibility_status_bar_satellite_symbol
-                            ),
-                        )
+        assertThat(roaming).isFalse()
+        assertThat(networkTypeIcon)
+            .isEqualTo(
+                NetworkType.Drawable(
+                    Icon.Resource(
+                        ic_sat_mobiledata,
+                        ContentDescription.Resource(
+                            R.string.accessibility_status_bar_satellite_symbol
+                        ),
                     )
                 )
-            assertThat(networkTypeBackground).isNull()
-            assertThat(activityInVisible).isFalse()
-            assertThat(activityOutVisible).isFalse()
-            assertThat(activityContainerVisible).isFalse()
-        }
+            )
+        assertThat(networkTypeBackground).isNull()
+        assertThat(activityInVisible).isFalse()
+        assertThat(activityOutVisible).isFalse()
+        assertThat(activityContainerVisible).isFalse()
+    }
 
     @Test
     @DisableFlags(NewSatelliteIcon.FLAG_NAME)
-    fun nonTerrestrial_ignoresDefaultProperties() =
-        testScope.runTest {
-            repository.isNonTerrestrial.value = true
+    fun nonTerrestrial_ignoresDefaultProperties() = testScope.runTest {
+        repository.isNonTerrestrial.value = true
 
-            val roaming by collectLastValue(underTest.roaming)
-            val networkTypeIcon by collectLastValue(underTest.networkTypeIcon)
-            val networkTypeBackground by collectLastValue(underTest.networkTypeBackground)
-            val activityInVisible by collectLastValue(underTest.activityInVisible)
-            val activityOutVisible by collectLastValue(underTest.activityOutVisible)
-            val activityContainerVisible by collectLastValue(underTest.activityContainerVisible)
+        val roaming by collectLastValue(underTest.roaming)
+        val networkTypeIcon by collectLastValue(underTest.networkTypeIcon)
+        val networkTypeBackground by collectLastValue(underTest.networkTypeBackground)
+        val activityInVisible by collectLastValue(underTest.activityInVisible)
+        val activityOutVisible by collectLastValue(underTest.activityOutVisible)
+        val activityContainerVisible by collectLastValue(underTest.activityContainerVisible)
 
-            repository.setAllRoaming(true)
-            repository.setNetworkTypeKey(connectionsRepository.LTE_KEY)
-            // sets the background on cellular
-            repository.hasPrioritizedNetworkCapabilities.value = true
-            repository.dataActivityDirection.value =
-                DataActivityModel(hasActivityIn = true, hasActivityOut = true)
+        repository.setAllRoaming(true)
+        repository.setNetworkTypeKey(connectionsRepository.LTE_KEY)
+        // sets the background on cellular
+        repository.hasPrioritizedNetworkCapabilities.value = true
+        repository.dataActivityDirection.value =
+            DataActivityModel(hasActivityIn = true, hasActivityOut = true)
 
-            assertThat(roaming).isFalse()
-            assertThat(networkTypeIcon).isNull()
-            assertThat(networkTypeBackground).isNull()
-            assertThat(activityInVisible).isFalse()
-            assertThat(activityOutVisible).isFalse()
-            assertThat(activityContainerVisible).isFalse()
-        }
+        assertThat(roaming).isFalse()
+        assertThat(networkTypeIcon).isNull()
+        assertThat(networkTypeBackground).isNull()
+        assertThat(activityInVisible).isFalse()
+        assertThat(activityOutVisible).isFalse()
+        assertThat(activityContainerVisible).isFalse()
+    }
 
     @Test
     @EnableFlags(NewSatelliteIcon.FLAG_NAME)
     @DisableSystemStatusIconsInCompose
-    fun nonTerrestrial_ignoresDefaultProperties_newSatelliteIconEnabled() =
-        testScope.runTest {
-            repository.isNonTerrestrial.value = true
+    fun nonTerrestrial_ignoresDefaultProperties_newSatelliteIconEnabled() = testScope.runTest {
+        repository.isNonTerrestrial.value = true
 
-            val roaming by collectLastValue(underTest.roaming)
-            val networkTypeIcon by collectLastValue(underTest.networkTypeIcon)
-            val networkTypeBackground by collectLastValue(underTest.networkTypeBackground)
-            val activityInVisible by collectLastValue(underTest.activityInVisible)
-            val activityOutVisible by collectLastValue(underTest.activityOutVisible)
-            val activityContainerVisible by collectLastValue(underTest.activityContainerVisible)
+        val roaming by collectLastValue(underTest.roaming)
+        val networkTypeIcon by collectLastValue(underTest.networkTypeIcon)
+        val networkTypeBackground by collectLastValue(underTest.networkTypeBackground)
+        val activityInVisible by collectLastValue(underTest.activityInVisible)
+        val activityOutVisible by collectLastValue(underTest.activityOutVisible)
+        val activityContainerVisible by collectLastValue(underTest.activityContainerVisible)
 
-            repository.setAllRoaming(true)
-            repository.setNetworkTypeKey(connectionsRepository.LTE_KEY)
-            // sets the background on cellular
-            repository.hasPrioritizedNetworkCapabilities.value = true
-            repository.dataActivityDirection.value =
-                DataActivityModel(hasActivityIn = true, hasActivityOut = true)
+        repository.setAllRoaming(true)
+        repository.setNetworkTypeKey(connectionsRepository.LTE_KEY)
+        // sets the background on cellular
+        repository.hasPrioritizedNetworkCapabilities.value = true
+        repository.dataActivityDirection.value =
+            DataActivityModel(hasActivityIn = true, hasActivityOut = true)
 
-            assertThat(roaming).isFalse()
-            assertThat(networkTypeIcon)
-                .isEqualTo(
-                    NetworkType.Drawable(
-                        Icon.Resource(
-                            ic_sat_mobiledata,
-                            ContentDescription.Resource(
-                                R.string.accessibility_status_bar_satellite_symbol
-                            ),
-                        )
+        assertThat(roaming).isFalse()
+        assertThat(networkTypeIcon)
+            .isEqualTo(
+                NetworkType.Drawable(
+                    Icon.Resource(
+                        ic_sat_mobiledata,
+                        ContentDescription.Resource(
+                            R.string.accessibility_status_bar_satellite_symbol
+                        ),
                     )
                 )
-            assertThat(networkTypeBackground).isNull()
-            assertThat(activityInVisible).isFalse()
-            assertThat(activityOutVisible).isFalse()
-            assertThat(activityContainerVisible).isFalse()
-        }
+            )
+        assertThat(networkTypeBackground).isNull()
+        assertThat(activityInVisible).isFalse()
+        assertThat(activityOutVisible).isFalse()
+        assertThat(activityContainerVisible).isFalse()
+    }
 
     @Test
     @DisableFlags(NewSatelliteIcon.FLAG_NAME)
-    fun nonTerrestrial_usesSatelliteIcon_flagOn() =
-        testScope.runTest {
-            repository.isNonTerrestrial.value = true
-            repository.satelliteLevel.value = 0
+    fun nonTerrestrial_usesSatelliteIcon_flagOn() = testScope.runTest {
+        repository.isNonTerrestrial.value = true
+        repository.satelliteLevel.value = 0
 
-            val latest by
-                collectLastValue(underTest.icon.filterIsInstance(SignalIconModel.Satellite::class))
+        val latest by
+            collectLastValue(underTest.icon.filterIsInstance(SignalIconModel.Satellite::class))
 
-            // Level 0 -> no connection
-            assertThat(latest).isNotNull()
-            assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_0)
+        // Level 0 -> no connection
+        assertThat(latest).isNotNull()
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_0)
 
-            // 1-2 -> 1 bar
-            repository.satelliteLevel.value = 1
-            assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_1)
+        // 1-2 -> 1 bar
+        repository.satelliteLevel.value = 1
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_1)
 
-            repository.satelliteLevel.value = 2
-            assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_1)
+        repository.satelliteLevel.value = 2
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_1)
 
-            // 3-4 -> 2 bars
-            repository.satelliteLevel.value = 3
-            assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_2)
+        // 3-4 -> 2 bars
+        repository.satelliteLevel.value = 3
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_2)
 
-            repository.satelliteLevel.value = 4
-            assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_2)
-        }
-
-    @Test
-    @DisableFlags(NewSatelliteIcon.FLAG_NAME)
-    fun satelliteIcon_ignoresInflateSignalStrength_flagOn() =
-        testScope.runTest {
-            // Note that this is the exact same test as above, but with inflateSignalStrength set to
-            // true we note that the level is unaffected by inflation
-            repository.inflateSignalStrength.value = true
-            repository.isNonTerrestrial.value = true
-            repository.satelliteLevel.value = 0
-
-            val latest by
-                collectLastValue(underTest.icon.filterIsInstance(SignalIconModel.Satellite::class))
-
-            // Level 0 -> no connection
-            assertThat(latest).isNotNull()
-            assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_0)
-
-            // 1-2 -> 1 bar
-            repository.satelliteLevel.value = 1
-            assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_1)
-
-            repository.satelliteLevel.value = 2
-            assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_1)
-
-            // 3-4 -> 2 bars
-            repository.satelliteLevel.value = 3
-            assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_2)
-
-            repository.satelliteLevel.value = 4
-            assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_2)
-        }
-
-    @Test
-    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
-    fun nonTerrestrial_contentDescription_fromSatelliteLevel() =
-        testScope.runTest {
-            repository.isNonTerrestrial.value = true
-            val contentDescription by collectLastValue(underTest.contentDescription)
-
-            repository.satelliteLevel.value = 0
-            assertThat(
-                    (contentDescription as MobileContentDescription.SatelliteContentDescription)
-                        .resId
-                )
-                .isEqualTo(R.string.accessibility_status_bar_satellite_no_connection)
-
-            repository.satelliteLevel.value = 2
-            assertThat(
-                    (contentDescription as MobileContentDescription.SatelliteContentDescription)
-                        .resId
-                )
-                .isEqualTo(R.string.accessibility_status_bar_satellite_poor_connection)
-
-            repository.satelliteLevel.value = 4
-            assertThat(
-                    (contentDescription as MobileContentDescription.SatelliteContentDescription)
-                        .resId
-                )
-                .isEqualTo(R.string.accessibility_status_bar_satellite_good_connection)
-        }
-
-    @Test
-    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
-    fun nonTerrestrial_contentDescription_fromSatelliteLevel_inflated() =
-        testScope.runTest {
-            repository.isNonTerrestrial.value = true
-            repository.inflateSignalStrength.value = true
-            repository.numberOfLevels.value = 6
-
-            val contentDescription by collectLastValue(underTest.contentDescription)
-
-            // Inflated level 0 -> shown level 1 -> reported level 0 (No connection)
-            repository.satelliteLevel.value = 0
-            assertThat(
-                    (contentDescription as MobileContentDescription.SatelliteContentDescription)
-                        .resId
-                )
-                .isEqualTo(R.string.accessibility_status_bar_satellite_no_connection)
-
-            // Inflated level 2 -> shown level 3 -> reported level 2 (Poor connection)
-            repository.satelliteLevel.value = 2
-            assertThat(
-                    (contentDescription as MobileContentDescription.SatelliteContentDescription)
-                        .resId
-                )
-                .isEqualTo(R.string.accessibility_status_bar_satellite_poor_connection)
-
-            // Inflated level 4 -> shown level 5 -> reported level 4 (Good connection)
-            repository.satelliteLevel.value = 4
-            assertThat(
-                    (contentDescription as MobileContentDescription.SatelliteContentDescription)
-                        .resId
-                )
-                .isEqualTo(R.string.accessibility_status_bar_satellite_good_connection)
-
-            // Inflated level 5 -> shown level 6 -> reported level 5 (No connection - fallback)
-            repository.satelliteLevel.value = 5
-            assertThat(
-                    (contentDescription as MobileContentDescription.SatelliteContentDescription)
-                        .resId
-                )
-                .isEqualTo(R.string.accessibility_status_bar_satellite_no_connection)
-        }
+        repository.satelliteLevel.value = 4
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_2)
+    }
 
     @Test
     @DisableFlags(NewSatelliteIcon.FLAG_NAME)
-    fun nonTerrestrial_contentDescription_fromSatelliteLevel_flagOff() =
-        testScope.runTest {
-            repository.isNonTerrestrial.value = true
-            val contentDescription by collectLastValue(underTest.contentDescription)
+    fun satelliteIcon_ignoresInflateSignalStrength_flagOn() = testScope.runTest {
+        // Note that this is the exact same test as above, but with inflateSignalStrength set to
+        // true we note that the level is unaffected by inflation
+        repository.inflateSignalStrength.value = true
+        repository.isNonTerrestrial.value = true
+        repository.satelliteLevel.value = 0
 
-            repository.satelliteLevel.value = 0
-            assertThat(contentDescription).isNull()
+        val latest by
+            collectLastValue(underTest.icon.filterIsInstance(SignalIconModel.Satellite::class))
 
-            repository.satelliteLevel.value = 2
-            assertThat(contentDescription).isNull()
+        // Level 0 -> no connection
+        assertThat(latest).isNotNull()
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_0)
 
-            repository.satelliteLevel.value = 4
-            assertThat(contentDescription).isNull()
-        }
+        // 1-2 -> 1 bar
+        repository.satelliteLevel.value = 1
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_1)
 
-    @Test
-    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
-    fun nonTerrestrial_usesSatelliteIcon() =
-        testScope.runTest {
-            val icon by collectLastValue(underTest.icon)
-            repository.isNonTerrestrial.value = true
+        repository.satelliteLevel.value = 2
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_1)
 
-            assertThat(icon)
-                .isInstanceOf(SignalIconModel.CellularTypeIconModel.SatelliteV2::class.java)
-        }
+        // 3-4 -> 2 bars
+        repository.satelliteLevel.value = 3
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_2)
 
-    @Test
-    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
-    fun nonTerrestrial_icon_levelChanges() =
-        testScope.runTest {
-            val icon by collectLastValue(underTest.icon)
-            repository.isNonTerrestrial.value = true
-            repository.isInService.value = true
-
-            assertThat(icon)
-                .isInstanceOf(SignalIconModel.CellularTypeIconModel.SatelliteV2::class.java)
-
-            repository.satelliteLevel.value = 1
-
-            assertThat(icon?.level).isEqualTo(1)
-
-            repository.satelliteLevel.value = 3
-
-            assertThat(icon?.level).isEqualTo(3)
-        }
+        repository.satelliteLevel.value = 4
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_2)
+    }
 
     @Test
     @EnableFlags(NewSatelliteIcon.FLAG_NAME)
-    fun nonTerrestrial_icon_numberOfLevelsChanges() =
-        testScope.runTest {
-            val icon by collectLastValue(underTest.icon)
-            repository.isNonTerrestrial.value = true
+    fun nonTerrestrial_contentDescription_fromSatelliteLevel() = testScope.runTest {
+        repository.isNonTerrestrial.value = true
+        val contentDescription by collectLastValue(underTest.contentDescription)
 
-            assertThat(icon)
-                .isInstanceOf(SignalIconModel.CellularTypeIconModel.SatelliteV2::class.java)
+        repository.satelliteLevel.value = 0
+        assertThat(
+                (contentDescription as MobileContentDescription.SatelliteContentDescription).resId
+            )
+            .isEqualTo(R.string.accessibility_status_bar_satellite_no_connection)
 
-            repository.numberOfLevels.value = 5
+        repository.satelliteLevel.value = 2
+        assertThat(
+                (contentDescription as MobileContentDescription.SatelliteContentDescription).resId
+            )
+            .isEqualTo(R.string.accessibility_status_bar_satellite_poor_connection)
 
-            assertThat((icon as SignalIconModel.CellularTypeIconModel.SatelliteV2).numberOfLevels)
-                .isEqualTo(5)
-
-            repository.numberOfLevels.value = 4
-
-            assertThat((icon as SignalIconModel.CellularTypeIconModel.SatelliteV2).numberOfLevels)
-                .isEqualTo(4)
-        }
-
-    @Test
-    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
-    fun nonTerrestrial_icon_inService_noCutout() =
-        testScope.runTest {
-            val icon by collectLastValue(underTest.icon)
-            repository.isNonTerrestrial.value = true
-            repository.isInService.value = true
-
-            assertThat(icon)
-                .isInstanceOf(SignalIconModel.CellularTypeIconModel.SatelliteV2::class.java)
-            assertThat(
-                    (icon as SignalIconModel.CellularTypeIconModel.SatelliteV2).showExclamationMark
-                )
-                .isFalse()
-        }
+        repository.satelliteLevel.value = 4
+        assertThat(
+                (contentDescription as MobileContentDescription.SatelliteContentDescription).resId
+            )
+            .isEqualTo(R.string.accessibility_status_bar_satellite_good_connection)
+    }
 
     @Test
     @EnableFlags(NewSatelliteIcon.FLAG_NAME)
-    fun nonTerrestrial_icon_notInService_cutout() =
-        testScope.runTest {
-            val icon by collectLastValue(underTest.icon)
-            repository.isNonTerrestrial.value = true
-            repository.isInService.value = false
+    fun nonTerrestrial_contentDescription_fromSatelliteLevel_inflated() = testScope.runTest {
+        repository.isNonTerrestrial.value = true
+        repository.inflateSignalStrength.value = true
+        repository.numberOfLevels.value = 6
 
-            assertThat(icon)
-                .isInstanceOf(SignalIconModel.CellularTypeIconModel.SatelliteV2::class.java)
-            assertThat(
-                    (icon as SignalIconModel.CellularTypeIconModel.SatelliteV2).showExclamationMark
-                )
-                .isTrue()
-        }
+        val contentDescription by collectLastValue(underTest.contentDescription)
+
+        // Inflated level 0 -> shown level 1 -> reported level 0 (No connection)
+        repository.satelliteLevel.value = 0
+        assertThat(
+                (contentDescription as MobileContentDescription.SatelliteContentDescription).resId
+            )
+            .isEqualTo(R.string.accessibility_status_bar_satellite_no_connection)
+
+        // Inflated level 2 -> shown level 3 -> reported level 2 (Poor connection)
+        repository.satelliteLevel.value = 2
+        assertThat(
+                (contentDescription as MobileContentDescription.SatelliteContentDescription).resId
+            )
+            .isEqualTo(R.string.accessibility_status_bar_satellite_poor_connection)
+
+        // Inflated level 4 -> shown level 5 -> reported level 4 (Good connection)
+        repository.satelliteLevel.value = 4
+        assertThat(
+                (contentDescription as MobileContentDescription.SatelliteContentDescription).resId
+            )
+            .isEqualTo(R.string.accessibility_status_bar_satellite_good_connection)
+
+        // Inflated level 5 -> shown level 6 -> reported level 5 (No connection - fallback)
+        repository.satelliteLevel.value = 5
+        assertThat(
+                (contentDescription as MobileContentDescription.SatelliteContentDescription).resId
+            )
+            .isEqualTo(R.string.accessibility_status_bar_satellite_no_connection)
+    }
+
+    @Test
+    @DisableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun nonTerrestrial_contentDescription_fromSatelliteLevel_flagOff() = testScope.runTest {
+        repository.isNonTerrestrial.value = true
+        val contentDescription by collectLastValue(underTest.contentDescription)
+
+        repository.satelliteLevel.value = 0
+        assertThat(contentDescription).isNull()
+
+        repository.satelliteLevel.value = 2
+        assertThat(contentDescription).isNull()
+
+        repository.satelliteLevel.value = 4
+        assertThat(contentDescription).isNull()
+    }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun nonTerrestrial_usesSatelliteIcon() = testScope.runTest {
+        val icon by collectLastValue(underTest.icon)
+        repository.isNonTerrestrial.value = true
+
+        assertThat(icon).isInstanceOf(SignalIconModel.CellularTypeIconModel.SatelliteV2::class.java)
+    }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun nonTerrestrial_icon_levelChanges() = testScope.runTest {
+        val icon by collectLastValue(underTest.icon)
+        repository.isNonTerrestrial.value = true
+        repository.isInService.value = true
+
+        assertThat(icon).isInstanceOf(SignalIconModel.CellularTypeIconModel.SatelliteV2::class.java)
+
+        repository.satelliteLevel.value = 1
+
+        assertThat(icon?.level).isEqualTo(1)
+
+        repository.satelliteLevel.value = 3
+
+        assertThat(icon?.level).isEqualTo(3)
+    }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun nonTerrestrial_icon_numberOfLevelsChanges() = testScope.runTest {
+        val icon by collectLastValue(underTest.icon)
+        repository.isNonTerrestrial.value = true
+
+        assertThat(icon).isInstanceOf(SignalIconModel.CellularTypeIconModel.SatelliteV2::class.java)
+
+        repository.numberOfLevels.value = 5
+
+        assertThat((icon as SignalIconModel.CellularTypeIconModel.SatelliteV2).numberOfLevels)
+            .isEqualTo(5)
+
+        repository.numberOfLevels.value = 4
+
+        assertThat((icon as SignalIconModel.CellularTypeIconModel.SatelliteV2).numberOfLevels)
+            .isEqualTo(4)
+    }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun nonTerrestrial_icon_inService_noCutout() = testScope.runTest {
+        val icon by collectLastValue(underTest.icon)
+        repository.isNonTerrestrial.value = true
+        repository.isInService.value = true
+
+        assertThat(icon).isInstanceOf(SignalIconModel.CellularTypeIconModel.SatelliteV2::class.java)
+        assertThat((icon as SignalIconModel.CellularTypeIconModel.SatelliteV2).showExclamationMark)
+            .isFalse()
+    }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun nonTerrestrial_icon_notInService_cutout() = testScope.runTest {
+        val icon by collectLastValue(underTest.icon)
+        repository.isNonTerrestrial.value = true
+        repository.isInService.value = false
+
+        assertThat(icon).isInstanceOf(SignalIconModel.CellularTypeIconModel.SatelliteV2::class.java)
+        assertThat((icon as SignalIconModel.CellularTypeIconModel.SatelliteV2).showExclamationMark)
+            .isTrue()
+    }
 
     private fun expectedCellular(
         networkName: String = DEFAULT_NETWORK_NAME,
@@ -1391,6 +1319,8 @@ class MobileIconViewModelTest : SysuiTestCase() {
                 interactor,
                 airplaneModeInteractor,
                 constants,
+                kosmos.mobileContextProvider,
+                context,
                 testScope.backgroundScope,
             )
     }

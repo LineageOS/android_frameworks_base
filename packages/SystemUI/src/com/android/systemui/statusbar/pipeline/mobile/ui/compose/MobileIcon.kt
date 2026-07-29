@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -114,20 +116,26 @@ private fun MobileIcon(state: MobileIconState, iconModel: SignalIconModel.Cellul
 
     networkTypeIcon?.let { networkIcon ->
         val height = with(LocalDensity.current) { MobileIconDimensions.IconHeightSp.toDp() }
-        Box(modifier = Modifier.height(height), contentAlignment = Alignment.Center) {
-            when (networkIcon) {
-                is NetworkType.Drawable -> {
-                    Image(
-                        painter = painterResource(networkIcon.wrapped.resId),
-                        contentDescription = networkIcon.wrapped.contentDescription?.load(),
-                        modifier = Modifier.height(height),
-                        colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
-                        contentScale = ContentScale.FillHeight,
-                    )
-                }
 
-                is NetworkType.Text -> {
-                    networkIcon.text.load()?.let { TextIcon(it) }
+        // Provide the RAT context needed for the resource overlays
+        key(state.mobileContext) {
+            CompositionLocalProvider(LocalContext provides state.mobileContext) {
+                Box(modifier = Modifier.height(height), contentAlignment = Alignment.Center) {
+                    when (networkIcon) {
+                        is NetworkType.Drawable -> {
+                            Image(
+                                painter = painterResource(networkIcon.wrapped.resId),
+                                contentDescription = networkIcon.wrapped.contentDescription?.load(),
+                                modifier = Modifier.height(height),
+                                colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
+                                contentScale = ContentScale.FillHeight,
+                            )
+                        }
+
+                        is NetworkType.Text -> {
+                            networkIcon.text.load()?.let { TextIcon(it) }
+                        }
+                    }
                 }
             }
         }
