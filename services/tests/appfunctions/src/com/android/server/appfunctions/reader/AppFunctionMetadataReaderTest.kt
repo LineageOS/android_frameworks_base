@@ -22,10 +22,15 @@ import android.app.appfunctions.AppFunctionMetadata.PROPERTY_SCHEMA_VERSION
 import android.app.appfunctions.AppFunctionName
 import android.app.appfunctions.AppFunctionRuntimeMetadata.PROPERTY_ENABLED
 import android.app.appfunctions.AppFunctionRuntimeMetadata.PROPERTY_PACKAGE_NAME
+import android.app.appfunctions.AppFunctionManagerHelper.AppFunctionNotFoundException
 import android.app.appfunctions.AppFunctionStaticMetadataHelper
+import android.app.appfunctions.flags.Flags
 import android.app.appsearch.GenericDocument
 import android.app.appsearch.SearchResult
+import android.platform.test.annotations.RequiresFlagsDisabled
+import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.CheckFlagsRule
+import java.util.concurrent.ExecutionException
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import com.android.internal.infra.AndroidFuture
 import com.android.server.appfunctions.FutureGlobalSearchSession
@@ -35,6 +40,7 @@ import com.android.server.appfunctions.dynamic.MultiUserDynamicAppFunctionRegist
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -80,15 +86,13 @@ class AppFunctionMetadataReaderTest {
 
     @Test
     fun getAppFunctionStates_missingRuntimeMetadata_returnsEmptyList() = doBlocking {
-        val resultMissingRuntime =
-            SearchResult.Builder("", "").setGenericDocument(STATIC_METADATA_DOCUMENT).build()
         val testFutureSearchResults =
             object : FutureSearchResults {
                 var pageNumber = 0
 
                 override fun getNextPage(): AndroidFuture<List<SearchResult?>?> {
                     return when (pageNumber++) {
-                        0 -> AndroidFuture.completedFuture(listOf(resultMissingRuntime))
+                        0 -> AndroidFuture.completedFuture(listOf(GET_APP_FUNCTION_STATE_SEARCH_RESULT_MISSING_RUNTIME))
                         else -> AndroidFuture.completedFuture(listOf())
                     }
                 }
@@ -185,6 +189,77 @@ class AppFunctionMetadataReaderTest {
         assertThat(targetApps).containsExactly("testPackage")
     }
 
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_FIX_IS_APP_FUNCTION_ENABLED_EXCEPTION)
+    fun getAppFunctionEnabledState_missingRuntimeMetadata_flagEnabled_throwsAppFunctionNotFoundException() = doBlocking {
+        val testFutureSearchResults =
+            object : FutureSearchResults {
+                var pageNumber = 0
+
+                override fun getNextPage(): AndroidFuture<List<SearchResult?>?> {
+                    return when (pageNumber++) {
+                        0 -> AndroidFuture.completedFuture(listOf(GET_APP_FUNCTION_STATE_SEARCH_RESULT_MISSING_RUNTIME))
+                        else -> AndroidFuture.completedFuture(listOf())
+                    }
+                }
+
+                override fun close() {}
+            }
+        val futureGlobalSearchSession = mock<FutureGlobalSearchSession>()
+        whenever(futureGlobalSearchSession.search(any(), any()))
+            .thenReturn(AndroidFuture.completedFuture(testFutureSearchResults))
+
+        val resultFuture =
+            appFunctionMetadataReader.getAppFunctionEnabledState(
+                futureGlobalSearchSession,
+                AppFunctionName("testPackage", "testFunctionId"),
+                0,
+            )
+
+        val exception = assertThrows(
+            ExecutionException::class.java
+        ) {
+            resultFuture.get()
+        }
+        assertThat(exception.cause).isInstanceOf(AppFunctionNotFoundException::class.java)
+    }
+
+    @Test
+    @RequiresFlagsDisabled(Flags.FLAG_FIX_IS_APP_FUNCTION_ENABLED_EXCEPTION)
+    fun getAppFunctionEnabledState_missingRuntimeMetadata_flagDisabled_throwsRuntimeException() = doBlocking {
+        val testFutureSearchResults =
+            object : FutureSearchResults {
+                var pageNumber = 0
+
+                override fun getNextPage(): AndroidFuture<List<SearchResult?>?> {
+                    return when (pageNumber++) {
+                        0 -> AndroidFuture.completedFuture(listOf(GET_APP_FUNCTION_STATE_SEARCH_RESULT_MISSING_RUNTIME))
+                        else -> AndroidFuture.completedFuture(listOf())
+                    }
+                }
+
+                override fun close() {}
+            }
+        val futureGlobalSearchSession = mock<FutureGlobalSearchSession>()
+        whenever(futureGlobalSearchSession.search(any(), any()))
+            .thenReturn(AndroidFuture.completedFuture(testFutureSearchResults))
+
+        val resultFuture =
+            appFunctionMetadataReader.getAppFunctionEnabledState(
+                futureGlobalSearchSession,
+                AppFunctionName("testPackage", "testFunctionId"),
+                0,
+            )
+
+        val exception = assertThrows(
+            ExecutionException::class.java
+        ) {
+            resultFuture.get()
+        }
+        assertThat(exception.cause).isInstanceOf(RuntimeException::class.java)
+        assertThat(exception.cause).isNotInstanceOf(AppFunctionNotFoundException::class.java)
+    }
+
     private fun doBlocking(block: suspend CoroutineScope.() -> Unit) = runBlocking(block = block)
 
     companion object {
@@ -253,5 +328,7 @@ class AppFunctionMetadataReaderTest {
                         .build()
                 )
                 .build()
+        val GET_APP_FUNCTION_STATE_SEARCH_RESULT_MISSING_RUNTIME =
+            SearchResult.Builder("", "").setGenericDocument(STATIC_METADATA_DOCUMENT).build()
     }
 }

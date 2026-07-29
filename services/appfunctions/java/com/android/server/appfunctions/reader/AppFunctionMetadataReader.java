@@ -224,12 +224,23 @@ public final class AppFunctionMetadataReader {
                             }
                             List<SearchResult> joinedResult = result.getFirst().getJoinedResults();
                             if (joinedResult.size() != 1) {
-                                return AndroidFuture.failedFuture(
-                                        new RuntimeException(
-                                                TextUtils.formatSimple(
-                                                        "Expected 1 GenericDocument for"
-                                                                + " runtimeMetadata, found %d",
-                                                        joinedResult.size())));
+                                if (android.app.appfunctions.flags.Flags
+                                        .fixIsAppFunctionEnabledException()) {
+                                    return AndroidFuture.failedFuture(
+                                            new AppFunctionManagerHelper
+                                                    .AppFunctionNotFoundException(
+                                                    TextUtils.formatSimple(
+                                                            "Expected 1 GenericDocument for"
+                                                                    + " runtimeMetadata, found %d",
+                                                            joinedResult.size())));
+                                } else {
+                                    return AndroidFuture.failedFuture(
+                                            new RuntimeException(
+                                                    TextUtils.formatSimple(
+                                                            "Expected 1 GenericDocument for"
+                                                                    + " runtimeMetadata, found %d",
+                                                            joinedResult.size())));
+                                }
                             }
 
                             GenericDocument staticDocument = result.getFirst().getGenericDocument();
