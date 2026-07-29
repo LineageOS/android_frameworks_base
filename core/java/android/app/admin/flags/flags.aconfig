@@ -1163,10 +1163,17 @@ flag {
   bug: "489599556"
 }
 
-
 flag {
   name: "enable_add_user_disabled_for_multiuser_management_po"
   namespace: "enterprise"
   description: "Allow Profile Owners on multi-user management devices to set DISALLOW_ADD_USER."
   bug: "444380935"
+}
+
+flag {
+  name: "policy_streamlining_task_continuity_handoff"
+  namespace: "enterprise"
+  description: "Enables task continuity handoff policy streamlining"
+  bug: "495251571"
+  is_exported: true
 }
