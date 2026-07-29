@@ -34,6 +34,7 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.SignedPackage;
+import android.content.pm.SignedPackageWithMetadata;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Binder;
@@ -683,10 +684,10 @@ public class SearchManagerService extends ISearchManager.Stub {
                     Slog.w(TAG, "Failed to query AllowlistManager: " + response.getStatus());
                     return;
                 }
-                ArrayList<SignedPackage> allowedPackages =
+                ArrayList<SignedPackageWithMetadata> allowedPackages =
                         response.getData().getParcelableArrayList(
-                                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES,
-                                SignedPackage.class);
+                                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
+                                SignedPackageWithMetadata.class);
 
                 if (CollectionUtils.isEmpty(allowedPackages)) {
                     roleManager.removeRoleHolderAsUser(RoleManager.ROLE_SEARCH_ENGINE, roleHolder,

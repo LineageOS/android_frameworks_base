@@ -19,6 +19,7 @@ package com.android.server.allowlist;
 import static android.permission.flags.Flags.allowlistV2ChangesEnabled;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.appfunctions.flags.Flags;
 import android.content.pm.SignedPackage;
 import android.content.pm.SignedPackageWithMetadata;
@@ -158,7 +159,7 @@ public final class AllowlistShellCommand extends ShellCommand {
         checkShellRequirementForAllowlist(allowlistId);
 
         String packageArg = getNextArgRequired();
-        String metadataArg = getNextArgRequired();
+        String metadataArg = getNextArg();
 
         SignedPackage signedPackage = getSignedPackageFromShell(packageArg);
         Bundle metadata = getBundleFromShell(metadataArg);
@@ -276,9 +277,9 @@ public final class AllowlistShellCommand extends ShellCommand {
     }
 
     @NonNull
-    Bundle getBundleFromShell(@NonNull String value) {
+    Bundle getBundleFromShell(@Nullable String value) {
         Bundle bundle = new Bundle();
-        if (value.trim().isEmpty()) {
+        if (value == null || value.trim().isEmpty()) {
             return bundle;
         }
         String[] entries = value.split(";");
