@@ -91,4 +91,6 @@ bool isP010SupportedForHEVC();
 // returns nullopt if an issue was encountered while retrieving frame info
 std::optional<bool> hasRestoreFrame(SkAndroidCodec& codec);
 
+int adjustFrameDuration(int durationMs, SkEncodedImageFormat format);
+
 }  // namespace android

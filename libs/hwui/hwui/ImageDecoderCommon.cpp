@@ -18,6 +18,7 @@
 
 #include <HardwareBitmapUploader.h>
 #include <SkAndroidCodec.h>
+#include <SkAnimatedImage.h>
 #include <SkCodecAnimation.h>
 
 #include <mutex>
@@ -191,6 +192,18 @@ std::optional<bool> hasRestoreFrame(SkAndroidCodec& codec) {
         }
     }
     return false;
+}
+
+int adjustFrameDuration(int durationMs, SkEncodedImageFormat format) {
+    if (durationMs == SkAnimatedImage::kFinished) {
+        return SkAnimatedImage::kFinished;
+    }
+
+    // Match Chrome & Firefox behavior that gifs with a duration <= 10ms is bumped to 100ms
+    if (format == SkEncodedImageFormat::kGIF) {
+        return durationMs <= 10 ? 100 : durationMs;
+    }
+    return durationMs;
 }
 
 }  // namespace android

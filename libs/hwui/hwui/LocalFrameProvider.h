@@ -21,6 +21,7 @@
 #include <mutex>
 
 #include "FrameProvider.h"
+#include "ImageDecoderCommon.h"
 
 namespace android {
 
@@ -32,7 +33,7 @@ public:
     Snapshot decodeNextFrame() override {
         std::lock_guard lock(mImageLock);
         Snapshot snap;
-        snap.mDurationMS = adjustFrameDuration(mSkAnimatedImage->decodeNextFrame());
+        snap.mDurationMS = adjustFrameDuration(mSkAnimatedImage->decodeNextFrame(), mFormat);
         snap.mPic = mSkAnimatedImage->makePictureSnapshot();
         return snap;
     }
@@ -42,7 +43,7 @@ public:
         Snapshot snap;
         mSkAnimatedImage->reset();
         snap.mPic = mSkAnimatedImage->makePictureSnapshot();
-        snap.mDurationMS = adjustFrameDuration(mSkAnimatedImage->currentFrameDuration());
+        snap.mDurationMS = adjustFrameDuration(mSkAnimatedImage->currentFrameDuration(), mFormat);
         return snap;
     }
 
@@ -58,7 +59,7 @@ public:
 
     int currentFrameDuration() override {
         std::lock_guard lock(mImageLock);
-        return adjustFrameDuration(mSkAnimatedImage->currentFrameDuration());
+        return adjustFrameDuration(mSkAnimatedImage->currentFrameDuration(), mFormat);
     }
 
     bool getFilterBitmap() const override {
@@ -111,20 +112,10 @@ public:
 
     int advanceFrame() override {
         std::lock_guard lock(mImageLock);
-        return adjustFrameDuration(mSkAnimatedImage->decodeNextFrame());
+        return adjustFrameDuration(mSkAnimatedImage->decodeNextFrame(), mFormat);
     }
 
 private:
-    int adjustFrameDuration(int durationMs) {
-        if (durationMs == SkAnimatedImage::kFinished) {
-            return SkAnimatedImage::kFinished;
-        }
-        if (mFormat == SkEncodedImageFormat::kGIF) {
-            return durationMs <= 10 ? 100 : durationMs;
-        }
-        return durationMs;
-    }
-
     sk_sp<SkAnimatedImage> mSkAnimatedImage GUARDED_BY(mImageLock);
     const SkEncodedImageFormat mFormat;
     mutable std::mutex mImageLock;
