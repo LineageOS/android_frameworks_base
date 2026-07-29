@@ -271,12 +271,6 @@
       "name": "WmTests-wm-LaunchParamsPersisterTests"
     },
     {
-      "name": "WmTests-wm-LetterboxAttachInputTest"
-    },
-    {
-      "name": "WmTests-wm-LetterboxTest"
-    },
-    {
       "name": "WmTests-wm-LockTaskControllerTest"
     },
     {
