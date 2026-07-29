@@ -366,6 +366,7 @@ import com.android.server.Watchdog;
 import com.android.server.am.ActivityManagerService;
 import com.android.server.am.UserState;
 import com.android.server.dataleakprevention.DataLeakPreventionManagerInternal;
+import com.android.server.dataleakprevention.ScreenRecordingSessionState;
 import com.android.server.input.InputManagerService;
 import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.pm.UserManagerInternal;
@@ -9539,27 +9540,20 @@ public class WindowManagerService extends IWindowManager.Stub
         @Override
         public boolean setContentRecordingSession(
                 @Nullable ContentRecordingSession incomingSession) {
-            synchronized (mGlobalLock) {
-                // Allow the controller to handle teardown of a non-task session.
-                if (incomingSession == null
-                        || incomingSession.getContentToRecord() != RECORD_CONTENT_TASK) {
-                    mContentRecordingController.setContentRecordingSessionLocked(incomingSession,
+            // Allow the controller to handle teardown of a non-task session.
+            if (incomingSession == null) {
+                synchronized (mGlobalLock) {
+                    mContentRecordingController.setContentRecordingSessionLocked(null,
                             WindowManagerService.this);
                     return true;
                 }
-                // For a task session, find the activity identified by the launch cookie.
-                final WindowContainerInfo wci =
-                        getTaskWindowContainerInfoForRecordingSession(incomingSession);
-                if (wci == null) {
-                    Slog.w(TAG, "Handling a new recording session; unable to find the "
-                            + "WindowContainerToken");
-                    return false;
-                }
-                // Replace the launch cookie in the session details with the task's
-                // WindowContainerToken.
-                incomingSession.setTokenToRecord(wci.getToken().asBinder());
-                // Also replace the UNKNOWN target UID with the actual UID.
-                incomingSession.setTargetUid(wci.getUid());
+            }
+
+            if (!checkDataLeakPreventionPolicy(incomingSession)) {
+                return false;
+            }
+
+            synchronized (mGlobalLock) {
                 mContentRecordingController.setContentRecordingSessionLocked(incomingSession,
                         WindowManagerService.this);
                 return true;
@@ -11298,6 +11292,81 @@ public class WindowManagerService extends IWindowManager.Stub
                         + " due to DLP policy restriction");
             }
         }
+    }
+
+    /**
+     * Checks the Data Leak Prevention (DLP) policy for a content recording session.
+     *
+     * <p>This method checks if the capturing application (owner of the session) is allowed to
+     * record the source content (either a display or a specific task) based on the active DLP
+     * policies.
+     *
+     * @param session the content recording session to check
+     * @return {@code true} if the session is allowed by DLP policy, {@code false} if it should be
+     *         blocked.
+     */
+    private boolean checkDataLeakPreventionPolicy(@NonNull ContentRecordingSession session) {
+        final int capturingUid = session.getRecordingOwnerUid();
+        if (capturingUid == android.os.Process.INVALID_UID && mDlpManagerInternal != null) {
+            Slog.w(TAG, "Content Recording: Missing recording owner UID in session: " + session);
+            return false;
+        }
+
+        final List<Integer> sourceUids = new ArrayList<>();
+        synchronized (mGlobalLock) {
+            if (session.getContentToRecord() == RECORD_CONTENT_TASK) {
+                final WindowContainerInfo wci =
+                        getTaskWindowContainerInfoForRecordingSession(session);
+                if (wci == null) {
+                    Slog.w(TAG, "Handling a new recording session; unable to find the "
+                            + "WindowContainerToken");
+                    return false;
+                }
+                // Replace the launch cookie in the session details with the task's
+                // WindowContainerToken.
+                session.setTokenToRecord(wci.getToken().asBinder());
+                // Also replace the UNKNOWN target UID with the actual UID.
+                session.setTargetUid(wci.getUid());
+
+                int sourceUid = session.getTargetUid();
+                if (sourceUid != ContentRecordingSession.TARGET_UID_UNKNOWN
+                        && sourceUid != ContentRecordingSession.TARGET_UID_FULL_SCREEN) {
+                    sourceUids.add(sourceUid);
+                }
+            } else if (session.getContentToRecord()
+                    == ContentRecordingSession.RECORD_CONTENT_DISPLAY) {
+                final DisplayContent dc = mRoot.getDisplayContent(session.getDisplayToRecord());
+                if (dc != null) {
+                    dc.forAllWindows(w -> {
+                        if (w.isVisible()) {
+                            sourceUids.add(w.getOwningUid());
+                        }
+                    }, true /* traverseTopToBottom */);
+                }
+            }
+        } // end synchronized
+
+        if (mDlpManagerInternal == null) {
+            return true;
+        }
+
+        if (sourceUids.isEmpty()) {
+            return true;
+        }
+
+        final List<Integer> userIds = new ArrayList<>();
+        for (int i = 0; i < sourceUids.size(); i++) {
+            userIds.add(UserHandle.getUserId(sourceUids.get(i)));
+        }
+        if (mDlpManagerInternal.isScreenCaptureDataLeakPreventionEnabled(userIds)) {
+            DataLeakPreventionVerdict verdict = mDlpManagerInternal.checkScreenRecordingAction(
+                    sourceUids, capturingUid,
+                    ScreenRecordingSessionState.SCREEN_RECORDING_SESSION_START);
+            if (verdict instanceof DataLeakPreventionVerdictBlock) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override
