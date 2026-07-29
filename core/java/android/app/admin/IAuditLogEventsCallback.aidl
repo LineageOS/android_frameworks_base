@@ -17,8 +17,9 @@
 package android.app.admin;
 
 import android.app.admin.SecurityLog;
+import android.content.pm.ParceledListSlice;
 
 /** @hide */
 oneway interface IAuditLogEventsCallback {
-    void onNewAuditLogEvents(in List<SecurityLog.SecurityEvent> events);
+    void onNewAuditLogEvents(in ParceledListSlice<SecurityLog.SecurityEvent> events);
 }
