@@ -26,10 +26,13 @@ import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContent
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,6 +53,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Dp
@@ -64,6 +68,7 @@ import com.android.systemui.Flags
 import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaCard
 import com.android.systemui.res.R
+import com.android.systemui.scene.ui.composable.ShadeDimens
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.HeadsUpMediaAlertViewModel
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
@@ -126,7 +131,7 @@ fun ContentScope.HeadsUpPlaceholder(
 
 /**
  * A version of [HeadsUpPlaceholder] that can be swiped up off the top edge of the screen by the
- * user. When swiped up, the heads up notification is snoozed.
+ * user. When swiped up, the heads-up notification is snoozed.
  *
  * @param stackScrollView The legacy view that hosts the notification stack.
  * @param viewModel The view model for placeholder state.
@@ -203,8 +208,29 @@ fun ContentScope.SnoozableHeadsUpPlaceholder(
             }
         }
 
-    val horizontalAlignment = viewModel.horizontalAlignment
+    val horizontalAlignment =
+        if (Flags.unifiedShadeDimensions()) {
+            ShadeDimens.Notifications.horizontalAlignment
+        } else {
+            viewModel.horizontalAlignment
+        }
     val halfScreenWidth = LocalWindowInfo.current.containerSize.width / 2
+    val placeholderWidth =
+        if (Flags.unifiedShadeDimensions()) {
+            val layoutDirection = LocalLayoutDirection.current
+            val margins = ShadeDimens.Notifications.margins
+            Modifier.padding(
+                    start = margins.calculateStartPadding(layoutDirection),
+                    end = margins.calculateEndPadding(layoutDirection),
+                )
+                .width(ShadeDimens.Notifications.width)
+        } else {
+            Modifier
+                // In side-aligned layouts, HUNs are limited to half the screen width.
+                .thenIf(horizontalAlignment != Alignment.CenterHorizontally) {
+                    Modifier.width { halfScreenWidth }
+                }
+        }
 
     // Reset when the HUN state changes
     LaunchedEffect(isSnoozable) {
@@ -232,10 +258,7 @@ fun ContentScope.SnoozableHeadsUpPlaceholder(
         viewModel = viewModel,
         modifier =
             modifier
-                // In side-aligned layouts, HUNs are limited to half the screen width.
-                .thenIf(horizontalAlignment != Alignment.CenterHorizontally) {
-                    Modifier.width { halfScreenWidth }
-                }
+                .then(placeholderWidth)
                 .offset {
                     IntOffset(
                         x = if (horizontalAlignment == Alignment.End) halfScreenWidth else 0,
@@ -270,15 +293,18 @@ fun ContentScope.SnoozableHeadsUpPlaceholder(
     ) {
         val currentMediaAlertVm by rememberUpdatedState(mediaAlertVm)
         if (Flags.umoHeadsUp() && mediaAlertVm != null) {
+            val paddingHorizontal =
+                if (Flags.unifiedShadeDimensions()) {
+                    ShadeDimens.Notifications.contentPaddingHorizontal
+                } else {
+                    dimensionResource(id = R.dimen.notification_side_paddings_single)
+                }
             MediaCard(
                 viewModelFactory = mediaAlertVm.mediaViewModelFactory,
                 sessionId = mediaAlertVm.sessionId,
                 location = Media.Location.STATUS_BAR_POPUP,
                 modifier =
-                    Modifier.padding(
-                            horizontal =
-                                dimensionResource(id = R.dimen.notification_side_paddings_single)
-                        )
+                    Modifier.padding(horizontal = paddingHorizontal)
                         .pointerInput(Unit) {
                             // Save media session in case it changes or is canceled during gesture
                             var vmOnTouch: HeadsUpMediaAlertViewModel? = null
