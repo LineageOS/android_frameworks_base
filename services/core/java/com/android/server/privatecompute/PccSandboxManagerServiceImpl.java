@@ -108,7 +108,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -208,7 +207,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         try {
             clearAuditLogsForAllUsers();
             if (Flags.enablePccAuditabilityUpdates()) {
-                if (mInjector.auditModeEnabled()) {
+                if (mInjector.getAuditModeStatus() != PccSandboxManager.STATUS_OFF) {
                     rescheduleAuditLogCleanup();
                 }
             } else {
@@ -238,7 +237,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     }
 
     private void clearAuditLogForUser(int userId) {
-        if (Flags.enablePccAuditabilityUpdates() && mInjector.auditModeEnabled()) {
+        if (Flags.enablePccAuditabilityUpdates() && isAuditModeEnabled()) {
             synchronized (mAuditModeLock) {
                 AuditModeContext context = mAuditModeContexts.get(userId);
                 if (context != null) {
@@ -284,21 +283,17 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
 
         int getAuditModeStatus() {
             return PccProperties.audit_mode_status()
-                    .map(status -> switch (status) {
+                    .map(s -> switch (s) {
                         case OFF -> PccSandboxManager.STATUS_OFF;
                         case LIMITED -> PccSandboxManager.STATUS_LIMITED;
                         case ALL -> PccSandboxManager.STATUS_ALL;
                         default -> PccSandboxManager.STATUS_LIMITED;
                     })
-                    .orElseGet(
-                            () ->
-                                    PccProperties.audit_mode_enabled().orElse(false)
-                                            ? PccSandboxManager.STATUS_ALL
-                                            : PccSandboxManager.STATUS_LIMITED);
+                    .orElse(PccSandboxManager.STATUS_LIMITED);
         }
 
         boolean auditModeEnabled() {
-            return getAuditModeStatus() != PccSandboxManager.STATUS_OFF;
+            return PccProperties.audit_mode_enabled().orElse(false);
         }
 
         void setAuditModeStatus(int status) {
@@ -313,8 +308,14 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 default ->
                         syspropStatus = PccProperties.audit_mode_status_values.LIMITED;
             }
-            PccProperties.audit_mode_status(syspropStatus);
-            PccProperties.audit_mode_enabled(status != PccSandboxManager.STATUS_OFF);
+            try {
+                PccProperties.audit_mode_status(syspropStatus);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Failed to set audit_mode_status sysprop", e);
+            }
+            if (!Flags.enablePccAuditabilityUpdates()) {
+                PccProperties.audit_mode_enabled(status != PccSandboxManager.STATUS_OFF);
+            }
         }
 
         AlarmManager getAlarmManager(Context context) {
@@ -415,6 +416,12 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         return mInternal.isPccTrustedSystemComponent(uid, packageName);
     }
 
+    private boolean isAuditModeEnabled() {
+        return Flags.enablePccAuditabilityUpdates()
+                ? mInjector.getAuditModeStatus() != PccSandboxManager.STATUS_OFF
+                : mInjector.auditModeEnabled();
+    }
+
     @Override
     @RequiresNoPermission
     public void writeToAuditLog(@NonNull PersistableBundle bundle, @NonNull String packageName) {
@@ -512,7 +519,8 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         }
 
         synchronized (mAuditModeLock) {
-            if (!mInjector.auditModeEnabled()) {
+            boolean auditEnabled = isAuditModeEnabled();
+            if (!auditEnabled) {
                 if (!Flags.enablePccAuditabilityUpdates()) {
                     // If audit mode was toggled off, clean up, including writing pending data to
                     // disk.
@@ -679,17 +687,19 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     pw.println("Cleared all egress rate limits");
                     return 0;
                 }
-                case "audit-start" -> {
-                    synchronized (mAuditModeLock) {
-                        setAuditModeStatus(pw, PccSandboxManager.STATUS_ALL);
-                    }
+                case "audit-all", "audit-start" -> {
+                    transitionAuditModeStatus(PccSandboxManager.STATUS_ALL);
+                    pw.println("Audit mode status set to ALL");
                     return 0;
                 }
-                case "audit-stop" -> {
-                    synchronized (mAuditModeLock) {
-                        setAuditModeStatus(pw, PccSandboxManager.STATUS_OFF);
-                        transitionAuditModeStatus(PccSandboxManager.STATUS_OFF);
-                    }
+                case "audit-limited", "audit-stop" -> {
+                    transitionAuditModeStatus(PccSandboxManager.STATUS_LIMITED);
+                    pw.println("Audit mode status set to LIMITED");
+                    return 0;
+                }
+                case "audit-off" -> {
+                    transitionAuditModeStatus(PccSandboxManager.STATUS_OFF);
+                    pw.println("Audit mode status set to OFF");
                     return 0;
                 }
                 case "read-intelligence-audit-log" -> {
@@ -707,7 +717,8 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                         return -1;
                     }
 
-                    if (PccProperties.audit_mode_enabled().orElse(true)) {
+                    boolean auditEnabled = isAuditModeEnabled();
+                    if (auditEnabled) {
                         pw.println(
                                 "Warning: Audit in progress. Results may be incomplete. Call"
                                     + " 'audit-stop' to save buffers before reading.");
@@ -754,21 +765,6 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 return false;
             }
             return true;
-        }
-
-        private void setAuditModeStatus(PrintWriter pw, int status) {
-            try {
-                boolean enabled = (status != PccSandboxManager.STATUS_OFF);
-                PccProperties.audit_mode_enabled(enabled);
-                Optional<Boolean> value = PccProperties.audit_mode_enabled();
-                if (value.isPresent() && value.get() == enabled) {
-                    pw.println("Audit mode " + (enabled ? "enabled" : "disabled"));
-                } else {
-                    pw.println("Failed to " + (enabled ? "enable" : "disable") + " audit mode");
-                }
-            } catch (RuntimeException e) {
-                Log.e(TAG, "Failed to set audit_mode_enabled sysprop", e);
-            }
         }
 
         @Override
@@ -1424,7 +1420,6 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     private void transitionAuditModeStatus(int status) {
         synchronized (mAuditModeLock) {
             mInjector.setAuditModeStatus(status);
-            // TODO(b/528949714): fully support Off/Limited/All
             if (status == PccSandboxManager.STATUS_OFF) {
                 stopAudit();
                 if (Flags.enablePccAuditabilityUpdates()) {
