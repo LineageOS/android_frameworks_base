@@ -16,6 +16,8 @@
 
 package android.service.personalcontext.understander;
 import android.annotation.Hide;
+import android.annotation.Nullable;
+import android.app.PendingIntent;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.service.personalcontext.destination.ContextDestination;
@@ -34,9 +36,13 @@ import java.util.Map;
 @Hide
 public final class UnderstandCallbackResponse implements Parcelable {
     final Map<ContextDestination, ContextInsight> mInsights;
+    private final @Nullable PendingIntent mFeedbackActivity;
 
-    public UnderstandCallbackResponse(Map<ContextDestination, ContextInsight> insights) {
+    public UnderstandCallbackResponse(
+            Map<ContextDestination, ContextInsight> insights,
+            @Nullable PendingIntent feedbackActivity) {
         mInsights = insights != null ? insights : Collections.emptyMap();
+        mFeedbackActivity = feedbackActivity;
     }
 
     private UnderstandCallbackResponse(Parcel in) {
@@ -47,6 +53,7 @@ public final class UnderstandCallbackResponse implements Parcelable {
                     in.readParcelable(null, ContextDestination.class),
                     in.readParcelable(null, ContextInsightWrapper.class).getContextInsight());
         }
+        mFeedbackActivity = in.readParcelable(null, PendingIntent.class);
     }
 
     public static final Creator<UnderstandCallbackResponse> CREATOR =
@@ -74,9 +81,15 @@ public final class UnderstandCallbackResponse implements Parcelable {
             dest.writeParcelable(entry.getKey(), flags);
             dest.writeParcelable(new ContextInsightWrapper(entry.getValue()), flags);
         }
+        dest.writeParcelable(mFeedbackActivity, flags);
     }
 
     public Map<ContextDestination, ContextInsight> getInsights() {
         return mInsights;
+    }
+
+    @Nullable
+    public PendingIntent getFeedbackActivity() {
+        return mFeedbackActivity;
     }
 }

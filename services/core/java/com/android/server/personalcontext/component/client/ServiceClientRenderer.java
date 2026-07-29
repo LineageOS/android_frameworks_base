@@ -19,6 +19,7 @@ package com.android.server.personalcontext.component.client;
 
 import android.annotation.Hide;
 import android.annotation.PermissionManuallyEnforced;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
 import android.os.Handler;
@@ -36,6 +37,7 @@ import android.service.personalcontext.renderer.IInsightRenderer;
 import android.util.Slog;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.ContextSurface;
@@ -130,6 +132,14 @@ public class ServiceClientRenderer
     public void render(
             @NonNull ContextInsight insight,
             @NonNull ContextSurface contextSurface) {
+        render(insight, contextSurface, null);
+    }
+
+    @Override
+    public void render(
+            @NonNull ContextInsight insight,
+            @NonNull ContextSurface contextSurface,
+            @Nullable PendingIntent feedbackActivity) {
         if (!isAllowed(
                 AccessController.ACCESS_PCC_OR_AUTO_COMPANION_ROLE
                 | AccessController.ACCESS_RECEIVE_INSIGHTS_PERMISSION
@@ -148,12 +158,22 @@ public class ServiceClientRenderer
 
         runWithScopedBinder((binder, opCallback) -> {
             try {
-                binder.render(getParcelComponentId(),
+                binder.renderWithFeedback(getParcelComponentId(),
                         new ContextInsightWrapper(insight),
                         renderToken,
+                        feedbackActivity,
                         opCallback);
-            } catch (RemoteException e) {
-                Slog.e(TAG, "Failed to render insight", e);
+            } catch (RemoteException | UnsupportedOperationException e) {
+                Slog.d(TAG, "renderWithFeedback failed or not supported, falling back to render: "
+                        + e.getMessage());
+                try {
+                    binder.render(getParcelComponentId(),
+                            new ContextInsightWrapper(insight),
+                            renderToken,
+                            opCallback);
+                } catch (RemoteException ex) {
+                    Slog.e(TAG, "Failed to render insight", ex);
+                }
             }
         });
     }
