@@ -268,6 +268,7 @@ object NotificationIconContainerViewBinder {
                         }
                     }
                 view.setMaxIconsAmount(maxIconsAmount)
+                view.setEnableOverflowDot(iconsData.enableOverflowDot)
 
                 // Track the binding failures so that they appear in dumpsys.
                 notifyBindingFailures(failedBindings)

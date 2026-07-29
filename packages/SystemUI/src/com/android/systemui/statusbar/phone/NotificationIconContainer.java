@@ -22,7 +22,6 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.drawable.Icon;
 import android.util.AttributeSet;
-import android.util.Log;
 import android.util.Property;
 import android.view.ContextThemeWrapper;
 import android.view.View;
@@ -35,6 +34,7 @@ import androidx.collection.ArrayMap;
 import com.android.app.animation.Interpolators;
 import com.android.internal.statusbar.StatusBarIcon;
 import com.android.settingslib.Utils;
+import com.android.systemui.headline.shared.StatusBarHeadline;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.StatusBarIconView;
 import com.android.systemui.statusbar.notification.stack.AnimationFilter;
@@ -99,6 +99,7 @@ public class NotificationIconContainer extends ViewGroup {
     }.setDuration(200).setDelay(50);
 
     private int mMaxIcons = Integer.MAX_VALUE;
+    private boolean mEnableOverflowDot = true;
     private boolean mOverrideIconColor;
     private boolean mUseInverseOverrideIconColor;
     private boolean mIsStaticLayout = true;
@@ -203,7 +204,10 @@ public class NotificationIconContainer extends ViewGroup {
         for (int i = 0; i < childCount; i++) {
             View child = getChildAt(i);
             measureChild(child, childWidthSpec, heightMeasureSpec);
-            if (i <= maxVisibleIcons) {
+            // When overflow dot is disabled, no dot is rendered and overflowing icons are hidden,
+            // so we only measure up to maxVisibleIcons items
+            int maxIconsToMeasure = mEnableOverflowDot ? maxVisibleIcons : maxVisibleIcons - 1;
+            if (i <= maxIconsToMeasure) {
                 totalWidth += child.getMeasuredWidth();
             }
         }
@@ -428,7 +432,7 @@ public class NotificationIconContainer extends ViewGroup {
     @VisibleForTesting
     boolean isOverflowing(boolean isLastChild, float translationX, float layoutEnd,
             float iconSize) {
-        if (isLastChild) {
+        if (isLastChild || !mEnableOverflowDot) {
             return translationX + iconSize > layoutEnd;
         } else {
             // If the child is not the last child, we need to ensure that we have room for the next
@@ -491,21 +495,36 @@ public class NotificationIconContainer extends ViewGroup {
                 IconState iconState = mIconStates.get(view);
                 int dotWidth = mStaticDotDiameter + mDotPadding;
                 iconState.setXTranslation(translationX);
-                boolean isLastChild = i == childCount - 1;
-                if (!mIsShowingOverflowDot) {
-                    if (iconState.iconAppearAmount < 0.8f && isLastChild) {
-                        iconState.visibleState = StatusBarIconView.STATE_ICON;
+                if (mEnableOverflowDot) {
+                    boolean isLastChild = i == childCount - 1;
+                    if (!mIsShowingOverflowDot) {
+                        if (iconState.iconAppearAmount < 0.8f && isLastChild) {
+                            iconState.visibleState = StatusBarIconView.STATE_ICON;
+                        } else {
+                            iconState.visibleState =
+                                    isLastChild
+                                            ? StatusBarIconView.STATE_DOT
+                                            : StatusBarIconView.STATE_HIDDEN;
+                            mIsShowingOverflowDot = true;
+                        }
+                        mLastVisibleIconState = iconState;
                     } else {
                         iconState.visibleState = isLastChild ?
                                 StatusBarIconView.STATE_DOT :
                                 StatusBarIconView.STATE_HIDDEN;
-                        mIsShowingOverflowDot = true;
                     }
-                    mLastVisibleIconState = iconState;
                 } else {
-                    iconState.visibleState = isLastChild ?
-                            StatusBarIconView.STATE_DOT :
-                            StatusBarIconView.STATE_HIDDEN;
+                    iconState.visibleState = StatusBarIconView.STATE_HIDDEN;
+                }
+            }
+            // When overflow dot is disabled, the last visible icon is the one immediately preceding
+            // mFirstOverflowIndex.
+            if (!mEnableOverflowDot) {
+                if (mFirstOverflowIndex > 0) {
+                    mLastVisibleIconState = mIconStates.get(getChildAt(mFirstOverflowIndex - 1));
+                } else {
+                    mLastVisibleIconState = null;
+                    mFirstVisibleIconState = null;
                 }
             }
         } else if (childCount > 0) {
@@ -628,7 +647,25 @@ public class NotificationIconContainer extends ViewGroup {
     }
 
     public void setMaxIconsAmount(int maxIcons) {
-        mMaxIcons = maxIcons;
+        if (StatusBarHeadline.isEnabled()) {
+            if (mMaxIcons != maxIcons) {
+                mMaxIcons = maxIcons;
+                requestLayout();
+            }
+        } else {
+            mMaxIcons = maxIcons;
+        }
+    }
+
+    /**
+     * Sets whether overflowing notification icons should render as a dot at the end of the
+     * container. When set to {@code false}, overflowing icons are hidden and no dot is displayed.
+     */
+    public void setEnableOverflowDot(boolean enableOverflowDot) {
+        if (mEnableOverflowDot != enableOverflowDot) {
+            mEnableOverflowDot = enableOverflowDot;
+            requestLayout();
+        }
     }
 
     public int getIconSize() {
