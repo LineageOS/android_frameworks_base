@@ -655,8 +655,10 @@ object BiometricViewSizeBinder {
                                     ConstraintSet.MATCH_CONSTRAINT,
                                 )
                                 nextConstraintSet.setVerticalBias(activeViewId, 0.5f)
-                                nextConstraintSet.constrainedHeight(activeViewId, true)
-                                nextConstraintSet.constrainedWidth(activeViewId, true)
+                                if (activeViewId != R.id.biometric_flow) {
+                                    nextConstraintSet.constrainedHeight(activeViewId, true)
+                                    nextConstraintSet.constrainedWidth(activeViewId, true)
+                                }
 
                                 nextConstraintSet.connect(
                                     R.id.panel,
