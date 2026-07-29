@@ -118,6 +118,8 @@
     <string name="restore_button_text" msgid="5377571986086775288">"بازیابی <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="minimize_button_text" msgid="5213953162664451152">"کوچک کردن <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="exit_fullscreen_button_text" msgid="7970660979589417830">"خروج از حالت تمام‌صفحه برای <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <!-- no translation found for exit_immersive_button_text (1120212604281703292) -->
+    <skip />
     <string name="close_button_text" msgid="4544839489310949894">"بستن <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="back_button_text" msgid="1469718707134137085">"برگشتن"</string>
     <string name="handle_text" msgid="4419667835599523257">"دستگیره برنامه"</string>
@@ -149,7 +151,7 @@
     <string name="desktop_mode_talkback_state_not_focused" msgid="4640618691603218929">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> (کانونی‌نشده)"</string>
     <string name="desktop_mode_talkback_state_peeked" msgid="1505577054237541357">"به میز کار نگاه سریع شد"</string>
     <string name="desktop_mode_talkback_state_unpeeked" msgid="4529710923449923317">"نگاه سریع به میز کار لغو شد"</string>
-    <string name="desktop_mode_peek_touch_region_description" msgid="1099017895958417037">"لغو نگاه سریع به میز کار"</string>
+    <string name="desktop_mode_peek_touch_region_description" msgid="1099017895958417037">"بازگردانی نمای پیشین میزکار"</string>
     <string name="desktop_mode_layout_menu_immersive_button_text" msgid="9009888844507160172">"فراگیر"</string>
     <string name="desktop_mode_layout_menu_immersive_restore_button_text" msgid="3110073879417912032">"بازگرداندن"</string>
     <string name="desktop_mode_layout_menu_maximize_button_text" msgid="5586863071181530250">"بزرگ کردن"</string>
@@ -175,6 +177,8 @@
     <string name="app_header_talkback_action_minimize_button_text" msgid="7491054416186901764">"کوچک کردن پنجره برنامه"</string>
     <string name="app_header_talkback_action_close_button_text" msgid="5159612596378268926">"بستن پنجره برنامه"</string>
     <string name="fullscreen_header_talkback_action_exit_fullscreen_button_text" msgid="5271884324741706388">"خروج از تمام صفحه"</string>
+    <!-- no translation found for fullscreen_header_talkback_action_exit_immersive_button_text (1351133215204470253) -->
+    <skip />
     <string name="open_by_default_settings_text" msgid="2526548548598185500">"تنظیمات باز کردن به‌طور پیش‌فرض"</string>
     <string name="open_by_default_dialog_subheader_text" msgid="1729599730664063881">"انتخاب روش باز کردن پیوندهای وب مربوط به این برنامه"</string>
     <string name="open_by_default_dialog_in_app_text" msgid="6978022419634199806">"در برنامه"</string>
