@@ -473,6 +473,46 @@ public class FocusFinderTest extends AndroidTestCase {
                 new Rect(0,  0,   1,   20));  // candidate
     }
 
+    @SmallTest
+    public void testGetNextFocusable_fromUnfocusableNode_doesNotLoop() {
+        final View focusable1 = new View(mContext);
+        focusable1.setFocusable(true);
+        final View focusable2 = new View(mContext);
+        focusable2.setFocusable(true);
+        final View unfocusable = new View(mContext);
+        unfocusable.setFocusable(false);
+        final java.util.ArrayList<View> focusables = new java.util.ArrayList<>();
+        focusables.add(focusable1);
+        focusables.add(focusable2);
+        final boolean[] outLooped = new boolean[1];
+
+        final View next = FocusFinderHelper.getNextFocusable(
+                unfocusable, focusables, focusables.size(), outLooped);
+
+        assertEquals(focusable1, next);
+        assertFalse(outLooped[0]);
+    }
+
+    @SmallTest
+    public void testGetPreviousFocusable_fromUnfocusableNode_doesNotLoop() {
+        final View focusable1 = new View(mContext);
+        focusable1.setFocusable(true);
+        final View focusable2 = new View(mContext);
+        focusable2.setFocusable(true);
+        final View unfocusable = new View(mContext);
+        unfocusable.setFocusable(false);
+        final java.util.ArrayList<View> focusables = new java.util.ArrayList<>();
+        focusables.add(focusable1);
+        focusables.add(focusable2);
+        final boolean[] outLooped = new boolean[1];
+
+        final View next = FocusFinderHelper.getPreviousFocusable(
+                unfocusable, focusables, focusables.size(), outLooped);
+
+        assertEquals(focusable2, next);
+        assertFalse(outLooped[0]);
+    }
+
     private void assertBeamsOverlap(int direction, Rect rect1, Rect rect2) {
         String directionStr = validateAndGetStringFor(direction);
         String assertMsg = String.format("Expected beams to overlap in direction %s "
