@@ -105,15 +105,12 @@
     <string name="device_type" product="tv" msgid="5355611506659405636">"電視"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"裝置"</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"要確認 PIN 以將「<xliff:g id="APP_NAME">%1$s</xliff:g>」應用程式 與「<xliff:g id="DEVICE_NAME">%2$s</xliff:g>」配對嗎？&lt;strong&gt;&lt;/strong&gt;&lt;strong&gt;&lt;/strong&gt;"</string>
-    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
-    <skip />
+    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"配對後，即使手機已鎖定，你仍可在不同裝置上使用各項功能。"</string>
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"要確認 PIN 以與「<xliff:g id="DEVICE_NAME">%1$s</xliff:g>」配對嗎？&lt;strong&gt;&lt;/strong&gt;"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"螢幕自動化操作"</string>
-    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
-    <skip />
+    <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"即使手機已鎖定，你的 AI 助理仍可助你完成手機上的各項任務。"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"主動協助"</string>
-    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
-    <skip />
+    <string name="trust_type_proactive_assistance_summary" msgid="5398871081350575110">"你的 AI 助理會使用畫面內容、通知以及你所選應用程式的資料，向你提供建議。"</string>
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"跨裝置驗證"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"允許信任的裝置驗證並解鎖此裝置。"</string>
 </resources>
