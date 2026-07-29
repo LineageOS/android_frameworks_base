@@ -18,11 +18,11 @@ package com.android.systemui.smartspace.ui.binder
 
 import android.view.View
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.plugins.BcSmartspaceDataPlugin.SmartspaceView
 import com.android.systemui.smartspace.ui.viewmodel.SmartspaceViewModel
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.DisposableHandle
 
 /** Binds the view and view-model for the smartspace. */

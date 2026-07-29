@@ -21,7 +21,6 @@ import android.animation.AnimatorListenerAdapter
 import android.view.View
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.animation.Interpolators
 import com.android.systemui.clock.ClockModernization
 import com.android.systemui.display.dagger.PerDisplaySingleton
@@ -35,6 +34,7 @@ import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationSt
 import com.android.systemui.statusbar.notification.icon.NotificationIconsInCompose
 import com.android.systemui.statusbar.pipeline.shared.ui.model.VisibilityModel
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.HomeStatusBarViewModel
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 

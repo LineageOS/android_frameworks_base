@@ -19,12 +19,12 @@ package com.android.systemui.statusbar.pipeline.shared.ui.binder
 import android.view.View
 import android.widget.TextView
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.StatusBarOperatorNameViewModel
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.StatusBarTintColor
 import com.android.systemui.util.view.viewBoundsOnScreen
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
