@@ -20,7 +20,10 @@ import static android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.os.Bundle;
+import java.util.Objects;
 
 /** Exception thrown when an app interaction operation fails. */
 @FlaggedApi(FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED)
@@ -29,6 +32,9 @@ public class AppInteractionException extends Exception {
     @Hide public static final int ERROR_ACCESS_DENIED_UNKNOWN = 1;
     @Hide public static final int ERROR_ACCESS_DENIED_USER_DENIED = 2;
     @Hide public static final int ERROR_ACCESS_DENIED_AUTO_DENIED = 3;
+
+    @NonNull
+    private final Bundle mExtras;
 
     /**
      * Creates an {@link AppInteractionException} from the given error code and message.
@@ -59,8 +65,28 @@ public class AppInteractionException extends Exception {
      *
      * @param message The error message.
      */
-    @Hide
     AppInteractionException(@Nullable String message) {
+        this(message, Bundle.EMPTY);
+    }
+
+    /**
+     * Constructor for {@link AppInteractionException}.
+     *
+     * @param message The error message.
+     * @param extras Additional metadata.
+     */
+    AppInteractionException(@Nullable String message, @NonNull Bundle extras) {
         super(message);
+        mExtras = Objects.requireNonNull(extras);
+    }
+
+    /**
+     * Returns the additional metadata for this exception.
+     *
+     * @return The additional metadata.
+     */
+    @NonNull
+    public Bundle getExtras() {
+        return mExtras;
     }
 }
