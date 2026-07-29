@@ -22,6 +22,8 @@ import android.annotation.DimenRes;
 import android.app.Notification;
 import android.content.Context;
 import android.content.res.TypedArray;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableWrapper;
 import android.graphics.drawable.RippleDrawable;
 import android.util.AttributeSet;
 import android.util.Log;
@@ -291,10 +293,11 @@ public class NotificationActionListLayout extends LinearLayout {
     public void onViewAdded(View child) {
         super.onViewAdded(child);
         clearMeasureOrder();
+        Drawable bg = unwrapDrawable(child.getBackground());
         // For some reason ripples + notification actions seem to be an unhappy combination
         // b/69474443 so just turn them off for now.
-        if (child.getBackground() instanceof RippleDrawable) {
-            ((RippleDrawable)child.getBackground()).setForceSoftware(true);
+        if (bg instanceof RippleDrawable) {
+            ((RippleDrawable) bg).setForceSoftware(true);
         }
     }
 
@@ -411,4 +414,25 @@ public class NotificationActionListLayout extends LinearLayout {
     }
 
     private static final String TAG = "NotificationActionListLayout";
+
+    /**
+     * Unwraps a DrawableWrapper to its base Drawable.
+     * Limits the depth to 10 to prevent infinite loops.
+     */
+    public static Drawable unwrapDrawable(Drawable drawable) {
+        if (drawable == null) {
+            return null;
+        }
+        int depth = 0;
+        final int maxDepth = 10;
+        while (drawable instanceof DrawableWrapper && depth < maxDepth) {
+            drawable = ((DrawableWrapper) drawable).getDrawable();
+            depth++;
+        }
+        if (depth == maxDepth) {
+            Log.w(TAG, "unwrapDrawable: Reached max depth of " + maxDepth
+                    + ", possible infinite loop.");
+        }
+        return drawable;
+    }
 }
