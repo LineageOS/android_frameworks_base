@@ -96,6 +96,18 @@ public class RestrictedTopLevelPreference extends Preference implements
         mHelper.checkRestrictionAndSetDisabled(userRestriction, userId);
     }
 
+    /**
+     * Sets whether the supervision restriction on this preference is overridable.
+     *
+     * @param overridable if true, makes the preference enabled and overridable with parent
+     *     verification; if false, makes the preference disabled and non-overridable.
+     */
+    public void setSupervisionOverridable(boolean overridable) {
+        if (mHelper.setSupervisionOverridable(overridable)) {
+            notifyChanged();
+        }
+    }
+
     @Override
     public void setEnabled(boolean enabled) {
         if (enabled && isDisabledByAdmin()) {

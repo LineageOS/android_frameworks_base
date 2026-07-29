@@ -166,6 +166,18 @@ public class RestrictedPreference extends TwoTargetPreference implements
     }
 
     /**
+     * Sets whether the supervision restriction on this preference is overridable.
+     *
+     * @param overridable if true, makes the preference enabled and overridable with parent
+     *     verification; if false, makes the preference disabled and non-overridable.
+     */
+    public void setSupervisionOverridable(boolean overridable) {
+        if (mHelper.setSupervisionOverridable(overridable)) {
+            notifyChanged();
+        }
+    }
+
+    /**
      * Checks if the given setting is subject to Enhanced Confirmation Mode restrictions for this
      * package. Marks the preference as disabled if so.
      * TODO b/390196024: remove this and update all callers to use the "settingEnabled" version

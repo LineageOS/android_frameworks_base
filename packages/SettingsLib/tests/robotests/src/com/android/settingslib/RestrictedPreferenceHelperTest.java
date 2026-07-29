@@ -929,6 +929,28 @@ public class RestrictedPreferenceHelperTest {
         assertThat(mHelper.checkAdminRestrictionEnforced()).isEqualTo(admin);
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void setSupervisionOverridable_updatesDisableState() {
+        PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
+        when(mockInfo.isOnlyEnforcedBySupervisionSystemEntity()).thenReturn(true);
+        when(mockInfo.isOnlyEnforcedBySupervision()).thenReturn(true);
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(anyString(), anyInt()))
+                .thenReturn(mockInfo);
+
+        assertThat(mHelper.setSupervisionOverridable(false)).isFalse();
+        mHelper.setUserRestriction("restriction");
+        mHelper.setDisabledByEnforcingAdmin(mSupervisionAdmin);
+        assertThat(mHelper.isDisabledByAdmin()).isTrue();
+
+        assertThat(mHelper.setSupervisionOverridable(true)).isTrue();
+        assertThat(mHelper.isDisabledByAdmin()).isFalse();
+
+        assertThat(mHelper.setSupervisionOverridable(false)).isTrue();
+        assertThat(mHelper.isDisabledByAdmin()).isTrue();
+    }
+
     @EnableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
     @Test
     public void constructor_supervisionSettingsSessionUpdatesEnabled_setsRestriction() {
