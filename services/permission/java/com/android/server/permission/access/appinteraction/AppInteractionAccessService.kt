@@ -25,8 +25,8 @@ import android.app.AppInteractionAccessServiceInterface
 import android.app.AppInteractionManager
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_USER
 import android.app.AppInteractionManager.ACCESS_FLAG_ONE_TIME
-import android.app.AppInteractionManager.ACCESS_FLAG_USER_DENIED
 import android.app.AppInteractionManager.ACCESS_FLAG_USER_GRANTED
+import android.app.AppInteractionManager.ACCESS_FLAG_USER_REVOKED
 import android.app.AppInteractionManager.ACTION_REQUEST_APP_INTERACTION_ACCESS
 import android.app.AppInteractionManager.EXTRA_INTERACTOR_PACKAGE_NAME
 import android.app.AppInteractionManager.EXTRA_REQUEST_APP_INTERACTION_ACCESS_RESULT
@@ -143,7 +143,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
                     when (result) {
                         REQUEST_ACCESS_RESULT_ALLOWED -> ACCESS_FLAG_USER_GRANTED
                         REQUEST_ACCESS_RESULT_ONE_TIME -> ACCESS_FLAG_ONE_TIME
-                        else -> ACCESS_FLAG_USER_DENIED
+                        else -> ACCESS_FLAG_USER_REVOKED
                     }
                 updateAccessFlags(
                     interactorPackageName,
