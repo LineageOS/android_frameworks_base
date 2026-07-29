@@ -170,6 +170,14 @@ public class ScreenCapture {
         public static final int FLAG_IME = android.gui.CompositionFilterFlag.FLAG_IME;
 
         /**
+         * Indicates a window should be treated as controlled by data leak prevention policy in
+         * screenshot capturing.
+         */
+        @Hide
+        public static final int FLAG_DATA_LEAK_PREVENTION_SCREENSHOT =
+                android.gui.CompositionFilterFlag.FLAG_DATA_LEAK_PREVENTION_SCREENSHOT;
+
+        /**
          * A {@link CompositionFilterFlag} is a property of a window. It's used to denote windows
          * of specific type or behavior. The flag is mainly used to filter windows in screen
          * capturing.
@@ -178,7 +186,8 @@ public class ScreenCapture {
          * {@link android.view.SurfaceControl.Transaction#setCompositionFilterFlag(SurfaceControl, int)}}
          */
         @Hide
-        @IntDef(value = {FLAG_MOUSE_CURSOR, FLAG_SCREENSHOT_UI, FLAG_STATUS_BAR, FLAG_IME})
+        @IntDef(value = {FLAG_MOUSE_CURSOR, FLAG_SCREENSHOT_UI, FLAG_STATUS_BAR, FLAG_IME,
+                FLAG_DATA_LEAK_PREVENTION_SCREENSHOT})
         public @interface CompositionFilterFlag {
         }
 
