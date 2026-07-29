@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -57,9 +56,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.android.compose.modifiers.thenIf
 import com.android.systemui.res.R
 
 internal object CommunalFloatingMenuDimens {
@@ -92,6 +94,7 @@ fun CommunalFloatingMenu(
     showPrev: Boolean,
     showNext: Boolean,
     showSettings: Boolean,
+    widgetName: String? = null,
 ) {
     // color values
     val colors = MaterialTheme.colorScheme
@@ -165,7 +168,12 @@ fun CommunalFloatingMenu(
                 )
             FilledIconButton(
                 onClick = onPrevClick,
-                modifier = Modifier.size(CommunalFloatingMenuDimens.ButtonSize),
+                modifier =
+                    Modifier.size(CommunalFloatingMenuDimens.ButtonSize).thenIf(
+                        !widgetName.isNullOrEmpty()
+                    ) {
+                        Modifier.semantics { contentDescription = widgetName!! }
+                    },
                 shape = prevButtonShape,
                 colors =
                     IconButtonDefaults.filledIconButtonColors(
@@ -175,7 +183,8 @@ fun CommunalFloatingMenu(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.communal_floating_edit_menu_move_previous),
+                    contentDescription =
+                        stringResource(R.string.communal_floating_edit_menu_move_previous),
                     tint = iconAndTextColor,
                 )
             }
@@ -213,7 +222,12 @@ fun CommunalFloatingMenu(
                 )
             FilledIconButton(
                 onClick = onNextClick,
-                modifier = Modifier.size(CommunalFloatingMenuDimens.ButtonSize),
+                modifier =
+                    Modifier.size(CommunalFloatingMenuDimens.ButtonSize).thenIf(
+                        !widgetName.isNullOrEmpty()
+                    ) {
+                        Modifier.semantics { contentDescription = widgetName!! }
+                    },
                 shape = nextButtonShape,
                 colors =
                     IconButtonDefaults.filledIconButtonColors(
@@ -223,7 +237,8 @@ fun CommunalFloatingMenu(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = stringResource(R.string.communal_floating_edit_menu_move_next),
+                    contentDescription =
+                        stringResource(R.string.communal_floating_edit_menu_move_next),
                     tint = iconAndTextColor,
                 )
             }
@@ -266,7 +281,12 @@ fun CommunalFloatingMenu(
                         horizontal = CommunalFloatingMenuDimens.ActionButtonHorizontalPadding,
                         vertical = CommunalFloatingMenuDimens.ActionButtonVerticalPadding,
                     ),
-                modifier = Modifier.heightIn(min = CommunalFloatingMenuDimens.ButtonSize),
+                modifier =
+                    Modifier.heightIn(min = CommunalFloatingMenuDimens.ButtonSize).thenIf(
+                        !widgetName.isNullOrEmpty()
+                    ) {
+                        Modifier.semantics { contentDescription = widgetName!! }
+                    },
             ) {
                 Row(
                     horizontalArrangement =
@@ -305,7 +325,12 @@ fun CommunalFloatingMenu(
                     horizontal = CommunalFloatingMenuDimens.ActionButtonHorizontalPadding,
                     vertical = CommunalFloatingMenuDimens.ActionButtonVerticalPadding,
                 ),
-            modifier = Modifier.heightIn(min = CommunalFloatingMenuDimens.ButtonSize),
+            modifier =
+                Modifier.heightIn(min = CommunalFloatingMenuDimens.ButtonSize).thenIf(
+                    !widgetName.isNullOrEmpty()
+                ) {
+                    Modifier.semantics { contentDescription = widgetName!! }
+                },
         ) {
             Row(
                 horizontalArrangement =
