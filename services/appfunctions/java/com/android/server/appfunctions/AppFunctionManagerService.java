@@ -62,7 +62,8 @@ public class AppFunctionManagerService extends SystemService {
                         new AppFunctionsMetadataCache(context),
                         new ServiceConfigImpl());
         mLocalService =
-                new AppFunctionManagerInternalImpl(context, allowlistReader, metadataReader);
+                new AppFunctionManagerInternalImpl(
+                        context, allowlistReader, metadataReader, new PackageUtilsImpl(context));
         if (android.permission.flags.Flags.appInteractionAccessControlEnabled()) {
             mAppInteractionManagerInternal =
                     LocalServices.getService(AppInteractionManagerInternal.class);

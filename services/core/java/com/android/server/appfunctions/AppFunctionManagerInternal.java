@@ -55,4 +55,18 @@ public abstract class AppFunctionManagerInternal {
     @WorkerThread
     public abstract List<String> getTargetPackageNamesForAgent(
             @NonNull String packageName, int userId);
+
+    /**
+     * Returns package names of agents that are allowlisted to access the specified target package.
+     *
+     * @param targetPackageName The package name of the target application.
+     * @param userId The user ID for which to query.
+     * @return List of agent package names that can access the target package, or {@code null}
+     *         if the target package is not a valid target app (i.e. has no AppFunctions).
+     */
+    @Nullable
+    @WorkerThread
+    public abstract List<String> getAgentPackageNamesForTarget(
+            @NonNull String targetPackageName, int userId);
 }
+

@@ -17,10 +17,17 @@
 package com.android.server.appfunctions
 
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.PackageManagerInternal
+import android.content.pm.ResolveInfo
+import android.content.pm.ServiceInfo
 import android.content.pm.Signature
 import android.content.pm.SigningDetails
 import android.content.res.Resources
+import android.os.UserHandle
+import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.eq
 import com.android.internal.util.HexDump
 import com.android.server.LocalServices
 import com.android.server.pm.pkg.PackageStateInternal
@@ -38,6 +45,8 @@ class PackageUtilsTest {
     private lateinit var context: Context
     private lateinit var resources: Resources
     private lateinit var packageManagerInternal: PackageManagerInternal
+    private lateinit var mockUserContext: Context
+    private lateinit var mockPackageManager: PackageManager
     private lateinit var packageUtils: PackageUtilsImpl
 
     @Before
@@ -45,8 +54,13 @@ class PackageUtilsTest {
         context = mock(Context::class.java)
         resources = mock(Resources::class.java)
         packageManagerInternal = mock(PackageManagerInternal::class.java)
+        mockUserContext = mock(Context::class.java)
+        mockPackageManager = mock(PackageManager::class.java)
 
         `when`(context.resources).thenReturn(resources)
+        `when`(context.createContextAsUser(any(UserHandle::class.java), anyInt()))
+            .thenReturn(mockUserContext)
+        `when`(mockUserContext.packageManager).thenReturn(mockPackageManager)
 
         // Register local service
         LocalServices.removeServiceForTest(PackageManagerInternal::class.java)
@@ -131,6 +145,101 @@ class PackageUtilsTest {
         val result = packageUtils.isPrivilegedOrKnownSigner(TEST_PACKAGE)
 
         assertThat(result).isFalse()
+    }
+
+    @Test
+    fun hasAppFunctions_hasV2Property_returnsTrue() {
+        val property = PackageManager.Property(
+            "android.app.appfunctions.v2", true, TEST_PACKAGE, null)
+        `when`(mockPackageManager.getProperty("android.app.appfunctions.v2", TEST_PACKAGE))
+            .thenReturn(property)
+
+        val result = packageUtils.hasAppFunctions(TEST_PACKAGE, 0)
+
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    fun hasAppFunctions_hasV1Property_returnsTrue() {
+        `when`(mockPackageManager.getProperty("android.app.appfunctions.v2", TEST_PACKAGE))
+            .thenThrow(PackageManager.NameNotFoundException())
+        val property = PackageManager.Property(
+            "android.app.appfunctions", true, TEST_PACKAGE, null)
+        `when`(mockPackageManager.getProperty("android.app.appfunctions", TEST_PACKAGE))
+            .thenReturn(property)
+
+        val result = packageUtils.hasAppFunctions(TEST_PACKAGE, 0)
+
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    fun hasAppFunctions_hasService_returnsTrue() {
+        `when`(mockPackageManager.getProperty(any(String::class.java), any(String::class.java)))
+            .thenThrow(PackageManager.NameNotFoundException())
+        val resolveInfo = ResolveInfo()
+        `when`(mockPackageManager.queryIntentServices(
+            any(Intent::class.java), any(PackageManager.ResolveInfoFlags::class.java)))
+            .thenReturn(listOf(resolveInfo))
+
+        val result = packageUtils.hasAppFunctions(TEST_PACKAGE, 0)
+
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    fun hasAppFunctions_noPropertyNoService_returnsFalse() {
+        `when`(mockPackageManager.getProperty(any(String::class.java), any(String::class.java)))
+            .thenThrow(PackageManager.NameNotFoundException())
+        `when`(mockPackageManager.queryIntentServices(
+            any(Intent::class.java), any(PackageManager.ResolveInfoFlags::class.java)))
+            .thenReturn(emptyList())
+
+        val result = packageUtils.hasAppFunctions(TEST_PACKAGE, 0)
+
+        assertThat(result).isFalse()
+    }
+
+    @Test
+    fun getPackagesWithAppFunctions_returnsAggregatedPackages() {
+        // v2 property app
+        val propertyV2 = PackageManager.Property(
+            "android.app.appfunctions.v2", true, "com.example.v2", null)
+        `when`(mockPackageManager.queryApplicationProperty("android.app.appfunctions.v2"))
+            .thenReturn(listOf(propertyV2))
+
+        // v1 property app
+        val propertyV1 = PackageManager.Property(
+            "android.app.appfunctions", true, "com.example.v1", null)
+        `when`(mockPackageManager.queryApplicationProperty("android.app.appfunctions"))
+            .thenReturn(listOf(propertyV1))
+
+        // service app
+        val resolveInfo = ResolveInfo().apply {
+            serviceInfo = ServiceInfo().apply {
+                packageName = "com.example.service"
+            }
+        }
+        `when`(mockPackageManager.queryIntentServices(
+            any(Intent::class.java), any(PackageManager.ResolveInfoFlags::class.java)))
+            .thenReturn(listOf(resolveInfo))
+
+        val result = packageUtils.getPackagesWithAppFunctions(0)
+
+        assertThat(result).containsExactly("com.example.v2", "com.example.v1", "com.example.service")
+    }
+
+    @Test
+    fun getPackagesWithAppFunctions_empty_returnsEmptySet() {
+        `when`(mockPackageManager.queryApplicationProperty(any()))
+            .thenReturn(emptyList())
+        `when`(mockPackageManager.queryIntentServices(
+            any(Intent::class.java), any(PackageManager.ResolveInfoFlags::class.java)))
+            .thenReturn(emptyList())
+
+        val result = packageUtils.getPackagesWithAppFunctions(0)
+
+        assertThat(result).isEmpty()
     }
 
     companion object {

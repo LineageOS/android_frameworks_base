@@ -18,7 +18,21 @@ package com.android.server.appfunctions;
 
 import android.annotation.NonNull;
 
+import java.util.Set;
+
 public interface PackageUtils {
     /** Checks if the caller package is privileged or a known signer. */
     boolean isPrivilegedOrKnownSigner(@NonNull String packageName);
+
+    /**
+     * Checks if the given package has any AppFunctions registered (either via manifest properties
+     * or by exposing an AppFunctionService).
+     */
+    boolean hasAppFunctions(@NonNull String packageName, int userId);
+
+    /**
+     * Returns a set of package names that have any AppFunctions registered.
+     */
+    @NonNull
+    Set<String> getPackagesWithAppFunctions(int userId);
 }
