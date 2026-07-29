@@ -21,8 +21,8 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.keyguard.data.repository.DEFAULT_REVEAL_DURATION
-import com.android.systemui.keyguard.data.repository.MINMODE_REVEAL_DURATION
 import com.android.systemui.keyguard.data.repository.LightRevealScrimRepository
+import com.android.systemui.keyguard.data.repository.MINMODE_REVEAL_DURATION
 import com.android.systemui.keyguard.shared.model.Edge
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.minmode.MinModeManager
@@ -52,7 +52,7 @@ constructor(
     private val transitionInteractor: KeyguardTransitionInteractor,
     private val repository: LightRevealScrimRepository,
     @Application private val scope: CoroutineScope,
-    private val scrimLogger: ScrimLogger,
+    val scrimLogger: ScrimLogger,
     private val powerInteractor: Lazy<PowerInteractor>,
     @Background backgroundDispatcher: CoroutineDispatcher,
     private val minModeManagerOptional: Optional<MinModeManager>,
