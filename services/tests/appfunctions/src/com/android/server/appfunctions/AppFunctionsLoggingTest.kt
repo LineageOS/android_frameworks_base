@@ -15,6 +15,7 @@
  */
 package com.android.server.appfunctions
 
+import android.app.AppInteractionManagerInternal
 import android.app.AppInteractionAttribution
 import android.app.IUriGrantsManager
 import android.app.appfunctions.AppFunctionException
@@ -95,6 +96,7 @@ class AppFunctionsLoggingTest {
             mMetadataReader,
             mock<ActivityTaskManagerInternal>(),
             mock<AppFunctionAllowlistReader>(),
+            mock<AppInteractionManagerInternal>(),
         )
 
     @Before

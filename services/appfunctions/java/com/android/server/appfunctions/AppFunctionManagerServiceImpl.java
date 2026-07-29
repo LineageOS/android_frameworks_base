@@ -32,6 +32,8 @@ import android.annotation.Nullable;
 import android.annotation.WorkerThread;
 import android.app.IUriGrantsManager;
 
+import android.app.AppInteractionManagerInternal;
+import android.app.IAppInteractionSession;
 import android.app.appfunctions.AppFunctionActivityId;
 import android.app.appfunctions.AppFunctionActivityStateList;
 import android.app.appfunctions.AppFunctionAidlSearchSpec;
@@ -107,6 +109,7 @@ import com.android.server.appfunctions.dynamic.RegistrationScopeId;
 import com.android.server.appfunctions.observer.AppFunctionMetadataObserver;
 import com.android.server.appfunctions.reader.AppFunctionMetadataReader;
 import com.android.server.appinteraction.AppInteractionService;
+import com.android.server.appinteraction.AppInteractionSessionServer;
 import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.appfunctions.AppFunctionExecutors.SerialExecutor;
@@ -147,7 +150,6 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
     // Not Guarded by lock since this is only accessed in main thread.
     private final SparseArray<PackageMonitor> mPackageMonitors = new SparseArray<>();
 
-
     private final IUriGrantsManager mUriGrantsManager;
 
     private final UriGrantsManagerInternal mUriGrantsManagerInternal;
@@ -173,6 +175,8 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
 
     @Nullable private final AppFunctionAllowlistReader mAllowlistReader;
 
+    @Nullable private final AppInteractionManagerInternal mAppInteractionManagerInternal;
+
     public AppFunctionManagerServiceImpl(
             @NonNull Context context,
             @NonNull PackageManagerInternal packageManagerInternal,
@@ -183,7 +187,8 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
             @Nullable AppInteractionService appInteractionService,
             @NonNull AppFunctionMetadataReader appFunctionMetadataReader,
             @NonNull ActivityTaskManagerInternal activityTaskManagerInternal,
-            @Nullable AppFunctionAllowlistReader allowlistReader) {
+            @Nullable AppFunctionAllowlistReader allowlistReader,
+            @Nullable AppInteractionManagerInternal appInteractionManagerInternal) {
         this(
                 context,
                 new RemoteServiceCallerImpl<>(
@@ -203,7 +208,8 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                 appInteractionService,
                 createVisibilityHelper(context, packageManagerInternal, allowlistReader),
                 activityTaskManagerInternal,
-                allowlistReader);
+                allowlistReader,
+                appInteractionManagerInternal);
     }
 
     private AppFunctionManagerServiceImpl(
@@ -221,7 +227,8 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
             @Nullable AppInteractionService appInteractionService,
             VisibilityHelper visibilityHelper,
             ActivityTaskManagerInternal activityTaskManagerInternal,
-            AppFunctionAllowlistReader allowlistReader) {
+            AppFunctionAllowlistReader allowlistReader,
+            AppInteractionManagerInternal appInteractionManagerInternal) {
         mContext = Objects.requireNonNull(context);
         mRemoteServiceCaller = Objects.requireNonNull(remoteServiceCaller);
         mCallerValidator = Objects.requireNonNull(callerValidator);
@@ -243,6 +250,7 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         mVisibilityHelper = Objects.requireNonNull(visibilityHelper);
         mActivityTaskManagerInternal = Objects.requireNonNull(activityTaskManagerInternal);
         mAllowlistReader = allowlistReader;
+        mAppInteractionManagerInternal = appInteractionManagerInternal;
     }
 
     private static VisibilityHelper createVisibilityHelper(
@@ -273,9 +281,7 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         // TODO: b/472621015 - Consider optimizing resetting RuntimeMetadata schema in
         // onUserUnlocked. AppSearch already optimizes for unchanged schema definition but we can
         // consider doing a diff or use a version to decide when to update the schema.
-        trySyncRuntimeMetadata(
-                user,
-                /* shouldSetRuntimeMetadataSchemaUnconditionally= */ true);
+        trySyncRuntimeMetadata(user, /* shouldSetRuntimeMetadataSchemaUnconditionally= */ true);
         PackageMonitor pkgMonitorForUser =
                 AppFunctionPackageMonitor.registerPackageMonitorForUser(
                         mContext,
@@ -315,7 +321,6 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
             Objects.requireNonNull(mAppInteractionService).onUserUnlocked(user);
         }
     }
-
 
     /** Called when the user is stopping. */
     public void onUserStopping(@NonNull TargetUser user) {
@@ -512,9 +517,18 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                         })
                 .thenCompose(
                         canExecuteResult -> {
-                            if (android.permission.flags.Flags.appInteractionAccessControlEnabled()
-                                    && requestInternal.getSession() != null) {
-                                // TODO(b/526928327): Checks the access request state.
+                            boolean allowed =
+                                    checkAppInteractionAccess(
+                                            requestInternal.getSession(),
+                                            requestInternal.getCallingPackage(),
+                                            targetPackageName,
+                                            targetUser.getIdentifier());
+                            if (!allowed) {
+                                throw new SecurityException(
+                                        "User denied app interaction between "
+                                                + requestInternal.getCallingPackage()
+                                                + " and "
+                                                + targetPackageName);
                             }
                             return AndroidFuture.completedFuture(canExecuteResult);
                         })
@@ -542,11 +556,9 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                 .thenAccept(
                         canExecuteResult -> {
                             if (mAppFunctionMetadataReader.isDynamicFunction(
-                                            targetPackageName,
-                                            requestInternal
-                                                    .getClientRequest()
-                                                    .getFunctionIdentifier(),
-                                            targetUser)) {
+                                    targetPackageName,
+                                    requestInternal.getClientRequest().getFunctionIdentifier(),
+                                    targetUser)) {
                                 maybeGrantImplicitAccess(
                                         callingUid,
                                         /* causingIntent= */ null,
@@ -574,6 +586,35 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                                     mapExceptionToExecuteAppFunctionResponse(ex));
                             return null;
                         });
+    }
+
+    private boolean checkAppInteractionAccess(
+            @Nullable IAppInteractionSession session,
+            @NonNull String callingPackage,
+            @NonNull String targetPackageName,
+            int userId) {
+        if (!android.permission.flags.Flags.appInteractionAccessControlEnabled()) {
+            return true;
+        }
+
+        if (session == null) {
+            // TODO: Start checking AppInteractionManagerInternal.checkAccess() once compatibility
+            // grant is implemented.
+            return true;
+        }
+
+        if (!(session instanceof AppInteractionSessionServer)) {
+            Slog.w(TAG, "Unknown AppInteractionSession type: " + session.getClass());
+            return false;
+        }
+
+        try {
+            return session.checkAccess(callingPackage, targetPackageName, userId);
+        } catch (RemoteException e) {
+            // No IPC involved, so this should never happen.
+            Slog.w(TAG, "Failed to check app interaction access", e);
+            return false;
+        }
     }
 
     /**
@@ -1106,7 +1147,6 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                     });
         }
     }
-
 
     @Override
     public void registerAppFunctions(

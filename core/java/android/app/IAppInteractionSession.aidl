@@ -37,4 +37,7 @@ interface IAppInteractionSession {
     oneway void update(
             in List<String> additionalTargetPackages,
             in IAppInteractionSessionUpdateCallback callback);
+
+    @EnforcePermission("MANAGE_APP_INTERACTION_ACCESS")
+    boolean checkAccess(in String interactorPackageName, in String targetPackageName, int userId);
 }

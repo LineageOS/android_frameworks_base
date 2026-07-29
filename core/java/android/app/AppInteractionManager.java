@@ -526,6 +526,9 @@ public final class AppInteractionManager {
             @NonNull OutcomeReceiver<AppInteractionSession, AppInteractionException> callback) {
         try {
             mService.createSession(
+                    mContext.getDisplayId(),
+                    mContext.getPackageName(),
+                    params.getTargetPackages().toArray(new String[0]),
                     mContext.getUserId(),
                     new IAppInteractionSessionCreateCallback.Stub() {
                         @Override

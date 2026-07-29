@@ -24,7 +24,10 @@ java_library_static {
         ":services.appfunctions-sources",
         "java/**/*.logtags",
     ],
-    libs: ["services.core"],
+    libs: [
+        "services.core",
+        "services.appinteraction",
+    ],
     lint: {
         baseline_filename: "lint-baseline.xml",
     },
