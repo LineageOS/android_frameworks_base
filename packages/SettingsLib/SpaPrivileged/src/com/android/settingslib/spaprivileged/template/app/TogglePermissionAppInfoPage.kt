@@ -16,6 +16,7 @@
 
 package com.android.settingslib.spaprivileged.template.app
 
+import com.android.settingslib.spaprivileged.template.preference.RestrictedRadioPreference
 import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import androidx.annotation.VisibleForTesting
@@ -149,20 +150,29 @@ internal fun <T : AppRecord> TogglePermissionAppListModel<T>.TogglePermissionApp
         val record = rememberRecord(app).value ?: return@AppInfoPage
         val isAllowed = isAllowed(record)
         val isChangeable by rememberIsChangeable(record)
-        val switchModel = object : SwitchPreferenceModel {
-            override val title = stringResource(switchTitleResId)
-            override val checked = isAllowed
-            override val changeable = { isChangeable }
-            override val onCheckedChange: (Boolean) -> Unit = { setAllowed(record, it) }
-        }
-        Category {
-            RestrictedSwitchPreference(
-                model = switchModel,
+        if (useRadioPreference) {
+            RestrictedRadioPreference(
+                model = buildRadioPreferenceModel(record) { isChangeable },
                 restrictions = getRestrictions(userId, packageName, isAllowed()),
-                ifBlockedByAdminOverrideCheckedValueTo =
-                    switchifBlockedByAdminOverrideCheckedValueTo,
+                ifBlockedByAdminOverrideSelectedIdTo = radioIfBlockedByAdminOverrideSelectedIdTo,
                 restrictionsProviderFactory = restrictionsProviderFactory,
             )
+        } else {
+            val switchModel = object : SwitchPreferenceModel {
+                override val title = stringResource(switchTitleResId)
+                override val checked = isAllowed
+                override val changeable = { isChangeable }
+                override val onCheckedChange: (Boolean) -> Unit = { setAllowed(record, it) }
+            }
+            Category {
+                RestrictedSwitchPreference(
+                    model = switchModel,
+                    restrictions = getRestrictions(userId, packageName, isAllowed()),
+                    ifBlockedByAdminOverrideCheckedValueTo =
+                        switchifBlockedByAdminOverrideCheckedValueTo,
+                    restrictionsProviderFactory = restrictionsProviderFactory,
+                )
+            }
         }
         val extraSwitches = extraSwitchPreferenceModels(record)
         if (extraSwitches.isNotEmpty()) {

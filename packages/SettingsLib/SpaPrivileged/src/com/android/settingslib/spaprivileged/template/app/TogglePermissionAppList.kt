@@ -16,6 +16,7 @@
 
 package com.android.settingslib.spaprivileged.template.app
 
+import com.android.settingslib.spa.widget.preference.ListPreferenceModel
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.Process
@@ -51,6 +52,13 @@ interface TogglePermissionAppListModel<T : AppRecord> {
      * also be overridden.
      */
     val switchifBlockedByAdminOverrideCheckedValueTo: Boolean?
+        get() = null
+
+    /**
+     * If this is not null, and on a radio UI restricted by admin, the selected radio id will
+     * be overridden.
+     */
+    val radioIfBlockedByAdminOverrideSelectedIdTo: Int?
         get() = null
 
     val enhancedConfirmationKey: String?
@@ -108,6 +116,26 @@ interface TogglePermissionAppListModel<T : AppRecord> {
      */
     @Composable
     fun extraSwitchPreferenceModels(record: T): List<SwitchPreferenceModel> = emptyList()
+
+    /**
+     * Whether this model provides a RestrictedRadioPreference UI.
+     *
+     * If true, [buildRadioPreferenceModel] must be implemented and a radio list UI
+     * will be rendered instead of the default RestrictedSwitchPreference.
+     */
+    val useRadioPreference: Boolean
+        get() = false
+
+    /**
+     * Builds a [ListPreferenceModel] to render a RestrictedRadioPreference instead of the
+     * default RestrictedSwitchPreference.
+     *
+     * Will only be called if [useRadioPreference] is true.
+     */
+    @Composable
+    fun buildRadioPreferenceModel(record: T, isChangeable: () -> Boolean): ListPreferenceModel {
+        throw NotImplementedError("useRadioPreference is true but buildRadioPreferenceModel is not implemented")
+    }
 }
 
 /**
