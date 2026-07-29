@@ -16,6 +16,10 @@
 
 package com.android.server.compat;
 
+import static android.Manifest.permission.OVERRIDE_COMPAT_CHANGE_CONFIG_ON_RELEASE_BUILD;
+import static android.content.pm.PackageManager.PERMISSION_DENIED;
+import static android.content.pm.PackageManager.PERMISSION_GRANTED;
+
 import static com.android.internal.compat.OverrideAllowedState.ALLOWED;
 import static com.android.internal.compat.OverrideAllowedState.DEFERRED_VERIFICATION;
 import static com.android.internal.compat.OverrideAllowedState.DISABLED_NON_TARGET_SDK;
@@ -647,5 +651,88 @@ public class OverrideValidatorImplTest {
                 .isEqualTo(new OverrideAllowedState(DEFERRED_VERIFICATION, -1, -1));
         assertThat(stateDLoggingOnlyChange)
                 .isEqualTo(new OverrideAllowedState(LOGGING_ONLY_CHANGE, -1, -1));
+    }
+
+    @Test
+    public void getOverrideAllowedState_overridableChangeWithPermission_allowOverride()
+            throws Exception {
+        CompatConfig config = CompatConfigBuilder.create(finalBuild(), mContext)
+                .addEnabledOverridableChangeWithId(1).build();
+        IOverrideValidator overrideValidator = config.getOverrideValidator();
+        when(mContext.checkCallingOrSelfPermission(
+                eq(OVERRIDE_COMPAT_CHANGE_CONFIG_ON_RELEASE_BUILD)))
+                .thenReturn(PERMISSION_GRANTED);
+        when(mPackageManager.getApplicationInfo(eq(PACKAGE_NAME), anyInt()))
+                .thenThrow(new NameNotFoundException());
+
+        OverrideAllowedState allowedState =
+                overrideValidator.getOverrideAllowedState(1, PACKAGE_NAME);
+
+        assertThat(allowedState)
+                .isEqualTo(new OverrideAllowedState(ALLOWED, -1, -1));
+    }
+
+    @Test
+    public void getOverrideAllowedState_overridableNoPermUninstalledApp_deferOverride()
+            throws Exception {
+        CompatConfig config = CompatConfigBuilder.create(finalBuild(), mContext)
+                .addEnabledOverridableChangeWithId(1).build();
+        IOverrideValidator overrideValidator = config.getOverrideValidator();
+        when(mContext.checkCallingOrSelfPermission(
+                eq(OVERRIDE_COMPAT_CHANGE_CONFIG_ON_RELEASE_BUILD)))
+                .thenReturn(PERMISSION_DENIED);
+        when(mPackageManager.getApplicationInfo(eq(PACKAGE_NAME), anyInt()))
+                .thenThrow(new NameNotFoundException());
+
+        OverrideAllowedState allowedState =
+                overrideValidator.getOverrideAllowedState(1, PACKAGE_NAME);
+
+        assertThat(allowedState)
+                .isEqualTo(new OverrideAllowedState(DEFERRED_VERIFICATION, -1, -1));
+    }
+
+    @Test
+    public void getOverrideAllowedState_overridableNoPermRecheckReleaseApp_rejectOverride()
+            throws Exception {
+        CompatConfig config = CompatConfigBuilder.create(finalBuild(), mContext)
+                .addEnabledOverridableChangeWithId(1).build();
+        OverrideValidatorImpl overrideValidator =
+                (OverrideValidatorImpl) config.getOverrideValidator();
+        when(mContext.checkCallingOrSelfPermission(
+                eq(OVERRIDE_COMPAT_CHANGE_CONFIG_ON_RELEASE_BUILD)))
+                .thenReturn(PERMISSION_DENIED);
+        when(mPackageManager.getApplicationInfo(eq(PACKAGE_NAME), anyInt()))
+                .thenReturn(ApplicationInfoBuilder.create()
+                        .withPackageName(PACKAGE_NAME)
+                        .withTargetSdk(TARGET_SDK).build());
+
+        OverrideAllowedState allowedState =
+                overrideValidator.getOverrideAllowedStateForRecheck(1, PACKAGE_NAME);
+
+        assertThat(allowedState)
+                .isEqualTo(new OverrideAllowedState(DISABLED_NOT_DEBUGGABLE, -1, -1));
+    }
+
+    @Test
+    public void getOverrideAllowedState_overridableNoPermRecheckDebugApp_allowOverride()
+            throws Exception {
+        CompatConfig config = CompatConfigBuilder.create(finalBuild(), mContext)
+                .addDisabledOverridableChangeWithId(1).build();
+        OverrideValidatorImpl overrideValidator =
+                (OverrideValidatorImpl) config.getOverrideValidator();
+        when(mContext.checkCallingOrSelfPermission(
+                eq(OVERRIDE_COMPAT_CHANGE_CONFIG_ON_RELEASE_BUILD)))
+                .thenReturn(PERMISSION_DENIED);
+        when(mPackageManager.getApplicationInfo(eq(PACKAGE_NAME), anyInt()))
+                .thenReturn(ApplicationInfoBuilder.create()
+                        .withPackageName(PACKAGE_NAME)
+                        .debuggable()
+                        .withTargetSdk(TARGET_SDK).build());
+
+        OverrideAllowedState allowedState =
+                overrideValidator.getOverrideAllowedStateForRecheck(1, PACKAGE_NAME);
+
+        assertThat(allowedState)
+                .isEqualTo(new OverrideAllowedState(ALLOWED, TARGET_SDK, -1));
     }
 }
