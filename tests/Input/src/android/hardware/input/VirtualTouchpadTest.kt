@@ -67,6 +67,23 @@ class VirtualTouchpadTest {
         verify(virtualInputDevice).sendTouchEvents(any())
     }
 
+    @Test(expected = IllegalStateException::class)
+    fun sendTouchEvents_failedInjection_throwsIllegalStateException() {
+        val event =
+            VirtualTouchEvent.Builder()
+                .setPointerId(1)
+                .setToolType(VirtualTouchEvent.TOOL_TYPE_FINGER)
+                .setAction(VirtualTouchEvent.ACTION_DOWN)
+                .setX(100f)
+                .setY(200f)
+                .setEventTimeNanos(1000L)
+                .build()
+        val events = arrayOf(event)
+        whenever(virtualInputDevice.sendTouchEvents(any())).thenReturn(false)
+
+        virtualTouchpad.sendTouchEvents(events)
+    }
+
     @Test
     fun sendButtonEvent_validEvent_callsInputDevice() {
         val event =
