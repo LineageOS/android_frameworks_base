@@ -969,7 +969,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun setAgentTaskState_nullClickAction_clickable_replacedByDefaultAction() = kosmos.runTest {
+    fun setAgentTaskState_nullClickAction_clickable_remainsNull() = kosmos.runTest {
         enableAgentIconSetting()
         underTest.setDefaultAgentState(package1DefaultState)
 
@@ -980,7 +980,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         assertThat(iconSceneRepository.isShowingDefaultState).isFalse()
         assertThat(iconSceneRepository.icon).isEqualTo(stateIcon)
-        assertThat(iconSceneRepository.clickIntent).isEqualTo(package1DefaultState.clickAction)
+        assertThat(iconSceneRepository.clickIntent).isNull()
     }
 
     @Test

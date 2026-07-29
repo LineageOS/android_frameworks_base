@@ -377,7 +377,6 @@ constructor(
     private fun AgentTaskStateModel.resolveClickAction(): AgentTaskStateModel {
         return when {
             !supportsClick && clickAction != null -> copy(clickAction = null)
-            supportsClick && clickAction == null -> copy(clickAction = defaultState?.clickAction)
             else -> this
         }
     }
