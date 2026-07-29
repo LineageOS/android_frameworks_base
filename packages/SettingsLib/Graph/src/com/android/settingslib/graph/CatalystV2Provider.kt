@@ -26,10 +26,7 @@ import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.graph.proto.PreconditionStability as PreconditionStabilityProto
 import com.android.settingslib.ipc.ApiPermissionChecker
 import com.android.settingslib.metadata.KeyParametersSchema
-import com.android.settingslib.metadata.PersistentPreference
-import com.android.settingslib.metadata.PreferenceAvailabilityProvider
 import com.android.settingslib.metadata.PreferenceMetadata
-import com.android.settingslib.metadata.PreferenceRestrictionProvider
 import com.android.settingslib.metadata.PreferenceScreenMetadata
 import com.android.settingslib.metadata.PreferenceScreenRegistry
 import com.android.settingslib.metadata.ReadWritePermit
@@ -50,11 +47,12 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import com.android.settingslib.metadata.SensitivityLevel
+import com.android.settingslib.utils.applications.AppUtils
 
 /** A reference to a screen instance, consisting of the screen key and its validated parameters. */
 typealias ScreenInstanceReference = Pair<String, ValidatedKeyParameters>
@@ -108,8 +106,15 @@ interface CatalystV2Provider {
      * Sets values for one or more preferences.
      *
      * @param request The request containing the preferences to update and their new values.
+     * @param callingPid The process ID of the calling application.
+     * @param callingUid The user ID of the calling application.
+     * @return A [SetPreferencesResult] with the outcome after set operations.
      */
-    fun setPreferences(request: SetPreferencesRequest, callingPid: Int, callingUid: Int): Unit
+    suspend fun setPreferences(
+        request: SetPreferencesRequest,
+        callingPid: Int,
+        callingUid: Int
+    ): SetPreferencesResult
 }
 
 private const val FALLBACK_TO_EMPTY_PARAMETERS = true
@@ -130,14 +135,12 @@ class LocalCatalystV2Provider
 constructor(
     private val context: Context,
     private val readPermissionChecker: ApiPermissionChecker<Any>,
-    private val setPreferencesPermissionChecker: ApiPermissionChecker<SetPreferencesRequest>,
+    private val writePermissionChecker: ApiPermissionChecker<SetPreferencesRequest>,
     private val timeoutRunner: ScreenTimeoutRunner = AsyncScreenTimeoutRunner(),
 ) : CatalystV2Provider {
 
     private val application: Context
         get() = context
-
-    private val TAG = "LocalCatalystV2Provider"
 
     /**
      * Retrieves screen definitions and their associated metadata (preferences, type specs,
@@ -158,7 +161,7 @@ constructor(
             Log.d(TAG, "getScreens: Catalyst V2 flag disabled")
             return GetScreensResponse()
         }
-        checkPermission(request, callingPid, callingUid)
+        checkPermission(readPermissionChecker, request, callingPid, callingUid)
         return getScreensInternal(request, callingPid, callingUid)
     }
 
@@ -179,7 +182,7 @@ constructor(
         callingPid: Int,
         callingUid: Int,
     ): GetPreferencesResponse {
-        checkPermission(request, callingPid, callingUid)
+        checkPermission(readPermissionChecker, request, callingPid, callingUid)
         return getPreferencesInternal(request, callingPid, callingUid)
     }
 
@@ -701,7 +704,7 @@ constructor(
             Log.d(TAG, "getTypeSpecs: Catalyst V2 flag disabled")
             return GetTypeSpecsResponse(emptySet())
         }
-        checkPermission(request, callingPid, callingUid)
+        checkPermission(readPermissionChecker, request, callingPid, callingUid)
 
         return usePreferenceHierarchyScope {
             val apiContext = PreferenceScreenRegistry.apiContextGenerator(application)
@@ -711,72 +714,137 @@ constructor(
         }
     }
 
-    private fun checkPermission(request: Any, callingPid: Int, callingUid: Int) {
+    internal class PermissionDeniedException(message: String = "Permission denied") :
+        SecurityException(message)
+
+    private fun <T> checkPermission(
+        checker: ApiPermissionChecker<T>,
+        request: T,
+        callingPid: Int,
+        callingUid: Int
+    ) {
         val app = (context.applicationContext as? Application) ?: (context as? Application)
-        if (
-            app == null ||
-                !readPermissionChecker.hasPermission(app, callingPid, callingUid, request)
-        ) {
-            throw SecurityException("Permission denied")
+        if (app == null || !checker.hasPermission(app, callingPid, callingUid, request)) {
+            throw PermissionDeniedException()
         }
     }
 
-    private fun checkPermission(request: SetPreferencesRequest, callingPid: Int, callingUid: Int) {
-        val app = (context.applicationContext as? Application) ?: (context as? Application)
-        if (
-            app == null ||
-                !setPreferencesPermissionChecker.hasPermission(app, callingPid, callingUid, request)
-        ) {
-            throw SecurityException("Permission denied")
-        }
-    }
-
-    override fun setPreferences(
+    override suspend fun setPreferences(
         request: SetPreferencesRequest,
         callingPid: Int,
-        callingUid: Int,
-    ): Unit = runBlocking {
-        checkPermission(request, callingPid, callingUid)
+        callingUid: Int
+    ): SetPreferencesResult {
         if (!Flags.settingsCatalystInfraUpdate26q4()) {
-            return@runBlocking
+            Log.d(TAG, "setPreferences: Catalyst V2 flag disabled")
+            return SetPreferencesResult(emptyList())
         }
-        val apiContext = PreferenceScreenRegistry.apiContextGenerator(application)
-        for (req in request.requests) {
-            var found = false
-            PreferenceScreenRegistry.apiPreferenceScreenFactories.forEachKeyAsync { screenKey ->
-                if (!found && req.preferenceKey.startsWith(screenKey)) {
-                    val prefKey = req.preferenceKey.substring(screenKey.length).removePrefix("/")
-                    val screenMetadata =
-                        PreferenceScreenRegistry.createScreenInstanceForMetadata(
-                            application,
-                            screenKey,
-                            apiContext,
-                        )
-                    if (screenMetadata != null) {
-                        screenMetadata
-                            .getPreferenceHierarchy(application, this)
-                            .forEachRecursivelyAsync { node ->
-                                val metadata = node.metadata
-                                if (metadata.key == prefKey) {
-                                    if (metadata is PersistentPreference<*>) {
-                                        val reqValue = req.value
-                                        val rawValue = getRawValue(reqValue)
-                                        validateWriteAccess(
-                                            metadata,
-                                            rawValue,
-                                            callingPid,
-                                            callingUid,
-                                            apiContext,
-                                        )
-                                        writeToStorage(metadata, prefKey, reqValue, apiContext)
-                                    }
-                                    found = true
-                                    return@forEachRecursivelyAsync
-                                }
-                            }
-                    }
+
+        if (request.requests.isEmpty()) {
+            return SetPreferencesResult(emptyList())
+        }
+
+        try {
+            checkPermission(writePermissionChecker, request, callingPid, callingUid)
+        } catch (e: PermissionDeniedException) {
+            val deniedResults =
+                request.requests.map { req ->
+                    SetResult(
+                        req.preferenceKey,
+                        SetResult.STATUS_FAILURE_PERMISSION_DENIED,
+                        e.message
+                    )
                 }
+
+            return SetPreferencesResult(deniedResults)
+        } catch (e: Exception) {
+            val deniedResults =
+                request.requests.map { req ->
+                    SetResult(
+                        req.preferenceKey,
+                        SetResult.STATUS_FAILURE_INTERNAL_ERROR,
+                        e.message
+                    )
+                }
+
+            return SetPreferencesResult(deniedResults)
+        }
+
+        val apiContext = PreferenceScreenRegistry.apiContextGenerator(application)
+        val results = ArrayList<SetResult>(request.requests.size)
+
+        for (req in request.requests) {
+            val result = processSetPreferenceRequest(
+                request = req,
+                apiContext = apiContext,
+                callingPid = callingPid,
+                callingUid = callingUid,
+            )
+            results.add(result)
+
+            if (request.strategy == SetStrategy.ABORT_ON_FAILURE
+                && result.status != SetResult.STATUS_SUCCESS
+            ) {
+                break
             }
+        }
+
+        return SetPreferencesResult(results)
+    }
+
+    private suspend fun processSetPreferenceRequest(
+        request: SetPreferenceRequest,
+        apiContext: ApiContext,
+        callingPid: Int,
+        callingUid: Int,
+    ): SetResult {
+        val prefKey = request.preferenceKey
+        val preference =
+            PreferenceScreenRegistry.getScreenKeyForPreference(application, prefKey)
+                ?.let { screenKey ->
+                    PreferenceScreenRegistry.createScreenInstanceForMetadata(
+                        application,
+                        screenKey,
+                        apiContext
+                    ) as? PreferencesApiScreen
+                }
+                ?.preferences
+                ?.firstOrNull { it.key == prefKey }
+                ?: return SetResult(
+                    request.preferenceKey,
+                    SetResult.STATUS_FAILURE_UNKNOWN,
+                    "Preference key not found"
+                )
+
+        return try {
+            validateWriteAccess(
+                preference = preference,
+                requestValue = request.value,
+                callingPid = callingPid,
+                callingUid = callingUid,
+                apiContext = apiContext,
+            )
+            writeToStorage(preference, request.value, apiContext)
+            SetResult(request.preferenceKey, SetResult.STATUS_SUCCESS)
+        } catch (e: WriteValidationException) {
+            val status = when (e) {
+                is WriteValidationException.WriteNotSupported,
+                is WriteValidationException.SensitivityDenied,
+                is WriteValidationException.PermissionsDenied ->
+                    SetResult.STATUS_FAILURE_PERMISSION_DENIED
+
+                is WriteValidationException.PreconditionDisallowed,
+                is WriteValidationException.ValuePreconditionDisallowed,
+                is WriteValidationException.UnsupportedValue ->
+                    SetResult.STATUS_FAILURE_PRECONDITION_NOT_MET
+            }
+
+            SetResult(request.preferenceKey, status, e.message)
+        } catch (e: Exception) {
+            SetResult(
+                request.preferenceKey,
+                SetResult.STATUS_FAILURE_INTERNAL_ERROR,
+                e.message
+            )
         }
     }
 
@@ -785,6 +853,8 @@ constructor(
             is BasicValue.BooleanValue -> value.value
             is BasicValue.IntValue -> value.value
             is BasicValue.StringValue -> value.value
+            is BasicValue.DoubleValue -> value.value
+            is BasicValue.LongValue -> value.value
             else -> null
         }
     }
@@ -805,49 +875,106 @@ constructor(
         }
     }
 
-    private fun validateWriteAccess(
-        metadata: PersistentPreference<*>,
-        rawValue: Any?,
+    private fun isAllowedBySensitivity(preference: ApiPreference<*, *>): Boolean {
+        val isDebuggable = AppUtils.isDebuggable()
+        val hasUnknownSensitivitySettings =
+            Settings.Global.getInt(
+                application.contentResolver,
+                "com.android.settings.UNKNOWN_SENSITIVITY_IS_AVAILABLE",
+                0,
+            ) == 1
+
+        return !(preference.sensitivityLevel == SensitivityLevel.DEEP_LINK_ONLY ||
+            preference.sensitivityLevel == SensitivityLevel.REQUIRES_CONFIRMATION ||
+            (preference.sensitivityLevel == SensitivityLevel.DO_NOT_EXPOSE &&
+                    !(isDebuggable && hasUnknownSensitivitySettings)))
+    }
+
+    private suspend fun validateWriteAccess(
+        preference: ApiPreference<*, *>,
+        requestValue: BasicValue,
         callingPid: Int,
         callingUid: Int,
         apiContext: ApiContext,
     ) {
-        if (!metadata.supportsWrite) {
-            throw SecurityException("Preference ${metadata.key} does not support write")
-        }
-        if (!metadata.isEnabled(application)) {
-            throw SecurityException("Preference ${metadata.key} is disabled")
-        }
-        if (metadata is PreferenceRestrictionProvider && metadata.isRestricted(application)) {
-            throw SecurityException("Preference ${metadata.key} is restricted")
-        }
-        if (metadata is PreferenceAvailabilityProvider && !metadata.isAvailable(application)) {
-            throw SecurityException("Preference ${metadata.key} is unavailable")
+        if (!isAllowedBySensitivity(preference)) {
+            throw WriteValidationException.SensitivityDenied(preference.key)
         }
 
-        @Suppress("UNCHECKED_CAST") val preference = metadata as PersistentPreference<Any?>
-        val writePermit =
-            preference.evalWritePermit(application, apiContext, callingPid, callingUid)
-                ?: preference.getWritePermit(application, rawValue, callingPid, callingUid)
+        if (!preference.getWritePermissions(application)
+                .check(application, callingPid, callingUid)
+        ) {
+            throw WriteValidationException.PermissionsDenied(preference.key)
+        }
 
-        if (writePermit != ReadWritePermit.ALLOW) {
-            throw SecurityException(
-                "Write permit denied ($writePermit) for preference ${metadata.key}"
-            )
+        if (!preference.supportsWrite) {
+            throw WriteValidationException.WriteNotSupported(preference.key)
+        }
+
+        val opContext = preference.getApiOperationContext(application, apiContext)
+
+        val preconditionResult = preference.evaluatePreconditions(
+            application,
+            apiContext,
+            preference.set?.preconditions ?: emptyList()
+        )
+        if (preconditionResult is Disallowed) {
+            val failureReason = preconditionResult.getReason(application)
+            throw WriteValidationException.PreconditionDisallowed(preference.key, failureReason)
+        }
+
+        val rawValue = getRawValue(requestValue)
+            ?: throw WriteValidationException.UnsupportedValue(preference.key)
+
+        val valuePreconditions = preference.set?.valuePreconditions ?: emptyList()
+        for (valPrecondition in valuePreconditions) {
+            val result = (valPrecondition as ValuePrecondition<Any>).evaluate(opContext, rawValue)
+            if (result is Disallowed) {
+                val failureReason = result.getReason(application)
+                throw WriteValidationException.ValuePreconditionDisallowed(
+                    preference.key,
+                    failureReason
+                )
+            }
         }
     }
 
+    internal sealed class WriteValidationException(message: String) : SecurityException(message) {
+        class WriteNotSupported(key: String) :
+            WriteValidationException("Set is not supported for preference $key")
+
+        class PreconditionDisallowed(key: String, val reason: String) :
+            WriteValidationException("Failing precondition for preference $key with: $reason")
+
+        class ValuePreconditionDisallowed(key: String, val reason: String) :
+            WriteValidationException("Failing value precondition for preference $key with: $reason")
+
+        class SensitivityDenied(key: String) :
+            WriteValidationException("Set unavailable for preference $key due to sensitivity level restrictions")
+
+        class PermissionsDenied(key: String) :
+            WriteValidationException("Set unavailable for preference $key due to required permissions")
+
+        class UnsupportedValue(key: String) :
+            WriteValidationException("Unsupported or invalid value provided for preference $key")
+    }
+
     private fun writeToStorage(
-        metadata: PersistentPreference<*>,
-        prefKey: String,
-        reqValue: BasicValue,
-        apiContext: ApiContext,
+        preference: ApiPreference<*, *>,
+        requestValue: BasicValue,
+        apiContext: ApiContext
     ) {
-        val storage = metadata.getStorage(application, apiContext)
-        when (reqValue) {
-            is BasicValue.BooleanValue -> storage.setBoolean(prefKey, reqValue.value)
-            is BasicValue.IntValue -> storage.setInt(prefKey, reqValue.value)
-            is BasicValue.StringValue -> storage.setString(prefKey, reqValue.value)
+        val prefKey = preference.key
+        val storage = preference.getStorage(application, apiContext)
+        when (requestValue) {
+            is BasicValue.BooleanValue -> storage.setBoolean(prefKey, requestValue.value)
+            is BasicValue.IntValue -> storage.setInt(prefKey, requestValue.value)
+            is BasicValue.StringValue -> storage.setString(prefKey, requestValue.value)
+
+            // TODO(b/545555747): Add a getter/setter for Double type
+            is BasicValue.DoubleValue -> storage.setFloat(prefKey, requestValue.value.toFloat())
+
+            is BasicValue.LongValue -> storage.setLong(prefKey, requestValue.value)
             else -> {}
         }
     }
@@ -2075,6 +2202,7 @@ constructor(
 
     companion object {
         private const val SCREEN_BATCH_SIZE = 5
+        private const val TAG = "LocalCatalystV2Provider"
     }
 }
 

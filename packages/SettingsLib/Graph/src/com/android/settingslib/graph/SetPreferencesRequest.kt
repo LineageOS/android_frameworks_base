@@ -15,6 +15,11 @@
  */
 package com.android.settingslib.graph
 
+/**
+ * Request payload containing a list of preference modifications to be applied in the Catalyst
+ * settings graph.
+ */
 data class SetPreferencesRequest(
-    val requests: List<SetPreferenceRequest>
-) 
+    val requests: List<SetPreferenceRequest>,
+    val strategy: Int = SetStrategy.CONTINUE_ON_FAILURE,
+)

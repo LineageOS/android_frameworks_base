@@ -15,6 +15,9 @@
  */
 package com.android.settingslib.graph
 
+/**
+ * Represents a request to set the value of a single preference.
+ */
 data class SetPreferenceRequest(
     val preferenceKey: String,
     val parametersMap: ParametersMap? = null,
