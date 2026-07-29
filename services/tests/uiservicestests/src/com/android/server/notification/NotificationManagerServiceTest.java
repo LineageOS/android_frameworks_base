@@ -15740,7 +15740,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     @Test
     @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
             android.security.Flags.FLAG_APP_LOCK_CORE})
-    public void testMakeRankingUpdate_forLockedApp_redactsSmartRepliesAndActions()
+    public void testMakeRankingUpdate_forLockedApp_redactsSmartRepliesActionsAndShortcutLabel()
             throws Exception {
         mService.onBootPhase(SystemService.PHASE_ACTIVITY_MANAGER_READY);
         final NotificationRecord record = generateNotificationRecord(mTestNotificationChannel);
@@ -15749,6 +15749,17 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 new Notification.Action.Builder(null, "action", null).build()));
         record.setSystemGeneratedSmartActions(smartActions);
         record.setSmartReplies(smartReplies);
+        // Need a real shortcut because we're copying it in the NMS
+        ShortcutInfo originalInfo = new ShortcutInfo(
+                123, "123", "packageName", new ComponentName("1", "1"), null,
+                "title", 0, "titleResName", "Should be redacted", 0, "textResName",
+                "disabledMessage", 0, "disabledMessageResName",
+                null, null, 0, null, 0, 0,
+                0, "iconResName", "bitmapPath", null, 0,
+                null, null, null, null);
+        record.setShortcutInfo(originalInfo);
+
+        when(mListeners.getPkgLabelFromSbn(any())).thenReturn("redactedLabel");
         mService.addNotification(record);
 
         // Standard, non-assistant listener, smart replies/actions are redacted
@@ -15763,6 +15774,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
                 update.getRankingMap().getRawRankingObject(record.getKey());
         assertThat(ranking.getSmartReplies()).isEmpty();
         assertThat(ranking.getSmartActions()).isEmpty();
+        assertThat(ranking.getConversationShortcutInfo().getLabel()).isEqualTo("redactedLabel");
 
         // NotificationAssistantService needs access to smart replies/actions for when the
         // notification becomes unredacted
