@@ -778,6 +778,12 @@
     <!-- Permission required for CTS test - OnDeviceIntelligenceManagerTest -->
     <uses-permission android:name="android.permission.USE_ON_DEVICE_INTELLIGENCE" />
 
+    <uses-permission android:name="android.permission.USE_NPU"
+        android:featureFlag="com.android.npumanager.npumanager_use_npu_permission" />
+    <uses-feature android:name="android.hardware.npu" android:required="false" />
+
+
+
     <!-- Permission required for CTS test - ContentSafetyanagerTest -->
     <uses-permission android:name="android.permission.CHECK_CONTENT_SAFETY" />
 
