@@ -221,9 +221,9 @@ class DeviceEntryBiometricsAllowedInteractorTest : SysuiTestCase() {
             val fpAllowedOnBouncer by
                 collectLastValue(underTest.isFingerprintCurrentlyAllowedOnBouncer)
 
-            // GIVEN fp is generally not allowed
+            // GIVEN fp is generally allowed
             kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
-            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(false)
+            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
 
             // While secure lock device is enabled
             secureLockDeviceRepository.onSecureLockDeviceEnabled()
@@ -250,7 +250,7 @@ class DeviceEntryBiometricsAllowedInteractorTest : SysuiTestCase() {
 
             // GIVEN face is generally allowed
             kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(false)
-            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(false)
+            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
 
             // While secure lock device is enabled
             secureLockDeviceRepository.onSecureLockDeviceEnabled()
@@ -284,7 +284,7 @@ class DeviceEntryBiometricsAllowedInteractorTest : SysuiTestCase() {
             kosmos.fakeFingerprintPropertyRepository.supportsSideFps()
             assertThat(fpAllowedOnBouncer).isTrue()
 
-            // rfps not allowed on bouncer
+            // rfps allowed on bouncer
             kosmos.fakeFingerprintPropertyRepository.supportsRearFps()
             assertThat(fpAllowedOnBouncer).isTrue()
 
@@ -315,5 +315,77 @@ class DeviceEntryBiometricsAllowedInteractorTest : SysuiTestCase() {
                 FaceSensorInfo(id = 0, strength = SensorStrength.STRONG)
             )
             assertThat(faceAllowedOnBouncer).isTrue()
+        }
+
+    @Test
+    fun isFaceCurrentlyAllowedOnBouncer_whenFaceLockedOut_isFalse() = testScope.runTest {
+        val faceAllowedOnBouncer by collectLastValue(underTest.isFaceCurrentlyAllowedOnBouncer)
+
+        kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(true)
+        kosmos.fakeBiometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
+
+        assertThat(faceAllowedOnBouncer).isFalse()
+    }
+
+    @Test
+    fun isFaceCurrentlyAllowedOnBouncer_whenSettingsDisallowed_isFalse() = testScope.runTest {
+        val faceAllowedOnBouncer by collectLastValue(underTest.isFaceCurrentlyAllowedOnBouncer)
+
+        kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(false)
+        kosmos.fakeBiometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(false)
+
+        assertThat(faceAllowedOnBouncer).isFalse()
+    }
+
+    @Test
+    fun isFingerprintAuthCurrentlyAllowed_weakFaceLockedOut_isTrue() = testScope.runTest {
+        val fpAllowed by collectLastValue(underTest.isFingerprintAuthCurrentlyAllowed)
+
+        // WHEN: not locked out, face is WEAK & locked out, no strong auth requirements
+        kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
+        kosmos.fakeFacePropertyRepository.setSensorInfo(
+            FaceSensorInfo(id = 0, strength = SensorStrength.WEAK)
+        )
+        kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(true)
+        kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+
+        // THEN fp is allowed
+        assertThat(fpAllowed).isTrue()
+    }
+
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
+    @Test
+    fun isFingerprintAuthCurrentlyAllowed_secureLockDeviceEnabled_shouldNotListen_isFalse() =
+        testScope.runTest {
+            val fpAllowed by collectLastValue(underTest.isFingerprintAuthCurrentlyAllowed)
+
+            // GIVEN fp is generally allowed
+            kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
+            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+
+            // WHEN secure lock device is enabled but should NOT listen for biometric auth
+            secureLockDeviceRepository.onSecureLockDeviceEnabled()
+            runCurrent()
+
+            // THEN fp is NOT allowed
+            assertThat(fpAllowed).isFalse()
+        }
+
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
+    @Test
+    fun isFaceCurrentlyAllowedOnBouncer_secureLockDeviceEnabled_shouldNotListen_isFalse() =
+        testScope.runTest {
+            val faceAllowedOnBouncer by collectLastValue(underTest.isFaceCurrentlyAllowedOnBouncer)
+
+            // GIVEN face is generally allowed
+            kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(false)
+            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
+
+            // WHEN secure lock device is enabled but should NOT listen for biometric auth
+            secureLockDeviceRepository.onSecureLockDeviceEnabled()
+            runCurrent()
+
+            // THEN face auth is NOT allowed on bouncer
+            assertThat(faceAllowedOnBouncer).isFalse()
         }
 }
