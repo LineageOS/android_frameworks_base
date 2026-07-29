@@ -6283,6 +6283,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * <p>This key must be available if the capture session is an
      * {@link android.hardware.camera2.CameraExtensionCharacteristics#EXTENSION_SUBJECT_SEGMENTATION }
      * extension session.</p>
+     * <p>If no subject is detected in the frame, the path result
+     * is expected to be present but empty.</p>
      * <p><b>Optional</b> - The value for this key may be {@code null} on some devices.</p>
      */
     @SystemApi
