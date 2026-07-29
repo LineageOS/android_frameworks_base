@@ -58,6 +58,8 @@ import androidx.test.filters.SmallTest;
 import com.android.internal.display.BrightnessSynchronizer;
 import com.android.internal.display.BrightnessUtils;
 import com.android.server.display.brightness.clamper.BrightnessClamperController;
+import com.android.server.display.config.AutoBrightnessConfigData;
+import com.android.server.display.config.DisplayConfigSourceReason;
 import com.android.server.display.config.HysteresisLevels;
 import com.android.server.testutils.OffsettableClock;
 
@@ -149,6 +151,27 @@ public class AutomaticBrightnessControllerTest {
                 mIdleBrightnessMappingStrategy);
         brightnessMappingStrategyMap.append(AUTO_BRIGHTNESS_MODE_DOZE,
                 mDozeBrightnessMappingStrategy);
+        long brightDebounce = applyDebounce ? BRIGHTENING_LIGHT_DEBOUNCE_CONFIG : 0L;
+        long darkDebounce = applyDebounce ? DARKENING_LIGHT_DEBOUNCE_CONFIG : 0L;
+        long brightIdleDebounce = applyDebounce ? BRIGHTENING_LIGHT_DEBOUNCE_CONFIG_IDLE : 0L;
+        long darkIdleDebounce = applyDebounce ? DARKENING_LIGHT_DEBOUNCE_CONFIG_IDLE : 0L;
+
+        DisplayConfigSourceReason defaultReason = new DisplayConfigSourceReason(
+                DisplayConfigSourceReason.SOURCE_UNKNOWN, DisplayConfigSourceReason.REASON_NONE);
+
+        AutoBrightnessConfigData autoBrightnessConfigData = new AutoBrightnessConfigData(
+                new AutoBrightnessConfigData.LightDebounces(
+                        brightDebounce, defaultReason,
+                        darkDebounce, defaultReason,
+                        brightIdleDebounce, defaultReason,
+                        darkIdleDebounce, defaultReason
+                ),
+                new AutoBrightnessConfigData.RampGammas(
+                        Float.NaN, defaultReason,
+                        Float.NaN, defaultReason
+                )
+        );
+
         mController = new AutomaticBrightnessController(
                 new AutomaticBrightnessController.Injector() {
                     @Override
@@ -175,10 +198,7 @@ public class AutomaticBrightnessControllerTest {
                 () -> { }, mTestLooper.getLooper(), mSensorManager, mLightSensor,
                 brightnessMappingStrategyMap, LIGHT_SENSOR_WARMUP_TIME, BRIGHTNESS_MIN_FLOAT,
                 BRIGHTNESS_MAX_FLOAT, DOZE_SCALE_FACTOR, LIGHT_SENSOR_RATE,
-                INITIAL_LIGHT_SENSOR_RATE, applyDebounce ? BRIGHTENING_LIGHT_DEBOUNCE_CONFIG : 0,
-                applyDebounce ? DARKENING_LIGHT_DEBOUNCE_CONFIG : 0,
-                applyDebounce ? BRIGHTENING_LIGHT_DEBOUNCE_CONFIG_IDLE : 0,
-                applyDebounce ? DARKENING_LIGHT_DEBOUNCE_CONFIG_IDLE : 0,
+                INITIAL_LIGHT_SENSOR_RATE, autoBrightnessConfigData,
                 RESET_AMBIENT_LUX_AFTER_WARMUP_CONFIG,
                 mAmbientBrightnessThresholds, mScreenBrightnessThresholds,
                 mAmbientBrightnessThresholdsIdle, mScreenBrightnessThresholdsIdle,

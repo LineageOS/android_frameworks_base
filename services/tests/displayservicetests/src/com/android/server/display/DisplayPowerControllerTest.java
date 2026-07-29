@@ -104,6 +104,7 @@ import com.android.server.display.brightness.strategy.ScreenOffBrightnessStrateg
 import com.android.server.display.color.ColorDisplayService;
 import com.android.server.display.config.AutoBrightnessConfigData;
 import com.android.server.display.config.BrightnessAnimationConfigData;
+import com.android.server.display.config.DisplayConfigSourceReason;
 import com.android.server.display.config.HighBrightnessModeData;
 import com.android.server.display.config.HysteresisLevels;
 import com.android.server.display.feature.flags.Flags;
@@ -1374,10 +1375,7 @@ public final class DisplayPowerControllerTest {
                 /* dozeScaleFactor */ anyFloat(),
                 /* lightSensorRate= */ anyInt(),
                 /* initialLightSensorRate= */ anyInt(),
-                /* brighteningLightDebounceConfig */ anyLong(),
-                /* darkeningLightDebounceConfig */ anyLong(),
-                /* brighteningLightDebounceConfigIdle= */ anyLong(),
-                /* darkeningLightDebounceConfigIdle= */ anyLong(),
+                any(AutoBrightnessConfigData.class),
                 /* resetAmbientLuxAfterWarmUpConfig= */ anyBoolean(),
                 any(HysteresisLevels.class),
                 any(HysteresisLevels.class),
@@ -1422,10 +1420,7 @@ public final class DisplayPowerControllerTest {
                 /* dozeScaleFactor */ anyFloat(),
                 /* lightSensorRate= */ anyInt(),
                 /* initialLightSensorRate= */ anyInt(),
-                /* brighteningLightDebounceConfig */ anyLong(),
-                /* darkeningLightDebounceConfig */ anyLong(),
-                /* brighteningLightDebounceConfigIdle= */ anyLong(),
-                /* darkeningLightDebounceConfigIdle= */ anyLong(),
+                any(AutoBrightnessConfigData.class),
                 /* resetAmbientLuxAfterWarmUpConfig= */ anyBoolean(),
                 any(HysteresisLevels.class),
                 any(HysteresisLevels.class),
@@ -2682,11 +2677,17 @@ public final class DisplayPowerControllerTest {
         when(displayDeviceConfigMock.getLuxDeltaToRampDecreaseMaxMillis()).thenReturn(
                 mLuxDeltaToRampDecreaseMaxMillis);
 
+        DisplayConfigSourceReason defaultReason = new DisplayConfigSourceReason(
+                DisplayConfigSourceReason.SOURCE_UNKNOWN, DisplayConfigSourceReason.REASON_NONE);
         AutoBrightnessConfigData autoBrightnessConfig = new AutoBrightnessConfigData(
-                new AutoBrightnessConfigData
-                        .LightDebounces(0L, 0L, 0L, 0L),
-                new AutoBrightnessConfigData
-                        .RampGammas(BRIGHTENING_RAMP_GAMMA, DARKENING_RAMP_GAMMA)
+                new AutoBrightnessConfigData.LightDebounces(
+                        0L, defaultReason, 0L, defaultReason,
+                        0L, defaultReason, 0L, defaultReason
+                ),
+                new AutoBrightnessConfigData.RampGammas(
+                        BRIGHTENING_RAMP_GAMMA, defaultReason,
+                        DARKENING_RAMP_GAMMA, defaultReason
+                )
         );
         when(displayDeviceConfigMock.getAutoBrightnessConfigData())
                     .thenReturn(autoBrightnessConfig);
@@ -3123,8 +3124,7 @@ public final class DisplayPowerControllerTest {
                 SparseArray<BrightnessMappingStrategy> brightnessMappingStrategyMap,
                 int lightSensorWarmUpTime, float brightnessMin, float brightnessMax,
                 float dozeScaleFactor, int lightSensorRate, int initialLightSensorRate,
-                long brighteningLightDebounceConfig, long darkeningLightDebounceConfig,
-                long brighteningLightDebounceConfigIdle, long darkeningLightDebounceConfigIdle,
+                AutoBrightnessConfigData autoBrightnessConfigData,
                 boolean resetAmbientLuxAfterWarmUpConfig,
                 HysteresisLevels ambientBrightnessThresholds,
                 HysteresisLevels screenBrightnessThresholds,

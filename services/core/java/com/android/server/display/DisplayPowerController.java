@@ -1127,14 +1127,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
 
             AutoBrightnessConfigData autoBrightnessConfig =
                     mDisplayDeviceConfig.getAutoBrightnessConfigData();
-            long brighteningLightDebounce = autoBrightnessConfig
-                        .debounceConfig().brightening();
-            long darkeningLightDebounce = autoBrightnessConfig
-                        .debounceConfig().darkening();
-            long brighteningLightDebounceIdle = autoBrightnessConfig
-                        .debounceConfig().brighteningIdle();
-            long darkeningLightDebounceIdle = autoBrightnessConfig
-                    .debounceConfig().darkeningIdle();
+
 
             boolean autoBrightnessResetAmbientLuxAfterWarmUp = context.getResources().getBoolean(
                     R.bool.config_autoBrightnessResetAmbientLuxAfterWarmUp);
@@ -1164,8 +1157,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                     this, handler.getLooper(), mSensorManager, mLightSensor,
                     brightnessMappers, lightSensorWarmUpTimeConfig, PowerManager.BRIGHTNESS_MIN,
                     PowerManager.BRIGHTNESS_MAX, mDozeScaleFactor, lightSensorRate,
-                    initialLightSensorRate, brighteningLightDebounce, darkeningLightDebounce,
-                    brighteningLightDebounceIdle, darkeningLightDebounceIdle,
+                    initialLightSensorRate, autoBrightnessConfig,
                     autoBrightnessResetAmbientLuxAfterWarmUp, ambientBrightnessThresholds,
                     screenBrightnessThresholds, ambientBrightnessThresholdsIdle,
                     screenBrightnessThresholdsIdle, mContext, mHbmController,
@@ -3227,8 +3219,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
                 SparseArray<BrightnessMappingStrategy> brightnessMappingStrategyMap,
                 int lightSensorWarmUpTime, float brightnessMin, float brightnessMax,
                 float dozeScaleFactor, int lightSensorRate, int initialLightSensorRate,
-                long brighteningLightDebounceConfig, long darkeningLightDebounceConfig,
-                long brighteningLightDebounceConfigIdle, long darkeningLightDebounceConfigIdle,
+                AutoBrightnessConfigData autoBrightnessConfigData,
                 boolean resetAmbientLuxAfterWarmUpConfig,
                 HysteresisLevels ambientBrightnessThresholds,
                 HysteresisLevels screenBrightnessThresholds,
@@ -3241,8 +3232,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
             return new AutomaticBrightnessController(callbacks, looper, sensorManager, lightSensor,
                     brightnessMappingStrategyMap, lightSensorWarmUpTime, brightnessMin,
                     brightnessMax, dozeScaleFactor, lightSensorRate, initialLightSensorRate,
-                    brighteningLightDebounceConfig, darkeningLightDebounceConfig,
-                    brighteningLightDebounceConfigIdle, darkeningLightDebounceConfigIdle,
+                    autoBrightnessConfigData,
                     resetAmbientLuxAfterWarmUpConfig, ambientBrightnessThresholds,
                     screenBrightnessThresholds, ambientBrightnessThresholdsIdle,
                     screenBrightnessThresholdsIdle, context, hbmController,

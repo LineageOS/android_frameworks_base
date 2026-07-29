@@ -51,6 +51,7 @@ import com.android.server.display.config.BrightnessLimitMap;
 import com.android.server.display.config.Density;
 import com.android.server.display.config.DisplayBrightnessMappingConfig;
 import com.android.server.display.config.DisplayBrightnessPoint;
+import com.android.server.display.config.DisplayConfigSourceReason;
 import com.android.server.display.config.DisplayConfiguration;
 import com.android.server.display.config.DisplayDeviceConfigUtils;
 import com.android.server.display.config.DisplayQuirks;
@@ -1963,7 +1964,8 @@ public class DisplayDeviceConfig {
         loadAutoBrightnessConfigsFromConfigXml();
         loadAutoBrightnessAvailableFromConfigXml();
         mAutoBrightnessConfigData = AutoBrightnessConfigData
-                    .loadFromConfigXml(mContext.getResources());
+                    .loadFromConfigXml(mContext.getResources(),
+                            DisplayConfigSourceReason.REASON_DISPLAY_MISSING);
         loadRefreshRateSetting(null);
         loadBrightnessCapForWearBedtimeModeFromConfigXml();
         loadIdleScreenRefreshRateTimeoutConfigs(null);
@@ -1985,7 +1987,9 @@ public class DisplayDeviceConfig {
         mProximitySensor = SensorData.loadSensorUnspecifiedConfig();
         mTempSensor = SensorData.loadTempSensorUnspecifiedConfig();
         loadAutoBrightnessAvailableFromConfigXml();
-        mAutoBrightnessConfigData = AutoBrightnessConfigData.loadDefaultValues();
+        mAutoBrightnessConfigData = AutoBrightnessConfigData.loadDefaultValues(
+                DisplayConfigSourceReason.REASON_DISPLAY_MISSING
+                        | DisplayConfigSourceReason.REASON_GLOBAL_MISSING);
     }
 
     private void copyUninitializedValuesFromSecondaryConfig(DisplayConfiguration defaultConfig) {

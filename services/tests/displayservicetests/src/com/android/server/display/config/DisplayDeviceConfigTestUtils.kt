@@ -345,23 +345,37 @@ fun XmlSerializer.autoBrightnessConfig(
 @JvmOverloads
 fun createAutoBrightnessConfigData(
     brighteningDebounce: Long = -1L,
+    brighteningReason: DisplayConfigSourceReason = DisplayConfigSourceReason(
+        DisplayConfigSourceReason.SOURCE_UNKNOWN, DisplayConfigSourceReason.REASON_NONE),
     darkeningDebounce: Long = -1L,
+    darkeningReason: DisplayConfigSourceReason = DisplayConfigSourceReason(
+        DisplayConfigSourceReason.SOURCE_UNKNOWN, DisplayConfigSourceReason.REASON_NONE),
     brighteningDebounceIdle: Long = -1L,
+    brighteningDebounceIdleReason: DisplayConfigSourceReason = DisplayConfigSourceReason(
+        DisplayConfigSourceReason.SOURCE_UNKNOWN, DisplayConfigSourceReason.REASON_NONE),
     darkeningDebounceIdle: Long = -1L,
+    darkeningDebounceIdleReason: DisplayConfigSourceReason = DisplayConfigSourceReason(
+        DisplayConfigSourceReason.SOURCE_UNKNOWN, DisplayConfigSourceReason.REASON_NONE),
     brighteningGamma: Float = Float.NaN,
-    darkeningGamma: Float = Float.NaN
-) = AutoBrightnessConfigData(
-    AutoBrightnessConfigData.LightDebounces(
-        brighteningDebounce,
-        darkeningDebounce,
-        brighteningDebounceIdle,
-        darkeningDebounceIdle
-    ),
-    AutoBrightnessConfigData.RampGammas(
-        brighteningGamma,
-        darkeningGamma
+    brighteningGammaReason: DisplayConfigSourceReason = DisplayConfigSourceReason(
+        DisplayConfigSourceReason.SOURCE_UNKNOWN, DisplayConfigSourceReason.REASON_NONE),
+    darkeningGamma: Float = Float.NaN,
+    darkeningGammaReason: DisplayConfigSourceReason = DisplayConfigSourceReason(
+        DisplayConfigSourceReason.SOURCE_UNKNOWN, DisplayConfigSourceReason.REASON_NONE)
+): AutoBrightnessConfigData {
+    return AutoBrightnessConfigData(
+        AutoBrightnessConfigData.LightDebounces(
+            brighteningDebounce, brighteningReason,
+            darkeningDebounce, darkeningReason,
+            brighteningDebounceIdle, brighteningDebounceIdleReason,
+            darkeningDebounceIdle, darkeningDebounceIdleReason
+        ),
+        AutoBrightnessConfigData.RampGammas(
+            brighteningGamma, brighteningGammaReason,
+            darkeningGamma, darkeningGammaReason
+        )
     )
-)
+}
 
 private fun XmlSerializer.map(
     rootName: String,
