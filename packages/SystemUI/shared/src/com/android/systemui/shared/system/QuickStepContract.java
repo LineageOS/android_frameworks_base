@@ -150,6 +150,8 @@ public class QuickStepContract {
     // TODO: b/521130622 - Clean up this flag when we have a proper fix for the quick action
     // dismissal issue.
     public static final long SYSUI_STATE_QUICK_ACTIONS_SHOWING = 1L << 41;
+    // The BiometricPrompt UI is showing.
+    public static final long SYSUI_STATE_BIOMETRIC_PROMPT_SHOWING = 1L << 42;
 
     // Mask for SystemUiStateFlags to isolate SYSUI_STATE_AWAKE and
     // SYSUI_STATE_WAKEFULNESS_TRANSITION, to match WAKEFULNESS_* constants
@@ -206,6 +208,7 @@ public class QuickStepContract {
             SYSUI_STATE_DIALOG_STASH_TASKBAR,
             SYSUI_STATE_HOME_SCREEN_PEEKING,
             SYSUI_STATE_QUICK_ACTIONS_SHOWING,
+            SYSUI_STATE_BIOMETRIC_PROMPT_SHOWING,
     })
     public @interface SystemUiStateFlags {}
 
@@ -334,6 +337,9 @@ public class QuickStepContract {
         if ((flags & SYSUI_STATE_QUICK_ACTIONS_SHOWING) != 0) {
             str.add("quick_actions_showing");
         }
+        if ((flags & SYSUI_STATE_BIOMETRIC_PROMPT_SHOWING) != 0) {
+            str.add("biometric_prompt_showing");
+        }
 
         return str.toString();
     }
@@ -359,12 +365,13 @@ public class QuickStepContract {
             sysuiStateFlags &= ~SYSUI_STATE_NAV_BAR_HIDDEN;
         }
         // Disable when in quick settings, screen pinning, immersive, the bouncer is showing,
-        // or search is disabled
+        // search is disabled, or biometric prompt is showing
         long disableFlags = SYSUI_STATE_SCREEN_PINNING
                 | SYSUI_STATE_NAV_BAR_HIDDEN
                 | SYSUI_STATE_BOUNCER_SHOWING
                 | SYSUI_STATE_SEARCH_DISABLED
-                | SYSUI_STATE_QUICK_SETTINGS_EXPANDED;
+                | SYSUI_STATE_QUICK_SETTINGS_EXPANDED
+                | SYSUI_STATE_BIOMETRIC_PROMPT_SHOWING;
         if ((sysuiStateFlags & disableFlags) != 0) {
             return true;
         }
