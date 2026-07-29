@@ -14602,9 +14602,13 @@ public class NotificationManagerService extends SystemService {
             final StatusBarNotification sbn = r.getSbn();
 
             for (final ManagedServiceInfo info : NotificationAssistants.this.getServices()) {
+                boolean canSeeNotificationForUser =
+                        nmContextualDisplayLaunch()
+                                ? true
+                                : info.isSameUser(r.getUserId());
                 boolean sbnVisible = isVisibleToListener(
                         sbn, r.getNotificationType(), info)
-                        && info.isSameUser(r.getUserId());
+                        && canSeeNotificationForUser;
                 if (sbnVisible) {
                     TrimCache trimCache = new TrimCache(sbn);
                     final INotificationListener assistant = (INotificationListener) info.service;
