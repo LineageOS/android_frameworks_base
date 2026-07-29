@@ -251,6 +251,20 @@ flag {
 }
 
 flag {
+  name: "app_icon_in_headline_allowed"
+  namespace: "notifications"
+  description: "Whether the app icon is allowed to be chosen by the app to show in headline."
+  bug: "519579144"
+}
+
+flag {
+  name: "app_icon_in_headline_preferred"
+  namespace: "notifications"
+  description: "[TESTING ONLY] If the app has not specified a preference, use the app's icon in headline instead of the small icon."
+  bug: "519579144"
+}
+
+flag {
   name: "backup_restore_logging"
   namespace: "systemui"
   description: "Adds logging for notification/modes backup and restore events"
