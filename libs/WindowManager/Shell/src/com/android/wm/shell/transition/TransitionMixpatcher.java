@@ -812,7 +812,8 @@ public class TransitionMixpatcher {
             mMainExecutor.executeDelayed(() -> {
                 // If legacy finished synchronously during start, re-check now that
                 // the replanning loop has had a chance to add new animations.
-                if (!transit.mAnimations.isEmpty()) return;
+                // Also check mPlaying in case synchronous callbacks queued duplicate finishes.
+                if (!transit.mAnimations.isEmpty() || !mPlaying.contains(transit)) return;
                 finishTransition(transit);
             }, 0);
         } else {
