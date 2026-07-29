@@ -293,6 +293,25 @@ public class SqliteAuditLogDatabaseTest {
     }
 
     @Test
+    public void testReadDataEntries_invalidPaginationToken_withDatabase_throwsException()
+            throws Exception {
+        PersistableBundle bundle = new PersistableBundle();
+        mDatabase.write(1000L, 2000L, 123, "com.test.pkg", bundle, new byte[0]);
+
+        AuditLogDataQuery query =
+                new AuditLogDataQuery.Builder().setPaginationToken("invalid_token").build();
+        assertThrows(IllegalArgumentException.class, () -> mDatabase.readDataEntries(query));
+    }
+
+    @Test
+    public void testReadDataEntries_validPaginationToken_noDatabase_returnsEmpty() {
+        AuditLogDataQuery query =
+                new AuditLogDataQuery.Builder().setPaginationToken("12345").build();
+        List<AuditLogDataEntry> entries = mDatabase.readDataEntries(query);
+        assertThat(entries).isEmpty();
+    }
+
+    @Test
     public void testReadDataEntries_populatesGatewayPackageName() throws Exception {
         PersistableBundle bundle = new PersistableBundle();
         bundle.putInt(AuditLogBundleKeys.FEATURE, 1);
