@@ -2760,7 +2760,7 @@
         other {# minutes}
     }</string>
     <!-- Notification: Promoted Ongoing specific long click [CHAR LIMIT=NONE] -->
-    <string name="notification_promoted_ongoing_long_click">to open demotion menu</string>
+    <string name="notification_promoted_ongoing_long_click">open demotion menu</string>
 
     <!-- Notification rules strings. Marked as not translatable for now because the strings are not
          final yet.
