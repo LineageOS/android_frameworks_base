@@ -37,11 +37,10 @@ import android.content.pm.IPackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.os.Build;
 import android.os.HandlerThread;
+import android.os.Process;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
-import org.junit.Rule;
-import android.os.Process;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -54,6 +53,7 @@ import com.android.server.wm.WindowProcessController;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
