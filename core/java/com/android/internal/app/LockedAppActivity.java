@@ -26,6 +26,7 @@ import android.content.Intent;
 import android.content.IntentSender;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.content.pm.VersionedPackage;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -39,9 +40,11 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.UserHandle;
+import android.provider.Settings;
 import android.security.applock.AppLockManager;
 import android.security.applock.AppLockManager.PackageLockedStateListener;
 import android.util.Log;
+import android.util.PluralsMessageFormatter;
 import android.util.Slog;
 import android.view.ContextThemeWrapper;
 import android.view.Display;
@@ -56,7 +59,11 @@ import android.window.OnBackInvokedDispatcher;
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -112,6 +119,11 @@ public final class LockedAppActivity extends Activity {
     private static final String TAG = "LockedAppActivity";
     private static final boolean DEBUG = Build.IS_DEBUGGABLE && Log.isLoggable(TAG, Log.DEBUG);
     private static final String SYSTEM_PACKAGE_NAME = "android";
+    private static final String DEFAULT_SETTINGS_PACKAGE = "com.android.settings";
+    private static final String PLURALS_COUNT = "count";
+    private static final String PLURALS_APP_1 = "app1";
+    private static final String PLURALS_APP_2 = "app2";
+    private static final String PLURALS_APP_3 = "app3";
     /** W3C luminance threshold below which a background color is considered dark. */
     private static final float DARK_BACKGROUND_LUMINANCE_THRESHOLD = 0.5f;
 
@@ -248,6 +260,7 @@ public final class LockedAppActivity extends Activity {
     private String mPackageName;
     private int mUserId;
     private CharSequence mPackageLabel;
+    private String mSettingsPackageName;
     @Nullable
     private IntentSender mTarget;
     @Nullable
@@ -415,6 +428,7 @@ public final class LockedAppActivity extends Activity {
             return;
         }
         mPackageLogo = convertDrawableToBitmap(getPackageLogo(mPackageName));
+        mSettingsPackageName = resolveSettingsPackageName();
 
         if (!isOneShotAuthMode()) {
             // Register locked state listener. This is unnecessary for uninstall and clear storage
@@ -787,7 +801,11 @@ public final class LockedAppActivity extends Activity {
     /**
      * Builds and displays the {@link BiometricPrompt} to the user.
      *
-     * <p>The {@link BiometricPrompt} is configured with the application's label and icon.
+     * <p>For a single app, the {@link BiometricPrompt} is configured with that specific
+     * application's label and icon. In multi-window or split-screen scenarios where multiple locked
+     * apps with visible App Lock overlays are present on the screen, the description is formatted
+     * to show labels of all such apps, and the prompt uses the Settings app icon as logo and
+     * "App lock" as logo description.
      */
     private void showBiometricPrompt() {
         final KeyguardManager km = mInjector.getKeyguardManager(this);
@@ -797,22 +815,103 @@ public final class LockedAppActivity extends Activity {
             return;
         }
 
+        final List<String> appLabels = getPackagesWithVisibleAppLockOverlayLabels();
+        final boolean areMultipleAppLockOverlaysVisible = appLabels.size() > 1;
+
         final BiometricPrompt.Builder biometricPromptBuilder = mInjector.getBiometricPromptBuilder(
                         this)
                 .setTitle(getString(R.string.biometric_dialog_default_title))
-                .setDescription(getString(R.string.locked_app_biometric_prompt_description))
-                .setLogoDescription(mPackageLabel.toString())
+                .setDescription(getBiometricPromptDescription(appLabels))
                 .setAllowedAuthenticators(
                         Authenticators.BIOMETRIC_STRONG | Authenticators.DEVICE_CREDENTIAL);
-        if (mPackageLogo != null) {
-            biometricPromptBuilder.setLogoBitmap(mPackageLogo);
+
+        if (!areMultipleAppLockOverlaysVisible) {
+            biometricPromptBuilder.setLogoDescription(mPackageLabel.toString());
+            if (mPackageLogo != null) {
+                biometricPromptBuilder.setLogoBitmap(mPackageLogo);
+            }
+        } else {
+            biometricPromptBuilder.setLogoDescription(getString(R.string.app_lock_feature_label));
+            final Drawable settingsLogoDrawable = getPackageLogo(mSettingsPackageName);
+            if (settingsLogoDrawable != null) {
+                final Bitmap settingsLogo = convertDrawableToBitmap(settingsLogoDrawable);
+                if (settingsLogo != null) {
+                    biometricPromptBuilder.setLogoBitmap(settingsLogo);
+                }
+            }
         }
+
         final BiometricPrompt biometricPrompt = biometricPromptBuilder.build();
         mCancellationSignal = new CancellationSignal();
 
         biometricPrompt.authenticateUser(mCancellationSignal, getMainExecutor(),
                 mAuthenticationCallback, mUserId);
         mIsAuthFlowActive = true;
+    }
+
+    private String resolveSettingsPackageName() {
+        final Intent intent = new Intent(Settings.ACTION_SETTINGS);
+        final PackageManager pm = mInjector.getPackageManager(this);
+        if (pm != null) {
+            final ResolveInfo resolveInfo = pm.resolveActivityAsUser(intent,
+                    PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY), mUserId);
+            if (resolveInfo != null && resolveInfo.activityInfo != null) {
+                return resolveInfo.activityInfo.packageName;
+            }
+        }
+        return DEFAULT_SETTINGS_PACKAGE;
+    }
+
+    /**
+     * Returns a list of user-facing application labels for all package names that currently have a
+     * visible App Lock overlay. The current application's label is guaranteed to be the first
+     * element in the returned list.
+     */
+    private List<String> getPackagesWithVisibleAppLockOverlayLabels() {
+        final List<String> appLabels = new ArrayList<>();
+
+        // Keep the current package as the first element in the list.
+        appLabels.add(mPackageLabel.toString());
+
+        if (mAppLockManager == null) {
+            Slog.e(TAG, "mAppLockManager is null when querying visible app lock overlays");
+            return appLabels;
+        }
+        final Set<String> packages = mAppLockManager.getPackagesWithVisibleAppLockOverlay(
+                mUserId);
+
+        for (String pkg : packages) {
+            if (!pkg.equals(mPackageName)) {
+                final CharSequence label = getPackageLabel(pkg);
+                appLabels.add(label != null ? label.toString() : pkg);
+            }
+        }
+        return appLabels;
+    }
+
+    /**
+     * Resolves the appropriate description text to display on the {@link BiometricPrompt}. If
+     * {@code appLabels} size is less than or equal to 1, it shows the standard single-app
+     * description. Otherwise, it formats the description containing the app names (2, 3, or more
+     * apps).
+     */
+    private String getBiometricPromptDescription(List<String> appLabels) {
+        if (appLabels.size() <= 1) {
+            return getString(R.string.locked_app_biometric_prompt_desc_one_app);
+        }
+        if (appLabels.size() == 2) {
+            return getString(R.string.locked_app_biometric_prompt_desc_two_apps,
+                    appLabels.get(0), appLabels.get(1));
+        }
+        if (appLabels.size() == 3) {
+            return getString(R.string.locked_app_biometric_prompt_desc_three_apps,
+                    appLabels.get(0), appLabels.get(1), appLabels.get(2));
+        }
+        final int otherAppsCount = appLabels.size() - 3;
+        final Map<String, Object> pluralsMap = Map.of(PLURALS_COUNT, otherAppsCount, PLURALS_APP_1,
+                appLabels.get(0), PLURALS_APP_2, appLabels.get(1), PLURALS_APP_3, appLabels.get(2));
+        return PluralsMessageFormatter.format(getResources(), pluralsMap,
+                R.string.locked_app_biometric_prompt_desc_four_or_more_apps);
     }
 
     private void onKeyguardDismissFailed(String errorMsg) {

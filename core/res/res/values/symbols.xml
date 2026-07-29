@@ -3813,6 +3813,7 @@
   <java-symbol type="string" name="app_lock_edu_dialog_description_pin" />
   <java-symbol type="string" name="app_lock_edu_dialog_enable_app_lock_title" />
   <java-symbol type="string" name="app_lock_edu_dialog_info_ai_disclaimer" />
+  <java-symbol type="string" name="app_lock_feature_label" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_subtitle_files" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_subtitle_messages" />
   <java-symbol type="string" name="app_lock_permission_review_dialog_subtitle_photos" />
@@ -3827,7 +3828,10 @@
   <java-symbol type="string" name="enable_app_lock_biometric_prompt_subtitle" />
   <java-symbol type="string" name="enable_app_lock_failure_toast_message" />
   <java-symbol type="string" name="enable_app_lock_success_toast_message" />
-  <java-symbol type="string" name="locked_app_biometric_prompt_description" />
+  <java-symbol type="string" name="locked_app_biometric_prompt_desc_one_app" />
+  <java-symbol type="string" name="locked_app_biometric_prompt_desc_two_apps" />
+  <java-symbol type="string" name="locked_app_biometric_prompt_desc_three_apps" />
+  <java-symbol type="string" name="locked_app_biometric_prompt_desc_four_or_more_apps" />
 
   <java-symbol type="string" name="app_blocked_title" />
   <java-symbol type="string" name="app_blocked_message" />
