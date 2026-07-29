@@ -60,4 +60,18 @@
     `config_dualShadeEnabledByDefault` is used.
     -->
     <bool name="config_useDualShadeSetting">true</bool>
+
+    <!--
+    Whether to enable the showing of the "unsupported IME" warning dialog upon user attempt to
+    enable IMEs that aren't configured as "supported" via `config_supportedImePackageNames`.
+    -->
+    <bool name="config_enableUnsupportedImeWarnDialog">false</bool>
+
+    <!--
+    Package names of IMEs that are deemed "supported", thus should skip the "unsupported IME"
+    warning dialog upon user attempt to enable them. This config has no effect if
+    `config_enableUnsupportedImeWarnDialog` is `false`.
+    -->
+    <string-array name="config_supportedImePackageNames" translatable="false">
+    </string-array>
 </resources>
