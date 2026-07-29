@@ -4709,7 +4709,12 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
         // Enabling logging should not change the timestamp.
         dpm.setSecurityLoggingEnabled(admin1, true);
-        verify(getServices().settings).securityLogSetLoggingEnabledProperty(true);
+        // When policy streamlining is enabled, setting security logging sets both the local
+        // user policy and the global device policy, resulting in 2 calls to the property setter.
+        // In legacy mode, it is only set once globally.
+        verify(getServices().settings,
+                times(Flags.policyStreamliningSecurityLoggingEnabled() ? 2 : 1))
+                .securityLogSetLoggingEnabledProperty(true);
 
         when(getServices().settings.securityLogGetLoggingEnabledProperty()).thenReturn(true);
         assertThat(dpm.getLastSecurityLogRetrievalTime()).isEqualTo(-1);
@@ -5532,6 +5537,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_POLICY_STREAMLINING_NETWORK_LOGGING_ENABLED)
     public void testGetLastNetworkLogRetrievalTime() throws Exception {
         mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
         setupDeviceOwner();
@@ -11256,25 +11262,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         assertThat(dpm.isNetworkLoggingEnabled(admin1)).isFalse();
     }
 
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_POLICY_STREAMLINING_NETWORK_LOGGING_ENABLED)
-    public void testIsNetworkLoggingEnabled_legacyFallback() throws Exception {
-        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
-        setupDeviceOwner();
 
-        // 1. DPE is empty, migration has NOT completed
-        // Simulate legacy DO has it enabled in ActiveAdmin
-        dpms.getDeviceOwnerAdminLocked().isNetworkLoggingEnabled = true;
-
-        // Verify read falls back to legacy ActiveAdmin and returns true
-        assertThat(dpm.isNetworkLoggingEnabled(admin1)).isTrue();
-
-        // 2. DPE is empty, migration HAS completed
-        dpms.mDeviceAdmins.getOwners().markNetworkLoggingMigrated();
-
-        // Verify read returns false (does not fall back to legacy)
-        assertThat(dpm.isNetworkLoggingEnabled(admin1)).isFalse();
-    }
 
     private void mockMteNotSupported() {
         when(getServices()

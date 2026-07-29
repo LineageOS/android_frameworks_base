@@ -344,8 +344,6 @@ import android.app.admin.DevicePolicyManagerLiteInternal;
 import android.app.admin.DevicePolicySafetyChecker;
 import android.app.admin.DevicePolicyState;
 import android.app.admin.DevicePolicyStringResource;
-import android.app.admin.dataleakprevention.DataLeakPreventionRules;
-import android.app.admin.dataleakprevention.DataLeakPreventionRulesPolicyValue;
 import android.app.admin.FactoryResetProtectionPolicy;
 import android.app.admin.FullyManagedDeviceProvisioningParams;
 import android.app.admin.IAuditLogEventsCallback;
@@ -385,6 +383,8 @@ import android.app.admin.SystemUpdatePolicy;
 import android.app.admin.UnsafeStateException;
 import android.app.admin.UserRestrictionPolicyKey;
 import android.app.admin.WifiSsidPolicy;
+import android.app.admin.dataleakprevention.DataLeakPreventionRules;
+import android.app.admin.dataleakprevention.DataLeakPreventionRulesPolicyValue;
 import android.app.admin.flags.Flags;
 import android.app.admin.metadata.GeneratedPolicyMetadata;
 import android.app.admin.policy.AdvancedSecurityOverrides;
@@ -2024,8 +2024,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             mDeviceAdmins.getOwners().removeProfileOwner(userHandle);
             mDeviceAdmins.getOwners().writeProfileOwner(userHandle);
 
-            mDeviceAdmins.removeUserData(userHandle);
-
             if (Flags.policyStreamliningSecurityLoggingEnabled()) {
                 // TODO(b/515300275): Update to per user buffer when SecurityLogMonitor
                 // changes are landed.
@@ -2037,6 +2035,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             if (Flags.policyStreamliningNetworkLoggingEnabled()) {
                 setNetworkLoggingActiveInternal(userHandle, false);
             }
+
+            mDeviceAdmins.removeUserData(userHandle);
+
             deleteUserTransferOwnershipMetadataFileLocked(userHandle);
 
             File policyFile =
