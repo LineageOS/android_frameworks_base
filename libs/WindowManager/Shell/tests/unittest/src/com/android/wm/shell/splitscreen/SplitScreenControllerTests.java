@@ -82,6 +82,7 @@ import com.android.wm.shell.common.split.SplitState;
 import com.android.wm.shell.desktopmode.DesktopTasksController;
 import com.android.wm.shell.desktopmode.multidesks.DesksController;
 import com.android.wm.shell.draganddrop.DragAndDropController;
+import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities;
 import com.android.wm.shell.recents.RecentTasksController;
 import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState;
@@ -139,6 +140,8 @@ public class SplitScreenControllerTests extends ShellTestCase {
     @Mock FocusTransitionObserver mFocusTransitionObserver;
     @Mock InputManager mInputManager;
     @Mock DesksController mDesksController;
+    @Mock FormFactorCapabilities mFormFactorCapabilities;
+    private dagger.Lazy<FormFactorCapabilities> mFormFactorCapabilitiesLazy;
     @Captor ArgumentCaptor<Intent> mIntentCaptor;
 
     private ShellController mShellController;
@@ -151,6 +154,7 @@ public class SplitScreenControllerTests extends ShellTestCase {
         assumeTrue(ActivityTaskManager.supportsSplitScreenMultiWindow(mContext));
         MockitoAnnotations.initMocks(this);
         mDesktopState = new FakeDesktopState();
+        mFormFactorCapabilitiesLazy = () -> mFormFactorCapabilities;
         mSpiedContext = spy(mContext);
         mShellController = spy(new ShellController(mSpiedContext, mShellInit, mShellCommandHandler,
                 mDisplayInsetsController, mUserManager, mMainExecutor));
@@ -164,7 +168,8 @@ public class SplitScreenControllerTests extends ShellTestCase {
                 mStageCoordinator, mMultiInstanceHelper, mSplitState, mMainExecutor, mMainHandler,
                 mRootDisplayAreaOrganizer, mDesktopState, activityTaskManager, mMSDLPlayer,
                 Optional.empty(), Optional.empty(), Optional.empty(),
-                mFocusTransitionObserver, mInputManager, Optional.empty()));
+                mFocusTransitionObserver, mInputManager, Optional.empty(),
+                mFormFactorCapabilitiesLazy));
     }
 
     @Test

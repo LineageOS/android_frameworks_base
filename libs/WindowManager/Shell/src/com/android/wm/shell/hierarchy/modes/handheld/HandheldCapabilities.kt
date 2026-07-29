@@ -45,6 +45,17 @@ class HandheldCapabilities(
     val pipMode = PipMode(context, hierarchy, hierarchyUpdateRequester)
     val splitMode = SplitMode(context, hierarchy, hierarchyUpdateRequester)
 
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : Mode> getMode(modeClass: Class<T>): T? {
+        return when (modeClass) {
+            SplitMode::class.java -> splitMode as T
+            PipMode::class.java -> pipMode as T
+            AlwaysOnTopMode::class.java -> alwaysOnTopMode as T
+            MultiContainerMode::class.java -> multiContainerMode as T
+            else -> null
+        }
+    }
+
     init {
         if (Flags.enableShellModes()) {
             shellInit.addInitCallback(this::onInit, this)
