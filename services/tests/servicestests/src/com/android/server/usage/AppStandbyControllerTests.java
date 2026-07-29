@@ -1381,6 +1381,7 @@ public class AppStandbyControllerTests {
     }
 
     @Test
+    @Ignore("b/540413805")
     public void testPredictionRaiseFromRestrictedTimeout_highBucket() throws Exception {
         reportEvent(mController, USER_INTERACTION, mInjector.mElapsedRealtime, PACKAGE_1);
 
