@@ -2744,6 +2744,9 @@
          that allows them to enable app lock. This is also granted to the recents component, which
          is typically the system launcher, to ensure a consistent user experience. App Lock is a
          feature that allows users to require authentication before opening apps.
+         <p>See {@link android.content.pm.PackageManager#getEnableAppLockIntentForPackage} and
+         {@link android.content.pm.PackageManager#GET_APP_LOCK_INFO} for more information about
+         App Lock.
          <p>Protection level: internal|role|recents
          @FlaggedApi(android.security.Flags.FLAG_APP_LOCK_APIS) -->
     <permission android:name="android.permission.LOCK_APPS"
