@@ -3276,6 +3276,8 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                     return;
                 }
 
+                Slog.i(TAG, "Waiting for app process to die: " + pkgName + " (timeout: " + timeoutMs
+                        + "ms)");
                 if (!blocker.waitAppProcessGone(ami, snapshotComputer(), mUserManager, pkgName)) {
                     Slog.w(TAG, "Timeout " + timeoutMs + "ms reached waiting for " + pkgName
                             + " to be gone. Force killing now.");
