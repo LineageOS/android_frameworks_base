@@ -27,7 +27,6 @@ import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.app.Activity;
 import android.app.PendingIntent;
-import android.companion.virtualdevice.flags.Flags;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ComponentName;
 import android.content.Context;
@@ -1077,10 +1076,8 @@ public final class MediaSession {
                             mSession.dispatchMediaButtonDelayed(
                                     mSession.getCurrentControllerInfo(),
                                     mediaButtonIntent,
-                                    Flags.viewconfigurationApis()
-                                            ? ViewConfiguration.get(mSession.mContext)
-                                            .getDoubleTapTimeoutMillis()
-                                            : ViewConfiguration.getDoubleTapTimeout());
+                                    ViewConfiguration.get(mSession.mContext)
+                                            .getDoubleTapTimeoutMillis());
                         }
                         eventHandled = true;
                     }
