@@ -32,6 +32,11 @@ package com.android.extensions.safetyevaluator {
     field public static final int ERROR_UNSPECIFIED = 0; // 0x0
   }
 
+  public final class SafetyEvaluatorExtensions {
+    method @Nullable public static com.android.extensions.safetyevaluator.SafetyEvaluatorExtensions getInstance(@NonNull android.content.Context);
+    method public void openEvaluationScope(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<com.android.extensions.safetyevaluator.SafetyEvaluationScope, com.android.extensions.safetyevaluator.SafetyEvaluatorException>);
+  }
+
   public abstract class SafetyEvaluatorScope {
     ctor public SafetyEvaluatorScope();
     method @MainThread public void onClose();
