@@ -230,14 +230,18 @@ constructor(
         enqueueOnActivatedScope { applyWindowBackgroundBlur(transitionState, blurEffect) }
     }
 
+    fun shouldThrottleBlur(transitionState: TransitionState): Boolean {
+        return (transitionState is Idle ||
+            transitionState.isTransitioning(Scenes.Lockscreen, Scenes.Gone)) &&
+            transitionState.currentScene == Scenes.Lockscreen &&
+            transitionState.currentOverlays.isEmpty()
+    }
+
     /** Requests for throttling on the blur applied. */
-    fun requestBlurThrottling(transitionState: TransitionState) {
+    fun requestBlurThrottling(shouldThrottleBlur: Boolean) {
         enqueueOnActivatedScope {
-            val throttled = transitionState.currentScene == Scenes.Lockscreen
-            if (transitionState is Idle) {
-                logger.logBlurThrottlingApplied(throttled)
-                blurChoreographer.applyBlurThrottling(throttled)
-            }
+            logger.logBlurThrottlingApplied(shouldThrottleBlur)
+            blurChoreographer.applyBlurThrottling(shouldThrottleBlur)
         }
     }
 
