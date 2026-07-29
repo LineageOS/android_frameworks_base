@@ -187,8 +187,7 @@ private fun BottomRow(viewModel: BundleHeaderGutsViewModel, modifier: Modifier =
             style = MaterialTheme.typography.titleSmallEmphasized,
             color = MaterialTheme.colorScheme.primary,
             modifier =
-                modifier
-                    .padding(vertical = 13.dp)
+                Modifier.padding(vertical = 13.dp)
                     .clickable(
                         onClick = { viewModel.onDismissClicked() },
                         indication = null,
@@ -203,8 +202,7 @@ private fun BottomRow(viewModel: BundleHeaderGutsViewModel, modifier: Modifier =
             style = MaterialTheme.typography.titleSmallEmphasized,
             color = MaterialTheme.colorScheme.primary,
             modifier =
-                modifier
-                    .padding(vertical = 13.dp)
+                Modifier.padding(vertical = 13.dp)
                     .clickable(
                         onClick = { viewModel.onDoneOrApplyClicked() },
                         indication = null,
