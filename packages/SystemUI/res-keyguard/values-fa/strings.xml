@@ -87,7 +87,7 @@
     <string name="kg_fp_locked_out" msgid="6228277682396768830">"قفل با اثرانگشت باز نمی‌شود. تلاش‌های بسیار زیاد ناموفق."</string>
     <string name="kg_trust_agent_disabled" msgid="5400691179958727891">"عامل معتبر دردسترس نیست"</string>
     <string name="kg_primary_auth_locked_out_pin" msgid="5492230176361601475">"تلاش‌های بسیار زیادی با پین اشتباه انجام شده است"</string>
-    <string name="kg_primary_auth_duplicate_guess_pin" msgid="5834891656916692329">"قبلاً این پین را امتحان کرده‌اید. مورد دیگری را امتحان کنید."</string>
+    <string name="kg_primary_auth_duplicate_guess_pin" msgid="5834891656916692329">"قبلاً این پین را امتحان کرده‌اید. پین دیگری را امتحان کنید."</string>
     <string name="kg_primary_auth_duplicate_guess_pattern" msgid="3827593245962385968">"قبلاً این الگو را امتحان کرده‌اید. الگوی دیگری را امتحان کنید."</string>
     <string name="kg_primary_auth_duplicate_guess_password" msgid="3153406042812407458">"قبلاً این گذرواژه را امتحان کرده‌اید. گذرواژه دیگری را امتحان کنید."</string>
     <string name="kg_primary_auth_locked_out_pattern" msgid="8266214607346180952">"تلاش‌های بسیار زیاد با الگوی اشتباه"</string>
