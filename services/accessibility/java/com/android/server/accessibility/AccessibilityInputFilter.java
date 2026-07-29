@@ -401,9 +401,14 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
     }
 
     private void onInputEventInternal(InputEvent event, int policyFlags) {
-        final int displayId = event.getDisplayId();
-        if (mEventHandler.size() == 0 || (displayId != Display.INVALID_DISPLAY
-                && mEventHandler.get(displayId) == null)) {
+        final int displayIdForEventStream;
+        if (Flags.keyEventStreamUseDefaultDisplayId() && event instanceof KeyEvent) {
+            displayIdForEventStream = Display.DEFAULT_DISPLAY;
+        } else {
+            displayIdForEventStream = event.getDisplayId();
+        }
+        if (mEventHandler.size() == 0 || (displayIdForEventStream != Display.INVALID_DISPLAY
+                && mEventHandler.get(displayIdForEventStream) == null)) {
             if (DEBUG) Slog.d(TAG, "No mEventHandler for event " + event);
             super.onInputEvent(event, policyFlags);
             return;
@@ -439,7 +444,7 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
         }
 
         if (state.updateInputSource(event.getSource())) {
-            clearEventStreamHandler(displayId, eventSource);
+            clearEventStreamHandler(displayIdForEventStream, eventSource);
         }
 
         if (!state.inputSourceValid()) {
@@ -493,6 +498,7 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
                 return mouseStreamState;
             }
         } else if (event instanceof KeyEvent) {
+            // KeyEvents share a single KeyboardEventStreamState regardless of displayId.
             if (event.isFromSource(InputDevice.SOURCE_KEYBOARD)) {
                 if (mKeyboardStreamState == null) {
                     mKeyboardStreamState = new KeyboardEventStreamState();
@@ -680,9 +686,11 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
         if (DEBUG) {
             Slog.d(TAG, "processKeyEvent: " + event);
         }
-        // Since the display id of KeyEvent always would be -1 and there is only one
-        // KeyboardInterceptor for all display, pass KeyEvent to the mEventHandler of
-        // DEFAULT_DISPLAY to handle.
+        // There is one EventStream for all KeyEvents, regardless of the displayId
+        // of the KeyEvent: the stream on DEFAULT_DISPLAY.
+        // If a given feature's KeyEvent handler needs to perform per-display functionality
+        // then it is expected to inspect the displayId of the KeyEvent, and to be robust
+        // to events with displayId = Display.INVALID_DISPLAY.
         mEventHandler.get(Display.DEFAULT_DISPLAY).onKeyEvent(event, policyFlags);
     }
 
