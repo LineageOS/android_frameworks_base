@@ -42,6 +42,7 @@ import com.android.server.display.brightness.strategy.OffloadBrightnessStrategy;
 import com.android.server.display.brightness.strategy.OverrideBrightnessStrategy;
 import com.android.server.display.brightness.strategy.ScreenOffBrightnessStrategy;
 import com.android.server.display.brightness.strategy.TemporaryBrightnessStrategy;
+import com.android.server.display.feature.flags.Flags;
 
 import java.io.PrintWriter;
 
@@ -159,9 +160,12 @@ public class DisplayBrightnessStrategySelector {
         } else if (displayPowerRequest.boostScreenBrightness) {
             displayBrightnessStrategy = mBoostBrightnessStrategy;
         } else if (BrightnessUtils.isValidBrightnessValue(
-                displayPowerRequest.screenBrightnessOverride)
-                || BrightnessUtils.isValidBrightnessValue(
-                        mOverrideBrightnessStrategy.getWindowManagerBrightnessOverride())) {
+                displayPowerRequest.screenBrightnessOverride)) {
+            displayBrightnessStrategy = mOverrideBrightnessStrategy;
+        } else if (BrightnessUtils.isValidBrightnessValue(
+                        mOverrideBrightnessStrategy.getWindowManagerBrightnessOverride())
+                && !(Flags.brightnessSliderConstraintBypass()
+                        && strategySelectionRequest.isAppOverrideBypassed())) {
             displayBrightnessStrategy = mOverrideBrightnessStrategy;
         } else if (BrightnessUtils.isValidBrightnessValue(
                 mTemporaryBrightnessStrategy.getTemporaryScreenBrightness())) {

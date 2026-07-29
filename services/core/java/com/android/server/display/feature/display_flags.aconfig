@@ -399,3 +399,12 @@ flag {
     }
 }
 
+flag {
+    name: "brightness_slider_constraint_bypass"
+    namespace: "display_manager"
+    description: "Enables user bypass of window-requested brightness overrides via the slider"
+    bug: "282815958"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

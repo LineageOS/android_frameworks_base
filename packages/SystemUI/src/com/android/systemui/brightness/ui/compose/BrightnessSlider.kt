@@ -86,6 +86,7 @@ import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.sliderPercentage
 import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.graphics.drawInOverlay
+import com.android.server.display.feature.flags.Flags
 import com.android.systemui.biometrics.Utils.toBitmap
 import com.android.systemui.brightness.domain.model.GammaBrightness
 import com.android.systemui.brightness.ui.compose.AnimationSpecs.IconAppearSpec
@@ -339,15 +340,18 @@ fun BrightnessSliderContainer(
                             false
                         },
                 hapticsViewModelFactory = viewModel.hapticsViewModelFactory,
-                isAdjustmentBlocked = overriddenByAppState || connectedDisplayUnsupported,
+                isAdjustmentBlocked =
+                    (overriddenByAppState && !Flags.brightnessSliderConstraintBypass()) ||
+                        connectedDisplayUnsupported,
                 showToast = {
                     viewModel.showToast(
                         context,
                         if (connectedDisplayUnsupported) {
-                            com.android.internal.R.string.brightness_unsupported_for_connected_display
+                            com.android.internal.R.string
+                                .brightness_unsupported_for_connected_display
                         } else {
                             com.android.internal.R.string.brightness_unable_adjust_msg
-                        }
+                        },
                     )
                 },
                 dimensions = dimensions,
