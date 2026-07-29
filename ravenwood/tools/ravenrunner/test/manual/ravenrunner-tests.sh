@@ -224,6 +224,56 @@ run_scenario "Summary Only Mode" \
     RavenRunnerRavenTest2 \
     -t --summary-only --no-progress
 
+# Scenario 14: Self-Update and Restart Mode
+echo "Preparing artifacts for Scenario 14..."
+quiet_build ravenwood-runtime RavenRunnerRavenTest1
+M_MOCK=$(mktemp)
+RUNNER_JAR="${HOST_OUT_TESTCASES}/../framework/ravenrunner.jar"
+if [[ ! -f "$RUNNER_JAR" ]]; then
+    RUNNER_JAR="${HOST_OUT_TESTCASES}/../bin/ravenrunner"
+fi
+cat << EOF > "${M_MOCK}"
+#!/bin/bash
+if [[ -f "${RUNNER_JAR}" ]]; then
+    touch "${RUNNER_JAR}"
+fi
+exec "${ANDROID_BUILD_TOP}/build/soong/bin/m" "\$@"
+EOF
+chmod +x "${M_MOCK}"
+
+(
+    export RAVENRUNNER_M_CMD="${M_MOCK}"
+    run_scenario "Self-Update and Restart Mode" \
+        RavenRunnerRavenTest1 \
+        --no-progress --no-color
+)
+rm -f "${M_MOCK}"
+
+# Scenario 15: Self-Update with Build Only Mode (-b)
+echo "Preparing artifacts for Scenario 15..."
+quiet_build ravenwood-runtime RavenRunnerRavenTest1
+M_MOCK=$(mktemp)
+RUNNER_JAR="${HOST_OUT_TESTCASES}/../framework/ravenrunner.jar"
+if [[ ! -f "$RUNNER_JAR" ]]; then
+    RUNNER_JAR="${HOST_OUT_TESTCASES}/../bin/ravenrunner"
+fi
+cat << EOF > "${M_MOCK}"
+#!/bin/bash
+if [[ -f "${RUNNER_JAR}" ]]; then
+    touch "${RUNNER_JAR}"
+fi
+exec "${ANDROID_BUILD_TOP}/build/soong/bin/m" "\$@"
+EOF
+chmod +x "${M_MOCK}"
+
+(
+    export RAVENRUNNER_M_CMD="${M_MOCK}"
+    run_scenario "Self-Update with Build Only Mode (-b)" \
+        RavenRunnerRavenTest1 \
+        -b --no-progress --no-color
+)
+rm -f "${M_MOCK}"
+
 # Normalize the aggregated raw output
 python3 "${SCRIPT_DIR}/normalize_output.py" "${TEMP_RAW_OUT}" > "${TEMP_NORM_OUT}"
 
