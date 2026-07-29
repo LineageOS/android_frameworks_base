@@ -1,0 +1,112 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.systemui.agenticon.ui.composable
+
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
+import com.android.compose.animation.scene.FixedDistance
+import com.android.compose.animation.scene.SceneTransitions
+import com.android.compose.animation.scene.TransitionBuilder
+import com.android.compose.animation.scene.transitions
+import com.android.internal.jank.Cuj
+import com.android.systemui.agenticon.shared.model.AgentIconStl
+import kotlin.math.max
+
+internal fun agentIconTransitions(): SceneTransitions = transitions {
+    from(
+        AgentIconStl.Scenes.Icon,
+        to = AgentIconStl.Scenes.ShortWhisper,
+        cuj = Cuj.CUJ_AGENT_ICON_WHISPER_SHORT_ENTER,
+        cujTag = AgentIconStl.CujTags.FROM_ICON,
+    ) {
+        shortWhisperWiggleTransition()
+    }
+
+    from(
+        AgentIconStl.Scenes.ShortWhisper,
+        to = AgentIconStl.Scenes.Icon,
+        cuj = Cuj.CUJ_AGENT_ICON_WHISPER_SHORT_EXIT,
+        cujTag = AgentIconStl.CujTags.TO_ICON,
+    ) {
+        distance = FixedDistance(100.dp)
+        spec = tween(durationMillis = 500)
+
+        scaleDraw(
+            matcher = AgentIconStl.Elements.ShortWhisper,
+            scaleX = 0f,
+            scaleY = 0f,
+            pivot = Offset(0f, 0.5f),
+        )
+        fade(AgentIconStl.Elements.ShortWhisper)
+        fade(AgentIconStl.Elements.Icon)
+    }
+
+    from(
+        AgentIconStl.Scenes.Gone,
+        to = AgentIconStl.Scenes.ShortWhisper,
+        cuj = Cuj.CUJ_AGENT_ICON_WHISPER_SHORT_ENTER,
+        cujTag = AgentIconStl.CujTags.FROM_GONE,
+    ) {
+        spec = tween(durationMillis = 500)
+
+        scaleDraw(
+            AgentIconStl.Elements.ShortWhisper,
+            scaleX = 0f,
+            scaleY = 0f,
+            pivot = Offset(0f, 0.5f),
+        )
+        fade(AgentIconStl.Elements.ShortWhisper)
+    }
+
+    from(AgentIconStl.Scenes.Gone, to = AgentIconStl.Scenes.Icon) {
+        spec = tween(durationMillis = 500)
+
+        fade(AgentIconStl.Elements.Icon)
+    }
+}
+
+private fun TransitionBuilder.shortWhisperWiggleTransition() {
+    spec = tween(durationMillis = 500)
+
+    val turningPoint = 0.2f
+    val wiggleEasing = Easing { fraction ->
+        if (fraction <= turningPoint) {
+            val progressInSegment = fraction / turningPoint
+            -0.25f * progressInSegment
+        } else {
+            val progressInSegment = (fraction - turningPoint) / (1f - turningPoint)
+            -0.25f + 1.25f * progressInSegment
+        }
+    }
+    fractionRange(easing = wiggleEasing) { translate(AgentIconStl.Elements.Icon, x = 60.dp) }
+
+    fractionRange(start = turningPoint) {
+        scaleDraw(
+            AgentIconStl.Elements.ShortWhisper,
+            scaleX = 0f,
+            scaleY = 0f,
+            pivot = Offset(0f, 0.5f),
+        )
+        fade(AgentIconStl.Elements.ShortWhisper)
+    }
+
+    fractionRange(start = turningPoint + 0.1f, end = max(1f, turningPoint + 0.5f)) {
+        fade(AgentIconStl.Elements.Icon)
+    }
+}
