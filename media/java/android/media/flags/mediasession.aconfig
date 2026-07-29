@@ -40,3 +40,13 @@ flag {
   description: "Push active media key event session to listener directly upon registration from MediaSessionService"
   bug: "389531777"
 }
+
+flag {
+  name: "enable_media_key_listener_fifo_queue"
+  namespace: "media_solutions"
+  description: "Enforce FIFO event ordering when dispatching key events to OnMediaKeyListener."
+  bug: "535927965"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
