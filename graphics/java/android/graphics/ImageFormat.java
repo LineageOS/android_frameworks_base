@@ -233,7 +233,6 @@ public class ImageFormat {
      * @see android.hardware.camera2.CameraDevice
      *
      */
-    @FlaggedApi(android.media.codec.Flags.FLAG_P210_FORMAT_SUPPORT)
     public static final int YCBCR_P210 = 0x3c;
 
     /**
@@ -1085,10 +1084,8 @@ public class ImageFormat {
             case DEPTH_JPEG:
             case HEIC:
             case JPEG_R:
+            case YCBCR_P210:
                 return true;
-        }
-        if (android.media.codec.Flags.p210FormatSupport() && format == YCBCR_P210) {
-            return true;
         }
         if (Flags.cameraHeifGainmap()){
             if (format == HEIC_ULTRAHDR) {

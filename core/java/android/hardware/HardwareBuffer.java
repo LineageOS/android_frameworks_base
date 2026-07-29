@@ -133,7 +133,6 @@ public final class HardwareBuffer implements Parcelable, AutoCloseable {
      * followed by a WxH CbCr plane. Each sample is represented by a 16-bit
      * little-endian value, with the lower 6 bits set to zero.
      */
-    @FlaggedApi(android.media.codec.Flags.FLAG_P210_FORMAT_SUPPORT)
     public static final int YCBCR_P210    = 0x3c;
 
     /** Format: 8 bits red */
