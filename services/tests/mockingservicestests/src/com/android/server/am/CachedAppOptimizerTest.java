@@ -992,6 +992,58 @@ public final class CachedAppOptimizerTest {
         ));
         verify(mIMmd, never()).asyncWritebackProcessZramMemory(any(), any());
     }
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void zramWritebackSkippedOnSchedule_swapTooHigh() throws Exception {
+        mSetFlagsRule.enableFlags(
+                com.android.server.am.Flags.FLAG_CANCEL_ZRAM_WRITEBACK_ON_UNFREEZE);
+        initActivityManagerService();
+        setFlag(CachedAppOptimizer.KEY_USE_COMPACTION, "true", true);
+        setFlag(CachedAppOptimizer.KEY_ZRAM_WRITEBACK_ENABLED, "true", true);
+        setFlag(CachedAppOptimizer.KEY_ZRAM_WRITEBACK_WAIT_SECONDS, "600", false);
+
+        AlarmManager alarmManager = mContext.getSystemService(AlarmManager.class);
+
+        long[] rssBefore =
+                new long[]{/*totalRSS*/ 10000, /*fileRSS*/ 10000, /*anonRSS*/ 12000, /*swap*/
+                        10000};
+        // Swap is 160000, which is >= default threshold 153600
+        long[] rssAfter =
+                new long[]{/*totalRSS*/ 9000, /*fileRSS*/ 9000, /*anonRSS*/ 11000,
+                        /*swap*/ 160000};
+        int pid = 1;
+        ProcessRecord processRecord = spy(makeProcessRecord(pid, 2, 3, "p1", "app1"));
+        doReturn(true).when(processRecord).hasActivities();
+        doReturn(true).when(mIMmd).supportsProcessMemoryZramOps();
+
+        mProcessDependencies.setRss(rssBefore);
+        mProcessDependencies.setRssAfterCompaction(rssAfter);
+
+        synchronized (mAms) {
+            synchronized (mAms.mProcLock) {
+                processRecord.mOptRecord.setFrozen(true);
+            }
+        }
+
+        mCachedAppOptimizerUnderTest.compactApp(processRecord,
+                CachedAppOptimizer.COMPACT_PROFILE_FULL,
+                CachedAppOptimizer.COMPACT_SOURCE_APP,
+                false);
+        waitForHandler();
+
+        // Verify alarm was NEVER scheduled
+        verify(alarmManager, never()).setWindow(anyInt(), anyLong(), anyLong(), anyString(),
+                any(AlarmManager.OnAlarmListener.class), any(Handler.class));
+
+        // Verify we logged SKIPPED_RSS_SWAP_TOO_HIGH
+        ExtendedMockito.verify(() -> FrameworkStatsLog.write(
+                eq(FrameworkStatsLog.ZRAM_WRITEBACK_EVENT),
+                eq(FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__SKIPPED_RSS_SWAP_TOO_HIGH),
+                anyInt(), anyString(), anyBoolean(), anyLong(), anyLong(),
+                anyBoolean(), anyBoolean(), anyLong(), anyLong(), anyLong(), anyInt()
+        ));
+    }
+
 
     @SuppressWarnings("GuardedBy")
     private void verifyZramWriteback(long[] rssAfter, boolean hasActivities,
