@@ -195,9 +195,8 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
      * will be used differently by the implementation:
      * <ul>
      *     <li>If {@link StatusBarManager#isAgentTaskLaunchSupported()} is {@code true}, the value
-     *         will be used as is if {@code non-null}. If the value is {@code null}, the default
-     *         set using {@link StatusBarManager#ACTION_AGENT_TASK_MAIN} will be used as the click
-     *         action for this state.
+     *         will be used as is if {@code non-null}. If the value is {@code null}, then the state
+     *         icon will not be clickable.
      *     <li>If {@link StatusBarManager#isAgentTaskLaunchSupported()} is {@code false}, this value
      *         will be ignored by the implementation, regardless of whether it's {@code null} or
      *         not.
@@ -420,9 +419,8 @@ public final class AgentTaskState implements Parcelable, IconUriPermissionChecka
          * value will be used differently by the implementation:
          * <ul>
          *     <li>If {@link StatusBarManager#isAgentTaskLaunchSupported()} is {@code true}, the
-         *         value will be used as is if {@code non-null}. If the value is {@code null}, the
-         *         default set using {@link StatusBarManager#ACTION_AGENT_TASK_MAIN} will be used as
-         *         the click action for this state.
+         *         value will be used as is if {@code non-null}. If the value is {@code null}, then
+         *         the state icon will not be clickable.
          *     <li>If {@link StatusBarManager#isAgentTaskLaunchSupported()} is {@code false}, this
          *         value will be ignored by the implementation, regardless of whether it's
          *         {@code null} or not.
