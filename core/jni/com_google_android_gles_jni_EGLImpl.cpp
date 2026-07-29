@@ -180,10 +180,9 @@ static jboolean jni_eglReleaseThread(JNIEnv *_env, jobject _this) {
 
 static jboolean jni_eglChooseConfig(JNIEnv *_env, jobject _this, jobject display,
         jintArray attrib_list, jobjectArray configs, jint config_size, jintArray num_config) {
-    if (display == NULL
-        || !validAttribList(_env, attrib_list)
-        || (configs != NULL && _env->GetArrayLength(configs) < config_size)
-        || (num_config != NULL && _env->GetArrayLength(num_config) < 1)) {
+    if (display == NULL || !validAttribList(_env, attrib_list) ||
+        (configs != NULL && (config_size < 0 || _env->GetArrayLength(configs) < config_size)) ||
+        (num_config != NULL && _env->GetArrayLength(num_config) < 1)) {
         jniThrowException(_env, "java/lang/IllegalArgumentException", NULL);
         return JNI_FALSE;
     }
@@ -329,8 +328,9 @@ static jboolean jni_eglGetConfigAttrib(JNIEnv *_env, jobject _this, jobject disp
 
 static jboolean jni_eglGetConfigs(JNIEnv *_env, jobject _this, jobject display,
         jobjectArray configs, jint config_size, jintArray num_config) {
-    if (display == NULL || (configs != NULL && _env->GetArrayLength(configs) < config_size)
-        || (num_config != NULL && _env->GetArrayLength(num_config) < 1)) {
+    if (display == NULL ||
+        (configs != NULL && (config_size < 0 || _env->GetArrayLength(configs) < config_size)) ||
+        (num_config != NULL && _env->GetArrayLength(num_config) < 1)) {
         jniThrowException(_env, "java/lang/IllegalArgumentException", NULL);
         return JNI_FALSE;
     }

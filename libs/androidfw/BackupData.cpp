@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+#include <limits.h>
 
 #include <androidfw/BackupHelpers.h>
 #include <log/log.h>
@@ -335,12 +336,16 @@ BackupDataReader::ReadEntityData(void* data, size_t size)
         return -1;
     }
     int remaining = m_dataEndPos - m_pos;
+    if (remaining <= 0) {
+        return 0;
+    }
+    if (size > SSIZE_MAX) {
+        m_status = EINVAL;
+        return -1;
+    }
     if (kIsDebug) {
         ALOGD("ReadEntityData size=%zu m_pos=0x%zx m_dataEndPos=0x%zx remaining=%d\n",
                 size, m_pos, m_dataEndPos, remaining);
-    }
-    if (remaining <= 0) {
-        return 0;
     }
     if (((int)size) > remaining) {
         size = remaining;
