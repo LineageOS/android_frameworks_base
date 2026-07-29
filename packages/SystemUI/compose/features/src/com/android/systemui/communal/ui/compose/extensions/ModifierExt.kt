@@ -18,6 +18,7 @@ package com.android.systemui.communal.ui.compose.extensions
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import com.android.systemui.common.ui.compose.gestures.consumeAllGestures
 
 /** Sets whether gestures are allowed on children of this element. */
 fun Modifier.allowGestures(allowed: Boolean): Modifier =

@@ -26,6 +26,7 @@ java_library {
         "androidx.compose.ui_ui",
         "androidx.compose.ui_ui-geometry",
         "androidx.compose.ui_ui-unit",
+        "androidx.compose.ui_ui-util",
         "kotlinx_coroutines",
         // go/keep-sorted end
     ],
