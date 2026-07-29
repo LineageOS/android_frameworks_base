@@ -67,6 +67,7 @@ import static com.android.wm.shell.splitscreen.SplitScreen.stageTypeToString;
 import static com.android.wm.shell.splitscreen.SplitScreenController.ENTER_REASON_LAUNCHER;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_APP_DOES_NOT_SUPPORT_MULTIWINDOW;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_APP_FINISHED;
+import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_APP_LAUNCH_ABORTED_BY_SYSTEM;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_CHILD_TASK_ENTER_BUBBLE;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_CHILD_TASK_ENTER_PIP;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_DESKTOP_MODE;
@@ -79,7 +80,6 @@ import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_SCREEN_LOCKED_SHOW_ON_TOP;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_TRANSITION_CANCELLED;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_UNKNOWN;
-import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_APP_LAUNCH_ABORTED_BY_SYSTEM;
 import static com.android.wm.shell.splitscreen.SplitScreenController.exitReasonToString;
 import static com.android.wm.shell.transition.MixedTransitionHelper.getPipReplacingChange;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_SPLIT_SCREEN_OPEN_TO_SIDE;
@@ -1887,8 +1887,13 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                 stageTypeToString(stageToTop), exitReasonToString(exitReason));
         final boolean moveStageToTop = !Flags.transitInvisibleExistenceChangeV2()
                 || isSplitScreenVisible();
-        mSideStage.removeAllTasks(wct, stageToTop == STAGE_TYPE_SIDE && moveStageToTop,
-                getNewParentTokenForStage(mSideStage, mRootTDAOrganizer));
+
+        if (!setRemainingSplitStageWindowingModeOnDesktopExit()) {
+            mSideStage.removeAllTasks(
+                    wct,
+                    stageToTop == STAGE_TYPE_SIDE && moveStageToTop,
+                    getNewParentTokenForStage(mSideStage, mRootTDAOrganizer));
+        }
 
         final StageTaskListener targetStage;
         if (exitReason != EXIT_REASON_DESKTOP_MODE) {
@@ -1916,6 +1921,13 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                                 taskInfo.taskId,
                                 taskInfo.displayId);
                     });
+        }
+
+        if (setRemainingSplitStageWindowingModeOnDesktopExit()) {
+            mSideStage.removeAllTasks(
+                    wct,
+                    stageToTop == STAGE_TYPE_SIDE && moveStageToTop,
+                    getNewParentTokenForStage(mSideStage, mRootTDAOrganizer));
         }
 
         // Reparent split root task to default display if `ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX`
