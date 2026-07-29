@@ -951,6 +951,7 @@ public class ComputerControlSessionImplTest {
                 .setClassName(TARGET_PACKAGE_1, TARGET_CLASS);
 
         mSession.startActivity(intent, /* options= */ null, mInteractionResultReceiver);
+        waitForIdle();
 
         assertLaunchedApplication(TARGET_PACKAGE_1);
         verify(mInteractionResultReceiver)
@@ -973,6 +974,7 @@ public class ComputerControlSessionImplTest {
         // Call startShortcut
         mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id", /* options= */ null,
                 mInteractionResultReceiver);
+        waitForIdle();
 
         // Verify delegation to LauncherAppsServiceInternal.startShortcut
         ArgumentCaptor<Bundle> optionsCaptor = ArgumentCaptor.forClass(Bundle.class);
@@ -1055,7 +1057,7 @@ public class ComputerControlSessionImplTest {
             Flags.FLAG_FIX_COMPUTER_CONTROL_START_ACTIVITY_IDENTITY,
             Flags.FLAG_COMPUTER_CONTROL_START_SHORTCUT
     })
-    public void startShortcut_shortcutNotFound_throwsIllegalArgumentException() throws Exception {
+    public void startShortcut_shortcutNotFound_deliversResultFailed() throws Exception {
         createComputerControlSession(mDefaultParams);
 
         when(mLauncherAppsServiceInternal.startShortcut(
@@ -1063,10 +1065,11 @@ public class ComputerControlSessionImplTest {
                 any(), anyInt()))
                 .thenReturn(false);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id",
-                        /* options= */ null, mInteractionResultReceiver));
-        verifyNoInteractions(mInteractionResultReceiver);
+        mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id",
+                /* options= */ null, mInteractionResultReceiver);
+        waitForIdle();
+        verify(mInteractionResultReceiver)
+                .onInteractionResult(IInteractionResultReceiver.Result.FAILED);
     }
 
     @Test
@@ -1074,7 +1077,7 @@ public class ComputerControlSessionImplTest {
             Flags.FLAG_FIX_COMPUTER_CONTROL_START_ACTIVITY_IDENTITY,
             Flags.FLAG_COMPUTER_CONTROL_START_SHORTCUT
     })
-    public void startShortcut_noPermission_throwsSecurityException() throws Exception {
+    public void startShortcut_noPermission_deliversResultFailed() throws Exception {
         createComputerControlSession(mDefaultParams);
 
         doThrow(new SecurityException("No permission"))
@@ -1082,9 +1085,11 @@ public class ComputerControlSessionImplTest {
                         anyInt(), anyInt(), anyString(), anyString(), any(), anyString(),
                         any(), any(), anyInt());
 
-        assertThrows(SecurityException.class,
-                () -> mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id",
-                        /* options= */ null, mInteractionResultReceiver));
+        mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id",
+                /* options= */ null, mInteractionResultReceiver);
+        waitForIdle();
+        verify(mInteractionResultReceiver)
+                .onInteractionResult(IInteractionResultReceiver.Result.FAILED);
     }
 
     @Test
@@ -2106,6 +2111,7 @@ public class ComputerControlSessionImplTest {
         createComputerControlSession(mDefaultParams);
 
         mSession.handOverApplications(mInteractionResultReceiver);
+        waitForIdle();
         waitForIdle();
 
         verify(mLifecycleCallback).onClosed(CLOSE_REASON_CALLER_INITIATED);
