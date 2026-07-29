@@ -22,8 +22,6 @@
         <option name="wifi" value="off"/>
         <!-- Turns off Bluetooth -->
         <option name="bluetooth" value="off"/>
-        <!-- prevents the phone from restarting -->
-        <option name="force-skip-system-props" value="true"/>
 
         <option name="dismiss-keyguard-via-wm" value="true"/>
 
