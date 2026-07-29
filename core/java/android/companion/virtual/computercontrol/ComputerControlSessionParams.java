@@ -47,6 +47,7 @@ public final class ComputerControlSessionParams implements Parcelable {
     private final byte[] mRemoteDeviceAuthToken;
     @Nullable
     private final ComputerControlNotificationParams mNotificationParams;
+    private final int mDisplayId;
 
     private ComputerControlSessionParams(
             @NonNull String name,
@@ -55,7 +56,8 @@ public final class ComputerControlSessionParams implements Parcelable {
             @Nullable PendingIntent previewIntent,
             @Nullable AppInteractionAttribution appInteractionAttribution,
             @Nullable byte[] remoteDeviceAuthToken,
-            @Nullable ComputerControlNotificationParams notificationParams) {
+            @Nullable ComputerControlNotificationParams notificationParams,
+            int displayId) {
         mName = name;
         mTargetComputerControlVersion = targetComputerControlVersion;
         mTargetPackageNames = targetPackageNames;
@@ -63,6 +65,7 @@ public final class ComputerControlSessionParams implements Parcelable {
         mAppInteractionAttribution = appInteractionAttribution;
         mRemoteDeviceAuthToken = remoteDeviceAuthToken;
         mNotificationParams = notificationParams;
+        mDisplayId = displayId;
     }
 
     private ComputerControlSessionParams(Parcel parcel) {
@@ -74,6 +77,12 @@ public final class ComputerControlSessionParams implements Parcelable {
         mTargetComputerControlVersion = parcel.readInt();
         mRemoteDeviceAuthToken = parcel.createByteArray();
         mNotificationParams = parcel.readTypedObject(ComputerControlNotificationParams.CREATOR);
+        mDisplayId = parcel.readInt();
+    }
+
+    /** Returns the display id on which the session caller context is running. */
+    public int getDisplayId() {
+        return mDisplayId;
     }
 
     /** Returns the name of this computer control session. */
@@ -153,6 +162,7 @@ public final class ComputerControlSessionParams implements Parcelable {
         dest.writeInt(mTargetComputerControlVersion);
         dest.writeByteArray(mRemoteDeviceAuthToken);
         dest.writeTypedObject(mNotificationParams, flags);
+        dest.writeInt(mDisplayId);
     }
 
     @NonNull
@@ -180,6 +190,19 @@ public final class ComputerControlSessionParams implements Parcelable {
         private AppInteractionAttribution mAppInteractionAttribution;
         private byte[] mRemoteDeviceAuthToken = null;
         private ComputerControlNotificationParams mNotificationParams = null;
+        private int mDisplayId = android.view.Display.INVALID_DISPLAY;
+
+        /**
+         * Sets the display ID of the session caller context.
+         *
+         * @param displayId The display ID.
+         * @return This builder.
+         */
+        @NonNull
+        public Builder setDisplayId(int displayId) {
+            mDisplayId = displayId;
+            return this;
+        }
 
         /**
          * Sets the name of this computer control session.
@@ -274,9 +297,9 @@ public final class ComputerControlSessionParams implements Parcelable {
          * session is created. It cannot be dismissed by the user, or canceled by the caller as
          * long as the computer control session isn't closed.
          * However, the caller can update the contents of the notification at any time,
-         * by using {@link android.app.NotificationManager#notify}. In fact, callers should
-         * re-use the same notification for their own foreground service (if any), to avoid any
-         * duplicate notifications.
+         * by using {@link android.app.NotificationManager#notify}. In fact, callers should re-use
+         * the same notification for their own foreground service (if any), to avoid any duplicate
+         * notifications.
          *
          * <p>{@link Notification#hasPromotableCharacteristics()} must return {@code true} for the
          * notification that is passed, otherwise {@link IllegalArgumentException} is thrown.
@@ -344,7 +367,8 @@ public final class ComputerControlSessionParams implements Parcelable {
                     mPreviewIntent,
                     mAppInteractionAttribution,
                     mRemoteDeviceAuthToken,
-                    mNotificationParams);
+                    mNotificationParams,
+                    mDisplayId);
         }
     }
 }

@@ -26,15 +26,19 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import android.app.ActivityOptions;
+import android.app.AppInteractionAccessServiceInterface;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
+import android.content.IntentSender;
 import android.hardware.display.DisplayManager;
 import android.os.Bundle;
 import android.os.Process;
 import android.os.UserHandle;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.Display;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -54,9 +58,14 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.util.List;
+
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class ComputerControlPendingIntentFactoryTest {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Rule
     public final ExtendedMockitoRule mExtendedMockitoRule =
@@ -135,5 +144,53 @@ public class ComputerControlPendingIntentFactoryTest {
 
         ActivityOptions options = ActivityOptions.fromBundle(optionsCaptor.getValue());
         assertEquals(fallbackDisplayId, options.getLaunchDisplayId());
+    }
+
+    @Test
+    @EnableFlags({
+        android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION,
+        android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED
+    })
+    public void createConsentIntentSender_hasCrossDeviceAuthMessage_passesResolvedDisplayId()
+            throws Exception {
+        AppInteractionAccessServiceInterface mockService = mock(
+                AppInteractionAccessServiceInterface.class);
+        IntentSender mockIntentSender = mock(IntentSender.class);
+        int displayId = 2;
+        doReturn(displayId).when(mContext).getDisplayId();
+        when(mDisplay.getType()).thenReturn(Display.TYPE_INTERNAL);
+        when(mockService.createRequestAccessIntentSender(
+                any(), any(), anyInt(), eq(displayId), any(), any()))
+                .thenReturn(mockIntentSender);
+
+        IntentSender result = ComputerControlPendingIntentFactory.DEFAULT.createConsentIntentSender(
+                mockService, mContext, Process.myUid(), "com.agent.pkg", List.of("com.tgt.pkg"),
+                0, /* hasCrossDeviceAuthMessage= */ true, Runnable::run, res -> {});
+
+        assertEquals(mockIntentSender, result);
+    }
+
+    @Test
+    @EnableFlags({
+        android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION,
+        android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED
+    })
+    public void createConsentIntentSender_noCrossDeviceAuthMessage_passesInvalidDisplayId()
+            throws Exception {
+        AppInteractionAccessServiceInterface mockService = mock(
+                AppInteractionAccessServiceInterface.class);
+        IntentSender mockIntentSender = mock(IntentSender.class);
+        int displayId = 2;
+        doReturn(displayId).when(mContext).getDisplayId();
+        when(mDisplay.getType()).thenReturn(Display.TYPE_INTERNAL);
+        when(mockService.createRequestAccessIntentSender(
+                any(), any(), anyInt(), eq(Display.INVALID_DISPLAY), any(), any()))
+                .thenReturn(mockIntentSender);
+
+        IntentSender result = ComputerControlPendingIntentFactory.DEFAULT.createConsentIntentSender(
+                mockService, mContext, Process.myUid(), "com.agent.pkg", List.of("com.tgt.pkg"),
+                0, /* hasCrossDeviceAuthMessage= */ false, Runnable::run, res -> {});
+
+        assertEquals(mockIntentSender, result);
     }
 }

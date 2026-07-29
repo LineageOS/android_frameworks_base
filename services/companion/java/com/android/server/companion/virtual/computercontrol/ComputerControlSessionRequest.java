@@ -26,10 +26,12 @@ import android.companion.virtual.computercontrol.IComputerControlSessionCallback
 import android.content.AttributionSource;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.hardware.display.DisplayManager;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.UserHandle;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
+import android.view.Display;
 
 import java.util.Objects;
 
@@ -41,6 +43,7 @@ public record ComputerControlSessionRequest(
         // Provided fields
         @NonNull IApplicationThread appThread,
         @NonNull AttributionSource attributionSource,
+        int callerDisplayId,
         @NonNull ComputerControlSessionParams params,
         @NonNull IComputerControlSessionCallback callback,
 
@@ -63,13 +66,23 @@ public record ComputerControlSessionRequest(
             @NonNull AttributionSource attributionSource,
             @NonNull ComputerControlSessionParams params,
             @NonNull IComputerControlSessionCallback callback) {
+        int callerDisplayId = params.getDisplayId();
         UserHandle ownerUser = UserHandle.getUserHandleForUid(attributionSource.getUid());
-        Context ownerContext = Objects.requireNonNull(Binder.withCleanCallingIdentity(
-                () -> context.createContextAsUser(ownerUser, /* flags= */ 0)));
+        Context ownerContext = Objects.requireNonNull(Binder.withCleanCallingIdentity(() -> {
+            Context userContext = context.createContextAsUser(ownerUser, /* flags= */ 0);
+            DisplayManager displayManager = Objects.requireNonNull(
+                    userContext.getSystemService(DisplayManager.class));
+            if (callerDisplayId == Display.INVALID_DISPLAY) {
+                return userContext;
+            }
+            Display display = displayManager.getDisplay(callerDisplayId);
+            return display != null ? userContext.createDisplayContext(display) : userContext;
+        }));
 
         return new ComputerControlSessionRequest(
                 appThread,
                 attributionSource,
+                callerDisplayId,
                 params,
                 callback,
                 /* name= */ params.getName(),
@@ -92,9 +105,9 @@ public record ComputerControlSessionRequest(
             throw new IllegalStateException("CrossDeviceAuthenticatedMessage is already set");
         }
         return new ComputerControlSessionRequest(
-                appThread, attributionSource, params, callback, name, appToken, ownerUser,
-                ownerUserId, ownerUid, ownerPackageName, ownerContext, ownerPackageManager,
-                ownerNotificationManager, message);
+                appThread, attributionSource, callerDisplayId, params, callback, name, appToken,
+                ownerUser, ownerUserId, ownerUid, ownerPackageName, ownerContext,
+                ownerPackageManager, ownerNotificationManager, message);
     }
 
     /** Returns whether this request contains cross device authentication payload. */
