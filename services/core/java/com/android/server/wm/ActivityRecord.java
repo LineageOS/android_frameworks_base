@@ -47,9 +47,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.app.WindowConfiguration.activityTypeToString;
 import static android.app.WindowConfiguration.isFloating;
 import static android.content.Context.CONTEXT_RESTRICTED;
-import static android.content.Intent.ACTION_ALL_APPS;
 import static android.content.Intent.ACTION_MAIN;
-import static android.content.Intent.ACTION_SHOW_WORK_APPS;
 import static android.content.Intent.CATEGORY_HOME;
 import static android.content.Intent.CATEGORY_LAUNCHER;
 import static android.content.Intent.CATEGORY_SECONDARY_HOME;
@@ -2999,10 +2997,7 @@ final class ActivityRecord extends WindowToken {
     }
 
     static boolean isHomeIntent(Intent intent) {
-        final String action = intent.getAction();
-        return (ACTION_MAIN.equals(action)
-                || ACTION_SHOW_WORK_APPS.equals(action)
-                || ACTION_ALL_APPS.equals(action))
+        return ACTION_MAIN.equals(intent.getAction())
                 && (intent.hasCategory(CATEGORY_HOME)
                 || intent.hasCategory(CATEGORY_SECONDARY_HOME))
                 && intent.getCategories().size() == 1
@@ -3045,11 +3040,31 @@ final class ActivityRecord extends WindowToken {
         return false;
     }
 
+    @VisibleForTesting
+    boolean isDefaultHome() {
+        if (mRootWindowContainer == null || mActivityComponent == null) {
+            return false;
+        }
+        return mRootWindowContainer.isDefaultHome(mActivityComponent, mUserId);
+    }
+
+    private boolean shouldSetHomeActivityType(boolean componentSpecified, int launchedFromUid,
+            Intent intent, ActivityRecord sourceRecord) {
+        if (isResolverOrDelegateActivity()) {
+            return false;
+        }
+        if (com.android.window.flags.Flags.defaultHomeActivityTypeClassification()
+                && isDefaultHome()) {
+            return true;
+        }
+        return isHomeIntent(intent)
+                && (!componentSpecified || canLaunchHomeActivity(launchedFromUid, sourceRecord));
+    }
+
     private void setActivityType(boolean componentSpecified, int launchedFromUid, Intent intent,
             ActivityOptions options, ActivityRecord sourceRecord) {
         int activityType = ACTIVITY_TYPE_UNDEFINED;
-        if ((!componentSpecified || canLaunchHomeActivity(launchedFromUid, sourceRecord))
-                && isHomeIntent(intent) && !isResolverOrDelegateActivity()) {
+        if (shouldSetHomeActivityType(componentSpecified, launchedFromUid, intent, sourceRecord)) {
             // This sure looks like a home activity!
             activityType = ACTIVITY_TYPE_HOME;
 

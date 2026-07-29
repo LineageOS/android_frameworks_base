@@ -454,20 +454,29 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
     }
 
     private void registerHomeRoleObserver() {
-        if (com.android.window.flags.Flags.startHomeOnRoleChange()) {
-            RoleManager rm = mService.mContext.getSystemService(RoleManager.class);
-            if (rm != null) {
-                rm.addOnRoleHoldersChangedListenerAsUser(
-                        mService.mContext.getMainExecutor(), this, UserHandle.ALL);
-            }
+        RoleManager rm = mService.mContext.getSystemService(RoleManager.class);
+        if (rm != null) {
+            rm.addOnRoleHoldersChangedListenerAsUser(
+                    mService.mContext.getMainExecutor(), this, UserHandle.ALL);
         }
     }
 
     @Override
     public void onRoleHoldersChanged(@NonNull String roleName, @NonNull UserHandle user) {
         if (RoleManager.ROLE_HOME.equals(roleName)) {
-            // Trigger home launch after the home role changes.
-            scheduleStartHome("roleHomeChanged-u" + user.getIdentifier());
+            final int userId = user.getIdentifier();
+            if (com.android.window.flags.Flags.defaultHomeActivityTypeClassification()) {
+                if (mService.getUserManager().isProfile(userId)) {
+                    return;
+                }
+                synchronized (mService.mGlobalLock) {
+                    mRootWindowContainer.clearCachedDefaultHomeComponent(userId);
+                }
+            }
+            if (com.android.window.flags.Flags.startHomeOnRoleChange()) {
+                // Trigger home launch after the home role changes.
+                scheduleStartHome("roleHomeChanged-u" + userId);
+            }
         }
     }
 

@@ -18,6 +18,7 @@ package com.android.server.wm;
 
 import static android.app.AppOpsManager.MODE_ALLOWED;
 import static android.app.AppOpsManager.OP_PICTURE_IN_PICTURE;
+import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
@@ -1089,49 +1090,17 @@ public class ActivityRecordTests extends WindowTestsBase {
         assertThat(chooserActivity.canLaunchHomeActivity(NOBODY_UID, chooserActivity)).isTrue();
     }
 
+    @EnableFlags(com.android.window.flags.Flags.FLAG_DEFAULT_HOME_ACTIVITY_TYPE_CLASSIFICATION)
     @Test
-    public void isHomeIntent_withMainActionAndHomeCategory_returnsTrue() {
-        final Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.addCategory(Intent.CATEGORY_HOME);
-        assertTrue(ActivityRecord.isHomeIntent(intent));
-    }
+    public void testIsDefaultHome() {
+        final ComponentName homeComponent = new ComponentName("com.test.home",
+                "com.test.home.HomeActivity");
+        doReturn(true).when(mRootWindowContainer).isDefaultHome(eq(homeComponent), anyInt());
 
-    @Test
-    public void isHomeIntent_withMainActionAndSecondaryHomeCategory_returnsTrue() {
-        final Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.addCategory(Intent.CATEGORY_SECONDARY_HOME);
-        assertTrue(ActivityRecord.isHomeIntent(intent));
-    }
-
-    @Test
-    public void isHomeIntent_withMultipleCategories_returnsFalse() {
-        final Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.addCategory(Intent.CATEGORY_HOME);
-        intent.addCategory(Intent.CATEGORY_LAUNCHER);
-        assertFalse(ActivityRecord.isHomeIntent(intent));
-    }
-
-    @Test
-    public void isHomeIntent_withData_returnsFalse() {
-        final Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.addCategory(Intent.CATEGORY_HOME);
-        intent.setData(Uri.parse("content://test"));
-        assertFalse(ActivityRecord.isHomeIntent(intent));
-    }
-
-    @Test
-    public void isHomeIntent_withType_returnsFalse() {
-        final Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.addCategory(Intent.CATEGORY_HOME);
-        intent.setType("text/plain");
-        assertFalse(ActivityRecord.isHomeIntent(intent));
-    }
-
-    @Test
-    public void isHomeIntent_withWrongAction_returnsFalse() {
-        final Intent intent = new Intent(Intent.ACTION_VIEW);
-        intent.addCategory(Intent.CATEGORY_HOME);
-        assertFalse(ActivityRecord.isHomeIntent(intent));
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setComponent(
+                homeComponent).build();
+        assertTrue(activity.isDefaultHome());
+        assertEquals(ACTIVITY_TYPE_HOME, activity.getActivityType());
     }
 
     /**
