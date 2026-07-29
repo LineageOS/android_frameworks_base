@@ -34,7 +34,7 @@ import android.util.SparseIntArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.ravenwood.RavenwoodHelperBridge;
+import com.android.modules.utils.ravenwood.RavenwoodHelper;
 
 import org.xmlpull.v1.XmlPullParserException;
 
@@ -83,7 +83,7 @@ public final class SystemFonts {
     }
 
     private static String getFontsXmlDir$ravenwood() {
-        return RavenwoodHelperBridge.getInstance().getRavenwoodRuntimePath() + "fonts/";
+        return RavenwoodHelper.getRavenwoodRuntimePath() + "fonts/";
     }
 
     @RavenwoodReplace
@@ -92,7 +92,7 @@ public final class SystemFonts {
     }
 
     private static String getSystemFontDir$ravenwood() {
-        return RavenwoodHelperBridge.getInstance().getRavenwoodRuntimePath() + "fonts/";
+        return RavenwoodHelper.getRavenwoodRuntimePath() + "fonts/";
     }
 
     /**

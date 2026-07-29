@@ -25,77 +25,18 @@ import android.compat.annotation.EnabledAfter;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.ravenwood.annotation.RavenwoodRedirect;
 import android.ravenwood.annotation.RavenwoodRedirectionClass;
-import android.ravenwood.annotation.RavenwoodReplace;
 import android.ravenwood.annotation.RavenwoodThrow;
 
 /**
  * Class to interact with the Ravenwood environment.
- *
- * TODO: With {@link com.android.modules.utils.ravenwood.RavenwoodHelper}, this class
- * is mostly redundant. Clean it up.
  */
 @RavenwoodKeepWholeClass
 @RavenwoodRedirectionClass("RavenwoodHelperBridge_ravenwood")
 public final class RavenwoodHelperBridge {
     public static final String TAG = "RavenwoodHelperBridge";
 
-    private static RavenwoodHelperBridge sInstance = new RavenwoodHelperBridge();
-
     private static RuntimeException notSupportedOnDevice() {
         return new UnsupportedOperationException("This method can only be used on Ravenwood");
-    }
-
-    /**
-     * @return the singleton instance.
-     */
-    public static RavenwoodHelperBridge getInstance() {
-        return sInstance;
-    }
-
-    /**
-     * USE IT SPARINGLY! Returns true if it's running on Ravenwood, hostside test environment.
-     *
-     * <p>Using this allows code to behave differently on a real device and on Ravenwood, but
-     * generally speaking, that's a bad idea because we want the test target code to behave
-     * differently.
-     *
-     * <p>This should be only used when different behavior is absolutely needed.
-     *
-     * <p>If someone needs it without having access to the SDK, the following hack would work too.
-     * <code>System.getProperty("android.ravenwood.version") != null</code>
-     *
-     * @deprecated Use {@link
-     * com.android.modules.utils.ravenwood.RavenwoodHelper#isRunningOnRavenwood} instead.
-     */
-    @RavenwoodReplace
-    @Deprecated
-    public boolean isRunningOnRavenwood() {
-        return false;
-    }
-
-    private boolean isRunningOnRavenwood$ravenwood() {
-        return true;
-    }
-
-    /**
-     * Get the object back from the address obtained from
-     * {@link dalvik.system.VMRuntime#addressOf(Object)}.
-     */
-    @RavenwoodRedirect
-    public <T> T fromAddress(long address) {
-        throw notSupportedOnDevice();
-    }
-
-    /**
-     * @return the "ravenwood-runtime" directory.
-     *
-     * @deprecated Use {@link
-     * com.android.modules.utils.ravenwood.RavenwoodHelper#getRavenwoodRuntimePath()} instead.
-     */
-    @RavenwoodRedirect
-    @Deprecated
-    public String getRavenwoodRuntimePath() {
-        throw notSupportedOnDevice();
     }
 
     /** @hide */
@@ -123,6 +64,15 @@ public final class RavenwoodHelperBridge {
         /** Used for testing */
         @ChangeId
         public static final long TEST_COMPAT_ID_5 = 387558811L;
+    }
+
+    /**
+     * Get the object back from the address obtained from
+     * {@link dalvik.system.VMRuntime#addressOf(Object)}.
+     */
+    @RavenwoodRedirect
+    public static <T> T fromAddress(long address) {
+        throw notSupportedOnDevice();
     }
 
     /**
@@ -158,7 +108,7 @@ public final class RavenwoodHelperBridge {
     /**
      * Used by HostStubGen for a method call logging. No-op on a real device.
      *
-     * @param enterToken a retgurn value returned by {@link #enterMethod}
+     * @param enterToken a return value returned by {@link #enterMethod}
      */
     @RavenwoodRedirect
     public static void exitMethod(long enterToken, Class<?> clazz, Object obj, String method,
