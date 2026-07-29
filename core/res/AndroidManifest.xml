@@ -9270,7 +9270,8 @@
         android:label="@string/permlab_postPromotedNotifications"
         android:description="@string/permdesc_postPromotedNotifications"
         android:protectionLevel="normal|appop"
-        android:featureFlag="android.app.api_rich_ongoing_permission" />
+        android:featureFlag="android.app.api_rich_ongoing_permission"
+        android:permissionFlags="allowedInPrivateComputeCore" />
 
     <!-- @SystemApi Required for the privileged assistant apps targeting
          {@link android.os.Build.VERSION_CODES#VANILLA_ICE_CREAM}
