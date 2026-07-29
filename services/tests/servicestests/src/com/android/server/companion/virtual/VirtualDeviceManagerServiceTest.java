@@ -1891,18 +1891,36 @@ public class VirtualDeviceManagerServiceTest {
                 .setClientAttributionSource(clientAttributionSource)
                 .build();
         VirtualDeviceImpl device = createVirtualDevice(
-                VIRTUAL_DEVICE_ID_2, DEVICE_OWNER_UID_1, params);
+                VIRTUAL_DEVICE_ID_2, Process.SYSTEM_UID, params);
 
         StringWriter sw = new StringWriter();
         mVirtualDeviceLog.dump(new PrintWriter(sw));
         assertThat(sw.toString()).contains(
                 "START Device ID: " + VIRTUAL_DEVICE_ID_2 + " " + clientUid);
+    }
+
+    @Test
+    public void virtualDeviceImpl_logsWithOwnerUid_whenClientAttributionSourceNonSystemOwner() {
+        mDeviceImpl.close();
+        final int clientUid = 54321;
+        final AttributionSource clientAttributionSource = new AttributionSource(
+                clientUid, "com.client.app", null);
+        VirtualDeviceParams params = new VirtualDeviceParams.Builder()
+                .setClientAttributionSource(clientAttributionSource)
+                .build();
+        VirtualDeviceImpl device = createVirtualDevice(
+                VIRTUAL_DEVICE_ID_2, DEVICE_OWNER_UID_1, params);
+
+        StringWriter sw = new StringWriter();
+        mVirtualDeviceLog.dump(new PrintWriter(sw));
+        assertThat(sw.toString()).contains(
+                "START Device ID: " + VIRTUAL_DEVICE_ID_2 + " " + DEVICE_OWNER_UID_1);
 
         device.close();
         sw = new StringWriter();
         mVirtualDeviceLog.dump(new PrintWriter(sw));
         assertThat(sw.toString()).contains(
-                "CLOSE Device ID: " + VIRTUAL_DEVICE_ID_2 + " " + clientUid);
+                "CLOSE Device ID: " + VIRTUAL_DEVICE_ID_2 + " " + DEVICE_OWNER_UID_1);
     }
 
     @Test

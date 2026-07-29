@@ -609,8 +609,10 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
         mActivityListener = activityListener;
         mSoundEffectListener = soundEffectListener;
         mOwnerUid = attributionSource.getUid();
-        mClientAttributionSource = params.getClientAttributionSource() != null
-                ? params.getClientAttributionSource() : attributionSource;
+        mClientAttributionSource =
+                mOwnerUid == Process.SYSTEM_UID && params.getClientAttributionSource() != null
+                        ? params.getClientAttributionSource()
+                        : attributionSource;
         mDeviceId = deviceId;
         mDeviceProfile = deviceProfile;
         mAppToken = token;
