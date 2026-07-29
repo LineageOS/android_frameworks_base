@@ -9332,7 +9332,6 @@
 
     <!-- @SystemApi Permission held by the system to allow binding to the dependency installer role
          holder.
-         @FlaggedApi(android.content.pm.Flags.FLAG_SDK_DEPENDENCY_INSTALLER_DEPRECATION)
          @deprecated The automatic dependency installation feature is no longer supported.
          @hide -->
     <permission android:name="android.permission.BIND_DEPENDENCY_INSTALLER"
@@ -9341,7 +9340,6 @@
     <!-- @SystemApi Allows an application to install shared libraries of types
          {@link android.content.pm.SharedLibraryInfo#TYPE_STATIC} or
          {@link android.content.pm.SharedLibraryInfo#TYPE_SDK_PACKAGE}.
-         @FlaggedApi(android.content.pm.Flags.FLAG_SDK_DEPENDENCY_INSTALLER_DEPRECATION)
          @deprecated The automatic dependency installation feature is no longer supported.
          @hide -->
     <permission android:name="android.permission.INSTALL_DEPENDENCY_SHARED_LIBRARIES"

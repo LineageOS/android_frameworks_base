@@ -3806,13 +3806,6 @@ class PackageManagerShellCommand extends ShellCommand {
                 case "--force-verification":
                     sessionParams.setForceVerification();
                     break;
-                case "--disable-auto-install-dependencies":
-                    if (!Flags.sdkDependencyInstallerDeprecation()) {
-                        sessionParams.setAutoInstallDependenciesEnabled(false);
-                    } else {
-                        throw new IllegalArgumentException("Unknown option " + opt);
-                    }
-                    break;
                 default:
                     throw new IllegalArgumentException("Unknown option " + opt);
             }
@@ -5158,10 +5151,6 @@ class PackageManagerShellCommand extends ShellCommand {
         pw.println("      --force-verification: if set, enable the verification for this install");
         pw.println("      --allow-persistent: allow updating persistent apps on userdebug/eng "
                 + "builds");
-        if (!Flags.sdkDependencyInstallerDeprecation()) {
-            pw.println("      --disable-auto-install-dependencies: if set, any missing shared");
-            pw.println("          library dependencies will not be auto-installed");
-        }
         pw.println("");
         pw.println("  install-existing [--user USER_ID|all|current]");
         pw.println("       [--instant] [--full] [--wait] [--restrict-permissions] PACKAGE");

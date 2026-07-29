@@ -126,11 +126,6 @@ public class InstallDependencyHelper {
         }
     }
 
-    List<SharedLibraryInfo> getMissingSharedLibraries(PackageLite pkg)
-            throws PackageManagerException {
-        return mSharedLibraries.collectMissingSharedLibraryInfos(pkg);
-    }
-
     void notifySessionComplete(int sessionId) {
         if (DEBUG) {
             Slog.d(TAG, "Session complete for " + sessionId);
