@@ -310,7 +310,6 @@ public class Utils {
         } else if (biometricBits == Authenticators.BIOMETRIC_WEAK) {
             return true;
         } else if (isMandatoryBiometricsRequested(authenticators)) {
-            //TODO(b/347123256): Update CTS test
             context.enforceCallingOrSelfPermission(SET_BIOMETRIC_DIALOG_ADVANCED,
                     "Must have SET_BIOMETRIC_DIALOG_ADVANCED permission");
             return true;
