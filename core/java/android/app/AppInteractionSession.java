@@ -46,8 +46,11 @@ import java.util.function.Consumer;
  * Represents an app interaction session.
  *
  * <p>The session is used to associate app interactions with a continuous context. For example, a
- * session can be used to keep track of the user consent for the lifetime of the session. Temporary
- * consent (e.g., "allow this time") persists for the lifetime of the session.
+ * session can be used to keep track of the user consent for the lifetime of the session. Developers
+ * could use it to associate with relevant queries from users. For example, in a thread where a user
+ * starts asking an agent to perform a task, developers could start a session and keep track of all
+ * relevant actions within that session. So that if they need to access the same apps twice during
+ * that thread, they don't need to ask permission twice.
  *
  * <p>The session will be automatically closed when reaching the maximum allowed lifetime. The
  * session owner will be notified of the close event via the {@link
@@ -308,15 +311,19 @@ public final class AppInteractionSession implements AutoCloseable {
             public Builder() {}
 
             /**
-             * Called when the session creation needs to approved by the user.
+             * Called when the session creation needs to be approved by the user.
+             *
+             * <p>This callback would be called when {@link
+             * AppInteractionManager#createSession(CreateParams, Executor, OutcomeReceiver)}
+             * requires confirmation from the user.
              *
              * <p>Applications should launch the UI for the user to allow the creation of the
              * session by calling {@link Context#startIntentSender(IntentSender, Intent, int, int,
-             * int)}
+             * int)}.
              *
              * @param executor the executor to run the callback on.
-             * @param callback the callback to be called when the session request needs to approved
-             *     by the user.
+             * @param callback the callback to be called when the session request needs to be
+             *     approved by the user.
              */
             @NonNull
             @SuppressWarnings("MissingGetterMatchingBuilder")
@@ -436,15 +443,18 @@ public final class AppInteractionSession implements AutoCloseable {
             public Builder() {}
 
             /**
-             * Called when the session update needs to approved by the user.
+             * Called when the session update needs to be approved by the user.
              *
-             * <p>Applications should launch the UI for the user to allow the creation of the
-             * session by calling {@link Context#startIntentSender(IntentSender, Intent, int, int,
-             * int)}
+             * <p>This callback would be called when {@link
+             * AppInteractionSession#update(UpdateParams, Executor, OutcomeReceiver)} requires
+             * confirmation from the user.
+             *
+             * <p>Applications should launch the UI for the user to allow the update of the session
+             * by calling {@link Context#startIntentSender(IntentSender, Intent, int, int, int)}.
              *
              * @param executor the executor to run the callback on.
-             * @param callback the callback to be called when the session request needs to approved
-             *     by the user.
+             * @param callback the callback to be called when the session request needs to be
+             *     approved by the user.
              */
             @NonNull
             @SuppressWarnings("MissingGetterMatchingBuilder")

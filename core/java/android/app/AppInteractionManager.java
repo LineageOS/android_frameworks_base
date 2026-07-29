@@ -515,6 +515,29 @@ public final class AppInteractionManager {
     /**
      * Creates an app interaction session for the given params.
      *
+     * <p>Example usage:
+     * <pre>
+     * {@code
+     * AppInteractionSession.CreateParams createSessionParams =
+     *     new AppInteractionSession.CreateParams.Builder()
+     *         .setOnStartIntentSenderCallback(
+     *             executor,
+     *             intentSender -> {
+     *                 // The callback will be invoked if the session creation requires user consent
+     *                 try {
+     *                     context.startIntentSender(intentSender, null, 0, 0, 0);
+     *                 } catch (IntentSender.SendIntentException e) {
+     *                     // Handle exception
+     *                 }
+     *             }
+     *         )
+     *         .setTargetPackages(Arrays.asList("com.example.target1"))
+     *         .build();
+     *
+     * appInteractionManager.createSession(createSessionParams, executor, callback);
+     * }
+     * </pre>
+     *
      * @param params The params to create the session.
      * @param executor The executor to run the callback on.
      * @param callback The callback to be called when the session is created or an error occurs.
