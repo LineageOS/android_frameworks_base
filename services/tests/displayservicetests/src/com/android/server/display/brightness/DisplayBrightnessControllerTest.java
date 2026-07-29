@@ -451,7 +451,21 @@ public final class DisplayBrightnessControllerTest {
                 automaticBrightnessController);
         verify(mBrightnessSetting).setBrightnessNoNotify(brightness);
         assertEquals(brightness, mDisplayBrightnessController.getCurrentBrightness(), 0.01f);
-        clearInvocations(automaticBrightnessController, mBrightnessSetting);
+
+        DisplayPowerRequest displayPowerRequest = mock(DisplayPowerRequest.class);
+        DisplayBrightnessStrategy displayBrightnessStrategy = mock(DisplayBrightnessStrategy.class);
+        when(mDisplayBrightnessStrategySelector.selectStrategy(
+                any(StrategySelectionRequest.class))).thenReturn(displayBrightnessStrategy);
+        mDisplayBrightnessController.updateBrightness(displayPowerRequest, Display.STATE_ON,
+                mOffloadSession, /* isBedtimeModeWearEnabled= */ false,
+                /* isChargingModeEnabled= */ false);
+        verify(displayBrightnessStrategy).updateBrightness(
+                eq(new StrategyExecutionRequest(displayPowerRequest, brightness,
+                        /* userSetBrightnessChanged= */ false, /* isStylusBeingUsed */ false,
+                        mOffloadSession)));
+
+        clearInvocations(automaticBrightnessController, mBrightnessSetting,
+                displayBrightnessStrategy);
 
         // When the nits value is invalid, the brightness is resumed from where it was last set
         nits = -1;
@@ -463,7 +477,19 @@ public final class DisplayBrightnessControllerTest {
                 automaticBrightnessController);
         verify(mBrightnessSetting, never()).setBrightnessNoNotify(brightness);
         assertEquals(brightness, mDisplayBrightnessController.getCurrentBrightness(), 0.01f);
-        clearInvocations(automaticBrightnessController, mBrightnessSetting);
+
+        // Verify mCurrentUnthrottledBrightness is updated in fallback case and passed to
+        // StrategyExecutionRequest
+        mDisplayBrightnessController.updateBrightness(displayPowerRequest, Display.STATE_ON,
+                mOffloadSession, /* isBedtimeModeWearEnabled= */ false,
+                /* isChargingModeEnabled= */ false);
+        verify(displayBrightnessStrategy).updateBrightness(
+                eq(new StrategyExecutionRequest(displayPowerRequest, brightness,
+                        /* userSetBrightnessChanged= */ false, /* isStylusBeingUsed */ false,
+                        mOffloadSession)));
+
+        clearInvocations(automaticBrightnessController, mBrightnessSetting,
+                displayBrightnessStrategy);
 
         // When the display is a non-default display, the brightness is resumed from where it was
         // last set
