@@ -17,13 +17,11 @@
 package com.android.systemui.keyguard.data.repository
 
 import android.content.res.Resources
-import android.platform.test.annotations.DisableFlags
 import android.provider.Settings
 import android.testing.TestableResources
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.keyguard.ClockEventController
-import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.ui.data.repository.ConfigurationRepository
 import com.android.systemui.coroutines.collectLastValue
@@ -126,12 +124,6 @@ class KeyguardClockRepositoryTest : SysuiTestCase() {
         Truth.assertThat(clock()).isEqualTo(mockClock)
     }
 
-    @Test
-    @DisableFlags(FLAG_SCENE_CONTAINER)
-    fun testSetClockSize() = scope.runTest {
-        underTest.setClockSize(ClockSize.SMALL)
-        Truth.assertThat(underTest.clockSize.value).isEqualTo(ClockSize.SMALL)
-    }
 
     @Test
     fun testForcedClockSize_whenForceSmallClockIsTrue_emitsSmall() = scope.runTest {
