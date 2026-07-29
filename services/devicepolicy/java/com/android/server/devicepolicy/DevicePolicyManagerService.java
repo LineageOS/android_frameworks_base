@@ -8364,6 +8364,27 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     @Override
+    public void reportUserLoginAttempt(int userHandle, int status) {
+        if (!android.app.admin.flags.Flags.userLoginAttemptSecurityLoggingEnabled()) {
+            return;
+        }
+
+        Preconditions.checkArgumentNonnegative(userHandle, "Invalid userId");
+        Preconditions.checkArgument(status == DevicePolicyManager.LOGIN_ATTEMPT_STATUS_SUCCESS
+                || status == DevicePolicyManager.LOGIN_ATTEMPT_STATUS_FAILED, "Invalid status");
+
+        final CallerIdentity caller = getCallerIdentity();
+        Preconditions.checkCallAuthorization(hasFullCrossUsersPermission(caller, userHandle));
+        Preconditions.checkCallAuthorization(hasCallingOrSelfPermission(BIND_DEVICE_ADMIN));
+
+        // TODO(b/535140688): We will audit the security log enabling check under MUM
+        //  environment, given it will be a per-user check.
+        if (mInjector.securityLogIsLoggingEnabled()) {
+            SecurityLog.writeEvent(SecurityLog.TAG_USER_LOGIN_ATTEMPT, userHandle, status);
+        }
+    }
+
+    @Override
     public ComponentName setGlobalProxy(ComponentName who, String proxySpec,
             String exclusionList) {
         if (!mHasFeature) {

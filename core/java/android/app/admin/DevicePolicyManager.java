@@ -10257,6 +10257,53 @@ public class DevicePolicyManager {
     }
 
     /**
+     * Indicates that the user login attempt failed.
+     * @see #reportUserLoginAttempt(int, int)
+     */
+    @Hide
+    @TestApi
+    @FlaggedApi(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    public static final int LOGIN_ATTEMPT_STATUS_FAILED = 0;
+
+    /**
+     * Indicates that the user login attempt succeeded.
+     * @see #reportUserLoginAttempt(int, int)
+     */
+    @Hide
+    @TestApi
+    @FlaggedApi(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    public static final int LOGIN_ATTEMPT_STATUS_SUCCESS = 1;
+
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(prefix = { "LOGIN_ATTEMPT_STATUS_" }, value = {
+            LOGIN_ATTEMPT_STATUS_FAILED,
+            LOGIN_ATTEMPT_STATUS_SUCCESS
+    })
+    public @interface LoginAttemptStatus {}
+
+    /**
+     * Should be called when user login attempt happens.
+     *
+     * @param userHandle the android user ID who performed the login attempt.
+     * @param status indicates whether this is a successful or failed login,
+     *               must be one of {@link #LOGIN_ATTEMPT_STATUS_SUCCESS} or
+     *               {@link #LOGIN_ATTEMPT_STATUS_FAILED}.
+     */
+    @Hide
+    @TestApi
+    @FlaggedApi(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    public void reportUserLoginAttempt(@UserIdInt int userHandle, @LoginAttemptStatus int status) {
+        if (mService != null) {
+            try {
+                mService.reportUserLoginAttempt(userHandle, status);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+    }
+
+    /**
      * Sets the given package as the device owner.
      *
      * <p>Preconditions:

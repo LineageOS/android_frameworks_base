@@ -11461,4 +11461,93 @@ public class DevicePolicyManagerTest extends DpmTestBase {
                                 DevicePolicyManager.POLICY_SCOPE_DEVICE))
                 .isEqualTo(DevicePolicyManager.MTE_ENABLED);
     }
+
+    @Test
+    @RequiresFlagsDisabled(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    public void testReportUserLoginAttempt_flagDisabled() {
+        // When flag is disabled, calling reportUserLoginAttempt should return early without
+        // throwing even if called with invalid arguments or without permissions.
+        dpm.reportUserLoginAttempt(-1, -1);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    public void testReportUserLoginAttempt_invalidUserId() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        dpm.reportUserLoginAttempt(
+                                -1, DevicePolicyManager.LOGIN_ATTEMPT_STATUS_SUCCESS));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    public void testReportUserLoginAttempt_invalidStatus() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> dpm.reportUserLoginAttempt(UserHandle.USER_SYSTEM, -1));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    public void testReportUserLoginAttempt_missingPermission() {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        // Without BIND_DEVICE_ADMIN or cross-user permission, calling should throw
+        // SecurityException
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        dpm.reportUserLoginAttempt(
+                                UserHandle.USER_SYSTEM,
+                                DevicePolicyManager.LOGIN_ATTEMPT_STATUS_SUCCESS));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    public void testReportUserLoginAttempt_missingCrossUserPermission() {
+        final int managedProfileUserId = 15;
+        final int managedProfileAdminUid = UserHandle.getUid(managedProfileUserId, 19436);
+        mContext.binder.callingUid = managedProfileAdminUid;
+        mContext.callerPermissions.add(permission.BIND_DEVICE_ADMIN);
+        try {
+            assertThrows(
+                    SecurityException.class,
+                    () ->
+                            dpm.reportUserLoginAttempt(
+                                    UserHandle.USER_SYSTEM,
+                                    DevicePolicyManager.LOGIN_ATTEMPT_STATUS_SUCCESS));
+        } finally {
+            mContext.callerPermissions.remove(permission.BIND_DEVICE_ADMIN);
+        }
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    public void testReportUserLoginAttempt_securityLoggingDisabled() {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        mContext.callerPermissions.add(permission.BIND_DEVICE_ADMIN);
+        try {
+            when(getServices().settings.securityLogIsLoggingEnabled()).thenReturn(false);
+            dpm.reportUserLoginAttempt(
+                    UserHandle.USER_SYSTEM, DevicePolicyManager.LOGIN_ATTEMPT_STATUS_SUCCESS);
+        } finally {
+            mContext.callerPermissions.remove(permission.BIND_DEVICE_ADMIN);
+            reset(getServices().settings);
+        }
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    public void testReportUserLoginAttempt_success() {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        mContext.callerPermissions.add(permission.BIND_DEVICE_ADMIN);
+        try {
+            when(getServices().settings.securityLogIsLoggingEnabled()).thenReturn(true);
+            dpm.reportUserLoginAttempt(
+                    UserHandle.USER_SYSTEM, DevicePolicyManager.LOGIN_ATTEMPT_STATUS_SUCCESS);
+        } finally {
+            mContext.callerPermissions.remove(permission.BIND_DEVICE_ADMIN);
+            reset(getServices().settings);
+        }
+    }
 }

@@ -1177,3 +1177,11 @@ flag {
   bug: "495251571"
   is_exported: true
 }
+
+flag {
+  name: "user_login_attempt_security_logging_enabled"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Gates system audit logging for user login attempt events."
+  bug: "489599556"
+}

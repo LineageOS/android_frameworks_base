@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import static android.app.admin.flags.Flags.FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED;
 import static android.app.admin.flags.Flags.FLAG_USER_LOGOUT_SECURITY_LOGGING_ENABLED;
 import static android.nfc.Flags.FLAG_NFC_STATE_CHANGE_SECURITY_LOG_EVENT_ENABLED;
 
@@ -111,7 +112,8 @@ public class SecurityLog {
             TAG_NFC_ENABLED,
             TAG_NFC_DISABLED,
             TAG_USER_LOGOUT,
-            TAG_DATA_LEAK_PREVENTION_EVENT
+            TAG_DATA_LEAK_PREVENTION_EVENT,
+            TAG_USER_LOGIN_ATTEMPT,
     })
     public @interface SecurityLogTag {}
 
@@ -656,6 +658,16 @@ public class SecurityLog {
     public static final int TAG_NFC_DISABLED = SecurityLogTags.SECURITY_NFC_DISABLED;
 
     /**
+     * Indicates a user login attempt event. The log entry contains the following
+     * information about the event, encapsulated in an {@code Object} array and accessible via
+     * {@link SecurityEvent#getData()}:
+     * <li> [0] UserHandle of the login attempt ({@link UserHandle})
+     * <li> [1] Success or not for the login attempt ({@code Integer}, 1 for success, 0 for failed)
+     */
+    @FlaggedApi(FLAG_USER_LOGIN_ATTEMPT_SECURITY_LOGGING_ENABLED)
+    public static final int TAG_USER_LOGIN_ATTEMPT = SecurityLogTags.SECURITY_USER_LOGIN_ATTEMPT;
+
+    /**
      * Indicates that a user has logged out. The log entry contains the {@link UserHandle} of the
      * user that logged out, accessible via {@link SecurityEvent#getData()}.
      */
@@ -761,13 +773,26 @@ public class SecurityLog {
         /**
          * Returns the payload contained in this log entry or {@code null} if there is no payload
          * or if the payload could not be successfully decoded.
+         *
+         * <p>For {@link #TAG_USER_LOGOUT}, this returns a {@link UserHandle} instance representing
+         * the user that logged out.
+         * <p>For {@link #TAG_USER_LOGIN_ATTEMPT}, element [0] of the returned
+         * {@code Object} array is a {@link UserHandle} instance representing the user of the login
+         * attempt.
          */
         public Object getData() {
             final Object data = mEvent.getData();
             if (getTag() == TAG_USER_LOGOUT) {
-                if (data instanceof Integer) {
-                    final int userId = (Integer) data;
-                    return userId >= 0 ? UserHandle.of(userId) : UserHandle.of(UserHandle.USER_NULL);
+                final UserHandle userHandle = getUserHandle(data);
+                if (userHandle != null) {
+                    return userHandle;
+                }
+            } else if (getTag() == TAG_USER_LOGIN_ATTEMPT) {
+                final UserHandle userHandle = getUserHandle(data, 0);
+                if (userHandle != null) {
+                    final Object[] newArray = ((Object[]) data).clone();
+                    newArray[0] = userHandle;
+                    return newArray;
                 }
             } else if (android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()
                     && getTag() == TAG_DATA_LEAK_PREVENTION_EVENT) {
@@ -796,6 +821,25 @@ public class SecurityLog {
                         + (data == null ? "null" : data.getClass().getName())
                         + ", but expected " + eventClass.getName());
             }
+        }
+
+        private UserHandle getUserHandle(Object data) {
+            if (data instanceof Integer) {
+                final int userId = (Integer) data;
+                return userId >= 0 ? UserHandle.of(userId) : UserHandle.of(UserHandle.USER_NULL);
+            }
+            throw new IllegalArgumentException("Invalid data for UserHandle: " + data);
+        }
+
+        private UserHandle getUserHandle(Object data, int index) {
+            if (data instanceof Object[]) {
+                final Object[] array = (Object[]) data;
+                if (array.length > index) {
+                    return getUserHandle(array[index]);
+                }
+            }
+            throw new IllegalArgumentException("Invalid data or index for UserHandle: data="
+                    + data + ", index=" + index);
         }
 
         @Hide
@@ -947,6 +991,17 @@ public class SecurityLog {
                 case SecurityLog.TAG_BACKUP_SERVICE_TOGGLED:
                     try {
                         userId = getIntegerData(1);
+                    } catch (Exception e) {
+                        return null;
+                    }
+                    break;
+                case SecurityLog.TAG_USER_LOGIN_ATTEMPT:
+                    // TODO(b/527813986): Leave the event redact for user login attempt for now,
+                    // will modify the redact logic once the MUM support in SecurityLogMonitor
+                    // is implemented. The user login event will only be retrieved by DC and no
+                    // redact happens on that.
+                    try {
+                        userId = ((UserHandle) ((Object[]) getData())[0]).getIdentifier();
                     } catch (Exception e) {
                         return null;
                     }
