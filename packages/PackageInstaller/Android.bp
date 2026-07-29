@@ -62,6 +62,7 @@ java_defaults {
     ],
     min_sdk_version: "36",
     lint: {
+        baseline_filename: "lint-baseline.xml",
         error_checks: ["Recycle"],
     },
     kotlin_plugins: ["kotlin-parcelize-compiler-plugin"],
