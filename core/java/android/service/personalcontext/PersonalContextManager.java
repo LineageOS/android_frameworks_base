@@ -33,6 +33,7 @@ import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.annotation.TestApi;
 import android.annotation.UserHandleAware;
+import android.app.assist.ActivityId;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -54,6 +55,7 @@ import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.insight.interaction.ReturnHintReport;
 import android.service.personalcontext.understander.FeedbackRequest;
 import android.util.Log;
+import android.view.autofill.AutofillId;
 
 import com.android.internal.annotations.VisibleForTesting;
 
@@ -768,6 +770,44 @@ public final class PersonalContextManager {
                     ContextHintWrapper.wrapList(hints),
                     renderTokens,
                     ContextHintWrapper.wrapList(attributionHints));
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Triggers a Personal Context service flow with a remote autofill hint.
+     *
+     * <p>A hint published via this method will allow an understander to send an insight to
+     * the {@link #DESTINATION_REMOTE_AUTOFILL} destination.
+     *
+     * <p>Insights sent to this destination will trigger a Screen Whisper. Users may interact
+     * with this Whisper to fill the target autofill field (identified by {@code autofillId} and
+     * {@code activityId}) with the corresponding insight's suggestion.
+     *
+     * @param hint the hint to publish
+     * @param autofillId the autofill ID of the input box
+     * @param activityId the activity ID of the activity containing the input box
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
+    @RequiresPermission(Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS)
+    @UserHandleAware(
+            requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
+    public void publishRemoteAutofillHint(
+            @NonNull ContextHint hint,
+            @NonNull AutofillId autofillId,
+            @NonNull ActivityId activityId) {
+        requireNonNull(hint, "hint must not be null");
+        requireNonNull(autofillId, "autofillId must not be null");
+        requireNonNull(activityId, "activityId must not be null");
+        try {
+            mService.publishRemoteAutofillHint(
+                    mMetadata,
+                    new ContextHintWrapper(hint),
+                    autofillId,
+                    activityId.getToken(),
+                    activityId.getTaskId());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

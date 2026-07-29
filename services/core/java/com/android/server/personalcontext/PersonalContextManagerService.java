@@ -26,6 +26,7 @@ import android.annotation.RequiresNoPermission;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
 import android.app.BroadcastOptions;
+import android.app.assist.ActivityId;
 import android.app.role.RoleManager;
 import android.content.ComponentName;
 import android.content.Context;
@@ -35,6 +36,7 @@ import android.content.pm.PackageManagerInternal;
 import android.content.pm.ServiceInfo;
 import android.database.ContentObserver;
 import android.os.Binder;
+import android.os.IBinder;
 import android.os.ParcelUuid;
 import android.os.ParcelableException;
 import android.os.PermissionEnforcer;
@@ -72,6 +74,7 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
 import android.util.SparseArray;
+import android.view.autofill.AutofillId;
 import android.view.textclassifier.TextClassification;
 
 import androidx.annotation.NonNull;
@@ -1685,7 +1688,49 @@ public class PersonalContextManagerService extends SystemService {
             }
         }
 
-        // Suppressing warning as enforcement is currently behind a flag
+        @SuppressWarnings("MissingEnforcePermissionHelper")
+        @EnforcePermission(android.Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS)
+        @Override
+        public void publishRemoteAutofillHint(
+                PersonalContextManagerMetadata metadata,
+                ContextHintWrapper hintWrapper,
+                AutofillId autofillId,
+                IBinder activityToken,
+                int taskId) {
+            executeServiceImplementation(
+                    metadata,
+                    /* permissionCheck= */ null,
+                    AccessController.ACCESS_PUBLISH_HINTS_PERMISSION,
+                    (callingUid, service) -> {
+                        final UserState userState = service.getUserStateSynchronized(
+                                metadata.getUserId());
+                        if (userState == null) {
+                            Slog.w(TAG, "Cannot publish remote autofill hint, "
+                                    + "no component manager for user " + metadata.getUserId());
+                            return;
+                        }
+
+                        if (userState.haloRenderer() == null) {
+                            Slog.w(TAG, "Cannot publish remote autofill hint, "
+                                    + "HaloRenderer is not registered");
+                            return;
+                        }
+
+                        ActivityId activityId = new ActivityId(taskId, activityToken);
+                        ContextSurface autofillSurface = userState.haloRenderer()
+                                .mintAutofillSurface(autofillId, activityId);
+
+                        service.startHintProcessingWorkflow(
+                                metadata.getUserId(),
+                                callingUid,
+                                metadata.getPackageName(),
+                                Set.of(hintWrapper.getContextHint()),
+                                Collections.emptySet(),
+                                Set.of(autofillSurface),
+                                Collections.emptySet());
+                    });
+        }
+
         @SuppressWarnings("MissingEnforcePermissionHelper")
         @EnforcePermission(android.Manifest.permission.PERSONAL_CONTEXT_PUBLISH_INSIGHTS)
         @Override
