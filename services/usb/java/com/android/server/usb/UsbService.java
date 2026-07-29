@@ -251,8 +251,7 @@ public class UsbService extends IUsbManager.Stub {
         mSettingsManager = new UsbSettingsManager(context, this);
         mPermissionManager = new UsbPermissionManager(context, this);
         mAlsaManager = new UsbAlsaManager(context);
-        if (com.android.server.usb.flags.Flags.enableUsb4()
-                || com.android.server.usb.flags.Flags.enableUsb4Tbt()) {
+        if (Usb4Manager.isFeatureSupported()) {
             mUsb4Manager = new Usb4Manager(context, mUserManager);
         }
         final PackageManager pm = mContext.getPackageManager();
@@ -447,9 +446,7 @@ public class UsbService extends IUsbManager.Stub {
             mAuthManager.systemReady();
         }
 
-        if (com.android.server.usb.flags.Flags.enableUsb4()
-                || com.android.server.usb.flags.Flags.enableUsb4Tbt()
-                || mAuthManager != null) {
+        if (mUsb4Manager != null || mAuthManager != null) {
             registerForKeyguardCallbacks();
         }
     }
