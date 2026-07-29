@@ -257,6 +257,19 @@ pub unsafe extern "system" fn native_read_packet<'caller>(
     .resolve::<ThrowRuntimeExAndDefault>()
 }
 
+fn validate_packet_bounds(packet: &HidReportPacket) -> Result<(), &'static str> {
+    if packet.payloadSize < 0 || (packet.payloadSize as usize) > packet.payload.len() {
+        return Err("Invalid payloadSize");
+    }
+    if !(1..=256).contains(&packet.totalChunks) {
+        return Err("Invalid totalChunks");
+    }
+    if packet.currentChunk < 0 || packet.currentChunk >= packet.totalChunks {
+        return Err("Invalid currentChunk");
+    }
+    Ok(())
+}
+
 /// # Safety
 ///
 /// The caller must ensure that:
@@ -321,31 +334,15 @@ unsafe fn read_packet_inner<'local>(
         }
     }
 
+    if let Err(msg) = validate_packet_bounds(&packet) {
+        let err_msg = jni::strings::JNIString::new(msg);
+        env.throw_new(jni::jni_str!("java/lang/IllegalArgumentException"), err_msg)?;
+        return Err(jni::errors::Error::JavaException);
+    }
+
     let payload_size = packet.payloadSize;
     let current_chunk = packet.currentChunk;
     let total_chunks = packet.totalChunks;
-
-    if payload_size < 0 || (payload_size as usize) > packet.payload.len() {
-        env.throw_new(
-            jni::jni_str!("java/lang/IllegalArgumentException"),
-            jni::jni_str!("Invalid payloadSize"),
-        )?;
-        return Err(jni::errors::Error::JavaException);
-    }
-    if !(1..=256).contains(&total_chunks) {
-        env.throw_new(
-            jni::jni_str!("java/lang/IllegalArgumentException"),
-            jni::jni_str!("Invalid totalChunks"),
-        )?;
-        return Err(jni::errors::Error::JavaException);
-    }
-    if current_chunk < 0 || current_chunk >= total_chunks {
-        env.throw_new(
-            jni::jni_str!("java/lang/IllegalArgumentException"),
-            jni::jni_str!("Invalid currentChunk"),
-        )?;
-        return Err(jni::errors::Error::JavaException);
-    }
 
     env.set_field(
         packet_obj,
@@ -477,4 +474,219 @@ pub unsafe extern "system" fn JNI_OnLoad(
     });
 
     res.unwrap_or(-1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies that `HidFmqReader` attaches to an FMQ descriptor, performs blocking reads on
+    /// written packets, and preserves packet metadata (`payloadSize`, `currentChunk`, `totalChunks`)
+    /// and payload data across the shared memory ring buffer.
+    #[test]
+    fn test_fmq_reader_read_write() {
+        let mut mq = MessageQueue::<HidReportPacket>::new(10, true);
+        let desc = mq.dupe_desc();
+        let mut reader = HidFmqReader::new(desc).expect("Failed to create reader");
+
+        let write_packet = HidReportPacket {
+            payloadSize: 4,
+            currentChunk: 0,
+            totalChunks: 1,
+            payload: {
+                let mut p = [0u8; 64];
+                p[0] = 0xAA;
+                p[1] = 0xBB;
+                p[2] = 0xCC;
+                p[3] = 0xDD;
+                p
+            },
+        };
+
+        assert!(mq.write_blocking(&[write_packet], Some(Duration::from_millis(100))));
+
+        let mut read_packet = HidReportPacket::default();
+        assert!(reader.read_blocking(&mut read_packet, Duration::from_millis(100)).is_ok());
+        assert_eq!(read_packet.payloadSize, 4);
+        assert_eq!(read_packet.currentChunk, 0);
+        assert_eq!(read_packet.totalChunks, 1);
+        assert_eq!(&read_packet.payload[..4], &[0xAA, 0xBB, 0xCC, 0xDD]);
+    }
+
+    /// Verifies that `validate_packet_bounds` rejects out-of-bounds `payloadSize` (> 64 or < 0),
+    /// invalid `totalChunks` (< 1 or > 256), and out-of-bounds `currentChunk` indices (< 0 or >= totalChunks).
+    #[test]
+    fn test_packet_bounds_validation() {
+        // payloadSize bounds checks (> 64)
+        assert!(
+            validate_packet_bounds(&HidReportPacket { payloadSize: 65, ..Default::default() })
+                .is_err()
+        );
+
+        assert!(
+            validate_packet_bounds(&HidReportPacket { payloadSize: -1, ..Default::default() })
+                .is_err()
+        );
+
+        // totalChunks bounds checks
+        assert!(
+            validate_packet_bounds(&HidReportPacket {
+                payloadSize: 64,
+                totalChunks: 0,
+                ..Default::default()
+            })
+            .is_err()
+        );
+
+        assert!(
+            validate_packet_bounds(&HidReportPacket {
+                payloadSize: 64,
+                totalChunks: 257,
+                ..Default::default()
+            })
+            .is_err()
+        );
+
+        // currentChunk bounds checks
+        assert!(
+            validate_packet_bounds(&HidReportPacket {
+                payloadSize: 64,
+                totalChunks: 2,
+                currentChunk: -1,
+                ..Default::default()
+            })
+            .is_err()
+        );
+
+        assert!(
+            validate_packet_bounds(&HidReportPacket {
+                payloadSize: 64,
+                totalChunks: 2,
+                currentChunk: 2,
+                ..Default::default()
+            })
+            .is_err()
+        );
+
+        // Valid bounds check
+        assert!(
+            validate_packet_bounds(&HidReportPacket {
+                payloadSize: 64,
+                totalChunks: 2,
+                currentChunk: 0,
+                ..Default::default()
+            })
+            .is_ok()
+        );
+    }
+
+    /// Verifies pointer reference counting lifecycle: `native_get_weak` creates a valid `Weak`
+    /// handle from a raw `Arc` pointer, and `native_close` releases the strong reference so that
+    /// weak handles can no longer be upgraded.
+    #[test]
+    fn test_jni_reader_raw_pointer_lifecycle() {
+        let mq = MessageQueue::<HidReportPacket>::new(10, true);
+        let desc = mq.dupe_desc();
+        let reader = HidFmqReader::new(desc).expect("Failed to create reader");
+        let jni_reader = JniReader { reader: Mutex::new(reader) };
+        let arc = Arc::new(jni_reader);
+
+        let ptr = Arc::into_raw(arc) as jlong;
+        assert_ne!(ptr, 0);
+
+        // SAFETY: native_get_weak handles non-null placeholder EnvUnowned and JClass without dereferencing them.
+        let weak_ptr = unsafe {
+            native_get_weak(EnvUnowned::from_raw(std::ptr::dangling_mut()), std::mem::zeroed(), ptr)
+        };
+        assert_ne!(weak_ptr, 0);
+
+        let weak_raw = weak_ptr as *const JniReader;
+        // SAFETY: weak_raw was created from Weak::into_raw inside native_get_weak.
+        let weak = unsafe { std::sync::Weak::from_raw(weak_raw) };
+        assert!(weak.upgrade().is_some());
+
+        // SAFETY: native_close handles non-null placeholder JNI env/class and frees the Arc reference.
+        unsafe {
+            native_close(EnvUnowned::from_raw(std::ptr::dangling_mut()), std::mem::zeroed(), ptr);
+        }
+
+        // SAFETY: Re-constructing Weak from raw pointer after native_close dropped strong count.
+        let weak2 = unsafe { std::sync::Weak::from_raw(weak.into_raw()) };
+        assert!(weak2.upgrade().is_none());
+    }
+
+    /// Verifies that `native_get_weak` returns 0 when passed a null raw reader pointer, preventing
+    /// invalid pointer dereferences.
+    #[test]
+    fn test_native_get_weak_null_pointer() {
+        // SAFETY: Testing null ptr check in native_get_weak with placeholder JNI args.
+        let weak_ptr = unsafe {
+            native_get_weak(EnvUnowned::from_raw(std::ptr::dangling_mut()), std::mem::zeroed(), 0)
+        };
+        assert_eq!(weak_ptr, 0);
+    }
+
+    /// Verifies that `native_close` executes as a safe no-op when passed a null raw reader pointer.
+    #[test]
+    fn test_native_close_null_pointer() {
+        // SAFETY: Testing null ptr check in native_close with placeholder JNI args.
+        unsafe {
+            native_close(EnvUnowned::from_raw(std::ptr::dangling_mut()), std::mem::zeroed(), 0);
+        }
+    }
+
+    /// Verifies that `HidFmqReader::read_blocking` times out gracefully and returns an error when
+    /// reading from an empty queue.
+    #[test]
+    fn test_read_blocking_timeout_on_empty_queue() {
+        let mq = MessageQueue::<HidReportPacket>::new(10, true);
+        let desc = mq.dupe_desc();
+        let mut reader = HidFmqReader::new(desc).expect("Failed to create reader");
+        let mut read_packet = HidReportPacket::default();
+
+        let res = reader.read_blocking(&mut read_packet, Duration::from_millis(10));
+        assert!(res.is_err());
+    }
+
+    /// Verifies that closing a session via `native_close` invalidates all outstanding `Weak`
+    /// reader handles (`weak.upgrade()` returns `None`), signaling reader threads to terminate.
+    #[test]
+    fn test_reader_close_unblocks_upgraded_weak() {
+        let mq = MessageQueue::<HidReportPacket>::new(10, true);
+        let desc = mq.dupe_desc();
+        let reader = HidFmqReader::new(desc).expect("Failed to create reader");
+        let jni_reader = JniReader { reader: Mutex::new(reader) };
+        let arc = Arc::new(jni_reader);
+        let ptr = Arc::into_raw(arc) as jlong;
+
+        // SAFETY: Testing native_get_weak on valid reader pointer.
+        let weak_ptr1 = unsafe {
+            native_get_weak(EnvUnowned::from_raw(std::ptr::dangling_mut()), std::mem::zeroed(), ptr)
+        };
+        // SAFETY: Testing native_get_weak second weak clone on valid reader pointer.
+        let weak_ptr2 = unsafe {
+            native_get_weak(EnvUnowned::from_raw(std::ptr::dangling_mut()), std::mem::zeroed(), ptr)
+        };
+
+        // SAFETY: Re-constructing Weak from raw pointer created by native_get_weak.
+        let weak1 = unsafe { std::sync::Weak::from_raw(weak_ptr1 as *const JniReader) };
+        // SAFETY: Re-constructing Weak from raw pointer created by native_get_weak.
+        let weak2 = unsafe { std::sync::Weak::from_raw(weak_ptr2 as *const JniReader) };
+
+        assert!(weak1.upgrade().is_some());
+        assert!(weak2.upgrade().is_some());
+
+        // SAFETY: native_close releases strong Arc reference.
+        unsafe {
+            native_close(EnvUnowned::from_raw(std::ptr::dangling_mut()), std::mem::zeroed(), ptr);
+        }
+
+        // SAFETY: Re-constructing Weak after native_close dropped strong Arc.
+        let weak1_after = unsafe { std::sync::Weak::from_raw(weak1.into_raw()) };
+        // SAFETY: Re-constructing Weak after native_close dropped strong Arc.
+        let weak2_after = unsafe { std::sync::Weak::from_raw(weak2.into_raw()) };
+
+        assert!(weak1_after.upgrade().is_none());
+        assert!(weak2_after.upgrade().is_none());
+    }
 }
