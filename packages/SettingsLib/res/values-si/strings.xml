@@ -582,6 +582,12 @@
     <string name="use_system_language_to_select_input_method_subtypes" msgid="4865195835541387040">"පද්ධති භාෂා භාවිත කරන්න"</string>
     <string name="failed_to_open_app_settings_toast" msgid="764897252657692092">"<xliff:g id="SPELL_APPLICATION_NAME">%1$s</xliff:g> සඳහා සැකසීම් විවෘත කිරීම අසාර්ථක විය"</string>
     <string name="ime_security_warning" msgid="6547562217880551450">"මෙම ආදාන ක්‍රමය මුරපද සහ ණයපත් අංක වැනි පෞද්ගලික දත්ත ඇතුළුව ඔබ ටයිප් කරන පෙළ එකතු කිරීමට හැකිය, එය <xliff:g id="IME_APPLICATION_NAME">%1$s</xliff:g> යෙදුමන් ලැබේ. මෙම ආදාන ක්‍රමය භාවිතා කරන්නද?"</string>
+    <!-- no translation found for ime_unsupported_warning_dialog_title (2576875553403155408) -->
+    <skip />
+    <!-- no translation found for ime_unsupported_warning_dialog_message (5499610895681406104) -->
+    <skip />
+    <!-- no translation found for ime_unsupported_warning_dialog_turn_on_anyway_button_label (7411819925156774234) -->
+    <skip />
     <string name="direct_boot_unaware_dialog_message" msgid="2084765590414547842">"සටහන: යළි පණ ගැන්වීමකට පසුව, ඔබ ඔබේ උපාංගයඅගුළු හරින තෙක් මෙම යෙදුම ඇරඹිය නොහැක"</string>
     <string name="ims_reg_title" msgid="8197592958123671062">"IMS ලියාපදිංචි තත්ත්වය"</string>
     <string name="ims_reg_status_registered" msgid="884916398194885457">"ලියාපදිංචි වී ඇත"</string>
@@ -666,14 +672,11 @@
     <string name="user_add_profile_item_summary" msgid="5418602404308968028">"ඔබගේ ගිණුමෙන් යෙදුම් සහ අන්තර්ගත වෙත පිවිසීම ඔබට සීමා කළ හැක"</string>
     <string name="user_add_user_item_title" msgid="2394272381086965029">"පරිශීලක"</string>
     <string name="user_add_profile_item_title" msgid="3111051717414643029">"සීමිත පැතිකඩ"</string>
-    <!-- no translation found for user_add_user_title (238212981967592408) -->
-    <skip />
+    <string name="user_add_user_title" msgid="238212981967592408">"පරිශීලකයා එක් කරන්න ද?"</string>
     <string name="user_add_user_message_long" msgid="1527434966294733380">"අමතර පරිශීලකයින් නිර්මාණය කිරීම මඟින් වෙනත් පුද්ගලයන් සමඟ මෙම උපාංගය ඔබට බෙදා ගත හැකිය. සෑම පරිශීලකයෙක්ටම ඔවුන්ගේම යෙදුම්, වෝල්පේපර, සහ වෙනත් ඒවා අභිරුචි කළ හැකි තමන්ට අයිති ඉඩක් ඇත. පරිශීලකයින්ට Wi‑Fi වැනි සෑම දෙනාටම බලපාන උපාංග සැකසීම්ද සීරුමාරු කළ හැක.\n\nඔබ නව පරිශීලකයෙකු එක් කළ විට ඔවුන්ගේ ඉඩ එම පුද්ගලයා සකසා ගත යුතු වේ.\n\nඕනෑම පරිශීලකයෙකුට අනෙක් සියලු පරිශීලකයන් සඳහා යෙදුම් යාවත්කාලීන කළ හැකිය. ප්‍රවේශයතා සැකසීම් සහ සේවා නව පරිශීලකයා වෙත මාරු නොකරනු ඇත."</string>
     <string name="user_add_user_message_short" msgid="3295959985795716166">"ඔබ අලුත් පරිශීලකයෙක් එකතු කරන විට, එම පුද්ගලයා ඔහුගේ වැඩ කරන ඉඩ සකසා ගත යුතුය.\n\nසියළුම අනෙක් පරිශීලකයින් සඳහා ඕනෑම පරිශීලකයෙකුට යාවත්කාලීන කළ හැක."</string>
-    <!-- no translation found for user_add_user_button_next (5297362950494183582) -->
-    <skip />
-    <!-- no translation found for user_add_user_button_done (2687328706985102640) -->
-    <skip />
+    <string name="user_add_user_button_next" msgid="5297362950494183582">"මීළඟ"</string>
+    <string name="user_add_user_button_done" msgid="2687328706985102640">"නිමයි"</string>
     <string name="user_grant_admin_title" msgid="5157031020083343984">"මෙම පරිශීලකයා පරිපාලකයෙකු කරන්න ද?"</string>
     <string name="user_grant_admin_message" msgid="1673791931033486709">"පරිපාලකයින්ට වෙනත් පරිශීලකයින්ට නොමැති විශේෂ වරප්‍රසාද ඇත. පරිපාලකයෙකුට සියලු පරිශීලකයින් කළමනාකරණය කිරීමට, මෙම උපාංගය යාවත්කාලීන කිරීමට හෝ යළි සැකසීමට, සැකසීම් වෙනස් කිරීමට, ස්ථාපිත සියලු යෙදුම් බැලීමට, සහ අනෙකුත් අය සඳහා පරිපාලක වරප්‍රසාද ප්‍රදානය කිරීමට හෝ අහෝසි කිරීමට හැක."</string>
     <string name="user_grant_admin_button" msgid="5441486731331725756">"පරිපාලක කරන්න"</string>

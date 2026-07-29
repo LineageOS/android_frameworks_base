@@ -582,6 +582,12 @@
     <string name="use_system_language_to_select_input_method_subtypes" msgid="4865195835541387040">"Використовувати мови системи"</string>
     <string name="failed_to_open_app_settings_toast" msgid="764897252657692092">"Не вдалося відкрити налаштування для програми <xliff:g id="SPELL_APPLICATION_NAME">%1$s</xliff:g>"</string>
     <string name="ime_security_warning" msgid="6547562217880551450">"Під час використання цього методу введення може записуватись весь текст, який ви вводите, зокрема паролі й номери кредитних карток. Цей метод запитує програма <xliff:g id="IME_APPLICATION_NAME">%1$s</xliff:g>. Використати цей метод введення?"</string>
+    <!-- no translation found for ime_unsupported_warning_dialog_title (2576875553403155408) -->
+    <skip />
+    <!-- no translation found for ime_unsupported_warning_dialog_message (5499610895681406104) -->
+    <skip />
+    <!-- no translation found for ime_unsupported_warning_dialog_turn_on_anyway_button_label (7411819925156774234) -->
+    <skip />
     <string name="direct_boot_unaware_dialog_message" msgid="2084765590414547842">"Примітка: щоб запустити цей додаток після перезавантаження, спершу потрібно буде розблокувати пристрій"</string>
     <string name="ims_reg_title" msgid="8197592958123671062">"Статус реєстрації IMS"</string>
     <string name="ims_reg_status_registered" msgid="884916398194885457">"Зареєстровано"</string>
@@ -666,14 +672,11 @@
     <string name="user_add_profile_item_summary" msgid="5418602404308968028">"Ви можете обмежити доступ до програм і вмісту з вашого облікового запису"</string>
     <string name="user_add_user_item_title" msgid="2394272381086965029">"Користувач"</string>
     <string name="user_add_profile_item_title" msgid="3111051717414643029">"Профіль з обмеженням"</string>
-    <!-- no translation found for user_add_user_title (238212981967592408) -->
-    <skip />
+    <string name="user_add_user_title" msgid="238212981967592408">"Додати користувача?"</string>
     <string name="user_add_user_message_long" msgid="1527434966294733380">"Цим пристроєм можуть користуватися кілька людей. Для цього потрібно створити додаткові профілі. Власник профілю може налаштувати його на свій смак: вибрати фоновий малюнок, установити потрібні додатки тощо. Користувачі також можуть налаштовувати певні параметри пристрою (як-от Wi-Fi), які застосовуватимуться до решти профілів.\n\nПісля створення новий профіль потрібно налаштувати.\n\nБудь-який користувач пристрою може оновлювати додатки для решти користувачів. Налаштування й сервіси доступності можуть не передаватися новому користувачеві."</string>
     <string name="user_add_user_message_short" msgid="3295959985795716166">"Користувач має налаштувати свій профіль після створення.\n\nБудь-який користувач пристрою може оновлювати додатки для решти користувачів."</string>
-    <!-- no translation found for user_add_user_button_next (5297362950494183582) -->
-    <skip />
-    <!-- no translation found for user_add_user_button_done (2687328706985102640) -->
-    <skip />
+    <string name="user_add_user_button_next" msgid="5297362950494183582">"Далі"</string>
+    <string name="user_add_user_button_done" msgid="2687328706985102640">"Готово"</string>
     <string name="user_grant_admin_title" msgid="5157031020083343984">"Надати цьому користувачу права адміністратора?"</string>
     <string name="user_grant_admin_message" msgid="1673791931033486709">"Адміністратори, на відміну від звичайних користувачів, мають спеціальні права. Вони можуть керувати всіма користувачами, оновлювати, скидати чи змінювати налаштування цього пристрою, переглядати всі встановлені додатки, а також надавати іншим користувачам права адміністратора або відкликати їх."</string>
     <string name="user_grant_admin_button" msgid="5441486731331725756">"Надати права адміністратора"</string>
