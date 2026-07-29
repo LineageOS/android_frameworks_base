@@ -128,6 +128,7 @@ public class InternetDialogDelegateLegacy implements
     private final boolean mAboveStatusBar;
     private final SystemUIDialog.Factory mSystemUIDialogFactory;
     private final ShadeDialogContextInteractor mShadeDialogContextInteractor;
+    private final SystemUIDialog.DismissReceiver.Factory mDismissReceiverFactory;
 
     @VisibleForTesting
     protected InternetAdapter mAdapter;
@@ -232,6 +233,7 @@ public class InternetDialogDelegateLegacy implements
             KeyguardStateController keyguardStateController,
             SystemUIDialog.Factory systemUIDialogFactory,
             ShadeDialogContextInteractor shadeDialogContextInteractor,
+            SystemUIDialog.DismissReceiver.Factory dismissReceiverFactory,
             ShadeModeInteractor shadeModeInteractor,
             RetailModeInteractor retailModeInteractor,
             UserRepository userRepository,
@@ -240,6 +242,7 @@ public class InternetDialogDelegateLegacy implements
         mAboveStatusBar = aboveStatusBar;
         mSystemUIDialogFactory = systemUIDialogFactory;
         mShadeDialogContextInteractor = shadeDialogContextInteractor;
+        mDismissReceiverFactory = dismissReceiverFactory;
         if (DEBUG) {
             Log.d(TAG, "Init InternetDialog");
         }
@@ -1014,7 +1017,7 @@ public class InternetDialogDelegateLegacy implements
                 .create();
         mAlertDialog.getWindow().setType(WindowManager.LayoutParams.TYPE_KEYGUARD_DIALOG);
         SystemUIDialog.setShowForAllUsers(mAlertDialog, true);
-        SystemUIDialog.registerDismissListener(mAlertDialog);
+        SystemUIDialog.registerDismissListener(mAlertDialog, mDismissReceiverFactory);
         SystemUIDialog.setWindowOnTop(mAlertDialog, mKeyguard.isShowing());
         mDialogTransitionAnimator.showFromDialog(mAlertDialog, dialog, null, false);
     }
@@ -1042,7 +1045,7 @@ public class InternetDialogDelegateLegacy implements
                 .create();
         mAlertDialog.getWindow().setType(WindowManager.LayoutParams.TYPE_KEYGUARD_DIALOG);
         SystemUIDialog.setShowForAllUsers(mAlertDialog, true);
-        SystemUIDialog.registerDismissListener(mAlertDialog);
+        SystemUIDialog.registerDismissListener(mAlertDialog, mDismissReceiverFactory);
         SystemUIDialog.setWindowOnTop(mAlertDialog, mKeyguard.isShowing());
         mDialogTransitionAnimator.showFromDialog(mAlertDialog, dialog, null, false);
     }

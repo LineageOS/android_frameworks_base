@@ -23,44 +23,44 @@ import com.android.systemui.bluetooth.ui.viewModel.AudioSharingDialogViewModel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.statusbar.phone.systemUIDialogDismissReceiverFactory
 import com.android.systemui.statusbar.phone.systemUIDialogDotFactory
 import kotlinx.coroutines.CoroutineScope
 import org.mockito.kotlin.mock
 
 val Kosmos.cachedBluetoothDevice: CachedBluetoothDevice by Kosmos.Fixture { mock {} }
 
-val Kosmos.audioSharingDialogViewModel: AudioSharingDialogViewModel by
-    Kosmos.Fixture {
-        AudioSharingDialogViewModel(
-            deviceItemInteractor,
-            audioSharingInteractor,
-            applicationContext,
-            localBluetoothManager,
-            cachedBluetoothDevice,
-            testScope.backgroundScope,
-            testDispatcher
-        )
-    }
+val Kosmos.audioSharingDialogViewModel: AudioSharingDialogViewModel by Kosmos.Fixture {
+    AudioSharingDialogViewModel(
+        deviceItemInteractor,
+        audioSharingInteractor,
+        applicationContext,
+        localBluetoothManager,
+        cachedBluetoothDevice,
+        testScope.backgroundScope,
+        testDispatcher,
+    )
+}
 
-val Kosmos.audioSharingDialogViewModelFactory: AudioSharingDialogViewModel.Factory by
-    Kosmos.Fixture {
+val Kosmos.audioSharingDialogViewModelFactory: AudioSharingDialogViewModel.Factory by Kosmos
+    .Fixture {
         object : AudioSharingDialogViewModel.Factory {
             override fun create(
                 cachedBluetoothDevice: CachedBluetoothDevice,
-                coroutineScope: CoroutineScope
+                coroutineScope: CoroutineScope,
             ): AudioSharingDialogViewModel {
                 return audioSharingDialogViewModel
             }
         }
     }
 
-val Kosmos.audioSharingDialogDelegate: AudioSharingDialogDelegate by
-    Kosmos.Fixture {
-        AudioSharingDialogDelegate(
-            cachedBluetoothDevice,
-            testScope.backgroundScope,
-            audioSharingDialogViewModelFactory,
-            systemUIDialogDotFactory,
-            uiEventLogger
-        )
-    }
+val Kosmos.audioSharingDialogDelegate: AudioSharingDialogDelegate by Kosmos.Fixture {
+    AudioSharingDialogDelegate(
+        cachedBluetoothDevice,
+        testScope.backgroundScope,
+        audioSharingDialogViewModelFactory,
+        systemUIDialogDotFactory,
+        uiEventLogger,
+        systemUIDialogDismissReceiverFactory,
+    )
+}

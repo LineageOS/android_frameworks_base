@@ -25,11 +25,11 @@ import android.content.SharedPreferences
 import android.provider.Settings
 import android.view.WindowManager.LayoutParams.SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS
 import androidx.annotation.VisibleForTesting
-import com.android.systemui.res.R
 import com.android.systemui.controls.settings.ControlsSettingsDialogManager.Companion.MAX_NUMBER_ATTEMPTS_CONTROLS_DIALOG
 import com.android.systemui.controls.settings.ControlsSettingsDialogManager.Companion.PREFS_SETTINGS_DIALOG_ATTEMPTS
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.plugins.ActivityStarter
+import com.android.systemui.res.R
 import com.android.systemui.settings.UserFileManager
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.statusbar.phone.SystemUIDialog
@@ -87,7 +87,8 @@ internal constructor(
     private val controlsSettingsRepository: ControlsSettingsRepository,
     private val userTracker: UserTracker,
     private val activityStarter: ActivityStarter,
-    private val dialogProvider: (context: Context, theme: Int) -> AlertDialog
+    private val dismissReceiverFactory: SystemUIDialog.DismissReceiver.Factory,
+    private val dialogProvider: (context: Context, theme: Int) -> AlertDialog,
 ) : ControlsSettingsDialogManager {
 
     @Inject
@@ -96,14 +97,16 @@ internal constructor(
         userFileManager: UserFileManager,
         controlsSettingsRepository: ControlsSettingsRepository,
         userTracker: UserTracker,
-        activityStarter: ActivityStarter
+        activityStarter: ActivityStarter,
+        dismissReceiverFactory: SystemUIDialog.DismissReceiver.Factory,
     ) : this(
         secureSettings,
         userFileManager,
         controlsSettingsRepository,
         userTracker,
         activityStarter,
-        { context, theme -> SettingsDialog(context, theme) }
+        dismissReceiverFactory,
+        { context, theme -> SettingsDialog(context, theme) },
     )
 
     private var dialog: AlertDialog? = null
@@ -122,7 +125,7 @@ internal constructor(
             userFileManager.getSharedPreferences(
                 DeviceControlsControllerImpl.PREFS_CONTROLS_FILE,
                 MODE_PRIVATE,
-                userTracker.userId
+                userTracker.userId,
             )
         val attempts = prefs.getInt(PREFS_SETTINGS_DIALOG_ATTEMPTS, 0)
         if (
@@ -151,7 +154,7 @@ internal constructor(
 
         d.window?.addSystemFlags(SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS)
 
-        SystemUIDialog.registerDismissListener(d) { dialog = null }
+        SystemUIDialog.registerDismissListener(d, dismissReceiverFactory) { dialog = null }
         SystemUIDialog.setDialogSize(d)
         SystemUIDialog.setShowForAllUsers(d, true)
         dialog = d
@@ -159,18 +162,17 @@ internal constructor(
     }
 
     private fun turnOnSettingSecurely(settings: List<String>, onComplete: () -> Unit) {
-        val action =
-            ActivityStarter.OnDismissAction {
-                settings.forEach { setting ->
-                    secureSettings.putIntForUser(setting, 1, userTracker.userId)
-                }
-                onComplete()
-                true
+        val action = ActivityStarter.OnDismissAction {
+            settings.forEach { setting ->
+                secureSettings.putIntForUser(setting, 1, userTracker.userId)
             }
+            onComplete()
+            true
+        }
         activityStarter.dismissKeyguardThenExecute(
             action,
             /* cancel */ onComplete,
-            /* afterKeyguardGone */ true
+            /* afterKeyguardGone */ true,
         )
     }
 
@@ -181,7 +183,7 @@ internal constructor(
     private inner class DialogListener(
         private val prefs: SharedPreferences,
         private val attempts: Int,
-        private val onComplete: () -> Unit
+        private val onComplete: () -> Unit,
     ) : DialogInterface.OnClickListener, DialogInterface.OnCancelListener {
         override fun onClick(dialog: DialogInterface?, which: Int) {
             if (dialog == null) return
@@ -215,14 +217,14 @@ internal constructor(
 
     private fun AlertDialog.setNeutralButton(
         msgId: Int,
-        listener: DialogInterface.OnClickListener
+        listener: DialogInterface.OnClickListener,
     ) {
         setButton(DialogInterface.BUTTON_NEUTRAL, context.getText(msgId), listener)
     }
 
     private fun AlertDialog.setPositiveButton(
         msgId: Int,
-        listener: DialogInterface.OnClickListener
+        listener: DialogInterface.OnClickListener,
     ) {
         setButton(DialogInterface.BUTTON_POSITIVE, context.getText(msgId), listener)
     }

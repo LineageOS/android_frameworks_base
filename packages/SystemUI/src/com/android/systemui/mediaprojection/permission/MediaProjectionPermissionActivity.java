@@ -101,6 +101,7 @@ public class MediaProjectionPermissionActivity extends Activity {
             mScreenCaptureShareScreenFeaturesInteractor;
 
     private final SystemUIDialog.Factory mSystemUIDialogFactory;
+    private final SystemUIDialog.DismissReceiver.Factory mDismissReceiverFactory;
 
     @Inject
     public MediaProjectionPermissionActivity(
@@ -110,7 +111,8 @@ public class MediaProjectionPermissionActivity extends Activity {
             MediaProjectionMetricsLogger mediaProjectionMetricsLogger,
             ScreenCaptureDisabledDialogDelegate screenCaptureDisabledDialogDelegate,
             ScreenCaptureShareScreenFeaturesInteractor screenCaptureShareScreenFeaturesInteractor,
-            SystemUIDialog.Factory systemUIDialogFactory) {
+            SystemUIDialog.Factory systemUIDialogFactory,
+            SystemUIDialog.DismissReceiver.Factory dismissReceiverFactory) {
         mScreenCaptureDevicePolicyResolver = screenCaptureDevicePolicyResolver;
         mStatusBarManager = statusBarManager;
         mKeyguardManager = keyguardManager;
@@ -118,6 +120,7 @@ public class MediaProjectionPermissionActivity extends Activity {
         mScreenCaptureDisabledDialogDelegate = screenCaptureDisabledDialogDelegate;
         mScreenCaptureShareScreenFeaturesInteractor = screenCaptureShareScreenFeaturesInteractor;
         mSystemUIDialogFactory = systemUIDialogFactory;
+        mDismissReceiverFactory = dismissReceiverFactory;
     }
 
     @Override
@@ -338,7 +341,8 @@ public class MediaProjectionPermissionActivity extends Activity {
     }
 
     private void setUpDialog(SystemUIDialog dialog) {
-        SystemUIDialog.registerDismissListener(dialog, this::onDialogDismissedOrCancelled);
+        SystemUIDialog.registerDismissListener(dialog, mDismissReceiverFactory,
+                this::onDialogDismissedOrCancelled);
         SystemUIDialog.applyFlags(dialog, /* showWhenLocked= */ false);
         SystemUIDialog.setDialogSize(dialog);
 

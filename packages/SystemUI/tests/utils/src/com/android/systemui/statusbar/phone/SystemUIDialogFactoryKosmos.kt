@@ -18,52 +18,55 @@ package com.android.systemui.statusbar.phone
 
 import android.content.applicationContext
 import com.android.systemui.animation.dialogTransitionAnimator
-import com.android.systemui.broadcast.broadcastDispatcher
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.model.sysuiStateInteractor
 import com.android.systemui.statusbar.policy.configurationController
-import com.android.systemui.util.mockito.mock
 import com.android.systemui.window.domain.interactor.windowRootViewBlurInteractor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import org.mockito.kotlin.mock
 
 var Kosmos.systemUIDialogFactory: SystemUIDialogFactory by Kosmos.Fixture {
     SystemUIDialogFactory(
         applicationContext,
         systemUIDialogManager,
-        broadcastDispatcher,
+        systemUIDialogDismissReceiverFactory,
         dialogTransitionAnimator,
         windowRootViewBlurInteractor,
     )
 }
 
-val Kosmos.mockSystemUIDialogFactory: SystemUIDialog.Factory by
-    Kosmos.Fixture { mock<SystemUIDialog.Factory>() }
+val Kosmos.mockSystemUIDialogFactory: SystemUIDialog.Factory by Kosmos.Fixture {
+    mock<SystemUIDialog.Factory>()
+}
 
-val Kosmos.systemUIDialogDotFactory by
-    Kosmos.Fixture {
-        SystemUIDialog.Factory(
-            applicationContext,
-            systemUIDialogManager,
-            broadcastDispatcher,
-            dialogTransitionAnimator,
-            windowRootViewBlurInteractor,
-        )
+val Kosmos.systemUIDialogDismissReceiverFactory: SystemUIDialog.DismissReceiver.Factory by Kosmos
+    .Fixture {
+        SystemUIDialog.DismissReceiver.Factory { _, _ -> mock<SystemUIDialog.DismissReceiver>() }
     }
 
-val Kosmos.systemUIBottomSheetDialogFactory by
-    Kosmos.Fixture {
-        SystemUIBottomSheetDialog.Factory(
-            applicationContext,
-            CoroutineScope(Dispatchers.Main.immediate),
-            {
-                SystemUIBottomSheetDialog.WindowLayout.LimitedEdgeToEdge(
-                    applicationContext,
-                    configurationController,
-                )
-            },
-            configurationController,
-            systemUIDialogManager,
-            sysuiStateInteractor,
-        )
-    }
+val Kosmos.systemUIDialogDotFactory by Kosmos.Fixture {
+    SystemUIDialog.Factory(
+        applicationContext,
+        systemUIDialogManager,
+        systemUIDialogDismissReceiverFactory,
+        dialogTransitionAnimator,
+        windowRootViewBlurInteractor,
+    )
+}
+
+val Kosmos.systemUIBottomSheetDialogFactory by Kosmos.Fixture {
+    SystemUIBottomSheetDialog.Factory(
+        applicationContext,
+        CoroutineScope(Dispatchers.Main.immediate),
+        {
+            SystemUIBottomSheetDialog.WindowLayout.LimitedEdgeToEdge(
+                applicationContext,
+                configurationController,
+            )
+        },
+        configurationController,
+        systemUIDialogManager,
+        sysuiStateInteractor,
+    )
+}

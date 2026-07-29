@@ -114,6 +114,7 @@ constructor(
     private val userRepository: UserRepository,
     private val troubleshootingViewModelFactory: TroubleshootingViewModel.Factory,
     @Main private val mainDispatcher: CoroutineDispatcher,
+    private val dismissReceiverFactory: SystemUIDialog.DismissReceiver.Factory,
 ) {
     private val isFlagEnabledAndInDialog: Boolean
         get() = Flags.internetDialogDelegateLegacyDeprecation() && isInDialog
@@ -445,36 +446,34 @@ constructor(
         mobileToggleDivider = contentView.findViewById(R.id.mobile_toggle_divider)
 
         // Set click listeners for mobile data related views
-        val mobileLayoutClickListener =
-            View.OnClickListener {
-                val autoSwitchNonDdsSubId: Int =
-                    internetDetailsContentController.getActiveAutoSwitchNonDdsSubId()
-                if (autoSwitchNonDdsSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
-                    showTurnOffAutoDataSwitchDialog(autoSwitchNonDdsSubId)
-                }
-                internetDetailsContentController.connectCarrierNetwork()
+        val mobileLayoutClickListener = View.OnClickListener {
+            val autoSwitchNonDdsSubId: Int =
+                internetDetailsContentController.getActiveAutoSwitchNonDdsSubId()
+            if (autoSwitchNonDdsSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+                showTurnOffAutoDataSwitchDialog(autoSwitchNonDdsSubId)
             }
+            internetDetailsContentController.connectCarrierNetwork()
+        }
         if (connectedMobileLayout != null) {
             connectedMobileLayout?.setOnClickListener(mobileLayoutClickListener)
         } else if (isFlagEnabledAndInDialog) {
             mobileNetworkLayout.setOnClickListener(mobileLayoutClickListener)
         }
 
-        val mobileToggleClickListener =
-            View.OnClickListener {
-                val isChecked = mobileDataToggle.isChecked
-                if (!isChecked && shouldShowMobileDialog()) {
-                    mobileDataToggle.isChecked = true
-                    showTurnOffMobileDialog()
-                } else if (internetDetailsContentController.isMobileDataEnabled != isChecked) {
-                    internetDetailsContentController.setMobileDataEnabled(
-                        context,
-                        defaultDataSubId,
-                        isChecked,
-                        false,
-                    )
-                }
+        val mobileToggleClickListener = View.OnClickListener {
+            val isChecked = mobileDataToggle.isChecked
+            if (!isChecked && shouldShowMobileDialog()) {
+                mobileDataToggle.isChecked = true
+                showTurnOffMobileDialog()
+            } else if (internetDetailsContentController.isMobileDataEnabled != isChecked) {
+                internetDetailsContentController.setMobileDataEnabled(
+                    context,
+                    defaultDataSubId,
+                    isChecked,
+                    false,
+                )
             }
+        }
 
         // Mobile data toggle entry
         if (turnMobileOnLayout != null) {
@@ -620,7 +619,7 @@ constructor(
                 .create()
         alertDialog!!.window?.setType(WindowManager.LayoutParams.TYPE_KEYGUARD_DIALOG)
         SystemUIDialog.setShowForAllUsers(alertDialog, true)
-        SystemUIDialog.registerDismissListener(alertDialog)
+        SystemUIDialog.registerDismissListener(alertDialog, dismissReceiverFactory)
         SystemUIDialog.setWindowOnTop(alertDialog, keyguard.isShowing())
         alertDialog!!.show()
     }
@@ -662,7 +661,7 @@ constructor(
                 .create()
         alertDialog!!.window?.setType(WindowManager.LayoutParams.TYPE_KEYGUARD_DIALOG)
         SystemUIDialog.setShowForAllUsers(alertDialog, true)
-        SystemUIDialog.registerDismissListener(alertDialog)
+        SystemUIDialog.registerDismissListener(alertDialog, dismissReceiverFactory)
         SystemUIDialog.setWindowOnTop(alertDialog, keyguard.isShowing())
         alertDialog!!.show()
     }

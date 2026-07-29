@@ -110,10 +110,21 @@ public class SystemUIDialogTest extends SysuiTestCase {
         mDisplayRepository = kosmos.getDisplayRepository();
         mStateRepository = kosmos.getFakeSysUIStatePerDisplayRepository();
         mSystemUIDialogDotFactory = kosmos.getSystemUIDialogDotFactory();
+
+        SystemUIDialog.DismissReceiver.Factory dismissReceiverFactory =
+                mock(SystemUIDialog.DismissReceiver.Factory.class);
+        when(dismissReceiverFactory.create(ArgumentMatchers.any(), ArgumentMatchers.anyBoolean()))
+                .thenAnswer(invocation -> new SystemUIDialog.DismissReceiver(
+                        invocation.getArgument(0),
+                        mBroadcastDispatcher,
+                        mDialogTransitionAnimator,
+                        invocation.getArgument(1)
+                ));
+
         mFakeSystemUIDialogDotFactory = new SystemUIDialog.Factory(
                 mContext,
                 mSystemUIDialogManager,
-                mBroadcastDispatcher,
+                dismissReceiverFactory,
                 mDialogTransitionAnimator,
                 kosmos.getWindowRootViewBlurInteractor());
 

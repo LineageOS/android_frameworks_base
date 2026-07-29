@@ -58,6 +58,7 @@ import com.android.systemui.qs.logging.QSLogger;
 import com.android.systemui.qs.tiles.dialog.CastDetailsViewModel;
 import com.android.systemui.shade.domain.interactor.FakeShadeDialogContextInteractor;
 import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractor;
+import com.android.systemui.statusbar.phone.SystemUIDialog;
 import com.android.systemui.statusbar.pipeline.shared.data.repository.FakeConnectivityRepository;
 import com.android.systemui.statusbar.policy.CastController;
 import com.android.systemui.statusbar.policy.CastDevice;
@@ -107,6 +108,8 @@ public class CastTileTest extends SysuiTestCase {
     private QsEventLogger mUiEventLogger;
     @Mock
     private CastDetailsViewModel.Factory mCastDetailsViewModelFactory;
+    @Mock
+    private SystemUIDialog.DismissReceiver.Factory mDismissReceiverFactory;
 
     private final TileJavaAdapter mJavaAdapter = new TileJavaAdapter();
     private final FakeConnectivityRepository mConnectivityRepository =
@@ -121,6 +124,8 @@ public class CastTileTest extends SysuiTestCase {
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
+        when(mDismissReceiverFactory.create(any(), org.mockito.ArgumentMatchers.anyBoolean()))
+                .thenReturn(mock(SystemUIDialog.DismissReceiver.class));
         mTestableLooper = TestableLooper.get(this);
 
         when(mHost.getContext()).thenReturn(mContext);
@@ -630,7 +635,8 @@ public class CastTileTest extends SysuiTestCase {
                 mJavaAdapter,
                 mShadeDialogContextInteractor,
                 mCastDetailsViewModelFactory,
-                mDialogCreator
+                mDialogCreator,
+                mDismissReceiverFactory
         );
         mCastTile.initialize();
         mCastTile.setTileSpec(CastTile.TILE_SPEC);

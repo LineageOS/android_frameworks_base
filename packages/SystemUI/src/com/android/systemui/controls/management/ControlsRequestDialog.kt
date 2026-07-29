@@ -32,22 +32,25 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
-import com.android.systemui.res.R
 import com.android.systemui.controls.ControlsServiceInfo
 import com.android.systemui.controls.controller.ControlInfo
 import com.android.systemui.controls.controller.ControlsController
 import com.android.systemui.controls.ui.RenderInfo
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.res.R
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import java.util.concurrent.Executor
 import javax.inject.Inject
 
-open class ControlsRequestDialog @Inject constructor(
+open class ControlsRequestDialog
+@Inject
+constructor(
     @param:Main private val mainExecutor: Executor,
     private val controller: ControlsController,
     private val userTracker: UserTracker,
-    private val controlsListingController: ControlsListingController
+    private val controlsListingController: ControlsListingController,
+    private val dismissReceiverFactory: SystemUIDialog.DismissReceiver.Factory,
 ) : ComponentActivity(), DialogInterface.OnClickListener, DialogInterface.OnCancelListener {
 
     companion object {
@@ -57,20 +60,22 @@ open class ControlsRequestDialog @Inject constructor(
     private lateinit var controlComponent: ComponentName
     private lateinit var control: Control
     private var dialog: Dialog? = null
-    private val callback = object : ControlsListingController.ControlsListingCallback {
-        override fun onServicesUpdated(serviceInfos: List<ControlsServiceInfo>) {}
-    }
+    private val callback =
+        object : ControlsListingController.ControlsListingCallback {
+            override fun onServicesUpdated(serviceInfos: List<ControlsServiceInfo>) {}
+        }
 
-    private val userTrackerCallback: UserTracker.Callback = object : UserTracker.Callback {
-        private val startingUser = controller.currentUserId
+    private val userTrackerCallback: UserTracker.Callback =
+        object : UserTracker.Callback {
+            private val startingUser = controller.currentUserId
 
-        override fun onUserChanged(newUser: Int, userContext: Context) {
-            if (newUser != startingUser) {
-                userTracker.removeCallback(this)
-                finish()
+            override fun onUserChanged(newUser: Int, userContext: Context) {
+                if (newUser != startingUser) {
+                    userTracker.removeCallback(this)
+                    finish()
+                }
             }
         }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,25 +91,32 @@ open class ControlsRequestDialog @Inject constructor(
             finish()
         }
 
-        controlComponent = intent.getParcelableExtra(Intent.EXTRA_COMPONENT_NAME) ?: run {
-            Log.e(TAG, "Request did not contain componentName")
-            finish()
-            return
-        }
+        controlComponent =
+            intent.getParcelableExtra(Intent.EXTRA_COMPONENT_NAME)
+                ?: run {
+                    Log.e(TAG, "Request did not contain componentName")
+                    finish()
+                    return
+                }
 
-        control = intent.getParcelableExtra(ControlsProviderService.EXTRA_CONTROL) ?: run {
-            Log.e(TAG, "Request did not contain control")
-            finish()
-            return
-        }
+        control =
+            intent.getParcelableExtra(ControlsProviderService.EXTRA_CONTROL)
+                ?: run {
+                    Log.e(TAG, "Request did not contain control")
+                    finish()
+                    return
+                }
     }
 
     override fun onResume() {
         super.onResume()
         val label = verifyComponentAndGetLabel()
         if (label == null) {
-            Log.e(TAG, "The component specified (${controlComponent.flattenToString()} " +
-                    "is not a valid ControlsProviderService")
+            Log.e(
+                TAG,
+                "The component specified (${controlComponent.flattenToString()} " +
+                    "is not a valid ControlsProviderService",
+            )
             finish()
             return
         }
@@ -137,19 +149,22 @@ open class ControlsRequestDialog @Inject constructor(
 
     fun createDialog(label: CharSequence): Dialog {
         val renderInfo = RenderInfo.lookup(this, controlComponent, control.deviceType)
-        val frame = LayoutInflater.from(this).inflate(R.layout.controls_dialog, null).apply {
-            requireViewById<ImageView>(R.id.icon).apply {
-                setImageDrawable(renderInfo.icon)
-                setImageTintList(
-                        context.resources.getColorStateList(renderInfo.foreground, context.theme))
-            }
-            requireViewById<TextView>(R.id.title).text = control.title
-            requireViewById<TextView>(R.id.subtitle).text = control.subtitle
-            requireViewById<View>(R.id.control).elevation =
+        val frame =
+            LayoutInflater.from(this).inflate(R.layout.controls_dialog, null).apply {
+                requireViewById<ImageView>(R.id.icon).apply {
+                    setImageDrawable(renderInfo.icon)
+                    setImageTintList(
+                        context.resources.getColorStateList(renderInfo.foreground, context.theme)
+                    )
+                }
+                requireViewById<TextView>(R.id.title).text = control.title
+                requireViewById<TextView>(R.id.subtitle).text = control.subtitle
+                requireViewById<View>(R.id.control).elevation =
                     resources.getFloat(R.dimen.control_card_elevation)
-        }
+            }
 
-        val dialog = AlertDialog.Builder(this)
+        val dialog =
+            AlertDialog.Builder(this)
                 .setTitle(getString(R.string.controls_dialog_title))
                 .setMessage(getString(R.string.controls_dialog_message, label))
                 .setPositiveButton(R.string.controls_dialog_ok, this)
@@ -158,7 +173,7 @@ open class ControlsRequestDialog @Inject constructor(
                 .setView(frame)
                 .create()
 
-        SystemUIDialog.registerDismissListener(dialog)
+        SystemUIDialog.registerDismissListener(dialog, dismissReceiverFactory)
         dialog.setCanceledOnTouchOutside(true)
         return dialog
     }
@@ -172,7 +187,7 @@ open class ControlsRequestDialog @Inject constructor(
             controller.addFavorite(
                 controlComponent,
                 control.structure ?: "",
-                ControlInfo(control.controlId, control.title, control.subtitle, control.deviceType)
+                ControlInfo(control.controlId, control.title, control.subtitle, control.deviceType),
             )
         }
         finish()
