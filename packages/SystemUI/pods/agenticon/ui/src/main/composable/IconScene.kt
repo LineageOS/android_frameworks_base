@@ -199,6 +199,8 @@ private fun rememberIconDrawablePainter(viewModel: IconSceneViewModel): Painter 
                             timeoutMs = (ICON_ANIMATION_DURATION * 2).inWholeMilliseconds,
                             tag = tag,
                         ) {
+                            // Only trace the first loop of the animation for the CUJ, even if the
+                            // animation will end up repeating numerous times.
                             delay(ICON_ANIMATION_DURATION)
                         }
 
