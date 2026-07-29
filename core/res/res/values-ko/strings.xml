@@ -419,6 +419,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"디스플레이 스크린샷을 촬영할 수 있습니다."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"미리보기, <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"닫기"</string>
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"로그인 화면에서 활동 실행"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"앱이 로그인 화면에서 활동을 실행하도록 허용합니다. 로그인 화면은 전용 로그인 메뉴를 호스팅하는 중립적인 공간이며 잠금 화면이나 사용자 전환기와는 다릅니다."</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"상태 표시줄 사용 중지 또는 수정"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"앱이 상태 표시줄을 사용중지하거나 시스템 아이콘을 추가 및 제거할 수 있도록 허용합니다."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"상태 표시줄에 위치"</string>
@@ -2190,8 +2192,10 @@
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"화면 잠금은 PIN, 패턴 또는 비밀번호일 수 있습니다. 화면 잠금을 사용하여 기기 잠금을 해제하고 잠긴 앱에 액세스할 수 있습니다."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"먼저 화면 잠금을 추가하세요"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> 잠김"</string>
-    <string name="enable_app_lock_failure_toast_message" msgid="1055838896510445566">"<xliff:g id="APP_NAME">%1$s</xliff:g> 앱을 잠글 수 없습니다."</string>
-    <string name="disable_app_lock_success_toast_message" msgid="360172251656799346">"앱 잠금 삭제됨"</string>
+    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
+    <skip />
+    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
+    <skip />
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"<xliff:g id="APP_NAME">%1$s</xliff:g>에 앱 잠금이 추가됩니다"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"<xliff:g id="APP_NAME">%1$s</xliff:g>에서 앱 잠금이 삭제됩니다"</string>
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"이 앱은 앱 잠금으로 보호됩니다."</string>
@@ -2222,10 +2226,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"내 메시지에 액세스할 수 있는 앱"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"모두 보기"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"계속"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (1734484532709325836) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (5765163155407037532) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"이제 한 번에 여러 앱에 앱 잠금을 추가할 수 있습니다"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"<xliff:g id="APP_NAME">%1$s</xliff:g> 앱이 잠겨 있습니다. 언제든지 설정에서 앱 잠금을 빠르게 관리하세요. 보안 강화를 위해 생체 인식만 가능하도록 요구하여 앱 액세스를 제한할 수도 있습니다."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"직장 앱 일시중지를 해제하시겠습니까?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"일시중지 해제"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"긴급 전화"</string>
@@ -2773,33 +2775,38 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"방해 금지 모드 동기화"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"방해 금지 모드"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"근처 기기에서 동기화됨"</string>
+    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"동기화된 기기에 복사됨"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>에서 붙여넣음"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> 앱이 <xliff:g id="DEVICE_NAME">%2$s</xliff:g>에서 붙여넣음"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"스토어 상태가 변경됨"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"이 앱 스토어는 더 이상 Android에 등록되어 있지 않습니다. "<a href="https://support.google.com/android">"자세히 알아보기"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"주의사항"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"이 앱은 기기에 앱을 설치하고 관리할 권한이 있습니다."</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"신뢰할 수 없는 출처에서 앱을 설치하면 기기와 데이터가 위험해질 수 있습니다. "<annotation id="settings_link">"설정"</annotation>"에서 환경설정을 업데이트할 수 있습니다"</string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"닫기"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"이제 이 앱은 등록된 앱 스토어입니다"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"이 앱 스토어는 Android에 등록되어 있으며 기기에 앱을 설치하고 관리할 수 있습니다."</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"앱 리뷰, 다운로드, 업데이트는 개발자(%1$s)가 관리합니다."</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"앱 리뷰, 다운로드, 업데이트는 개발자가 관리합니다."</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"등록된 앱 스토어에 대해 "<a href="https://support.google.com/android">"자세히 알아보기"</a></string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"스토어 약관, 정책 및 지원을 봅니다."</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"확인"</string>
+    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
     <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
+    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
     <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
+    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
     <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
+    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
     <skip />
 </resources>

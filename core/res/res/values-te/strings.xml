@@ -419,6 +419,10 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"డిస్‌ప్లే యొక్క స్క్రీన్‌షాట్ తీసుకోవచ్చు."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"ప్రివ్యూ, <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"విస్మరించండి"</string>
+    <!-- no translation found for permlab_startActivitiesOnLoginScreen (6582886820903958481) -->
+    <skip />
+    <!-- no translation found for permdesc_startActivitiesOnLoginScreen (597018434377314126) -->
+    <skip />
     <string name="permlab_statusBar" msgid="8798267849526214017">"స్టేటస్‌ బార్‌ను డిజేబుల్ చేయడం లేదా మార్చడం"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"స్టేటస్‌ బార్‌ను డిజేబుల్ చేయడానికి లేదా సిస్టమ్ చిహ్నాలను జోడించడానికి మరియు తీసివేయడానికి యాప్‌ను అనుమతిస్తుంది."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"స్టేటస్‌ పట్టీగా ఉండటం"</string>
@@ -2190,8 +2194,10 @@
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"మీ స్క్రీన్ లాక్ PIN, ఆకృతి లేదా పాస్‌వర్డ్ కావచ్చు. మీ డివైజ్‌ను అన్‌లాక్ చేయడానికి, లాక్ చేసిన యాప్‌లను యాక్సెస్ చేయడానికి మీరు దీన్ని ఉపయోగిస్తారు."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"ముందుగా, స్క్రీన్ లాక్‌ను జోడించండి"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> లాక్ చేయబడింది"</string>
-    <string name="enable_app_lock_failure_toast_message" msgid="1055838896510445566">"<xliff:g id="APP_NAME">%1$s</xliff:g>‌ను లాక్ చేయడం సాధ్యపడదు"</string>
-    <string name="disable_app_lock_success_toast_message" msgid="360172251656799346">"యాప్ లాక్ తీసివేయబడింది"</string>
+    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
+    <skip />
+    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
+    <skip />
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"<xliff:g id="APP_NAME">%1$s</xliff:g>‌కు యాప్ లాక్ జోడించబడుతుంది"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"<xliff:g id="APP_NAME">%1$s</xliff:g> నుండి యాప్ లాక్ తీసివేయబడుతుంది"</string>
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"ఈ యాప్, యాప్ లాక్‌తో సురక్షితం చేయబడింది"</string>
@@ -2222,10 +2228,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"మీ మెసేజ్‌లకు యాక్సెస్ ఉన్న యాప్‌లు"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"అన్నింటినీ చూడండి"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"కొనసాగించండి"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (1734484532709325836) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (5765163155407037532) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"ఇప్పుడు మీరు ఒకేసారి పలు యాప్‌లకు యాప్ లాక్‌ను జోడించవచ్చు"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"<xliff:g id="APP_NAME">%1$s</xliff:g> లాక్ అయింది సెట్టింగ్‌లలో ఏ సమయంలోనైనా యాప్ లాక్‌ను త్వరగా మేనేజ్ చేయండి. అదనపు సెక్యూరిటీ కోసం, కేవలం మీ బయోమెట్రిక్ డేటాను మాత్రమే తప్పనిసరి చేయడం ద్వారా మీ యాప్‌ల యాక్సెస్‌ను పరిమితం చేయవచ్చు."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"వర్క్ యాప్స్ అన్‌పాజ్ చేయాలా?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"అన్‌పాజ్ చేయండి"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"ఎమర్జెన్సీ"</string>
@@ -2773,6 +2777,16 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"\'డిస్టర్బ్ చేయవద్దు\' సింక్"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"డిస్టర్బ్ చేయవద్దు"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"మీకు సమీపంలోని డివైజ్ నుండి సింక్ అయింది"</string>
+    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"సింక్ అయిన మీ డివైజ్‌లకు కాపీ చేయబడింది"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> నుండి పేస్ట్ చేయబడింది"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> నుండి <xliff:g id="APP_NAME">%1$s</xliff:g> పేస్ట్ చేయబడింది"</string>
@@ -2801,5 +2815,13 @@
     <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
     <skip />
     <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
     <skip />
 </resources>

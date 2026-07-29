@@ -419,6 +419,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"می‌تواند از نمایشگر نماگرفت بگیرد."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"پیش‌نما، <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"بستن"</string>
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"راه‌اندازی کردن فعالیت‌ها در صفحه ورود به سیستم"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"به برنامه اجازه می‌دهد فعالیت‌هایی را در صفحه ورود به سیستم راه‌اندازی کند (فضایی خنثی که منو ورود به سیستم اختصاصی را میزبانی می‌کند؛ این فضا با صفحه قفل یا تعویض‌کننده کاربر متفاوت است)."</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"غیرفعال کردن یا تغییر نوار وضعیت"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"‏به برنامه اجازه می‎دهد تا نوار وضعیت را غیرفعال کند یا نمادهای سیستم را اضافه یا حذف کند."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"نوار وضعیت باشد"</string>
@@ -2190,8 +2192,10 @@
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"قفل صفحه می‌تواند پین، الگو، یا گذرواژه باشد. از این پین برای باز کردن قفل دستگاه و دسترسی به برنامه‌های قفل‌شده استفاده خواهید کرد."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"ابتدا قفل صفحه اضافه کنید"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"«<xliff:g id="APP_NAME">%1$s</xliff:g>» قفل است."</string>
-    <string name="enable_app_lock_failure_toast_message" msgid="1055838896510445566">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> قفل نمی‌شود."</string>
-    <string name="disable_app_lock_success_toast_message" msgid="360172251656799346">"«قفل برنامه» برداشته شد"</string>
+    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
+    <skip />
+    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
+    <skip />
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"قفل برنامه به <xliff:g id="APP_NAME">%1$s</xliff:g> اضافه خواهد شد"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"«قفل برنامه» از <xliff:g id="APP_NAME">%1$s</xliff:g> برداشته خواهد شد"</string>
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"این برنامه با قفل برنامه محافظت می‌شود"</string>
@@ -2222,10 +2226,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"برنامه‌های دارای دسترسی به پیام‌هایتان"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"مشاهده همه"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"ادامه"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (1734484532709325836) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (5765163155407037532) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"اکنون می‌توانید قفل برنامه را هم‌زمان به چندین برنامه اضافه کنید"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"‫«<xliff:g id="APP_NAME">%1$s</xliff:g>» قفل است. همیشه می‌توانید قفل برنامه را به‌سرعت در «تنظیمات» مدیریت کنید. برای امنیت اضافه، می‌توانید امکان دست یافتن به برنامه‌هایتان را تنها به استفاده از داده‌های زیست‌سنجشی محدود کنید."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"مکث برنامه‌های کاری لغو شود؟"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"لغو مکث"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"اضطراری"</string>
@@ -2773,33 +2775,38 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"همگام‌سازی «مزاحم نشوید»"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"مزاحم نشوید"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"از دستگاه اطراف همگام‌سازی شد"</string>
+    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"در دستگاه‌های همگام‌سازی‌شده شما کپی شد"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"از <xliff:g id="DEVICE_NAME">%1$s</xliff:g> جای‌گذاری شد"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> از <xliff:g id="DEVICE_NAME">%2$s</xliff:g> جای‌گذاری کرد"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"وضعیت فروشگاه تغییر کرده است"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"‏این فروشگاه برنامه‌ها ثبت با Android را ازدست داده است. "<a href="https://support.google.com/android">"بیشتر بدانید"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"به‌خاطر داشته باشید"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"این برنامه اجازه دارد برنامه‌ها را در دستگاهتان نصب و مدیریت کند."</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"نصب کردن برنامه از منابع غیرقابل‌اعتماد می‌تواند دستگاه و داده‌های شما را درمعرض خطر قرار دهد. می‌توانید اولویتتان را در "<annotation id="settings_link">"تنظیمات"</annotation>" به‌روز کنید"</string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"بستن"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"این برنامه اکنون یک فروشگاه برنامه‌های ثبت‌شده است"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"‏این فروشگاه برنامه‌ها با Android ثبت شده است و می‌تواند برنامه‌ها را در دستگاهتان نصب و مدیریت کند"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"‏هرگونه بازبینی، بارگیری، و به‌روزرسانی برنامه توسط توسعه‌دهنده (%1$s) مدیریت می‌شود."</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"هرگونه بازبینی، بارگیری، و به‌روزرسانی برنامه توسط توسعه‌دهنده مدیریت می‌شود."</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"درباره فروشگاه‌های برنامه ثبت‌شده "<a href="https://support.google.com/android">"بیشتر بدانید"</a></string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"دیدن شرایط، خط‌مشی‌ها، و پشتیبانی فروشگاه"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"متوجهم"</string>
+    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
     <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
+    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
     <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
+    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
     <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
+    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
     <skip />
 </resources>

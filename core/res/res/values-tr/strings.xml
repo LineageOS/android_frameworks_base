@@ -419,6 +419,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"Ekran görüntüsü alınabilir."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"Önizleme, <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"kapat"</string>
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"giriş ekranında etkinlikleri başlatma"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"Uygulamanın, giriş ekranında (özel bir giriş menüsünün bulunduğu nötr alan; kilit ekranından veya kullanıcı değiştiriciden farklıdır) etkinlik başlatmasına izin verir."</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"durum çubuğunu devre dışı bırak veya değiştir"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"Uygulamaya, durum çubuğunu devre dışı bırakma ve sistem simgelerini ekleyip kaldırma izni verir."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"durum çubuğunda olma"</string>
@@ -2190,8 +2192,10 @@
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Ekran kilidiniz PIN, desen veya şifre olabilir. Ekran kilidiyle cihazınızın kilidini açabilir ve kilitli uygulamalara erişebilirsiniz."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Önce ekran kilidi ekleyin"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> kilitli"</string>
-    <string name="enable_app_lock_failure_toast_message" msgid="1055838896510445566">"<xliff:g id="APP_NAME">%1$s</xliff:g> kilitlenemiyor"</string>
-    <string name="disable_app_lock_success_toast_message" msgid="360172251656799346">"Uygulama kilidi kaldırıldı"</string>
+    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
+    <skip />
+    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
+    <skip />
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"<xliff:g id="APP_NAME">%1$s</xliff:g> uygulamasına uygulama kilidi eklenecek"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Uygulama kilidi, <xliff:g id="APP_NAME">%1$s</xliff:g> uygulamasından kaldırılacak"</string>
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Bu uygulama, uygulama kilidiyle korunuyor"</string>
@@ -2222,10 +2226,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"Mesajlarınıza erişimi olan uygulamalar"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Tümünü göster"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Devam"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (1734484532709325836) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (5765163155407037532) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"Artık aynı anda birden fazla uygulamaya uygulama kilidi ekleyebilirsiniz"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"<xliff:g id="APP_NAME">%1$s</xliff:g> kilitli. Uygulama kilidini dilediğiniz zaman Ayarlar\'dan hızlıca yönetebilirsiniz. Güvenliği artırmak için yalnızca biyometrik verileri zorunlu kılarak uygulamalarınıza erişimi de sınırlayabilirsiniz."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"İş uygulamaları devam ettirilsin mi?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Devam ettir"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Acil durum"</string>
@@ -2773,33 +2775,38 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Rahatsız Etmeyin senkronizasyonu"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Rahatsız etmeyin"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Yakındaki cihazınızdan senkronize edildi"</string>
+    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Senkronize edilen cihazlarınıza kopyalandı"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> cihazından yapıştırdı"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> uygulaması <xliff:g id="DEVICE_NAME">%2$s</xliff:g> kaynağından yapıştırdı"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Mağaza durumu değişti"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Bu uygulama mağazası artık Android\'e kayıtlı değil. "<a href="https://support.google.com/android">"Daha fazla bilgi"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Unutmayın"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Bu uygulamanın, cihazınıza uygulama yükleme ve cihazınızdaki uygulamaları yönetme izni var."</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Güvenilmeyen kaynaklardan uygulama yüklemek, cihazınızı ve verilerinizi riske atabilir. Tercihinizi "<annotation id="settings_link">"ayarlardan"</annotation>" güncelleyebilirsiniz"</string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"Kapat"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Bu uygulama artık kayıtlı bir uygulama mağazası"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Bu uygulama mağazası Android\'e kayıtlı ve cihazınıza uygulama yükleyebilir ve cihazınızdaki uygulamaları yönetebilir"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Tüm uygulama yorumları, indirme ve güncelleme işlemleri %1$s adlı geliştirici tarafından yönetilir."</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Tüm uygulama yorumları, indirme ve güncelleme işlemleri geliştirici tarafından yönetilir."</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"Kayıtlı uygulama mağazaları hakkında "<a href="https://support.google.com/android">"daha fazla bilgi edinin"</a></string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"Mağaza şartlarını, politikalarını ve destek bilgilerini göster"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Anladım"</string>
+    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
     <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
+    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
     <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
+    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
     <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
+    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
     <skip />
 </resources>

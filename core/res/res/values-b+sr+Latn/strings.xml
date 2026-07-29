@@ -420,6 +420,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"Može da napravi snimak ekrana."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"Pregled, <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"odbaci"</string>
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"pokretanje aktivnosti na ekranu za prijavljivanje"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"Dozvoljava aplikaciji da pokreće aktivnosti na ekranu za prijavljivanje (neutralan prostor koji sadrži namenski meni za prijavljivanje; ovo se razlikuje od zaključanog ekrana ili menjača korisnika)."</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"onemogućavanje ili izmena statusne trake"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"Dozvoljava aplikaciji da onemogući statusnu traku ili da dodaje i uklanja sistemske ikone."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"funkcionisanje kao statusna traka"</string>
@@ -2191,8 +2193,8 @@
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Ekran može da se otključa pomoću PIN-a, šablona ili lozinke. Njih koristite za otključavanje uređaja i pristup zaključanim aplikacijama."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Prvo dodajte otključavanje ekrana"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je zaključana"</string>
-    <string name="enable_app_lock_failure_toast_message" msgid="1055838896510445566">"Ne možete da zaključate aplikaciju <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="disable_app_lock_success_toast_message" msgid="360172251656799346">"Zaključavanje aplikacija je uklonjeno"</string>
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"Ne možete da zaključate aplikaciju <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"Zaključavanje aplikacija je uklonjeno"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Zaključavanje aplikacija će biti dodato u aplikaciju <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Zaključavanje aplikacija će biti uklonjeno iz aplikacije <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Ova aplikacija je zaštićena zaključavanjem aplikacija"</string>
@@ -2223,10 +2225,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"Aplikacije sa pristupom porukama"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Prikaži sve"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Nastavi"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (1734484532709325836) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (5765163155407037532) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"Sada možete da dodate zaključavanje aplikacija za više aplikacija odjednom"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je zaključana. U svakom trenutku možete brzo da upravljate zaključavanjem aplikacija u Podešavanjima. Radi dodatne bezbednosti, možete i da ograničite pristup aplikacijama tako što ćete tražiti samo biometrijske podatke."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Uključiti poslovne aplikacije?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Ponovo aktiviraj"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Hitan slučaj"</string>
@@ -2774,33 +2774,33 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Sinhronizacija režima Ne uznemiravaj"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Ne uznemiravaj"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Sinhronizovano sa uređaja u blizini"</string>
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"Radimo na automatizaciji zadatka na uređaju <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> automatizuje: <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Zaustavi zadatak"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Prekinuta je veza sa uređajem <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Automatizacija ekrana na više uređaja"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kopirano je na sinhronizovane uređaje"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Nalepljeno sa uređaja <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je nalepila podatke sa uređaja <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Status prodavnice je promenjen"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Ova prodavnica aplikacija više nije registrovana na Android-u. "<a href="https://support.google.com/android">"Saznajte više"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Imajte na umu"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Ova aplikacija ima dozvolu da instalira aplikacije na uređaju i upravlja njima."</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Instaliranje aplikacija iz nepouzdanih izvora može da ugrozi uređaj i podatke. Ovu opciju možete da ažurirate u "<annotation id="settings_link">"podešavanjima"</annotation></string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"Zatvori"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Ovo je sada registrovana prodavnica aplikacija"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Ova prodavnica aplikacija je registrovana u Android-u i može da instalira aplikacije na uređaju i upravlja njima"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Programer, %1$s, upravlja svim recenzijama aplikacija, preuzimanjima i ažuriranjima."</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Programer upravlja svim recenzijama aplikacija, preuzimanjima i ažuriranjima."</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Saznajte više"</a>" o registrovanim prodavnicama aplikacija"</string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"Pregledajte uslove, smernice i podršku za prodavnicu"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Važi"</string>
+    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
     <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
+    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
     <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
+    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
     <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
+    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
     <skip />
 </resources>

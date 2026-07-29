@@ -422,6 +422,10 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"Peut prendre des captures d\'écran."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"Aperçu, <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"ignorer"</string>
+    <!-- no translation found for permlab_startActivitiesOnLoginScreen (6582886820903958481) -->
+    <skip />
+    <!-- no translation found for permdesc_startActivitiesOnLoginScreen (597018434377314126) -->
+    <skip />
     <string name="permlab_statusBar" msgid="8798267849526214017">"Désactivation ou modification de la barre d\'état"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"Permet à l\'application de désactiver la barre d\'état, ou d\'ajouter et de supprimer des icônes système."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"remplacer la barre d\'état"</string>
@@ -2193,8 +2197,10 @@
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Vous pouvez utiliser un code, un schéma ou un mot de passe pour verrouiller l\'écran. Vous l\'utiliserez pour déverrouiller votre appareil et accéder aux applis verrouillées."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Commencez par ajouter un verrouillage de l\'écran"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> est verrouillé"</string>
-    <string name="enable_app_lock_failure_toast_message" msgid="1055838896510445566">"Impossible de verrouiller <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="disable_app_lock_success_toast_message" msgid="360172251656799346">"Verrouillage d\'application supprimé"</string>
+    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
+    <skip />
+    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
+    <skip />
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Le verrouillage d\'application sera ajouté à <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Le verrouillage d\'application sera supprimé de <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Cette application est protégée par le verrouillage d\'application"</string>
@@ -2225,10 +2231,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"Applis ayant accès à vos messages"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Tout afficher"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Continuer"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (1734484532709325836) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (5765163155407037532) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"Vous pouvez désormais ajouter le verrouillage à plusieurs applis à la fois"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"L\'appli <xliff:g id="APP_NAME">%1$s</xliff:g> est verrouillée. Gérez rapidement le verrouillage d\'application à tout moment dans les paramètres. Pour plus de sécurité, vous pouvez aussi limiter l\'accès à vos applis à l\'aide de vos données biométriques uniquement."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Réactiver les applis pro ?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Réactiver"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Urgence"</string>
@@ -2776,6 +2780,16 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Synchronisation du mode Ne pas déranger"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Ne pas déranger"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Synchronisé depuis votre appareil à proximité"</string>
+    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Copié sur vos appareils synchronisés"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Collé depuis <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> collé depuis <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
@@ -2804,5 +2818,13 @@
     <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
     <skip />
     <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
     <skip />
 </resources>
