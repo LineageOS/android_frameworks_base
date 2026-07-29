@@ -1317,16 +1317,12 @@ public class MediaSessionService extends SystemService implements Monitor {
 
     private int getLongPressTimeoutMillis() {
         int longPressTimeoutMillis =
-                android.companion.virtualdevice.flags.Flags.viewconfigurationApis()
-                        ? ViewConfiguration.get(mContext).getLongPressTimeoutMillis()
-                        : ViewConfiguration.getLongPressTimeout();
+                ViewConfiguration.get(mContext).getLongPressTimeoutMillis();
         return longPressTimeoutMillis + /* Buffer for delayed delivery of key event */ 50;
     }
 
     private int getMultiPressTimeoutMillis() {
-        return android.companion.virtualdevice.flags.Flags.viewconfigurationApis()
-                ? ViewConfiguration.get(mContext).getMultiPressTimeoutMillis()
-                : ViewConfiguration.getMultiPressTimeout();
+        return ViewConfiguration.get(mContext).getMultiPressTimeoutMillis();
     }
 
     /**
