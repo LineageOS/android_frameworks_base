@@ -238,4 +238,110 @@ x@ # Invalid char, but this file should be ignored.
             RavenwoodEnablementChecker.setDefaultInstance();
         }
     }
+
+    @androidx.test.filters.Suppress
+    public static class AndroidxSuppressedClassTest {
+        @Test
+        public void testMethod() {}
+    }
+
+    public static class AndroidxSuppressedMethodTest {
+        @androidx.test.filters.Suppress
+        @Test
+        public void testSuppressedMethod() {}
+
+        @Test
+        public void testNormalMethod() {}
+    }
+
+    @android.test.suitebuilder.annotation.Suppress
+    public static class LegacySuppressedClassTest {
+        @Test
+        public void testMethod() {}
+    }
+
+    public static class LegacySuppressedMethodTest {
+        @android.test.suitebuilder.annotation.Suppress
+        @Test
+        public void testSuppressedMethod() {}
+
+        @Test
+        public void testNormalMethod() {}
+    }
+
+    private static Description createMethodDescription(Class<?> testClass, String methodName) {
+        try {
+            var method = testClass.getMethod(methodName);
+            return Description.createTestDescription(
+                    testClass, methodName, method.getAnnotations());
+        } catch (NoSuchMethodException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Test
+    public void testSuppressAnnotation_androidxClass() {
+        var checker = RavenwoodEnablementChecker.getInstance();
+        assertThat(checker.shouldRunClassOnRavenwood(AndroidxSuppressedClassTest.class)).isFalse();
+        var desc = createMethodDescription(
+                AndroidxSuppressedClassTest.class, "testMethod");
+        assertThat(checker.shouldRunMethodOnRavenwood(desc)).isFalse();
+    }
+
+    @Test
+    public void testSuppressAnnotation_androidxMethod() {
+        var checker = RavenwoodEnablementChecker.getInstance();
+        assertThat(checker.shouldRunClassOnRavenwood(AndroidxSuppressedMethodTest.class)).isTrue();
+
+        var descSuppressed = createMethodDescription(
+                AndroidxSuppressedMethodTest.class, "testSuppressedMethod");
+        var descNormal = createMethodDescription(
+                AndroidxSuppressedMethodTest.class, "testNormalMethod");
+
+        assertThat(checker.shouldRunMethodOnRavenwood(descSuppressed)).isFalse();
+        assertThat(checker.shouldRunMethodOnRavenwood(descNormal)).isTrue();
+    }
+
+    @Test
+    public void testSuppressAnnotation_legacyClass() {
+        var checker = RavenwoodEnablementChecker.getInstance();
+        assertThat(checker.shouldRunClassOnRavenwood(LegacySuppressedClassTest.class)).isFalse();
+        var desc = createMethodDescription(
+                LegacySuppressedClassTest.class, "testMethod");
+        assertThat(checker.shouldRunMethodOnRavenwood(desc)).isFalse();
+    }
+
+    @Test
+    public void testSuppressAnnotation_legacyMethod() {
+        var checker = RavenwoodEnablementChecker.getInstance();
+        assertThat(checker.shouldRunClassOnRavenwood(LegacySuppressedMethodTest.class)).isTrue();
+
+        var descSuppressed = createMethodDescription(
+                LegacySuppressedMethodTest.class, "testSuppressedMethod");
+        var descNormal = createMethodDescription(
+                LegacySuppressedMethodTest.class, "testNormalMethod");
+
+        assertThat(checker.shouldRunMethodOnRavenwood(descSuppressed)).isFalse();
+        assertThat(checker.shouldRunMethodOnRavenwood(descNormal)).isTrue();
+    }
+
+    @Test
+    public void testSuppressAnnotation_forceOverrideIgnored() {
+        // Even when overridingPattern starts with "=", suppressed tests must still be skipped.
+        RavenwoodEnablementChecker.overrideInstance(
+                RunMode.Normal, /* policyText= */ null,
+                /* overridingPattern= */ "=.+", // force override matching all tests
+                /* dumpTestsOnly= */ false
+        );
+        var checker = RavenwoodEnablementChecker.getInstance();
+
+        var descSuppressed = createMethodDescription(
+                AndroidxSuppressedMethodTest.class, "testSuppressedMethod");
+        var descNormal = createMethodDescription(
+                AndroidxSuppressedMethodTest.class, "testNormalMethod");
+
+        assertThat(checker.shouldRunMethodOnRavenwood(descSuppressed)).isFalse();
+        assertThat(checker.shouldRunMethodOnRavenwood(descNormal)).isTrue();
+    }
 }
+
