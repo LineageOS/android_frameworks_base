@@ -18,6 +18,7 @@ package com.android.systemui.media.controls.domain.pipeline
 
 import android.app.statusBarManager
 import android.content.testableContext
+import com.android.app.iUriGrantsManager
 import com.android.systemui.graphics.imageLoader
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testDispatcher
@@ -39,4 +40,5 @@ val Kosmos.mediaDataLoader by
             media3ActionFactory,
             mediaLogger,
         )
-    }
+        .apply { uriGrantsManager = iUriGrantsManager }
+}

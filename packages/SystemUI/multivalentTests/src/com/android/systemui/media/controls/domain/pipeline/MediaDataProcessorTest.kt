@@ -16,16 +16,13 @@
 
 package com.android.systemui.media.controls.domain.pipeline
 
-import android.app.IUriGrantsManager
 import android.app.Notification
 import android.app.Notification.FLAG_NO_CLEAR
 import android.app.Notification.MediaStyle
 import android.app.PendingIntent
-import android.app.UriGrantsManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.ImageDecoder
 import android.media.MediaDescription
 import android.media.MediaMetadata
 import android.media.session.MediaController
@@ -40,7 +37,7 @@ import android.testing.TestableLooper.RunWithLooper
 import androidx.media.utils.MediaConstants
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.dx.mockito.inline.extended.ExtendedMockito
+import com.android.app.iUriGrantsManager
 import com.android.internal.logging.InstanceId
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.systemui.Flags
@@ -51,6 +48,8 @@ import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.graphics.ImageLoader
+import com.android.systemui.graphics.imageLoader
 import com.android.systemui.keyguard.domain.interactor.keyguardTransitionInteractor
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
@@ -77,6 +76,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -90,14 +90,14 @@ import org.mockito.Mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.reset
 import org.mockito.Mockito.verify
-import org.mockito.MockitoSession
 import org.mockito.junit.MockitoJUnit
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.capture
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.whenever
-import org.mockito.quality.Strictness
 
 private const val KEY = "KEY"
 private const val KEY_2 = "KEY_2"
@@ -115,14 +115,27 @@ private const val USER_ID = 0
 @RunWith(AndroidJUnit4::class)
 @EnableSceneContainer
 class MediaDataProcessorTest() : SysuiTestCase() {
-    private val kosmos = testKosmos().apply { mediaLogger = mockMediaLogger }
+    private val mockImageLoader = mock<ImageLoader>()
+    private val kosmos =
+        testKosmos().apply {
+            mediaLogger = mockMediaLogger
+            imageLoader = mockImageLoader
+        }
     private val testDispatcher = kosmos.testDispatcher
     private val testScope = kosmos.testScope
 
     @JvmField @Rule val mockito = MockitoJUnit.rule()
     @Mock lateinit var controller: MediaController
-    @Mock lateinit var transportControls: MediaController.TransportControls
-    @Mock lateinit var playbackInfo: MediaController.PlaybackInfo
+    private lateinit var transportControls: MediaController.TransportControls
+    private var playbackInfo =
+        MediaController.PlaybackInfo(
+            MediaController.PlaybackInfo.PLAYBACK_TYPE_LOCAL,
+            /* volumeControl= */ 0,
+            /* maxVolume= */ 0,
+            /* currentVolume= */ 0,
+            android.media.AudioAttributes.Builder().build(),
+            /* volumeControlId= */ null,
+        )
     lateinit var session: MediaSession
     private lateinit var metadataBuilder: MediaMetadata.Builder
     lateinit var backgroundExecutor: FakeExecutor
@@ -146,8 +159,7 @@ class MediaDataProcessorTest() : SysuiTestCase() {
     private val clock = FakeSystemClock()
     @Captor lateinit var stateCallbackCaptor: ArgumentCaptor<(String, PlaybackState) -> Unit>
     @Captor lateinit var sessionCallbackCaptor: ArgumentCaptor<(String) -> Unit>
-    @Mock private lateinit var ugm: IUriGrantsManager
-    @Mock private lateinit var imageSource: ImageDecoder.Source
+    private val ugm = kosmos.iUriGrantsManager
 
     private val mediaControllerFactory = kosmos.fakeMediaControllerFactory
     private val notificationLockscreenUserManager = kosmos.notificationLockscreenUserManager
@@ -156,18 +168,10 @@ class MediaDataProcessorTest() : SysuiTestCase() {
     private val mediaDataFilter = kosmos.mediaDataFilter
 
     private val instanceIdSequence = InstanceIdSequenceFake(1 shl 20)
-
-    private lateinit var staticMockSession: MockitoSession
+    private var pendingIntentCounter = 0
 
     @Before
     fun setup() {
-        staticMockSession =
-            ExtendedMockito.mockitoSession()
-                .mockStatic(UriGrantsManager::class.java)
-                .mockStatic(ImageDecoder::class.java)
-                .strictness(Strictness.LENIENT)
-                .startMocking()
-        whenever(UriGrantsManager.getService()).thenReturn(ugm)
         foregroundExecutor = FakeExecutor(clock)
         backgroundExecutor = FakeExecutor(clock)
         mediaDataProcessor =
@@ -213,6 +217,7 @@ class MediaDataProcessorTest() : SysuiTestCase() {
         verify(mediaTimeoutListener).stateCallback = capture(stateCallbackCaptor)
         verify(mediaTimeoutListener).sessionCallback = capture(sessionCallbackCaptor)
         session = MediaSession(context, "MediaDataProcessorTestSession")
+        transportControls = spy(session.controller.transportControls)
 
         mediaNotification =
             SbnBuilder().run {
@@ -233,7 +238,11 @@ class MediaDataProcessorTest() : SysuiTestCase() {
                     it.setStyle(
                         MediaStyle().apply {
                             setMediaSession(session.sessionToken)
-                            setRemotePlaybackInfo("Remote device", 0, null)
+                            setRemotePlaybackInfo(
+                                "Remote device",
+                                /* iconResource= */ 0,
+                                /* chipIntent= */ null,
+                            )
                         }
                     )
                 }
@@ -247,10 +256,8 @@ class MediaDataProcessorTest() : SysuiTestCase() {
         mediaControllerFactory.setControllerForToken(session.sessionToken, controller)
         whenever(controller.sessionToken).thenReturn(session.sessionToken)
         whenever(controller.transportControls).thenReturn(transportControls)
-        whenever(controller.playbackInfo).thenReturn(playbackInfo)
+        whenever(controller.playbackInfo).thenAnswer { playbackInfo }
         whenever(controller.metadata).thenReturn(metadataBuilder.build())
-        whenever(playbackInfo.playbackType)
-            .thenReturn(MediaController.PlaybackInfo.PLAYBACK_TYPE_LOCAL)
 
         // This is an ugly hack for now. The mediaSessionBasedFilter is one of the internal
         // listeners in the internal processing pipeline. It receives events, but since it is a
@@ -264,7 +271,6 @@ class MediaDataProcessorTest() : SysuiTestCase() {
 
     @After
     fun tearDown() {
-        staticMockSession.finishMocking()
         session.release()
         mediaDataProcessor.destroy()
     }
@@ -624,8 +630,15 @@ class MediaDataProcessorTest() : SysuiTestCase() {
     @Test
     fun testOnNotificationRemoved_withResumption_butNotLocal() {
         // GIVEN that the manager has a notification with a resume action, but is not local
-        whenever(playbackInfo.playbackType)
-            .thenReturn(MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE)
+        playbackInfo =
+            MediaController.PlaybackInfo(
+                MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE,
+                /* volumeControl= */ 0,
+                /* maxVolume= */ 0,
+                /* currentVolume= */ 0,
+                android.media.AudioAttributes.Builder().build(),
+                /* volumeControlId= */ null,
+            )
         addNotificationAndLoad()
         val data = mediaDataCaptor.value
         val dataRemoteWithResume =
@@ -900,7 +913,7 @@ class MediaDataProcessorTest() : SysuiTestCase() {
     fun testDismissMedia_listenerCalled() {
         addNotificationAndLoad()
         val data = mediaDataCaptor.value
-        val removed = mediaDataProcessor.dismissMediaData(KEY, 0L, true)
+        val removed = mediaDataProcessor.dismissMediaData(KEY, delayMs = 0L, userInitiated = true)
         assertThat(removed).isTrue()
 
         foregroundExecutor.advanceClockToLast()
@@ -912,7 +925,7 @@ class MediaDataProcessorTest() : SysuiTestCase() {
 
     @Test
     fun testDismissMedia_keyDoesNotExist_returnsFalse() {
-        val removed = mediaDataProcessor.dismissMediaData(KEY, 0L, true)
+        val removed = mediaDataProcessor.dismissMediaData(KEY, delayMs = 0L, userInitiated = true)
         assertThat(removed).isFalse()
     }
 
@@ -1296,8 +1309,15 @@ class MediaDataProcessorTest() : SysuiTestCase() {
         val instanceId = mediaDataCaptor.value.instanceId
 
         // Location is updated to local cast
-        whenever(playbackInfo.playbackType)
-            .thenReturn(MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE)
+        playbackInfo =
+            MediaController.PlaybackInfo(
+                MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE,
+                /* volumeControl= */ 0,
+                /* maxVolume= */ 0,
+                /* currentVolume= */ 0,
+                android.media.AudioAttributes.Builder().build(),
+                /* volumeControlId= */ null,
+            )
         addNotificationAndLoad()
         verify(logger)
             .logPlaybackLocationChange(
@@ -1539,7 +1559,7 @@ class MediaDataProcessorTest() : SysuiTestCase() {
     }
 
     @Test
-    fun testResumeMediaLoaded_hasArtPermission_artLoaded() {
+    fun testResumeMediaLoaded_hasArtPermission_artLoaded() = testScope.runTest {
         // When resume media is loaded and user/app has permission to access the art URI,
         whenever(
                 ugm.checkGrantUriPermission_ignoreNonSystem(
@@ -1553,8 +1573,15 @@ class MediaDataProcessorTest() : SysuiTestCase() {
             .thenReturn(1)
         val artwork = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
         val uri = Uri.parse("content://example")
-        whenever(ImageDecoder.createSource(any(), eq(uri))).thenReturn(imageSource)
-        whenever(ImageDecoder.decodeBitmap(any(), any())).thenReturn(artwork)
+        whenever(
+                mockImageLoader.loadBitmap(
+                    argThat { source -> (source as? ImageLoader.Uri)?.uri == uri },
+                    any(),
+                    any(),
+                    any(),
+                )
+            )
+            .thenReturn(artwork)
 
         val desc =
             MediaDescription.Builder().run {
@@ -1569,7 +1596,7 @@ class MediaDataProcessorTest() : SysuiTestCase() {
     }
 
     @Test
-    fun testResumeMediaLoaded_noArtPermission_noArtLoaded() {
+    fun testResumeMediaLoaded_noArtPermission_noArtLoaded() = testScope.runTest {
         // When resume media is loaded and user/app does not have permission to access the art URI
         whenever(
                 ugm.checkGrantUriPermission_ignoreNonSystem(
@@ -1583,8 +1610,15 @@ class MediaDataProcessorTest() : SysuiTestCase() {
             .thenThrow(SecurityException("Test no permission"))
         val artwork = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
         val uri = Uri.parse("content://example")
-        whenever(ImageDecoder.createSource(any(), eq(uri))).thenReturn(imageSource)
-        whenever(ImageDecoder.decodeBitmap(any(), any())).thenReturn(artwork)
+        whenever(
+                mockImageLoader.loadBitmap(
+                    argThat { source -> (source as? ImageLoader.Uri)?.uri == uri },
+                    any(),
+                    any(),
+                    any(),
+                )
+            )
+            .thenReturn(artwork)
 
         val desc =
             MediaDescription.Builder().run {
@@ -1688,11 +1722,13 @@ class MediaDataProcessorTest() : SysuiTestCase() {
         advanceUntilIdle()
     }
 
+    // Use a counter to ensure unique Intent actions. This guarantees that PendingIntents are not
+    // considered equal by the framework, avoiding false positives in duplicate suppression logic.
     private fun getNewPendingIntent(): PendingIntent {
-        val intent = Intent().setAction(null)
+        val intent = Intent().setAction("action_${pendingIntentCounter++}")
         return PendingIntent.getBroadcast(
             mContext,
-            1,
+            /* requestCode= */ 1,
             intent,
             PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
