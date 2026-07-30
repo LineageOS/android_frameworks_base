@@ -649,6 +649,7 @@ android_library {
         "com.android.tunable",
         "com.google.android.material_material",
         "com.google.android.material_material-nodeps",
+        "com_android_launcher3_flags_lib",
         "com_android_server_accessibility_flags_lib",
         "com_android_systemui_flags_lib",
         "com_android_wm_shell_flags_lib",
