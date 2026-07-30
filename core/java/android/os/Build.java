@@ -1532,6 +1532,13 @@ public class Build {
         @SuppressLint("UnflaggedApi")
         public static final int CINNAMON_BUN_1 =
                 VERSION_CODES.CINNAMON_BUN * SDK_INT_MULTIPLIER + 1;
+
+        /**
+         * Android 17, minor release 2.
+         */
+        @SuppressLint("UnflaggedApi")
+        public static final int CINNAMON_BUN_2 =
+                VERSION_CODES.CINNAMON_BUN * SDK_INT_MULTIPLIER + 2;
     }
 
     /**
