@@ -1520,7 +1520,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
 
         Computer snapshot = snapshotComputer();
         snapshot.enforceCrossUserPermission(binderPid, binderUid, userId, true, true,
-                "getArchivedPackage");
+                false /* requirePermissionWhenSameUser */, "getArchivedPackage");
 
         ArchivedPackageParcel archPkg = new ArchivedPackageParcel();
         archPkg.packageName = packageName;
@@ -4232,10 +4232,12 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
     private void setEnabledSettings(List<ComponentEnabledSetting> settings, int userId,
             @NonNull String callingPackage) {
         final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         // TODO: This method is not properly snapshotified beyond this call
         final Computer preLockSnapshot = snapshotComputer();
-        preLockSnapshot.enforceCrossUserPermission(callingUid, userId,
-                false /* requireFullPermission */, true /* checkShell */, "set enabled");
+        preLockSnapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
+                false /* requireFullPermission */, true /* checkShell */,
+                false /* requirePermissionWhenSameUser */, "set enabled");
 
         if (Flags.avoidPmsLockContention()) {
             final boolean allowedByPermission = mContext.checkCallingOrSelfPermission(
@@ -5145,14 +5147,15 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
     void checkPackageStartable(@NonNull Computer snapshot, @NonNull String packageName,
             @UserIdInt int userId) {
         final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         if (snapshot.getInstantAppPackageName(callingUid) != null) {
             throw new SecurityException("Instant applications don't have access to this method");
         }
         if (!mUserManager.exists(userId)) {
             throw new SecurityException("User doesn't exist");
         }
-        snapshot.enforceCrossUserPermission(callingUid, userId, false, false,
-                "checkPackageStartable");
+        snapshot.enforceCrossUserPermission(callingPid, callingUid, userId, false, false,
+                false /* requirePermissionWhenSameUser */, "checkPackageStartable");
         switch (snapshot.getPackageStartability(mSafeMode, packageName, callingUid, userId)) {
             case PACKAGE_STARTABILITY_NOT_FOUND:
                 throw new SecurityException("Package " + packageName + " was not found!");
@@ -5171,6 +5174,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             boolean stopped, @UserIdInt int userId) {
         if (!mUserManager.exists(userId)) return;
         final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         boolean wasStopped = false;
         if (snapshot.getInstantAppPackageName(callingUid) == null) {
             final int permission = mContext.checkCallingOrSelfPermission(
@@ -5180,11 +5184,12 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                     && !ArrayUtils.contains(snapshot.getPackagesForUid(callingUid), packageName)) {
                 throw new SecurityException(
                         "Permission Denial: attempt to change stopped state from pid="
-                                + Binder.getCallingPid()
+                                + callingPid
                                 + ", uid=" + callingUid + ", package=" + packageName);
             }
-            snapshot.enforceCrossUserPermission(callingUid, userId,
-                    true /* requireFullPermission */, true /* checkShell */, "stop package");
+            snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
+                    true /* requireFullPermission */, true /* checkShell */,
+                    false /* requirePermissionWhenSameUser */, "stop package");
 
             final PackageStateInternal packageState =
                     snapshot.getPackageStateForInstalledAndFiltered(
@@ -5325,7 +5330,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             final Computer snapshot = snapshotComputer();
             snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
                     true /* requireFullPermission */, false /* checkShell */,
-                    "clear application data");
+                    false /* requirePermissionWhenSameUser */, "clear application data");
             // If the caller is not system, check if the package has App Lock enabled.
             // The internal wrapper isPackageAppLockEnabledInternal which uses Process.myUid() is
             // called to bypass the calling UID check since this is an internal operation.
@@ -5500,6 +5505,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             final int callingPid = Binder.getCallingPid();
             snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
                     /* requireFullPermission= */ true, /* checkShell= */ false,
+                    /* requirePermissionWhenSameUser= */ false,
                     "delete application cache files");
             final int hasAccessInstantApps = mContext.checkCallingOrSelfPermission(
                     android.Manifest.permission.ACCESS_INSTANT_APPS);
@@ -5594,15 +5600,16 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         public void flushPackageRestrictionsAsUser(int userId) {
             final Computer snapshot = snapshotComputer();
             final int callingUid = Binder.getCallingUid();
+            final int callingPid = Binder.getCallingPid();
             if (snapshot.getInstantAppPackageName(callingUid) != null) {
                 return;
             }
             if (!mUserManager.exists(userId)) {
                 return;
             }
-            snapshot.enforceCrossUserPermission(callingUid, userId,
+            snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
                     false /* requireFullPermission*/, false /* checkShell */,
-                    "flushPackageRestrictions");
+                    false /* requirePermissionWhenSameUser */, "flushPackageRestrictions");
             synchronized (mLock) {
                 flushPackageRestrictionsAsUserInternalLocked(userId);
             }
@@ -5662,6 +5669,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         @Override
         public ChangedPackages getChangedPackages(int sequenceNumber, int userId) {
             final int callingUid = Binder.getCallingUid();
+            final int callingPid = Binder.getCallingPid();
             final Computer snapshot = snapshotComputer();
             if (snapshot.getInstantAppPackageName(callingUid) != null) {
                 return null;
@@ -5669,8 +5677,8 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             if (!mUserManager.exists(userId)) {
                 return null;
             }
-            snapshot.enforceCrossUserPermission(callingUid, userId, false, false,
-                    "getChangedPackages");
+            snapshot.enforceCrossUserPermission(callingPid, callingUid, userId, false, false,
+                    false /* requirePermissionWhenSameUser */, "getChangedPackages");
             final ChangedPackages changedPackages = mChangedPackagesTracker.getChangedPackages(
                     sequenceNumber, userId);
 
@@ -5738,7 +5746,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             final int callingPid = Binder.getCallingPid();
             snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
                     true /* requireFullPermission */, false /* checkShell */,
-                    "getInstantAppAndroidId");
+                    false /* requirePermissionWhenSameUser */, "getInstantAppAndroidId");
             // Make sure the target is an Instant App.
             if (!snapshot.isInstantApp(packageName, userId)) {
                 return null;
@@ -5757,7 +5765,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             final int callingPid = Binder.getCallingPid();
             snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
                     true /* requireFullPermission */, false /* checkShell */,
-                    "getInstantAppCookie");
+                    false /* requirePermissionWhenSameUser */, "getInstantAppCookie");
             if (!snapshot.isCallerSameApp(packageName, Binder.getCallingUid())) {
                 return null;
             }
@@ -5783,7 +5791,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             final int callingPid = Binder.getCallingPid();
             snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
                     true /* requireFullPermission */, false /* checkShell */,
-                    "getInstantAppIcon");
+                    false /* requirePermissionWhenSameUser */, "getInstantAppIcon");
 
             return mInstantAppRegistry.getInstantAppIcon(packageName, userId);
         }
@@ -5803,7 +5811,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             final int callingPid = Binder.getCallingPid();
             snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
                     true /* requireFullPermission */, false /* checkShell */,
-                    "getEphemeralApplications");
+                    false /* requirePermissionWhenSameUser */, "getEphemeralApplications");
 
             List<InstantAppInfo> instantApps = mInstantAppRegistry.getInstantApps(snapshot, userId);
             if (instantApps != null) {
@@ -5902,11 +5910,13 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
 
         @Override
         public String getSplashScreenTheme(@NonNull String packageName, int userId) {
-            final Computer snapshot = snapshotComputer();
             final int callingUid = Binder.getCallingUid();
+            final int callingPid = Binder.getCallingPid();
+            final Computer snapshot = snapshotComputer();
             snapshot.enforceCrossUserPermission(
-                    callingUid, userId, false /* requireFullPermission */,
-                    false /* checkShell */, "getSplashScreenTheme");
+                    callingPid, callingUid, userId, false /* requireFullPermission */,
+                    false /* checkShell */, false /* requirePermissionWhenSameUser */,
+                    "getSplashScreenTheme");
             PackageStateInternal packageState = snapshot.getPackageStateForInstalledAndFiltered(
                     packageName, callingUid, userId);
             return packageState == null ? null
@@ -5927,11 +5937,13 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         @Override
         @PackageManager.VirtualGamepadUserOption
         public int getVirtualGamepadUserOption(@NonNull String packageName, int userId) {
-            final Computer snapshot = snapshotComputer();
             final int callingUid = Binder.getCallingUid();
+            final int callingPid = Binder.getCallingPid();
+            final Computer snapshot = snapshotComputer();
             snapshot.enforceCrossUserPermission(
-                    callingUid, userId, false /* requireFullPermission */,
-                    false /* checkShell */, "getSplashScreenTheme");
+                    callingPid, callingUid, userId, false /* requireFullPermission */,
+                    false /* checkShell */, false /* requirePermissionWhenSameUser */,
+                    "getVirtualGamepadUserOption");
 
             // The user option can be read by the app itself or system apps holding the
             // INJECT_EVENTS signature permission (system gamepad and Settings).
@@ -6079,15 +6091,19 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         public void makeUidVisible(int recipientUid, int visibleUid) {
             makeUidVisible_enforcePermission();
             final int callingUid = Binder.getCallingUid();
+            final int callingPid = Binder.getCallingPid();
             final int recipientUserId = UserHandle.getUserId(recipientUid);
             final int visibleUserId = UserHandle.getUserId(visibleUid);
             final Computer snapshot = snapshotComputer();
-            snapshot.enforceCrossUserPermission(callingUid, recipientUserId,
-                    false /* requireFullPermission */, false /* checkShell */, "makeUidVisible");
-            snapshot.enforceCrossUserPermission(callingUid, visibleUserId,
-                    false /* requireFullPermission */, false /* checkShell */, "makeUidVisible");
-            snapshot.enforceCrossUserPermission(recipientUid, visibleUserId,
-                    false /* requireFullPermission */, false /* checkShell */, "makeUidVisible");
+            snapshot.enforceCrossUserPermission(callingPid, callingUid, recipientUserId,
+                    false /* requireFullPermission */, false /* checkShell */,
+                    false /* requirePermissionWhenSameUser */, "makeUidVisible");
+            snapshot.enforceCrossUserPermission(callingPid, callingUid, visibleUserId,
+                    false /* requireFullPermission */, false /* checkShell */,
+                    false /* requirePermissionWhenSameUser */, "makeUidVisible");
+            snapshot.enforceCrossUserPermission(Process.INVALID_PID, recipientUid, visibleUserId,
+                    false /* requireFullPermission */, false /* checkShell */,
+                    false /* requirePermissionWhenSameUser */, "makeUidVisible");
 
             PackageManagerService.this.grantImplicitAccess(snapshot, recipientUserId,
                     null /*Intent*/, UserHandle.getAppId(recipientUid), visibleUid,
@@ -6122,11 +6138,13 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         @Override
         public boolean isPackageStateProtected(@NonNull String packageName, @UserIdInt int userId) {
             final int callingUid = Binder.getCallingUid();
+            final int callingPid = Binder.getCallingPid();
             final int callingAppId = UserHandle.getAppId(callingUid);
 
             final Computer snapshot = snapshotComputer();
-            snapshot.enforceCrossUserPermission(callingUid, userId, false /*requireFullPermission*/,
-                    true /*checkShell*/, "isPackageStateProtected");
+            snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
+                    false /*requireFullPermission*/, true /*checkShell*/,
+                    false /* requirePermissionWhenSameUser */, "isPackageStateProtected");
 
             if (!PackageManagerServiceUtils.isSystemOrRoot(callingAppId)
                     && snapshot.checkUidPermission(MANAGE_DEVICE_ADMINS, callingUid)
@@ -6493,6 +6511,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             final Computer snapshot = snapshotComputer();
             snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
                     true /* requireFullPermission */, true /* checkShell */,
+                    false /* requirePermissionWhenSameUser */,
                     "setApplicationHiddenSetting for user " + userId);
 
             if (hidden && isPackageDeviceAdmin(packageName, userId)) {
@@ -6674,7 +6693,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             final Computer snapshot = snapshotComputer();
             snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
                     true /*requireFullPermission*/, true /*checkShell*/,
-                    "setHarmfulAppInfo");
+                    false /* requirePermissionWhenSameUser */, "setHarmfulAppInfo");
 
             if (!PackageManagerServiceUtils.isSystemOrRoot(callingAppId)
                     && snapshot.checkUidPermission(SET_HARMFUL_APP_WARNINGS, callingUid)
@@ -6879,11 +6898,13 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 return true;
             }
 
+            final int callingUid = Binder.getCallingUid();
+            final int callingPid = Binder.getCallingPid();
             final Computer snapshot = snapshotComputer();
-            snapshot.enforceCrossUserPermission(Binder.getCallingUid(), userId,
+            snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
                     true /* requireFullPermission */, true /* checkShell */,
-                    "setInstantAppCookie");
-            if (!snapshot.isCallerSameApp(packageName, Binder.getCallingUid())) {
+                    false /* requirePermissionWhenSameUser */, "setInstantAppCookie");
+            if (!snapshot.isCallerSameApp(packageName, callingUid)) {
                 return false;
             }
 
@@ -7008,10 +7029,11 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 @PackageManager.UserMinAspectRatio int aspectRatio) {
             setUserMinAspectRatio_enforcePermission();
             final int callingUid = Binder.getCallingUid();
+            final int callingPid = Binder.getCallingPid();
             final Computer snapshot = snapshotComputer();
-            snapshot.enforceCrossUserPermission(callingUid, userId,
+            snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
                     false /* requireFullPermission */, false /* checkShell */,
-                    "setUserMinAspectRatio");
+                    false /* requirePermissionWhenSameUser */, "setUserMinAspectRatio");
             enforceOwnerRights(snapshot, packageName, callingUid);
 
             final PackageStateInternal packageState = snapshot
@@ -7049,10 +7071,11 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 @PackageManager.VirtualGamepadUserOption int userOption) {
             setVirtualGamepadUserOption_enforcePermission();
             final int callingUid = Binder.getCallingUid();
+            final int callingPid = Binder.getCallingPid();
             final Computer snapshot = snapshotComputer();
-            snapshot.enforceCrossUserPermission(callingUid, userId,
+            snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
                     false /* requireFullPermission */, false /* checkShell */,
-                    "setVirtualGamepadUserOption");
+                    false /* requirePermissionWhenSameUser */, "setVirtualGamepadUserOption");
 
             // We have checked that the caller has the INJECT_EVENTS signature permission, so the
             // caller is allowed to modify the gamepad user option of other apps.
@@ -7084,9 +7107,11 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         public void setSplashScreenTheme(@NonNull String packageName, @Nullable String themeId,
                 int userId) {
             final int callingUid = Binder.getCallingUid();
+            final int callingPid = Binder.getCallingPid();
             final Computer snapshot = snapshotComputer();
-            snapshot.enforceCrossUserPermission(callingUid, userId, false /* requireFullPermission */,
-                    false /* checkShell */, "setSplashScreenTheme");
+            snapshot.enforceCrossUserPermission(callingPid, callingUid, userId,
+                    false /* requireFullPermission */, false /* checkShell */,
+                    false /* requirePermissionWhenSameUser */, "setSplashScreenTheme");
             enforceOwnerRights(snapshot, packageName, callingUid);
 
             PackageStateInternal packageState = snapshot.getPackageStateForInstalledAndFiltered(
@@ -8074,11 +8099,15 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 int userId,
                 @PackageManager.PersonalContextMode int mode) {
             final Computer snapshot = snapshotComputer();
+            // INTERACT_ACROSS_USERS_SINGLETON is not checked here, so passing
+            // Process.INVALID_PID is okay since PID is only used for singleton permission checks.
             snapshot.enforceCrossUserPermission(
+                    Process.INVALID_PID,
                     callingUid,
                     userId,
                     false /* requireFullPermission */,
                     false /* checkShell */,
+                    false /* requirePermissionWhenSameUser */,
                     "setPersonalContextMode");
 
             final PackageStateInternal packageState =

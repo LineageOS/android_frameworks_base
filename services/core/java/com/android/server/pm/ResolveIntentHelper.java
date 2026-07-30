@@ -117,8 +117,9 @@ final class ResolveIntentHelper {
             flags = computer.updateFlagsForResolve(flags, userId, filterCallingUid, resolveForStart,
                     computer.isImplicitImageCaptureIntentAndNotSetByDpc(intent, userId,
                             resolvedType, flags));
-            computer.enforceCrossUserPermission(callingUid, userId, false /*requireFullPermission*/,
-                    false /*checkShell*/, "resolve intent");
+            computer.enforceCrossUserPermission(callingPid, callingUid, userId,
+                    false /*requireFullPermission*/, false /*checkShell*/,
+                    false /*requirePermissionWhenSameUser*/, "resolve intent");
 
             Trace.traceBegin(TRACE_TAG_PACKAGE_MANAGER, "queryIntentActivities");
             final List<ResolveInfo> query = computer.queryIntentActivitiesInternal(intent,
@@ -269,8 +270,9 @@ final class ResolveIntentHelper {
         Objects.requireNonNull(packageName);
         final int callingUid = Binder.getCallingUid();
         final int callingPid = Binder.getCallingPid();
-        computer.enforceCrossUserPermission(callingUid, userId, false /* requireFullPermission */,
-                false /* checkShell */, "get launch intent sender for package");
+        computer.enforceCrossUserPermission(callingPid, callingUid, userId,
+                false /* requireFullPermission */, false /* checkShell */,
+                false /*requirePermissionWhenSameUser*/, "get launch intent sender for package");
         if (!computer.isCallerSameApp(callingPackage, callingUid)) {
             throw new SecurityException("getLaunchIntentSenderForPackage() from calling uid: "
                     + callingUid + " does not own package: " + callingPackage);
@@ -341,8 +343,11 @@ final class ResolveIntentHelper {
         if (!mUserManager.exists(userId)) return Collections.emptyList();
         // The identity used to filter the receiver components
         final int queryingUid = forSend ? Process.SYSTEM_UID : filterCallingUid;
-        computer.enforceCrossUserPermission(queryingUid, userId,
-                false /*requireFullPermission*/, false /*checkShell*/, "query intent receivers");
+        // INTERACT_ACROSS_USERS_SINGLETON is not checked here, so passing
+        // Process.INVALID_PID is okay since PID is only used for singleton permission checks.
+        computer.enforceCrossUserPermission(Process.INVALID_PID, queryingUid, userId,
+                false /*requireFullPermission*/, false /*checkShell*/,
+                false /*requirePermissionWhenSameUser*/, "query intent receivers");
         final String instantAppPkgName = computer.getInstantAppPackageName(queryingUid);
         flags = computer.updateFlagsForResolve(flags, userId, queryingUid,
                 false /*includeInstantApps*/,
@@ -596,12 +601,14 @@ final class ResolveIntentHelper {
             String resolvedType, @PackageManager.ResolveInfoFlagsBits long flags, int userId) {
         if (!mUserManager.exists(userId)) return Collections.emptyList();
         final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         flags = computer.updateFlagsForResolve(flags, userId, callingUid,
                 false /*includeInstantApps*/,
                 computer.isImplicitImageCaptureIntentAndNotSetByDpc(intent, userId,
                         resolvedType, flags));
-        computer.enforceCrossUserPermission(callingUid, userId, false /*requireFullPermission*/,
-                false /*checkShell*/, "query intent activity options");
+        computer.enforceCrossUserPermission(callingPid, callingUid, userId,
+                false /*requireFullPermission*/, false /*checkShell*/,
+                false /*requirePermissionWhenSameUser*/, "query intent activity options");
         final String resultsAction = intent.getAction();
 
         final List<ResolveInfo> results = computer.queryIntentActivitiesInternal(intent,
