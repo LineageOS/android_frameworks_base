@@ -767,3 +767,14 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "always_create_root_task_for_dream"
+    namespace: "windowing_frontend"
+    description: "Enforce single organized root task containers for dream tasks to prevent exit freezes."
+    bug: "529960066"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
