@@ -120,6 +120,7 @@ import android.app.admin.FactoryResetProtectionPolicy;
 import android.app.admin.IDeviceProvisioningCallback;
 import android.app.admin.IntegerPolicyValue;
 import android.app.admin.MultiuserManagedDeviceProvisioningParamsTransport;
+import android.app.admin.NetworkEvent;
 import android.app.admin.PasswordMetrics;
 import android.app.admin.PreferentialNetworkServiceConfig;
 import android.app.admin.SystemUpdatePolicy;
@@ -6617,6 +6618,32 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         final long afterRetrieval = System.currentTimeMillis();
         assertThat(networkLogRetrievalTime >= beforeRetrieval).isTrue();
         assertThat(networkLogRetrievalTime <= afterRetrieval).isTrue();
+    }
+
+    @Test
+    @EnableFlags(android.app.admin.flags.Flags.FLAG_NETWORK_LOG_STREAMING_ENABLED)
+    public void testSetNetworkLogEventCallback_requiresPermission() {
+        mContext.callerPermissions.clear();
+        assertThrows(
+                SecurityException.class,
+                () -> dpm.setNetworkLogEventCallback(Runnable::run, events -> {}));
+    }
+
+    @Test
+    @EnableFlags(android.app.admin.flags.Flags.FLAG_NETWORK_LOG_STREAMING_ENABLED)
+    public void testClearNetworkLogEventCallback_requiresPermission() {
+        mContext.callerPermissions.clear();
+        assertThrows(SecurityException.class, () -> dpm.clearNetworkLogEventCallback());
+    }
+
+    @Test
+    @EnableFlags(android.app.admin.flags.Flags.FLAG_NETWORK_LOG_STREAMING_ENABLED)
+    public void testSetNetworkLogEventCallback_withPermission() throws Exception {
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING);
+        mContext.packageName = admin1.getPackageName();
+        Consumer<List<NetworkEvent>> callback = mock(Consumer.class);
+        dpm.setNetworkLogEventCallback(Runnable::run, callback);
+        dpm.clearNetworkLogEventCallback();
     }
 
     @Test
