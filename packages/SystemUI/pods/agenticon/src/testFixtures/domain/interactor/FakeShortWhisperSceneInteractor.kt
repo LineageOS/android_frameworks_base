@@ -29,6 +29,7 @@ class FakeShortWhisperSceneInteractor : ShortWhisperSceneInteractor {
     override var mainContent by mutableStateOf<EventMainContentModel?>(null)
     override var background by mutableStateOf<UntrustedIconModel?>(null)
     override var clickAction by mutableStateOf<EventClickAction?>(null)
+    override var attributionCallback by mutableStateOf<(() -> Unit)?>(null)
     override val contentDescription by mutableStateOf<String?>(null)
     override val currentTimeout by mutableStateOf<Duration?>(null)
 }

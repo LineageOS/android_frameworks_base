@@ -42,6 +42,11 @@ sealed interface EventModel<T : EventModel<T>> {
     val background: UntrustedIconModel?
     val clickAction: EventClickAction?
     val contentDescription: CharSequence?
+    /**
+     * Callback invoked to display attribution information (for example, a dialog) on special
+     * interaction (for example, long press). Prefer `null` over empty lambda for proper semantics.
+     */
+    val attributionCallback: (() -> Unit)?
 
     fun copyWithNewAction(clickAction: EventClickAction?): T
 }
@@ -57,6 +62,9 @@ data class AgentTaskEventModel(
     override val clickAction: EventClickAction?,
     override val contentDescription: CharSequence? = null,
 ) : EventModel<AgentTaskEventModel> {
+
+    override val attributionCallback: (() -> Unit)? = null
+
     override fun copyWithNewAction(clickAction: EventClickAction?): AgentTaskEventModel {
         return copy(clickAction = clickAction)
     }
@@ -72,6 +80,7 @@ data class AgentContextualEventModel(
     override val background: UntrustedIconModel? = null,
     override val clickAction: EventClickAction?,
     override val contentDescription: CharSequence? = null,
+    override val attributionCallback: (() -> Unit)? = null,
 ) : EventModel<AgentContextualEventModel> {
     override fun copyWithNewAction(clickAction: EventClickAction?): AgentContextualEventModel {
         return copy(clickAction = clickAction)

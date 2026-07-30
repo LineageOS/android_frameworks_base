@@ -33,6 +33,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.fakeAgentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.fakeShortWhisperSceneInteractor
+import com.android.systemui.agenticon.domain.interactor.shortWhisperSceneInteractor
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModelFactory
@@ -57,6 +58,7 @@ class AgentIconTest : SysuiTestCase() {
     @Before
     fun setup() {
         kosmos.agentIconInteractor = kosmos.fakeAgentIconInteractor
+        kosmos.shortWhisperSceneInteractor = kosmos.fakeShortWhisperSceneInteractor
     }
 
     @Test

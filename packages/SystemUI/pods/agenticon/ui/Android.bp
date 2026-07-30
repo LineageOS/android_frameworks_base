@@ -66,6 +66,7 @@ android_library {
         "androidx.compose.ui_ui-unit",
         "com.android.systemui.agenticon.ui_api",
         "com.android.systemui.agenticon_api",
+        "com.android.systemui.common.ui.compose.gestures_api",
         "com.android.systemui.common.ui.compose.windowinsets_api",
         "com.android.systemui.graphics_api",
         "com.android.systemui.lifecycle_api",
@@ -101,6 +102,7 @@ android_library {
         // go/keep-sorted start
         "PlatformComposeCore",
         "PlatformComposeSceneTransitionLayout",
+        "PlatformComposeSceneTransitionLayoutTestsUtils",
         "SystemUI-res",
         "SystemUILogLib",
         "SystemUIPluginLib",
