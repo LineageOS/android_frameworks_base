@@ -27,6 +27,7 @@ import com.android.server.appfunctions.reader.AppFunctionMetadataReader
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
+import org.junit.Assert.assertThrows
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.eq
@@ -43,6 +44,7 @@ class AppFunctionManagerInternalTest {
     @Mock private lateinit var mockAllowlistReader: AppFunctionAllowlistReader
     @Mock private lateinit var mockMetadataReader: AppFunctionMetadataReader
     @Mock private lateinit var mockAppSearchManager: AppSearchManager
+    @Mock private lateinit var mockPackageUtils: PackageUtils
 
     private lateinit var service: AppFunctionManagerInternalImpl
 
@@ -58,7 +60,7 @@ class AppFunctionManagerInternalTest {
             .getSystemService(AppSearchManager::class.java)
 
         service = AppFunctionManagerInternalImpl(
-            mockContext, mockAllowlistReader, mockMetadataReader)
+            mockContext, mockAllowlistReader, mockMetadataReader, mockPackageUtils)
     }
 
     @Test
@@ -77,16 +79,17 @@ class AppFunctionManagerInternalTest {
     }
 
     @Test
-    fun getAgentPackageNames_allowlistReaderNull_returnsEmpty() {
-        val serviceNoReader = AppFunctionManagerInternalImpl(
-            mockContext, null, mockMetadataReader)
-        val pkg1 = PackageInfo().apply { packageName = HOLDER_PACKAGE_1 }
-        doReturn(listOf(pkg1)).`when`(mockPackageManager).getPackagesHoldingPermissions(
-            eq(arrayOf(Manifest.permission.EXECUTE_APP_FUNCTIONS)), anyInt())
-
-        val result = serviceNoReader.getAgentPackageNames(0)
-
-        assertThat(result).isEmpty()
+    fun constructor_allowlistReaderNull_throwsNPE() {
+        val constructor = AppFunctionManagerInternalImpl::class.java.getConstructor(
+            Context::class.java,
+            AppFunctionAllowlistReader::class.java,
+            AppFunctionMetadataReader::class.java,
+            PackageUtils::class.java
+        )
+        val exception = assertThrows(java.lang.reflect.InvocationTargetException::class.java) {
+            constructor.newInstance(mockContext, null, mockMetadataReader, mockPackageUtils)
+        }
+        assertThat(exception.cause).isInstanceOf(NullPointerException::class.java)
     }
 
     @Test
@@ -146,16 +149,7 @@ class AppFunctionManagerInternalTest {
         assertThat(result).isEmpty()
     }
 
-    @Test
-    fun getTargetPackageNamesForAgent_allowlistReaderNull_returnsNull() {
-        val serviceNoReader = AppFunctionManagerInternalImpl(
-            mockContext, null, mockMetadataReader)
 
-        val result = serviceNoReader.getTargetPackageNamesForAgent(
-            HOLDER_PACKAGE_1, 0)
-
-        assertThat(result).isNull()
-    }
 
     @Test
     fun getTargetPackageNamesForAgent_allowlistEmpty_returnsNull() {
@@ -196,15 +190,13 @@ class AppFunctionManagerInternalTest {
     }
 
     @Test
-    fun getTargetPackageNamesForAgent_metadataReaderThrows_returnsEmpty() {
+    fun getTargetPackageNamesForAgent_packageUtilsReturnsEmpty_returnsEmpty() {
         doReturn(CompletableFuture.completedFuture(setOf(TARGET_PACKAGE_1)))
             .`when`(mockAllowlistReader)
             .getAllowlistedTargetPackages(eq(HOLDER_PACKAGE_1), anyInt())
-        val failedFuture = CompletableFuture<Set<String>>()
-        failedFuture.completeExceptionally(RuntimeException("Metadata error"))
-        doReturn(failedFuture)
-            .`when`(mockMetadataReader)
-            .getTargetAppsWithAppFunctions(any())
+        doReturn(emptySet<String>())
+            .`when`(mockPackageUtils)
+            .getPackagesWithAppFunctions(anyInt())
 
         val result = service.getTargetPackageNamesForAgent(HOLDER_PACKAGE_1, 0)
 
@@ -212,27 +204,13 @@ class AppFunctionManagerInternalTest {
     }
 
     @Test
-    fun getTargetPackageNamesForAgent_metadataReaderReturnsEmpty_returnsEmpty() {
+    fun getTargetPackageNamesForAgent_hasAllowlistedTargets_returnsIntersectionWithPackageUtils() {
         doReturn(CompletableFuture.completedFuture(setOf(TARGET_PACKAGE_1)))
             .`when`(mockAllowlistReader)
             .getAllowlistedTargetPackages(eq(HOLDER_PACKAGE_1), anyInt())
-        doReturn(CompletableFuture.completedFuture(setOf<String>()))
-            .`when`(mockMetadataReader)
-            .getTargetAppsWithAppFunctions(any())
-
-        val result = service.getTargetPackageNamesForAgent(HOLDER_PACKAGE_1, 0)
-
-        assertThat(result).isEmpty()
-    }
-
-    @Test
-    fun getTargetPackageNamesForAgent_hasAllowlistedTargets_returnsIntersectionWithAppSearch() {
-        doReturn(CompletableFuture.completedFuture(setOf(TARGET_PACKAGE_1)))
-            .`when`(mockAllowlistReader)
-            .getAllowlistedTargetPackages(eq(HOLDER_PACKAGE_1), anyInt())
-        doReturn(CompletableFuture.completedFuture(setOf(TARGET_PACKAGE_1, TARGET_PACKAGE_2)))
-            .`when`(mockMetadataReader)
-            .getTargetAppsWithAppFunctions(any())
+        doReturn(setOf(TARGET_PACKAGE_1, TARGET_PACKAGE_2))
+            .`when`(mockPackageUtils)
+            .getPackagesWithAppFunctions(anyInt())
 
         val result = service.getTargetPackageNamesForAgent(HOLDER_PACKAGE_1, 0)
 
@@ -240,17 +218,98 @@ class AppFunctionManagerInternalTest {
     }
 
     @Test
-    fun getTargetPackageNamesForAgent_hasWildcardTarget_returnsAllAppSearchTargets() {
+    fun getTargetPackageNamesForAgent_hasWildcardTarget_returnsAllPackageUtilsTargets() {
         doReturn(CompletableFuture.completedFuture(setOf("*")))
             .`when`(mockAllowlistReader)
             .getAllowlistedTargetPackages(eq(HOLDER_PACKAGE_1), anyInt())
-        doReturn(CompletableFuture.completedFuture(setOf(TARGET_PACKAGE_1, TARGET_PACKAGE_2)))
-            .`when`(mockMetadataReader)
-            .getTargetAppsWithAppFunctions(any())
+        doReturn(setOf(TARGET_PACKAGE_1, TARGET_PACKAGE_2))
+            .`when`(mockPackageUtils)
+            .getPackagesWithAppFunctions(anyInt())
 
         val result = service.getTargetPackageNamesForAgent(HOLDER_PACKAGE_1, 0)
 
         assertThat(result).containsExactly(TARGET_PACKAGE_1, TARGET_PACKAGE_2)
+    }
+
+    @Test
+    fun getAgentPackageNamesForTarget_targetNoAppFunctions_returnsNull() {
+        doReturn(false).`when`(mockPackageUtils).hasAppFunctions(eq(TARGET_PACKAGE_1), anyInt())
+
+        val result = service.getAgentPackageNamesForTarget(TARGET_PACKAGE_1, 0)
+
+        assertThat(result).isNull()
+    }
+
+    @Test
+    fun getAgentPackageNamesForTarget_noAllowlistedAgents_returnsEmpty() {
+        doReturn(true).`when`(mockPackageUtils).hasAppFunctions(eq(TARGET_PACKAGE_1), anyInt())
+        doReturn(null).`when`(mockPackageManager).getPackagesHoldingPermissions(
+            eq(arrayOf(Manifest.permission.EXECUTE_APP_FUNCTIONS)), anyInt())
+
+        val result = service.getAgentPackageNamesForTarget(TARGET_PACKAGE_1, 0)
+
+        assertThat(result).isEmpty()
+    }
+
+
+
+    @Test
+    fun getAgentPackageNamesForTarget_hasAgents_returnsOnlyAllowlistedForTarget() {
+        doReturn(true).`when`(mockPackageUtils).hasAppFunctions(eq(TARGET_PACKAGE_1), anyInt())
+
+        val pkg1 = PackageInfo().apply { packageName = HOLDER_PACKAGE_1 }
+        val pkg2 = PackageInfo().apply { packageName = HOLDER_PACKAGE_2 }
+        doReturn(listOf(pkg1, pkg2)).`when`(mockPackageManager).getPackagesHoldingPermissions(
+            eq(arrayOf(Manifest.permission.EXECUTE_APP_FUNCTIONS)), anyInt())
+
+        doReturn(CompletableFuture.completedFuture(true))
+            .`when`(mockAllowlistReader)
+            .isAllowlistedAgent(eq(HOLDER_PACKAGE_1), anyInt())
+        doReturn(CompletableFuture.completedFuture(true))
+            .`when`(mockAllowlistReader)
+            .isAllowlistedAgent(eq(HOLDER_PACKAGE_2), anyInt())
+
+        doReturn(CompletableFuture.completedFuture(true))
+            .`when`(mockAllowlistReader)
+            .isAllowlisted(eq(HOLDER_PACKAGE_1), eq(TARGET_PACKAGE_1), anyInt())
+        doReturn(CompletableFuture.completedFuture(false))
+            .`when`(mockAllowlistReader)
+            .isAllowlisted(eq(HOLDER_PACKAGE_2), eq(TARGET_PACKAGE_1), anyInt())
+
+        val result = service.getAgentPackageNamesForTarget(TARGET_PACKAGE_1, 0)
+
+        assertThat(result).containsExactly(HOLDER_PACKAGE_1)
+    }
+
+    @Test
+    fun getAgentPackageNamesForTarget_allowlistQueryFails_returnsSuccessfulAgents() {
+        doReturn(true).`when`(mockPackageUtils).hasAppFunctions(eq(TARGET_PACKAGE_1), anyInt())
+
+        val pkg1 = PackageInfo().apply { packageName = HOLDER_PACKAGE_1 }
+        val pkg2 = PackageInfo().apply { packageName = HOLDER_PACKAGE_2 }
+        doReturn(listOf(pkg1, pkg2)).`when`(mockPackageManager).getPackagesHoldingPermissions(
+            eq(arrayOf(Manifest.permission.EXECUTE_APP_FUNCTIONS)), anyInt())
+
+        doReturn(CompletableFuture.completedFuture(true))
+            .`when`(mockAllowlistReader)
+            .isAllowlistedAgent(eq(HOLDER_PACKAGE_1), anyInt())
+        doReturn(CompletableFuture.completedFuture(true))
+            .`when`(mockAllowlistReader)
+            .isAllowlistedAgent(eq(HOLDER_PACKAGE_2), anyInt())
+
+        doReturn(CompletableFuture.completedFuture(true))
+            .`when`(mockAllowlistReader)
+            .isAllowlisted(eq(HOLDER_PACKAGE_1), eq(TARGET_PACKAGE_1), anyInt())
+
+        val failedFuture = CompletableFuture<Boolean>()
+        failedFuture.completeExceptionally(RuntimeException("Allowlist error"))
+        doReturn(failedFuture)
+            .`when`(mockAllowlistReader)
+            .isAllowlisted(eq(HOLDER_PACKAGE_2), eq(TARGET_PACKAGE_1), anyInt())
+
+        val result = service.getAgentPackageNamesForTarget(TARGET_PACKAGE_1, 0)
+
+        assertThat(result).containsExactly(HOLDER_PACKAGE_1)
     }
 
     companion object {

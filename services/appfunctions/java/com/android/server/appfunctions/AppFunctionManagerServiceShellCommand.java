@@ -61,6 +61,7 @@ import android.permission.flags.Flags;
 import android.util.Log;
 
 import com.android.server.appfunctions.allowlist.SystemAppFunctionAllowlistReader;
+import com.android.server.LocalServices;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -165,6 +166,22 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                 "    --user <USER_ID> (optional): The user ID under which to check the function"
                         + " state. Defaults to the current user.");
         pw.println();
+        if (Flags.appInteractionAccessControlEnabled()) {
+            pw.println("  list-agents [--user <USER_ID>]");
+            pw.println("    Lists all allowlisted agents.");
+            pw.println("    --user <USER_ID> (optional): Defaults to current user.");
+            pw.println();
+            pw.println("  list-targets-for-agent --agent <AGENT_PACKAGE> [--user <USER_ID>]");
+            pw.println("    Lists all target packages accessible by the agent.");
+            pw.println("    --agent <AGENT_PACKAGE>: The package name of the agent.");
+            pw.println("    --user <USER_ID> (optional): Defaults to current user.");
+            pw.println();
+            pw.println("  list-agents-for-target --target <TARGET_PACKAGE> [--user <USER_ID>]");
+            pw.println("    Lists all agents that can access the target package.");
+            pw.println("    --target <TARGET_PACKAGE>: The package name of the target.");
+            pw.println("    --user <USER_ID> (optional): Defaults to current user.");
+            pw.println();
+        }
 
         if (Flags.allowlistV2ChangesEnabled()) {
             pw.println("  set-temporary-caller <PACKAGE_NAME>");
@@ -195,6 +212,21 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                     return runSetAppFunctionEnabled();
                 case "is-enabled":
                     return runIsAppFunctionEnabled();
+                case "list-agents":
+                    if (!Flags.appInteractionAccessControlEnabled()) {
+                        return handleDefaultCommands(cmd);
+                    }
+                    return runListAgents();
+                case "list-targets-for-agent":
+                    if (!Flags.appInteractionAccessControlEnabled()) {
+                        return handleDefaultCommands(cmd);
+                    }
+                    return runListTargetsForAgent();
+                case "list-agents-for-target":
+                    if (!Flags.appInteractionAccessControlEnabled()) {
+                        return handleDefaultCommands(cmd);
+                    }
+                    return runListAgentsForTarget();
                 case "set-test-page-size":
                     return setTestPageSize();
                 case "reset-test-page-size":
@@ -884,6 +916,136 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
         pw.flush();
 
         return resultCode.get();
+    }
+
+    private int runListAgents() throws Exception {
+        final PrintWriter pw = getOutPrintWriter();
+        int userId = ActivityManager.getCurrentUser();
+        String opt;
+
+        while ((opt = getNextOption()) != null) {
+            switch (opt) {
+                case "--user":
+                    userId = parseUserId(getNextArgRequired());
+                    break;
+                default:
+                    pw.println("Unknown option: " + opt);
+                    return -1;
+            }
+        }
+
+        AppFunctionManagerInternal internalService =
+                LocalServices.getService(AppFunctionManagerInternal.class);
+        if (internalService == null) {
+            pw.println("Error: AppFunctionManagerInternal not found.");
+            return -1;
+        }
+
+        final long token = Binder.clearCallingIdentity();
+        try {
+            List<String> agents = internalService.getAgentPackageNames(userId);
+            pw.println(new JSONArray(agents).toString(/* indentSpaces= */ 2));
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+        pw.flush();
+        return 0;
+    }
+
+    private int runListTargetsForAgent() throws Exception {
+        final PrintWriter pw = getOutPrintWriter();
+        String agentPackage = null;
+        int userId = ActivityManager.getCurrentUser();
+        String opt;
+
+        while ((opt = getNextOption()) != null) {
+            switch (opt) {
+                case "--agent":
+                    agentPackage = getNextArgRequired();
+                    break;
+                case "--user":
+                    userId = parseUserId(getNextArgRequired());
+                    break;
+                default:
+                    pw.println("Unknown option: " + opt);
+                    return -1;
+            }
+        }
+
+        if (agentPackage == null) {
+            pw.println("Error: --agent must be specified.");
+            return -1;
+        }
+
+        AppFunctionManagerInternal internalService =
+                LocalServices.getService(AppFunctionManagerInternal.class);
+        if (internalService == null) {
+            pw.println("Error: AppFunctionManagerInternal not found.");
+            return -1;
+        }
+
+        final long token = Binder.clearCallingIdentity();
+        try {
+            List<String> targets =
+                    internalService.getTargetPackageNamesForAgent(agentPackage, userId);
+            if (targets == null) {
+                pw.println("null (Agent not allowlisted)");
+            } else {
+                pw.println(new JSONArray(targets).toString(/* indentSpaces= */ 2));
+            }
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+        pw.flush();
+        return 0;
+    }
+
+    private int runListAgentsForTarget() throws Exception {
+        final PrintWriter pw = getOutPrintWriter();
+        String targetPackage = null;
+        int userId = ActivityManager.getCurrentUser();
+        String opt;
+
+        while ((opt = getNextOption()) != null) {
+            switch (opt) {
+                case "--target":
+                    targetPackage = getNextArgRequired();
+                    break;
+                case "--user":
+                    userId = parseUserId(getNextArgRequired());
+                    break;
+                default:
+                    pw.println("Unknown option: " + opt);
+                    return -1;
+            }
+        }
+
+        if (targetPackage == null) {
+            pw.println("Error: --target must be specified.");
+            return -1;
+        }
+
+        AppFunctionManagerInternal internalService =
+                LocalServices.getService(AppFunctionManagerInternal.class);
+        if (internalService == null) {
+            pw.println("Error: AppFunctionManagerInternal not found.");
+            return -1;
+        }
+
+        final long token = Binder.clearCallingIdentity();
+        try {
+            List<String> agents =
+                    internalService.getAgentPackageNamesForTarget(targetPackage, userId);
+            if (agents == null) {
+                pw.println("null (Target not a valid app function host)");
+            } else {
+                pw.println(new JSONArray(agents).toString(/* indentSpaces= */ 2));
+            }
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+        pw.flush();
+        return 0;
     }
 
     private static String getCallingPackage() {
