@@ -63,7 +63,7 @@ import com.android.systemui.mediaprojection.SessionCreationSource;
 import com.android.systemui.mediaprojection.appselector.MediaProjectionAppSelectorActivity;
 import com.android.systemui.mediaprojection.devicepolicy.ScreenCaptureDevicePolicyResolver;
 import com.android.systemui.mediaprojection.devicepolicy.ScreenCaptureDisabledDialogDelegate;
-import com.android.systemui.screencapture.sharescreen.domain.interactor.ScreenCaptureShareScreenFeaturesInteractor;
+import com.android.systemui.screencapture.domain.interactor.ScreenCaptureDeviceStateInteractor;
 import com.android.systemui.screencapture.ui.ShareScreenActivity;
 import com.android.systemui.statusbar.phone.SystemUIDialog;
 
@@ -97,8 +97,7 @@ public class MediaProjectionPermissionActivity extends Activity {
     // select a particular task to capture.
     private boolean mUserSelectingTask = false;
 
-    private final ScreenCaptureShareScreenFeaturesInteractor
-            mScreenCaptureShareScreenFeaturesInteractor;
+    private final ScreenCaptureDeviceStateInteractor mScreenCaptureDeviceStateInteractor;
 
     private final SystemUIDialog.Factory mSystemUIDialogFactory;
     private final SystemUIDialog.DismissReceiver.Factory mDismissReceiverFactory;
@@ -110,7 +109,7 @@ public class MediaProjectionPermissionActivity extends Activity {
             KeyguardManager keyguardManager,
             MediaProjectionMetricsLogger mediaProjectionMetricsLogger,
             ScreenCaptureDisabledDialogDelegate screenCaptureDisabledDialogDelegate,
-            ScreenCaptureShareScreenFeaturesInteractor screenCaptureShareScreenFeaturesInteractor,
+            ScreenCaptureDeviceStateInteractor screenCaptureDeviceStateInteractor,
             SystemUIDialog.Factory systemUIDialogFactory,
             SystemUIDialog.DismissReceiver.Factory dismissReceiverFactory) {
         mScreenCaptureDevicePolicyResolver = screenCaptureDevicePolicyResolver;
@@ -118,7 +117,7 @@ public class MediaProjectionPermissionActivity extends Activity {
         mKeyguardManager = keyguardManager;
         mMediaProjectionMetricsLogger = mediaProjectionMetricsLogger;
         mScreenCaptureDisabledDialogDelegate = screenCaptureDisabledDialogDelegate;
-        mScreenCaptureShareScreenFeaturesInteractor = screenCaptureShareScreenFeaturesInteractor;
+        mScreenCaptureDeviceStateInteractor = screenCaptureDeviceStateInteractor;
         mSystemUIDialogFactory = systemUIDialogFactory;
         mDismissReceiverFactory = dismissReceiverFactory;
     }
@@ -214,7 +213,7 @@ public class MediaProjectionPermissionActivity extends Activity {
         }
 
         final boolean showLargeScreenShareDialog = !hasCastingCapabilities
-                && mScreenCaptureShareScreenFeaturesInteractor.isLargeScreenSharingEnabled();
+                && mScreenCaptureDeviceStateInteractor.isLargeScreenValue();
         final Runnable screenShareDialogRunnable;
         if (showLargeScreenShareDialog) {
             screenShareDialogRunnable = this::grantMediaProjectionPermissionForLargeScreen;

@@ -21,19 +21,17 @@ import com.android.internal.logging.uiEventLogger
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.mediaprojection.devicepolicy.mockDevicePolicyResolver
-import com.android.systemui.screencapture.data.repository.screenCaptureDeviceStateRepository
 import com.android.systemui.screencapture.data.repository.screenCaptureUiRepository
 import com.android.systemui.user.data.repository.userRepository
 
-var Kosmos.screenCaptureUiInteractor: ScreenCaptureUiInteractor by
-    Kosmos.Fixture {
-        ScreenCaptureUiInteractor(
-            context = applicationContext,
-            applicationScope = applicationCoroutineScope,
-            deviceStateRepository = screenCaptureDeviceStateRepository,
-            repository = screenCaptureUiRepository,
-            userRepository = userRepository,
-            devicePolicyResolver = { mockDevicePolicyResolver },
-            uiEventLogger = uiEventLogger,
-        )
-    }
+var Kosmos.screenCaptureUiInteractor: ScreenCaptureUiInteractor by Kosmos.Fixture {
+    ScreenCaptureUiInteractor(
+        context = applicationContext,
+        applicationScope = applicationCoroutineScope,
+        deviceStateInteractor = screenCaptureDeviceStateInteractor,
+        repository = screenCaptureUiRepository,
+        userRepository = userRepository,
+        devicePolicyResolver = { mockDevicePolicyResolver },
+        uiEventLogger = uiEventLogger,
+    )
+}
