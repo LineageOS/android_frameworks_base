@@ -23,16 +23,12 @@ import android.graphics.Rect
 import android.os.DeadObjectException
 import android.os.IBinder
 import android.os.RemoteException
-import android.platform.test.annotations.EnableFlags
-import android.platform.test.flag.junit.SetFlagsRule
 import android.service.chooser.ChooserSession.StateListener
-import android.service.chooser.Flags.FLAG_INTERACTIVE_CHOOSER_DEFAULT_BOUNDS
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
-import org.junit.Rule
 import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
@@ -43,7 +39,6 @@ import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 
 class ChooserSessionTest {
-    @get:Rule val mSetFlagsRule: SetFlagsRule = SetFlagsRule()
 
     private val context = mock<Context>()
     private val chooserController =
@@ -122,7 +117,6 @@ class ChooserSessionTest {
         assertThat(boundsUpdates).containsExactlyElementsIn(bounds).inOrder()
     }
 
-    @EnableFlags(FLAG_INTERACTIVE_CHOOSER_DEFAULT_BOUNDS)
     @Test
     fun test_chooserBoundsChanged_defaultBoundsReported() {
         val (session, controllerCallback) = prepareChooserSession()
