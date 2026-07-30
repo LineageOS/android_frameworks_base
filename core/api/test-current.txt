@@ -599,7 +599,7 @@ package android.app.admin {
     method public boolean isRemovingAdmin(@NonNull android.content.ComponentName, int);
     method @NonNull public static String operationSafetyReasonToString(int);
     method @NonNull public static String operationToString(int);
-    method @FlaggedApi("android.app.admin.flags.user_login_attempt_security_logging_enabled") public void reportUserLoginAttempt(int, int);
+    method @FlaggedApi("android.app.admin.flags.user_login_attempt_security_logging_enabled") @RequiresPermission(anyOf={android.Manifest.permission.BIND_DEVICE_ADMIN, android.Manifest.permission.MANAGE_DEVICE_ADMINS}) public void reportUserLoginAttempt(int, int);
     method @RequiresPermission(android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS) public void resetDefaultCrossProfileIntentFilters(int);
     method @RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS) public void resetShouldAllowBypassingDevicePolicyManagementRoleQualificationState();
     method @RequiresPermission(allOf={android.Manifest.permission.MANAGE_DEVICE_ADMINS, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}) public void setActiveAdmin(@NonNull android.content.ComponentName, boolean, int);
