@@ -677,32 +677,35 @@ public class PolicyMigrator {
     private void migrateNetworkLoggingPolicyInternalLocked() {
         Slog.i(LOG_TAG, "Migrating network logging policy to policy engine");
 
-        Binder.withCleanCallingIdentity(() -> {
-            List<UserInfo> users = mUserManager.getUsers();
-            for (UserInfo userInfo : users) {
-                ActiveAdmin admin = mDeviceAdmins.getDeviceOrProfileOwnerAdmin(userInfo.id);
-                if (admin == null || !admin.isNetworkLoggingEnabled) {
-                    continue;
-                }
+        Binder.withCleanCallingIdentity(
+                () -> {
+                    List<UserInfo> users = mUserManager.getUsers();
+                    for (UserInfo userInfo : users) {
+                        ActiveAdmin admin = mDeviceAdmins.getDeviceOrProfileOwnerAdmin(userInfo.id);
+                        if (admin == null || !admin.isNetworkLoggingEnabled) {
+                            continue;
+                        }
 
-                int userId = admin.getUserHandle().getIdentifier();
-                DevicePolicyData policyData = mDeviceAdmins.getUserData(userId);
-                policyData.mNumNetworkLoggingNotifications = admin.numNetworkLoggingNotifications;
-                policyData.mLastNetworkLoggingNotificationTimeMs =
-                        admin.lastNetworkLoggingNotificationTimeMs;
-                mDelegate.saveSettingsLocked(userId);
+                        int userId = admin.getUserHandle().getIdentifier();
+                        DevicePolicyData policyData = mDeviceAdmins.getUserData(userId);
+                        policyData.mNumNetworkLoggingNotifications =
+                                admin.numNetworkLoggingNotifications;
+                        policyData.mLastNetworkLoggingNotificationTimeMs =
+                                admin.lastNetworkLoggingNotificationTimeMs;
+                        mDelegate.saveSettingsLocked(userId);
 
-                EnforcingAdmin enforcingAdmin =
-                        EnforcingAdmin.createEnterpriseEnforcingAdmin(
-                                admin.info.getComponent(), userId);
-                var unused = mDevicePolicyEngine.setLocalPolicy(
-                        mDelegate.getPolicyDefinitionForIdentifier(
-                                Reporting.NETWORK_LOGGING),
-                        enforcingAdmin,
-                        new IntegerPolicyValue(Reporting.NETWORK_LOGGING_ENABLED),
-                        userId);
-            }
-        });
+                        EnforcingAdmin enforcingAdmin =
+                                EnforcingAdmin.createEnterpriseEnforcingAdmin(
+                                        admin.info.getComponent(), userId);
+                        var unused =
+                                mDevicePolicyEngine.setLocalPolicy(
+                                        mDelegate.getPolicyDefinitionForIdentifier(
+                                                Reporting.NETWORK_LOGGING),
+                                        enforcingAdmin,
+                                        new IntegerPolicyValue(Reporting.NETWORK_LOGGING_ENABLED),
+                                        userId);
+                    }
+                });
     }
 
     private void maybeMigrateSecurityLoggingPolicyLocked() {
@@ -738,19 +741,26 @@ public class PolicyMigrator {
         EnforcingAdmin enforcingAdmin =
                 EnforcingAdmin.createEnterpriseEnforcingAdmin(
                         admin.info.getComponent(), admin.getUserHandle().getIdentifier());
-        final CompletableFuture<Integer> unused = mDevicePolicyEngine.setGlobalPolicy(
-                PolicyDefinition.SECURITY_LOGGING, enforcingAdmin, new BooleanPolicyValue(true));
+        final CompletableFuture<Integer> unused =
+                mDevicePolicyEngine.setGlobalPolicy(
+                        PolicyDefinition.SECURITY_LOGGING,
+                        enforcingAdmin,
+                        new BooleanPolicyValue(true));
 
         if (Flags.policyStreamliningSecurityLoggingEnabled()) {
-            final CompletableFuture<Integer> unused2 = mDevicePolicyEngine.setLocalPolicy(
-                    mDelegate.getPolicyDefinitionForIdentifier(Reporting.USER_SECURITY_LOGGING),
-                    enforcingAdmin,
-                    new IntegerPolicyValue(Reporting.SECURITY_LOGGING_ENABLED),
-                    admin.getUserHandle().getIdentifier());
-            final CompletableFuture<Integer> unused3 = mDevicePolicyEngine.setGlobalPolicy(
-                    mDelegate.getPolicyDefinitionForIdentifier(Reporting.DEVICE_SECURITY_LOGGING),
-                    enforcingAdmin,
-                    new IntegerPolicyValue(Reporting.SECURITY_LOGGING_ENABLED));
+            final CompletableFuture<Integer> unused2 =
+                    mDevicePolicyEngine.setLocalPolicy(
+                            mDelegate.getPolicyDefinitionForIdentifier(
+                                    Reporting.USER_SECURITY_LOGGING),
+                            enforcingAdmin,
+                            new IntegerPolicyValue(Reporting.SECURITY_LOGGING_ENABLED),
+                            admin.getUserHandle().getIdentifier());
+            final CompletableFuture<Integer> unused3 =
+                    mDevicePolicyEngine.setGlobalPolicy(
+                            mDelegate.getPolicyDefinitionForIdentifier(
+                                    Reporting.DEVICE_SECURITY_LOGGING),
+                            enforcingAdmin,
+                            new IntegerPolicyValue(Reporting.SECURITY_LOGGING_ENABLED));
 
             mDeviceAdmins.getOwners().markSecurityLoggingPerUserMigrated();
         }
@@ -767,8 +777,10 @@ public class PolicyMigrator {
         try {
             migrateSecurityLoggingPerUserPolicyInternalLocked();
         } catch (Exception e) {
-            Slog.e(LOG_TAG,
-                    "Failed to properly migrate security logging per-user to policy engine", e);
+            Slog.e(
+                    LOG_TAG,
+                    "Failed to properly migrate security logging per-user to policy engine",
+                    e);
         }
 
         Slog.i(LOG_TAG, "Marking security logging per-user policy migration complete");
@@ -787,21 +799,25 @@ public class PolicyMigrator {
                 EnforcingAdmin.createEnterpriseEnforcingAdmin(
                         admin.info.getComponent(), admin.getUserHandle().getIdentifier());
 
-        Boolean enabled = mDevicePolicyEngine.getGlobalPolicySetByAdmin(
-                PolicyDefinition.SECURITY_LOGGING, enforcingAdmin);
+        Boolean enabled =
+                mDevicePolicyEngine.getGlobalPolicySetByAdmin(
+                        PolicyDefinition.SECURITY_LOGGING, enforcingAdmin);
         if (!Boolean.TRUE.equals(enabled)) {
             Slog.i(LOG_TAG, "Security logs not enabled in DPE, exiting per-user migration");
             return;
         }
-        final CompletableFuture<Integer> unused = mDevicePolicyEngine.setLocalPolicy(
-                mDelegate.getPolicyDefinitionForIdentifier(Reporting.USER_SECURITY_LOGGING),
-                enforcingAdmin,
-                new IntegerPolicyValue(Reporting.SECURITY_LOGGING_ENABLED),
-                admin.getUserHandle().getIdentifier());
-        final CompletableFuture<Integer> unused2 = mDevicePolicyEngine.setGlobalPolicy(
-                mDelegate.getPolicyDefinitionForIdentifier(Reporting.DEVICE_SECURITY_LOGGING),
-                enforcingAdmin,
-                new IntegerPolicyValue(Reporting.SECURITY_LOGGING_ENABLED));
+        final CompletableFuture<Integer> unused =
+                mDevicePolicyEngine.setLocalPolicy(
+                        mDelegate.getPolicyDefinitionForIdentifier(Reporting.USER_SECURITY_LOGGING),
+                        enforcingAdmin,
+                        new IntegerPolicyValue(Reporting.SECURITY_LOGGING_ENABLED),
+                        admin.getUserHandle().getIdentifier());
+        final CompletableFuture<Integer> unused2 =
+                mDevicePolicyEngine.setGlobalPolicy(
+                        mDelegate.getPolicyDefinitionForIdentifier(
+                                Reporting.DEVICE_SECURITY_LOGGING),
+                        enforcingAdmin,
+                        new IntegerPolicyValue(Reporting.SECURITY_LOGGING_ENABLED));
     }
 
     private void migrateUserControlDisabledPackagesLocked() {

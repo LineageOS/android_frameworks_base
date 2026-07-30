@@ -491,7 +491,9 @@ class OwnersData {
             out.attributeBoolean(null, ATTR_MIGRATED_POST_UPGRADE, mPoliciesMigratedPostUpdate);
             out.attributeBoolean(null, ATTR_SECURITY_LOG_MIGRATED, mSecurityLoggingMigrated);
             if (Flags.policyStreamliningSecurityLoggingEnabled()) {
-                out.attributeBoolean(null, ATTR_SECURITY_LOGGING_PER_USER_MIGRATED,
+                out.attributeBoolean(
+                        null,
+                        ATTR_SECURITY_LOGGING_PER_USER_MIGRATED,
                         mSecurityLoggingPerUserMigrated);
             }
             if (Flags.policyStreamliningNetworkLoggingEnabled()) {
@@ -624,8 +626,8 @@ class OwnersData {
                             parser.getAttributeBoolean(null, ATTR_SECURITY_LOG_MIGRATED, false);
                     mSecurityLoggingPerUserMigrated =
                             Flags.policyStreamliningSecurityLoggingEnabled()
-                            && parser.getAttributeBoolean(null,
-                                    ATTR_SECURITY_LOGGING_PER_USER_MIGRATED, false);
+                                    && parser.getAttributeBoolean(
+                                            null, ATTR_SECURITY_LOGGING_PER_USER_MIGRATED, false);
                     mNetworkLoggingMigrated =
                             Flags.policyStreamliningNetworkLoggingEnabled()
                                     && parser.getAttributeBoolean(

@@ -53,7 +53,7 @@ final class NetworkLogger {
 
     private static final String TAG = NetworkLogger.class.getSimpleName();
 
-    /** Throttle batch finalization to 10 seconds.*/
+    /** Throttle batch finalization to 10 seconds. */
     private static final long FORCE_FETCH_THROTTLE_NS = TimeUnit.SECONDS.toNanos(10);
 
     private final DevicePolicyManagerService mDpm;
@@ -78,13 +78,14 @@ final class NetworkLogger {
     // TODO: b/515300275 - Remove this field after multi-user management reporting launch.
     private NetworkLoggingHandler mNetworkLoggingHandler;
 
-
     /**
      * Map of {@code userId} -> {@link NetworkLoggingHandler}.
-     * <p>{@link UserHandle#USER_ALL} indicates device-wide logging (DO), collecting
-     * events for all users.
-     * <p><b>Invariants</b>: Logging is active iff this map is non-empty.
-     * All structural updates are synchronized on {@code this}.
+     *
+     * <p>{@link UserHandle#USER_ALL} indicates device-wide logging (DO), collecting events for all
+     * users.
+     *
+     * <p><b>Invariants</b>: Logging is active iff this map is non-empty. All structural updates are
+     * synchronized on {@code this}.
      */
     @GuardedBy("this")
     private final SparseArray<NetworkLoggingHandler> mNetworkLoggingHandlers = new SparseArray<>();
@@ -132,8 +133,7 @@ final class NetworkLogger {
                         return;
                     }
                     ConnectEvent connectEvent =
-                            new ConnectEvent(
-                                    ipAddr, port, mPm.getNameForUid(uid), timestamp);
+                            new ConnectEvent(ipAddr, port, mPm.getNameForUid(uid), timestamp);
                     sendNetworkEvent(connectEvent, userId);
                 }
 
@@ -170,8 +170,8 @@ final class NetworkLogger {
 
                 /**
                  * Returns the {@link NetworkLoggingHandler} for the given userId. First checks for
-                 * a handler specific to the user, then checks for a device-wide handler
-                 * (USER_ALL). Returns null if no handler is found.
+                 * a handler specific to the user, then checks for a device-wide handler (USER_ALL).
+                 * Returns null if no handler is found.
                  */
                 private NetworkLoggingHandler getLoggingHandler(int userId) {
                     synchronized (NetworkLogger.this) {
@@ -199,8 +199,10 @@ final class NetworkLogger {
 
     /**
      * Enables or disables network logging for the given userId.
-     * <p>If enabled, a {@link NetworkLoggingHandler} is initialized for the user, starting
-     * network logging globally if it was not already active.
+     *
+     * <p>If enabled, a {@link NetworkLoggingHandler} is initialized for the user, starting network
+     * logging globally if it was not already active.
+     *
      * <p>If disabled, the handler for the user is removed and its collected logs are discarded.
      */
     boolean setLoggingEnabled(@UserIdInt int userId, boolean enable) {
@@ -267,8 +269,10 @@ final class NetworkLogger {
 
     private boolean startLogging(int userId) {
         if (!Flags.multiUserManagementReporting()) {
-            Slog.wtf(TAG, "Method shouldn't be called when multiUserManagementReporting flag is "
-                    + "disabled.");
+            Slog.wtf(
+                    TAG,
+                    "Method shouldn't be called when multiUserManagementReporting flag is "
+                            + "disabled.");
             return false;
         }
         Log.d(TAG, "Starting network logging for user " + userId);
@@ -292,8 +296,9 @@ final class NetworkLogger {
                     return false;
                 }
 
-                mHandlerThread = new ServiceThread(TAG, Process.THREAD_PRIORITY_BACKGROUND,
-                        /* allowIo */ false);
+                mHandlerThread =
+                        new ServiceThread(
+                                TAG, Process.THREAD_PRIORITY_BACKGROUND, /* allowIo */ false);
                 mHandlerThread.start();
                 if (!Flags.multiUserManagementReporting()) {
                     mIsLoggingEnabled.set(true);
@@ -301,8 +306,8 @@ final class NetworkLogger {
             }
 
             if (!mNetworkLoggingHandlers.contains(userId)) {
-                NetworkLoggingHandler handler = new NetworkLoggingHandler(
-                        mHandlerThread.getLooper(), mDpm, userId);
+                NetworkLoggingHandler handler =
+                        new NetworkLoggingHandler(mHandlerThread.getLooper(), mDpm, userId);
                 handler.scheduleBatchFinalization();
                 mNetworkLoggingHandlers.put(userId, handler);
             }
@@ -341,8 +346,10 @@ final class NetworkLogger {
 
     private boolean stopLogging(int userId) {
         if (!Flags.multiUserManagementReporting()) {
-            Slog.wtf(TAG, "Method shouldn't be called when multiUserManagementReporting flag is "
-                    + "disabled.");
+            Slog.wtf(
+                    TAG,
+                    "Method shouldn't be called when multiUserManagementReporting flag is "
+                            + "disabled.");
             return false;
         }
         Log.d(TAG, "Stopping network logging for user " + userId);
@@ -392,8 +399,9 @@ final class NetworkLogger {
             return true;
         }
         if (userId != UserHandle.USER_ALL && isLoggingForAll) {
-            Slog.w(TAG, "Logging is enabled for all users. Cannot " + action + " for user "
-                    + userId);
+            Slog.w(
+                    TAG,
+                    "Logging is enabled for all users. Cannot " + action + " for user " + userId);
             return true;
         }
         return false;
@@ -430,6 +438,7 @@ final class NetworkLogger {
      * <p>If logging is enabled and there are logs ready to be retrieved, this method will attempt
      * to notify the admin. Therefore calling identity should be cleared before calling it (in case
      * the method is called from a user other than the admin's user).
+     *
      * <p>When the {@code multiUserManagementReporting} flag is enabled, this resumes notifications
      * for the device-wide handler running as {@link UserHandle#USER_ALL}, if it exists. Note that
      * this will only be called in the case of a Device Owner.
@@ -461,8 +470,10 @@ final class NetworkLogger {
     /** Discard collected logs for the given userId. */
     void discardLogs(int userId) {
         if (!Flags.multiUserManagementReporting()) {
-            Slog.wtf(TAG, "Method shouldn't be called when multiUserManagementReporting flag is "
-                    + "disabled.");
+            Slog.wtf(
+                    TAG,
+                    "Method shouldn't be called when multiUserManagementReporting flag is "
+                            + "disabled.");
             return;
         }
         NetworkLoggingHandler handlerToDiscard = null;
@@ -481,8 +492,10 @@ final class NetworkLogger {
 
     List<NetworkEvent> retrieveLogs(int userId, long batchToken) {
         if (!Flags.multiUserManagementReporting()) {
-            Slog.wtf(TAG, "Method shouldn't be called when multiUserManagementReporting flag is "
-                    + "disabled.");
+            Slog.wtf(
+                    TAG,
+                    "Method shouldn't be called when multiUserManagementReporting flag is "
+                            + "disabled.");
             return null;
         }
         NetworkLoggingHandler handlerToRetrieve = null;

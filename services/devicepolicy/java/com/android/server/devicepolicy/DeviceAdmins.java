@@ -879,7 +879,6 @@ class DeviceAdmins {
         return mOwners.getDeviceControllerPackage();
     }
 
-
     public Pair<Integer, ComponentName> getDeviceOwnerUserIdAndComponent() {
         return mOwners.getDeviceOwnerUserIdAndComponent();
     }
