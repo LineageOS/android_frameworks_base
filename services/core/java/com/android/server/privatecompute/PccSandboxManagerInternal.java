@@ -16,7 +16,6 @@
 
 package com.android.server.privatecompute;
 
-import static android.app.ondeviceintelligence.flags.Flags.onDeviceIntelligence26q4;
 import static android.app.privatecompute.flags.Flags.enablePccWearableSensingService;
 import static android.app.role.RoleManager.ROLE_ASSISTANT;
 import static android.app.role.RoleManager.ROLE_CONTENT_SAFETY;
@@ -80,6 +79,7 @@ import com.android.server.pm.pkg.AndroidPackage;
 import java.io.Closeable;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -263,20 +263,6 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
             }
         }
 
-        String defaultOnDeviceIntelligencePackageName = null;
-        if (onDeviceIntelligence26q4()) {
-            String defaultOnDeviceIntelligenceServicePackage = mContext.getString(
-                    com.android.internal.R.string.config_defaultOnDeviceIntelligenceService);
-            if (defaultOnDeviceIntelligenceServicePackage != null
-                    && !defaultOnDeviceIntelligenceServicePackage.isEmpty()) {
-                ComponentName componentName = ComponentName.unflattenFromString(
-                        defaultOnDeviceIntelligenceServicePackage);
-                if (componentName != null) {
-                    defaultOnDeviceIntelligencePackageName = componentName.getPackageName();
-                }
-            }
-        }
-
         String mediaStorePackage = resolveProviderPackageName(
                 android.provider.MediaStore.AUTHORITY);
         String telephonyPackage = resolveProviderPackageName("telephony");
@@ -311,10 +297,6 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
 
             if (recentsUiPackage != null && !recentsUiPackage.isEmpty()) {
                 mPccTrustedPackages.add(recentsUiPackage);
-            }
-
-            if (defaultOnDeviceIntelligencePackageName != null) {
-                mPccTrustedPackages.add(defaultOnDeviceIntelligencePackageName);
             }
 
             if (mediaStorePackage != null) {
@@ -365,17 +347,15 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
 
     @VisibleForTesting
     void updateAllowedPackagesForUser(int userId) {
+        String defaultOnDeviceIntelligenceServicePackage = mContext.getString(
+                com.android.internal.R.string.config_defaultOnDeviceIntelligenceService);
         String defaultOnDeviceIntelligencePackageName = null;
-        if (!onDeviceIntelligence26q4()) {
-            String defaultOnDeviceIntelligenceServicePackage = mContext.getString(
-                    com.android.internal.R.string.config_defaultOnDeviceIntelligenceService);
-            if (defaultOnDeviceIntelligenceServicePackage != null
-                    && !defaultOnDeviceIntelligenceServicePackage.isEmpty()) {
-                ComponentName componentName = ComponentName.unflattenFromString(
-                        defaultOnDeviceIntelligenceServicePackage);
-                if (componentName != null) {
-                    defaultOnDeviceIntelligencePackageName = componentName.getPackageName();
-                }
+        if (defaultOnDeviceIntelligenceServicePackage != null
+                && !defaultOnDeviceIntelligenceServicePackage.isEmpty()) {
+            ComponentName componentName = ComponentName.unflattenFromString(
+                    defaultOnDeviceIntelligenceServicePackage);
+            if (componentName != null) {
+                defaultOnDeviceIntelligencePackageName = componentName.getPackageName();
             }
         }
 

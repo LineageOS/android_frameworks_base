@@ -143,12 +143,10 @@ public class PccSandboxManagerInternalTest {
     @Mock
     private UserManager mMockUserManager;
 
-    private Context mContext;
-
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
-        mContext = spy(InstrumentationRegistry.getInstrumentation().getContext());
+        Context context = spy(InstrumentationRegistry.getInstrumentation().getContext());
         LocalServices.removeServiceForTest(PackageManagerInternal.class);
         LocalServices.addService(PackageManagerInternal.class, mPackageManagerInternal);
         LocalServices.removeServiceForTest(android.app.ActivityManagerInternal.class);
@@ -163,15 +161,15 @@ public class PccSandboxManagerInternalTest {
 
         when(mMockPccSandboxManagerService.getExecutorService())
                 .thenReturn(Executors.newSingleThreadExecutor());
-        when(mContext.getSystemService(RoleManager.class)).thenReturn(mMockRoleManager);
-        when(mContext.getSystemService(UserManager.class)).thenReturn(mMockUserManager);
+        when(context.getSystemService(RoleManager.class)).thenReturn(mMockRoleManager);
+        when(context.getSystemService(UserManager.class)).thenReturn(mMockUserManager);
 
         // Mock UserManager to return some users
         when(mMockUserManager.getUserHandles(anyBoolean())).thenReturn(
                 Arrays.asList(UserHandle.of(USER_ID_1), UserHandle.of(USER_ID_2)));
 
         PccSandboxManagerInternal realInstance = new PccSandboxManagerInternal(
-                mContext, mMockPccSandboxManagerService) {
+                context, mMockPccSandboxManagerService) {
             @Override
             protected android.app.IActivityManager getActivityManager() {
                 return mMockActivityManager;
@@ -1469,58 +1467,6 @@ public class PccSandboxManagerInternalTest {
 
         assertTrue(mPccSandboxManagerInternal.writeToAuditLog(
                 bundle, CORRECT_CALLING_PACKAGE, USER_ID_1));
-    }
-
-    @Test
-    @EnableFlags(android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4)
-    public void testPopulatePccTrustedPackages_includesOdimServicePackage_flagEnabled() {
-        String odimPackage = "com.example.odim";
-        when(mContext.getString(
-                com.android.internal.R.string.config_defaultOnDeviceIntelligenceService))
-                .thenReturn(odimPackage + "/.OdimService");
-
-        mPccSandboxManagerInternal.populatePccTrustedPackages();
-
-        assertTrue(mPccSandboxManagerInternal.mPccTrustedPackages.contains(odimPackage));
-    }
-
-    @Test
-    @DisableFlags(android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4)
-    public void testPopulatePccTrustedPackages_doesNotIncludeOdimServicePackage_flagDisabled() {
-        String odimPackage = "com.example.odim";
-        when(mContext.getString(
-                com.android.internal.R.string.config_defaultOnDeviceIntelligenceService))
-                .thenReturn(odimPackage + "/.OdimService");
-
-        mPccSandboxManagerInternal.populatePccTrustedPackages();
-
-        assertFalse(mPccSandboxManagerInternal.mPccTrustedPackages.contains(odimPackage));
-    }
-
-    @Test
-    @EnableFlags(android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4)
-    public void testUpdateAllowedPackagesForUser_doesNotIncludeOdimServicePackage_flagEnabled() {
-        String odimPackage = "com.example.odim";
-        when(mContext.getString(
-                com.android.internal.R.string.config_defaultOnDeviceIntelligenceService))
-                .thenReturn(odimPackage + "/.OdimService");
-
-        mPccSandboxManagerInternal.updateAllowedPackagesForUser(USER_ID_1);
-
-        assertFalse(mPccSandboxManagerInternal.isPccAllowedPackage(odimPackage, USER_ID_1));
-    }
-
-    @Test
-    @DisableFlags(android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4)
-    public void testUpdateAllowedPackagesForUser_includesOdimServicePackage_flagDisabled() {
-        String odimPackage = "com.example.odim";
-        when(mContext.getString(
-                com.android.internal.R.string.config_defaultOnDeviceIntelligenceService))
-                .thenReturn(odimPackage + "/.OdimService");
-
-        mPccSandboxManagerInternal.updateAllowedPackagesForUser(USER_ID_1);
-
-        assertTrue(mPccSandboxManagerInternal.isPccAllowedPackage(odimPackage, USER_ID_1));
     }
 }
 
