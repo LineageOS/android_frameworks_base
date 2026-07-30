@@ -15,9 +15,6 @@
  */
 package android.platform.test.ravenwood;
 
-import static android.os.Process.FIRST_APPLICATION_UID;
-
-import static com.android.ravenwood.common.RavenwoodInternalUtils.parseNullableInt;
 import static com.android.ravenwood.common.RavenwoodInternalUtils.withDefault;
 
 import android.annotation.NonNull;
@@ -25,7 +22,6 @@ import android.annotation.Nullable;
 import android.app.ActivityThread;
 import android.app.LoadedApk;
 import android.app.RavenwoodAppDriver;
-import android.os.Build;
 import android.system.Os;
 import android.text.TextUtils;
 import android.util.Log;
@@ -83,22 +79,7 @@ public final class RavenwoodEnvironment {
     public static final String MAIN_THREAD_NAME = "Ravenwood:Main";
     private static final String TEST_THREAD_NAME = "Ravenwood:Test";
 
-    private static final int DEFAULT_TARGET_SDK_LEVEL = Build.VERSION_CODES.CUR_DEVELOPMENT;
-    private static final String DEFAULT_PACKAGE_NAME = "com.android.ravenwoodtests.defaultname";
-    private static final String DEFAULT_INSTRUMENTATION_CLASS =
-            "androidx.test.runner.AndroidJUnitRunner";
-
     private final Object mLock = new Object();
-
-
-    @NonNull
-    private final String mTargetPackageName;
-
-    @NonNull
-    private final String mInstPackageName;
-
-    @NonNull
-    private final String mInstrumentationClass;
 
     @NonNull
     private final String mModuleName;
@@ -127,16 +108,10 @@ public final class RavenwoodEnvironment {
      * initialization logic should be done its methods, or by RavenwoodAppDriver.
      */
     private RavenwoodEnvironment(
-            @NonNull String targetPackageName,
-            @NonNull String instPackageName,
-            @NonNull String instrumentationClass,
             @NonNull String moduleName,
             @Nullable String resourceApk,
             @Nullable String targetResourceApk
     ) throws IOException {
-        mTargetPackageName = Objects.requireNonNull(targetPackageName);
-        mInstPackageName = Objects.requireNonNull(instPackageName);
-        mInstrumentationClass = Objects.requireNonNull(instrumentationClass);
         mModuleName = Objects.requireNonNull(moduleName);
         mResourceApk = resourceApk;
         mTargetResourceApk = targetResourceApk;
@@ -175,28 +150,18 @@ public final class RavenwoodEnvironment {
         }
 
         // Set the values from Java's android.ravenwood.prop_override.xxx properties, if any.
-        // For example, to overridet the package name, run the JVM
+        // For example, to override the package name, run the JVM
         // with `-Dandroid.ravenwood.prop_override.packageName=PACKAGE_NAME`.
         RavenwoodSystemProperties.overrideWithJavaProperties(
                 props, "android.ravenwood.prop_override.");
 
-        // TODO(b/377765941) Read them from the manifest too?
-        var targetSdkLevel = withDefault(
-                parseNullableInt(props.get("targetSdkVersionInt")), DEFAULT_TARGET_SDK_LEVEL);
-        var testPackageName = withDefault(props.get("packageName"), DEFAULT_PACKAGE_NAME);
-        var targetPackageName = withDefault(props.get("targetPackageName"), testPackageName);
-        var instrumentationClass = withDefault(props.get("instrumentationClass"),
-                DEFAULT_INSTRUMENTATION_CLASS);
-        var moduleName = withDefault(props.get("moduleName"), testPackageName);
         var resourceApk = withDefault(props.get("resourceApk"), null);
         var targetResourceApk = withDefault(props.get("targetResourceApk"), null);
+        var moduleName = withDefault(props.get("moduleName"),
+                RavenwoodVmState.DEFAULT_PACKAGE_NAME);
 
         Thread.currentThread().setName(TEST_THREAD_NAME);
-        RavenwoodVmState.init(FIRST_APPLICATION_UID, targetSdkLevel);
         final var instance = new RavenwoodEnvironment(
-                targetPackageName,
-                testPackageName,
-                instrumentationClass,
                 moduleName,
                 resourceApk,
                 targetResourceApk
@@ -206,32 +171,18 @@ public final class RavenwoodEnvironment {
         }
     }
 
-    /**
-     * If the test is self-instrumenting. i.e. if the test package name and the target package
-     * name are the same.
-     */
-    public boolean isSelfInstrumenting() {
-        return mTargetPackageName.equals(mInstPackageName);
+    @Nullable
+    public String getResourceApk() {
+        return mResourceApk;
     }
 
-
-    @NonNull
-    public String getTargetPackageName() {
-        return mTargetPackageName;
-    }
-
-    @NonNull
-    public String getInstPackageName() {
-        return mInstPackageName;
+    @Nullable
+    public String getTargetResourceApk() {
+        return mTargetResourceApk;
     }
 
     public String getTestModuleName() {
         return mModuleName;
-    }
-
-    @NonNull
-    public String getInstrumentationClass() {
-        return mInstrumentationClass;
     }
 
     /**
@@ -276,8 +227,9 @@ public final class RavenwoodEnvironment {
             }
 
             // Create a directory, but only if it's a known package.
-            if (!packageName.equals(mInstPackageName)
-                    && !packageName.equals(mTargetPackageName)) {
+            var state = RavenwoodVmState.getInstance();
+            if (!packageName.equals(state.getInstPackageName())
+                    && !packageName.equals(state.getTargetPackageName())) {
                 throw new RuntimeException("Unknown package " + packageName);
             }
 
@@ -298,12 +250,13 @@ public final class RavenwoodEnvironment {
      * @param packageName package name, or "android" to load the system resources.
      */
     public File getResourcesApkFile(@NonNull String packageName) {
-        if (packageName.equals(getInstPackageName())) {
+        var state = RavenwoodVmState.getInstance();
+        if (packageName.equals(state.getInstPackageName())) {
             if (mResourceApk != null) {
                 return new File(mResourceApk);
             }
             // fall-through and use the default resources.
-        } else if (packageName.equals(getTargetPackageName())) {
+        } else if (packageName.equals(state.getTargetPackageName())) {
             if (mTargetResourceApk != null) {
                 return new File(mTargetResourceApk);
             }

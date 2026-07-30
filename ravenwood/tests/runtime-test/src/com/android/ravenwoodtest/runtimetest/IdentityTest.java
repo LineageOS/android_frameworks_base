@@ -15,7 +15,7 @@
  */
 package com.android.ravenwoodtest.runtimetest;
 
-import static android.os.Process.FIRST_APPLICATION_UID;
+import static android.platform.test.ravenwood.RavenwoodVmState.DEFAULT_APPLICATION_UID;
 
 import static org.junit.Assert.assertEquals;
 
@@ -32,10 +32,10 @@ public class IdentityTest {
 
     @Test
     public void testUid() {
-        assertEquals(FIRST_APPLICATION_UID, RavenwoodVmState.getInstance().getUid());
-        assertEquals(FIRST_APPLICATION_UID, Os.getuid());
-        assertEquals(FIRST_APPLICATION_UID, Process.myUid());
-        assertEquals(FIRST_APPLICATION_UID, Binder.getCallingUid());
+        assertEquals(DEFAULT_APPLICATION_UID, RavenwoodVmState.getInstance().getUid());
+        assertEquals(DEFAULT_APPLICATION_UID, Os.getuid());
+        assertEquals(DEFAULT_APPLICATION_UID, Process.myUid());
+        assertEquals(DEFAULT_APPLICATION_UID, Binder.getCallingUid());
     }
 
     @Test
