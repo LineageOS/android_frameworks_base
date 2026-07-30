@@ -147,7 +147,8 @@ class MenuViewLayerController implements IAccessibilityFloatingMenu {
     private static WindowManager.LayoutParams createDefaultLayerLayoutParams() {
         int windowFlags = 0;
         if (enableGlobalKeyboardWindowNavigation()) {
-            windowFlags |= WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
+            windowFlags |= WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+                    | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
         } else {
             windowFlags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
         }
