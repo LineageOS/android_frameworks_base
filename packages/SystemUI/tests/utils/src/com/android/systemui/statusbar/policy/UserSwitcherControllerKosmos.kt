@@ -22,6 +22,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.plugins.activityStarter
 import com.android.systemui.user.domain.interactor.guestUserInteractor
+import com.android.systemui.user.domain.interactor.userLogoutInteractor
 import com.android.systemui.user.domain.interactor.userSwitcherInteractor
 
 val Kosmos.userSwitcherController by Fixture {
@@ -31,5 +32,6 @@ val Kosmos.userSwitcherController by Fixture {
         guestUserInteractorLazy = { guestUserInteractor },
         keyguardInteractorLazy = { keyguardInteractor },
         activityStarter = activityStarter,
+        userLogoutInteractor = userLogoutInteractor,
     )
 }
