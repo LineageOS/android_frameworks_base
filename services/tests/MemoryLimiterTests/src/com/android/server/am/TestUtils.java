@@ -34,14 +34,26 @@ import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 
 /**
- * Commonly utilities in the MemoryLimiter test suite.
+ * Common utilities in the MemoryLimiter test suite.
  */
 public class TestUtils {
 
     private static final String TAG = "MemoryLimiterTest.TestUtils";
 
     // The standard delay for most MemoryLimiter actions.  The value is 5s, in milliseconds.
-    public static final long STD_DELAY_MS = 5_000;
+    static final long STD_DELAY_MS = 5_000;
+
+    // Two convenience constants, 1MB and 1GB.
+    static final long MB = 1024L * 1024;
+    static final long GB = 1024L * MB;
+
+    // The memory margin granted to a process that exceeds memory.high.  The margin does not
+    // affect the anon+swap limit but it gives the process extra headroom to run and possibly shed
+    // memory.
+    // TODO: This value is defined in the native layer and is not exposed to the Java layer except
+    // right here, for these tests.  Expose the value formally or find a way to avoid relying on
+    // it in tests.
+    static final long MEM_MARGIN = 100 * MB;
 
     // The location of data files on the device.
     private static final String DATA_DIR = "/data/local/tmp/cts/memorylimiter/";
