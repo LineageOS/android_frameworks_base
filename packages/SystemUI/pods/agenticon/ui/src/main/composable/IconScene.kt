@@ -84,21 +84,12 @@ fun ContentScope.IconScene(
     onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var modifiableBounds by remember { mutableStateOf<Rect?>(null) }
-    val bounds by rememberUpdatedState(modifiableBounds)
-
     AgentIconContent(
         viewModel = viewModel,
         iconColor = iconColor,
         insetStart = insetStart,
-        onAgentIconBoundsChangedForExternalApp = {
-            onAgentIconBoundsChangedForExternalApp.invoke(it)
-            modifiableBounds = it
-        },
-        modifier =
-            modifier.element(AgentIconStl.Elements.Icon).clickable {
-                viewModel.launchAgentClickAction(bounds)
-            },
+        onAgentIconBoundsChangedForExternalApp = onAgentIconBoundsChangedForExternalApp,
+        modifier = modifier.element(AgentIconStl.Elements.Icon),
     )
 }
 
@@ -120,7 +111,16 @@ fun AgentIconContent(
     val icon = viewModel.icon
     // TODO(b/514310130): Don't transition to scene when icon is null?
     if (icon != null) {
-        Box(modifier = modifier.fillMaxHeight().padding(start = insetStart)) {
+        var modifiableBounds by remember { mutableStateOf<Rect?>(null) }
+        val bounds by rememberUpdatedState(modifiableBounds)
+
+        Box(
+            modifier =
+                modifier
+                    .clickable { viewModel.launchAgentClickAction(bounds) }
+                    .fillMaxHeight()
+                    .padding(start = insetStart)
+        ) {
             Image(
                 painter = rememberIconDrawablePainter(viewModel = viewModel),
                 contentDescription = icon.contentDescription,
@@ -132,9 +132,9 @@ fun AgentIconContent(
                         // it's the correct size. (`IconScene` is made much larger for clickability,
                         // so it can't be invoked there.)
                         .onLayoutRectChanged { bounds ->
-                            onAgentIconBoundsChangedForExternalApp(
-                                bounds.boundsInScreen.toAndroidRect()
-                            )
+                            val androidRectBounds = bounds.boundsInScreen.toAndroidRect()
+                            modifiableBounds = androidRectBounds
+                            onAgentIconBoundsChangedForExternalApp(androidRectBounds)
                         },
             )
 
