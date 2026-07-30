@@ -26,6 +26,7 @@
     {
       "name": "FrameworksMockingServicesTests",
       "options": [
+        { "include-filter": "com.android.server.pm.AllowlistDeviceConfigIntegratorTest" },
         { "include-filter": "com.android.server.pm.BackgroundUserSoundNotifierTest" },
         { "include-filter": "com.android.server.pm.HsumBootUserInitializerCreateInitialUserOnBootTest" },
         { "include-filter": "com.android.server.pm.HsumBootUserInitializerDesignateMainUserOnBootTest" },

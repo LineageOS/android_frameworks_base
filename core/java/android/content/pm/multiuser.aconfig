@@ -442,3 +442,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "hsu_activities_allowlist_device_config_integration"
+    namespace: "multiuser"
+    description: "Gates integration of HSU activities allowlist with DeviceConfig."
+    bug: "459539168"
+}

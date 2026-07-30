@@ -62,8 +62,8 @@ public final class UserActivitiesAllowlistTest
 
     @Override
     protected UserActivitiesAllowlist createAllowlist(@AllowlistMode int mode,
-            String... configAllowlist) {
-        return new UserActivitiesAllowlist(mode, configAllowlist);
+            String... elementNames) {
+        return new UserActivitiesAllowlist(mode, elementNames);
     }
 
     @Override
