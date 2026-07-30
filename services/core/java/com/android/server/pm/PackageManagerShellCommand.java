@@ -91,6 +91,7 @@ import android.os.ParcelFileDescriptor;
 import android.os.ParcelFileDescriptor.AutoCloseInputStream;
 import android.os.PersistableBundle;
 import android.os.Process;
+import android.os.RemoteCallback;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.ServiceSpecificException;
@@ -159,6 +160,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 class PackageManagerShellCommand extends ShellCommand {
     /** Path for streaming APK content */
@@ -839,6 +841,7 @@ class PackageManagerShellCommand extends ShellCommand {
     private int runListRegisteredAppStores() throws RemoteException {
         int userId = UserHandle.USER_CURRENT;
         boolean onlyInstalled = false;
+        boolean forceFetch = false;
 
         String opt;
         while ((opt = getNextOption()) != null) {
@@ -848,6 +851,9 @@ class PackageManagerShellCommand extends ShellCommand {
                     break;
                 case "--only-installed":
                     onlyInstalled = true;
+                    break;
+                case "--force-fetch":
+                    forceFetch = true;
                     break;
                 default:
                     getErrPrintWriter().println("Error: Unknown option " + opt);
@@ -864,6 +870,30 @@ class PackageManagerShellCommand extends ShellCommand {
         }
         final PrintWriter pw = getOutPrintWriter();
         final IPackageInstaller installer = mInterface.getPackageInstaller();
+        if (forceFetch) {
+            final CountDownLatch latch = new CountDownLatch(1);
+            final AtomicBoolean fetchSuccess = new AtomicBoolean(false);
+            RemoteCallback callback = new RemoteCallback(result -> {
+                if (result != null
+                        && result.getBoolean(Intent.EXTRA_RETURN_RESULT, false)) {
+                    fetchSuccess.set(true);
+                }
+                latch.countDown();
+            });
+            try {
+                installer.retryRegisteredAppStoreAllowlist(translatedUserId, callback);
+                if (!latch.await(5, TimeUnit.SECONDS)) {
+                    getErrPrintWriter().println(
+                            "Warning: Force fetch timed out waiting for AllowlistManager");
+                } else if (!fetchSuccess.get()) {
+                    getErrPrintWriter().println(
+                            "Warning: Force fetch failed to query AllowlistManager");
+                }
+            } catch (InterruptedException e) {
+                getErrPrintWriter().println("Error: Interrupted during force fetch");
+                Thread.currentThread().interrupt();
+            }
+        }
         final List<String> stores = installer.getRegisteredAppStores(translatedUserId);
         for (int i = 0; i < stores.size(); i++) {
             final String packageName = stores.get(i);
@@ -5059,10 +5089,13 @@ class PackageManagerShellCommand extends ShellCommand {
         pw.println("  list users");
         pw.println("    Prints all users.");
         pw.println("");
-        pw.println("  list registered-app-stores [--only-installed] [--user USER_ID]");
+        pw.println("  list registered-app-stores [--only-installed] [--force-fetch]");
+        pw.println("      [--user USER_ID]");
         pw.println("    Prints all currently allowlisted registered app stores on the device.");
         pw.println("    Options:");
         pw.println("      --only-installed: filter to only show installed registered app stores");
+        pw.println("      --force-fetch: force re-querying the allowlist from AllowlistManager");
+        pw.println("          before listing");
         pw.println("      --user USER_ID: specify user ID, defaults to current user");
         pw.println("");
         pw.println("  resolve-activity [--brief] [--components] [--query-flags FLAGS]");
