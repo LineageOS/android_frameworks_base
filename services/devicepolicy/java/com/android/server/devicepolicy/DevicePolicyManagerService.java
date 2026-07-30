@@ -16201,8 +16201,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         @Override
         public void registerAdvancedSecurityTelemetrySource(
                 @NonNull AdvancedSecurityTelemetrySourceType type,
-                @Nullable AdvancedSecurityTelemetrySource telemetrySource) {
+                @NonNull AdvancedSecurityTelemetrySource telemetrySource) {
             Objects.requireNonNull(type, "type must not be null");
+            Objects.requireNonNull(telemetrySource, "telemetrySource must not be null");
             if (!android.app.admin.flags.Flags.xdrReportingEnabled()) {
                 Slogf.w(
                         LOG_TAG,
@@ -16217,6 +16218,27 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     mNetworkTelemetrySource = telemetrySource;
                     if (mNetworkLogger != null) {
                         mNetworkLogger.setAdvancedSecurityTelemetrySource(telemetrySource);
+                    }
+                }
+            } else {
+                throw new IllegalArgumentException("Unknown telemetry source type: " + type);
+            }
+        }
+
+        @Override
+        public void unregisterAdvancedSecurityTelemetrySource(
+                @NonNull AdvancedSecurityTelemetrySourceType type) {
+            Objects.requireNonNull(type, "type must not be null");
+            if (!android.app.admin.flags.Flags.xdrReportingEnabled()) {
+                return;
+            }
+            if (type == AdvancedSecurityTelemetrySourceType.SECURITY_LOGS) {
+                mSecurityLogMonitor.setAdvancedSecurityTelemetrySource(null);
+            } else if (type == AdvancedSecurityTelemetrySourceType.NETWORK_LOGS) {
+                synchronized (getLockObject()) {
+                    mNetworkTelemetrySource = null;
+                    if (mNetworkLogger != null) {
+                        mNetworkLogger.setAdvancedSecurityTelemetrySource(null);
                     }
                 }
             } else {

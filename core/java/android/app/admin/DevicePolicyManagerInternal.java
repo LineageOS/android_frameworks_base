@@ -467,9 +467,18 @@ public abstract class DevicePolicyManagerInternal {
      * Registers a callback for pulling Advanced Security Telemetry events.
      *
      * @param type the type of telemetry source being registered
-     * @param telemetrySource the callback to register, or null to unregister
+     * @param telemetrySource the callback to register
+     * @see #unregisterAdvancedSecurityTelemetrySource
      */
     public abstract void registerAdvancedSecurityTelemetrySource(
             @NonNull AdvancedSecurityTelemetrySourceType type,
             @Nullable AdvancedSecurityTelemetrySource telemetrySource);
+
+    /**
+     * Unregisters a callback for pulling Advanced Security Telemetry events.
+     *
+     * @param type the type of telemetry source being unregistered
+     */
+    public abstract void unregisterAdvancedSecurityTelemetrySource(
+            @NonNull AdvancedSecurityTelemetrySourceType type);
 }
