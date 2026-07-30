@@ -170,11 +170,9 @@ public final class ClockManagerService extends IClockManagerService.Stub {
     }
 
     /** Returns the clock instance of the currently selected clock for the given user. */
-    @EnforcePermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+    @RequiresNoPermission
     @Override
     public ClockInstance getClockInstance(int userId) {
-        getClockInstance_enforcePermission();
-
         // Validate the user ID against the caller's credentials
         final int resolvedUserId =
                 ActivityManager.handleIncomingUser(

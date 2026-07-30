@@ -149,7 +149,7 @@ public class ClockManager {
 
     /** Returns the clock instance of the currently selected clock for the current user. */
     @Hide
-    @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+    @RequiresNoPermission
     @Nullable
     public ClockInstance getClockInstance() {
         int userId = mContext.getUserId();
@@ -237,6 +237,7 @@ public class ClockManager {
      * <p>The caller is responsible for closing the file descriptor when done ingesting the file.
      */
     @Hide
+    @RequiresNoPermission
     @Nullable
     public ParcelFileDescriptor getClockDescriptionFile() {
         verifyServiceRunning();

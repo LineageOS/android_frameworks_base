@@ -48,7 +48,7 @@ interface IClockManagerService {
      *
      * @hide
      */
-    @EnforcePermission("WRITE_SECURE_SETTINGS")
+    @RequiresNoPermission
     ClockInstance getClockInstance(int userId);
 
     /**
