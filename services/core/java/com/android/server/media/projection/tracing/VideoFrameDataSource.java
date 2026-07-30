@@ -46,8 +46,6 @@ public final class VideoFrameDataSource
     private static final String TAG = "VideoFrameDataSource";
     public static final String DATA_SOURCE_NAME = "android.display.video";
 
-
-
     static final float DEFAULT_SCALE = 0.5f;
     static final int DEFAULT_KEY_FRAME_INTERVAL_SECS = 2;
     static final long DEFAULT_MAX_STREAM_SIZE_BYTES = 256L * 1024 * 1024; // 256 MB per stream
@@ -63,8 +61,10 @@ public final class VideoFrameDataSource
         public final int format;
         public final int keyFrameIntervalSecs;
         public final long maxStreamSizeBytes;
+        public final int bitrateBps;
 
-        Config(float scale, int format, int keyFrameIntervalSecs, long maxStreamSizeBytes) {
+        Config(float scale, int format, int keyFrameIntervalSecs, long maxStreamSizeBytes,
+                int bitrateBps) {
             this.scale = scale > 0f ? scale : DEFAULT_SCALE;
             // Default to H.264: a single mirror -> encoder surface with inter-frame
             // compression and no per-frame GPU->CPU readback, so cost tracks on-screen
@@ -75,6 +75,7 @@ public final class VideoFrameDataSource
                     ? keyFrameIntervalSecs : DEFAULT_KEY_FRAME_INTERVAL_SECS;
             this.maxStreamSizeBytes = maxStreamSizeBytes > 0
                     ? maxStreamSizeBytes : DEFAULT_MAX_STREAM_SIZE_BYTES;
+            this.bitrateBps = bitrateBps;
         }
     }
 
@@ -139,6 +140,7 @@ public final class VideoFrameDataSource
         int format = 0;
         int keyFrameIntervalSecs = DEFAULT_KEY_FRAME_INTERVAL_SECS;
         long maxStreamSizeBytes = DEFAULT_MAX_STREAM_SIZE_BYTES;
+        int bitrateBps = 0;
         try {
             while (stream.nextField() != ProtoInputStream.NO_MORE_FIELDS) {
                 if (stream.getFieldNumber() != (int) DataSourceConfig.DISPLAY_VIDEO_CONFIG) {
@@ -157,6 +159,9 @@ public final class VideoFrameDataSource
                         case (int) DisplayVideoConfig.MAX_STREAM_SIZE_BYTES ->
                                 maxStreamSizeBytes =
                                         stream.readLong(DisplayVideoConfig.MAX_STREAM_SIZE_BYTES);
+                        case (int) DisplayVideoConfig.BITRATE_BPS ->
+                                bitrateBps =
+                                        stream.readInt(DisplayVideoConfig.BITRATE_BPS);
                         default -> { }
                     }
                 }
@@ -167,7 +172,8 @@ public final class VideoFrameDataSource
         }
         Log.d(TAG, "Config: scale=" + scale + " format=" + format
                 + " keyFrameIntervalSecs=" + keyFrameIntervalSecs
-                + " maxStreamSizeBytes=" + maxStreamSizeBytes);
-        return new Config(scale, format, keyFrameIntervalSecs, maxStreamSizeBytes);
+                + " maxStreamSizeBytes=" + maxStreamSizeBytes
+                + " bitrateBps=" + bitrateBps);
+        return new Config(scale, format, keyFrameIntervalSecs, maxStreamSizeBytes, bitrateBps);
     }
 }

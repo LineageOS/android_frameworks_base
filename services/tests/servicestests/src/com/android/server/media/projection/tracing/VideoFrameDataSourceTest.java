@@ -77,78 +77,94 @@ public class VideoFrameDataSourceTest {
 
     @Test
     public void config_allSetToValidValues_keepsThem() {
-        Config c = new Config(0.5f, Config.FORMAT_HEVC, 4, 64L * 1024 * 1024);
+        Config c = new Config(0.5f, Config.FORMAT_HEVC, 4, 64L * 1024 * 1024, 1_000_000);
         assertThat(c.scale).isEqualTo(0.5f);
         assertThat(c.format).isEqualTo(Config.FORMAT_HEVC);
         assertThat(c.keyFrameIntervalSecs).isEqualTo(4);
         assertThat(c.maxStreamSizeBytes).isEqualTo(64L * 1024 * 1024);
+        assertThat(c.bitrateBps).isEqualTo(1_000_000);
     }
 
     @Test
     public void config_allUnset_appliesEveryDefault() {
-        Config c = new Config(0f, Config.FORMAT_UNSPECIFIED, 0, 0);
+        Config c = new Config(0f, Config.FORMAT_UNSPECIFIED, 0, 0, 0);
         assertThat(c.scale).isEqualTo(VideoFrameDataSource.DEFAULT_SCALE);
         assertThat(c.format).isEqualTo(Config.FORMAT_H264);
         assertThat(c.keyFrameIntervalSecs)
                 .isEqualTo(VideoFrameDataSource.DEFAULT_KEY_FRAME_INTERVAL_SECS);
         assertThat(c.maxStreamSizeBytes)
                 .isEqualTo(VideoFrameDataSource.DEFAULT_MAX_STREAM_SIZE_BYTES);
+        assertThat(c.bitrateBps).isEqualTo(0);
     }
 
     @Test
     public void scale_zeroOrNegative_fallsBackToDefault() {
-        assertThat(new Config(0f, Config.FORMAT_UNSPECIFIED, 0, 0).scale)
+        assertThat(new Config(0f, Config.FORMAT_UNSPECIFIED, 0, 0, 0).scale)
                 .isEqualTo(VideoFrameDataSource.DEFAULT_SCALE);
-        assertThat(new Config(-1f, Config.FORMAT_UNSPECIFIED, 0, 0).scale)
+        assertThat(new Config(-1f, Config.FORMAT_UNSPECIFIED, 0, 0, 0).scale)
                 .isEqualTo(VideoFrameDataSource.DEFAULT_SCALE);
     }
 
     @Test
     public void scale_positive_isKept() {
-        assertThat(new Config(1.0f, Config.FORMAT_UNSPECIFIED, 0, 0).scale).isEqualTo(1.0f);
-        assertThat(new Config(0.1f, Config.FORMAT_UNSPECIFIED, 0, 0).scale).isEqualTo(0.1f);
+        assertThat(new Config(1.0f, Config.FORMAT_UNSPECIFIED, 0, 0, 0).scale).isEqualTo(1.0f);
+        assertThat(new Config(0.1f, Config.FORMAT_UNSPECIFIED, 0, 0, 0).scale).isEqualTo(0.1f);
     }
 
     @Test
     public void format_unspecified_defaultsToH264() {
-        assertThat(new Config(0f, Config.FORMAT_UNSPECIFIED, 0, 0).format)
+        assertThat(new Config(0f, Config.FORMAT_UNSPECIFIED, 0, 0, 0).format)
                 .isEqualTo(Config.FORMAT_H264);
     }
 
     @Test
     public void format_explicitH264AndHevc_areKept() {
-        assertThat(new Config(0f, Config.FORMAT_H264, 0, 0).format)
+        assertThat(new Config(0f, Config.FORMAT_H264, 0, 0, 0).format)
                 .isEqualTo(Config.FORMAT_H264);
-        assertThat(new Config(0f, Config.FORMAT_HEVC, 0, 0).format)
+        assertThat(new Config(0f, Config.FORMAT_HEVC, 0, 0, 0).format)
                 .isEqualTo(Config.FORMAT_HEVC);
     }
 
     @Test
     public void keyFrameInterval_zeroOrNegative_fallsBackToDefault() {
-        assertThat(new Config(0f, Config.FORMAT_UNSPECIFIED, 0, 0).keyFrameIntervalSecs)
+        assertThat(new Config(0f, Config.FORMAT_UNSPECIFIED, 0, 0, 0).keyFrameIntervalSecs)
                 .isEqualTo(VideoFrameDataSource.DEFAULT_KEY_FRAME_INTERVAL_SECS);
-        assertThat(new Config(0f, Config.FORMAT_UNSPECIFIED, -5, 0).keyFrameIntervalSecs)
+        assertThat(new Config(0f, Config.FORMAT_UNSPECIFIED, -5, 0, 0).keyFrameIntervalSecs)
                 .isEqualTo(VideoFrameDataSource.DEFAULT_KEY_FRAME_INTERVAL_SECS);
     }
 
     @Test
     public void keyFrameInterval_positive_isKept() {
-        assertThat(new Config(0f, Config.FORMAT_UNSPECIFIED, 10, 0).keyFrameIntervalSecs)
+        assertThat(new Config(0f, Config.FORMAT_UNSPECIFIED, 10, 0, 0).keyFrameIntervalSecs)
                 .isEqualTo(10);
     }
 
     @Test
     public void maxStreamSize_zeroOrNegative_fallsBackToDefault() {
-        assertThat(new Config(0f, Config.FORMAT_UNSPECIFIED, 0, 0).maxStreamSizeBytes)
+        assertThat(new Config(0f, Config.FORMAT_UNSPECIFIED, 0, 0, 0).maxStreamSizeBytes)
                 .isEqualTo(VideoFrameDataSource.DEFAULT_MAX_STREAM_SIZE_BYTES);
-        assertThat(new Config(0f, Config.FORMAT_UNSPECIFIED, 0, -1).maxStreamSizeBytes)
+        assertThat(new Config(0f, Config.FORMAT_UNSPECIFIED, 0, -1, 0).maxStreamSizeBytes)
                 .isEqualTo(VideoFrameDataSource.DEFAULT_MAX_STREAM_SIZE_BYTES);
     }
 
     @Test
     public void maxStreamSize_positive_isKept() {
-        assertThat(new Config(0f, Config.FORMAT_UNSPECIFIED, 0, 123_456L).maxStreamSizeBytes)
+        assertThat(new Config(0f, Config.FORMAT_UNSPECIFIED, 0, 123_456L, 0).maxStreamSizeBytes)
                 .isEqualTo(123_456L);
+    }
+
+    @Test
+    public void bitrate_zeroOrNegative_isKept() {
+        assertThat(new Config(0f, Config.FORMAT_UNSPECIFIED, 0, 0, 0).bitrateBps)
+                .isEqualTo(0);
+        assertThat(new Config(0f, Config.FORMAT_UNSPECIFIED, 0, 0, -100).bitrateBps)
+                .isEqualTo(-100);
+    }
+
+    @Test
+    public void bitrate_positive_isKept() {
+        assertThat(new Config(0f, Config.FORMAT_UNSPECIFIED, 0, 0, 123_456).bitrateBps)
+                .isEqualTo(123_456);
     }
 
     @Test

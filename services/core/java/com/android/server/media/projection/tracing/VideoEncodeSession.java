@@ -60,8 +60,11 @@ class VideoEncodeSession {
     // Video format and configuration constants
     // Minimum width or height dimension required by standard hardware encoders.
     private static final int MIN_VIDEO_DIMENSION = 2;
-    // Minimum target encoding bitrate to guarantee basic video quality.
-    private static final int MIN_BITRATE_BPS = 64_000;
+    // Minimum target encoding bitrate to guarantee basic video quality when dynamically calculated.
+    private static final int DEFAULT_MIN_BITRATE_BPS = 64_000;
+    // Absolute minimum bitrate allowed if the user explicitly requests one,
+    // to prevent encoder crashes.
+    private static final int ABSOLUTE_MIN_BITRATE_BPS = 10_000;
     // Bitrate calculation factor: target is ~2 bits per pixel per second.
     private static final int BITS_PER_PIXEL_FACTOR = 2;
     // Default budget frame rate required by encoders for rate-control budgeting.
@@ -153,7 +156,10 @@ class VideoEncodeSession {
         int width = Math.max(MIN_VIDEO_DIMENSION, (int) (info.logicalWidth * mConfig.scale)) & ~1;
         int height = Math.max(MIN_VIDEO_DIMENSION, (int) (info.logicalHeight * mConfig.scale)) & ~1;
         // VBR with a downscaled input keeps the stream small; ~2 bits/pixel/s budget.
-        int bitRate = Math.max(MIN_BITRATE_BPS, width * height * BITS_PER_PIXEL_FACTOR);
+        int bitRate =
+                mConfig.bitrateBps > 0
+                        ? Math.max(ABSOLUTE_MIN_BITRATE_BPS, mConfig.bitrateBps)
+                        : Math.max(DEFAULT_MIN_BITRATE_BPS, width * height * BITS_PER_PIXEL_FACTOR);
 
         try {
             MediaFormat format = MediaFormat.createVideoFormat(mMime, width, height);
