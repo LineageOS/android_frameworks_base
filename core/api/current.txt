@@ -29550,8 +29550,8 @@ package android.media.projection {
   @FlaggedApi("com.android.media.projection.flags.screen_recording_as_a_service") public static final class ScreenRecordingConfig.Builder {
     ctor public ScreenRecordingConfig.Builder();
     method @NonNull public android.media.projection.ScreenRecordingConfig build();
-    method @NonNull public android.media.projection.ScreenRecordingConfig.Builder setCompletionIntent(@Nullable android.app.PendingIntent);
-    method @NonNull public android.media.projection.ScreenRecordingConfig.Builder setCustomSaveLocationUri(@Nullable android.net.Uri);
+    method @NonNull public android.media.projection.ScreenRecordingConfig.Builder setCompletionIntent(@NonNull android.app.PendingIntent);
+    method @NonNull public android.media.projection.ScreenRecordingConfig.Builder setCustomSaveLocationUri(@NonNull android.net.Uri);
   }
 
 }

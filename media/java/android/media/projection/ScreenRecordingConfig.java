@@ -50,11 +50,11 @@ public final class ScreenRecordingConfig implements Parcelable {
     /**
      * Returns the optional content resolver Uri used to store the screen recording.
      *
-     * <p>If this is not set (or set to {@code null}), the output video will be saved
+     * <p>If this is omitted (or returns {@code null}), the output video will be saved
      * to the default system screen recording location. To receive the URI of the saved
-     * video, the caller must set a mutable completion {@link PendingIntent} using
-     * {@link PendingIntent#FLAG_MUTABLE}. The system will attach the URI as data to
-     * the payload intent when firing the completion intent.
+     * video, the caller needs to set a mutable completion {@link PendingIntent} using
+     * {@link PendingIntent#FLAG_MUTABLE}. The system will attach the URI to the payload intent
+     * data field (retrievable via {@link Intent#getData()}) when firing the completion intent.
      *
      * <p><b>Output Format</b>: The active system recorder writes the captured video directly
      * to the file descriptor of this Uri, completely ignoring the file extension. The
@@ -139,9 +139,9 @@ public final class ScreenRecordingConfig implements Parcelable {
         /**
          * Sets the custom save location URI.
          *
-         * <p>If this is not set (or set to {@code null}), the output video will be saved
-         * to the default system screen recording location. To receive the URI of the saved
-         * video, the caller must set a mutable completion {@link PendingIntent} using
+         * <p>If this is omitted, the output video will be saved to the default system
+         * screen recording location. To receive the URI of the saved video, the caller
+         * needs to set a mutable completion {@link PendingIntent} using
          * {@link PendingIntent#FLAG_MUTABLE}. The system will attach the URI as data to
          * the payload intent when firing the completion intent.
          *
@@ -151,10 +151,13 @@ public final class ScreenRecordingConfig implements Parcelable {
          * a standard format that is playable and decodable on the device itself. Callers
          * should programmatically inspect the actual MIME type of the written file
          * post-recording before processing or sharing.
+         *
+         * @param uri The custom save location URI. Must not be null.
+         * @return This builder.
          */
         @NonNull
-        public Builder setCustomSaveLocationUri(@Nullable Uri uri) {
-            mCustomSaveLocationUri = uri;
+        public Builder setCustomSaveLocationUri(@NonNull Uri uri) {
+            mCustomSaveLocationUri = Objects.requireNonNull(uri, "uri must not be null");
             return this;
         }
 
@@ -163,11 +166,11 @@ public final class ScreenRecordingConfig implements Parcelable {
          * application once the recording is finished.
          *
          * <p>Developers can construct this {@code PendingIntent} to point to an Activity,
-         * BroadcastReceiver, or Service in their own app. This allows them to be notified
-         * in the background when the recording finishes, or to bring the user back to the
-         * application. If the caller relies on the default system screen recording location
-         * (by not setting a custom save location URI) and wishes to receive the saved video's
-         * URI, this {@code PendingIntent} must be mutable. For example, to launch an Activity:
+         * BroadcastReceiver, or Service in their own app. If omitted, the default system
+         * post-recording notification will handle the finished recording. If the caller
+         * relies on the default system screen recording location (by not setting a custom save
+         * location URI) and wishes to receive the saved video's URI, this {@code PendingIntent}
+         * needs to be mutable. For example, to launch an Activity:
          * <pre>
          * Intent intent = new Intent(context, MainActivity.class);
          * PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent,
@@ -177,12 +180,12 @@ public final class ScreenRecordingConfig implements Parcelable {
          * <p>The target component can then retrieve the saved video's {@link Uri} from the
          * intent data field via {@link Intent#getData()}.
          *
-         * @param intent The intent to fire when the recording finishes.
+         * @param intent The intent to fire when the recording finishes. Must not be null.
          * @return This builder.
          */
         @NonNull
-        public Builder setCompletionIntent(@Nullable PendingIntent intent) {
-            mCompletionIntent = intent;
+        public Builder setCompletionIntent(@NonNull PendingIntent intent) {
+            mCompletionIntent = Objects.requireNonNull(intent, "intent must not be null");
             return this;
         }
 

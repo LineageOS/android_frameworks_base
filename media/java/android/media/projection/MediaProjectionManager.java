@@ -275,19 +275,29 @@ public final class MediaProjectionManager {
      * application, provide a {@link PendingIntent} via
      * {@link ScreenRecordingConfig.Builder#setCompletionIntent(PendingIntent)}.
      *
-     * <p><b>Lifecycle & Error Handling</b>: If a screen recording session is already active,
-     * subsequent calls to this method are rejected immediately. The final outcome of the
-     * recording session is delivered asynchronously via the completion {@link PendingIntent}:
+     * <p><b>Lifecycle & Error Handling</b>:
      * <ul>
-     *   <li><b>Success</b>: The completion intent is sent with result code
-     *       {@link android.app.Activity#RESULT_OK}. The {@link Uri} of the saved video can be
-     *       retrieved from the intent's data via {@link Intent#getData()}.
-     *   <li><b>Cancellation or Error</b>: The completion intent is sent with result code
-     *       {@link android.app.Activity#RESULT_CANCELED}.
+     *   <li><b>Synchronous Rejection</b>: Throws {@link SecurityException} if the calling
+     *       app is not in the foreground, or {@link IllegalStateException} if a screen
+     *       recording session is already active or the system recorder component is
+     *       unavailable.
+     *   <li><b>Asynchronous Completion</b>: Once recording starts, the final outcome is
+     *       delivered asynchronously via the completion {@link PendingIntent} (if provided):
+     *       <ul>
+     *         <li><b>Success</b>: Fired with result code {@link android.app.Activity#RESULT_OK}.
+     *             The {@link Uri} of the saved video can be retrieved via {@link Intent#getData()}.
+     *         <li><b>Cancellation or Runtime Failure</b>: If the recording fails
+     *             asynchronously (e.g., low storage space mid-recording, display disconnect,
+     *             or user cancellation), fired with result code
+     *             {@link android.app.Activity#RESULT_CANCELED} and no URI.
+     *       </ul>
      * </ul>
-     * Note that to receive the saved URI in {@link Intent#getData()}, the {@link PendingIntent}
-     * must be created with {@link PendingIntent#FLAG_MUTABLE}. Intermediate session states
-     * (e.g., recording started) do not trigger notifications to the caller.
+     *
+     * <p>Note that to receive the saved URI in {@link Intent#getData()}, the
+     * {@link PendingIntent} needs to be created with {@link PendingIntent#FLAG_MUTABLE}.
+     * If omitted, the default system post-recording notification handles the recording outcome.
+     * Intermediate session states (e.g., recording started) do not trigger notifications to
+     * the caller.
      *
      * <p><b>Calling Requirements</b>: The calling application must be running in the foreground
      * when invoking this method.
@@ -304,6 +314,8 @@ public final class MediaProjectionManager {
      * post-recording before processing or sharing.
      *
      * @param config Configuration for starting the system screen recorder.
+     * @throws SecurityException If the calling application is not in the foreground.
+     * @throws IllegalStateException If a screen recording session is already active.
      */
     @FlaggedApi(Flags.FLAG_SCREEN_RECORDING_AS_A_SERVICE)
     public void startScreenRecorder(@NonNull ScreenRecordingConfig config) {
