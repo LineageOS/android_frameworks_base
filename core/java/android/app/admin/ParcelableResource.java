@@ -44,9 +44,8 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
- * Used to store the required information to load a resource that was updated using
- * {@link DevicePolicyResourcesManager#setDrawables} and
- * {@link DevicePolicyResourcesManager#setStrings}.
+ * Used to store the required information to load a resource that was updated using {@link
+ * DevicePolicyResourcesManager#setDrawables} and {@link DevicePolicyResourcesManager#setStrings}.
  */
 @Hide
 public final class ParcelableResource implements Parcelable {
@@ -61,12 +60,10 @@ public final class ParcelableResource implements Parcelable {
     public static final int RESOURCE_TYPE_DRAWABLE = 1;
     public static final int RESOURCE_TYPE_STRING = 2;
 
-
     @Retention(RetentionPolicy.SOURCE)
-    @IntDef(prefix = { "RESOURCE_TYPE_" }, value = {
-            RESOURCE_TYPE_DRAWABLE,
-            RESOURCE_TYPE_STRING
-    })
+    @IntDef(
+            prefix = {"RESOURCE_TYPE_"},
+            value = {RESOURCE_TYPE_DRAWABLE, RESOURCE_TYPE_STRING})
     public @interface ResourceType {}
 
     private final int mResourceId;
@@ -75,12 +72,11 @@ public final class ParcelableResource implements Parcelable {
     private final int mResourceType;
 
     /**
-     *
      * Creates a {@code ParcelableDevicePolicyResource} for the given {@code resourceId} and
      * verifies that it exists in the package of the given {@code context}.
      *
      * @param context for the package containing the {@code resourceId} to use as the updated
-     *                resource
+     *     resource
      * @param resourceId of the resource to use as an updated resource
      * @param resourceType see {@link ResourceType}
      */
@@ -101,7 +97,9 @@ public final class ParcelableResource implements Parcelable {
      * any verifications on whether the given {@code resourceId} actually exists.
      */
     private ParcelableResource(
-            @AnyRes int resourceId, @NonNull String packageName, @NonNull String resourceName,
+            @AnyRes int resourceId,
+            @NonNull String packageName,
+            @NonNull String resourceName,
             @ResourceType int resourceType) {
         this.mResourceId = resourceId;
         this.mPackageName = requireNonNull(packageName);
@@ -115,23 +113,22 @@ public final class ParcelableResource implements Parcelable {
         switch (resourceType) {
             case RESOURCE_TYPE_DRAWABLE:
                 if (!hasDrawableInCallingPackage(context, resourceId)) {
-                    throw new IllegalStateException(String.format(
-                            "Drawable with id %d doesn't exist in the calling package %s",
-                            resourceId,
-                            context.getPackageName()));
+                    throw new IllegalStateException(
+                            String.format(
+                                    "Drawable with id %d doesn't exist in the calling package %s",
+                                    resourceId, context.getPackageName()));
                 }
                 break;
             case RESOURCE_TYPE_STRING:
                 if (!hasStringInCallingPackage(context, resourceId)) {
-                    throw new IllegalStateException(String.format(
-                            "String with id %d doesn't exist in the calling package %s",
-                            resourceId,
-                            context.getPackageName()));
+                    throw new IllegalStateException(
+                            String.format(
+                                    "String with id %d doesn't exist in the calling package %s",
+                                    resourceId, context.getPackageName()));
                 }
                 break;
             default:
-                throw new IllegalArgumentException(
-                        "Unknown ResourceType: " + resourceType);
+                throw new IllegalArgumentException("Unknown ResourceType: " + resourceType);
         }
     }
 
@@ -175,13 +172,11 @@ public final class ParcelableResource implements Parcelable {
      * provided {@code context}.
      *
      * <p>Returns the default drawable by calling the {@code defaultDrawableLoader} if the updated
-     * drawable was not found or could not be loaded.</p>
+     * drawable was not found or could not be loaded.
      */
     @Nullable
     public Drawable getDrawable(
-            Context context,
-            int density,
-            @NonNull Supplier<Drawable> defaultDrawableLoader) {
+            Context context, int density, @NonNull Supplier<Drawable> defaultDrawableLoader) {
         // TODO(b/203548565): properly handle edge case when the device manager role holder is
         //  unavailable because it's being updated.
         try {
@@ -196,16 +191,14 @@ public final class ParcelableResource implements Parcelable {
 
     /**
      * Loads the string with id {@code mResourceId} from {@code mPackageName} using the
-     * configuration returned from {@link Resources#getConfiguration} of the provided
-     * {@code context}.
+     * configuration returned from {@link Resources#getConfiguration} of the provided {@code
+     * context}.
      *
-     * <p>Returns the default string by calling  {@code defaultStringLoader} if the updated
-     * string was not found or could not be loaded.</p>
+     * <p>Returns the default string by calling {@code defaultStringLoader} if the updated string
+     * was not found or could not be loaded.
      */
     @Nullable
-    public String getString(
-            Context context,
-            @NonNull Supplier<String> defaultStringLoader) {
+    public String getString(Context context, @NonNull Supplier<String> defaultStringLoader) {
         // TODO(b/203548565): properly handle edge case when the device manager role holder is
         //  unavailable because it's being updated.
         try {
@@ -220,11 +213,11 @@ public final class ParcelableResource implements Parcelable {
 
     /**
      * Loads the string with id {@code mResourceId} from {@code mPackageName} using the
-     * configuration returned from {@link Resources#getConfiguration} of the provided
-     * {@code context}.
+     * configuration returned from {@link Resources#getConfiguration} of the provided {@code
+     * context}.
      *
-     * <p>Returns the default string by calling  {@code defaultStringLoader} if the updated
-     * string was not found or could not be loaded.</p>
+     * <p>Returns the default string by calling {@code defaultStringLoader} if the updated string
+     * was not found or could not be loaded.
      */
     @Nullable
     public String getString(
@@ -250,34 +243,33 @@ public final class ParcelableResource implements Parcelable {
     private Resources getAppResourcesWithCallersConfiguration(Context context)
             throws PackageManager.NameNotFoundException {
         PackageManager pm = context.getPackageManager();
-        ApplicationInfo ai = pm.getApplicationInfo(
-                mPackageName,
-                PackageManager.MATCH_UNINSTALLED_PACKAGES
-                        | PackageManager.GET_SHARED_LIBRARY_FILES);
+        ApplicationInfo ai =
+                pm.getApplicationInfo(
+                        mPackageName,
+                        PackageManager.MATCH_UNINSTALLED_PACKAGES
+                                | PackageManager.GET_SHARED_LIBRARY_FILES);
         return pm.getResourcesForApplication(ai, context.getResources().getConfiguration());
     }
 
     private void verifyResourceName(Resources resources) throws IllegalStateException {
         String name = resources.getResourceName(mResourceId);
         if (!mResourceName.equals(name)) {
-            throw new IllegalStateException(String.format("Current resource name %s for resource id"
-                            + " %d has changed from the previously stored resource name %s.",
-                    name, mResourceId, mResourceName));
+            throw new IllegalStateException(
+                    String.format(
+                            "Current resource name %s for resource id %d has changed from the"
+                                + " previously stored resource name %s.",
+                            name, mResourceId, mResourceName));
         }
     }
 
-    /**
-     * returns the {@link Drawable} loaded from calling {@code defaultDrawableLoader}.
-     */
+    /** returns the {@link Drawable} loaded from calling {@code defaultDrawableLoader}. */
     @Nullable
     public static Drawable loadDefaultDrawable(@NonNull Supplier<Drawable> defaultDrawableLoader) {
         Objects.requireNonNull(defaultDrawableLoader, "defaultDrawableLoader can't be null");
         return defaultDrawableLoader.get();
     }
 
-    /**
-     * returns the {@link String} loaded from calling {@code defaultStringLoader}.
-     */
+    /** returns the {@link String} loaded from calling {@code defaultStringLoader}. */
     @Nullable
     public static String loadDefaultString(@NonNull Supplier<String> defaultStringLoader) {
         Objects.requireNonNull(defaultStringLoader, "defaultStringLoader can't be null");
@@ -296,21 +288,19 @@ public final class ParcelableResource implements Parcelable {
     }
 
     /**
-     * Creates a new {@code ParcelableDevicePolicyResource} using the content of
-     * {@code xmlPullParser}.
+     * Creates a new {@code ParcelableDevicePolicyResource} using the content of {@code
+     * xmlPullParser}.
      */
     public static ParcelableResource createFromXml(TypedXmlPullParser xmlPullParser)
             throws XmlPullParserException, IOException {
         int resourceId = xmlPullParser.getAttributeInt(/* namespace= */ null, ATTR_RESOURCE_ID);
-        String packageName = xmlPullParser.getAttributeValue(
-                /* namespace= */ null, ATTR_PACKAGE_NAME);
-        String resourceName = xmlPullParser.getAttributeValue(
-                /* namespace= */ null, ATTR_RESOURCE_NAME);
-        int resourceType = xmlPullParser.getAttributeInt(
-                /* namespace= */ null, ATTR_RESOURCE_TYPE);
+        String packageName =
+                xmlPullParser.getAttributeValue(/* namespace= */ null, ATTR_PACKAGE_NAME);
+        String resourceName =
+                xmlPullParser.getAttributeValue(/* namespace= */ null, ATTR_RESOURCE_NAME);
+        int resourceType = xmlPullParser.getAttributeInt(/* namespace= */ null, ATTR_RESOURCE_TYPE);
 
-        return new ParcelableResource(
-                resourceId, packageName, resourceName, resourceType);
+        return new ParcelableResource(resourceId, packageName, resourceName, resourceType);
     }
 
     @Override

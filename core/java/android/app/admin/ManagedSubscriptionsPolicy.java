@@ -34,36 +34,31 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Objects;
 
-/**
- * A policy class that describes how managed SIM subscriptions should behave on the device.
- */
+/** A policy class that describes how managed SIM subscriptions should behave on the device. */
 public final class ManagedSubscriptionsPolicy implements Parcelable {
     private static final String TAG = "ManagedSubscriptionsPolicy";
 
     @Hide
     @Retention(RetentionPolicy.SOURCE)
-    @IntDef(prefix = {"TYPE_"}, value = {TYPE_ALL_PERSONAL_SUBSCRIPTIONS,
-            TYPE_ALL_MANAGED_SUBSCRIPTIONS})
-    @interface ManagedSubscriptionsPolicyType {
-    }
+    @IntDef(
+            prefix = {"TYPE_"},
+            value = {TYPE_ALL_PERSONAL_SUBSCRIPTIONS, TYPE_ALL_MANAGED_SUBSCRIPTIONS})
+    @interface ManagedSubscriptionsPolicyType {}
 
-    /**
-     * Represents default policy to not have any managed subscriptions on the device.
-     */
+    /** Represents default policy to not have any managed subscriptions on the device. */
     public static final int TYPE_ALL_PERSONAL_SUBSCRIPTIONS = 0;
 
     /**
-     * Represents policy to have only managed subscriptions on the device, any existing and
-     * future subscriptions on the device are exclusively associated with the managed profile.
+     * Represents policy to have only managed subscriptions on the device, any existing and future
+     * subscriptions on the device are exclusively associated with the managed profile.
      *
      * <p>When a subscription is associated with the managed profile, incoming/outgoing calls and
-     * text message using that subscription would only work via apps on managed profile.
-     * Also, Call logs and messages would be accessible only from the managed profile.
+     * text message using that subscription would only work via apps on managed profile. Also, Call
+     * logs and messages would be accessible only from the managed profile.
      */
     public static final int TYPE_ALL_MANAGED_SUBSCRIPTIONS = 1;
 
-    @ManagedSubscriptionsPolicyType
-    private final int mPolicyType;
+    @ManagedSubscriptionsPolicyType private final int mPolicyType;
 
     private static final String KEY_POLICY_TYPE = "policy_type";
 
@@ -79,8 +74,8 @@ public final class ManagedSubscriptionsPolicy implements Parcelable {
     public static final Parcelable.Creator<ManagedSubscriptionsPolicy> CREATOR =
             new Parcelable.Creator<ManagedSubscriptionsPolicy>() {
                 public ManagedSubscriptionsPolicy createFromParcel(Parcel in) {
-                    ManagedSubscriptionsPolicy policy = new ManagedSubscriptionsPolicy(
-                            in.readInt());
+                    ManagedSubscriptionsPolicy policy =
+                            new ManagedSubscriptionsPolicy(in.readInt());
                     return policy;
                 }
 
@@ -137,8 +132,9 @@ public final class ManagedSubscriptionsPolicy implements Parcelable {
     @Nullable
     public static ManagedSubscriptionsPolicy readFromXml(@NonNull TypedXmlPullParser parser) {
         try {
-            ManagedSubscriptionsPolicy policy = new ManagedSubscriptionsPolicy(
-                    parser.getAttributeInt(null, KEY_POLICY_TYPE, -1));
+            ManagedSubscriptionsPolicy policy =
+                    new ManagedSubscriptionsPolicy(
+                            parser.getAttributeInt(null, KEY_POLICY_TYPE, -1));
 
             return policy;
         } catch (IllegalArgumentException e) {

@@ -43,18 +43,17 @@ public final class DevicePolicyDrawableResource implements Parcelable {
      * Creates an object containing the required information for updating an enterprise drawable
      * resource using {@link DevicePolicyResourcesManager#setDrawables}.
      *
-     * <p>It will be used to update the drawable defined by {@code drawableId} with style
-     * {@code drawableStyle} located in source {@code drawableSource} to the drawable with ID
-     * {@code resourceIdInCallingPackage} in the calling package</p>
+     * <p>It will be used to update the drawable defined by {@code drawableId} with style {@code
+     * drawableStyle} located in source {@code drawableSource} to the drawable with ID {@code
+     * resourceIdInCallingPackage} in the calling package
      *
      * @param drawableId The ID of the drawable to update.
      * @param drawableStyle The style of the drawable to update.
      * @param drawableSource The source of the drawable to update.
      * @param resourceIdInCallingPackage The ID of the drawable resource in the calling package to
-     *        use as an updated resource.
-     *
-     * @throws IllegalStateException if the resource with ID
-     * {@code resourceIdInCallingPackage} doesn't exist in the {@code context} package.
+     *     use as an updated resource.
+     * @throws IllegalStateException if the resource with ID {@code resourceIdInCallingPackage}
+     *     doesn't exist in the {@code context} package.
      */
     public DevicePolicyDrawableResource(
             @NonNull Context context,
@@ -62,8 +61,14 @@ public final class DevicePolicyDrawableResource implements Parcelable {
             @NonNull String drawableStyle,
             @NonNull String drawableSource,
             @DrawableRes int resourceIdInCallingPackage) {
-        this(drawableId, drawableStyle, drawableSource, resourceIdInCallingPackage,
-                new ParcelableResource(context, resourceIdInCallingPackage,
+        this(
+                drawableId,
+                drawableStyle,
+                drawableSource,
+                resourceIdInCallingPackage,
+                new ParcelableResource(
+                        context,
+                        resourceIdInCallingPackage,
                         ParcelableResource.RESOURCE_TYPE_DRAWABLE));
     }
 
@@ -89,63 +94,58 @@ public final class DevicePolicyDrawableResource implements Parcelable {
     /**
      * Creates an object containing the required information for updating an enterprise drawable
      * resource using {@link DevicePolicyResourcesManager#setDrawables}.
-     * <p>It will be used to update the drawable defined by {@code drawableId} with style
-     * {@code drawableStyle} to the drawable with ID {@code resourceIdInCallingPackage} in the
-     * calling package</p>
+     *
+     * <p>It will be used to update the drawable defined by {@code drawableId} with style {@code
+     * drawableStyle} to the drawable with ID {@code resourceIdInCallingPackage} in the calling
+     * package
      *
      * @param drawableId The ID of the drawable to update.
      * @param drawableStyle The style of the drawable to update.
      * @param resourceIdInCallingPackage The ID of the drawable resource in the calling package to
-     *        use as an updated resource.
-     *
-     * @throws IllegalStateException if the resource with ID
-     * {@code resourceIdInCallingPackage} doesn't exist in the calling package.
+     *     use as an updated resource.
+     * @throws IllegalStateException if the resource with ID {@code resourceIdInCallingPackage}
+     *     doesn't exist in the calling package.
      */
     public DevicePolicyDrawableResource(
             @NonNull Context context,
             @NonNull String drawableId,
             @NonNull String drawableStyle,
             @DrawableRes int resourceIdInCallingPackage) {
-       this(context, drawableId, drawableStyle, DevicePolicyResources.UNDEFINED,
-               resourceIdInCallingPackage);
+        this(
+                context,
+                drawableId,
+                drawableStyle,
+                DevicePolicyResources.UNDEFINED,
+                resourceIdInCallingPackage);
     }
 
-    /**
-     * Returns the ID of the drawable to update.
-     */
+    /** Returns the ID of the drawable to update. */
     @NonNull
     public String getDrawableId() {
         return mDrawableId;
     }
 
-    /**
-     * Returns the style of the drawable to update
-     */
+    /** Returns the style of the drawable to update */
     @NonNull
     public String getDrawableStyle() {
         return mDrawableStyle;
     }
 
-    /**
-     * Returns the source of the drawable to update.
-     */
+    /** Returns the source of the drawable to update. */
     @NonNull
     public String getDrawableSource() {
         return mDrawableSource;
     }
 
     /**
-     * Returns the ID of the drawable resource in the calling package to use as an updated
-     * resource.
+     * Returns the ID of the drawable resource in the calling package to use as an updated resource.
      */
     @DrawableRes
     public int getResourceIdInCallingPackage() {
         return mResourceIdInCallingPackage;
     }
 
-    /**
-     * Returns the {@link ParcelableResource} of the drawable.
-     */
+    /** Returns the {@link ParcelableResource} of the drawable. */
     @Hide
     @NonNull
     public ParcelableResource getResource() {
@@ -166,8 +166,12 @@ public final class DevicePolicyDrawableResource implements Parcelable {
 
     @Override
     public int hashCode() {
-        return Objects.hash(mDrawableId, mDrawableStyle, mDrawableSource,
-                mResourceIdInCallingPackage, mResource);
+        return Objects.hash(
+                mDrawableId,
+                mDrawableStyle,
+                mDrawableSource,
+                mResourceIdInCallingPackage,
+                mResource);
     }
 
     @Override
@@ -195,7 +199,10 @@ public final class DevicePolicyDrawableResource implements Parcelable {
                     ParcelableResource resource = in.readTypedObject(ParcelableResource.CREATOR);
 
                     return new DevicePolicyDrawableResource(
-                            drawableId, drawableStyle, drawableSource, resourceIdInCallingPackage,
+                            drawableId,
+                            drawableStyle,
+                            drawableSource,
+                            resourceIdInCallingPackage,
                             resource);
                 }
 

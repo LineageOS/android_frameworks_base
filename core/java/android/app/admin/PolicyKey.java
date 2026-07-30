@@ -23,10 +23,10 @@ import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.os.Bundle;
 import android.os.Parcelable;
+import android.util.Log;
 
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
-import android.util.Log;
 
 import org.xmlpull.v1.XmlPullParserException;
 
@@ -34,8 +34,8 @@ import java.io.IOException;
 import java.util.Objects;
 
 /**
- * Abstract class used to identify a policy returned from
- * {@link DevicePolicyManager#getDevicePolicyState()}.
+ * Abstract class used to identify a policy returned from {@link
+ * DevicePolicyManager#getDevicePolicyState()}.
  */
 // This is ok as the constructor is hidden and all subclasses have implemented Parcelable.
 @SuppressLint({"ParcelNotFinal", "ParcelCreator"})
@@ -44,8 +44,7 @@ public abstract class PolicyKey implements Parcelable {
 
     static final String TAG = "PolicyKey";
 
-    @Hide
-    static final String ATTR_POLICY_IDENTIFIER = "policy-identifier";
+    @Hide static final String ATTR_POLICY_IDENTIFIER = "policy-identifier";
 
     private final String mIdentifier;
 
@@ -54,9 +53,7 @@ public abstract class PolicyKey implements Parcelable {
         mIdentifier = Objects.requireNonNull(identifier);
     }
 
-    /**
-     * Returns the string identifier for this policy.
-     */
+    /** Returns the string identifier for this policy. */
     @NonNull
     public String getIdentifier() {
         return mIdentifier;
@@ -73,8 +70,7 @@ public abstract class PolicyKey implements Parcelable {
     @Hide
     @Nullable
     public static PolicyKey readGenericPolicyKeyFromXml(TypedXmlPullParser parser) {
-        String identifier = parser.getAttributeValue(
-                /* namespace= */ null, ATTR_POLICY_IDENTIFIER);
+        String identifier = parser.getAttributeValue(/* namespace= */ null, ATTR_POLICY_IDENTIFIER);
         if (identifier == null) {
             Log.wtf(TAG, "Error parsing generic policy key, identifier is null.");
             return null;

@@ -65,19 +65,15 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 
-/**
- * Utility class that provides functionality to create provisioning intents from nfc intents.
- */
+/** Utility class that provides functionality to create provisioning intents from nfc intents. */
 final class ProvisioningIntentHelper {
 
     private static final Map<String, Class> EXTRAS_TO_CLASS_MAP = createExtrasToClassMap();
 
     private static final String TAG = "ProvisioningIntentHelper";
 
-    /**
-     * This class is never instantiated
-     */
-    private ProvisioningIntentHelper() { }
+    /** This class is never instantiated */
+    private ProvisioningIntentHelper() {}
 
     @Nullable
     public static Intent createProvisioningIntentFromNfcIntent(@NonNull Intent nfcIntent) {
@@ -96,7 +92,6 @@ final class ProvisioningIntentHelper {
 
         return null;
     }
-
 
     private static Intent createProvisioningIntentFromNdefRecord(NdefRecord firstRecord) {
         requireNonNull(firstRecord);
@@ -145,26 +140,24 @@ final class ProvisioningIntentHelper {
     private static void addPropertyToBundle(
             String propertyName, Properties properties, Bundle bundle) {
         if (EXTRAS_TO_CLASS_MAP.get(propertyName) == ComponentName.class) {
-            ComponentName componentName = ComponentName.unflattenFromString(
-                    properties.getProperty(propertyName));
+            ComponentName componentName =
+                    ComponentName.unflattenFromString(properties.getProperty(propertyName));
             bundle.putParcelable(propertyName, componentName);
         } else if (EXTRAS_TO_CLASS_MAP.get(propertyName) == PersistableBundle.class) {
             try {
-                bundle.putParcelable(propertyName,
-                        deserializeExtrasBundle(properties, propertyName));
+                bundle.putParcelable(
+                        propertyName, deserializeExtrasBundle(properties, propertyName));
             } catch (IOException e) {
-                Log.e(TAG,
-                        "Failed to parse " + propertyName + ".", e);
+                Log.e(TAG, "Failed to parse " + propertyName + ".", e);
             }
         } else if (EXTRAS_TO_CLASS_MAP.get(propertyName) == Boolean.class) {
-            bundle.putBoolean(propertyName,
-                    Boolean.parseBoolean(properties.getProperty(propertyName)));
+            bundle.putBoolean(
+                    propertyName, Boolean.parseBoolean(properties.getProperty(propertyName)));
         } else if (EXTRAS_TO_CLASS_MAP.get(propertyName) == Long.class) {
             bundle.putLong(propertyName, Long.parseLong(properties.getProperty(propertyName)));
         } else if (EXTRAS_TO_CLASS_MAP.get(propertyName) == Integer.class) {
             bundle.putInt(propertyName, Integer.parseInt(properties.getProperty(propertyName)));
-        }
-        else {
+        } else {
             bundle.putString(propertyName, properties.getProperty(propertyName));
         }
     }
@@ -172,10 +165,11 @@ final class ProvisioningIntentHelper {
     /**
      * Get a {@link PersistableBundle} from a {@code String} property in a {@link Properties}
      * object.
+     *
      * @param properties the source of the extra
      * @param extraName key into the {@link Properties} object
-     * @return the {@link PersistableBundle} or {@code null} if there was no property with the
-     * given name
+     * @return the {@link PersistableBundle} or {@code null} if there was no property with the given
+     *     name
      * @throws IOException if there was an error parsing the property
      */
     private static PersistableBundle deserializeExtrasBundle(
@@ -207,13 +201,11 @@ final class ProvisioningIntentHelper {
     }
 
     private static boolean containsRequiredProvisioningExtras(Bundle bundle) {
-        return bundle.containsKey(EXTRA_PROVISIONING_DEVICE_ADMIN_PACKAGE_NAME) ||
-                bundle.containsKey(EXTRA_PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME);
+        return bundle.containsKey(EXTRA_PROVISIONING_DEVICE_ADMIN_PACKAGE_NAME)
+                || bundle.containsKey(EXTRA_PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME);
     }
 
-    /**
-     * Returns the first {@link NdefRecord} found with a recognized MIME-type
-     */
+    /** Returns the first {@link NdefRecord} found with a recognized MIME-type */
     private static NdefRecord getFirstNdefRecord(Intent nfcIntent) {
         Parcelable[] ndefMessages = nfcIntent.getParcelableArrayExtra(EXTRA_NDEF_MESSAGES);
         if (ndefMessages == null) {

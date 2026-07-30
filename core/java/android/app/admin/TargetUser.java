@@ -24,63 +24,40 @@ import android.annotation.TestApi;
 import java.util.Objects;
 
 /**
- * Class representing the target user of a policy set by an admin
- * (set from {@link DevicePolicyManager}), this is passed in to
- * {@link PolicyUpdateReceiver#onPolicySetResult} and
+ * Class representing the target user of a policy set by an admin (set from {@link
+ * DevicePolicyManager}), this is passed in to {@link PolicyUpdateReceiver#onPolicySetResult} and
  * {@link PolicyUpdateReceiver#onPolicyChanged}.
  */
 public final class TargetUser {
 
-    /**
-     * Indicates that the policy relates to the user the admin is installed on.
-     */
-    @TestApi
-    public static final int LOCAL_USER_ID = -1;
+    /** Indicates that the policy relates to the user the admin is installed on. */
+    @TestApi public static final int LOCAL_USER_ID = -1;
 
-    /**
-     * For admins of profiles, this indicates that the policy relates to the parent profile.
-     */
-    @TestApi
-    public static final int PARENT_USER_ID = -2;
+    /** For admins of profiles, this indicates that the policy relates to the parent profile. */
+    @TestApi public static final int PARENT_USER_ID = -2;
 
-    /**
-     * This indicates the policy is a global policy.
-     */
-    @TestApi
-    public static final int GLOBAL_USER_ID = -3;
+    /** This indicates the policy is a global policy. */
+    @TestApi public static final int GLOBAL_USER_ID = -3;
 
-    /**
-     * Indicates that the policy relates to some unknown user on the device.
-     */
-    @TestApi
-    public static final int UNKNOWN_USER_ID = -3;
+    /** Indicates that the policy relates to some unknown user on the device. */
+    @TestApi public static final int UNKNOWN_USER_ID = -3;
 
-    /**
-     * Indicates that the policy relates to the user the admin is installed on.
-     */
-    @NonNull
-    public static final TargetUser LOCAL_USER = new TargetUser(LOCAL_USER_ID);
+    /** Indicates that the policy relates to the user the admin is installed on. */
+    @NonNull public static final TargetUser LOCAL_USER = new TargetUser(LOCAL_USER_ID);
 
-    /**
-     * For admins of profiles, this indicates that the policy relates to the parent profile.
-     */
-    @NonNull
-    public static final TargetUser PARENT_USER = new TargetUser(PARENT_USER_ID);
+    /** For admins of profiles, this indicates that the policy relates to the parent profile. */
+    @NonNull public static final TargetUser PARENT_USER = new TargetUser(PARENT_USER_ID);
 
-    /**
-     * This indicates the policy is a global policy.
-     */
-    @NonNull
-    public static final TargetUser GLOBAL = new TargetUser(GLOBAL_USER_ID);
+    /** This indicates the policy is a global policy. */
+    @NonNull public static final TargetUser GLOBAL = new TargetUser(GLOBAL_USER_ID);
 
     /**
      * Indicates that the policy relates to some unknown user on the device. For example, if Admin1
-     * has set a global policy on a device and Admin2 has set a conflicting local
-     * policy on some other secondary user, Admin1 will get a policy update callback with
-     * {@code UNKNOWN_USER} as the target user.
+     * has set a global policy on a device and Admin2 has set a conflicting local policy on some
+     * other secondary user, Admin1 will get a policy update callback with {@code UNKNOWN_USER} as
+     * the target user.
      */
-    @NonNull
-    public static final TargetUser UNKNOWN_USER = new TargetUser(UNKNOWN_USER_ID);
+    @NonNull public static final TargetUser UNKNOWN_USER = new TargetUser(UNKNOWN_USER_ID);
 
     private final int mUserId;
 

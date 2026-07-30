@@ -41,9 +41,7 @@ public final class MostRestrictive<V> extends ResolutionMechanism<V> {
         mMostToLeastRestrictive = new ArrayList<>(mostToLeastRestrictive);
     }
 
-    /**
-     * Returns an ordered list of most to least restrictive values for a certain policy.
-     */
+    /** Returns an ordered list of most to least restrictive values for a certain policy. */
     @NonNull
     public List<V> getMostToLeastRestrictiveValues() {
         return mMostToLeastRestrictive.stream().map(PolicyValue::getValue).toList();

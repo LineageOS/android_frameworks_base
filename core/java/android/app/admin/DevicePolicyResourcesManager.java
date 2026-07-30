@@ -36,9 +36,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Supplier;
 
-/**
- * Class containing required APIs to set, reset, and get device policy related resources.
- */
+/** Class containing required APIs to set, reset, and get device policy related resources. */
 public class DevicePolicyResourcesManager {
     private static String TAG = "DevicePolicyResourcesManager";
 
@@ -55,33 +53,34 @@ public class DevicePolicyResourcesManager {
     }
 
     /**
-     * For each {@link DevicePolicyDrawableResource} item in {@code drawables}, if
-     * {@link DevicePolicyDrawableResource#getDrawableSource()} is not set, it updates the drawable
+     * For each {@link DevicePolicyDrawableResource} item in {@code drawables}, if {@link
+     * DevicePolicyDrawableResource#getDrawableSource()} is not set, it updates the drawable
      * resource for the combination of {@link DevicePolicyDrawableResource#getDrawableId()} and
      * {@link DevicePolicyDrawableResource#getDrawableStyle()} to the drawable with resource ID
-     * {@link DevicePolicyDrawableResource#getResourceIdInCallingPackage()},
-     * meaning any system UI surface calling {@link #getDrawable} with {@code drawableId} and
-     * {@code drawableStyle} will get the new resource after this API is called.
+     * {@link DevicePolicyDrawableResource#getResourceIdInCallingPackage()}, meaning any system UI
+     * surface calling {@link #getDrawable} with {@code drawableId} and {@code drawableStyle} will
+     * get the new resource after this API is called.
      *
      * <p>Otherwise, if {@link DevicePolicyDrawableResource#getDrawableSource()} is set, it
-     * overrides any drawables that was set for the same {@code drawableId} and
-     * {@code drawableStyle} for the provided source.
+     * overrides any drawables that was set for the same {@code drawableId} and {@code
+     * drawableStyle} for the provided source.
      *
-     * <p>Sends a broadcast with action
-     * {@link DevicePolicyManager#ACTION_DEVICE_POLICY_RESOURCE_UPDATED} to registered receivers
-     * when a resource has been updated successfully.
+     * <p>Sends a broadcast with action {@link
+     * DevicePolicyManager#ACTION_DEVICE_POLICY_RESOURCE_UPDATED} to registered receivers when a
+     * resource has been updated successfully.
      *
      * <p>Important notes to consider when using this API:
+     *
      * <ul>
-     * <li> Updated resources are persisted over reboots.
-     * <li>{@link #getDrawable} references the resource
-     * {@link DevicePolicyDrawableResource#getResourceIdInCallingPackage()} in the
-     * calling package each time it gets called. You have to ensure that the resource is always
-     * available in the calling package as long as it is used as an updated resource.
-     * <li>You still have to re-call {@code setDrawables} even if you only make changes to the
-     * content of the resource with ID
-     * {@link DevicePolicyDrawableResource#getResourceIdInCallingPackage()} as the content might be
-     * cached and would need updating.
+     *   <li>Updated resources are persisted over reboots.
+     *   <li>{@link #getDrawable} references the resource {@link
+     *       DevicePolicyDrawableResource#getResourceIdInCallingPackage()} in the calling package
+     *       each time it gets called. You have to ensure that the resource is always available in
+     *       the calling package as long as it is used as an updated resource.
+     *   <li>You still have to re-call {@code setDrawables} even if you only make changes to the
+     *       content of the resource with ID {@link
+     *       DevicePolicyDrawableResource#getResourceIdInCallingPackage()} as the content might be
+     *       cached and would need updating.
      * </ul>
      *
      * @param drawables The list of {@link DevicePolicyDrawableResource} to update.
@@ -104,9 +103,9 @@ public class DevicePolicyResourcesManager {
      * provided IDs with any {@code drawableStyle} and any {@code drawableSource} will return the
      * default drawable from {@code defaultDrawableLoader}.
      *
-     * <p>Sends a broadcast with action
-     * {@link DevicePolicyManager#ACTION_DEVICE_POLICY_RESOURCE_UPDATED} to registered receivers
-     * when a resource has been reset successfully.
+     * <p>Sends a broadcast with action {@link
+     * DevicePolicyManager#ACTION_DEVICE_POLICY_RESOURCE_UPDATED} to registered receivers when a
+     * resource has been reset successfully.
      *
      * @param drawableIds The list of IDs to remove.
      */
@@ -123,31 +122,30 @@ public class DevicePolicyResourcesManager {
     }
 
     /**
-     * Returns the appropriate updated drawable for the {@code drawableId} with style
-     * {@code drawableStyle} if one was set using {@code setDrawables}, otherwise returns the
-     * drawable from {@code defaultDrawableLoader}.
+     * Returns the appropriate updated drawable for the {@code drawableId} with style {@code
+     * drawableStyle} if one was set using {@code setDrawables}, otherwise returns the drawable from
+     * {@code defaultDrawableLoader}.
      *
-     * <p>Also returns the drawable from {@code defaultDrawableLoader} if {@code drawableId}
-     * is {@link DevicePolicyResources#UNDEFINED}.
+     * <p>Also returns the drawable from {@code defaultDrawableLoader} if {@code drawableId} is
+     * {@link DevicePolicyResources#UNDEFINED}.
      *
-     * <p>Calls to this API will not return {@code null} unless no updated drawable was found
-     * and the call to {@code defaultDrawableLoader} returned {@code null}.
+     * <p>Calls to this API will not return {@code null} unless no updated drawable was found and
+     * the call to {@code defaultDrawableLoader} returned {@code null}.
      *
      * <p>This API uses the screen density returned from {@link Resources#getConfiguration()}, to
-     * set a different value use
-     * {@link #getDrawableForDensity(String, String, int, Supplier)}.
+     * set a different value use {@link #getDrawableForDensity(String, String, int, Supplier)}.
      *
-     * <p>Callers should register for
-     * {@link DevicePolicyManager#ACTION_DEVICE_POLICY_RESOURCE_UPDATED} to get notified when a
-     * resource has been updated.
+     * <p>Callers should register for {@link
+     * DevicePolicyManager#ACTION_DEVICE_POLICY_RESOURCE_UPDATED} to get notified when a resource
+     * has been updated.
      *
-     * <p>Note that each call to this API loads the resource from the package that called
-     * {@code setDrawables} to set the updated resource.
+     * <p>Note that each call to this API loads the resource from the package that called {@code
+     * setDrawables} to set the updated resource.
      *
      * @param drawableId The drawable ID to get the updated resource for.
      * @param drawableStyle The drawable style to use.
      * @param defaultDrawableLoader To get the default drawable if no updated drawable was set for
-     *                              the provided params.
+     *     the provided params.
      */
     @Nullable
     public Drawable getDrawable(
@@ -159,27 +157,26 @@ public class DevicePolicyResourcesManager {
     }
 
     /**
-     * Similar to {@link #getDrawable(String, String, Supplier)}, but also accepts
-     * a {@code drawableSource} which could result in returning a different drawable than
-     * {@link #getDrawable(String, String, Supplier)} if an override was set for that specific
-     * source.
+     * Similar to {@link #getDrawable(String, String, Supplier)}, but also accepts a {@code
+     * drawableSource} which could result in returning a different drawable than {@link
+     * #getDrawable(String, String, Supplier)} if an override was set for that specific source.
      *
-     * <p> If {@code drawableSource} is {@link DevicePolicyResources#UNDEFINED}, it returns the
-     * appropriate string for {@code drawableId} and {@code drawableStyle} similar to
-     * {@link #getDrawable(String, String, Supplier)}.
+     * <p>If {@code drawableSource} is {@link DevicePolicyResources#UNDEFINED}, it returns the
+     * appropriate string for {@code drawableId} and {@code drawableStyle} similar to {@link
+     * #getDrawable(String, String, Supplier)}.
      *
-     * <p>Calls to this API will not return {@code null} unless no updated drawable was found
-     * and the call to {@code defaultDrawableLoader} returned {@code null}.
+     * <p>Calls to this API will not return {@code null} unless no updated drawable was found and
+     * the call to {@code defaultDrawableLoader} returned {@code null}.
      *
-     * <p>Callers should register for
-     * {@link DevicePolicyManager#ACTION_DEVICE_POLICY_RESOURCE_UPDATED} to get notified when a
-     * resource has been updated.
+     * <p>Callers should register for {@link
+     * DevicePolicyManager#ACTION_DEVICE_POLICY_RESOURCE_UPDATED} to get notified when a resource
+     * has been updated.
      *
      * @param drawableId The drawable ID to get the updated resource for.
      * @param drawableStyle The drawable style to use.
      * @param drawableSource The source for the caller.
      * @param defaultDrawableLoader To get the default drawable if no updated drawable was set for
-     *                              the provided params.
+     *     the provided params.
      */
     @Nullable
     public Drawable getDrawable(
@@ -203,15 +200,12 @@ public class DevicePolicyResourcesManager {
 
         if (mService != null) {
             try {
-                ParcelableResource resource = mService.getDrawable(
-                        drawableId, drawableStyle, drawableSource);
+                ParcelableResource resource =
+                        mService.getDrawable(drawableId, drawableStyle, drawableSource);
                 if (resource == null) {
                     return ParcelableResource.loadDefaultDrawable(defaultDrawableLoader);
                 }
-                return resource.getDrawable(
-                        mContext,
-                        /* density= */ 0,
-                        defaultDrawableLoader);
+                return resource.getDrawable(mContext, /* density= */ 0, defaultDrawableLoader);
 
             } catch (RemoteException e) {
                 Log.e(
@@ -225,23 +219,23 @@ public class DevicePolicyResourcesManager {
     }
 
     /**
-     * Similar to {@link #getDrawable(String, String, Supplier)}, but also accepts
-     * {@code density}. See {@link Resources#getDrawableForDensity(int, int, Resources.Theme)}.
+     * Similar to {@link #getDrawable(String, String, Supplier)}, but also accepts {@code density}.
+     * See {@link Resources#getDrawableForDensity(int, int, Resources.Theme)}.
      *
-     * <p>Calls to this API will not return {@code null} unless no updated drawable was found
-     * and the call to {@code defaultDrawableLoader} returned {@code null}.
+     * <p>Calls to this API will not return {@code null} unless no updated drawable was found and
+     * the call to {@code defaultDrawableLoader} returned {@code null}.
      *
-     * <p>Callers should register for
-     * {@link DevicePolicyManager#ACTION_DEVICE_POLICY_RESOURCE_UPDATED} to get notified when a
-     * resource has been updated.
+     * <p>Callers should register for {@link
+     * DevicePolicyManager#ACTION_DEVICE_POLICY_RESOURCE_UPDATED} to get notified when a resource
+     * has been updated.
      *
      * @param drawableId The drawable ID to get the updated resource for.
      * @param drawableStyle The drawable style to use.
-     * @param density The desired screen density indicated by the resource as
-     *            found in {@link DisplayMetrics}. A value of 0 means to use the
-     *            density returned from {@link Resources#getConfiguration()}.
+     * @param density The desired screen density indicated by the resource as found in {@link
+     *     DisplayMetrics}. A value of 0 means to use the density returned from {@link
+     *     Resources#getConfiguration()}.
      * @param defaultDrawableLoader To get the default drawable if no updated drawable was set for
-     *                              the provided params.
+     *     the provided params.
      */
     @Nullable
     public Drawable getDrawableForDensity(
@@ -258,24 +252,24 @@ public class DevicePolicyResourcesManager {
     }
 
     /**
-     * Similar to {@link #getDrawable(String, String, String, Supplier)}, but also accepts
-     * {@code density}. See {@link Resources#getDrawableForDensity(int, int, Resources.Theme)}.
+     * Similar to {@link #getDrawable(String, String, String, Supplier)}, but also accepts {@code
+     * density}. See {@link Resources#getDrawableForDensity(int, int, Resources.Theme)}.
      *
-     * <p>Calls to this API will not return {@code null} unless no updated drawable was found
-     * and the call to {@code defaultDrawableLoader} returned {@code null}.
+     * <p>Calls to this API will not return {@code null} unless no updated drawable was found and
+     * the call to {@code defaultDrawableLoader} returned {@code null}.
      *
-     * <p>Callers should register for
-     * {@link DevicePolicyManager#ACTION_DEVICE_POLICY_RESOURCE_UPDATED} to get notified when a
-     * resource has been updated.
+     * <p>Callers should register for {@link
+     * DevicePolicyManager#ACTION_DEVICE_POLICY_RESOURCE_UPDATED} to get notified when a resource
+     * has been updated.
      *
      * @param drawableId The drawable ID to get the updated resource for.
      * @param drawableStyle The drawable style to use.
      * @param drawableSource The source for the caller.
-     * @param density The desired screen density indicated by the resource as
-     *            found in {@link DisplayMetrics}. A value of 0 means to use the
-     *            density returned from {@link Resources#getConfiguration()}.
+     * @param density The desired screen density indicated by the resource as found in {@link
+     *     DisplayMetrics}. A value of 0 means to use the density returned from {@link
+     *     Resources#getConfiguration()}.
      * @param defaultDrawableLoader To get the default drawable if no updated drawable was set for
-     *                              the provided params.
+     *     the provided params.
      */
     @Nullable
     public Drawable getDrawableForDensity(
@@ -300,8 +294,8 @@ public class DevicePolicyResourcesManager {
 
         if (mService != null) {
             try {
-                ParcelableResource resource = mService.getDrawable(
-                        drawableId, drawableStyle, drawableSource);
+                ParcelableResource resource =
+                        mService.getDrawable(drawableId, drawableStyle, drawableSource);
                 if (resource == null) {
                     return ParcelableResource.loadDefaultDrawable(defaultDrawableLoader);
                 }
@@ -318,8 +312,8 @@ public class DevicePolicyResourcesManager {
     }
 
     /**
-     * Similar to {@link #getDrawable(String, String, String, Supplier)} but returns an
-     * {@link Icon} instead of a {@link Drawable}.
+     * Similar to {@link #getDrawable(String, String, String, Supplier)} but returns an {@link Icon}
+     * instead of a {@link Drawable}.
      *
      * @param drawableId The drawable ID to get the updated resource for.
      * @param drawableStyle The drawable style to use.
@@ -347,8 +341,8 @@ public class DevicePolicyResourcesManager {
 
         if (mService != null) {
             try {
-                ParcelableResource resource = mService.getDrawable(
-                        drawableId, drawableStyle, drawableSource);
+                ParcelableResource resource =
+                        mService.getDrawable(drawableId, drawableStyle, drawableSource);
                 if (resource == null) {
                     return defaultIcon;
                 }
@@ -365,8 +359,8 @@ public class DevicePolicyResourcesManager {
     }
 
     /**
-     * Similar to {@link #getDrawable(String, String, Supplier)} but returns an {@link Icon}
-     * instead of a {@link Drawable}.
+     * Similar to {@link #getDrawable(String, String, Supplier)} but returns an {@link Icon} instead
+     * of a {@link Drawable}.
      *
      * @param drawableId The drawable ID to get the updated resource for.
      * @param drawableStyle The drawable style to use.
@@ -374,34 +368,32 @@ public class DevicePolicyResourcesManager {
      */
     @Nullable
     public Icon getDrawableAsIcon(
-            @NonNull String drawableId,
-            @NonNull String drawableStyle,
-            @Nullable Icon defaultIcon) {
+            @NonNull String drawableId, @NonNull String drawableStyle, @Nullable Icon defaultIcon) {
         return getDrawableAsIcon(
                 drawableId, drawableStyle, DevicePolicyResources.UNDEFINED, defaultIcon);
     }
 
-
     /**
      * For each {@link DevicePolicyStringResource} item in {@code strings}, it updates the string
-     * resource for {@link DevicePolicyStringResource#getStringId()} to the string with ID
-     * {@code callingPackageResourceId}, meaning any system UI surface calling {@link #getString}
-     * with {@code stringId} will get the new resource after this API is called.
+     * resource for {@link DevicePolicyStringResource#getStringId()} to the string with ID {@code
+     * callingPackageResourceId}, meaning any system UI surface calling {@link #getString} with
+     * {@code stringId} will get the new resource after this API is called.
      *
-     * <p>Sends a broadcast with action
-     * {@link DevicePolicyManager#ACTION_DEVICE_POLICY_RESOURCE_UPDATED} to registered receivers
-     * when a resource has been updated successfully.
+     * <p>Sends a broadcast with action {@link
+     * DevicePolicyManager#ACTION_DEVICE_POLICY_RESOURCE_UPDATED} to registered receivers when a
+     * resource has been updated successfully.
      *
      * <p>Important notes to consider when using this API:
+     *
      * <ul>
-     * <li> Updated resources are persisted over reboots.
-     * <li> {@link #getString} references the resource
-     * {@link DevicePolicyStringResource#getResourceIdInCallingPackage()} in the
-     * calling package each time it gets called. You have to ensure that the resource is always
-     * available in the calling package as long as it is used as an updated resource.
-     * <li> You still have to re-call {@code setStrings} even if you only make changes to the
-     * content of the resource with ID {@code callingPackageResourceId} as the content might be
-     * cached and would need updating.
+     *   <li>Updated resources are persisted over reboots.
+     *   <li>{@link #getString} references the resource {@link
+     *       DevicePolicyStringResource#getResourceIdInCallingPackage()} in the calling package each
+     *       time it gets called. You have to ensure that the resource is always available in the
+     *       calling package as long as it is used as an updated resource.
+     *   <li>You still have to re-call {@code setStrings} even if you only make changes to the
+     *       content of the resource with ID {@code callingPackageResourceId} as the content might
+     *       be cached and would need updating.
      * </ul>
      *
      * @param strings The list of {@link DevicePolicyStringResource} to update.
@@ -423,9 +415,9 @@ public class DevicePolicyResourcesManager {
      * calling {@link #setStrings}, meaning any subsequent calls to {@link #getString} for the
      * provided IDs will return the default string from {@code defaultStringLoader}.
      *
-     * <p>Sends a broadcast with action
-     * {@link DevicePolicyManager#ACTION_DEVICE_POLICY_RESOURCE_UPDATED} to registered receivers
-     * when a resource has been reset successfully.
+     * <p>Sends a broadcast with action {@link
+     * DevicePolicyManager#ACTION_DEVICE_POLICY_RESOURCE_UPDATED} to registered receivers when a
+     * resource has been reset successfully.
      *
      * @param stringIds The list of IDs to remove the updated resources for.
      */
@@ -442,39 +434,39 @@ public class DevicePolicyResourcesManager {
     }
 
     /**
-     * Returns the appropriate updated string for the {@code stringId} (see
-     * {@code DevicePolicyResources.Strings}) if one was set using
-     * {@code setStrings}, otherwise returns the string from {@code defaultStringLoader}.
+     * Returns the appropriate updated string for the {@code stringId} (see {@code
+     * DevicePolicyResources.Strings}) if one was set using {@code setStrings}, otherwise returns
+     * the string from {@code defaultStringLoader}.
      *
-     * <p>Also returns the string from {@code defaultStringLoader} if {@code stringId} is
-     * {@link DevicePolicyResources#UNDEFINED}.
+     * <p>Also returns the string from {@code defaultStringLoader} if {@code stringId} is {@link
+     * DevicePolicyResources#UNDEFINED}.
      *
-     * <p>Calls to this API will not return {@code null} unless no updated drawable was found
-     * and the call to {@code defaultStringLoader} returned {@code null}.
+     * <p>Calls to this API will not return {@code null} unless no updated drawable was found and
+     * the call to {@code defaultStringLoader} returned {@code null}.
      *
-     * <p>Callers should register for
-     * {@link DevicePolicyManager#ACTION_DEVICE_POLICY_RESOURCE_UPDATED} to get notified when a
-     * resource has been updated.
+     * <p>Callers should register for {@link
+     * DevicePolicyManager#ACTION_DEVICE_POLICY_RESOURCE_UPDATED} to get notified when a resource
+     * has been updated.
      *
-     * <p>Note that each call to this API loads the resource from the package that called
-     * {@code setStrings} to set the updated resource.
+     * <p>Note that each call to this API loads the resource from the package that called {@code
+     * setStrings} to set the updated resource.
      *
      * @param stringId The IDs to get the updated resource for.
-     * @param defaultStringLoader To get the default string if no updated string was set for
-     *         {@code stringId}.
+     * @param defaultStringLoader To get the default string if no updated string was set for {@code
+     *     stringId}.
      */
     @Nullable
     public String getString(
-            @NonNull String stringId,
-            @NonNull Supplier<String> defaultStringLoader) {
+            @NonNull String stringId, @NonNull Supplier<String> defaultStringLoader) {
 
         Objects.requireNonNull(stringId, "stringId can't be null");
         Objects.requireNonNull(defaultStringLoader, "defaultStringLoader can't be null");
 
-        if (stringId.equals(DevicePolicyResources.UNDEFINED) || DeviceConfig.getBoolean(
-                DeviceConfig.NAMESPACE_DEVICE_POLICY_MANAGER,
-                DISABLE_RESOURCES_UPDATABILITY_FLAG,
-                DEFAULT_DISABLE_RESOURCES_UPDATABILITY)) {
+        if (stringId.equals(DevicePolicyResources.UNDEFINED)
+                || DeviceConfig.getBoolean(
+                        DeviceConfig.NAMESPACE_DEVICE_POLICY_MANAGER,
+                        DISABLE_RESOURCES_UPDATABILITY_FLAG,
+                        DEFAULT_DISABLE_RESOURCES_UPDATABILITY)) {
             return ParcelableResource.loadDefaultString(defaultStringLoader);
         }
         if (mService != null) {
@@ -485,10 +477,7 @@ public class DevicePolicyResourcesManager {
                 }
                 return resource.getString(mContext, defaultStringLoader);
             } catch (RemoteException e) {
-                Log.e(
-                        TAG,
-                        "Error getting the updated string from DevicePolicyManagerService.",
-                        e);
+                Log.e(TAG, "Error getting the updated string from DevicePolicyManagerService.", e);
                 return ParcelableResource.loadDefaultString(defaultStringLoader);
             }
         }
@@ -497,16 +486,16 @@ public class DevicePolicyResourcesManager {
 
     /**
      * Similar to {@link #getString(String, Supplier)} but accepts {@code formatArgs} and returns a
-     * localized formatted string, substituting the format arguments as defined in
-     * {@link java.util.Formatter} and {@link java.lang.String#format}, (see
-     * {@link Resources#getString(int, Object...)}).
+     * localized formatted string, substituting the format arguments as defined in {@link
+     * java.util.Formatter} and {@link java.lang.String#format}, (see {@link
+     * Resources#getString(int, Object...)}).
      *
-     * <p>Calls to this API will not return {@code null} unless no updated drawable was found
-     * and the call to {@code defaultStringLoader} returned {@code null}.
+     * <p>Calls to this API will not return {@code null} unless no updated drawable was found and
+     * the call to {@code defaultStringLoader} returned {@code null}.
      *
      * @param stringId The IDs to get the updated resource for.
-     * @param defaultStringLoader To get the default string if no updated string was set for
-     *         {@code stringId}.
+     * @param defaultStringLoader To get the default string if no updated string was set for {@code
+     *     stringId}.
      * @param formatArgs The format arguments that will be used for substitution.
      */
     @Nullable
@@ -519,10 +508,11 @@ public class DevicePolicyResourcesManager {
         Objects.requireNonNull(stringId, "stringId can't be null");
         Objects.requireNonNull(defaultStringLoader, "defaultStringLoader can't be null");
 
-        if (stringId.equals(DevicePolicyResources.UNDEFINED) || DeviceConfig.getBoolean(
-                DeviceConfig.NAMESPACE_DEVICE_POLICY_MANAGER,
-                DISABLE_RESOURCES_UPDATABILITY_FLAG,
-                DEFAULT_DISABLE_RESOURCES_UPDATABILITY)) {
+        if (stringId.equals(DevicePolicyResources.UNDEFINED)
+                || DeviceConfig.getBoolean(
+                        DeviceConfig.NAMESPACE_DEVICE_POLICY_MANAGER,
+                        DISABLE_RESOURCES_UPDATABILITY_FLAG,
+                        DEFAULT_DISABLE_RESOURCES_UPDATABILITY)) {
             return ParcelableResource.loadDefaultString(defaultStringLoader);
         }
         if (mService != null) {
@@ -533,10 +523,7 @@ public class DevicePolicyResourcesManager {
                 }
                 return resource.getString(mContext, defaultStringLoader, formatArgs);
             } catch (RemoteException e) {
-                Log.e(
-                        TAG,
-                        "Error getting the updated string from DevicePolicyManagerService.",
-                        e);
+                Log.e(TAG, "Error getting the updated string from DevicePolicyManagerService.", e);
                 return ParcelableResource.loadDefaultString(defaultStringLoader);
             }
         }

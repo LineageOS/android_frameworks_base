@@ -29,21 +29,21 @@ import java.util.Collections;
 import java.util.Objects;
 import java.util.Set;
 
-
 /**
  * A generic class that defines which APK packages are in scope for some device policy.
- * <p>
- * The packages can be defined using either an allowlist or a blocklist.
- * In allowlist mode, it could optionally include all system packages
- * that meet the specific criteria of the device policy in question.
+ *
+ * <p>The packages can be defined using either an allowlist or a blocklist. In allowlist mode, it
+ * could optionally include all system packages that meet the specific criteria of the device policy
+ * in question.
  */
 public final class PackagePolicy implements Parcelable {
 
     /**
      * PackagePolicy type indicator for {@link PackagePolicy}
-     * <p>
-     * This constant indicates that all packages are allowed except for the packages returned by
+     *
+     * <p>This constant indicates that all packages are allowed except for the packages returned by
      * {@link PackagePolicy#getPackageNames()}, which acts as a denylist.
+     *
      * @see #PACKAGE_POLICY_ALLOWLIST_AND_SYSTEM
      * @see #PACKAGE_POLICY_ALLOWLIST
      */
@@ -51,12 +51,12 @@ public final class PackagePolicy implements Parcelable {
 
     /**
      * PackagePolicy type indicator for {@link PackagePolicy}
-     * <p>
-     * This constant indicates system packages are allowed in addition to the packages returned by
-     * {@link PackagePolicy#getPackageNames()}, which acts as an allowlist.
      *
-     * <p>Functions that accept {@link PackagePolicy} will further clarify
-     * how this policy is interpreted.
+     * <p>This constant indicates system packages are allowed in addition to the packages returned
+     * by {@link PackagePolicy#getPackageNames()}, which acts as an allowlist.
+     *
+     * <p>Functions that accept {@link PackagePolicy} will further clarify how this policy is
+     * interpreted.
      *
      * @see #PACKAGE_POLICY_BLOCKLIST
      * @see #PACKAGE_POLICY_ALLOWLIST
@@ -65,8 +65,8 @@ public final class PackagePolicy implements Parcelable {
 
     /**
      * PackagePolicy type indicator for {@link PackagePolicy}
-     * <p>
-     * This constant indicates that all packages are denied except for the packages returned by
+     *
+     * <p>This constant indicates that all packages are denied except for the packages returned by
      * {@link PackagePolicy#getPackageNames()}, which acts as an allowlist.
      *
      * @see #PACKAGE_POLICY_BLOCKLIST
@@ -74,15 +74,16 @@ public final class PackagePolicy implements Parcelable {
      */
     public static final int PACKAGE_POLICY_ALLOWLIST = 3;
 
-    /**
-     */
+    /** */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
-    @IntDef(prefix = {"PACKAGE_POLICY_"}, value = {
-            PACKAGE_POLICY_BLOCKLIST,
-            PACKAGE_POLICY_ALLOWLIST_AND_SYSTEM,
-            PACKAGE_POLICY_ALLOWLIST
-    })
+    @IntDef(
+            prefix = {"PACKAGE_POLICY_"},
+            value = {
+                PACKAGE_POLICY_BLOCKLIST,
+                PACKAGE_POLICY_ALLOWLIST_AND_SYSTEM,
+                PACKAGE_POLICY_ALLOWLIST
+            })
     public @interface PackagePolicyType {}
 
     private @PackagePolicyType int mPolicyType;
@@ -91,8 +92,8 @@ public final class PackagePolicy implements Parcelable {
 
     /**
      * Create the package policy
+     *
      * @param policyType indicates how to interpret this policy
-
      * @see PackagePolicy#PackagePolicy(int, Set)
      */
     public PackagePolicy(@PackagePolicyType int policyType) {
@@ -101,6 +102,7 @@ public final class PackagePolicy implements Parcelable {
 
     /**
      * Create the package policy
+     *
      * @param policyType indicates how to interpret this policy
      * @param packageNames allowlist or a denylist, based on policyType
      */
@@ -119,16 +121,12 @@ public final class PackagePolicy implements Parcelable {
         mPackageNames = (ArraySet<String>) in.readArraySet(null);
     }
 
-    /**
-     * Returns the current policy type
-     */
+    /** Returns the current policy type */
     public @PackagePolicyType int getPolicyType() {
         return mPolicyType;
     }
 
-    /**
-     * Returns the list of packages to use as an allow/deny list based on policy type
-     */
+    /** Returns the list of packages to use as an allow/deny list based on policy type */
     @NonNull
     public Set<String> getPackageNames() {
         return Collections.unmodifiableSet(mPackageNames);
@@ -138,40 +136,40 @@ public final class PackagePolicy implements Parcelable {
      * Evaluates the packageName provided against this policy to determine if the package should be
      * allowed.
      *
-     * If the policy type is {@link #PACKAGE_POLICY_ALLOWLIST_AND_SYSTEM},
-     * the systemPackage will be used in addition to package names of this policy's
-     * {@link #getPackageNames()}
+     * <p>If the policy type is {@link #PACKAGE_POLICY_ALLOWLIST_AND_SYSTEM}, the systemPackage will
+     * be used in addition to package names of this policy's {@link #getPackageNames()}
      *
-     * @param packageName  the name of the package to test
+     * @param packageName the name of the package to test
      * @param systemPackages list of packages identified as system packages
      * @return true if the package is allowed, false if the package is denied
      */
     @Hide
-    public boolean isPackageAllowed(@NonNull String packageName,
-            @NonNull Set<String> systemPackages) {
+    public boolean isPackageAllowed(
+            @NonNull String packageName, @NonNull Set<String> systemPackages) {
         if (mPolicyType == PACKAGE_POLICY_BLOCKLIST) {
             return !mPackageNames.contains(packageName);
         }
         return mPackageNames.contains(packageName)
                 || (mPolicyType == PACKAGE_POLICY_ALLOWLIST_AND_SYSTEM
-                      && systemPackages.contains(packageName));
+                        && systemPackages.contains(packageName));
     }
 
     /**
      * @see Parcelable.Creator
      */
     @NonNull
-    public static final Creator<PackagePolicy> CREATOR = new Creator<PackagePolicy>() {
-        @Override
-        public PackagePolicy createFromParcel(Parcel in) {
-            return new PackagePolicy(in);
-        }
+    public static final Creator<PackagePolicy> CREATOR =
+            new Creator<PackagePolicy>() {
+                @Override
+                public PackagePolicy createFromParcel(Parcel in) {
+                    return new PackagePolicy(in);
+                }
 
-        @Override
-        public PackagePolicy[] newArray(int size) {
-            return new PackagePolicy[size];
-        }
-    };
+                @Override
+                public PackagePolicy[] newArray(int size) {
+                    return new PackagePolicy[size];
+                }
+            };
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
@@ -200,5 +198,4 @@ public final class PackagePolicy implements Parcelable {
     public int describeContents() {
         return 0;
     }
-
 }

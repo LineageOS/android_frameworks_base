@@ -24,8 +24,8 @@ import android.os.Parcelable;
 
 /**
  * Class to identify a union resolution mechanism for flag policies, it's used to resolve the
- * enforced policy when being set by multiple admins (see
- * {@link PolicyState#getResolutionMechanism()}).
+ * enforced policy when being set by multiple admins (see {@link
+ * PolicyState#getResolutionMechanism()}).
  */
 @TestApi
 public final class FlagUnion extends ResolutionMechanism<Integer> {
@@ -34,10 +34,10 @@ public final class FlagUnion extends ResolutionMechanism<Integer> {
      * Union resolution for policies represented as int flags which resolves as the union of all
      * flags.
      */
-    @NonNull
-    public static final FlagUnion FLAG_UNION = new FlagUnion();
+    @NonNull public static final FlagUnion FLAG_UNION = new FlagUnion();
 
-    private FlagUnion(){};
+    private FlagUnion() {}
+    ;
 
     @Override
     public boolean equals(@Nullable Object o) {
@@ -76,5 +76,4 @@ public final class FlagUnion extends ResolutionMechanism<Integer> {
                     return new FlagUnion[size];
                 }
             };
-
 }

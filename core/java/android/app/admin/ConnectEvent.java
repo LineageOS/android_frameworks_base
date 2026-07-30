@@ -69,25 +69,26 @@ public final class ConnectEvent extends NetworkEvent implements Parcelable {
 
     @Override
     public String toString() {
-        return String.format("ConnectEvent(%d, %s, %d, %d, %s)", mId, mIpAddress, mPort, mTimestamp,
-                mPackageName);
+        return String.format(
+                "ConnectEvent(%d, %s, %d, %d, %s)",
+                mId, mIpAddress, mPort, mTimestamp, mPackageName);
     }
 
-    public static final @android.annotation.NonNull Parcelable.Creator<ConnectEvent> CREATOR
-            = new Parcelable.Creator<ConnectEvent>() {
-        @Override
-        public ConnectEvent createFromParcel(Parcel in) {
-            if (in.readInt() != PARCEL_TOKEN_CONNECT_EVENT) {
-                return null;
-            }
-            return new ConnectEvent(in);
-        }
+    public static final @android.annotation.NonNull Parcelable.Creator<ConnectEvent> CREATOR =
+            new Parcelable.Creator<ConnectEvent>() {
+                @Override
+                public ConnectEvent createFromParcel(Parcel in) {
+                    if (in.readInt() != PARCEL_TOKEN_CONNECT_EVENT) {
+                        return null;
+                    }
+                    return new ConnectEvent(in);
+                }
 
-        @Override
-        public ConnectEvent[] newArray(int size) {
-            return new ConnectEvent[size];
-        }
-    };
+                @Override
+                public ConnectEvent[] newArray(int size) {
+                    return new ConnectEvent[size];
+                }
+            };
 
     @Override
     public int describeContents() {

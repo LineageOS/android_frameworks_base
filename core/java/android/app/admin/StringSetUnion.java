@@ -26,8 +26,8 @@ import java.util.Set;
 
 /**
  * Class to identify a union resolution mechanism for {@code Set<String>} policies, it's used to
- * resolve the enforced policy when being set by multiple admins (see
- * {@link PolicyState#getResolutionMechanism()}).
+ * resolve the enforced policy when being set by multiple admins (see {@link
+ * PolicyState#getResolutionMechanism()}).
  */
 @TestApi
 public final class StringSetUnion extends ResolutionMechanism<Set<String>> {
@@ -36,14 +36,14 @@ public final class StringSetUnion extends ResolutionMechanism<Set<String>> {
      * Union resolution for policies represented {@code Set<String>} which resolves as the union of
      * all sets.
      */
-    @NonNull
-    public static final StringSetUnion STRING_SET_UNION = new StringSetUnion();
+    @NonNull public static final StringSetUnion STRING_SET_UNION = new StringSetUnion();
 
     @Override
     public boolean equals(@Nullable Object o) {
         if (this == o) return true;
         return o != null && getClass() == o.getClass();
     }
+
     @Override
     public int hashCode() {
         return 0;

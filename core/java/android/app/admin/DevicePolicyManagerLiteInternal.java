@@ -20,10 +20,10 @@ import android.annotation.Hide;
 import android.app.admin.DevicePolicyManager.OperationSafetyReason;
 
 /**
- * Device policy manager local system service interface for methods that don't require the
- * {@code device_admin} feature.
+ * Device policy manager local system service interface for methods that don't require the {@code
+ * device_admin} feature.
  *
- * Maintenance note: if you need to expose information from DPMS to lower level services such as
+ * <p>Maintenance note: if you need to expose information from DPMS to lower level services such as
  * PM/UM/AM/etc, then exposing it from DevicePolicyManagerInternal is not safe because it may cause
  * lock order inversion. Consider using {@link DevicePolicyCache} instead.
  */
@@ -33,9 +33,9 @@ public interface DevicePolicyManagerLiteInternal {
     /**
      * Notifies the system that an unsafe operation reason has changed.
      *
-     * @throws IllegalArgumentException if {@code checker} is not the same as set on
-     *         {@code DevicePolicyManagerService.setDevicePolicySafetyChecker()}.
+     * @throws IllegalArgumentException if {@code checker} is not the same as set on {@code
+     *     DevicePolicyManagerService.setDevicePolicySafetyChecker()}.
      */
-    void notifyUnsafeOperationStateChanged(DevicePolicySafetyChecker checker,
-            @OperationSafetyReason int reason, boolean isSafe);
+    void notifyUnsafeOperationStateChanged(
+            DevicePolicySafetyChecker checker, @OperationSafetyReason int reason, boolean isSafe);
 }

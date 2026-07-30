@@ -39,8 +39,8 @@ import java.io.IOException;
 import java.util.Objects;
 
 /**
- * Class used to identify a policy that relates to a certain package and permission
- * (e.g. {@link DevicePolicyManager#setPermissionGrantState}).
+ * Class used to identify a policy that relates to a certain package and permission (e.g. {@link
+ * DevicePolicyManager#setPermissionGrantState}).
  */
 @SystemApi
 public final class PackagePermissionPolicyKey extends PolicyKey {
@@ -51,7 +51,9 @@ public final class PackagePermissionPolicyKey extends PolicyKey {
     private final String mPermissionName;
 
     @TestApi
-    public PackagePermissionPolicyKey(@NonNull String identifier, @NonNull String packageName,
+    public PackagePermissionPolicyKey(
+            @NonNull String identifier,
+            @NonNull String packageName,
             @NonNull String permissionName) {
         super(identifier);
         PolicySizeVerifier.enforceMaxPackageNameLength(packageName);
@@ -73,17 +75,13 @@ public final class PackagePermissionPolicyKey extends PolicyKey {
         mPermissionName = source.readString();
     }
 
-    /**
-     * Returns the package name this policy relates to.
-     */
+    /** Returns the package name this policy relates to. */
     @NonNull
     public String getPackageName() {
         return mPackageName;
     }
 
-    /**
-     * Returns the permission name this policy relates to.
-     */
+    /** Returns the permission name this policy relates to. */
     @NonNull
     public String getPermissionName() {
         return mPermissionName;
@@ -101,11 +99,10 @@ public final class PackagePermissionPolicyKey extends PolicyKey {
     @Override
     public PackagePermissionPolicyKey readFromXml(TypedXmlPullParser parser)
             throws XmlPullParserException, IOException {
-        String identifier = parser.getAttributeValue(
-                /* namespace= */ null, ATTR_POLICY_IDENTIFIER);
+        String identifier = parser.getAttributeValue(/* namespace= */ null, ATTR_POLICY_IDENTIFIER);
         String packageName = parser.getAttributeValue(/* namespace= */ null, ATTR_PACKAGE_NAME);
-        String permissionName = parser.getAttributeValue(
-                /* namespace= */ null, ATTR_PERMISSION_NAME);
+        String permissionName =
+                parser.getAttributeValue(/* namespace= */ null, ATTR_PERMISSION_NAME);
         return new PackagePermissionPolicyKey(identifier, packageName, permissionName);
     }
 
@@ -136,8 +133,13 @@ public final class PackagePermissionPolicyKey extends PolicyKey {
 
     @Override
     public String toString() {
-        return "PackagePermissionPolicyKey{mIdentifier= " + getIdentifier() + "; mPackageName= "
-                + mPackageName + "; mPermissionName= " + mPermissionName + "}";
+        return "PackagePermissionPolicyKey{mIdentifier= "
+                + getIdentifier()
+                + "; mPackageName= "
+                + mPackageName
+                + "; mPermissionName= "
+                + mPermissionName
+                + "}";
     }
 
     @Override
