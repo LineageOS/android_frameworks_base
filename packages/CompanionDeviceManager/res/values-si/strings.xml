@@ -105,15 +105,12 @@
     <string name="device_type" product="tv" msgid="5355611506659405636">"රූපවාහිනිය"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"උපාංගය"</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; යෙදුම &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; සමග යුගල කිරීමට PIN අංකය තහවුරු කරන්න ද?"</string>
-    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
-    <skip />
+    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"දුරකථනය අගුළු දමා ඇති විට පවා උපාංග හරහා විශේෂාංග භාවිත කිරීමට යුගලනය ඉඩ දෙයි."</string>
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"ඔබේ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; සමග යුගල කිරීමට PIN අංකය තහවුරු කරන්න ද?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"තිර ස්වයංක්‍රීයකරණය"</string>
-    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
-    <skip />
+    <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"ඔබේ AI සහායක ඔබේ දුරකථනය අගුළු දමා ඇති විට පවා එහි කාර්යයන් සම්පූර්ණ කිරීමට ඔබට උදවු කරයි."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"පූර්වසක්‍රිය සහය"</string>
-    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
-    <skip />
+    <string name="trust_type_proactive_assistance_summary" msgid="5398871081350575110">"ඔබේ AI සහායකයා ඔබේ තිරයේ ඇති දේ, ඔබේ දැනුම්දීම් සහ ඔබ තෝරා ගන්නා යෙදුම්වලින් තතු භාවිත කරයි, එවිට ඔබට යෝජනා ලබා ගත හැක."</string>
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"හරස්-උපාංග සත්‍යාපනය"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"විශ්වාසදායී උපාංගයකට මෙම උපාංගය සත්‍යාපනය කිරීමට සහ අගුළු හැරීමට ඉඩ දෙන්න."</string>
 </resources>

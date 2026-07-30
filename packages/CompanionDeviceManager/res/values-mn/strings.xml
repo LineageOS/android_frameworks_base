@@ -105,15 +105,12 @@
     <string name="device_type" product="tv" msgid="5355611506659405636">"тв"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"төхөөрөмж"</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; аппыг &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;-тай хослуулахын тулд ПИН-г баталгаажуулах уу?"</string>
-    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
-    <skip />
+    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Хослуулах нь утас түгжээтэй байсан ч төхөөрөмжүүд дээрх онцлогуудыг ашиглах боломжийг олгодог."</string>
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;-тайгаа хослуулахын тулд ПИН-г баталгаажуулах уу?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Дэлгэцийн автоматжуулалт"</string>
-    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
-    <skip />
+    <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Таны ХОУ-ы туслах утас тань түгжээтэй байсан ч танд үүнийг ашиглан ажил гүйцэтгэхэд тусалдаг."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proactive Assistance"</string>
-    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
-    <skip />
+    <string name="trust_type_proactive_assistance_summary" msgid="5398871081350575110">"Таны ХОУ-ы туслах таны дэлгэц дээр байгаа зүйл, мэдэгдэл, сонгосон аппуудын мэдээллийг ашигладаг тул та зөвлөмж авах боломжтой."</string>
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"Төхөөрөмж хоорондын баталгаажуулалт"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"Итгэмжлэгдсэн төхөөрөмжид энэ төхөөрөмжийг баталгаажуулж, түгжээг нь тайлахыг зөвшөөрнө үү."</string>
 </resources>

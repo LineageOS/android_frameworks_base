@@ -105,15 +105,12 @@
     <string name="device_type" product="tv" msgid="5355611506659405636">"ਟੀਵੀ"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"ਡੀਵਾਈਸ"</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"ਕੀ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; ਨਾਲ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ਐਪ ਨੂੰ ਜੋੜਾਬੱਧ ਕਰਨ ਲਈ ਪਿੰਨ ਦੀ ਤਸਦੀਕ ਕਰਨੀ ਹੈ?"</string>
-    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
-    <skip />
+    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"ਜੋੜਾਬੱਧ ਕਰਨ ਨਾਲ ਫ਼ੋਨ ਲਾਕ ਹੋਣ \'ਤੇ ਵੀ ਡੀਵਾਈਸਾਂ ਵਿਚਾਲੇ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ ਦੀ ਵਰਤੋਂ ਕੀਤੀ ਜਾ ਸਕਦੀ ਹੈ।"</string>
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"ਕੀ ਆਪਣੇ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ਨਾਲ ਜੋੜਾਬੱਧ ਕਰਨ ਲਈ ਪਿੰਨ ਦੀ ਤਸਦੀਕ ਕਰਨੀ ਹੈ?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"ਸਕ੍ਰੀਨ ਆਟੋਮੇਸ਼ਨ"</string>
-    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
-    <skip />
+    <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"ਤੁਹਾਡਾ AI ਅਸਿਸਟੈਂਟ ਤੁਹਾਡੇ ਫ਼ੋਨ ਦੇ ਲਾਕ ਹੋਣ \'ਤੇ ਵੀ ਤੁਹਾਡੇ ਕਾਰਜਾਂ ਨੂੰ ਪੂਰਾ ਕਰਨ ਵਿੱਚ ਤੁਹਾਡੀ ਮਦਦ ਕਰਦਾ ਹੈ।"</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"ਚੁਸਤ ਸਹਾਇਤਾ"</string>
-    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
-    <skip />
+    <string name="trust_type_proactive_assistance_summary" msgid="5398871081350575110">"ਤੁਹਾਡਾ AI ਅਸਿਸਟੈਂਟ ਤੁਹਾਡੀ ਸਕ੍ਰੀਨ \'ਤੇ ਮੌਜੂਦ ਚੀਜ਼ਾਂ, ਤੁਹਾਡੀਆਂ ਸੂਚਨਾਵਾਂ ਅਤੇ ਤੁਹਾਡੇ ਵੱਲੋਂ ਚੁਣੀਆਂ ਗਈਆਂ ਐਪਾਂ ਤੋਂ ਜਾਣਕਾਰੀ ਦੀ ਵਰਤੋਂ ਕਰਦਾ ਹੈ, ਤਾਂ ਜੋ ਤੁਸੀਂ ਸੁਝਾਅ ਪ੍ਰਾਪਤ ਕਰ ਸਕੋ।"</string>
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"ਕ੍ਰਾਸ-ਡੀਵਾਈਸ ਪ੍ਰਮਾਣੀਕਰਨ"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"ਇਸ ਡੀਵਾਈਸ ਨੂੰ ਪ੍ਰਮਾਣਿਤ ਕਰਨ ਅਤੇ ਅਣਲਾਕ ਕਰਨ ਲਈ ਕਿਸੇ ਭਰੋਸੇਯੋਗ ਡੀਵਾਈਸ ਨੂੰ ਆਗਿਆ ਦਿਓ।"</string>
 </resources>

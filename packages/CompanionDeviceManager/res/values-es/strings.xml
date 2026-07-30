@@ -105,15 +105,12 @@
     <string name="device_type" product="tv" msgid="5355611506659405636">"televisión"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"dispositivo"</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"¿Confirmar PIN para emparejar la aplicación &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; con &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
-    <skip />
+    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"El emparejamiento permite usar funciones en varios dispositivos aunque el teléfono esté bloqueado."</string>
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"¿Confirmar PIN para emparejarla con tu &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Automatización de pantalla"</string>
-    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
-    <skip />
+    <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Tu asistente de IA te ayuda a completar tareas en tu teléfono, incluso cuando está bloqueado."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Asistencia Proactiva"</string>
-    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
-    <skip />
+    <string name="trust_type_proactive_assistance_summary" msgid="5398871081350575110">"Tu asistente de IA usa lo que aparece en tu pantalla, tus notificaciones y la información de las aplicaciones que elijas para mostrarte sugerencias."</string>
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"Autenticación multidispositivo"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"Permite que un dispositivo de confianza autentique y desbloquee este dispositivo."</string>
 </resources>

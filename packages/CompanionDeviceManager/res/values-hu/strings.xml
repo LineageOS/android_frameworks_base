@@ -105,15 +105,12 @@
     <string name="device_type" product="tv" msgid="5355611506659405636">"tévé"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"eszköz"</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Megerősíti a PIN-kódot a(z) &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; alkalmazás és a(z) &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; eszköz párosításához?"</string>
-    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
-    <skip />
+    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"A párosítás akkor is lehetővé teszi a funkciók eszközök közötti használatát, ha a telefon zárolva van."</string>
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Megerősíti a PIN-kódot a(z) &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; eszközzel való párosításhoz?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Képernyő-automatizálás"</string>
-    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
-    <skip />
+    <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"AI-asszisztense segít feladatokat elvégezni a telefonján, még akkor is, ha az eszköz zárolva van."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proaktív segítség"</string>
-    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
-    <skip />
+    <string name="trust_type_proactive_assistance_summary" msgid="5398871081350575110">"Az AI-asszisztens a képernyőn látható tartalmakat, az értesítéseket és az Ön által kiválasztott alkalmazásokból származó információkat használja fel arra, hogy javaslatokat jelenítsen meg Önnek."</string>
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"Eszközök közötti hitelesítés"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"Megbízható eszköz engedélyezése a hitelesítéshez és az eszköz feloldásához."</string>
 </resources>

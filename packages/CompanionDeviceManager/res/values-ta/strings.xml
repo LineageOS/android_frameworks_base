@@ -105,15 +105,12 @@
     <string name="device_type" product="tv" msgid="5355611506659405636">"டிவி"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"சாதனம்"</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; சாதனத்துடன் &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ஆப்ஸை இணைக்க பின்னை உறுதிசெய்யவா?"</string>
-    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
-    <skip />
+    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"மொபைல் பூட்டப்பட்டிருக்கும்போதும் \'இணைத்தல்\' அம்சம் மூலம் பல்வேறு சாதனங்களில் அம்சங்களைப் பயன்படுத்தலாம்."</string>
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"உங்கள் &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; சாதனத்துடன் இணைக்க பின்னை உறுதிசெய்யவா?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"ஸ்கிரீன் ஆட்டோமேஷன்"</string>
-    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
-    <skip />
+    <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"மொபைல் பூட்டப்பட்டிருக்கும்போதும் அதில் பணிகளைச் செய்து முடிக்க உங்கள் AI அசிஸ்டண்ட் உதவும்."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"முன்கூட்டிய உதவி"</string>
-    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
-    <skip />
+    <string name="trust_type_proactive_assistance_summary" msgid="5398871081350575110">"உங்கள் திரையிலுள்ள விஷயங்கள், அறிவிப்புகள், நீங்கள் தேர்வுசெய்யும் ஆப்ஸில் உள்ள தகவல்கள் ஆகியவற்றை AI அசிஸ்டண்ட் பயன்படுத்தும். இதன்மூலம் நீங்கள் பரிந்துரைகளைப் பெறலாம்."</string>
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"பன்முக சாதன அங்கீகரிப்பு"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"இந்தச் சாதனத்தை அங்கீகரித்து அன்லாக் செய்ய நம்பகமான சாதனத்தை அனுமதிக்கலாம்."</string>
 </resources>
