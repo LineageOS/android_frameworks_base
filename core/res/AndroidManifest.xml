@@ -8496,6 +8496,7 @@
          @hide For security reasons, this is a platform-only permission. -->
     <permission android:name="android.permission.PROVIDE_TRUST_AGENT"
         android:protectionLevel="signature|privileged" />
+    <uses-permission android:name="android.permission.PROVIDE_TRUST_AGENT" />
 
     <!-- @SystemApi Allows an application to show a message
          on the keyguard when asking to dismiss it.
@@ -10325,6 +10326,17 @@
         android:protectionLevel="signature|privileged"
         android:featureFlag="android.hardware.biometrics.agent_auth_xdevice_token" />
 
+    <!-- @FlaggedApi(android.security.Flags.FLAG_ENABLE_CROSS_DEVICE_UNLOCK)
+        Allows an application to manage cross device trust service.
+        <p>Not for use by third-party applications.
+        <p>Protection level: signature
+        @hide
+    -->
+    <permission
+        android:name="android.permission.MANAGE_CROSS_DEVICE_TRUST"
+        android:protectionLevel="signature"
+        android:featureFlag="android.security.enable_cross_device_unlock" />
+
     <!-- Allows app to enter trade-in-mode and fetch hardware diagnostics info.
         The permission name was initially introduced to be used for the tradeinmode evaluate
         command to enter evaluation mode. TradeInModeService which implements evaluation mode
@@ -11494,6 +11506,18 @@
 
         <service android:name="com.android.server.security.trusttoken.TrustTokenRepairService"
                  android:permission="android.permission.BIND_JOB_SERVICE" >
+        </service>
+
+        <service android:name="com.android.server.trust.crossdevice.primary.CrossDeviceTrustAgentService"
+                 android:label="Cross-Device Trust Agent"
+                 android:permission="android.permission.BIND_TRUST_AGENT"
+                 android:exported="true"
+                 android:featureFlag="android.security.enable_cross_device_unlock">
+            <intent-filter>
+                <action android:name="android.service.trust.TrustAgentService" />
+            </intent-filter>
+            <meta-data android:name="android.service.trust.trustagent"
+                       android:resource="@xml/cross_device_trust_agent" />
         </service>
 
         <service android:name="com.android.server.companion.datatransfer.contextsync.CallMetadataSyncInCallService"

@@ -4657,6 +4657,7 @@ public abstract class Context {
                 PRINT_SERVICE,
                 CONSUMER_IR_SERVICE,
                 // @hide: TRUST_SERVICE,
+                // @hide: CROSS_DEVICE_TRUST_SERVICE,
                 TV_INTERACTIVE_APP_SERVICE,
                 TV_INPUT_SERVICE,
                 // @hide: TV_TUNER_RESOURCE_MGR_SERVICE,
@@ -6368,6 +6369,15 @@ public abstract class Context {
      */
     @Hide
     public static final String TRUST_SERVICE = "trust";
+
+    /**
+     * {@link android.app.trust.crossdevice.CrossDeviceTrustManager} for managing
+     * cross-device trust.
+     * @see #getSystemService(String)
+     * @see android.app.trust.crossdevice.CrossDeviceTrustManager
+     */
+    @Hide
+    public static final String CROSS_DEVICE_TRUST_SERVICE = "cross_device_trust";
 
     /**
      * Use with {@link #getSystemService(String)} to retrieve a
