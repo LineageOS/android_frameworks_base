@@ -4,6 +4,7 @@ per-file ApplicationStartInfoTest.java = yforta@google.com, carmenjackson@google
 per-file CachedAppOptimizerTest.java = file:/PERFORMANCE_OWNERS
 per-file BaseBroadcastQueueTest.java = file:/BROADCASTS_OWNERS
 per-file MockingOomAdjusterTests.java = file:/OOM_ADJUSTER_OWNERS
+per-file ProcessState* = file:/OOM_ADJUSTER_OWNERS
 per-file *Activity* = file:/ACTIVITY_MANAGER_OWNERS
 per-file *Service* = file:/ACTIVITY_MANAGER_OWNERS
 per-file ProcessStartTimeTest.java = file:/ACTIVITY_MANAGER_OWNERS

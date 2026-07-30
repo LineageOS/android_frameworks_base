@@ -77,10 +77,22 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
         return mRepHasForegroundServices;
     }
 
+    /**
+     * Checks if the currently active foreground service types match the given parameters.
+     *
+     * <p>When {@link Flags#exactFgsTypeMatching()} is enabled, this checks for exact bitmask
+     * equality ({@code ==}), ensuring that any change in types (including reductions) triggers
+     * an update. When disabled, it uses a bitwise subset check
+     * ({@code (getForegroundServiceTypes() & types) == types}).
+     *
+     * @see #containsAnyForegroundServiceTypes(int)
+     */
     boolean areForegroundServiceTypesSame(@ServiceInfo.ForegroundServiceType int types,
             boolean hasTypeNoneFgs) {
-        return ((getForegroundServiceTypes() & types) == types)
-                && (getHasTypeNoneFgs() == hasTypeNoneFgs);
+        final boolean sameTypes = Flags.exactFgsTypeMatching()
+                ? (getForegroundServiceTypes() == types)
+                : ((getForegroundServiceTypes() & types) == types);
+        return sameTypes && (getHasTypeNoneFgs() == hasTypeNoneFgs);
     }
 
     /**
