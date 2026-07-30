@@ -257,7 +257,7 @@ public final class ParcelableResource implements Parcelable {
             throw new IllegalStateException(
                     String.format(
                             "Current resource name %s for resource id %d has changed from the"
-                                + " previously stored resource name %s.",
+                                    + " previously stored resource name %s.",
                             name, mResourceId, mResourceName));
         }
     }
