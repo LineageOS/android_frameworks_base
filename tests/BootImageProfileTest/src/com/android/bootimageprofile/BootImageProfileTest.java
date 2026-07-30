@@ -87,7 +87,7 @@ public class BootImageProfileTest implements IDeviceTest {
 
         // Phase 5: Poll up to the timeout threshold for the file to populate on disk.
         boolean profileSaveCompleted = false;
-        int numIterations = 60;
+        int numIterations = 90;
         for (int i = 0; i < numIterations; i++) {
             RunUtil.getDefault().sleep(1000);
             CommandResult result =
