@@ -164,7 +164,7 @@ class KeyGestureControllerTests {
         const val SCREENSHOT_CHORD_DELAY: Long = 1000
         // Current default multi-key press timeout used in KeyCombinationManager
         const val COMBINE_KEY_DELAY_MILLIS: Long = 150
-        const val LONG_PRESS_DELAY_FOR_ESCAPE_MILLIS: Long = 1000
+        const val LONG_PRESS_DELAY_FOR_ESCAPE_MILLIS: Long = 5000
         // App delegate that consumes all keys that it receives
         val BLOCKING_APP = AppDelegate { _ -> true }
         // App delegate that doesn't consume any keys that it receives
