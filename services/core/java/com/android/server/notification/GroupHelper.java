@@ -282,24 +282,17 @@ public class GroupHelper {
                 }
             }
 
-            if (nmContextualDisplayLaunch() && (isBundled(record) || isHighlighted(record))) {
-                if (autogroupSummaryExists) {
-                    // This will trigger the autogroup summary's flags to be updated
-                    maybeGroupWithSections(record, autogroupSummaryExists, false);
-                } else {
-                    // autogroup this notification and add the summary for it
-                    onChannelUpdated(record);
-                }
-                return true;
+            if (!sbn.isAppGroup()) {
+                sbnToBeAutogrouped = maybeGroupWithSections(
+                    record, autogroupSummaryExists, !nmContextualDisplayLaunch());
             } else {
-                if (!sbn.isAppGroup()) {
-                    sbnToBeAutogrouped = maybeGroupWithSections(
-                            record, autogroupSummaryExists, !nmContextualDisplayLaunch());
-                } else {
-                    maybeUngroupOnAppGrouped(record, !nmContextualDisplayLaunch());
-                }
+                maybeUngroupOnAppGrouped(record, !nmContextualDisplayLaunch());
             }
 
+            if (nmContextualDisplayLaunch() && (isBundled(record) || isHighlighted(record))) {
+                onChannelUpdated(record);
+                return true;
+            }
         } catch (Exception e) {
             Slog.e(TAG, "Failure processing new notification", e);
         }

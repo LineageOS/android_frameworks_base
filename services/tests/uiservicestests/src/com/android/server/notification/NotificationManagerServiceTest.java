@@ -1556,7 +1556,13 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
     private NotificationRecord createAndPostNotification(Notification.Builder nb, String testName)
             throws RemoteException {
-        StatusBarNotification sbn = new StatusBarNotification(mPkg, mPkg, 1, testName, mUid, 0,
+        return createAndPostNotification(nb, 1, testName);
+    }
+
+    private NotificationRecord createAndPostNotification(Notification.Builder nb, int id,
+            String testName) throws RemoteException {
+        nb.setSmallIcon(android.R.drawable.sym_def_app_icon);
+        StatusBarNotification sbn = new StatusBarNotification(mPkg, mPkg, id, testName, mUid, 0,
                 nb.build(), UserHandle.getUserHandleForUid(mUid), null, 0);
         NotificationRecord nr = new NotificationRecord(mContext, sbn, mTestNotificationChannel);
 
@@ -3917,6 +3923,78 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
 
         assertThat(mService.mSummaryByGroupKey).hasSize(2);
         assertThat(mService.mNotificationList).doesNotContain(summaryUpdate);
+    }
+
+    @Test
+    @EnableFlags(FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION)
+    public void testClassification_RemoveAppSummary_longDelay_multGroupsPresent() throws Exception {
+        mBinderService.setAssistantClassificationTypeState(TYPE_NEWS, true);
+
+        final int numGroups = 4;
+        final int summaryId = 42;
+
+        String pkgName = "";
+        int userId = 0;
+        final String[] notifKey = new String[numGroups];
+        final String[] originalGroupKey = new String[numGroups];
+        final String[] summaryKey = new String[numGroups];
+
+        for (int i = 0; i < numGroups; i++) {
+            // add summary + child
+            final String originalGroupName = "originalGroup " + i;
+            Notification.Builder nbSummary = new Notification.Builder(mContext,
+                    mTestNotificationChannel.getId())
+                    .setGroupSummary(true)
+                    .setGroup(originalGroupName);
+            NotificationRecord origPostedSumm = createAndPostNotification(nbSummary, summaryId + i,
+                    "testClassification_RemoveAppSummary_longDelay_multGroupsPresent");
+            assertThat(origPostedSumm).isNotNull();
+            originalGroupKey[i] = origPostedSumm.getGroupKey();
+            summaryKey[i] = origPostedSumm.getKey();
+            assertThat(mService.mSummaryByGroupKey).containsKey(originalGroupKey[i]);
+            Notification.Builder nb = new Notification.Builder(mContext,
+                    mTestNotificationChannel.getId())
+                    .setGroupSummary(false)
+                    .setGroup(originalGroupName);
+            NotificationRecord origPostedChild = createAndPostNotification(nb, i,
+                    "testClassification_RemoveAppSummary_longDelay_multGroupsPresent");
+            assertThat(origPostedChild).isNotNull();
+            assertThat(origPostedChild.getKey()).isNotNull();
+            assertThat(mService.mNotificationsByKey).containsKey(origPostedChild.getKey());
+
+            pkgName = origPostedChild.getSbn().getPackageName();
+            userId = origPostedChild.getUser().getIdentifier();
+            notifKey[i] = origPostedChild.getKey();
+        }
+
+        // wait ten seconds before classifying
+        mTestableLooper.moveTimeForward(10 * 1000);
+
+        // classify child notifications
+        for (int i = 0; i < numGroups; i++) {
+            Bundle signals = new Bundle();
+            signals.putInt(KEY_TYPE, TYPE_NEWS);
+            Adjustment adjustment = new Adjustment(pkgName, notifKey[i], signals, "", userId);
+            mBinderService.applyAdjustmentFromAssistant(mAssistant, adjustment);
+            moveTimeForwardAndWaitForIdle(DELAY_FORCE_REGROUP_TIME);
+            waitForPost();
+            waitForIdle();
+        }
+
+        for (int i = 0; i < numGroups; i++) {
+            NotificationRecord classifiedChild = mService.mNotificationsByKey.get(notifKey[i]);
+
+            // autogroup summary added for the classified child
+            NotificationRecord autogroupSummary = mService.mNotificationList.stream().filter(
+                    notificationRecord -> notificationRecord.getNotification().hasFlag(
+                    FLAG_AUTOGROUP_SUMMARY)).findFirst().get();
+            assertThat(classifiedChild.getSbn().getGroup()).isEqualTo(
+                    autogroupSummary.getSbn().getGroup());
+
+            // original summary should be canceled
+            assertThat(mService.mSummaryByGroupKey).doesNotContainKey(originalGroupKey[i]);
+            assertThat(mService.mNotificationsByKey).doesNotContainKey(summaryKey[i]);
+        }
     }
 
     @Test
