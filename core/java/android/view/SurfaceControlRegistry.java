@@ -120,7 +120,7 @@ public class SurfaceControlRegistry {
     // The default reporter for printing out the registered surfaces
     private static final DefaultReporter sDefaultReporter = new DefaultReporter();
 
-    private static final String DEBUG_CALL_FORMAT_STRING = "%s (tx: %s, sc: %s) details: %s";
+    private static final String DEBUG_CALL_FORMAT_STRING = "%s (tx: %s%s, sc: %s) details: %s";
 
     // The registry for a given process
     private static volatile SurfaceControlRegistry sProcessRegistry;
@@ -136,10 +136,14 @@ public class SurfaceControlRegistry {
     // The name of the surface control to log stack traces for.  Always non-null if
     // sCallStackDebuggingEnabled is true.  Can be combined with the match call.
     private static String sCallStackDebuggingMatchName;
+    // Only set for testing purposes
+    private static String sCallStackDebuggingMatchNameOverride;
 
     // The surface control transaction method name to log stack traces for.  Always non-null if
     // sCallStackDebuggingEnabled is true.  Can be combined with the match name.
     private static String sCallStackDebuggingMatchCall;
+    // Only set for testing purposes
+    private static String sCallStackDebuggingMatchCallOverride;
 
     // When set, all calls on a SurfaceControl.Transaction will be stored and logged when the
     // transaction is applied.
@@ -194,9 +198,9 @@ public class SurfaceControlRegistry {
 
     @VisibleForTesting
     public void setCallStackDebuggingParams(String matchName, String matchCall) {
-        sCallStackDebuggingMatchName = matchName.toLowerCase();
-        sCallStackDebuggingMatchCall = matchCall.toLowerCase();
-        sLogAllTxCallsOnApply = sCallStackDebuggingMatchCall.contains("apply");
+        sCallStackDebuggingMatchNameOverride = matchName.toLowerCase();
+        sCallStackDebuggingMatchCallOverride = matchCall.toLowerCase();
+        updateCallStackDebuggingParams();
     }
 
     /**
@@ -334,14 +338,16 @@ public class SurfaceControlRegistry {
             return;
         }
 
-        String txId = (tx != null) ? String.valueOf(tx.getId()) : "null";
-        String scName = (sc != null) ? sc.getName() : "null";
-        String detailMsg = (details != null) ? details : "N/A";
+        final String txId = (tx != null) ? String.valueOf(tx.getId()) : "null";
+        final String txTag = (tx != null && tx.mDebugTag != null)
+                ? "_" + tx.mDebugTag : "";
+        final String scName = (sc != null) ? sc.getName() : "null";
+        final String detailMsg = (details != null) ? details : "N/A";
 
         if (sLogAllTxCallsOnApply && tx != null) {
             if (call == APPLY) {
                 // Log the apply and dump the calls on that transaction
-                logCallStack(call, txId, scName, detailMsg);
+                logCallStack(call, txId, txTag, scName, detailMsg);
                 if (tx.mCalls != null) {
                     for (int i = 0; i < tx.mCalls.size(); i++) {
                         ProtoLog.d(SURFACE_CONTROL_REGISTRY, "        %s", tx.mCalls.get(i));
@@ -349,9 +355,9 @@ public class SurfaceControlRegistry {
                 }
             } else if (matchesForCallStackDebugging(sc != null ? sc.getName() : null, call)) {
                 // Otherwise log this call to the transaction if it matches the tracked calls
-                logCallStack(call, txId, scName, detailMsg);
+                logCallStack(call, txId, txTag, scName, detailMsg);
                 if (tx.mCalls != null) {
-                    String msg = String.format(DEBUG_CALL_FORMAT_STRING, call, txId, scName,
+                    String msg = String.format(DEBUG_CALL_FORMAT_STRING, call, txId, txTag, scName,
                             details);
                     tx.mCalls.add(msg);
                 }
@@ -361,28 +367,28 @@ public class SurfaceControlRegistry {
             if (!matchesForCallStackDebugging(sc != null ? sc.getName() : null, call)) {
                 return;
             }
-            logCallStack(call, txId, scName, detailMsg);
+            logCallStack(call, txId, txTag, scName, detailMsg);
         }
     }
 
-    private static void logCallStack(String call, @NonNull String tx, @NonNull String sc,
-            @NonNull String details) {
-        Throwable tr = new Throwable();
+    private static void logCallStack(String call, @NonNull String tx, @NonNull String txTag,
+            @NonNull String sc, @NonNull String details) {
+        final Throwable tr = new Throwable();
         ProtoLog.e(tr, SURFACE_CONTROL_REGISTRY,
                     DEBUG_CALL_FORMAT_STRING,
-                    call, tx, sc, details);
+                    call, tx, txTag, sc, details);
     }
 
     /**
      * Updates the call stack debugging params from the system properties.
      */
     private static void updateCallStackDebuggingParams() {
-        sCallStackDebuggingMatchCall =
-                SystemProperties.get("persist.wm.debug.sc.tx.log_match_call", null)
-                        .toLowerCase();
-        sCallStackDebuggingMatchName =
-                SystemProperties.get("persist.wm.debug.sc.tx.log_match_name", null)
-                        .toLowerCase();
+        sCallStackDebuggingMatchCall = sCallStackDebuggingMatchCallOverride != null
+                ? sCallStackDebuggingMatchCallOverride
+                : SystemProperties.get("persist.wm.debug.sc.tx.log_match_call", null).toLowerCase();
+        sCallStackDebuggingMatchName = sCallStackDebuggingMatchNameOverride != null
+                ? sCallStackDebuggingMatchNameOverride
+                : SystemProperties.get("persist.wm.debug.sc.tx.log_match_name", null).toLowerCase();
         sLogAllTxCallsOnApply = sCallStackDebuggingMatchCall.contains("apply");
         // Only enable stack debugging if any of the match filters are set
         sCallStackDebuggingEnabled = !sCallStackDebuggingMatchCall.isEmpty()
