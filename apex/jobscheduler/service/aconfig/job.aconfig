@@ -87,3 +87,10 @@ flag {
     description: "Remove --proto dumpsys support from JobSchedulerService"
     bug: "510457123"
 }
+
+flag {
+    name: "wear_charging_batch_delay"
+    namespace: "backstage_power"
+    description: "Shorten job batching delays on Wear OS devices while they are charging."
+    bug: "414755951"
+}
