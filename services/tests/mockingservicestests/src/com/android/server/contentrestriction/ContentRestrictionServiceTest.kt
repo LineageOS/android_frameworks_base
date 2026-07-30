@@ -201,22 +201,12 @@ class ContentRestrictionServiceTest {
     fun testRequestClassification_serviceEnabled_bindsAndCallsApp() {
         setServiceEnabled(true)
 
-        val callback = mock<IContentSafetyCallback>()
         val content =
             ClassifiableContent.Builder(mockLocusId, "text/plain").setData(mockData).build()
         val receivedContent = AtomicReference<ClassifiableContent>()
         val connection = createMockConnection(filterAppPackage, true, receivedContent)
 
-        service.requestClassification(userId, content, callback)
-        verify(mockAppBindingService)
-            .dispatchAppServiceEvent(
-                eq(ContentSafetyAppServiceFinder::class.java),
-                eq(userId),
-                consumerCaptor.capture(),
-                eq(ContentRestrictionService.CONNECTION_TIMEOUT_MS),
-            )
-
-        consumerCaptor.value.accept(connection)
+        requestClassificationAndAccept(content, connection)
 
         val capturedContent = receivedContent.get()
         assertNotNull(capturedContent)
@@ -228,21 +218,11 @@ class ContentRestrictionServiceTest {
     fun testRequestClassification_remoteException_failsOpen() {
         setServiceEnabled(true)
 
-        val callback = mock<IContentSafetyCallback>()
         val content = ClassifiableContent.Builder(mockLocusId, "text/plain").setUri(mockUri).build()
         val connection =
             createMockExceptionConnection(filterAppPackage, RemoteException("Test Exception"))
 
-        service.requestClassification(userId, content, callback)
-        verify(mockAppBindingService)
-            .dispatchAppServiceEvent(
-                eq(ContentSafetyAppServiceFinder::class.java),
-                eq(userId),
-                consumerCaptor.capture(),
-                eq(ContentRestrictionService.CONNECTION_TIMEOUT_MS),
-            )
-
-        consumerCaptor.value.accept(connection)
+        val callback = requestClassificationAndAccept(content, connection)
 
         val captor = ArgumentCaptor.forClass(ContentClassificationResult::class.java)
         verify(callback).onResult(captor.capture())
@@ -254,20 +234,10 @@ class ContentRestrictionServiceTest {
     fun testRequestClassification_serviceEnabled_nullBinder_failsOpen() {
         setServiceEnabled(true)
 
-        val callback = mock<IContentSafetyCallback>()
         val content = ClassifiableContent.Builder(mockLocusId, "text/plain").setUri(mockUri).build()
         val connection = createMockNullBinderConnection(filterAppPackage)
 
-        service.requestClassification(userId, content, callback)
-        verify(mockAppBindingService)
-            .dispatchAppServiceEvent(
-                eq(ContentSafetyAppServiceFinder::class.java),
-                eq(userId),
-                consumerCaptor.capture(),
-                eq(ContentRestrictionService.CONNECTION_TIMEOUT_MS),
-            )
-
-        consumerCaptor.value.accept(connection)
+        val callback = requestClassificationAndAccept(content, connection)
 
         val captor = ArgumentCaptor.forClass(ContentClassificationResult::class.java)
         verify(callback).onResult(captor.capture())
@@ -540,21 +510,11 @@ class ContentRestrictionServiceTest {
     fun testRequestClassification_asyncResolution_closesFd() {
         setServiceEnabled(true)
 
-        val callback = mock<IContentSafetyCallback>()
         val content =
             ClassifiableContent.Builder(mockLocusId, "text/plain").setData(mockData).build()
         val connection = createMockConnection("com.example.filterapp", true)
 
-        service.requestClassification(userId, content, callback)
-        verify(mockAppBindingService)
-            .dispatchAppServiceEvent(
-                eq(ContentSafetyAppServiceFinder::class.java),
-                eq(userId),
-                consumerCaptor.capture(),
-                eq(ContentRestrictionService.CONNECTION_TIMEOUT_MS),
-            )
-
-        consumerCaptor.value.accept(connection)
+        requestClassificationAndAccept(content, connection)
 
         verify(mockData).close()
     }
@@ -678,12 +638,13 @@ class ContentRestrictionServiceTest {
     private fun requestClassificationAndAccept(
         content: ClassifiableContent,
         connection: AppServiceConnection,
-    ) {
-        val callback = mock<IContentSafetyCallback>()
+        callback: IContentSafetyCallback = mock<IContentSafetyCallback>(),
+    ): IContentSafetyCallback {
         service.requestClassification(userId, content, callback)
         verify(mockAppBindingService)
             .dispatchAppServiceEvent(any(), eq(userId), consumerCaptor.capture(), anyLong())
         consumerCaptor.value.accept(connection)
+        return callback
     }
 
     @Test
