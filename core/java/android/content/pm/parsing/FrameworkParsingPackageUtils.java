@@ -31,6 +31,7 @@ import android.content.pm.parsing.result.ParseResult;
 import android.os.Build;
 import android.os.FileUtils;
 import android.os.SystemProperties;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.text.TextUtils;
 import android.util.Base64;
 import android.util.Slog;
@@ -48,6 +49,7 @@ import java.security.spec.InvalidKeySpecException;
 import java.security.spec.X509EncodedKeySpec;
 
 
+@RavenwoodKeepWholeClass
 @Hide
 public class FrameworkParsingPackageUtils {
 

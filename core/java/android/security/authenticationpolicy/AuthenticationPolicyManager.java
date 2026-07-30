@@ -628,7 +628,7 @@ public final class AuthenticationPolicyManager {
      * {@link #parseCrossDeviceAuthenticationRequest(byte[], String, Executor, OutcomeReceiver)}
      * to unpack the data and run authorization checks. In most cases, applications will pass
      * this token as a parameter to another service that will parse the token to verify the
-     * request, such as {@link com.android.extensions.computercontrol.ComputerControlSession.Params}.
+     * request before proceeding.
      * <p>
      * Use {@link PROPERTY_CROSS_DEVICE_TRUSTED_PACKAGES} if the application is known by
      * another name on the remote device.

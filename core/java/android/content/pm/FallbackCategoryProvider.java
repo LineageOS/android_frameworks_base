@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.content.res.AssetManager;
 import android.content.res.Resources;
 import android.os.SystemProperties;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.ArrayMap;
 import android.util.Log;
 
@@ -30,6 +31,7 @@ import java.io.InputStreamReader;
 /**
  * Class that provides fallback values for {@link ApplicationInfo#category}.
  */
+@RavenwoodKeepWholeClass
 @Hide
 public class FallbackCategoryProvider {
     private static final String TAG = "FallbackCategoryProvider";

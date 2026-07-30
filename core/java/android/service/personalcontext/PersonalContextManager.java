@@ -33,6 +33,7 @@ import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.annotation.TestApi;
 import android.annotation.UserHandleAware;
+import android.app.assist.ActivityId;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -40,8 +41,10 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.database.ContentObserver;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
+import android.os.ResultReceiver;
 import android.provider.Settings;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.hint.ContextHint;
@@ -49,11 +52,15 @@ import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
+import android.service.personalcontext.insight.PromptRequest;
+import android.service.personalcontext.insight.PromptResponse;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.insight.interaction.ReturnHintReport;
 import android.service.personalcontext.understander.FeedbackRequest;
+import android.service.personalcontext.understander.RegistrationResponse;
 import android.util.Log;
+import android.view.autofill.AutofillId;
 
 import com.android.internal.annotations.VisibleForTesting;
 
@@ -177,6 +184,55 @@ public final class PersonalContextManager {
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public static final String EXTRA_FEEDBACK_REQUEST =
             "android.service.personalcontext.extra.FEEDBACK_REQUEST";
+
+    /**
+     * Intent Extra: The chosen {@link ContextInsight} from a prompt.
+     *
+     * <p>This is a {@link ContextInsight} extra.
+     */
+    @Hide
+    public static final String EXTRA_PROMPT_CHOSEN_INSIGHT =
+            "android.service.personalcontext.extra.PROMPT_CHOSEN_INSIGHT";
+
+    /**
+     * Intent Extra: The {@link PromptRequest} associated with a prompt.
+     *
+     * <p>This is a {@link PromptRequest} extra.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public static final String EXTRA_PROMPT_REQUEST =
+            "android.service.personalcontext.extra.PROMPT_REQUEST";
+
+    /**
+     * Activity Action: Start an activity that prompts the user with understander-specific
+     * consent information.
+     *
+     * <p>This action is handled by an activity in the package of the understander component.
+     * If no activity is specified, this consent introduction is skipped and the user is directly
+     * prompted with system consent dialog for the understander.
+     *
+     * <p>The result of this activity should be passed back through the
+     * {@link android.os.ResultReceiver} stored in
+     * {@link #EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO_RESULT_RECEIVER} extra.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
+    public static final String ACTION_LAUNCH_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO =
+            "android.service.personalcontext.action"
+                    + ".LAUNCH_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO";
+
+    /**
+     * The name of the extra passed to an activity that contains a
+     * {@link android.service.personalcontext.understander.RegistrationRequest} to reference
+     * in responding the registration intro step.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public static final String EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO_REQUEST =
+            "android.service.personalcontext.extra"
+                    + ".PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO_REQUEST";
 
     private final Context mContext;
     private final IPersonalContextManager mService;
@@ -774,6 +830,44 @@ public final class PersonalContextManager {
     }
 
     /**
+     * Triggers a Personal Context service flow with a remote autofill hint.
+     *
+     * <p>A hint published via this method will allow an understander to send an insight to
+     * the {@link #DESTINATION_REMOTE_AUTOFILL} destination.
+     *
+     * <p>Insights sent to this destination will trigger a Screen Whisper. Users may interact
+     * with this Whisper to fill the target autofill field (identified by {@code autofillId} and
+     * {@code activityId}) with the corresponding insight's suggestion.
+     *
+     * @param hint the hint to publish
+     * @param autofillId the autofill ID of the input box
+     * @param activityId the activity ID of the activity containing the input box
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
+    @RequiresPermission(Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS)
+    @UserHandleAware(
+            requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
+    public void publishRemoteAutofillHint(
+            @NonNull ContextHint hint,
+            @NonNull AutofillId autofillId,
+            @NonNull ActivityId activityId) {
+        requireNonNull(hint, "hint must not be null");
+        requireNonNull(autofillId, "autofillId must not be null");
+        requireNonNull(activityId, "activityId must not be null");
+        try {
+            mService.publishRemoteAutofillHint(
+                    mMetadata,
+                    new ContextHintWrapper(hint),
+                    autofillId,
+                    activityId.getToken(),
+                    activityId.getTaskId());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Triggers a Personal Context service flow with raw data in the form of hints.
      *
      * @throws IllegalArgumentException if the hints collection is null or empty
@@ -830,6 +924,24 @@ public final class PersonalContextManager {
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
+    }
+
+    /**
+     * Responds to a prompt with the chosen insight.
+     *
+     * @param promptResponse the response containing the chosen insight
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public void respondToPrompt(@NonNull PromptResponse promptResponse) {
+        requireNonNull(promptResponse);
+        final ResultReceiver receiver = promptResponse.getPromptRequest().getResultReceiver();
+        final Bundle bundle = new Bundle();
+        if (promptResponse.getContextInsight() != null) {
+            bundle.putParcelable(EXTRA_PROMPT_CHOSEN_INSIGHT,
+                    new ContextInsightWrapper(promptResponse.getContextInsight()));
+        }
+        receiver.send(0, bundle);
     }
 
     /**
@@ -1047,6 +1159,18 @@ public final class PersonalContextManager {
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
+    }
+
+    /**
+     * Responds to an understander registration request.
+     *
+     * @param response The response to return.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void respondToUnderstanderRegistrationRequest(@NonNull RegistrationResponse response) {
+        Objects.requireNonNull(response, "response must not be null");
+        response.getRequest().getResultReceiver().send(response.getResponse(), null);
     }
 
     /**

@@ -100,6 +100,16 @@ flag {
 }
 
 flag {
+  name: "display_ime_controller_animation_liberation"
+  namespace: "input_method"
+  description: "Enliberate animation logic in DisplayImeController to ensure proper visibility and inset state after split-screen rotation, maybe introducing jank and flicker."
+  bug: "522020729"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
     name: "editorinfo_handwriting_enabled"
     is_exported: true
     namespace: "input_method"

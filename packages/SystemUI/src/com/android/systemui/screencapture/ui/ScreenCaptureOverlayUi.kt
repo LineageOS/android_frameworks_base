@@ -19,6 +19,7 @@
 package com.android.systemui.screencapture.ui
 
 import android.graphics.Region
+import android.view.Display
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -111,10 +112,12 @@ private fun Camera(
     onDismissTooltip: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val display = LocalContext.current.display
+    val display: Display? = getDisplay()
     val viewModel =
         rememberViewModel("ScreenCaptureCameraViewModel") { cameraViewModelFactory.create() }
-    LightLaunchedEffect(display, viewModel) { viewModel.onDisplayReady(display) }
+    LightLaunchedEffect(display, viewModel) {
+        if (display != null) viewModel.onDisplayReady(display)
+    }
     val surfaceSize = viewModel.surfaceSize?.let { IntSize(width = it.width, height = it.height) }
     val shouldShowCamera = viewModel.shouldShowCamera
     val shouldEmptyOutTouchableRegion = shouldShowCamera != true || surfaceSize == null
@@ -228,7 +231,9 @@ private fun Camera(
 
 private fun Modifier.fillMaxSmallDimension(bounds: Rect): Modifier {
     return widthIn(max = 414.dp)
-        .then(if (bounds.width > bounds.height) fillMaxHeight() else fillMaxWidth())
+        .then(
+            if (bounds.width > bounds.height) Modifier.fillMaxHeight() else Modifier.fillMaxWidth()
+        )
 }
 
 private fun Modifier.selfieTransformableModifier(
@@ -285,6 +290,16 @@ private fun Modifier.showDebugIfNeeded(vm: ScreenCaptureCameraTransformationView
         this
     }
 }
+
+@Composable
+private fun getDisplay(): Display? =
+    LocalContext.current.run {
+        if (associatedDisplayId == Display.INVALID_DISPLAY) {
+            null
+        } else {
+            display
+        }
+    }
 
 /** Runs [action] if the [condition] is met. */
 @Composable

@@ -16,7 +16,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           package="com.android.customizationbackup.tests">
 
-    <application android:label="CustomizationBackup Tests">
+    <!-- Moved debuggable="true" here so Mockito JVMTI agents can attach -->
+    <application android:label="CustomizationBackup Tests"
+                 android:debuggable="true"
+                 android:testOnly="true">
+
         <uses-library android:name="android.test.runner" />
     </application>
 

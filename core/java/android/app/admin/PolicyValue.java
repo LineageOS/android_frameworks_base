@@ -22,9 +22,7 @@ import android.os.Parcelable;
 
 import java.util.Objects;
 
-/**
- * Wrapper class to ensure that all policy values stored in the policy engine are parcelable.
- */
+/** Wrapper class to ensure that all policy values stored in the policy engine are parcelable. */
 @Hide
 public abstract class PolicyValue<V> implements Parcelable {
     private V mValue;

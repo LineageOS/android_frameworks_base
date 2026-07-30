@@ -221,6 +221,7 @@ public final class PolicyEnforcerCallbacks {
         dpmi.enforceDeviceSecurityLoggingPolicy(enabled);
         return AndroidFuture.completedFuture(true);
     }
+
     /** Enforces the network logging policy. */
     public static CompletableFuture<Boolean> enforceNetworkLogging(
             @Nullable Integer value,
@@ -229,9 +230,7 @@ public final class PolicyEnforcerCallbacks {
             @NonNull PolicyKey policyKey) {
         final var dpmi = LocalServices.getService(DevicePolicyManagerInternal.class);
         dpmi.enforceNetworkLoggingPolicy(
-                userId,
-                value != null
-                        && value == Reporting.NETWORK_LOGGING_ENABLED);
+                userId, value != null && value == Reporting.NETWORK_LOGGING_ENABLED);
         return AndroidFuture.completedFuture(true);
     }
 
@@ -513,10 +512,10 @@ public final class PolicyEnforcerCallbacks {
                         DevicePolicyCacheImpl parsedCache = (DevicePolicyCacheImpl) cache;
                         parsedCache.setScreenCaptureDisallowedUser(
                                 userId, disabled != null && disabled);
-                        if (android.app.dataleakprevention.flags.Flags
-                                .enableDataLeakPrevention()) {
-                            DataLeakPreventionManagerInternal dlp = LocalServices.getService(
-                                    DataLeakPreventionManagerInternal.class);
+                        if (android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()) {
+                            DataLeakPreventionManagerInternal dlp =
+                                    LocalServices.getService(
+                                            DataLeakPreventionManagerInternal.class);
                             dlp.setScreenCaptureDisallowedUser(
                                     userId, disabled != null && disabled);
                         }
@@ -526,9 +525,7 @@ public final class PolicyEnforcerCallbacks {
         return AndroidFuture.completedFuture(true);
     }
 
-    /**
-     * Sets the content protection policy in the device policy cache.
-     */
+    /** Sets the content protection policy in the device policy cache. */
     public static CompletableFuture<Boolean> setContentProtectionPolicy(
             @Nullable Integer value,
             @NonNull Context context,

@@ -1907,7 +1907,7 @@ final class ActivityRecord extends WindowToken {
      */
     void validateAndAddPrecomputedInitialCallerInfo(ActivityCallerState.CallerInfo callerInfo) {
         validateAndAddPrecomputedCallerInfo(initialCallerInfoAccessToken, callerInfo, intent,
-                launchedFromUid, launchedFromPackage, mShareIdentity);
+                launchedFromUid, mShareIdentity);
     }
 
     /**
@@ -1942,9 +1942,9 @@ final class ActivityRecord extends WindowToken {
      */
     void validateAndAddPrecomputedCallerInfo(IBinder callerToken,
             ActivityCallerState.CallerInfo callerInfo, Intent intent, int callerUid,
-            String callerPackageName, boolean isCallerShareIdentityEnabled) {
+            boolean isCallerShareIdentityEnabled) {
         mCallerState.validateAndAddPrecomputedCallerInfo(callerToken, intent, callerUid,
-                callerPackageName, isCallerShareIdentityEnabled, callerInfo);
+                isCallerShareIdentityEnabled, callerInfo);
     }
 
     boolean checkContentUriPermission(IBinder callerToken, GrantUri grantUri, int modeFlags) {
@@ -1959,6 +1959,11 @@ final class ActivityRecord extends WindowToken {
      * {@link ActivityOptions#setShareIdentityEnabled(boolean)} since
      * {@link android.app.Activity#setResult} doesn't have a {@link android.os.Bundle}, so the
      * returned {@link ActivityCallerState.CallerInfo}'s identity won't be shared.
+     *
+     * <p><b>WARNING:</b> Do not call this method when sending an artificial or external result
+     * to this activity (such as in {@link ActivityTaskManagerService#sendActivityResult}). In
+     * those cases, caller info must be computed for the <i>sender</i> ({@code callingUid}), not
+     * for this recipient activity.
      */
     @NotGuardedBy("mWmService.mGlobalLock")
     @Nullable
@@ -3678,30 +3683,29 @@ final class ActivityRecord extends WindowToken {
             }
             final IBinder callerToken = new Binder();
             if (android.security.Flags.contentUriPermissionApis()) {
-                try {
-                    final int uid = this.getUid();
-                    final String packageName = mAtmService.getPackageManager().getNameForUid(
-                            this.getUid());
-                    if (android.security.Flags.fixWmDeadlockInContentUriPermissionApis()) {
-                        // The CallerInfo was precomputed outside the WM lock before ActivityOptions
-                        // were processed. Now that the lock is held, options are parsed, and the
-                        // launch is confirmed, we finalize the CallerInfo.
-                        resultTo.validateAndAddPrecomputedCallerInfo(callerToken, resultCallerInfo,
-                                resultData, uid, packageName, /* isShareIdentityEnabled */ false);
-                        // Result callers cannot share their identity via
-                        // {@link ActivityOptions#setShareIdentityEnabled(boolean)} since
-                        // {@link android.app.Activity#setResult} doesn't have a
-                        // {@link android.os.Bundle}.
-                    } else {
-                        resultTo.computeAndAddCallerInfo(callerToken, resultData, uid, packageName,
+                final int uid = this.getUid();
+                if (android.security.Flags.fixWmDeadlockInContentUriPermissionApis()) {
+                    // The CallerInfo was precomputed outside the WM lock before ActivityOptions
+                    // were processed. Now that the lock is held, options are parsed, and the
+                    // launch is confirmed, we finalize the CallerInfo.
+                    resultTo.validateAndAddPrecomputedCallerInfo(callerToken, resultCallerInfo,
+                            resultData, uid, /* isShareIdentityEnabled */ false);
+                    // Result callers cannot share their identity via
+                    // {@link ActivityOptions#setShareIdentityEnabled(boolean)} since
+                    // {@link android.app.Activity#setResult} doesn't have a
+                    // {@link android.os.Bundle}.
+                } else {
+                    try {
+                        resultTo.computeAndAddCallerInfo(callerToken, resultData, uid,
+                                mAtmService.getPackageManager().getNameForUid(uid),
                                 /* isShareIdentityEnabled */ false);
                         // Result callers cannot share their identity via
                         // {@link ActivityOptions#setShareIdentityEnabled(boolean)} since
                         // {@link android.app.Activity#setResult} doesn't have a
                         // {@link android.os.Bundle}.
+                    } catch (RemoteException e) {
+                        throw new RuntimeException(e);
                     }
-                } catch (RemoteException e) {
-                    throw new RuntimeException(e);
                 }
             }
             if (mForceSendResultForMediaProjection || resultTo.isState(RESUMED)) {
@@ -5141,29 +5145,28 @@ final class ActivityRecord extends WindowToken {
             boolean forceSendForMediaProjection, ActivityCallerState.CallerInfo callerInfo) {
         if (android.security.Flags.contentUriPermissionApis()
                 && !mCallerState.hasCaller(callerToken)) {
-            try {
-                final String packageName = mAtmService.getPackageManager()
-                        .getNameForUid(callingUid);
-                if (android.security.Flags.fixWmDeadlockInContentUriPermissionApis()) {
-                    // The CallerInfo was precomputed outside the WM lock before ActivityOptions
-                    // were processed. Now that the lock is held, options are parsed, and the launch
-                    // is confirmed, we finalize the CallerInfo.
-                    validateAndAddPrecomputedCallerInfo(callerToken, callerInfo, data, callingUid,
-                            packageName, false /* isShareIdentityEnabled */);
-                    // Result callers cannot share their identity via
-                    // {@link ActivityOptions#setShareIdentityEnabled(boolean)} since
-                    // {@link android.app.Activity#setResult} doesn't have a
-                    // {@link android.os.Bundle}.
-                } else {
-                    computeAndAddCallerInfo(callerToken, data, callingUid, packageName,
+            if (android.security.Flags.fixWmDeadlockInContentUriPermissionApis()) {
+                // The CallerInfo was precomputed outside the WM lock before ActivityOptions
+                // were processed. Now that the lock is held, options are parsed, and the launch
+                // is confirmed, we finalize the CallerInfo.
+                validateAndAddPrecomputedCallerInfo(callerToken, callerInfo, data, callingUid,
+                        false /* isShareIdentityEnabled */);
+                // Result callers cannot share their identity via
+                // {@link ActivityOptions#setShareIdentityEnabled(boolean)} since
+                // {@link android.app.Activity#setResult} doesn't have a
+                // {@link android.os.Bundle}.
+            } else {
+                try {
+                    computeAndAddCallerInfo(callerToken, data, callingUid,
+                            mAtmService.getPackageManager().getNameForUid(callingUid),
                             false /* isShareIdentityEnabled */);
                     // Result callers cannot share their identity via
                     // {@link ActivityOptions#setShareIdentityEnabled(boolean)} since
                     // {@link android.app.Activity#setResult} doesn't have a
                     // {@link android.os.Bundle}.
+                } catch (RemoteException e) {
+                    throw new RuntimeException(e);
                 }
-            } catch (RemoteException e) {
-                throw new RuntimeException(e);
             }
         }
         if (callingUid > 0) {
@@ -5273,7 +5276,7 @@ final class ActivityRecord extends WindowToken {
                 // processed. Now that the lock is held, options are parsed, and the launch is
                 // confirmed, we finalize the CallerInfo, applying the correct share-identity state.
                 validateAndAddPrecomputedCallerInfo(callerToken, callerInfo, intent, callingUid,
-                        referrer, isShareIdentityEnabled);
+                        isShareIdentityEnabled);
             } else {
                 computeAndAddCallerInfo(callerToken, intent, callingUid, referrer,
                         isShareIdentityEnabled);

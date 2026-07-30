@@ -20,6 +20,7 @@ import android.content.pm.parsing.PackageLite;
 import android.content.res.ApkAssets;
 import android.content.res.AssetManager;
 import android.os.Build;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.pm.pkg.parsing.ParsingPackageUtils;
 import com.android.internal.pm.pkg.parsing.ParsingPackageUtils.ParseFlags;
@@ -33,6 +34,7 @@ import java.io.IOException;
  * Loads the base and split APKs into a single AssetManager.
  * @hide
  */
+@RavenwoodKeepWholeClass
 public class DefaultSplitAssetLoader implements SplitAssetLoader {
     private final String mBaseApkPath;
     private final String[] mSplitApkPaths;

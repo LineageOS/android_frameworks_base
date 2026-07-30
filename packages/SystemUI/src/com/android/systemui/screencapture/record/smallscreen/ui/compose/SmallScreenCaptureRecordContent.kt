@@ -86,6 +86,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -145,6 +146,11 @@ constructor(
         ScreenCaptureCameraTransformationViewModel.Factory,
 ) : ScreenCaptureContent {
 
+    companion object {
+        const val OVERLAY_TEST_TAG = "ScreenCaptureOverlayUi"
+        const val TOOLBAR_TEST_TAG = "SmallScreenCaptureRecordContentToolbar"
+    }
+
     @Composable
     override fun Content() {
         val viewModel =
@@ -174,15 +180,23 @@ constructor(
             contentAlignment = Alignment.TopCenter,
             modifier =
                 Modifier.dim(
-                    isVisible =
-                        with(visibilityTransition.currentState) {
-                            shouldShowToolbar && !shouldShowOverlay
-                        },
-                    region = dimBounds,
-                    onClick = { viewModel.dismiss() },
-                ),
+                        isVisible =
+                            with(visibilityTransition.currentState) {
+                                shouldShowToolbar && !shouldShowOverlay
+                            },
+                        region = dimBounds,
+                        onClick = { viewModel.dismiss() },
+                    )
+                    .fillMaxSize(),
         ) {
-            if (visibilityTransition.currentState.shouldShowOverlay) {
+            if (!visibilityTransition.currentState.shouldShowOverlay) {
+                SideEffect { cameraBounds.setEmpty() }
+            }
+            visibilityTransition.AnimatedVisibility(
+                visible = { it.shouldShowOverlay },
+                enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+                exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+            ) {
                 val isTooltipVisible = viewModel.tooltip is CameraTooltip.Visible
                 ScreenCaptureOverlayUi(
                     cameraViewModelFactory = cameraViewModelFactory,
@@ -191,7 +205,8 @@ constructor(
                     tooltip = viewModel.tooltip,
                     onDismissTooltip = { viewModel.setTooltip(CameraTooltip.Invisible) },
                     modifier =
-                        Modifier.fillMaxSize()
+                        Modifier.testTag(OVERLAY_TEST_TAG)
+                            .fillMaxSize()
                             .dim(
                                 isVisible = isTooltipVisible,
                                 region = dimBounds,
@@ -201,8 +216,6 @@ constructor(
                             )
                             .zIndex(if (isTooltipVisible) zIndexHigh else zIndexLow),
                 )
-            } else {
-                SideEffect { cameraBounds.setEmpty() }
             }
 
             Toolbar(
@@ -258,7 +271,10 @@ constructor(
                 ),
             modifier = modifier,
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.testTag(TOOLBAR_TEST_TAG),
+            ) {
                 TransientSurface(
                     transient = viewModel.isTransient,
                     shape = FloatingToolbarDefaults.ContainerShape,

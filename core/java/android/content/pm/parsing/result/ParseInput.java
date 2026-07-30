@@ -24,12 +24,14 @@ import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledAfter;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Used as a method parameter which is then transformed into a {@link ParseResult}. This is
  * generalized as it doesn't matter what type this input is for. It's simply to hide the
  * methods of {@link ParseResult}.
  */
+@RavenwoodKeepWholeClass
 @Hide
 public interface ParseInput {
 

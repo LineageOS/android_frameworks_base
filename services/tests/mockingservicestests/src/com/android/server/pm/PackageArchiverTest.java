@@ -618,6 +618,6 @@ public class PackageArchiverTest {
 
         verify(mComputer).enforceCrossUserPermission(
                 eq(Binder.getCallingPid()), eq(Binder.getCallingUid()), eq(mUserId),
-                eq(true), eq(true), eq("isAppArchivable"));
+                eq(true), eq(true), eq(false), eq("isAppArchivable"));
     }
 }

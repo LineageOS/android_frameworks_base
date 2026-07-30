@@ -23,6 +23,7 @@ import android.content.pm.parsing.result.ParseResult;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.content.res.XmlResourceParser;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.text.TextUtils;
 
 import com.android.internal.R;
@@ -40,6 +41,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** @hide */
+@RavenwoodKeepWholeClass
 public class ParsedAllowComponentAccessPolicyUtils {
 
     private static final String TAG_PACKAGE = "package";

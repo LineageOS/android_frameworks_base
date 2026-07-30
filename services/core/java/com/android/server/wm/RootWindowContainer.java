@@ -2808,7 +2808,12 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
 
             setShouldShowSystemDecorationsForNewDisplay(display);
 
-            startSystemDecorations(display, "displayAdded");
+            if (display.isHomeSupported()) {
+                startHome(display, "displayAdded");
+            }
+            if (display.isSystemDecorationsSupported()) {
+                startSystemDecorations(display, "displayAdded");
+            }
 
             // Drop any cached DisplayInfos associated with this display id - the values are now
             // out of date given this display added event.
@@ -2826,7 +2831,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
     }
 
-    void startSystemDecorations(final DisplayContent displayContent, String reason) {
+    void startHome(final DisplayContent displayContent, String reason) {
         // Do not start home before booting, or it may accidentally finish booting before it
         // starts. Instead, we expect home activities to be launched when the system is ready
         // (ActivityManagerService#systemReady).
@@ -2835,6 +2840,18 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
 
         startHomeOnDisplay(mCurrentUser, reason, displayContent.getDisplayId());
+        displayContent.getDisplayPolicy().notifyDisplayStartHome();
+        displayContent.mHomeStarted = true;
+    }
+
+    void startSystemDecorations(final DisplayContent displayContent, String reason) {
+        // Do not start system decorations before booting, or it may accidentally finish booting
+        // before it starts. Instead, we expect home activities to be launched when the system is
+        // ready (ActivityManagerService#systemReady).
+        if (!mService.isBooted() && !mService.isBooting()) {
+            return;
+        }
+
         displayContent.getDisplayPolicy().notifyDisplayAddSystemDecorations();
         displayContent.mSystemDecorationsStarted = true;
     }

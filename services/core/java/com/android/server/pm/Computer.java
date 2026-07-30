@@ -361,35 +361,6 @@ public interface Computer extends PackageDataSnapshot {
             @UserIdInt int userId, boolean requireFullOrSingletonPermission,
             boolean checkShell, String message);
 
-    /**
-     * Enforces the request is from the system or an app that has INTERACT_ACROSS_USERS
-     * or INTERACT_ACROSS_USERS_FULL permissions, if the {@code userId} is not for the caller.
-     *
-     * @param checkShell whether to prevent shell from access if there's a debugging restriction
-     * @param message the message to log on security exception
-     * @deprecated Use {@link #enforceCrossUserPermission(int, int, int, boolean, boolean,
-     *             String)} to pass process ID. Passing process ID enables an
-     *             additional check for {@code INTERACT_ACROSS_USERS_SINGLETON} alongside full
-     *             permissions for singleton components.
-     */
-    void enforceCrossUserPermission(int callingUid, @UserIdInt int userId,
-            boolean requireFullPermission, boolean checkShell, String message);
-
-    /**
-     * Enforces the request is from the system or an app that has INTERACT_ACROSS_USERS,
-     * INTERACT_ACROSS_USERS_FULL, or INTERACT_ACROSS_USERS_SINGLETON permissions,
-     * if the {@code userId} is not for the caller.
-     *
-     * @param callingPid process ID of the caller used for singleton permission checks
-     * @param callingUid UID of the caller
-     * @param userId target user ID to access
-     * @param requireFullOrSingletonPermission whether INTERACT_ACROSS_USERS_FULL (or
-     *        INTERACT_ACROSS_USERS_SINGLETON) is required
-     * @param checkShell whether to prevent shell from access if there's a debugging restriction
-     * @param message the message to log on security exception
-     */
-    void enforceCrossUserPermission(int callingPid, int callingUid, @UserIdInt int userId,
-            boolean requireFullOrSingletonPermission, boolean checkShell, String message);
 
     /**
      * Enforces the request is from the system or an app that has INTERACT_ACROSS_USERS,

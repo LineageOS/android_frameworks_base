@@ -38,9 +38,14 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
             val injectedCode =
                 if (clazz.isInterface) {
                     """
-                /** @hide */ default boolean ${InjectedNames.ENTRYPOINT_UPDATE_DIRTY_STATE_METHOD}(boolean ${InjectedNames.FORCE_DIRTY_VARIABLE}) { return false; };
-                /** @hide */ default void ${InjectedNames.ENTRYPOINT_LOG_CHANGES_METHOD}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {};
-                /** @hide */ default void ${InjectedNames.ENTRYPOINT_LOG_ALL_METHOD}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {};
+                @android.annotation.Hide
+                default boolean ${InjectedNames.ENTRYPOINT_UPDATE_DIRTY_STATE_METHOD}(boolean ${InjectedNames.FORCE_DIRTY_VARIABLE}) { return false; };
+
+                @android.annotation.Hide
+                default void ${InjectedNames.ENTRYPOINT_LOG_CHANGES_METHOD}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {};
+
+                @android.annotation.Hide
+                default void ${InjectedNames.ENTRYPOINT_LOG_ALL_METHOD}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {};
                 """
                         .trimIndent()
                 } else {
@@ -72,7 +77,7 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
         if (!type.isImmutable && type.fields.isNotEmpty()) {
             injectedCodeChunks.add(
                 """
-                /** @hide */
+                @android.annotation.Hide
                 public final void ${InjectedNames.setDirtyMethod(type.fqn)}(int fieldId) {
                     ${InjectedNames.BITSET_VARIABLE} |= 1${requireNotNull(bitset).suffix} << fieldId;
                 }
@@ -106,7 +111,7 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
     ): String {
         val template = { body: String ->
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${InjectedNames.updateDirtyStateMethod(type.fqn)}(boolean ${InjectedNames.FORCE_DIRTY_VARIABLE}) {
                $body
             }
@@ -226,7 +231,7 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
 
         val body = logAllStatements.joinToString(" ")
         return """
-            /** @hide */
+            @android.annotation.Hide
             public final void ${InjectedNames.logAllMethod(type.fqn)}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {
                 $body
             }
@@ -276,7 +281,7 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
             }
 
         return """
-            /** @hide */
+            @android.annotation.Hide
             public final void ${InjectedNames.logChangesMethod(type.fqn)}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {
                 $methodBody
             }
@@ -309,15 +314,15 @@ class DeclarationsInjector(private val graph: TrackedGraph) {
             }
 
         return """
-                /** @hide */
+                @android.annotation.Hide
                 public boolean ${InjectedNames.ENTRYPOINT_UPDATE_DIRTY_STATE_METHOD}(boolean ${InjectedNames.FORCE_DIRTY_VARIABLE}) {
                     $updateDirtyStateBlock
                 }
-                /** @hide */
+                @android.annotation.Hide
                 public void ${InjectedNames.ENTRYPOINT_LOG_CHANGES_METHOD}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {
                     $logChangesBlock
                 }
-                /** @hide */
+                @android.annotation.Hide
                 public void ${InjectedNames.ENTRYPOINT_LOG_ALL_METHOD}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {
                     $logAllBlock
                 }

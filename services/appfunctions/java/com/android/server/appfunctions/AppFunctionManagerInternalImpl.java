@@ -16,14 +16,12 @@
 
 package com.android.server.appfunctions;
 
-import static com.android.server.appfunctions.AppFunctionExecutors.THREAD_POOL_EXECUTOR;
 import static com.android.server.appfunctions.allowlist.AppFunctionAllowlistReader.WILDCARD_PACKAGE_NAME;
 
 import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.WorkerThread;
-import android.app.appsearch.AppSearchManager;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -51,14 +49,17 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
     private final Context mContext;
     private final AppFunctionAllowlistReader mAllowlistReader;
     private final AppFunctionMetadataReader mMetadataReader;
+    private final PackageUtils mPackageUtils;
 
     public AppFunctionManagerInternalImpl(
             @NonNull Context context,
-            @Nullable AppFunctionAllowlistReader allowlistReader,
-            @NonNull AppFunctionMetadataReader metadataReader) {
+            @NonNull AppFunctionAllowlistReader allowlistReader,
+            @NonNull AppFunctionMetadataReader metadataReader,
+            @NonNull PackageUtils packageUtils) {
         mContext = Objects.requireNonNull(context);
-        mAllowlistReader = allowlistReader;
+        mAllowlistReader = Objects.requireNonNull(allowlistReader);
         mMetadataReader = Objects.requireNonNull(metadataReader);
+        mPackageUtils = Objects.requireNonNull(packageUtils);
     }
 
     @Override
@@ -75,21 +76,19 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
         List<String> validHolders = new ArrayList<>();
         for (PackageInfo packageInfo : packages) {
             String packageName = packageInfo.packageName;
-            if (mAllowlistReader != null) {
-                try {
-                    boolean isAllowlisted = mAllowlistReader
-                            .isAllowlistedAgent(packageName, userId)
-                            .get();
-                    if (isAllowlisted) {
-                        validHolders.add(packageName);
-                    }
-                } catch (InterruptedException e) {
-                    Slog.w(TAG, "Interrupted while checking allowlist for package "
-                            + packageName, e);
-                    Thread.currentThread().interrupt();
-                } catch (ExecutionException e) {
-                    Slog.w(TAG, "Failed to check allowlist for package " + packageName, e);
+            try {
+                boolean isAllowlisted = mAllowlistReader
+                        .isAllowlistedAgent(packageName, userId)
+                        .get();
+                if (isAllowlisted) {
+                    validHolders.add(packageName);
                 }
+            } catch (InterruptedException e) {
+                Slog.w(TAG, "Interrupted while checking allowlist for package "
+                        + packageName, e);
+                Thread.currentThread().interrupt();
+            } catch (ExecutionException e) {
+                Slog.w(TAG, "Failed to check allowlist for package " + packageName, e);
             }
         }
         return validHolders;
@@ -101,9 +100,7 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
     public List<String> getTargetPackageNamesForAgent(
             @NonNull String packageName, int userId) {
         Objects.requireNonNull(packageName);
-        if (mAllowlistReader == null) {
-            return null;
-        }
+
         Set<String> allowlistedTargets;
         try {
             allowlistedTargets = mAllowlistReader
@@ -125,27 +122,8 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
             return new ArrayList<>();
         }
 
-        Context userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
-        AppSearchManager appSearchManager = userContext.getSystemService(AppSearchManager.class);
-        if (appSearchManager == null) {
-            return new ArrayList<>();
-        }
-
-        Set<String> appsWithAppFunctions;
-        try (FutureGlobalSearchSession searchSession =
-                new FutureGlobalSearchSession(appSearchManager, THREAD_POOL_EXECUTOR)) {
-            appsWithAppFunctions =
-                     mMetadataReader.getTargetAppsWithAppFunctions(searchSession).get();
-        } catch (InterruptedException e) {
-            Slog.e(TAG, "Interrupted while querying AppSearch for apps with AppFunctions", e);
-            Thread.currentThread().interrupt();
-            return new ArrayList<>();
-        } catch (ExecutionException e) {
-            Slog.e(TAG, "Failed to query AppSearch for apps with AppFunctions", e);
-            return new ArrayList<>();
-        }
-
-        if (appsWithAppFunctions == null || appsWithAppFunctions.isEmpty()) {
+        Set<String> appsWithAppFunctions = mPackageUtils.getPackagesWithAppFunctions(userId);
+        if (appsWithAppFunctions.isEmpty()) {
             return new ArrayList<>();
         }
 
@@ -159,4 +137,44 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
 
         return filteredTargetApps;
     }
+
+    @Override
+    @Nullable
+    @WorkerThread
+    public List<String> getAgentPackageNamesForTarget(
+            @NonNull String targetPackageName, int userId) {
+        Objects.requireNonNull(targetPackageName);
+        // 1. Verify target has app functions
+        if (!mPackageUtils.hasAppFunctions(targetPackageName, userId)) {
+            return null;
+        }
+
+        // 2. Get allowlisted agents
+        List<String> allowlistedAgents = getAgentPackageNames(userId);
+        if (allowlistedAgents.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        // 3. Filter agents that can access the target
+        List<String> validAgents = new ArrayList<>();
+        for (String agentPackageName : allowlistedAgents) {
+            try {
+                boolean isAllowlisted = mAllowlistReader
+                        .isAllowlisted(agentPackageName, targetPackageName, userId)
+                        .get();
+                if (isAllowlisted) {
+                    validAgents.add(agentPackageName);
+                }
+            } catch (InterruptedException e) {
+                Slog.w(TAG, "Interrupted while checking allowlist for agent "
+                        + agentPackageName + " and target " + targetPackageName, e);
+                Thread.currentThread().interrupt();
+            } catch (ExecutionException e) {
+                Slog.w(TAG, "Failed to check allowlist for agent "
+                        + agentPackageName + " and target " + targetPackageName, e);
+            }
+        }
+        return validAgents;
+    }
 }
+

@@ -61,7 +61,7 @@ constructor(
     }
 
     override fun dismiss() {
-        setToolbarVisibility(false)
+        _visibleTransitionState.targetState = ScreenCaptureUiDialogVisibilityState.invisible
         isDismissed = true
     }
 

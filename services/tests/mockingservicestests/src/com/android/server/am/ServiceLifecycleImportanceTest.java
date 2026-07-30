@@ -17,14 +17,17 @@
 package com.android.server.am;
 
 import static android.app.ActivityManager.PROCESS_CAPABILITY_ALL;
+import static android.app.ActivityManager.PROCESS_CAPABILITY_BFSL;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
+import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_UI_VISIBILITY;
 import static android.app.ActivityThread.SERVICE_DONE_EXECUTING_ANON;
 import static android.app.ActivityThread.SERVICE_DONE_EXECUTING_START;
 import static android.content.Context.BIND_AUTO_CREATE;
 import static android.content.Context.BIND_IMPORTANT;
 import static android.os.UserHandle.USER_SYSTEM;
 
+import static com.android.server.am.ProcessStateAssert.assertThatProcess;
 import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
 import static com.android.server.am.psc.Constants.PERCEPTIBLE_APP_ADJ;
 import static com.android.server.am.psc.Constants.SERVICE_ADJ;
@@ -41,7 +44,10 @@ import static org.mockito.Mockito.verify;
 
 import android.app.IServiceConnection;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.os.IBinder;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 
 import com.android.server.am.psc.MockUtils;
@@ -395,6 +401,65 @@ public class ServiceLifecycleImportanceTest extends BaseServiceTest {
         mAms.serviceDoneExecuting(createServiceArgs.token, SERVICE_DONE_EXECUTING_ANON, 0, 0);
         mAms.serviceDoneExecuting(serviceArgsArgs.token, SERVICE_DONE_EXECUTING_START, 0, 0);
         clearInvocations(serviceThread);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_EXACT_FGS_TYPE_MATCHING)
+    public void testUpdateOomAdj_ShrinkFgServiceTypes_RemovesCapabilities() throws Exception {
+        final ProcessRecord app = new TestProcessBuilder()
+                .setActivityManagerService(mAms)
+                .setPackageName(TEST_APP1_NAME)
+                .setPid(TEST_APP1_PID)
+                .setUid(TEST_APP1_UID)
+                .build();
+
+        // Start both a Location FGS and a Short FGS
+        mAms.mProcessStateController.setHasForegroundServices(app.mServices, true,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+                | ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE, false);
+        mAms.mProcessStateController.runUpdate(app, OOM_ADJ_REASON_UI_VISIBILITY);
+
+        // Assert both are active, so the app gets BFSL capability
+        assertThatProcess(app).hasCapability(PROCESS_CAPABILITY_BFSL);
+
+        // Stop the Location FGS (simulating ActiveServices notifying AMS that only
+        // Short FGS remains)
+        mAms.updateProcessForegroundLocked(app, true,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE, false, false);
+        mAms.mProcessStateController.runUpdate(app, OOM_ADJ_REASON_UI_VISIBILITY);
+
+        // Assert that the app loses BFSL capability
+        assertThatProcess(app).notHasCapability(PROCESS_CAPABILITY_BFSL);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_EXACT_FGS_TYPE_MATCHING)
+    public void testUpdateOomAdj_ShrinkFgServiceTypes_retainsCapabilities()
+            throws Exception {
+        final ProcessRecord app = new TestProcessBuilder()
+                .setActivityManagerService(mAms)
+                .setPackageName(TEST_APP1_NAME)
+                .setPid(TEST_APP1_PID)
+                .setUid(TEST_APP1_UID)
+                .build();
+
+        // Start both a Location FGS and a Short FGS
+        mAms.mProcessStateController.setHasForegroundServices(app.mServices, true,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+                | ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE, false);
+        mAms.mProcessStateController.runUpdate(app, OOM_ADJ_REASON_UI_VISIBILITY);
+
+        // Assert both are active, so the app gets BFSL capability
+        assertThatProcess(app).hasCapability(PROCESS_CAPABILITY_BFSL);
+
+        // Stop the Location FGS (simulating ActiveServices notifying AMS that only
+        // Short FGS remains)
+        mAms.updateProcessForegroundLocked(app, true,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE, false, false);
+        mAms.mProcessStateController.runUpdate(app, OOM_ADJ_REASON_UI_VISIBILITY);
+
+        // With exact matching disabled, the subset check returns true so capabilities are retained
+        assertThatProcess(app).hasCapability(PROCESS_CAPABILITY_BFSL);
     }
 
     /** Set proc's importance state as if it was an FGS that has already been evaluated by PSC. */

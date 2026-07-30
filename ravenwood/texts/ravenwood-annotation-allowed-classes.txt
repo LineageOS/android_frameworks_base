@@ -49,6 +49,7 @@ android.animation.TypeEvaluator
 android.animation.ValueAnimator
 android.app.ActivityManager
 android.app.ActivityOptions
+android.app.ActivityTaskManager
 android.app.ActivityThread
 android.app.AppCompatCallbacks
 android.app.AppComponentFactory
@@ -92,6 +93,7 @@ android.content.SharedPreferences
 android.content.UriMatcher
 android.content.UriRelativeFilter
 android.content.UriRelativeFilterGroup
+android.content.pm.PermissionInfo
 android.content.res.ApkAssets
 android.content.res.AssetFileDescriptor
 android.content.res.AssetManager
@@ -496,7 +498,9 @@ android.os.vibrator.VibratorInfoFactory
 android.os.vibrator.persistence.ParsedVibration
 android.os.vibrator.persistence.VibrationXmlParser
 android.os.vibrator.persistence.VibrationXmlSerializer
+android.permission.PermissionManager
 android.preference.PreferenceManager
+android.provider.GenerationCache
 android.provider.Settings
 android.telephony.ActivityStatsTechSpecificInfo
 android.telephony.CellSignalStrength

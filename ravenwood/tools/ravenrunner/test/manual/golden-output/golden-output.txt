@@ -483,7 +483,7 @@ Exit status: 1
 === SCENARIO: Build Only ===
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
-Running build command: m ravenwood-runtime RavenRunnerRavenTest1
+Running build command: m ravenwood-runtime ravenrunner RavenRunnerRavenTest1
 Build successful. Skipping tests as requested.
 Exit status: 0
 
@@ -496,7 +496,7 @@ Exit status: 1
 === SCENARIO: Missing Runtime with --no-build-ravenwood-runtime (Should Fail) ===
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
-Running build command: m RavenRunnerRavenTest1
+Running build command: m ravenrunner RavenRunnerRavenTest1
 Error: Ravenwood runtime directory not found: [ANDROID_BUILD_TOP]/out/host/linux-x86/testcases/ravenwood-runtime
 Exit status: 1
 
@@ -642,4 +642,40 @@ RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 PASSED:
 RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A PASSED: 2 FAILED: 0 SKIPPED: 0
 RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B PASSED: 1 FAILED: 2 SKIPPED: 0
 Exit status: 1
+
+=== SCENARIO: Self-Update and Restart Mode ===
+Progress bar enabled: false
+Ravenrunner log dir: file://[LOG_DIR]
+Running build command: m ravenwood-runtime ravenrunner RavenRunnerRavenTest1
+Ravenrunner update detected. Restarting...
+Progress bar enabled: false
+Ravenrunner log dir (from $RAVENRUNNER_LOG_DIR): file://[LOG_DIR]
+#RAVENRUNNER-UNSTABLE-START
+1 tests found in RavenRunnerRavenTest1
+Finding tests in RavenRunnerRavenTest1...
+#RAVENRUNNER-UNSTABLE-END
+Running 1 test classes with process reuse and sharding=1
+#RAVENRUNNER-UNSTABLE-START
+Module start: RavenRunnerRavenTest1
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 PASSED: 3 FAILED: 0 SKIPPED: 0
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass PASSED
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass STARTED
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 PASSED
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass2 STARTED
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 PASSED
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1#testPass3 STARTED
+#RAVENRUNNER-UNSTABLE-END
+
+All tests finished!!
+RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 PASSED: 3 FAILED: 0 SKIPPED: 0
+
+Ravenrunner log dir: file://[LOG_DIR]
+Exit status: 0
+
+=== SCENARIO: Self-Update with Build Only Mode (-b) ===
+Progress bar enabled: false
+Ravenrunner log dir: file://[LOG_DIR]
+Running build command: m ravenwood-runtime ravenrunner RavenRunnerRavenTest1
+Build successful. Skipping tests as requested.
+Exit status: 0
 

@@ -21,53 +21,343 @@ import android.app.backup.BackupDataInput;
 import android.app.backup.BackupDataOutput;
 import android.app.backup.BackupManager;
 import android.app.backup.FullBackupDataOutput;
+import android.app.customization.clock.ClockDescription;
+import android.app.customization.clock.ClockInstance;
+import android.app.customization.clock.ClockManager;
+import android.annotation.RequiresPermission;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.os.FileUtils;
 import android.os.ParcelFileDescriptor;
+import android.util.ArrayMap;
 import android.util.Slog;
+import android.util.Xml;
 
+import com.android.internal.annotations.VisibleForTesting;
+import com.android.modules.utils.TypedXmlPullParser;
+
+import org.xmlpull.v1.XmlPullParser;
+import org.xmlpull.v1.XmlPullParserException;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 public class CustomizationBackupAgent extends BackupAgent {
     private static final String TAG = "CustomizationBackup";
-    private static final boolean DEBUG = false;
+
+    @VisibleForTesting static final String CLOCK_DESCRIPTION_STAGE = "clock-description-stage.xml";
+
+    static final String EMPTY_SENTINEL = "empty";
+
+    static final String PREFS_NAME = "customization_backup_prefs.xml";
+    static final String BACKUP_CLOCK_ID = "backup_clock_id";
 
     private BackupManager mBackupManager;
     private CustomizationEventLogger mEventLogger;
+    private ClockManager mClockManager;
 
     @Override
     public void onCreate() {
-        if (DEBUG) {
-            Slog.v(TAG, "onCreate()");
-        }
+        Slog.d(TAG, "onCreate()");
 
         mBackupManager = new BackupManager(getBaseContext());
         mEventLogger = new CustomizationEventLogger(mBackupManager, this);
+
+        mClockManager = ClockManager.getInstance(getBaseContext());
     }
 
-    @Override
-    public void onBackup(ParcelFileDescriptor oldState, BackupDataOutput data,
-            ParcelFileDescriptor newState) throws IOException {
-        // TODO: Implement backup logic
-    }
-
-    @Override
-    public void onRestore(BackupDataInput data, int appVersionCode,
-            ParcelFileDescriptor newState) throws IOException {
-        // TODO: Implement restore logic
-    }
-
+    @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
     @Override
     public void onFullBackup(FullBackupDataOutput data) throws IOException {
-        // TODO: Implement full backup logic
-        if (DEBUG) {
-            Slog.v(TAG, "onFullBackup()");
+        Slog.d(TAG, "onFullBackup()");
+        try {
+            // Ensure absence of clock produces a non-empty backup stream
+            final File empty = new File(getFilesDir(), EMPTY_SENTINEL);
+            if (!empty.exists()) {
+                try (FileOutputStream touch = new FileOutputStream(empty)) {
+                    // Just touch the file
+                }
+            }
+            backupFile(empty, data);
+
+            SharedPreferences sharedPrefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+
+            String lastBackupClockId = sharedPrefs.getString(BACKUP_CLOCK_ID, null);
+            ClockInstance clockInstance = mClockManager.getClockInstance();
+            if (clockInstance == null || clockInstance.getClockDescription() == null) {
+                Slog.w(TAG, "No active clock instance available to backup");
+                return;
+            }
+
+            String currentClockId = clockInstance.getClockDescription().getId();
+            final boolean isClockChanged = !Objects.equals(lastBackupClockId, currentClockId);
+
+            if (isClockChanged) {
+                Slog.d(TAG, "Clock changed from " + lastBackupClockId + " to " + currentClockId);
+                cleanupStageFiles(getFilesDir());
+            }
+
+            backupClockDescriptionFile(isClockChanged, data);
+            backupClockAssetsFile(sharedPrefs, isClockChanged, data);
+        } catch (Exception e) {
+            Slog.e(TAG, "Unable to back up clock", e);
+            mEventLogger.onBackupException(e);
         }
     }
 
+    @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
     @Override
     public void onRestoreFinished() {
-        // TODO: Implement restore finished logic
-        if (DEBUG) {
-            Slog.v(TAG, "onRestoreFinished()");
+        Slog.d(TAG, "onRestoreFinished()");
+        final File filesDir = getFilesDir();
+        final File clockDescriptionStage = new File(filesDir, CLOCK_DESCRIPTION_STAGE);
+
+        try {
+            ClockDescription clockDescription =
+                    restoreClockDescriptionFromXml(clockDescriptionStage);
+            if (clockDescription == null) {
+                Slog.e(TAG, "Failed to restore clock description");
+                return;
+            }
+
+            List<String> assetNames = clockDescription.getAssetNames();
+            Map<String, Bitmap> assets = new ArrayMap<>();
+
+            if (assetNames != null && !assetNames.isEmpty()) {
+                for (String assetName : assetNames) {
+                    File assetStage;
+                    try {
+                        assetStage = getVerifiedAssetFile(filesDir, assetName);
+                    } catch (IllegalArgumentException | SecurityException e) {
+                        Slog.e(TAG, "Invalid asset name/path during restore: " + assetName);
+                        return;
+                    }
+
+                    if (!assetStage.exists()) {
+                        Slog.e(TAG, "Failed to restore asset file missing: " + assetName);
+                        return;
+                    }
+
+                    // Decode bounds first to prevent OOM
+                    BitmapFactory.Options options = new BitmapFactory.Options();
+                    options.inJustDecodeBounds = true;
+                    BitmapFactory.decodeFile(assetStage.getAbsolutePath(), options);
+
+                    if (options.outWidth <= 0 || options.outHeight <= 0) {
+                        Slog.e(TAG, "Invalid bitmap dimensions for asset: " + assetName);
+                        return;
+                    }
+
+                    // Decode full bitmap safely
+                    options.inJustDecodeBounds = false;
+                    Bitmap bitmap = BitmapFactory.decodeFile(assetStage.getAbsolutePath(), options);
+                    if (bitmap == null) {
+                        Slog.e(TAG, "Failed to decode bitmap asset: " + assetName);
+                        return;
+                    }
+
+                    assets.put(assetName, bitmap);
+                }
+            }
+            // Set the clock with the restored description and assets
+            Slog.d(TAG, "Restoring clock: " + clockDescription.getId());
+            Slog.d(TAG, "Component name: " + clockDescription.getComponentName());
+            mClockManager.setClock(clockDescription, assets, null);
+        } catch (Exception e) {
+            Slog.e(TAG, "Unable to restore clock: " + e.getMessage(), e);
+            mEventLogger.onRestoreException(e);
+        } finally {
+            Slog.d(TAG, "Restore finished; clearing staging files");
+            cleanupStageFiles(filesDir);
+
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            prefs.edit().putString(BACKUP_CLOCK_ID, "").apply();
+        }
+    }
+
+    /** Unused Key/Value API. */
+    @Override
+    public void onBackup(
+            ParcelFileDescriptor oldState, BackupDataOutput data, ParcelFileDescriptor newState)
+            throws IOException {
+        // Intentionally blank
+    }
+
+    /** Unused Key/Value API. */
+    @Override
+    public void onRestore(BackupDataInput data, int appVersionCode, ParcelFileDescriptor newState)
+            throws IOException {
+        // Intentionally blank
+    }
+
+    private void backupClockDescriptionFile(boolean isClockChanged, FullBackupDataOutput data)
+            throws IOException {
+        final ParcelFileDescriptor clockDescriptionFd = mClockManager.getClockDescriptionFile();
+
+        if (clockDescriptionFd == null) {
+            Slog.w(TAG, "Clock description file doesn't exist");
+            // TODO: Log this event as error.
+            return;
+        }
+
+        final File clockDescriptionStage = new File(getFilesDir(), CLOCK_DESCRIPTION_STAGE);
+
+        if (isClockChanged || !clockDescriptionStage.exists()) {
+            Slog.d(TAG, "New clock description copying");
+            copyFromPfdToFileAndClosePfd(clockDescriptionFd, clockDescriptionStage);
+        } else {
+            // Close FD if we don't use it
+            clockDescriptionFd.close();
+        }
+
+        Slog.d(TAG, "Backuping clock description");
+        backupFile(clockDescriptionStage, data);
+        // TODO: Log success event.
+    }
+
+    private void backupClockAssetsFile(
+            SharedPreferences sharedPrefs, boolean isClockChanged, FullBackupDataOutput data)
+            throws IOException {
+
+        final ClockInstance clockInstance = mClockManager.getClockInstance();
+        if (clockInstance == null) {
+            Slog.w(TAG, "Clock instance is null");
+            return;
+        }
+        final List<String> assetNames = clockInstance.getClockDescription().getAssetNames();
+        if (assetNames == null || assetNames.isEmpty()) {
+            Slog.w(TAG, "Clock assets are null or empty");
+            return;
+        }
+
+        final Map<String, ParcelFileDescriptor> assets = clockInstance.getAssets();
+        if (assets == null) {
+            Slog.w(TAG, "Assets map is null");
+            return;
+        }
+
+        try {
+            for (String assetName : assetNames) {
+                final ParcelFileDescriptor assetFd = assets.get(assetName);
+
+                if (assetFd == null) {
+                    Slog.w(TAG, "Asset " + assetName + " is null");
+                    // TODO: Log this event as error.
+                    return;
+                }
+
+                final File assetStage = new File(getFilesDir(), assetName);
+
+                if (isClockChanged || !assetStage.exists()) {
+                    Slog.d(TAG, "New clock asset copying, name: " + assetName);
+                    copyFromPfdToFileAndClosePfd(assetFd, assetStage);
+                }
+
+                Slog.d(TAG, "Storing clock asset, name: " + assetName);
+                backupFile(assetStage, data);
+            }
+
+            sharedPrefs
+                    .edit()
+                    .putString(BACKUP_CLOCK_ID, clockInstance.getClockDescription().getId())
+                    .apply();
+            // TODO: Log success event.
+        } finally {
+            // Always close all PFDs returned by ClockInstance
+            for (ParcelFileDescriptor pfd : assets.values()) {
+                if (pfd != null) {
+                    try {
+                        pfd.close();
+                    } catch (IOException ignored) {
+                    }
+                }
+            }
+        }
+    }
+
+    private static void copyFromPfdToFileAndClosePfd(ParcelFileDescriptor pfd, File file)
+            throws IOException {
+        try (ParcelFileDescriptor.AutoCloseInputStream inputStream =
+                        new ParcelFileDescriptor.AutoCloseInputStream(pfd);
+                FileOutputStream outputStream = new FileOutputStream(file)) {
+            FileUtils.copy(inputStream, outputStream);
+        }
+    }
+
+    private static ClockDescription restoreClockDescriptionFromXml(File clockDescriptionFile) {
+        if (!clockDescriptionFile.exists()) {
+            Slog.w(TAG, "Clock description file not found");
+            return null;
+        }
+
+        try (FileInputStream fileInputStream = new FileInputStream(clockDescriptionFile)) {
+            TypedXmlPullParser parser = Xml.resolvePullParser(fileInputStream);
+            int type;
+            do {
+                type = parser.next();
+                if (type == XmlPullParser.START_TAG) {
+                    return ClockDescription.restoreFromXml(parser);
+                }
+            } while (type != XmlPullParser.END_DOCUMENT);
+        } catch (FileNotFoundException e) {
+            Slog.w(TAG, "Clock description file not found", e);
+        } catch (NullPointerException
+                | NumberFormatException
+                | XmlPullParserException
+                | IOException
+                | IndexOutOfBoundsException e) {
+            Slog.w(TAG, "Failed parsing " + clockDescriptionFile.getName(), e);
+        }
+        return null;
+    }
+
+    private void cleanupStageFiles(File filesDir) {
+        File[] files = filesDir.listFiles();
+        if (files != null) {
+            for (File file : files) {
+                String name = file.getName();
+                // Keep sentinels and shared_prefs
+                if (!name.equals(PREFS_NAME)
+                        && !name.equals(EMPTY_SENTINEL)) {
+                    file.delete();
+                }
+            }
+        }
+    }
+
+    @VisibleForTesting
+    protected void backupFile(File file, FullBackupDataOutput data) {
+        fullBackupFile(file, data);
+    }
+
+    /** Prevent path traversal or symlinks vulnerabilities. */
+    private File getVerifiedAssetFile(File filesDir, String assetName) {
+        if (assetName == null
+                || assetName.trim().isEmpty()
+                || assetName.contains("..")
+                || assetName.contains("/")
+                || assetName.contains("\\")) {
+            throw new IllegalArgumentException("Invalid asset name format.");
+        }
+        try {
+            java.nio.file.Path basePath = filesDir.getCanonicalFile().toPath();
+            File unsafeTarget = new File(filesDir, assetName);
+            java.nio.file.Path targetPath = unsafeTarget.getCanonicalFile().toPath();
+
+            if (!basePath.equals(targetPath.getParent())) {
+                throw new SecurityException("Invalid asset path.");
+            }
+            return targetPath.toFile();
+        } catch (IOException e) {
+            throw new SecurityException("Unable to resolve asset path.");
         }
     }
 }

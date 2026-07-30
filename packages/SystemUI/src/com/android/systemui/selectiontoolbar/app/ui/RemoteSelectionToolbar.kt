@@ -26,6 +26,7 @@ import android.graphics.Point
 import android.graphics.Rect
 import android.graphics.Region
 import android.graphics.drawable.AnimatedVectorDrawable
+import android.os.Bundle
 import android.os.Handler
 import android.os.LocaleList
 import android.os.Looper
@@ -55,6 +56,7 @@ import android.view.selectiontoolbar.ToolbarMenuItem
 import android.view.selectiontoolbar.WidgetInfo
 import android.view.textclassifier.TextClassification
 import android.view.textclassifier.TextClassificationManager
+import android.view.textclassifier.TextClassifier
 import android.widget.ArrayAdapter
 import android.widget.FrameLayout
 import android.widget.ImageButton
@@ -1942,9 +1944,18 @@ internal class SelectionTextClassifier(
             try {
                 val textClassifier = getOrCreateSession() ?: return@submit
 
+                val extras =
+                    Bundle().apply {
+                        putLong(
+                            TextClassifier.EXTRA_CLASSIFICATION_TIMEOUT_MS,
+                            TextClassifier.TIMEOUT_NO_TIMEOUT,
+                        )
+                    }
+
                 val request =
                     TextClassification.Request.Builder(text, start, end)
                         .setDefaultLocales(locales)
+                        .setExtras(extras)
                         .build()
                 val classification = textClassifier.classifyText(request)
 

@@ -49,7 +49,7 @@ public class DisplayInsightTest {
                         .setContentDescription("content description")
                         .build();
 
-        final DisplayInsight originalInsight = new DisplayInsight(displayDetails);
+        final DisplayInsight originalInsight = new DisplayInsight(displayDetails, null);
 
         ContextInsight outputInsight =
                 ContextInsightTestUtils.assertParcelUnparcel(originalInsight);

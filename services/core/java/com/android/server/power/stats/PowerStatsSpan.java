@@ -395,7 +395,7 @@ public class PowerStatsSpan implements AutoCloseable {
     /**
      * Creates an XML file containing the persistent state of the power stats span.
      */
-    @VisibleForTesting
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public void writeXml(OutputStream out, TypedXmlSerializer serializer) throws IOException {
         serializer.setOutput(out, StandardCharsets.UTF_8.name());
         serializer.startDocument(null, true);

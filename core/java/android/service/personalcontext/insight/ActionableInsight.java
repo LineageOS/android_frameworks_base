@@ -21,6 +21,7 @@ import static java.util.Objects.requireNonNull;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.content.Intent;
 import android.os.Bundle;
@@ -49,12 +50,14 @@ public final class ActionableInsight extends ContextInsight {
     private final InsightDisplayDetails mDisplayDetails;
 
     /**
-     * Creates an instance of {@link ActionableInsight} from the given action and display details.
+     * Creates an instance of {@link ActionableInsight} from the given action, display details, and
+     * branding.
      */
     public ActionableInsight(
             @NonNull InsightActionDetails actionDetails,
-            @NonNull InsightDisplayDetails displayDetails) {
-        super(new ContextInsight.ConstructorParams.Builder().build());
+            @NonNull InsightDisplayDetails displayDetails,
+            @Nullable InsightBranding branding) {
+        super(new ContextInsight.ConstructorParams.Builder().setBranding(branding).build());
         mActionDetails = requireNonNull(actionDetails);
         mDisplayDetails = requireNonNull(displayDetails);
     }
@@ -211,6 +214,7 @@ public final class ActionableInsight extends ContextInsight {
             mBaseBuilder.addOriginHint(requireNonNull(hint));
             return this;
         }
+
 
         /**
          * Adds a token to the resulting {@link ContextInsight}.

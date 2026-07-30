@@ -23,8 +23,10 @@ import static android.os.Process.FIRST_PCC_UID;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
@@ -38,7 +40,6 @@ import android.app.IUidObserver;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.IntArray;
 
@@ -109,6 +110,11 @@ public class KillAppBlockerTest {
         }).when(mIActivityManager).registerUidObserver(any(IUidObserver.class), anyInt(), anyInt(),
                 any());
 
+        // By default, PCC UID lookups return -1 (Process.INVALID_UID) to avoid root/0
+        // mapping issues in the tests.
+        when(mSnapshot.getPackageUidInternal(anyString(), anyLong(), anyInt(), anyInt(),
+                anyBoolean())).thenReturn(-1);
+
         mKillAppBlocker = new KillAppBlocker(5000); // 5-second timeout for tests
     }
 
@@ -123,34 +129,27 @@ public class KillAppBlockerTest {
     @EnableFlags(Flags.FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testWaitsForIsolatedUid_andUnblocksWhenGone() throws Exception {
         // 1. Setup mocks
-        when(mUserManagerService.getUserIds()).thenReturn(new int[]{TEST_USER_ID});
-        when(mSnapshot.getPackageUidInternal(eq(TEST_PACKAGE_NAME), anyLong(), eq(TEST_USER_ID),
-                anyInt())).thenReturn(TEST_OWNER_UID);
-        IntArray isolatedUids = new IntArray();
-        isolatedUids.add(TEST_ISOLATED_UID);
-        when(mSnapshot.getIsolatedUidsForUid(TEST_OWNER_UID))
-                .thenReturn(isolatedUids);
+        setupUserIds(TEST_USER_ID);
+        setupPackageUid(TEST_PACKAGE_NAME, TEST_USER_ID, TEST_OWNER_UID);
+        setupIsolatedUids(TEST_OWNER_UID, TEST_ISOLATED_UID);
 
-        // Initially, both UIDs are active
-        when(mActivityManagerInternal.getUidProcessState(TEST_OWNER_UID))
-                .thenReturn(PROCESS_STATE_TOP);
-        when(mActivityManagerInternal.getUidProcessState(TEST_ISOLATED_UID))
-                .thenReturn(PROCESS_STATE_TOP);
+        // Initially, both UIDs are active.
+        setupUidProcessState(TEST_OWNER_UID, PROCESS_STATE_TOP);
+        setupUidProcessState(TEST_ISOLATED_UID, PROCESS_STATE_TOP);
+
+        // 2. Start waiting in a background thread
+        mKillAppBlocker.register();
 
         final AtomicBoolean waitFinished = new AtomicBoolean(false);
-
         final CountDownLatch waiterStartedLatch = new CountDownLatch(1);
-        // 2. Start waiting in a background thread
         Thread waiterThread = new Thread(() -> {
-            mKillAppBlocker.register();
             waiterStartedLatch.countDown();
             mKillAppBlocker.waitAppProcessGone(mActivityManagerInternal, mSnapshot,
                     mUserManagerService, TEST_PACKAGE_NAME);
             waitFinished.set(true);
         });
-
         waiterThread.start();
-        waiterStartedLatch.await(1, TimeUnit.SECONDS); // Wait for thread to start
+        waiterStartedLatch.await(1, TimeUnit.SECONDS);
 
 
         // 3. Assert that it is blocking
@@ -167,7 +166,7 @@ public class KillAppBlockerTest {
         mUidObserver.onUidGone(TEST_ISOLATED_UID, false);
 
         // 5. Assert that it unblocks
-        waiterThread.join(2000); // Wait for the thread to finish
+        waiterThread.join(2000);
         assertTrue("waitAppProcessGone should have unblocked after UID is gone",
                 waitFinished.get());
     }
@@ -175,34 +174,27 @@ public class KillAppBlockerTest {
     @Test
     public void testWaitsForPccUid_andUnblocksWhenGone() throws Exception {
         // 1. Setup mocks
-        when(mUserManagerService.getUserIds()).thenReturn(new int[]{TEST_USER_ID});
-
+        setupUserIds(TEST_USER_ID);
         // Mock the normal owner UID as nonexistent so we isolate testing the PCC UID logic
-        when(mSnapshot.getPackageUidInternal(eq(TEST_PACKAGE_NAME), anyLong(), eq(TEST_USER_ID),
-                anyInt())).thenReturn(TEST_OWNER_UID);
-        when(mActivityManagerInternal.getUidProcessState(TEST_OWNER_UID))
-                .thenReturn(PROCESS_STATE_NONEXISTENT);
-        when(mSnapshot.getIsolatedUidsForUid(TEST_OWNER_UID))
-                .thenReturn(new IntArray());
+        setupPackageUid(TEST_PACKAGE_NAME, TEST_USER_ID, TEST_OWNER_UID);
+        setupUidProcessState(TEST_OWNER_UID, PROCESS_STATE_NONEXISTENT);
+        setupIsolatedUids(TEST_OWNER_UID);
 
         // Mock the PCC UID lookup
-        when(mSnapshot.getPackageUidInternal(eq(TEST_PACKAGE_NAME), anyLong(), eq(TEST_USER_ID),
-                anyInt(), eq(true))).thenReturn(TEST_PCC_UID);
-        when(mActivityManagerInternal.getUidProcessState(TEST_PCC_UID))
-                .thenReturn(PROCESS_STATE_TOP);
+        setupPccUid(TEST_PACKAGE_NAME, TEST_USER_ID, TEST_PCC_UID);
+        setupUidProcessState(TEST_PCC_UID, PROCESS_STATE_TOP);
 
-        final AtomicBoolean waitFinished = new AtomicBoolean(false);
-        final CountDownLatch waiterStartedLatch = new CountDownLatch(1);
+        mKillAppBlocker.register();
 
         // 2. Start waiting in a background thread
+        final AtomicBoolean waitFinished = new AtomicBoolean(false);
+        final CountDownLatch waiterStartedLatch = new CountDownLatch(1);
         Thread waiterThread = new Thread(() -> {
-            mKillAppBlocker.register();
             waiterStartedLatch.countDown();
             mKillAppBlocker.waitAppProcessGone(mActivityManagerInternal, mSnapshot,
                     mUserManagerService, TEST_PACKAGE_NAME);
             waitFinished.set(true);
         });
-
         waiterThread.start();
         waiterStartedLatch.await(1, TimeUnit.SECONDS);
 
@@ -223,12 +215,10 @@ public class KillAppBlockerTest {
     @DisableFlags(Flags.FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)
     public void testWaitsForIsolatedUid_flagDisabled_doesNotWait() throws Exception {
         // 1. Setup mocks
-        when(mUserManagerService.getUserIds()).thenReturn(new int[]{TEST_USER_ID});
-        when(mSnapshot.getPackageUidInternal(eq(TEST_PACKAGE_NAME), anyLong(), eq(TEST_USER_ID),
-                anyInt())).thenReturn(TEST_OWNER_UID);
+        setupUserIds(TEST_USER_ID);
+        setupPackageUid(TEST_PACKAGE_NAME, TEST_USER_ID, TEST_OWNER_UID);
         // Make sure the owner UID is not considered active, so the call doesn't block.
-        when(mActivityManagerInternal.getUidProcessState(TEST_OWNER_UID))
-                .thenReturn(PROCESS_STATE_NONEXISTENT);
+        setupUidProcessState(TEST_OWNER_UID, PROCESS_STATE_NONEXISTENT);
 
         // 2. Call the method directly
         mKillAppBlocker.register();
@@ -237,6 +227,137 @@ public class KillAppBlockerTest {
 
         // 3. Verify that we never tried to get the isolated UIDs
         verify(mSnapshot, never()).getIsolatedUidsForUid(anyInt());
+    }
+
+    @Test
+    public void testUnrelatedUidGoneBeforeWait_doesNotUnblock() throws Exception {
+        // 1. Setup mocks
+        setupUserIds(TEST_USER_ID);
+        setupPackageUid(TEST_PACKAGE_NAME, TEST_USER_ID, TEST_OWNER_UID);
+        setupIsolatedUids(TEST_OWNER_UID);
+        setupUidProcessState(TEST_OWNER_UID, PROCESS_STATE_TOP);
+
+        // 2. Register observer
+        mKillAppBlocker.register();
+        assertTrue("UidObserver should have been registered", mUidObserver != null);
+
+        // 3. Simulate an unrelated UID dying BEFORE we start waiting (latch is empty)
+        mUidObserver.onUidGone(99999, false);
+
+        // 4. Start waiting in a background thread
+        final AtomicBoolean waitFinished = new AtomicBoolean(false);
+        final CountDownLatch waiterStartedLatch = new CountDownLatch(1);
+        Thread waiterThread = new Thread(() -> {
+            waiterStartedLatch.countDown();
+            mKillAppBlocker.waitAppProcessGone(mActivityManagerInternal, mSnapshot,
+                    mUserManagerService, TEST_PACKAGE_NAME);
+            waitFinished.set(true);
+        });
+        waiterThread.start();
+        waiterStartedLatch.await(1, TimeUnit.SECONDS);
+
+        // Wait until the waiter thread blocks (TIMED_WAITING on the latch) or terminates early
+        while (waiterThread.getState() != Thread.State.TIMED_WAITING
+                && waiterThread.getState() != Thread.State.TERMINATED) {
+            Thread.yield();
+        }
+
+        // 5. Assert that it is STILL blocking (early unrelated UID gone should
+        // NOT count down the latch)
+        assertFalse("waitAppProcessGone should be blocking despite prior unrelated UID gone",
+                waitFinished.get());
+
+        // 6. Simulate target UID dying to clean up and unblock
+        mUidObserver.onUidGone(TEST_OWNER_UID, false);
+        waiterThread.join(2000);
+        assertTrue("waitAppProcessGone should have unblocked", waitFinished.get());
+    }
+
+    @Test
+    public void testDuplicateUids_unblocksWhenGone() throws Exception {
+        final int sharedSystemUid = 1000; // Shared system UID like Process.SYSTEM_UID
+
+        // 1. Setup mocks to return two user IDs
+        setupUserIds(0, 10);
+        // Both user lookups return the same shared system UID
+        setupPackageUid(TEST_PACKAGE_NAME, 0, sharedSystemUid);
+        setupPackageUid(TEST_PACKAGE_NAME, 10, sharedSystemUid);
+        setupIsolatedUids(sharedSystemUid);
+        setupUidProcessState(sharedSystemUid, PROCESS_STATE_TOP);
+
+        mKillAppBlocker.register();
+
+        // 2. Start waiting in a background thread
+        final AtomicBoolean waitFinished = new AtomicBoolean(false);
+        final CountDownLatch waiterStartedLatch = new CountDownLatch(1);
+        Thread waiterThread = new Thread(() -> {
+            waiterStartedLatch.countDown();
+            mKillAppBlocker.waitAppProcessGone(mActivityManagerInternal, mSnapshot,
+                    mUserManagerService, TEST_PACKAGE_NAME);
+            waitFinished.set(true);
+        });
+        waiterThread.start();
+        waiterStartedLatch.await(1, TimeUnit.SECONDS);
+
+        // 3. Assert that it is blocking
+        assertFalse("waitAppProcessGone should be blocking", waitFinished.get());
+        assertTrue("UidObserver should have been registered", mUidObserver != null);
+
+        // 4. Simulate the target owner UID dying (only fired ONCE by AM when UID is gone)
+        mUidObserver.onUidGone(sharedSystemUid, false);
+
+        // 5. Assert that it unblocks successfully (proving duplicates were deduplicated)
+        waiterThread.join(2000);
+        assertTrue("waitAppProcessGone should have unblocked after target UID is gone",
+                waitFinished.get());
+    }
+
+    @Test
+    public void testMonitoredUidGoneBeforeWait_unblocksImmediately() throws Exception {
+        // 1. Setup mocks
+        setupUserIds(TEST_USER_ID);
+        setupPackageUid(TEST_PACKAGE_NAME, TEST_USER_ID, TEST_OWNER_UID);
+        setupIsolatedUids(TEST_OWNER_UID);
+        setupUidProcessState(TEST_OWNER_UID, PROCESS_STATE_TOP);
+
+        // 2. Register observer
+        mKillAppBlocker.register();
+        assertTrue("UidObserver should have been registered", mUidObserver != null);
+
+        // 3. Simulate target UID dying BEFORE we start waiting
+        mUidObserver.onUidGone(TEST_OWNER_UID, false);
+
+        // 4. Call waitAppProcessGone directly - it should return true immediately
+        boolean unblocked = mKillAppBlocker.waitAppProcessGone(mActivityManagerInternal,
+                mSnapshot, mUserManagerService, TEST_PACKAGE_NAME);
+
+        assertTrue("Should return true immediately since UID died early", unblocked);
+    }
+
+    private void setupUserIds(int... userIds) {
+        when(mUserManagerService.getUserIds()).thenReturn(userIds);
+    }
+
+    private void setupPackageUid(String packageName, int userId, int uid) {
+        when(mSnapshot.getPackageUidInternal(eq(packageName), anyLong(), eq(userId),
+                anyInt())).thenReturn(uid);
+    }
+
+    private void setupIsolatedUids(int ownerUid, int... isolatedUids) {
+        IntArray array = new IntArray();
+        for (int uid : isolatedUids) {
+            array.add(uid);
+        }
+        when(mSnapshot.getIsolatedUidsForUid(ownerUid)).thenReturn(array);
+    }
+
+    private void setupPccUid(String packageName, int userId, int pccUid) {
+        when(mSnapshot.getPackageUidInternal(eq(packageName), anyLong(), eq(userId),
+                anyInt(), eq(true))).thenReturn(pccUid);
+    }
+
+    private void setupUidProcessState(int uid, int state) {
+        when(mActivityManagerInternal.getUidProcessState(uid)).thenReturn(state);
     }
 }
 

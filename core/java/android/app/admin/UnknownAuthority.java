@@ -26,24 +26,21 @@ import android.os.Parcel;
 import java.util.Objects;
 
 /**
- * Class used to identify a default value for the authority of the {@link EnforcingAdmin} setting
- * a policy, meaning it is not one of the other known subclasses of {@link Authority}, this would be
+ * Class used to identify a default value for the authority of the {@link EnforcingAdmin} setting a
+ * policy, meaning it is not one of the other known subclasses of {@link Authority}, this would be
  * the case for example for a system component setting the policy.
  */
 @SystemApi
 public final class UnknownAuthority extends Authority {
     private final String mName;
 
-    /**
-     * Object representing an unknown authority.
-     */
-    @TestApi
-    @NonNull
+    /** Object representing an unknown authority. */
+    @TestApi @NonNull
     public static final UnknownAuthority UNKNOWN_AUTHORITY = new UnknownAuthority();
 
     /**
-     * Creates an authority that represents an admin that can set a policy but
-     * doesn't have a known authority (e.g. a system components).
+     * Creates an authority that represents an admin that can set a policy but doesn't have a known
+     * authority (e.g. a system components).
      */
     public UnknownAuthority() {
         mName = null;

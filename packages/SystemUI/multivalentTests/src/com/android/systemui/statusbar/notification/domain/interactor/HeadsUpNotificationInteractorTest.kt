@@ -484,12 +484,40 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             val status by collectLastValue(underTest.statusBarHeadsUpStatus)
 
             headsUpRepository.setNotifications(
-                FakeHeadsUpRowRepository(key = "key 0", PinnedStatus.NotPinned)
+                FakeHeadsUpRowRepository(key = "key 0", pinnedStatus = PinnedStatus.NotPinned)
             )
             runCurrent()
 
             assertThat(state).isEqualTo(TopPinnedState.NothingPinned)
             assertThat(status).isEqualTo(PinnedStatus.NotPinned)
+        }
+    }
+
+    @Test
+    fun topHeadsUpRowIfPinned_returnsNullWhenNotPinned() {
+        testScope.runTest {
+            val topHeadsUpRowIfPinned by collectLastValue(underTest.topHeadsUpRowIfPinned)
+
+            headsUpRepository.setNotifications(
+                FakeHeadsUpRowRepository(key = "key 0", pinnedStatus = PinnedStatus.NotPinned)
+            )
+            runCurrent()
+
+            assertThat(topHeadsUpRowIfPinned).isNull()
+        }
+    }
+
+    @Test
+    fun topHeadsUpRowIfPinned_returnsTopRowWhenPinned() {
+        testScope.runTest {
+            val topHeadsUpRowIfPinned by collectLastValue(underTest.topHeadsUpRowIfPinned)
+
+            val row =
+                FakeHeadsUpRowRepository(key = "key 0", pinnedStatus = PinnedStatus.PinnedBySystem)
+            headsUpRepository.setNotifications(row)
+            runCurrent()
+
+            assertThat(topHeadsUpRowIfPinned).isEqualTo(row)
         }
     }
 

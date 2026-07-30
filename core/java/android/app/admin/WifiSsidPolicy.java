@@ -30,23 +30,21 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Used to indicate the Wi-Fi SSID restriction policy the network must satisfy
- * in order to be eligible for a connection.
+ * Used to indicate the Wi-Fi SSID restriction policy the network must satisfy in order to be
+ * eligible for a connection.
  *
- * If the policy type is a denylist, the device may not connect to networks on the denylist.
- * If the policy type is an allowlist, the device may only connect to networks on the allowlist.
- * Admin configured networks are not exempt from this restriction.
- * This policy only prohibits connecting to a restricted network and
- * does not affect adding a restricted network.
- * If the current network is present in the denylist or not present in the allowlist,
- * it will be disconnected.
+ * <p>If the policy type is a denylist, the device may not connect to networks on the denylist. If
+ * the policy type is an allowlist, the device may only connect to networks on the allowlist. Admin
+ * configured networks are not exempt from this restriction. This policy only prohibits connecting
+ * to a restricted network and does not affect adding a restricted network. If the current network
+ * is present in the denylist or not present in the allowlist, it will be disconnected.
  */
 public final class WifiSsidPolicy implements Parcelable {
     /**
      * SSID policy type indicator for {@link WifiSsidPolicy}.
      *
-     * <p> When returned from {@link WifiSsidPolicy#getPolicyType()}, the constant
-     * indicates that the SSID policy type is an allowlist.
+     * <p>When returned from {@link WifiSsidPolicy#getPolicyType()}, the constant indicates that the
+     * SSID policy type is an allowlist.
      *
      * @see #WIFI_SSID_POLICY_TYPE_DENYLIST
      */
@@ -55,21 +53,19 @@ public final class WifiSsidPolicy implements Parcelable {
     /**
      * SSID policy type indicator for {@link WifiSsidPolicy}.
      *
-     * <p> When returned from {@link WifiSsidPolicy#getPolicyType()}, the constant
-     * indicates that the SSID policy type is a denylist.
+     * <p>When returned from {@link WifiSsidPolicy#getPolicyType()}, the constant indicates that the
+     * SSID policy type is a denylist.
      *
      * @see #WIFI_SSID_POLICY_TYPE_ALLOWLIST
      */
     public static final int WIFI_SSID_POLICY_TYPE_DENYLIST = 1;
 
-    /**
-     * Possible SSID policy types
-     */
+    /** Possible SSID policy types */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
-    @IntDef(prefix = {"WIFI_SSID_POLICY_TYPE_"}, value = {
-            WIFI_SSID_POLICY_TYPE_ALLOWLIST,
-            WIFI_SSID_POLICY_TYPE_DENYLIST})
+    @IntDef(
+            prefix = {"WIFI_SSID_POLICY_TYPE_"},
+            value = {WIFI_SSID_POLICY_TYPE_ALLOWLIST, WIFI_SSID_POLICY_TYPE_DENYLIST})
     public @interface WifiSsidPolicyType {}
 
     private @WifiSsidPolicyType int mPolicyType;
@@ -99,17 +95,13 @@ public final class WifiSsidPolicy implements Parcelable {
         mSsids = (ArraySet<WifiSsid>) in.readArraySet(null);
     }
 
-    /**
-     * Returns the set of {@link WifiSsid}
-     */
+    /** Returns the set of {@link WifiSsid} */
     @NonNull
     public Set<WifiSsid> getSsids() {
         return mSsids;
     }
 
-    /**
-     * Returns the policy type.
-     */
+    /** Returns the policy type. */
     public @WifiSsidPolicyType int getPolicyType() {
         return mPolicyType;
     }
@@ -118,17 +110,18 @@ public final class WifiSsidPolicy implements Parcelable {
      * @see Parcelable.Creator
      */
     @NonNull
-    public static final Creator<WifiSsidPolicy> CREATOR = new Creator<WifiSsidPolicy>() {
-        @Override
-        public WifiSsidPolicy createFromParcel(Parcel source) {
-            return new WifiSsidPolicy(source);
-        }
+    public static final Creator<WifiSsidPolicy> CREATOR =
+            new Creator<WifiSsidPolicy>() {
+                @Override
+                public WifiSsidPolicy createFromParcel(Parcel source) {
+                    return new WifiSsidPolicy(source);
+                }
 
-        @Override
-        public WifiSsidPolicy[] newArray(int size) {
-            return new WifiSsidPolicy[size];
-        }
-    };
+                @Override
+                public WifiSsidPolicy[] newArray(int size) {
+                    return new WifiSsidPolicy[size];
+                }
+            };
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
@@ -137,8 +130,8 @@ public final class WifiSsidPolicy implements Parcelable {
     }
 
     /**
-     * Two instances of WifiSsidPolicy are considered equal if they have
-     * the same WifiSsidPolicyType and the same set of WifiSsids
+     * Two instances of WifiSsidPolicy are considered equal if they have the same WifiSsidPolicyType
+     * and the same set of WifiSsids
      */
     @Override
     public boolean equals(Object thatObject) {
@@ -152,9 +145,7 @@ public final class WifiSsidPolicy implements Parcelable {
         return mPolicyType == that.mPolicyType && Objects.equals(mSsids, that.mSsids);
     }
 
-    /**
-     * Returns the hash code value of WifiSsidPolicyType and WifiSsid set
-     */
+    /** Returns the hash code value of WifiSsidPolicyType and WifiSsid set */
     @Override
     public int hashCode() {
         return Objects.hash(mPolicyType, mSsids);

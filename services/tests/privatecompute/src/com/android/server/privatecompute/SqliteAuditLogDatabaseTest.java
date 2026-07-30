@@ -30,6 +30,8 @@ import android.os.PersistableBundle;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.runner.AndroidJUnit4;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -39,6 +41,7 @@ import org.junit.runner.RunWith;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.StringWriter;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -659,5 +662,220 @@ public class SqliteAuditLogDatabaseTest {
         List<AuditLogDataEntry> entries = mDatabase.readDataEntries(query);
         assertThat(entries).hasSize(1);
         assertThat(entries.get(0).getEgressPackageName()).isEqualTo("android.uid.system:1000");
+    }
+
+    @Test
+    public void testExportToJson_emptyDatabase() throws Exception {
+        StringWriter writer = new StringWriter();
+        mDatabase.exportToJson(writer);
+        assertThat(writer.toString()).isEqualTo(
+                "{\"version\":" + SqliteAuditLogDatabase.JSON_EXPORT_VERSION + ",\"entries\":[]}");
+    }
+
+    @Test
+    public void testExportToJson_withEntriesAndBundle() throws Exception {
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putString("testKey", "testVal");
+        bundle.putInt("intKey", 42);
+        byte[] payload = serializeBundle(bundle);
+
+        mDatabase.write(1000L, 2000L, 123, "com.test.pkg", bundle, payload, "com.test.gateway");
+
+        StringWriter writer = new StringWriter();
+        mDatabase.exportToJson(writer);
+
+        JSONObject jsonResult = new JSONObject(writer.toString());
+        assertThat(jsonResult.getInt("version"))
+                .isEqualTo(SqliteAuditLogDatabase.JSON_EXPORT_VERSION);
+        JSONArray jsonArray = jsonResult.getJSONArray("entries");
+        assertThat(jsonArray.length()).isEqualTo(1);
+
+        JSONObject entryJson = jsonArray.getJSONObject(0);
+        assertThat(entryJson.getLong("audit_realtime_nanos")).isEqualTo(1000L);
+        assertThat(entryJson.getLong("audit_timestamp_millis")).isEqualTo(2000L);
+        assertThat(entryJson.getInt("audited_uid")).isEqualTo(123);
+        assertThat(entryJson.getString("audited_package_name")).isEqualTo("com.test.pkg");
+        assertThat(entryJson.getString("gateway_package_name")).isEqualTo("com.test.gateway");
+
+        JSONObject bundleJson = entryJson.getJSONObject("data_bundle");
+        assertThat(bundleJson.getString("testKey")).isEqualTo("testVal");
+        assertThat(bundleJson.getInt("intKey")).isEqualTo(42);
+    }
+
+    @Test
+    public void testExportToJson_deeplyNestedBundle() throws Exception {
+        PersistableBundle level3 = new PersistableBundle();
+        level3.putString("level3Key", "level3Val");
+
+        PersistableBundle level2 = new PersistableBundle();
+        level2.putPersistableBundle("level3Bundle", level3);
+        level2.putInt("level2Int", 200);
+
+        PersistableBundle level1 = new PersistableBundle();
+        level1.putPersistableBundle("level2Bundle", level2);
+        level1.putString("level1String", "level1Val");
+
+        byte[] payload = serializeBundle(level1);
+        mDatabase.write(5000L, 6000L, 999, "com.nested.pkg", level1, payload);
+
+        StringWriter writer = new StringWriter();
+        mDatabase.exportToJson(writer);
+
+        JSONObject jsonResult = new JSONObject(writer.toString());
+        assertThat(jsonResult.getInt("version"))
+                .isEqualTo(SqliteAuditLogDatabase.JSON_EXPORT_VERSION);
+        JSONArray jsonArray = jsonResult.getJSONArray("entries");
+        assertThat(jsonArray.length()).isEqualTo(1);
+
+        JSONObject rootBundle = jsonArray.getJSONObject(0).getJSONObject("data_bundle");
+        assertThat(rootBundle.getString("level1String")).isEqualTo("level1Val");
+
+        JSONObject l2Bundle = rootBundle.getJSONObject("level2Bundle");
+        assertThat(l2Bundle.getInt("level2Int")).isEqualTo(200);
+
+        JSONObject l3Bundle = l2Bundle.getJSONObject("level3Bundle");
+        assertThat(l3Bundle.getString("level3Key")).isEqualTo("level3Val");
+    }
+
+    @Test
+    public void testExportToJson_largePayloadAndByteArray() throws Exception {
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putString("interface_name", "com.android.server.IExampleService");
+        bundle.putString("method_name", "executeOperation");
+
+        // 10 KB string payload
+        StringBuilder largePayloadBuilder = new StringBuilder();
+        for (int i = 0; i < 1000; i++) {
+            largePayloadBuilder.append("0123456789");
+        }
+        String largePayload = largePayloadBuilder.toString();
+        bundle.putString("payload", largePayload);
+
+        byte[] payload = serializeBundle(bundle);
+        mDatabase.write(7000L, 8000L, 777, "com.large.payload.pkg", bundle, payload);
+
+        StringWriter writer = new StringWriter();
+        mDatabase.exportToJson(writer);
+
+        JSONObject jsonResult = new JSONObject(writer.toString());
+        assertThat(jsonResult.getInt("version"))
+                .isEqualTo(SqliteAuditLogDatabase.JSON_EXPORT_VERSION);
+        JSONArray jsonArray = jsonResult.getJSONArray("entries");
+        assertThat(jsonArray.length()).isEqualTo(1);
+
+        JSONObject entryJson = jsonArray.getJSONObject(0);
+        assertThat(entryJson.getString("audited_package_name"))
+                .isEqualTo("com.large.payload.pkg");
+
+        JSONObject dataBundle = entryJson.getJSONObject("data_bundle");
+        assertThat(dataBundle.getString("interface_name"))
+                .isEqualTo("com.android.server.IExampleService");
+        assertThat(dataBundle.getString("method_name")).isEqualTo("executeOperation");
+        assertThat(dataBundle.getString("payload")).isEqualTo(largePayload);
+        assertThat(dataBundle.getString("payload").length()).isEqualTo(10000);
+    }
+
+    @Test
+    public void testExportToJson_allSupportedTypesAndNulls() throws Exception {
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putBoolean("boolKey", true);
+        bundle.putLong("longKey", 123456789L);
+        bundle.putDouble("doubleKey", 3.14159);
+        bundle.putBooleanArray("boolArr", new boolean[] {true, false});
+        bundle.putIntArray("intArr", new int[] {1, 2, 3});
+        bundle.putLongArray("longArr", new long[] {10L, 20L});
+        bundle.putDoubleArray("doubleArr", new double[] {1.1, 2.2});
+        bundle.putStringArray("strArr", new String[] {"a", "b"});
+
+        byte[] payload = serializeBundle(bundle);
+        mDatabase.write(
+                1000L,
+                2000L,
+                123,
+                "com.test.pkg",
+                bundle,
+                payload,
+                /* gatewayPackageName= */ null);
+
+        StringWriter writer = new StringWriter();
+        mDatabase.exportToJson(writer);
+
+        JSONObject jsonResult = new JSONObject(writer.toString());
+        assertThat(jsonResult.getInt("version"))
+                .isEqualTo(SqliteAuditLogDatabase.JSON_EXPORT_VERSION);
+        JSONArray jsonArray = jsonResult.getJSONArray("entries");
+        assertThat(jsonArray.length()).isEqualTo(1);
+
+        JSONObject entryJson = jsonArray.getJSONObject(0);
+        assertThat(entryJson.has("gateway_package_name")).isFalse();
+        assertThat(entryJson.has("trigger")).isFalse();
+
+        JSONObject bundleJson = entryJson.getJSONObject("data_bundle");
+        assertThat(bundleJson.getBoolean("boolKey")).isTrue();
+        assertThat(bundleJson.getLong("longKey")).isEqualTo(123456789L);
+        assertThat(bundleJson.getDouble("doubleKey")).isEqualTo(3.14159);
+
+        JSONArray boolArr = bundleJson.getJSONArray("boolArr");
+        assertThat(boolArr.getBoolean(0)).isTrue();
+        assertThat(boolArr.getBoolean(1)).isFalse();
+
+        JSONArray intArr = bundleJson.getJSONArray("intArr");
+        assertThat(intArr.getInt(0)).isEqualTo(1);
+
+        JSONArray longArr = bundleJson.getJSONArray("longArr");
+        assertThat(longArr.getLong(0)).isEqualTo(10L);
+
+        JSONArray doubleArr = bundleJson.getJSONArray("doubleArr");
+        assertThat(doubleArr.getDouble(0)).isEqualTo(1.1);
+
+        JSONArray strArr = bundleJson.getJSONArray("strArr");
+        assertThat(strArr.getString(0)).isEqualTo("a");
+    }
+
+    @Test
+    public void testExportToJson_corruptedBlob() throws Exception {
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putString("validKey", "validVal");
+        byte[] corruptedBlob = new byte[] {0x1, 0x2, 0x3, 0x4, 0x5};
+
+        mDatabase.write(9000L, 9500L, 456, "com.corrupt.pkg", bundle, corruptedBlob);
+
+        StringWriter writer = new StringWriter();
+        mDatabase.exportToJson(writer);
+
+        JSONObject jsonResult = new JSONObject(writer.toString());
+        assertThat(jsonResult.getInt("version"))
+                .isEqualTo(SqliteAuditLogDatabase.JSON_EXPORT_VERSION);
+        JSONArray jsonArray = jsonResult.getJSONArray("entries");
+        assertThat(jsonArray.length()).isEqualTo(1);
+
+        JSONObject entryJson = jsonArray.getJSONObject(0);
+        assertThat(entryJson.getString("audited_package_name")).isEqualTo("com.corrupt.pkg");
+        assertThat(entryJson.has("data_bundle")).isFalse();
+    }
+
+    @Test
+    public void testExportToJson_nanAndInfinityDoublesAsNull() throws Exception {
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putDouble("nanKey", Double.NaN);
+        bundle.putDouble("posInfKey", Double.POSITIVE_INFINITY);
+        bundle.putDouble("negInfKey", Double.NEGATIVE_INFINITY);
+        bundle.putDoubleArray(
+                "doubleArrKey",
+                new double[] {
+                    Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, 42.0
+                });
+
+        byte[] payload = serializeBundle(bundle);
+        mDatabase.write(1000L, 2000L, 123, "com.test.pkg", bundle, payload);
+
+        StringWriter writer = new StringWriter();
+        mDatabase.exportToJson(writer);
+
+        String jsonOutput = writer.toString();
+        assertThat(jsonOutput).contains("\"nanKey\":null");
+        assertThat(jsonOutput).contains("\"posInfKey\":null");
+        assertThat(jsonOutput).contains("\"negInfKey\":null");
+        assertThat(jsonOutput).contains("\"doubleArrKey\":[null,null,null,42.0]");
     }
 }

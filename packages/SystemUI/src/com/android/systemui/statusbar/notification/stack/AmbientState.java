@@ -146,6 +146,7 @@ public class AmbientState implements Dumpable {
 
     private Runnable mOnPulseHeightChangedListener;
     private ExpandableNotificationRow mTrackedHeadsUpRow;
+    private ExpandableNotificationRow mTopHeadsUpRowIfPinned;
     private float mAppearFraction;
     private float mOverExpansion;
     private int mStackTopMargin;
@@ -878,6 +879,14 @@ public class AmbientState implements Dumpable {
             return null;
         }
         return mTrackedHeadsUpRow;
+    }
+
+    public void setTopHeadsUpRowIfPinned(ExpandableNotificationRow row) {
+        mTopHeadsUpRowIfPinned = row;
+    }
+
+    public ExpandableNotificationRow getTopHeadsUpRowIfPinned() {
+        return mTopHeadsUpRowIfPinned;
     }
 
     public void setAppearFraction(float appearFraction) {

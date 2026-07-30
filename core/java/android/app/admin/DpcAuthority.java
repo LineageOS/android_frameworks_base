@@ -29,16 +29,10 @@ import android.os.Parcel;
 @SystemApi
 public final class DpcAuthority extends Authority {
 
-    /**
-     * Object representing a DPC authority.
-     */
-    @NonNull
-    @TestApi
-    public static final DpcAuthority DPC_AUTHORITY = new DpcAuthority();
+    /** Object representing a DPC authority. */
+    @NonNull @TestApi public static final DpcAuthority DPC_AUTHORITY = new DpcAuthority();
 
-    /**
-     * Creates an authority that represents a DPC admin.
-     */
+    /** Creates an authority that represents a DPC admin. */
     public DpcAuthority() {}
 
     @Override

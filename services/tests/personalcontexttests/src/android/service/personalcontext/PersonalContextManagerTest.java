@@ -1,0 +1,136 @@
+/*
+ * Copyright 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package android.service.personalcontext;
+
+import static com.google.common.truth.Truth.assertThat;
+
+import static org.mockito.Mockito.mock;
+
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.ResultReceiver;
+import android.service.personalcontext.insight.ContextInsightWrapper;
+import android.service.personalcontext.insight.DisplayInsight;
+import android.service.personalcontext.insight.InsightDisplayDetails;
+import android.service.personalcontext.insight.PromptInsight;
+import android.service.personalcontext.insight.PromptRequest;
+import android.service.personalcontext.insight.PromptResponse;
+
+import androidx.test.InstrumentationRegistry;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.filters.SmallTest;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@SmallTest
+@RunWith(AndroidJUnit4.class)
+public class PersonalContextManagerTest {
+
+    @Test
+    public void testRespondToPrompt() {
+        final Context context = mock(Context.class);
+        final IPersonalContextManager service = mock(IPersonalContextManager.class);
+        final PersonalContextManager manager = new PersonalContextManager(context, service);
+
+        final InsightDisplayDetails displayDetails =
+                new InsightDisplayDetails.Builder("title")
+                        .setContentDescription("content description")
+                        .build();
+
+        final PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                InstrumentationRegistry.getTargetContext(), 0,
+                new Intent(), PendingIntent.FLAG_IMMUTABLE);
+
+        final PromptInsight promptInsight = new PromptInsight.Builder(displayDetails)
+                .setCount(7)
+                .setPromptIntent(pendingIntent)
+                .build();
+
+        final List<Integer> receivedCodes = new ArrayList<>();
+        final List<Bundle> receivedBundles = new ArrayList<>();
+        final ResultReceiver resultReceiver = new ResultReceiver(null) {
+            @Override
+            public void send(int resultCode, Bundle resultData) {
+                receivedCodes.add(resultCode);
+                receivedBundles.add(resultData);
+            }
+        };
+
+        final PromptRequest promptRequest = new PromptRequest(promptInsight, resultReceiver);
+        final DisplayInsight resultInsight = new DisplayInsight.Builder(displayDetails).build();
+        final PromptResponse promptResponse = new PromptResponse(promptRequest, resultInsight);
+
+        manager.respondToPrompt(promptResponse);
+
+        assertThat(receivedCodes).containsExactly(0);
+        assertThat(receivedBundles).hasSize(1);
+        final Bundle receivedBundle = receivedBundles.get(0);
+        receivedBundle.setClassLoader(ContextInsightWrapper.class.getClassLoader());
+        final ContextInsightWrapper wrapper = receivedBundle.getParcelable(
+                PersonalContextManager.EXTRA_PROMPT_CHOSEN_INSIGHT, ContextInsightWrapper.class);
+        assertThat(wrapper.getContextInsight()).isEqualTo(resultInsight);
+    }
+
+    @Test
+    public void testRespondToPrompt_nullInsight() {
+        final Context context = mock(Context.class);
+        final IPersonalContextManager service = mock(IPersonalContextManager.class);
+        final PersonalContextManager manager = new PersonalContextManager(context, service);
+
+        final InsightDisplayDetails displayDetails =
+                new InsightDisplayDetails.Builder("title")
+                        .setContentDescription("content description")
+                        .build();
+
+        final PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                InstrumentationRegistry.getTargetContext(), 0,
+                new Intent(), PendingIntent.FLAG_IMMUTABLE);
+
+        final PromptInsight promptInsight = new PromptInsight.Builder(displayDetails)
+                .setCount(7)
+                .setPromptIntent(pendingIntent)
+                .build();
+
+        final List<Integer> receivedCodes = new ArrayList<>();
+        final List<Bundle> receivedBundles = new ArrayList<>();
+        final ResultReceiver resultReceiver = new ResultReceiver(null) {
+            @Override
+            public void send(int resultCode, Bundle resultData) {
+                receivedCodes.add(resultCode);
+                receivedBundles.add(resultData);
+            }
+        };
+
+        final PromptRequest promptRequest = new PromptRequest(promptInsight, resultReceiver);
+        final PromptResponse promptResponse = new PromptResponse(promptRequest, null);
+
+        manager.respondToPrompt(promptResponse);
+
+        assertThat(receivedCodes).containsExactly(0);
+        assertThat(receivedBundles).hasSize(1);
+        final Bundle receivedBundle = receivedBundles.get(0);
+        assertThat(receivedBundle.getParcelable(
+                PersonalContextManager.EXTRA_PROMPT_CHOSEN_INSIGHT, ContextInsightWrapper.class))
+                .isNull();
+    }
+}

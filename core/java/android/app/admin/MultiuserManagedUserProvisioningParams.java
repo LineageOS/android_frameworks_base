@@ -21,16 +21,14 @@ import static java.util.Objects.requireNonNull;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.app.admin.flags.Flags;
 import android.content.ComponentName;
-import android.os.PersistableBundle;
 import android.stats.devicepolicy.DevicePolicyEnums;
 
 /**
- * Params required to provision a managed full user on a multi-user device. See
- * {@link DevicePolicyManager#provisionMultiuserManagedUser}.
+ * Params required to provision a managed full user on a multi-user device. See {@link
+ * DevicePolicyManager#provisionMultiuserManagedUser}.
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_USER_PROVISIONING)
@@ -38,8 +36,7 @@ public final class MultiuserManagedUserProvisioningParams {
     private static final String LEAVE_ALL_SYSTEM_APPS_ENABLED_PARAM =
             "LEAVE_ALL_SYSTEM_APPS_ENABLED";
 
-    @NonNull
-    private final MultiuserManagedUserProvisioningParamsTransport mTransport;
+    @NonNull private final MultiuserManagedUserProvisioningParamsTransport mTransport;
 
     /**
      * Constructs a new {@link MultiuserManagedUserProvisioningParams} object.
@@ -52,9 +49,7 @@ public final class MultiuserManagedUserProvisioningParams {
         this.mTransport = transport;
     }
 
-    /**
-     * Returns the transport representation of the params.
-     */
+    /** Returns the transport representation of the params. */
     @Hide
     public @NonNull MultiuserManagedUserProvisioningParamsTransport getTransportParams() {
         return mTransport;
@@ -71,20 +66,19 @@ public final class MultiuserManagedUserProvisioningParams {
         return mTransport.leaveAllSystemAppsEnabled;
     }
 
-    /**
-     * Logs the provisioning params using {@link DevicePolicyEventLogger}.
-     */
+    /** Logs the provisioning params using {@link DevicePolicyEventLogger}. */
     @Hide
     public void logParams(@NonNull String callerPackage) {
         requireNonNull(callerPackage);
 
-        logParam(callerPackage, LEAVE_ALL_SYSTEM_APPS_ENABLED_PARAM,
+        logParam(
+                callerPackage,
+                LEAVE_ALL_SYSTEM_APPS_ENABLED_PARAM,
                 mTransport.leaveAllSystemAppsEnabled);
     }
 
     private void logParam(String callerPackage, String param, boolean value) {
-        DevicePolicyEventLogger
-                .createEvent(DevicePolicyEnums.PLATFORM_PROVISIONING_PARAM)
+        DevicePolicyEventLogger.createEvent(DevicePolicyEnums.PLATFORM_PROVISIONING_PARAM)
                 .setStrings(callerPackage)
                 .setAdmin(mTransport.profileAdminComponentName)
                 .setStrings(param)
@@ -92,9 +86,7 @@ public final class MultiuserManagedUserProvisioningParams {
                 .write();
     }
 
-    /**
-     * Builder class for {@link MultiuserManagedUserProvisioningParams} objects.
-     */
+    /** Builder class for {@link MultiuserManagedUserProvisioningParams} objects. */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_USER_MANAGEMENT_USER_PROVISIONING)
     public static final class Builder {
@@ -103,15 +95,15 @@ public final class MultiuserManagedUserProvisioningParams {
                 new MultiuserManagedUserProvisioningParamsTransport();
 
         /**
-         * Initialize a new {@link Builder} to construct a
-         * {@link MultiuserManagedUserProvisioningParams}.
-         * <p>
-         * See {@link DevicePolicyManager#provisionMultiuserManagedUser}
+         * Initialize a new {@link Builder} to construct a {@link
+         * MultiuserManagedUserProvisioningParams}.
+         *
+         * <p>See {@link DevicePolicyManager#provisionMultiuserManagedUser}
          *
          * @param profileAdminComponentName The admin {@link ComponentName} to be set as the profile
-         *                                  owner.
-         * @throws NullPointerException if {@code profileAdminComponentName} or
-         *                              {@code ownerName} are null.
+         *     owner.
+         * @throws NullPointerException if {@code profileAdminComponentName} or {@code ownerName}
+         *     are null.
          */
         public Builder(@NonNull ComponentName profileAdminComponentName) {
             requireNonNull(profileAdminComponentName);
@@ -119,9 +111,9 @@ public final class MultiuserManagedUserProvisioningParams {
         }
 
         /**
-         * Sets whether non-required system apps should be installed on the created user when
-         * {@link DevicePolicyManager#provisionMultiuserManagedUser} is called. Defaults to
-         * {@code false} if not set.
+         * Sets whether non-required system apps should be installed on the created user when {@link
+         * DevicePolicyManager#provisionMultiuserManagedUser} is called. Defaults to {@code false}
+         * if not set.
          */
         @NonNull
         public Builder setLeaveAllSystemAppsEnabled(boolean leaveAllSystemAppsEnabled) {

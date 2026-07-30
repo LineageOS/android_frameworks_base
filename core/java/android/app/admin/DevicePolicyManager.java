@@ -15335,8 +15335,10 @@ public class DevicePolicyManager {
     }
 
     /**
-     * Called by a device owner or profile owner on organization-owned device to get the MAC
-     * address of the Wi-Fi device.
+     * Gets the MAC address of the Wi-Fi device.
+     * <p>The caller must be a device owner, a profile owner on an organization-owned device,
+     * or hold the {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS}
+     * permission.
      *
      * NOTE: The MAC address returned here should only be used for inventory management and is
      * not likely to be the MAC address used by the device to connect to Wi-Fi networks: MAC
@@ -15350,7 +15352,9 @@ public class DevicePolicyManager {
      *         (For example, Wi-Fi hasn't been enabled, or the device doesn't support Wi-Fi.)
      *         <p>
      *         The address will be in the {@code XX:XX:XX:XX:XX:XX} format.
-     * @throws SecurityException if {@code admin} is not permitted to get wifi mac addresses
+     * @throws SecurityException if the caller is not a device owner or a profile owner on
+     *         an organization-owned device, and does not hold the {@link
+     *         android.Manifest.permission#MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS} permission.
      */
     @FlaggedApi(android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING)
     @RequiresPermission(value = MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS, conditional = true)

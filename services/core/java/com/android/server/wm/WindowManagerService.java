@@ -1950,12 +1950,6 @@ public class WindowManagerService extends IWindowManager.Stub
                 return res;
             }
 
-            final boolean openInputChannels =
-                    (attrs.inputFeatures & INPUT_FEATURE_NO_INPUT_CHANNEL) == 0;
-            if  (openInputChannels) {
-                result.inputChannel = win.openInputChannel();
-            }
-
             // If adding a toast requires a token for this app we always schedule hiding
             // toast windows to make sure they don't stick around longer then necessary.
             // We hide instead of remove such windows as apps aren't prepared to handle
@@ -2069,7 +2063,7 @@ public class WindowManagerService extends IWindowManager.Stub
                 }
                 chain.collect(win.mToken);
                 res |= addWindowInner(win, displayPolicy, activity, displayContent, client, attrs,
-                        callingUid, result.relayoutResult);
+                        callingUid, result);
                 // A presentation hides all activities behind on the same display.
                 win.mDisplayContent.ensureActivitiesVisible(/*starting=*/ null,
                         /*notifyClients=*/ true);
@@ -2085,7 +2079,7 @@ public class WindowManagerService extends IWindowManager.Stub
                 }
             } else {
                 res |= addWindowInner(win, displayPolicy, activity, displayContent, client, attrs,
-                        callingUid, result.relayoutResult);
+                        callingUid, result);
             }
         }
 
@@ -2097,8 +2091,8 @@ public class WindowManagerService extends IWindowManager.Stub
     private int addWindowInner(@NonNull WindowState win, @NonNull DisplayPolicy displayPolicy,
             @NonNull ActivityRecord activity, @NonNull DisplayContent displayContent,
             @NonNull IWindow client, @NonNull LayoutParams attrs, int uid,
-            @NonNull WindowRelayoutResult result) {
-        result.usesSyncedInsetsAnimation = win.isSyncedInsetsAnimationEnabled();
+            @NonNull AddWindowResult result) {
+        result.relayoutResult.usesSyncedInsetsAnimation = win.isSyncedInsetsAnimationEnabled();
         int res = 0;
         final int type = attrs.type;
         boolean imMayMove = true;
@@ -2228,15 +2222,21 @@ public class WindowManagerService extends IWindowManager.Stub
         displayContent.getInsetsStateController().updateAboveInsetsState(
                 false /* notifyInsetsChanged */);
 
-        win.fillAddWindowResult(result);
+        win.fillAddWindowResult(result.relayoutResult);
 
         if (Trace.isTagEnabled(TRACE_TAG_WINDOW_MANAGER)) {
             Trace.instant(TRACE_TAG_WINDOW_MANAGER, "wm.addWindow_" + win.getWindowTag()
-                    + " id=" + result.syncSeqId);
+                    + " id=" + result.relayoutResult.syncSeqId);
         }
 
         if (res >= ADD_OKAY && win.isPresentation()) {
             mPresentationController.onPresentationAdded(win, uid);
+        }
+
+        final boolean openInputChannels =
+                (attrs.inputFeatures & INPUT_FEATURE_NO_INPUT_CHANNEL) == 0;
+        if (openInputChannels) {
+            result.inputChannel = win.openInputChannel();
         }
 
         return res;
@@ -4688,7 +4688,9 @@ public class WindowManagerService extends IWindowManager.Stub
     }
 
     @Override
+    @EnforcePermission(android.Manifest.permission.READ_FRAME_BUFFER)
     public SurfaceControl mirrorWallpaperSurface(int displayId) {
+        mirrorWallpaperSurface_enforcePermission();
         synchronized (mGlobalLock) {
             final DisplayContent dc = mRoot.getDisplayContent(displayId);
             return dc.mWallpaperController.mirrorWallpaperSurface();

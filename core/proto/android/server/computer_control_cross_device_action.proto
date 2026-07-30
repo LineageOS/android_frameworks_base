@@ -14,17 +14,20 @@
  * limitations under the License.
  */
 
-package com.android.customizationbackup.tests;
+syntax = "proto2";
 
-import androidx.test.runner.AndroidJUnit4;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+package com.android.server.companion.virtual.computercontrol;
 
-@RunWith(AndroidJUnit4.class)
-public class CustomizationBackupAgentTests {
+option java_multiple_files = true;
 
-    @Test
-    public void testDummy() {
-        // Test stub
+// Internal proto for ComputerControl cross-device actions.
+message ComputerControlCrossDeviceActionProto {
+    optional int32 version = 1;
+    optional int32 virtual_device_id = 2;
+
+    enum Action {
+        UNKNOWN = 0;
+        STOP_SESSION = 1;
     }
+    optional Action action = 3;
 }

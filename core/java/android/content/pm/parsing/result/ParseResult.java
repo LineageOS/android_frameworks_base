@@ -18,6 +18,7 @@ package android.content.pm.parsing.result;
 
 import android.annotation.Hide;
 import android.annotation.Nullable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * The output side of {@link ParseInput}, which must result from a method call on
@@ -25,7 +26,10 @@ import android.annotation.Nullable;
  *
  * When using this class, keep in mind that all {@link ParseInput}s and {@link ParseResult}s
  * are the exact same object, scoped per thread, thrown around and casted for type safety.
+ *
+ * @param <ResultType> type of the result object
  */
+@RavenwoodKeepWholeClass
 @Hide
 public interface ParseResult<ResultType> {
 

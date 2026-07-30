@@ -29,7 +29,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
-import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.SuspendingPointerInputModifierNode
 import androidx.compose.ui.input.pointer.positionChange
@@ -56,13 +55,11 @@ import kotlinx.coroutines.launch
  * [PointerEventPass.Main] phase to allow child controls (like the music progress bar) to consume
  * touch events first.
  */
-fun Modifier.mediaHunSwipeToDismiss(
-    onDismissed: () -> Unit,
-): Modifier = this then MediaHunSwipeToDismissElement(onDismissed)
+fun Modifier.mediaHunSwipeToDismiss(onDismissed: () -> Unit): Modifier =
+    this then MediaHunSwipeToDismissElement(onDismissed)
 
-private data class MediaHunSwipeToDismissElement(
-    val onDismissed: () -> Unit
-) : ModifierNodeElement<MediaHunSwipeToDismissNode>() {
+private data class MediaHunSwipeToDismissElement(val onDismissed: () -> Unit) :
+    ModifierNodeElement<MediaHunSwipeToDismissNode>() {
     override fun create(): MediaHunSwipeToDismissNode {
         return MediaHunSwipeToDismissNode(onDismissed)
     }
@@ -76,9 +73,8 @@ private data class MediaHunSwipeToDismissElement(
     }
 }
 
-private class MediaHunSwipeToDismissNode(
-    var onDismissed: () -> Unit
-) : DelegatingNode(), LayoutModifierNode {
+private class MediaHunSwipeToDismissNode(var onDismissed: () -> Unit) :
+    DelegatingNode(), LayoutModifierNode {
 
     private var horizontalOffset by mutableFloatStateOf(0f)
     private var isDragging = false
@@ -112,9 +108,7 @@ private class MediaHunSwipeToDismissNode(
         }
     }
 
-    /**
-     * Snap back to center after cancelled  dismiss attempt.
-     */
+    /** Snap back to center after cancelled dismiss attempt. */
     private fun snapBackToCenter() {
         isAnimating = true
         coroutineScope.launch {
@@ -141,11 +135,7 @@ private class MediaHunSwipeToDismissNode(
      * card completely off-screen and invokes [onDismissed]. Otherwise, it springs it back to
      * center.
      */
-    private fun animateRelease(
-        velocityX: Float,
-        currentOffset: Float,
-        width: Float,
-    ) {
+    private fun animateRelease(velocityX: Float, currentOffset: Float, width: Float) {
         isAnimating = true
         coroutineScope.launch {
             try {
@@ -160,7 +150,7 @@ private class MediaHunSwipeToDismissNode(
                     Animatable(currentOffset).animateTo(
                         targetValue = targetDest,
                         initialVelocity = velocityX,
-                        animationSpec = tween(durationMillis = 200)
+                        animationSpec = tween(durationMillis = 200),
                     ) {
                         horizontalOffset = value
                     }
@@ -169,7 +159,7 @@ private class MediaHunSwipeToDismissNode(
                     Animatable(currentOffset).animateTo(
                         targetValue = 0f,
                         initialVelocity = velocityX,
-                        animationSpec = spring()
+                        animationSpec = spring(),
                     ) {
                         horizontalOffset = value
                     }
@@ -181,8 +171,8 @@ private class MediaHunSwipeToDismissNode(
     }
 
     /**
-     * Monitors input pointer events during a gesture to determine axis lock (either horizontal
-     * drag or vertical snooze).
+     * Monitors input pointer events during a gesture to determine axis lock (either horizontal drag
+     * or vertical snooze).
      *
      * Tracks drag distances until a coordinate slop threshold is crossed. If a horizontal drag
      * locks first, it consumes drag changes and invokes [onDrag]. If a vertical gesture locks
@@ -235,9 +225,7 @@ private class MediaHunSwipeToDismissNode(
         return isDragging
     }
 
-    /**
-     * Intercepts horizontal swipes on default [PointerEventPass.Main] phase
-     */
+    /** Intercepts horizontal swipes on default [PointerEventPass.Main] phase */
     private suspend fun PointerInputScope.mediaHunSwipeToDismissPointerInput() {
         val velocityTracker = VelocityTracker()
         val touchSlop = viewConfiguration.touchSlop

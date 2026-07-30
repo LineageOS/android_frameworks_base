@@ -28,6 +28,7 @@ import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.insight.interaction.InsightEvent;
+import android.view.autofill.AutofillId;
 
 /**
  * {@link IPersonalContextManager} is the internal interface for accessing the
@@ -41,6 +42,14 @@ interface IPersonalContextManager {
             in List<ContextHintWrapper> hints,
             in List<RenderToken> renderTokens,
             in List<ContextHintWrapper> attributionHints);
+
+    @EnforcePermission("PERSONAL_CONTEXT_PUBLISH_HINTS")
+    oneway void publishRemoteAutofillHint(
+            in PersonalContextManagerMetadata metadata,
+            in ContextHintWrapper hint,
+            in AutofillId autofillId,
+            in IBinder activityToken,
+            in int taskId);
 
     @EnforcePermission("PERSONAL_CONTEXT_PUBLISH_INSIGHTS")
     oneway void publishInsight(
@@ -107,6 +116,7 @@ interface IPersonalContextManager {
     oneway void setOperatingMode(
             in PersonalContextManagerMetadata metadata,
             int mode);
+
     @EnforcePermission("PERSONAL_CONTEXT_WRITE_SETTINGS")
     void setUnderstanderEnabled(
             in PersonalContextManagerMetadata metadata,

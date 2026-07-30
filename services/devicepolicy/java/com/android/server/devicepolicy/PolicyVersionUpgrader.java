@@ -144,11 +144,10 @@ public class PolicyVersionUpgrader {
     }
 
     /**
-     * This upgrade step migrates organizationId and enrollmentSpecificId from ActiveAdmin
-     * to AdminRecord.
+     * This upgrade step migrates organizationId and enrollmentSpecificId from ActiveAdmin to
+     * AdminRecord.
      */
-    private void upgradeAdminRecords(
-            int[] allUsers, SparseArray<DevicePolicyData> allUsersData) {
+    private void upgradeAdminRecords(int[] allUsers, SparseArray<DevicePolicyData> allUsersData) {
         for (int userId : allUsers) {
             DevicePolicyData userData = allUsersData.get(userId);
             if (userData == null) {
@@ -157,7 +156,7 @@ public class PolicyVersionUpgrader {
             for (ActiveAdmin admin : userData.mAdminList) {
                 if (TextUtils.isEmpty(admin.mOrganizationId)
                         && TextUtils.isEmpty(admin.mEnrollmentSpecificId)) {
-                   continue;
+                    continue;
                 }
                 String packageName = admin.info.getPackageName();
                 AdminRecord adminRecord = userData.mAdminRecordMap.get(packageName);
@@ -165,9 +164,12 @@ public class PolicyVersionUpgrader {
                     adminRecord = new AdminRecord(userId, packageName);
                     userData.mAdminRecordMap.put(packageName, adminRecord);
                 } else {
-                    Slog.w(LOG_TAG, TextUtils.formatSimple(
-                            "AdminRecord already exists for %s in user %d, skipping upgrade.",
-                            packageName, userId));
+                    Slog.w(
+                            LOG_TAG,
+                            TextUtils.formatSimple(
+                                    "AdminRecord already exists for %s in user %d, skipping"
+                                        + " upgrade.",
+                                    packageName, userId));
                     continue;
                 }
 
@@ -177,8 +179,10 @@ public class PolicyVersionUpgrader {
                 if (!TextUtils.isEmpty(admin.mEnrollmentSpecificId)) {
                     adminRecord.mEnrollmentSpecificId = admin.mEnrollmentSpecificId;
                 }
-                Slog.i(LOG_TAG, TextUtils.formatSimple(
-                        "Migrated AdminRecord for %s in user %d", packageName, userId));
+                Slog.i(
+                        LOG_TAG,
+                        TextUtils.formatSimple(
+                                "Migrated AdminRecord for %s in user %d", packageName, userId));
             }
         }
     }

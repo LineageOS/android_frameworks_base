@@ -31,6 +31,7 @@ import android.content.res.TypedArray;
 import android.content.res.XmlResourceParser;
 import android.multiuser.Flags;
 import android.os.Build;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.R;
 import com.android.internal.pm.pkg.parsing.ParsingPackage;
@@ -44,6 +45,7 @@ import java.io.IOException;
 import java.util.Objects;
 
 /** @hide */
+@RavenwoodKeepWholeClass
 public class ParsedServiceUtils {
 
     @NonNull

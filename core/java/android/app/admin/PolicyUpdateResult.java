@@ -24,9 +24,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Class containing the reason for the policy (set from {@link DevicePolicyManager}) update (e.g.
- * success, failure reasons, etc.). This is passed in to
- * {@link PolicyUpdateReceiver#onPolicySetResult}) and
- * {@link PolicyUpdateReceiver#onPolicyChanged}).
+ * success, failure reasons, etc.). This is passed in to {@link
+ * PolicyUpdateReceiver#onPolicySetResult}) and {@link PolicyUpdateReceiver#onPolicyChanged}).
  */
 public final class PolicyUpdateResult {
 
@@ -37,8 +36,8 @@ public final class PolicyUpdateResult {
     public static final int RESULT_FAILURE_UNKNOWN = -1;
 
     /**
-     * Result code to indicate that the policy has been changed to the desired value set by
-     * the admin.
+     * Result code to indicate that the policy has been changed to the desired value set by the
+     * admin.
      */
     public static final int RESULT_POLICY_SET = 0;
 
@@ -75,19 +74,19 @@ public final class PolicyUpdateResult {
      */
     public static final int RESULT_FAILURE_HARDWARE_LIMITATION = 4;
 
-    /**
-     * Reason codes for {@link #getResultCode()}.
-     */
+    /** Reason codes for {@link #getResultCode()}. */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
-    @IntDef(prefix = { "RESULT_" }, value = {
-            RESULT_FAILURE_UNKNOWN,
-            RESULT_POLICY_SET,
-            RESULT_FAILURE_CONFLICTING_ADMIN_POLICY,
-            RESULT_POLICY_CLEARED,
-            RESULT_FAILURE_STORAGE_LIMIT_REACHED,
-            RESULT_FAILURE_HARDWARE_LIMITATION
-    })
+    @IntDef(
+            prefix = {"RESULT_"},
+            value = {
+                RESULT_FAILURE_UNKNOWN,
+                RESULT_POLICY_SET,
+                RESULT_FAILURE_CONFLICTING_ADMIN_POLICY,
+                RESULT_POLICY_CLEARED,
+                RESULT_FAILURE_STORAGE_LIMIT_REACHED,
+                RESULT_FAILURE_HARDWARE_LIMITATION
+            })
     public @interface ResultCode {}
 
     private final int mResultCode;
@@ -102,9 +101,7 @@ public final class PolicyUpdateResult {
         this.mResultCode = resultCode;
     }
 
-    /**
-     * Returns result code describing why the policy has changed.
-     */
+    /** Returns result code describing why the policy has changed. */
     @ResultCode
     public int getResultCode() {
         return mResultCode;

@@ -319,9 +319,8 @@ public final class PackageMetrics {
                 mInstallRequest.isInstallForUsers() /* is_installing_existing_as_user */,
                 mInstallRequest.isInstallMove() /* is_move_install */,
                 false /* is_staged */,
-                mInstallRequest
-                        .isDependencyInstallerEnabled() /* is_install_dependencies_enabled */,
-                mInstallRequest.getMissingSharedLibraryCount() /* missing_dependencies_count */,
+                false /* is_install_dependencies_enabled */,
+                0 /* missing_dependencies_count */,
                 mInstallRequest.getAppImportance() /* app_importance */,
                 isPqcSigned /* is_pqc_signed */
         );

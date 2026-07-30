@@ -537,6 +537,43 @@ public class RecentsTransitionHandlerTest extends ShellTestCase {
 
     @EnableFlags(FLAG_ADD_ONE_OFF_HANDLER_LEASHES)
     @Test
+    public void testMerge_endRecentsTransition_mergesStartTransactionIntoFinishTransaction()
+            throws Exception {
+        final IRecentsAnimationRunner animationRunner = mock(IRecentsAnimationRunner.class);
+        final IBinder transition = startRecentsTransition(/* synthetic= */ false, animationRunner);
+        final SurfaceControl.Transaction initialStartT = new StubTransaction();
+        final SurfaceControl.Transaction initialFinishT = mock(SurfaceControl.Transaction.class);
+        final Transitions.TransitionFinishCallback initialFinishCB =
+                mock(Transitions.TransitionFinishCallback.class);
+
+        mRecentsTransitionHandler.startAnimation(
+                transition, createTransitionInfo(), initialStartT, initialFinishT, initialFinishCB);
+        mRecentsTransitionHandler.findController(transition).finish(/* toHome= */ false,
+                false /* sendUserLeaveHint */, mock(IResultReceiver.class));
+        mMainExecutor.flushAll();
+
+        // Merge the end recents transition
+        final TransitionInfo mergeTransitionInfo =
+                new TransitionInfoBuilder(TRANSIT_END_RECENTS_TRANSITION)
+                        .addChange(TRANSIT_OPEN, new TestRunningTaskInfoBuilder().build())
+                        .build();
+        final SurfaceControl.Transaction mergeStartT = mock(SurfaceControl.Transaction.class);
+        final SurfaceControl.Transaction mergeFinishT = mock(SurfaceControl.Transaction.class);
+        final Transitions.TransitionFinishCallback mergeFinishCallback =
+                mock(Transitions.TransitionFinishCallback.class);
+
+        mRecentsTransitionHandler.findController(transition).merge(
+                mergeTransitionInfo, mergeStartT, mergeFinishT, mergeFinishCallback);
+        mMainExecutor.flushAll();
+
+        // Verify startT is not applied directly, but merged into initial finishT
+        verify(mergeStartT, never()).apply();
+        verify(initialFinishT).merge(mergeStartT);
+        verify(mergeFinishCallback).onTransitionFinished(any());
+    }
+
+    @EnableFlags(FLAG_ADD_ONE_OFF_HANDLER_LEASHES)
+    @Test
     public void testMerge_pendingBookendTransition_mergesTransition() throws Exception {
         // Start and finish the transition
         final IRecentsAnimationRunner animationRunner = mock(IRecentsAnimationRunner.class);

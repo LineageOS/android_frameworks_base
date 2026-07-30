@@ -22,15 +22,11 @@ import android.app.admin.DevicePolicyManager.OperationSafetyReason;
 
 import com.android.internal.os.IResultReceiver;
 
-/**
- * Interface responsible to check if a {@link DevicePolicyManager} API can be safely executed.
- */
+/** Interface responsible to check if a {@link DevicePolicyManager} API can be safely executed. */
 @Hide
 public interface DevicePolicySafetyChecker {
 
-    /**
-     * Returns whether the given {@code operation} can be safely executed at the moment.
-     */
+    /** Returns whether the given {@code operation} can be safely executed at the moment. */
     @OperationSafetyReason
     int getUnsafeOperationReason(@DevicePolicyOperation int operation);
 
@@ -39,12 +35,10 @@ public interface DevicePolicySafetyChecker {
      */
     boolean isSafeOperation(@OperationSafetyReason int reason);
 
-    /**
-     * Returns a new exception for when the given {@code operation} cannot be safely executed.
-     */
+    /** Returns a new exception for when the given {@code operation} cannot be safely executed. */
     @NonNull
-    default UnsafeStateException newUnsafeStateException(@DevicePolicyOperation int operation,
-            @OperationSafetyReason int reason) {
+    default UnsafeStateException newUnsafeStateException(
+            @DevicePolicyOperation int operation, @OperationSafetyReason int reason) {
         return new UnsafeStateException(operation, reason);
     }
 
@@ -53,7 +47,7 @@ public interface DevicePolicySafetyChecker {
      * safe to proceed.
      *
      * @param callback callback whose {@code send()} method must be called when it's safe to factory
-     * reset.
+     *     reset.
      */
     void onFactoryReset(IResultReceiver callback);
 }

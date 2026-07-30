@@ -43,14 +43,18 @@ class EnterpriseSpecificIdCalculator {
     private final boolean mUseExtendedSn;
 
     @VisibleForTesting
-    EnterpriseSpecificIdCalculator(String imei, String meid, String serialNumber,
-            String macAddress) {
+    EnterpriseSpecificIdCalculator(
+            String imei, String meid, String serialNumber, String macAddress) {
         this(imei, meid, serialNumber, macAddress, false);
     }
 
     @VisibleForTesting
-    EnterpriseSpecificIdCalculator(String imei, String meid, String serialNumber,
-            String macAddress, boolean useExtendedSn) {
+    EnterpriseSpecificIdCalculator(
+            String imei,
+            String meid,
+            String serialNumber,
+            String macAddress,
+            boolean useExtendedSn) {
         mImei = imei;
         mMeid = meid;
         mSerialNumber = serialNumber;
@@ -94,8 +98,9 @@ class EnterpriseSpecificIdCalculator {
             }
         }
         mMacAddress = macAddress;
-        mUseExtendedSn = android.app.admin.flags.Flags.extendEsidSnLength()
-                && Build.VERSION.DEVICE_INITIAL_SDK_INT > Build.VERSION_CODES.CINNAMON_BUN;
+        mUseExtendedSn =
+                android.app.admin.flags.Flags.extendEsidSnLength()
+                        && Build.VERSION.DEVICE_INITIAL_SDK_INT > Build.VERSION_CODES.CINNAMON_BUN;
     }
 
     private static String getPaddedTruncatedString(String input, int maxLength) {
@@ -123,7 +128,8 @@ class EnterpriseSpecificIdCalculator {
      * devices. This should only be enabled for new devices or when acceptable.
      */
     String getPaddedSerialNumber() {
-        if (mUseExtendedSn && mSerialNumber != null
+        if (mUseExtendedSn
+                && mSerialNumber != null
                 && mSerialNumber.length() > PADDED_HW_ID_LENGTH) {
             return mSerialNumber;
         }

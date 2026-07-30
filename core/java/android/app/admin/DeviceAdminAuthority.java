@@ -29,16 +29,11 @@ import android.os.Parcel;
 @SystemApi
 public final class DeviceAdminAuthority extends Authority {
 
-    /**
-     * Object representing a device admin authority.
-     */
-    @TestApi
-    @NonNull
+    /** Object representing a device admin authority. */
+    @TestApi @NonNull
     public static final DeviceAdminAuthority DEVICE_ADMIN_AUTHORITY = new DeviceAdminAuthority();
 
-    /**
-     * Creates an authority that represents a device admin.
-     */
+    /** Creates an authority that represents a device admin. */
     public DeviceAdminAuthority() {}
 
     @Override

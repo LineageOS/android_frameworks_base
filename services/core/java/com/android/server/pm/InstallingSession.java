@@ -105,8 +105,6 @@ class InstallingSession {
     final DomainSet mPreVerifiedDomains;
     final boolean mHasAppMetadataFile;
     @Nullable final String mDexoptCompilerFilter;
-    final boolean mDependencyInstallerEnabled;
-    final int mMissingSharedLibraryCount;
     @Nullable final DeveloperVerificationStatusInternal mDeveloperVerificationStatus;
     final List<String> mWarnings;
 
@@ -144,8 +142,6 @@ class InstallingSession {
         mPreVerifiedDomains = null;
         mHasAppMetadataFile = false;
         mDexoptCompilerFilter = null;
-        mDependencyInstallerEnabled = false;
-        mMissingSharedLibraryCount = 0;
         mDeveloperVerificationStatus = null;
         mWarnings = new ArrayList<>();
     }
@@ -154,8 +150,7 @@ class InstallingSession {
             PackageInstaller.SessionParams sessionParams, InstallSource installSource,
             UserHandle user, SigningDetails signingDetails, int installerUid,
             PackageLite packageLite, DomainSet preVerifiedDomains, PackageManagerService pm,
-            boolean hasAppMetadatafile, boolean dependencyInstallerEnabled,
-            int missingSharedLibraryCount,
+            boolean hasAppMetadatafile,
             DeveloperVerificationStatusInternal developerVerificationStatus,
             List<String> warnings) {
         mPm = pm;
@@ -188,8 +183,6 @@ class InstallingSession {
         mPreVerifiedDomains = preVerifiedDomains;
         mHasAppMetadataFile = hasAppMetadatafile;
         mDexoptCompilerFilter = sessionParams.dexoptCompilerFilter;
-        mDependencyInstallerEnabled = dependencyInstallerEnabled;
-        mMissingSharedLibraryCount = missingSharedLibraryCount;
         mDeveloperVerificationStatus = developerVerificationStatus;
         mWarnings = new ArrayList<>(warnings);
     }

@@ -1,0 +1,42 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+syntax = "proto2";
+
+package com.android.server.companion.virtual.computercontrol;
+
+option java_multiple_files = true;
+
+// Internal proto for ComputerControl cross-device notifications.
+message ComputerControlCrossDeviceNotificationProto {
+    optional int32 version = 1;
+    optional int32 virtual_device_id = 2;
+    // Human readable name of the host device.
+    optional string device_name = 3;
+    // Human-readable name of the agent app.
+    optional string owner_app_name = 4;
+
+    enum SessionState {
+        UNKNOWN = 0;
+        ACTIVE = 1;
+        BLOCKED = 2;
+        CLOSED = 3;
+    }
+    optional SessionState session_state = 5;
+
+    // List of target app human-readable names.
+    repeated string target_app_names = 6;
+}

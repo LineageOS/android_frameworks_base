@@ -188,3 +188,13 @@ flag {
     bug: "537457194"
     is_exported: true
 }
+
+flag {
+    name: "concurrent_settings_cache"
+    namespace: "system_performance"
+    description: "Enable concurrent ConcurrentHashMap cache in Settings NameValueCache to prevent looper stalls."
+    bug: "538381664"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

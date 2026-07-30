@@ -145,3 +145,6 @@
 -keep class com.google.android.submerge.** {
     *;
 }
+
+# Preserve trusttoken JNI APIs. These APIs include symbols references from JNI.
+-keep class com.google.android.security.trusttoken.** { *; }

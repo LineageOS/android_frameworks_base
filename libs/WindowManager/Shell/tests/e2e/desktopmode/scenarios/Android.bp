@@ -64,6 +64,8 @@ android_test {
     data: ["trace_config/*"],
 }
 
+// TODO(b/537927394): Clean up the following test module configs once we clear the dependency.
+
 // Auto generated section, don't update it manually
 
 test_module_config {

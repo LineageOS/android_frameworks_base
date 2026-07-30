@@ -226,7 +226,8 @@ public class PackageArchiver {
                 : new int[]{binderUserId};
         for (int userId : users) {
             snapshot.enforceCrossUserPermission(binderPid, binderUid, userId,
-                    /*requireFullPermission=*/ true, /*checkShell=*/ true,
+                    true /* requireFullPermission */, true /* checkShell */,
+                    false /* requirePermissionWhenSameUser */,
                     "archiveApp");
         }
         verifyUninstallPermissions();
@@ -761,7 +762,7 @@ public class PackageArchiver {
         int binderUid = Binder.getCallingUid();
         int binderPid = Binder.getCallingPid();
         snapshot.enforceCrossUserPermission(binderPid, binderUid, userId, true, true,
-                "isAppArchivable");
+                false /* requirePermissionWhenSameUser */, "isAppArchivable");
         PackageStateInternal ps;
         try {
             ps = getPackageState(packageName, mPm.snapshotComputer(),
@@ -835,7 +836,7 @@ public class PackageArchiver {
             verifyCaller(snapshot.getPackageUid(callerPackageName, 0, userId), binderUid);
         }
         snapshot.enforceCrossUserPermission(binderPid, binderUid, userId, true, true,
-                "unarchiveApp");
+                false /* requirePermissionWhenSameUser */, "unarchiveApp");
 
         PackageStateInternal ps;
         PackageStateInternal callerPs;

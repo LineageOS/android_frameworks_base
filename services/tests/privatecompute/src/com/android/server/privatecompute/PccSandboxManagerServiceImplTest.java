@@ -94,6 +94,8 @@ import androidx.test.runner.AndroidJUnit4;
 import com.android.server.LocalServices;
 import com.android.server.privatecompute.PccSandboxManagerServiceImpl.Injector;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -106,6 +108,7 @@ import org.mockito.junit.MockitoRule;
 
 import java.io.File;
 import java.io.FileDescriptor;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -201,6 +204,7 @@ public class PccSandboxManagerServiceImplTest {
         when(mInjector.getBackgroundLooper()).thenReturn(mBackgroundLooper);
         when(mInjector.getElapsedRealtime()).thenReturn(TEST_ELAPSED_REALTIME);
         when(mInjector.getExecutorService()).thenAnswer(inv -> newDirectExecutorService());
+        when(mInjector.getIoExecutorService()).thenAnswer(inv -> newDirectExecutorService());
         when(mInjector.getAuditLogFilesDirectory(anyInt())).thenReturn(mAuditLogDirUser1);
         when(mInjector.getAuditLogFilesDirectory(eq(10))).thenReturn(mAuditLogDirUser2);
         doCallRealMethod().when(mInjector).deleteAuditLogFiles(anyInt());
@@ -1556,14 +1560,19 @@ public class PccSandboxManagerServiceImplTest {
         when(mInjector.getCallingUid()).thenReturn(TEST_UID);
         when(mPackageManager.getPackagesForUid(TEST_UID))
                 .thenReturn(new String[] {"com.android.settings"});
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
+        when(mInjector.auditModeEnabled()).thenReturn(true);
         when(mPackageManager.checkPermission(
                         eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
                         anyString()))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
         mAuditLogDirUser1.mkdirs();
-        File logFile = new File(mAuditLogDirUser1, "audit_log.0.bin");
-        logFile.createNewFile();
+        injectSyncAuditModeContextForUser(0, mAuditLogDirUser1);
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putString("key", "val");
+        mService.writeToAuditLogInternal(bundle, "com.android.settings", 0, TEST_UID);
 
         File exportFile = new File(mAuditLogDirUser1, "export_test.bin");
         ParcelFileDescriptor pfd =
@@ -1575,6 +1584,11 @@ public class PccSandboxManagerServiceImplTest {
         mService.exportAuditLogData(pfd, callback);
 
         verify(callback).onSuccess();
+
+        String jsonStr = Files.readString(exportFile.toPath());
+        JSONObject jsonObject = new JSONObject(jsonStr);
+        JSONArray jsonArray = jsonObject.getJSONArray("entries");
+        assertTrue(jsonArray.length() > 0);
     }
 
     @Test
@@ -2059,5 +2073,290 @@ public class PccSandboxManagerServiceImplTest {
         verify(mInjector).setAuditModeStatus(PccSandboxManager.STATUS_OFF);
     }
 
-}
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testWriteToAuditLogInternal_statusLimited_filtersOtherLogs() throws Exception {
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_LIMITED);
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
 
+        PersistableBundle binderBundle = new PersistableBundle();
+        binderBundle.putInt(
+                AuditLogBundleKeys.ENTRY_TYPE,
+                AuditLogDataEntry.ENTRY_TYPE_BINDER_TRANSACTION);
+
+        List<PersistableBundle> data = List.of(binderBundle);
+        assertTrue(mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME));
+
+        mService.stopAudit();
+        try (SqliteAuditLogDatabase db =
+                new SqliteAuditLogDatabase(mContext, mAuditLogDirUser1, 0)) {
+            List<AuditLogDataEntry> entries =
+                    db.readDataEntries(new AuditLogDataQuery.Builder().build());
+            assertTrue(entries.isEmpty());
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testWriteToAuditLogInternal_statusLimited_allowsProactiveAssistance()
+            throws Exception {
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_LIMITED);
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(mPackageManagerInternal.getPackageUid(eq(TEST_PACKAGE_NAME), anyInt(), eq(0)))
+                .thenReturn(TEST_UID);
+        when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
+
+        PersistableBundle proactiveBundle = new PersistableBundle();
+        List<PersistableBundle> data = List.of(proactiveBundle);
+
+        assertTrue(
+                mService.writeToAuditLogInternal(
+                        data, TEST_PACKAGE_NAME, 0, Process.SYSTEM_UID));
+
+        mService.stopAudit();
+        try (SqliteAuditLogDatabase db =
+                new SqliteAuditLogDatabase(mContext, mAuditLogDirUser1, 0)) {
+            List<AuditLogDataEntry> entries =
+                    db.readDataEntries(new AuditLogDataQuery.Builder().build());
+            assertEquals(1, entries.size());
+            assertEquals(
+                    AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE,
+                    entries.get(0).getEntryType());
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testWriteToAuditLogInternal_statusAll_allowsAllLogs() throws Exception {
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_ALL);
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
+
+        PersistableBundle binderBundle = new PersistableBundle();
+        binderBundle.putInt(
+                AuditLogBundleKeys.ENTRY_TYPE,
+                AuditLogDataEntry.ENTRY_TYPE_BINDER_TRANSACTION);
+
+        List<PersistableBundle> data = List.of(binderBundle);
+        assertTrue(mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME));
+
+        mService.stopAudit();
+        try (SqliteAuditLogDatabase db =
+                new SqliteAuditLogDatabase(mContext, mAuditLogDirUser1, 0)) {
+            List<AuditLogDataEntry> entries =
+                    db.readDataEntries(new AuditLogDataQuery.Builder().build());
+            assertEquals(1, entries.size());
+            assertEquals(
+                    AuditLogDataEntry.ENTRY_TYPE_BINDER_TRANSACTION,
+                    entries.get(0).getEntryType());
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testWriteToAuditLogInternal_statusLimited_allowsCronetEgressFromPcs()
+            throws Exception {
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_LIMITED);
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(mPackageManagerInternal.getPackageUid(eq(TEST_PACKAGE_NAME), anyInt(), eq(0)))
+                .thenReturn(TEST_UID);
+        when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
+        when(mInjector.isPrivateComputeServicesUid(eq(TEST_UID))).thenReturn(true);
+        when(mInjector.getNameForUid(mContext, TEST_UID)).thenReturn(TEST_PACKAGE_NAME);
+        PersistableBundle cronetBundle = new PersistableBundle();
+        cronetBundle.putLong("timestamp", System.currentTimeMillis());
+        cronetBundle.putString(AuditLogBundleKeys.URL, "https://example.com");
+        List<PersistableBundle> data = List.of(cronetBundle);
+
+        boolean result =
+                mService.writeToAuditLogInternal(
+                        data, TEST_PACKAGE_NAME, 0, TEST_UID);
+
+        assertTrue(result);
+        mService.stopAudit();
+        try (SqliteAuditLogDatabase db =
+                new SqliteAuditLogDatabase(mContext, mAuditLogDirUser1, 0)) {
+            List<AuditLogDataEntry> entries =
+                    db.readDataEntries(new AuditLogDataQuery.Builder().build());
+            assertEquals(1, entries.size());
+            assertEquals(
+                    AuditLogDataEntry.ENTRY_TYPE_PCC_GATEWAY_NETWORK,
+                    entries.get(0).getEntryType());
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testWriteToAuditLogInternal_proactiveAssistance_setsIsLimitedDataTrue()
+            throws Exception {
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_LIMITED);
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(mPackageManagerInternal.getPackageUid(eq(TEST_PACKAGE_NAME), anyInt(), eq(0)))
+                .thenReturn(TEST_UID);
+        when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
+        injectSyncAuditModeContextForUser(0, mAuditLogDirUser1);
+
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putInt(
+                AuditLogBundleKeys.ENTRY_TYPE,
+                AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE);
+        List<PersistableBundle> data = List.of(bundle);
+
+        boolean result = mService.writeToAuditLogInternal(
+                data, TEST_PACKAGE_NAME, 0, Process.SYSTEM_UID);
+
+        assertTrue(result);
+        mService.stopAudit();
+
+        try (SqliteAuditLogDatabase db =
+                new SqliteAuditLogDatabase(mContext, mAuditLogDirUser1, 0)) {
+            List<AuditLogEntry> entries = db.read();
+            assertEquals(1, entries.size());
+            assertTrue(entries.get(0).getBundle().getBoolean(
+                    SqliteAuditLogDatabase.KEY_IS_LIMITED_DATA));
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testWriteToAuditLogInternal_unknownType_setsIsLimitedDataFalse()
+            throws Exception {
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_ALL);
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(mPackageManagerInternal.getPackageUid(eq(TEST_PACKAGE_NAME), anyInt(), eq(0)))
+                .thenReturn(TEST_UID);
+        when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
+        injectSyncAuditModeContextForUser(0, mAuditLogDirUser1);
+
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putInt(AuditLogBundleKeys.ENTRY_TYPE, AuditLogDataEntry.ENTRY_TYPE_UNKNOWN);
+        List<PersistableBundle> data = List.of(bundle);
+
+        boolean result = mService.writeToAuditLogInternal(
+                data, TEST_PACKAGE_NAME, 0, TEST_UID);
+
+        assertTrue(result);
+        mService.stopAudit();
+
+        try (SqliteAuditLogDatabase db =
+                new SqliteAuditLogDatabase(mContext, mAuditLogDirUser1, 0)) {
+            List<AuditLogEntry> entries = db.read();
+            assertEquals(1, entries.size());
+            assertFalse(entries.get(0).getBundle().getBoolean(
+                    SqliteAuditLogDatabase.KEY_IS_LIMITED_DATA));
+        }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testWriteToAuditLogInternal_updatesDisabled_setsIsLimitedDataFalse()
+            throws Exception {
+        when(mInjector.auditModeEnabled()).thenReturn(true);
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(mPackageManagerInternal.getPackageUid(eq(TEST_PACKAGE_NAME), anyInt(), eq(0)))
+                .thenReturn(TEST_UID);
+        when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
+        injectSyncAuditModeContextForUser(0, mAuditLogDirUser1);
+
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putString(AuditLogBundleKeys.QUERY, "query_disabled");
+        List<PersistableBundle> data = List.of(bundle);
+
+        boolean result = mService.writeToAuditLogInternal(
+                data, TEST_PACKAGE_NAME, 0, TEST_UID);
+
+        assertTrue(result);
+        mService.stopAudit();
+
+        List<AuditLogEntry> entries = AuditModeContext.readAuditLogs(mContext, mAuditLogDirUser1);
+        assertEquals(1, entries.size());
+        assertFalse(entries.get(0).getBundle().getBoolean(
+                SqliteAuditLogDatabase.KEY_IS_LIMITED_DATA));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testWriteToAuditLogInternal_statusLimited_allowsPccGatewayNetworkDirectly()
+            throws Exception {
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_LIMITED);
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(mPackageManagerInternal.getPackageUid(eq(TEST_PACKAGE_NAME), anyInt(), eq(0)))
+                .thenReturn(TEST_UID);
+        when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
+
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putInt(
+                AuditLogBundleKeys.ENTRY_TYPE,
+                AuditLogDataEntry.ENTRY_TYPE_PCC_GATEWAY_NETWORK);
+        List<PersistableBundle> data = List.of(bundle);
+
+        boolean result = mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME);
+
+        assertTrue(result);
+        mService.stopAudit();
+        try (SqliteAuditLogDatabase db =
+                new SqliteAuditLogDatabase(mContext, mAuditLogDirUser1, 0)) {
+            List<AuditLogDataEntry> entries =
+                    db.readDataEntries(new AuditLogDataQuery.Builder().build());
+            assertEquals(1, entries.size());
+            assertEquals(
+                    AuditLogDataEntry.ENTRY_TYPE_PCC_GATEWAY_NETWORK,
+                    entries.get(0).getEntryType());
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testWriteToAuditLogInternal_statusLimited_filtersExplicitUnknownType()
+            throws Exception {
+        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_LIMITED);
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
+
+        PersistableBundle unknownBundle = new PersistableBundle();
+        unknownBundle.putInt(
+                AuditLogBundleKeys.ENTRY_TYPE,
+                AuditLogDataEntry.ENTRY_TYPE_UNKNOWN);
+        List<PersistableBundle> data = List.of(unknownBundle);
+
+        assertTrue(mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME));
+
+        mService.stopAudit();
+        try (SqliteAuditLogDatabase db =
+                new SqliteAuditLogDatabase(mContext, mAuditLogDirUser1, 0)) {
+            List<AuditLogDataEntry> entries =
+                    db.readDataEntries(new AuditLogDataQuery.Builder().build());
+            assertTrue(entries.isEmpty());
+        }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
+    public void testWriteToAuditLogInternal_updatesDisabled_proactive_setsIsLimitedDataTrue()
+            throws Exception {
+        when(mInjector.auditModeEnabled()).thenReturn(true);
+        when(mPackageManagerInternal.isSameApp(anyString(), anyInt(), anyInt())).thenReturn(true);
+        when(mPackageManagerInternal.getPackageUid(eq(TEST_PACKAGE_NAME), anyInt(), eq(0)))
+                .thenReturn(TEST_UID);
+        when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
+        injectSyncAuditModeContextForUser(0, mAuditLogDirUser1);
+
+        PersistableBundle bundle = new PersistableBundle();
+        bundle.putInt(
+                AuditLogBundleKeys.ENTRY_TYPE,
+                AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE);
+        List<PersistableBundle> data = List.of(bundle);
+
+        boolean result = mService.writeToAuditLogInternal(
+                data, TEST_PACKAGE_NAME, 0, Process.SYSTEM_UID);
+
+        assertTrue(result);
+        mService.stopAudit();
+
+        List<AuditLogEntry> entries = AuditModeContext.readAuditLogs(mContext, mAuditLogDirUser1);
+        assertEquals(1, entries.size());
+        assertTrue(entries.get(0).getBundle().getBoolean(
+                SqliteAuditLogDatabase.KEY_IS_LIMITED_DATA));
+    }
+}

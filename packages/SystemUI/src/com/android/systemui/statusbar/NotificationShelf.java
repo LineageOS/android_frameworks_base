@@ -43,6 +43,7 @@ import com.android.internal.policy.SystemBarUtils;
 import com.android.systemui.animation.ShadeInterpolation;
 import com.android.systemui.dump.util.DumpUtilsKt;
 import com.android.systemui.res.R;
+import com.android.systemui.statusbar.notification.shared.DualShadePinnedHunFix;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.shade.transition.LargeScreenShadeInterpolator;
 import com.android.systemui.statusbar.notification.ColorUpdateLogger;
@@ -301,6 +302,21 @@ public class NotificationShelf extends ActivatableNotificationView {
                 ExpandableViewState hunState = trackedHun.getViewState();
                 float hunBottom = hunState.getYTranslation() + hunState.height;
                 yTranslation = Math.max(yTranslation, hunBottom + mPaddingBetweenElements);
+            }
+            if (DualShadePinnedHunFix.isEnabled()) {
+                // If there is a pinned HUN, the shelf must stay pushed down below it.
+                // This ensures that the HUN's alpha is not set to 0 by the StackScrollAlgorithm
+                // (which fades out views that are below the shelf).
+                //
+                // Note: A pinned HUN can also be tracked (e.g. when being dragged away).
+                // By taking the max yTranslation of both the tracked and pinned HUNs,
+                // we ensure the shelf is safely pushed down below whichever is lower.
+                ExpandableNotificationRow pinnedHun = ambientState.getTopHeadsUpRowIfPinned();
+                if (pinnedHun != null) {
+                    ExpandableViewState hunState = pinnedHun.getViewState();
+                    float hunBottom = hunState.getYTranslation() + hunState.height;
+                    yTranslation = Math.max(yTranslation, hunBottom + mPaddingBetweenElements);
+                }
             }
             viewState.setYTranslation(yTranslation, "NotificationShelf.updateState.visible");
         }

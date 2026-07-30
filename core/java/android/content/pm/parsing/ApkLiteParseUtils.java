@@ -39,6 +39,7 @@ import android.content.res.XmlResourceParser;
 import android.os.Build;
 import android.os.SystemProperties;
 import android.os.Trace;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -68,6 +69,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
+@RavenwoodKeepWholeClass
 @Hide
 public class ApkLiteParseUtils {
 

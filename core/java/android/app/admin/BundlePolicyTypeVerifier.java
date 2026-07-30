@@ -23,16 +23,13 @@ import android.os.Parcelable;
 import java.util.ArrayDeque;
 import java.util.Queue;
 
-/**
- * Utility class containing methods to verify that types inside a Bundle are the permitted ones.
- */
+/** Utility class containing methods to verify that types inside a Bundle are the permitted ones. */
 @Hide
 public class BundlePolicyTypeVerifier {
 
     /**
-     * Throw if bundle contains any value that is not of a permitted type.
-     * Permitted types are: Boolean, Integer, String, String[], Bundle, and Parcelable[]
-     * (containing only Bundles).
+     * Throw if bundle contains any value that is not of a permitted type. Permitted types are:
+     * Boolean, Integer, String, String[], Bundle, and Parcelable[] (containing only Bundles).
      */
     public static void enforceValidTypes(Bundle bundle) {
         Queue<Bundle> queue = new ArrayDeque<>();
@@ -54,17 +51,21 @@ public class BundlePolicyTypeVerifier {
                 } else if (value instanceof Parcelable[] parcelableArray) {
                     for (Parcelable parcelable : parcelableArray) {
                         if (!(parcelable instanceof Bundle)) {
-                            throw new IllegalArgumentException("bundle-array can only hold "
-                                    + "Bundles, found: "
-                                    + (parcelable == null
-                                        ? "null"
-                                        : parcelable.getClass().getName()));
+                            throw new IllegalArgumentException(
+                                    "bundle-array can only hold "
+                                            + "Bundles, found: "
+                                            + (parcelable == null
+                                                    ? "null"
+                                                    : parcelable.getClass().getName()));
                         }
                         queue.add((Bundle) parcelable);
                     }
                 } else {
-                    throw new IllegalArgumentException("Invalid type inside Bundle: "
-                            + value.getClass().getName() + " for key: " + key);
+                    throw new IllegalArgumentException(
+                            "Invalid type inside Bundle: "
+                                    + value.getClass().getName()
+                                    + " for key: "
+                                    + key);
                 }
             }
         }
@@ -72,8 +73,8 @@ public class BundlePolicyTypeVerifier {
 
     /**
      * Safely retrieves an untyped object from a Bundle.
-     * <p>
-     * Note: {@link Bundle#get(String)} is deprecated in favor of type-safe getters, but this
+     *
+     * <p>Note: {@link Bundle#get(String)} is deprecated in favor of type-safe getters, but this
      * verifier needs the raw value in order to inspect its type.
      */
     @SuppressWarnings("deprecation")

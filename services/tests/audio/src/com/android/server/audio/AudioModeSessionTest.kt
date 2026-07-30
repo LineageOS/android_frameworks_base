@@ -24,6 +24,7 @@ import android.media.AudioManager
 import android.media.AudioManager.MODE_IN_COMMUNICATION
 import android.media.AudioManager.MODE_NORMAL
 import android.media.AudioManager.MODE_RINGTONE
+import android.media.AudioModeSession.ROUTING_RESULT_FAILED
 import android.media.AudioModeSession.ROUTING_RESULT_PREEMPTED
 import android.media.AudioModeSession.ROUTING_RESULT_SUCCESSFUL
 import android.media.AudioSystem
@@ -41,8 +42,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.anyInt
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.clearInvocations
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
@@ -103,7 +106,13 @@ class AudioModeSessionTest {
     private val mCallback: IAudioModeSessionCallback = mock {
         on { asBinder() } doReturn mCallbackBinder
     }
-    private val mDeviceBroker: AudioDeviceBroker = mock()
+    private val mDeviceBroker: AudioDeviceBroker = mock {
+        on { postInitModeSession(any()) } doAnswer
+            {
+                val session = it.getArgument<AudioModeSession>(0)
+                session.initializeState(session.setCommDevice, session.availableDevices)
+            }
+    }
 
     private fun createDefaultRequest() =
         AudioModeSessionRequest().apply {
@@ -116,7 +125,23 @@ class AudioModeSessionTest {
     private fun createSession(
         request: AudioModeSessionRequest = createDefaultRequest()
     ): AudioModeSession {
-        return AudioModeSession(mAudioService, mDeviceBroker, request, mCallback, { it.run() })
+        val session =
+            AudioModeSession(mAudioService, mDeviceBroker, request, mCallback, { it.run() })
+        // Simulate MSG_L_INIT_MODE_SESSION executing immediately with null stableDevice and empty
+        // available
+        session.initializeState(null, emptyList())
+        return session
+    }
+
+    private fun createSessionWithDevices(
+        devices: List<AudioDeviceInfo>,
+        stableDevice: AudioDeviceInfo? = null,
+        request: AudioModeSessionRequest = createDefaultRequest(),
+    ): AudioModeSession {
+        val session =
+            AudioModeSession(mAudioService, mDeviceBroker, request, mCallback, { it.run() })
+        session.initializeState(stableDevice, devices)
+        return session
     }
 
     private fun createRoute(device: AudioDeviceInfo) =
@@ -128,6 +153,26 @@ class AudioModeSessionTest {
                     address = device.address
                 }
         }
+
+    private fun verifySetCommDevice(
+        device: AudioDeviceInfo?,
+        requestId: Int? = null,
+        never: Boolean = false,
+    ): Int {
+        val mode = if (never) never() else times(1)
+        val captor = argumentCaptor<Int>()
+        verify(mDeviceBroker, mode)
+            .setCommunicationDevice(
+                any(),
+                any(),
+                if (device == null) eq(null) else eq(device),
+                eq(true),
+                any(),
+                anyOrNull(),
+                if (requestId != null) eq(requestId) else captor.capture(),
+            )
+        return if (!never && requestId == null) captor.lastValue else (requestId ?: 0)
+    }
 
     @Test
     fun createSession_initializesState() {
@@ -184,6 +229,7 @@ class AudioModeSessionTest {
     @Test
     fun onAvailableDevicesChanged_updatesCallback() {
         val session = createSession()
+        clearInvocations(mCallback)
         val devices = listOf(mSpeaker)
         session.onAvailableDevicesChanged(devices)
 
@@ -202,52 +248,49 @@ class AudioModeSessionTest {
         val session = createSession(request)
         val devices = listOf(mSpeaker, mEarpiece)
         session.onAvailableDevicesChanged(devices)
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mEarpiece), eq(true), eq(true), any())
-        session.onCommunicationDeviceChanged(mEarpiece)
+
+        val defaultReqId = verifySetCommDevice(mEarpiece)
+        session.onRequestFulfilled(defaultReqId, true, mEarpiece)
 
         val route = createRoute(mSpeaker)
         val requestId = session.setRequestedRoute(route)
         assertThat(requestId).isNotEqualTo(0)
 
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mSpeaker), eq(true), eq(true), any())
+        verifySetCommDevice(mSpeaker, requestId)
 
-        session.onCommunicationDeviceChanged(mSpeaker)
+        session.onRequestFulfilled(requestId, true, mSpeaker)
 
         verify(mCallback).onRoutingResult(requestId, route, ROUTING_RESULT_SUCCESSFUL)
+        assertThat(session.getSetCommDevice()).isEqualTo(mSpeaker)
     }
 
     @Test
     fun setRequestedRoute_preempts_pending() {
-        val session = createSession()
-        val devices = listOf(mSpeaker, mWiredHeadset, mScoHeadset)
-        session.onAvailableDevicesChanged(devices)
+        val session = createSessionWithDevices(listOf(mSpeaker, mWiredHeadset, mScoHeadset))
+        val defaultReqId = verifySetCommDevice(mScoHeadset)
+        session.onRequestFulfilled(defaultReqId, true, mScoHeadset)
+        clearInvocations(mDeviceBroker, mCallback)
 
         val speakerRoute = createRoute(mSpeaker)
         val speakerRequestId = session.setRequestedRoute(speakerRoute)
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mSpeaker), eq(true), eq(true), any())
+        verifySetCommDevice(mSpeaker, speakerRequestId)
 
         val headsetRoute = createRoute(mWiredHeadset)
         val headsetRequestId = session.setRequestedRoute(headsetRoute)
 
         verify(mCallback).onRoutingResult(speakerRequestId, speakerRoute, ROUTING_RESULT_PREEMPTED)
+        verifySetCommDevice(mWiredHeadset, headsetRequestId)
 
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mWiredHeadset), eq(true), eq(true), any())
-
-        session.onCommunicationDeviceChanged(mWiredHeadset)
+        session.onRequestFulfilled(headsetRequestId, true, mWiredHeadset)
         verify(mCallback).onRoutingResult(headsetRequestId, headsetRoute, ROUTING_RESULT_SUCCESSFUL)
     }
 
     @Test
     fun preemptClientRoute_notifiesAndUpdates() {
-        val session = createSession()
-        val devices = listOf(mSpeaker, mEarpiece, mWiredHeadset)
-        session.onAvailableDevicesChanged(devices)
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mWiredHeadset), eq(true), eq(true), any())
+        val session = createSessionWithDevices(listOf(mSpeaker, mEarpiece, mWiredHeadset))
+        val defaultReqId = verifySetCommDevice(mWiredHeadset)
+        session.onRequestFulfilled(defaultReqId, true, mWiredHeadset)
+        clearInvocations(mDeviceBroker, mCallback)
 
         val speakerRoute = createRoute(mSpeaker)
         session.preemptClientRoute(speakerRoute)
@@ -256,30 +299,29 @@ class AudioModeSessionTest {
         verify(mCallback).onExternalRequestedRouteChanged(eq(speakerRoute), captor.capture())
         val requestId = captor.firstValue
 
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mSpeaker), eq(true), eq(true), any())
-        session.onCommunicationDeviceChanged(mSpeaker)
+        verifySetCommDevice(mSpeaker, requestId)
+        session.onRequestFulfilled(requestId, true, mSpeaker)
         verify(mCallback).onRoutingResult(requestId, speakerRoute, ROUTING_RESULT_SUCCESSFUL)
     }
 
     @Test
     fun onAvailableDevicesChanged_removesUnavailableRequestedRoute() {
-        val session = createSession()
-        val devices = listOf(mSpeaker, mWiredHeadset, mScoHeadset)
-        session.onAvailableDevicesChanged(devices)
+        val session = createSessionWithDevices(listOf(mSpeaker, mWiredHeadset, mScoHeadset))
+        val defaultReqId = verifySetCommDevice(mScoHeadset)
+        session.onRequestFulfilled(defaultReqId, true, mScoHeadset)
+        clearInvocations(mDeviceBroker, mCallback)
 
         // Request Headset
         val wiredRoute = createRoute(mWiredHeadset)
         val requestId = session.setRequestedRoute(wiredRoute)
         assertThat(requestId).isNotEqualTo(0)
 
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mWiredHeadset), eq(true), eq(true), any())
+        verifySetCommDevice(mWiredHeadset, requestId)
 
-        session.onCommunicationDeviceChanged(mWiredHeadset)
+        session.onRequestFulfilled(requestId, true, mWiredHeadset)
         verify(mCallback).onRoutingResult(requestId, wiredRoute, ROUTING_RESULT_SUCCESSFUL)
 
-        clearInvocations(mDeviceBroker)
+        clearInvocations(mDeviceBroker, mCallback)
         session.onAvailableDevicesChanged(listOf(mSpeaker, mScoHeadset))
 
         val captor = argumentCaptor<Int>()
@@ -287,10 +329,9 @@ class AudioModeSessionTest {
         val externalRequestId = captor.lastValue
 
         // Verify that the requested route is cleared (set to null), so we fall to default
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mScoHeadset), eq(true), eq(true), any())
+        verifySetCommDevice(mScoHeadset, externalRequestId)
 
-        session.onCommunicationDeviceChanged(mScoHeadset)
+        session.onRequestFulfilled(externalRequestId, true, mScoHeadset)
         val scoRoute = createRoute(mScoHeadset)
         verify(mCallback).onRoutingResult(externalRequestId, scoRoute, ROUTING_RESULT_SUCCESSFUL)
     }
@@ -301,8 +342,7 @@ class AudioModeSessionTest {
         val inOrderService = inOrder(mAudioService)
         session.setClientPaused(true)
         inOrderService.verify(mAudioService).setMode(eq(MODE_NORMAL), any(), any())
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(null), eq(true), eq(true), any())
+        verifySetCommDevice(null)
         inOrderService
             .verify(mAudioService)
             .abandonAudioFocusForModeSession(
@@ -316,20 +356,21 @@ class AudioModeSessionTest {
 
     @Test
     fun setClientPaused_false_resumes() {
-        val session = createSession()
-        val devices = listOf(mSpeaker, mEarpiece)
-        session.onAvailableDevicesChanged(devices)
+        val session = createSessionWithDevices(listOf(mSpeaker, mEarpiece))
+        val defaultReqId = verifySetCommDevice(mEarpiece)
+        session.onRequestFulfilled(defaultReqId, true, mEarpiece)
+        clearInvocations(mDeviceBroker, mCallback)
 
         val speakerRoute = createRoute(mSpeaker)
-        session.setRequestedRoute(speakerRoute)
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mSpeaker), eq(true), eq(true), any())
-        clearInvocations(mDeviceBroker)
+        val speakerRequestId = session.setRequestedRoute(speakerRoute)
+        verifySetCommDevice(mSpeaker, speakerRequestId)
+        session.onRequestFulfilled(speakerRequestId, true, mSpeaker)
+        clearInvocations(mDeviceBroker, mCallback)
         val inOrderService = inOrder(mAudioService)
 
         session.setClientPaused(true)
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(null), eq(true), eq(true), any())
+        verifySetCommDevice(null)
+        clearInvocations(mDeviceBroker)
 
         session.setClientPaused(false)
         inOrderService
@@ -344,8 +385,8 @@ class AudioModeSessionTest {
         inOrderService
             .verify(mAudioService)
             .setMode(eq(MODE_IN_COMMUNICATION), any(), eq(mAttributionSource.packageName))
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mSpeaker), eq(true), eq(true), any())
+        val resumeReqId = verifySetCommDevice(mSpeaker)
+        session.onRequestFulfilled(resumeReqId, true, mSpeaker)
         verify(mCallback).onResumed(any())
     }
 
@@ -357,8 +398,7 @@ class AudioModeSessionTest {
         session.pause()
 
         inOrderService.verify(mAudioService).setMode(eq(MODE_NORMAL), any(), any())
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(null), eq(true), eq(true), any())
+        verifySetCommDevice(null)
         inOrderService
             .verify(mAudioService)
             .abandonAudioFocusForModeSession(
@@ -372,20 +412,21 @@ class AudioModeSessionTest {
 
     @Test
     fun resume_restoresControl() {
-        val session = createSession()
+        val session = createSessionWithDevices(listOf(mSpeaker))
         // Setup initial state
-        val devices = listOf(mSpeaker)
-        session.onAvailableDevicesChanged(devices)
+        val defaultReqId = verifySetCommDevice(mSpeaker)
+        session.onRequestFulfilled(defaultReqId, true, mSpeaker)
         clearInvocations(mDeviceBroker, mCallback)
 
         val route = createRoute(mSpeaker)
-        session.setRequestedRoute(route)
+        val speakerReqId = session.setRequestedRoute(route)
+        session.onRequestFulfilled(speakerReqId, true, mSpeaker)
         val inOrderService = inOrder(mAudioService)
+        clearInvocations(mDeviceBroker, mCallback)
 
         // Server pause
         session.pause()
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(null), eq(true), eq(true), any())
+        verifySetCommDevice(null)
         clearInvocations(mDeviceBroker, mAudioService)
 
         // Server resume
@@ -403,37 +444,51 @@ class AudioModeSessionTest {
         inOrderService
             .verify(mAudioService)
             .setMode(eq(MODE_IN_COMMUNICATION), any(), eq(mAttributionSource.packageName))
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mSpeaker), eq(true), eq(true), any())
+
+        val resumeReqId = verifySetCommDevice(mSpeaker)
+        session.onRequestFulfilled(resumeReqId, true, mSpeaker)
         verify(mCallback).onResumed(any())
     }
 
     @Test
     fun onCommunicationDeviceChanged_ignores_mismatch() {
-        val session = createSession()
-        val devices = listOf(mSpeaker, mWiredHeadset, mScoHeadset, mEarpiece)
-        session.onAvailableDevicesChanged(devices)
+        val session = createSessionWithDevices(listOf(mSpeaker, mEarpiece))
+        val defaultReqId = verifySetCommDevice(mEarpiece)
+        session.onRequestFulfilled(defaultReqId, true, mEarpiece)
+        clearInvocations(mCallback)
 
         val speakerRoute = createRoute(mSpeaker)
-        val speakerRequestId = session.setRequestedRoute(speakerRoute)
+        val earpieceRoute = createRoute(mEarpiece)
 
-        // Report a different device change (e.g. system switched to earpiece unexpectedly or for
-        // another reason)
-        session.onCommunicationDeviceChanged(mEarpiece)
+        // 1. Request A (Speaker) -> generates reqIdA1
+        val reqIdA1 = session.setRequestedRoute(speakerRoute)
 
-        verify(mCallback, never()).onRoutingResult(eq(speakerRequestId), any(), any())
+        // 2. Request B (Earpiece) -> preempts reqIdA1, generates reqIdB
+        val reqIdB = session.setRequestedRoute(earpieceRoute)
 
-        // Now report the correct device
-        session.onCommunicationDeviceChanged(mSpeaker)
-        verify(mCallback).onRoutingResult(speakerRequestId, speakerRoute, ROUTING_RESULT_SUCCESSFUL)
+        // 3. Request A again (Speaker) -> preempts reqIdB, generates reqIdA2
+        val reqIdA2 = session.setRequestedRoute(speakerRoute)
+
+        clearInvocations(mCallback)
+
+        // 4. Stale completion arrives for FIRST Request A (reqIdA1)
+        session.onRequestFulfilled(reqIdA1, true, mSpeaker)
+
+        // Verify SECOND Request A (reqIdA2) is NOT fulfilled by the stale Request A1 callback
+        verify(mCallback, never()).onRoutingResult(eq(reqIdA2), any(), any())
+
+        // 5. Valid completion arrives for SECOND Request A (reqIdA2)
+        session.onRequestFulfilled(reqIdA2, true, mSpeaker)
+        verify(mCallback)
+            .onRoutingResult(eq(reqIdA2), eq(speakerRoute), eq(ROUTING_RESULT_SUCCESSFUL))
     }
 
     @Test
     fun setRequestedRoute_unavailable_doesNotSetDevice() {
-        val session = createSession()
-        // Available devices: Speaker
-        val devices = listOf(mSpeaker)
-        session.onAvailableDevicesChanged(devices)
+        val session = createSessionWithDevices(listOf(mSpeaker))
+        val defaultReqId = verifySetCommDevice(mSpeaker)
+        session.onRequestFulfilled(defaultReqId, true, mSpeaker)
+        clearInvocations(mDeviceBroker, mCallback)
 
         // Request: Wired Headset (Not available)
         val route = createRoute(mWiredHeadset)
@@ -442,7 +497,15 @@ class AudioModeSessionTest {
 
         // Should not apply communication device since it's unavailable
         verify(mDeviceBroker, never())
-            .setCommunicationDevice(any(), any(), eq(mWiredHeadset), eq(true), any())
+            .setCommunicationDevice(
+                any(),
+                any(),
+                eq(mWiredHeadset),
+                any(),
+                any(),
+                anyOrNull(),
+                anyInt(),
+            )
         // TODO: callback
     }
 
@@ -504,16 +567,14 @@ class AudioModeSessionTest {
     fun defaultRouting_equalPriority_ScoAndLe_ScoLast() {
         val session = createSession()
         session.onAvailableDevicesChanged(listOf(mSpeaker, mEarpiece, mBleHeadset, mScoHeadset))
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mScoHeadset), eq(true), eq(true), any())
+        verifySetCommDevice(mScoHeadset)
     }
 
     @Test
     fun defaultRouting_equalPriority_ScoAndLe_LeLast() {
         val session = createSession()
         session.onAvailableDevicesChanged(listOf(mSpeaker, mEarpiece, mScoHeadset, mBleHeadset))
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mBleHeadset), eq(true), eq(true), any())
+        verifySetCommDevice(mBleHeadset)
     }
 
     @Test
@@ -522,8 +583,7 @@ class AudioModeSessionTest {
 
         session.onAvailableDevicesChanged(listOf(mSpeaker, mEarpiece, mWiredHeadset, mBleHeadset))
 
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mBleHeadset), eq(true), eq(true), any())
+        verifySetCommDevice(mBleHeadset)
     }
 
     @Test
@@ -532,8 +592,7 @@ class AudioModeSessionTest {
 
         session.onAvailableDevicesChanged(listOf(mSpeaker, mEarpiece, mWiredHeadset))
 
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mWiredHeadset), eq(true), eq(true), any())
+        verifySetCommDevice(mWiredHeadset)
     }
 
     @Test
@@ -542,8 +601,7 @@ class AudioModeSessionTest {
 
         session.onAvailableDevicesChanged(listOf(mSpeaker, mEarpiece, mHearingAid))
 
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mHearingAid), eq(true), eq(true), any())
+        verifySetCommDevice(mHearingAid)
     }
 
     @Test
@@ -559,17 +617,35 @@ class AudioModeSessionTest {
                 mCallback,
                 { it.run() },
             )
+        session.initializeState(null, emptyList())
 
         session.onAvailableDevicesChanged(listOf(mSpeaker, mEarpiece, mHearingAid))
 
         // speaker is prioritized by the external pref
+        val captor = argumentCaptor<Int>()
         verify(customDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mSpeaker), eq(true), eq(true), any())
+            .setCommunicationDevice(
+                any(),
+                any(),
+                eq(mSpeaker),
+                eq(true),
+                any(),
+                anyOrNull(),
+                captor.capture(),
+            )
 
         // Add SCO headset (priority 30). It should beat the external preference
         session.onAvailableDevicesChanged(listOf(mScoHeadset, mHearingAid, mWiredHeadset))
         verify(customDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mScoHeadset), eq(true), eq(true), any())
+            .setCommunicationDevice(
+                any(),
+                any(),
+                eq(mScoHeadset),
+                eq(true),
+                any(),
+                anyOrNull(),
+                anyInt(),
+            )
     }
 
     @Test
@@ -578,13 +654,12 @@ class AudioModeSessionTest {
         val session = createSession(request)
 
         session.onAvailableDevicesChanged(listOf(mSpeaker, mEarpiece))
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mSpeaker), eq(true), eq(true), any())
-
-        session.onCommunicationDeviceChanged(mSpeaker)
+        val defaultReqId = verifySetCommDevice(mSpeaker)
+        session.onRequestFulfilled(defaultReqId, true, mSpeaker)
 
         val speakerRoute = createRoute(mSpeaker)
-        verify(mCallback).onRoutingResult(any(), eq(speakerRoute), eq(ROUTING_RESULT_SUCCESSFUL))
+        verify(mCallback)
+            .onRoutingResult(eq(defaultReqId), eq(speakerRoute), eq(ROUTING_RESULT_SUCCESSFUL))
     }
 
     @Test
@@ -593,13 +668,12 @@ class AudioModeSessionTest {
         val session = createSession(request)
 
         session.onAvailableDevicesChanged(listOf(mSpeaker, mEarpiece))
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mEarpiece), eq(true), eq(true), any())
-
-        session.onCommunicationDeviceChanged(mEarpiece)
+        val defaultReqId = verifySetCommDevice(mEarpiece)
+        session.onRequestFulfilled(defaultReqId, true, mEarpiece)
 
         val earpieceRoute = createRoute(mEarpiece)
-        verify(mCallback).onRoutingResult(any(), eq(earpieceRoute), eq(ROUTING_RESULT_SUCCESSFUL))
+        verify(mCallback)
+            .onRoutingResult(eq(defaultReqId), eq(earpieceRoute), eq(ROUTING_RESULT_SUCCESSFUL))
     }
 
     @Test
@@ -609,66 +683,62 @@ class AudioModeSessionTest {
 
         // Display inactive prefers earpiece, but we only have speaker available.
         session.onAvailableDevicesChanged(listOf(mSpeaker))
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mSpeaker), eq(true), eq(true), any())
+        verifySetCommDevice(mSpeaker)
     }
 
     @Test
     fun setDisplayActiveUseCase_updatesDefaultRouteAndDispatchesResult() {
         val request = createDefaultRequest().apply { isDisplayActiveUseCase = false }
-        val session = createSession(request)
-
+        val session = createSessionWithDevices(listOf(mSpeaker, mEarpiece))
         // Default is Earpiece
-        session.onAvailableDevicesChanged(listOf(mSpeaker, mEarpiece))
-        session.onCommunicationDeviceChanged(mEarpiece)
+        val defaultReqId = verifySetCommDevice(mEarpiece)
+        session.onRequestFulfilled(defaultReqId, true, mEarpiece)
         val earpieceRoute = createRoute(mEarpiece)
-        verify(mCallback).onRoutingResult(any(), eq(earpieceRoute), eq(ROUTING_RESULT_SUCCESSFUL))
+        verify(mCallback)
+            .onRoutingResult(eq(defaultReqId), eq(earpieceRoute), eq(ROUTING_RESULT_SUCCESSFUL))
+        clearInvocations(mDeviceBroker, mCallback)
 
         // Set display active to true, should switch to Speaker
         session.setDisplayActiveUseCase(true)
-
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mSpeaker), eq(true), eq(true), any())
+        val newDefaultReqId = verifySetCommDevice(mSpeaker)
 
         // Simulate broker confirming the device
-        session.onCommunicationDeviceChanged(mSpeaker)
+        session.onRequestFulfilled(newDefaultReqId, true, mSpeaker)
 
         val speakerRoute = createRoute(mSpeaker)
-        verify(mCallback).onRoutingResult(any(), eq(speakerRoute), eq(ROUTING_RESULT_SUCCESSFUL))
+        verify(mCallback)
+            .onRoutingResult(eq(newDefaultReqId), eq(speakerRoute), eq(ROUTING_RESULT_SUCCESSFUL))
     }
 
     @Test
     fun preemptClientRoute_null_appliesDefaultRouting() {
-        val session = createSession()
-        val devices = listOf(mBleHeadset, mScoHeadset, mSpeaker, mEarpiece)
-        session.onAvailableDevicesChanged(devices)
+        val session =
+            createSessionWithDevices(listOf(mBleHeadset, mScoHeadset, mSpeaker, mEarpiece))
+        val defaultReqId = verifySetCommDevice(mScoHeadset)
+        session.onRequestFulfilled(defaultReqId, true, mScoHeadset)
+        clearInvocations(mDeviceBroker, mCallback)
 
         val requestId = session.setRequestedRoute(createRoute(mBleHeadset))
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mBleHeadset), eq(true), eq(true), any())
-        session.onCommunicationDeviceChanged(mBleHeadset)
+        verifySetCommDevice(mBleHeadset, requestId)
+        session.onRequestFulfilled(requestId, true, mBleHeadset)
 
         val bleRoute = createRoute(mBleHeadset)
-        verify(mCallback).onRoutingResult(any(), eq(bleRoute), eq(ROUTING_RESULT_SUCCESSFUL))
-
-        clearInvocations(mDeviceBroker)
+        verify(mCallback)
+            .onRoutingResult(eq(requestId), eq(bleRoute), eq(ROUTING_RESULT_SUCCESSFUL))
+        clearInvocations(mDeviceBroker, mCallback)
 
         session.preemptClientRoute(null)
 
-        val defaultRoute = createRoute(mScoHeadset)
-
         val captor = argumentCaptor<Int>()
         verify(mCallback).onExternalRequestedRouteChanged(eq(null), captor.capture())
-        val externalRequestId = captor.lastValue
+        val externalRequestId = captor.firstValue
 
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mScoHeadset), eq(true), eq(true), any())
+        verifySetCommDevice(mScoHeadset, externalRequestId)
+        session.onRequestFulfilled(externalRequestId, true, mScoHeadset)
 
-        session.onCommunicationDeviceChanged(mScoHeadset)
-
-        // the routing callback result is the *actual* route
+        val defaultRoute = createRoute(mScoHeadset)
         verify(mCallback)
-            .onRoutingResult(externalRequestId, defaultRoute, ROUTING_RESULT_SUCCESSFUL)
+            .onRoutingResult(eq(externalRequestId), eq(defaultRoute), eq(ROUTING_RESULT_SUCCESSFUL))
     }
 
     @Test
@@ -678,24 +748,21 @@ class AudioModeSessionTest {
 
         // Start the default routing
         session.onAvailableDevicesChanged(listOf(mEarpiece, mSpeaker))
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mEarpiece), eq(true), eq(true), any())
-
+        val earpieceReqId = verifySetCommDevice(mEarpiece)
         val earpieceRoute = createRoute(mEarpiece)
 
-        // Before onCommunicationDeviceChanged, client requests speaker
+        // Before onRequestFulfilled, client requests speaker
         val speakerRoute = createRoute(mSpeaker)
-        val requestId = session.setRequestedRoute(speakerRoute)
+        val speakerRequestId = session.setRequestedRoute(speakerRoute)
 
-        verify(mCallback).onRoutingResult(any(), eq(earpieceRoute), eq(ROUTING_RESULT_PREEMPTED))
-
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mSpeaker), eq(true), eq(true), any())
+        verify(mCallback)
+            .onRoutingResult(eq(earpieceReqId), eq(earpieceRoute), eq(ROUTING_RESULT_PREEMPTED))
+        verifySetCommDevice(mSpeaker, speakerRequestId)
 
         // Success callback for the explicit request
-        session.onCommunicationDeviceChanged(mSpeaker)
+        session.onRequestFulfilled(speakerRequestId, true, mSpeaker)
         verify(mCallback)
-            .onRoutingResult(eq(requestId), eq(speakerRoute), eq(ROUTING_RESULT_SUCCESSFUL))
+            .onRoutingResult(eq(speakerRequestId), eq(speakerRoute), eq(ROUTING_RESULT_SUCCESSFUL))
     }
 
     @Test
@@ -705,64 +772,56 @@ class AudioModeSessionTest {
 
         // Start with speaker
         session.onAvailableDevicesChanged(listOf(mSpeaker))
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mSpeaker), eq(true), eq(true), any())
-        session.onCommunicationDeviceChanged(mSpeaker)
-
+        val speakerReqId = verifySetCommDevice(mSpeaker)
+        session.onRequestFulfilled(speakerReqId, true, mSpeaker)
         val speakerRoute = createRoute(mSpeaker)
-        verify(mCallback).onRoutingResult(any(), eq(speakerRoute), eq(ROUTING_RESULT_SUCCESSFUL))
+        verify(mCallback)
+            .onRoutingResult(eq(speakerReqId), eq(speakerRoute), eq(ROUTING_RESULT_SUCCESSFUL))
+        clearInvocations(mDeviceBroker, mCallback)
 
         // Connect SCO
         session.onAvailableDevicesChanged(listOf(mSpeaker, mScoHeadset))
-
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mScoHeadset), eq(true), eq(true), any())
-
-        session.onCommunicationDeviceChanged(mScoHeadset)
+        val scoReqId = verifySetCommDevice(mScoHeadset)
+        session.onRequestFulfilled(scoReqId, true, mScoHeadset)
         val scoRoute = createRoute(mScoHeadset)
-        verify(mCallback).onRoutingResult(any(), eq(scoRoute), eq(ROUTING_RESULT_SUCCESSFUL))
+        verify(mCallback).onRoutingResult(eq(scoReqId), eq(scoRoute), eq(ROUTING_RESULT_SUCCESSFUL))
     }
 
     @Test
     fun onAvailableDevicesChanged_activeDeviceUnavailable_updatesDefaultRoute() {
         val request = createDefaultRequest().apply { isDisplayActiveUseCase = true }
-        val session = createSession(request)
 
         // Start with speaker and SCO
-        session.onAvailableDevicesChanged(listOf(mSpeaker, mScoHeadset))
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mScoHeadset), eq(true), eq(true), any())
-
-        session.onCommunicationDeviceChanged(mScoHeadset)
+        val session = createSessionWithDevices(listOf(mSpeaker, mScoHeadset))
+        val defaultReqId = verifySetCommDevice(mScoHeadset)
+        session.onRequestFulfilled(defaultReqId, true, mScoHeadset)
         val scoRoute = createRoute(mScoHeadset)
-        verify(mCallback).onRoutingResult(any(), eq(scoRoute), eq(ROUTING_RESULT_SUCCESSFUL))
+        verify(mCallback)
+            .onRoutingResult(eq(defaultReqId), eq(scoRoute), eq(ROUTING_RESULT_SUCCESSFUL))
+        clearInvocations(mDeviceBroker, mCallback)
 
         // Disconnect SCO
         session.onAvailableDevicesChanged(listOf(mSpeaker))
-
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mSpeaker), eq(true), eq(true), any())
-
-        session.onCommunicationDeviceChanged(mSpeaker)
+        val speakerReqId = verifySetCommDevice(mSpeaker)
+        session.onRequestFulfilled(speakerReqId, true, mSpeaker)
         val speakerRoute = createRoute(mSpeaker)
-        verify(mCallback).onRoutingResult(any(), eq(speakerRoute), eq(ROUTING_RESULT_SUCCESSFUL))
+        verify(mCallback)
+            .onRoutingResult(eq(speakerReqId), eq(speakerRoute), eq(ROUTING_RESULT_SUCCESSFUL))
     }
 
     @Test
     fun onAvailableDevicesChanged_newHigherPriorityDeviceConnected_preemptsClientRoute() {
-        val session = createSession()
-        val devices = listOf(mSpeaker, mEarpiece)
-        session.onAvailableDevicesChanged(devices)
+        val session = createSessionWithDevices(listOf(mSpeaker, mEarpiece))
+        val defaultReqId = verifySetCommDevice(mEarpiece)
+        session.onRequestFulfilled(defaultReqId, true, mEarpiece)
+        clearInvocations(mDeviceBroker, mCallback)
 
-        // Request mSpeaker (explicitly selected route)
         val speakerRoute = createRoute(mSpeaker)
         val speakerRequestId = session.setRequestedRoute(speakerRoute)
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mSpeaker), eq(true), eq(true), any())
-        session.onCommunicationDeviceChanged(mSpeaker)
+        verifySetCommDevice(mSpeaker, speakerRequestId)
+        session.onRequestFulfilled(speakerRequestId, true, mSpeaker)
         verify(mCallback).onRoutingResult(speakerRequestId, speakerRoute, ROUTING_RESULT_SUCCESSFUL)
 
-        // Connect mWiredHeadset (higher priority)
         clearInvocations(mDeviceBroker, mCallback)
         session.onAvailableDevicesChanged(listOf(mSpeaker, mEarpiece, mWiredHeadset))
 
@@ -770,10 +829,8 @@ class AudioModeSessionTest {
         verify(mCallback).onExternalRequestedRouteChanged(eq(null), captor.capture())
         val externalRequestId = captor.firstValue
 
-        // Fallback should select mWiredHeadset (default)
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mWiredHeadset), eq(true), eq(true), any())
-        session.onCommunicationDeviceChanged(mWiredHeadset)
+        verifySetCommDevice(mWiredHeadset, externalRequestId)
+        session.onRequestFulfilled(externalRequestId, true, mWiredHeadset)
         val headsetRoute = createRoute(mWiredHeadset)
         verify(mCallback)
             .onRoutingResult(externalRequestId, headsetRoute, ROUTING_RESULT_SUCCESSFUL)
@@ -781,22 +838,17 @@ class AudioModeSessionTest {
 
     @Test
     fun onAvailableDevicesChanged_newEqualPriorityDeviceConnected_preemptsClientRoute() {
-        val session = createSession()
-        // Start with mUsbHeadset
-        val devices = listOf(mSpeaker, mUsbHeadset)
-        session.onAvailableDevicesChanged(devices)
-        session.onCommunicationDeviceChanged(mUsbHeadset) // Confirm default route
+        val session = createSessionWithDevices(listOf(mSpeaker, mUsbHeadset))
+        val defaultReqId = verifySetCommDevice(mUsbHeadset)
+        session.onRequestFulfilled(defaultReqId, true, mUsbHeadset)
         clearInvocations(mDeviceBroker, mCallback)
 
-        // Request mUsbHeadset
         val headsetRoute = createRoute(mUsbHeadset)
         val headsetRequestId = session.setRequestedRoute(headsetRoute)
-        // Should return early
-        verify(mDeviceBroker, never())
-            .setCommunicationDevice(any(), any(), any(), eq(true), eq(true), any())
+        verifySetCommDevice(mUsbHeadset, headsetRequestId)
+        session.onRequestFulfilled(headsetRequestId, true, mUsbHeadset)
         verify(mCallback).onRoutingResult(headsetRequestId, headsetRoute, ROUTING_RESULT_SUCCESSFUL)
 
-        // Connect mWiredHeadset (equal priority 30)
         clearInvocations(mDeviceBroker, mCallback)
         session.onAvailableDevicesChanged(listOf(mSpeaker, mUsbHeadset, mWiredHeadset))
 
@@ -804,9 +856,8 @@ class AudioModeSessionTest {
         verify(mCallback).onExternalRequestedRouteChanged(eq(null), captor.capture())
         val externalRequestId = captor.firstValue
 
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mWiredHeadset), eq(true), eq(true), any())
-        session.onCommunicationDeviceChanged(mWiredHeadset)
+        verifySetCommDevice(mWiredHeadset, externalRequestId)
+        session.onRequestFulfilled(externalRequestId, true, mWiredHeadset)
         val fallbackRoute = createRoute(mWiredHeadset)
         verify(mCallback)
             .onRoutingResult(externalRequestId, fallbackRoute, ROUTING_RESULT_SUCCESSFUL)
@@ -814,44 +865,37 @@ class AudioModeSessionTest {
 
     @Test
     fun onAvailableDevicesChanged_newLowerPriorityDeviceConnected_doesNotPreemptClientRoute() {
-        val session = createSession()
-        val devices = listOf(mWiredHeadset)
-        session.onAvailableDevicesChanged(devices)
-        session.onCommunicationDeviceChanged(mWiredHeadset) // Confirm default route
+        val session = createSessionWithDevices(listOf(mWiredHeadset))
+        val defaultReqId = verifySetCommDevice(mWiredHeadset)
+        session.onRequestFulfilled(defaultReqId, true, mWiredHeadset)
         clearInvocations(mDeviceBroker, mCallback)
 
-        // Request mWiredHeadset
         val headsetRoute = createRoute(mWiredHeadset)
         val headsetRequestId = session.setRequestedRoute(headsetRoute)
-        // Should return early
-        verify(mDeviceBroker, never())
-            .setCommunicationDevice(any(), any(), any(), eq(true), eq(true), any())
+        verifySetCommDevice(mWiredHeadset, headsetRequestId)
+        session.onRequestFulfilled(headsetRequestId, true, mWiredHeadset)
         verify(mCallback).onRoutingResult(headsetRequestId, headsetRoute, ROUTING_RESULT_SUCCESSFUL)
 
-        // Connect mSpeaker (lower priority)
         clearInvocations(mDeviceBroker, mCallback)
         session.onAvailableDevicesChanged(listOf(mWiredHeadset, mSpeaker))
 
-        // No preemption callback should be dispatched
         verify(mCallback, never()).onExternalRequestedRouteChanged(any(), any())
         verify(mDeviceBroker, never())
-            .setCommunicationDevice(any(), any(), any(), eq(true), eq(true), any())
+            .setCommunicationDevice(any(), any(), any(), any(), any(), anyOrNull(), anyInt())
     }
 
     @Test
     fun onAvailableDevicesChanged_unrelatedDeviceChanges_doesNotPreemptClientRoute() {
-        val session = createSession()
-        val devices = listOf(mSpeaker, mScoHeadset)
-        session.onAvailableDevicesChanged(devices)
+        val session = createSessionWithDevices(listOf(mSpeaker, mScoHeadset))
+        val defaultReqId = verifySetCommDevice(mScoHeadset)
+        session.onRequestFulfilled(defaultReqId, true, mScoHeadset)
+        clearInvocations(mDeviceBroker, mCallback)
 
         val speakerRoute = createRoute(mSpeaker)
         val speakerRequestId = session.setRequestedRoute(speakerRoute)
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mSpeaker), eq(true), eq(true), any())
-        session.onCommunicationDeviceChanged(mSpeaker)
+        verifySetCommDevice(mSpeaker, speakerRequestId)
+        session.onRequestFulfilled(speakerRequestId, true, mSpeaker)
 
-        // Now, a lower priority device is newly connected. The high priority mScoHeadset
-        // was already connected, so it is NOT newly connected.
         clearInvocations(mDeviceBroker, mCallback)
         val mHdmi =
             AudioDeviceInfo(
@@ -861,20 +905,20 @@ class AudioModeSessionTest {
 
         verify(mCallback, never()).onExternalRequestedRouteChanged(any(), any())
         verify(mDeviceBroker, never())
-            .setCommunicationDevice(any(), any(), any(), eq(true), eq(true), any())
+            .setCommunicationDevice(any(), any(), any(), any(), any(), anyOrNull(), anyInt())
     }
 
     @Test
     fun preemptRoute_earpieceAvailable_preemptsToEarpiece() {
-        val session = createSession()
-        // Speaker, Earpiece, SCO Headset
-        val devices = listOf(mSpeaker, mEarpiece, mScoHeadset)
-        session.onAvailableDevicesChanged(devices)
-        session.onCommunicationDeviceChanged(mScoHeadset)
+        val session = createSessionWithDevices(listOf(mSpeaker, mEarpiece, mScoHeadset))
+        val defaultReqId = verifySetCommDevice(mScoHeadset)
+        session.onRequestFulfilled(defaultReqId, true, mScoHeadset)
+        clearInvocations(mDeviceBroker, mCallback)
 
         // Request SCO explicitly
         val scoRoute = createRoute(mScoHeadset)
         val requestId = session.setRequestedRoute(scoRoute)
+        session.onRequestFulfilled(requestId, true, mScoHeadset)
         verify(mCallback).onRoutingResult(requestId, scoRoute, ROUTING_RESULT_SUCCESSFUL)
         clearInvocations(mCallback)
 
@@ -883,22 +927,23 @@ class AudioModeSessionTest {
 
         // Should dispatch external requested route changed to Earpiece
         val earpieceRoute = createRoute(mEarpiece)
-        verify(mCallback).onExternalRequestedRouteChanged(eq(earpieceRoute), any())
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mEarpiece), eq(true), eq(true), any())
+        val captor = argumentCaptor<Int>()
+        verify(mCallback).onExternalRequestedRouteChanged(eq(earpieceRoute), captor.capture())
+        val extReqId = captor.firstValue
+        verifySetCommDevice(mEarpiece, extReqId)
     }
 
     @Test
     fun preemptRoute_onlySpeakerAvailable_preemptsToSpeaker() {
-        val session = createSession()
-        // Only Speaker and SCO Headset (Earpiece is not in the list)
-        val devices = listOf(mSpeaker, mScoHeadset)
-        session.onAvailableDevicesChanged(devices)
-        session.onCommunicationDeviceChanged(mScoHeadset)
+        val session = createSessionWithDevices(listOf(mSpeaker, mScoHeadset))
+        val defaultReqId = verifySetCommDevice(mScoHeadset)
+        session.onRequestFulfilled(defaultReqId, true, mScoHeadset)
+        clearInvocations(mDeviceBroker, mCallback)
 
         // Request SCO explicitly
         val scoRoute = createRoute(mScoHeadset)
         val requestId = session.setRequestedRoute(scoRoute)
+        session.onRequestFulfilled(requestId, true, mScoHeadset)
         verify(mCallback).onRoutingResult(requestId, scoRoute, ROUTING_RESULT_SUCCESSFUL)
         clearInvocations(mCallback)
 
@@ -908,24 +953,24 @@ class AudioModeSessionTest {
         // Should dispatch external requested route changed to Speaker (since Earpiece is not
         // available)
         val speakerRoute = createRoute(mSpeaker)
-        verify(mCallback).onExternalRequestedRouteChanged(eq(speakerRoute), any())
-        verify(mDeviceBroker)
-            .setCommunicationDevice(any(), any(), eq(mSpeaker), eq(true), eq(true), any())
+        val captor = argumentCaptor<Int>()
+        verify(mCallback).onExternalRequestedRouteChanged(eq(speakerRoute), captor.capture())
+        val extReqId = captor.firstValue
+        verifySetCommDevice(mSpeaker, extReqId)
     }
 
     @Test
     fun preemptRoute_notCurrentRoute_doesNotPreempt() {
-        val session = createSession()
-        val devices = listOf(mSpeaker, mEarpiece, mScoHeadset)
-        session.onAvailableDevicesChanged(devices)
-        session.onCommunicationDeviceChanged(mScoHeadset) // SCO succeeds, pending 0
-        clearInvocations(mCallback)
+        val session = createSessionWithDevices(listOf(mSpeaker, mEarpiece, mScoHeadset))
+        val defaultReqId = verifySetCommDevice(mScoHeadset)
+        session.onRequestFulfilled(defaultReqId, true, mScoHeadset)
+        clearInvocations(mDeviceBroker, mCallback)
 
         // Request Speaker explicitly (SCO is NOT the winning route, Speaker is)
         val speakerRoute = createRoute(mSpeaker)
         val requestId = session.setRequestedRoute(speakerRoute)
-        session.onCommunicationDeviceChanged(mSpeaker) // Speaker succeeds, pending 0
-        verify(mCallback).onRoutingResult(requestId, speakerRoute, ROUTING_RESULT_SUCCESSFUL)
+        verifySetCommDevice(mSpeaker, requestId)
+        session.onRequestFulfilled(requestId, true, mSpeaker)
         clearInvocations(mDeviceBroker, mCallback)
 
         // Try to preempt SCO route
@@ -935,19 +980,20 @@ class AudioModeSessionTest {
         // Should NOT dispatch callback
         verify(mCallback, never()).onExternalRequestedRouteChanged(any(), any())
         verify(mDeviceBroker, never())
-            .setCommunicationDevice(any(), any(), any(), eq(true), eq(true), any())
+            .setCommunicationDevice(any(), any(), any(), any(), any(), anyOrNull(), anyInt())
     }
 
     @Test
     fun preemptRoute_mismatchedAddress_doesNotPreempt() {
-        val session = createSession()
-        val devices = listOf(mSpeaker, mEarpiece, mScoHeadset)
-        session.onAvailableDevicesChanged(devices)
-        session.onCommunicationDeviceChanged(mScoHeadset)
+        val session = createSessionWithDevices(listOf(mSpeaker, mEarpiece, mScoHeadset))
+        val defaultReqId = verifySetCommDevice(mScoHeadset)
+        session.onRequestFulfilled(defaultReqId, true, mScoHeadset)
+        clearInvocations(mDeviceBroker, mCallback)
 
         // Request SCO explicitly
         val scoRoute = createRoute(mScoHeadset)
         val requestId = session.setRequestedRoute(scoRoute)
+        session.onRequestFulfilled(requestId, true, mScoHeadset)
         verify(mCallback).onRoutingResult(requestId, scoRoute, ROUTING_RESULT_SUCCESSFUL)
         clearInvocations(mDeviceBroker, mCallback)
 
@@ -966,6 +1012,98 @@ class AudioModeSessionTest {
         // Should NOT dispatch callback
         verify(mCallback, never()).onExternalRequestedRouteChanged(any(), any())
         verify(mDeviceBroker, never())
-            .setCommunicationDevice(any(), any(), any(), eq(true), eq(true), any())
+            .setCommunicationDevice(any(), any(), any(), any(), any(), anyOrNull(), anyInt())
+    }
+
+    @Test
+    fun setRequestedRoute_whilePaused_returnsError() {
+        val session = createSession()
+        session.setClientPaused(true)
+
+        val route = createRoute(mSpeaker)
+        val requestId = session.setRequestedRoute(route)
+        assertThat(requestId).isEqualTo(-1)
+        verify(mDeviceBroker, never())
+            .setCommunicationDevice(any(), any(), any(), any(), any(), anyOrNull(), anyInt())
+    }
+
+    @Test
+    fun setClientPaused_preemptsPendingRequest() {
+        val session = createSessionWithDevices(listOf(mSpeaker, mEarpiece))
+        val defaultReqId = verifySetCommDevice(mEarpiece)
+        session.onRequestFulfilled(defaultReqId, true, mEarpiece)
+        clearInvocations(mDeviceBroker, mCallback)
+
+        val route = createRoute(mSpeaker)
+        val requestId = session.setRequestedRoute(route)
+        verifySetCommDevice(mSpeaker, requestId)
+
+        session.setClientPaused(true)
+
+        verify(mCallback).onRoutingResult(requestId, route, ROUTING_RESULT_PREEMPTED)
+        clearInvocations(mCallback)
+        session.onRequestFulfilled(requestId, true, mSpeaker)
+        verify(mCallback, never()).onRoutingResult(any(), any(), any())
+    }
+
+    @Test
+    fun onRequestFulfilled_error_dispatchesError() {
+        val session = createSessionWithDevices(listOf(mSpeaker, mEarpiece))
+        val defaultReqId = verifySetCommDevice(mEarpiece)
+        session.onRequestFulfilled(defaultReqId, true, mEarpiece)
+        clearInvocations(mCallback)
+
+        val route = createRoute(mSpeaker)
+        val reqId = session.setRequestedRoute(route)
+
+        session.onRequestFulfilled(reqId, false, mEarpiece)
+
+        verify(mCallback).onRoutingResult(eq(reqId), eq(route), eq(ROUTING_RESULT_FAILED))
+        // Verify cached communication device is updated to applied device (earpiece)
+        assertThat(session.getSetCommDevice()).isEqualTo(mEarpiece)
+    }
+
+    @Test
+    fun serverDeathAndRecovery_preservesExplicitRouteIfAvailable() {
+        val session = createSessionWithDevices(listOf(mSpeaker, mEarpiece))
+        val defaultReqId = verifySetCommDevice(mEarpiece)
+        session.onRequestFulfilled(defaultReqId, true, mEarpiece)
+        clearInvocations(mDeviceBroker, mCallback)
+
+        val route = createRoute(mSpeaker)
+        val reqId = session.setRequestedRoute(route)
+
+        // Trigger audio server death
+        session.onAudioServerDied()
+
+        // Verify pending request completed with ROUTING_RESULT_FAILED
+        verify(mCallback).onRoutingResult(eq(reqId), eq(route), eq(ROUTING_RESULT_FAILED))
+        clearInvocations(mDeviceBroker)
+
+        // Upon reconnect, the session re-applies the explicit route since speaker is still
+        // available
+        session.onAudioServerConnected()
+
+        verifySetCommDevice(mSpeaker)
+    }
+
+    @Test
+    fun serverDeathAndRecovery_requestedDeviceUnavailable_fallsBackToDefault() {
+        val session = createSessionWithDevices(listOf(mSpeaker, mEarpiece))
+        val defaultReqId = verifySetCommDevice(mEarpiece)
+        session.onRequestFulfilled(defaultReqId, true, mEarpiece)
+        clearInvocations(mDeviceBroker, mCallback)
+
+        val route = createRoute(mSpeaker)
+        session.setRequestedRoute(route)
+        session.onAudioServerDied()
+
+        // Speaker becomes unavailable while server is dead
+        session.onAvailableDevicesChanged(listOf(mEarpiece))
+        clearInvocations(mDeviceBroker)
+
+        session.onAudioServerConnected()
+
+        verifySetCommDevice(mEarpiece)
     }
 }

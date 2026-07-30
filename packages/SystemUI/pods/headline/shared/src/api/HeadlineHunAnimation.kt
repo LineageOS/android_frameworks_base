@@ -16,14 +16,13 @@
 
 package com.android.systemui.headline.shared
 
-import com.android.systemui.Flags
 import com.android.systemui.flags.FlagToken
 import com.android.systemui.flags.RefactorFlagUtils
 
 /** Helper for reading or using the headline HUN animation flag state. */
 @Suppress("NOTHING_TO_INLINE")
 object HeadlineHunAnimation {
-    const val FLAG_NAME = Flags.FLAG_HEADLINE_HUN_ANIMATION
+    const val FLAG_NAME = StatusBarHeadline.FLAG_NAME
 
     /** A token used for dependency declaration */
     val token: FlagToken
@@ -32,7 +31,7 @@ object HeadlineHunAnimation {
     /** Is the status bar headline enabled */
     @JvmStatic
     inline val isEnabled
-        get() = Flags.headlineHunAnimation()
+        get() = StatusBarHeadline.isEnabled
 
     /**
      * Called to ensure code is only run when the flag is enabled. This protects users from the

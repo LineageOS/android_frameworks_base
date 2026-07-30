@@ -16,9 +16,9 @@
 package com.android.server.pm;
 
 import static android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED;
+import static android.content.UriRelativeFilter.FRAGMENT;
 import static android.content.UriRelativeFilter.PATH;
 import static android.content.UriRelativeFilter.QUERY;
-import static android.content.UriRelativeFilter.FRAGMENT;
 import static android.content.UriRelativeFilterGroup.ACTION_ALLOW;
 import static android.content.UriRelativeFilterGroup.ACTION_BLOCK;
 import static android.content.pm.ApplicationInfo.PRIVATE_FLAG_EXT_ALLOWLISTED_FOR_HIDDEN_APIS;
@@ -49,7 +49,6 @@ import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 import static java.util.stream.Collectors.toList;
 
 import android.annotation.NonNull;
-import android.content.Context;
 import android.content.IntentFilter;
 import android.content.UriRelativeFilter;
 import android.content.UriRelativeFilterGroup;
@@ -69,10 +68,13 @@ import android.content.pm.ServiceInfo;
 import android.content.pm.Signature;
 import android.content.pm.SignedPackage;
 import android.content.pm.SigningDetails;
+import android.content.res.AssetManager;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.permission.PermissionManager;
 import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsDisabled;
@@ -83,7 +85,6 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.ArraySet;
 
 import androidx.annotation.Nullable;
-import androidx.test.InstrumentationRegistry;
 import androidx.test.filters.MediumTest;
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
@@ -168,7 +169,13 @@ public class PackageParserTest {
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private File mTmpDir;
-    private static final File FRAMEWORK = new File("/system/framework/framework-res.apk");
+    private static File getFrameworkFile() {
+        try {
+            return new File(AssetManager.FRAMEWORK_APK_PATH).getCanonicalFile();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
     private static final String TEST_APP1_APK = "PackageParserTestApp1.apk";
     private static final String TEST_APP2_APK = "PackageParserTestApp2.apk";
     private static final String TEST_APP3_APK = "PackageParserTestApp3.apk";
@@ -246,12 +253,12 @@ public class PackageParserTest {
     @Test
     public void testParse_noCache() throws Exception {
         CachePackageNameParser pp = new CachePackageNameParser(null);
-        ParsedPackage pkg = pp.parsePackage(FRAMEWORK, 0 /* parseFlags */,
+        ParsedPackage pkg = pp.parsePackage(getFrameworkFile(), 0 /* parseFlags */,
                 false /* useCaches */);
         assertNotNull(pkg);
 
         pp.setCacheDir(mTmpDir);
-        pkg = pp.parsePackage(FRAMEWORK, 0 /* parseFlags */,
+        pkg = pp.parsePackage(getFrameworkFile(), 0 /* parseFlags */,
                 false /* useCaches */);
         assertNotNull(pkg);
 
@@ -266,26 +273,26 @@ public class PackageParserTest {
 
         pp.setCacheDir(mTmpDir);
         // The first parse will write this package to the cache.
-        pp.parsePackage(FRAMEWORK, 0 /* parseFlags */, true /* useCaches */);
+        pp.parsePackage(getFrameworkFile(), 0 /* parseFlags */, true /* useCaches */);
 
         // Now attempt to parse the package again, should return the
         // cached result.
-        ParsedPackage pkg = pp.parsePackage(FRAMEWORK, 0 /* parseFlags */,
+        ParsedPackage pkg = pp.parsePackage(getFrameworkFile(), 0 /* parseFlags */,
                 true /* useCaches */);
         assertEquals("cache_android", pkg.getPackageName());
 
         // Try again, with useCaches == false, shouldn't return the parsed
         // result.
-        pkg = pp.parsePackage(FRAMEWORK, 0 /* parseFlags */, false /* useCaches */);
+        pkg = pp.parsePackage(getFrameworkFile(), 0 /* parseFlags */, false /* useCaches */);
         assertEquals("android", pkg.getPackageName());
 
         // We haven't set a cache directory here : the parse should still succeed,
         // just not using the cached results.
         pp = new CachePackageNameParser(null);
-        pkg = pp.parsePackage(FRAMEWORK, 0 /* parseFlags */, true /* useCaches */);
+        pkg = pp.parsePackage(getFrameworkFile(), 0 /* parseFlags */, true /* useCaches */);
         assertEquals("android", pkg.getPackageName());
 
-        pkg = pp.parsePackage(FRAMEWORK, 0 /* parseFlags */, false /* useCaches */);
+        pkg = pp.parsePackage(getFrameworkFile(), 0 /* parseFlags */, false /* useCaches */);
         assertEquals("android", pkg.getPackageName());
     }
 
@@ -295,11 +302,11 @@ public class PackageParserTest {
 
         pp.setCacheDir(mTmpDir);
         // The first parse will write this package to the cache.
-        pp.parsePackage(FRAMEWORK, 0 /* parseFlags */, true /* useCaches */);
+        pp.parsePackage(getFrameworkFile(), 0 /* parseFlags */, true /* useCaches */);
 
         // Now attempt to parse the package again, should return the
         // cached result.
-        ParsedPackage pkg = pp.parsePackage(FRAMEWORK, 0 /* parseFlags */,
+        ParsedPackage pkg = pp.parsePackage(getFrameworkFile(), 0 /* parseFlags */,
                 true /* useCaches */);
         assertEquals("cache_android", pkg.getPackageName());
 
@@ -314,9 +321,11 @@ public class PackageParserTest {
     }
 
     @Test
+    @DisabledOnRavenwood(
+            reason = "PackageParserUtils.forParsingFileWithDefaults calls IPermissionManager")
     public void test_serializePackage() throws Exception {
         try (PackageParser2 pp = PackageParserUtils.forParsingFileWithDefaults()) {
-            AndroidPackage pkg = pp.parsePackage(FRAMEWORK, 0 /* parseFlags */,
+            AndroidPackage pkg = pp.parsePackage(getFrameworkFile(), 0 /* parseFlags */,
                     true /* useCaches */).hideAsFinal();
 
             Parcel p = Parcel.obtain();
@@ -399,10 +408,13 @@ public class PackageParserTest {
         assertSame(deserialized.getSharedUserId(), deserialized2.getSharedUserId());
     }
 
+    private InputStream openResource(String filename) {
+        return getClass().getClassLoader().getResourceAsStream(filename);
+    }
+
     private File extractFile(String filename) throws Exception {
-        final Context context = InstrumentationRegistry.getTargetContext();
         final File tmpFile = File.createTempFile(filename, ".apk");
-        try (InputStream inputStream = context.getAssets().openNonAsset(filename)) {
+        try (InputStream inputStream = openResource(filename)) {
             Files.copy(inputStream, tmpFile.toPath(), REPLACE_EXISTING);
         }
         return tmpFile;
@@ -412,11 +424,10 @@ public class PackageParserTest {
      * Extracts the asset file to $mTmpDir/$dirname/$filename.
      */
     private File extractFile(String filename, String dirname) throws Exception {
-        final Context context = InstrumentationRegistry.getTargetContext();
         File dir = new File(mTmpDir, dirname);
         dir.mkdir();
         final File tmpFile = new File(dir, filename);
-        try (InputStream inputStream = context.getAssets().openNonAsset(filename)) {
+        try (InputStream inputStream = openResource(filename)) {
             Files.copy(inputStream, tmpFile.toPath(), REPLACE_EXISTING);
         }
         return tmpFile;
@@ -2272,6 +2283,11 @@ public class PackageParserTest {
             @Override
             public boolean hasFeature(String feature) {
                 return false;
+            }
+
+            @Override
+            public List<PermissionManager.SplitPermissionInfo> getSplitPermissions() {
+                return Collections.emptyList();
             }
 
             @Override

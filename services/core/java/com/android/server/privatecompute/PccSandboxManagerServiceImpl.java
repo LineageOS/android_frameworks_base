@@ -93,11 +93,11 @@ import com.android.internal.os.BackgroundThread;
 import com.android.server.LocalServices;
 import com.android.server.pm.UserManagerInternal;
 
-import java.io.BufferedOutputStream;
-import java.io.DataOutputStream;
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileDescriptor;
 import java.io.IOException;
+import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -126,6 +126,11 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     static final String GATEWAY_EGRESS = "egress_gateway";
     static final String GATEWAY_NONE = "gateway_none";
 
+    private static final Set<Integer> LIMITED_DATA_ENTRY_TYPES = Set.of(
+            AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE,
+            AuditLogDataEntry.ENTRY_TYPE_PCC_GATEWAY_NETWORK
+    );
+
     private final Context mContext;
     private final PackageManagerInternal mPackageManagerInternal;
     private final Injector mInjector;
@@ -149,6 +154,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
 
     @VisibleForTesting final Object mAuditModeLock = new Object();
     private final ExecutorService mExecutorService;
+    private final ExecutorService mIoExecutorService;
 
     private PccSandboxManagerInternal mInternal;
     private final PccSandboxManagerNativeImpl mNativeImpl = new PccSandboxManagerNativeImpl();
@@ -190,6 +196,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         mPackageManagerInternal = LocalServices.getService(PackageManagerInternal.class);
         mInjector = injector;
         mExecutorService = mInjector.getExecutorService();
+        mIoExecutorService = mInjector.getIoExecutorService();
         mRateLimiter = new AssistantQueryEgressRateLimiter();
         mContentProtectionHandler = new ContentProtectionHandler(mContext, mExecutorService);
         mAuditLogCleanupListener = () -> mExecutorService.execute(this::runAuditLogCleanupTask);
@@ -339,6 +346,10 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         }
 
         ExecutorService getExecutorService() {
+            return Executors.newSingleThreadExecutor();
+        }
+
+        ExecutorService getIoExecutorService() {
             return Executors.newSingleThreadExecutor();
         }
 
@@ -535,11 +546,16 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 }
                 return false;
             }
+            int auditStatus = Flags.enablePccAuditabilityUpdates()
+                    ? mInjector.getAuditModeStatus()
+                    : PccSandboxManager.STATUS_OFF;
 
+            boolean isSystemServer = callingUid == Process.SYSTEM_UID;
+            boolean isPcs = isPrivateComputeServicesUid(callingUid);
             String gatewayPackageName;
-            if (callingUid == Process.SYSTEM_UID) {
+            if (isSystemServer) {
                 gatewayPackageName = GATEWAY_EGRESS;
-            } else if (isPrivateComputeServicesUid(callingUid)) {
+            } else if (isPcs) {
                 gatewayPackageName = mInjector.getNameForUid(mContext, callingUid);
             } else if (Process.isPrivateComputeCoreUid(callingUid)) {
                 gatewayPackageName = GATEWAY_NONE;
@@ -566,19 +582,36 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                         copyBundle.getInt(
                                 AuditLogBundleKeys.ENTRY_TYPE,
                                 AuditLogDataEntry.ENTRY_TYPE_UNKNOWN);
+
                 if (entryType == AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE
-                        && callingUid != Process.SYSTEM_UID) {
+                        && !isSystemServer) {
                     throw new SecurityException(
                             "Only system server (SYSTEM_UID) can log "
                                     + "ENTRY_TYPE_PROACTIVE_ASSISTANCE entries");
                 }
-                if (callingUid == Process.SYSTEM_UID) {
+                if (isSystemServer) {
                     copyBundle.putInt(
                             AuditLogBundleKeys.ENTRY_TYPE,
                             AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE);
                     copyBundle.putInt(
                             AuditLogBundleKeys.FEATURE,
                             AuditLogDataEntry.FEATURE_PROACTIVE_ASSISTANCE);
+                    entryType = AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE;
+                }
+                if (isPcs && copyBundle.containsKey(AuditLogBundleKeys.URL)) {
+                    copyBundle.putInt(
+                            AuditLogBundleKeys.ENTRY_TYPE,
+                            AuditLogDataEntry.ENTRY_TYPE_PCC_GATEWAY_NETWORK);
+                    entryType = AuditLogDataEntry.ENTRY_TYPE_PCC_GATEWAY_NETWORK;
+                }
+
+                boolean isLimitedData = LIMITED_DATA_ENTRY_TYPES.contains(entryType);
+                copyBundle.putBoolean(SqliteAuditLogDatabase.KEY_IS_LIMITED_DATA, isLimitedData);
+
+                if (Flags.enablePccAuditabilityUpdates()
+                        && auditStatus == PccSandboxManager.STATUS_LIMITED
+                        && !isLimitedData) {
+                    continue;
                 }
                 context.writeToAuditLog(copyBundle, packageName, logUid, gatewayPackageName);
             }
@@ -1503,26 +1536,21 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
 
             final int userId = UserHandle.getUserId(callingUid);
 
-            mExecutorService.execute(
+            mIoExecutorService.execute(
                     () -> {
-                        try (DataOutputStream outputStream =
-                                new DataOutputStream(
-                                        new BufferedOutputStream(
+                        try (BufferedWriter writer =
+                                new BufferedWriter(
+                                        new OutputStreamWriter(
                                                 new ParcelFileDescriptor.AutoCloseOutputStream(
-                                                        targetPfd)))) {
-                            List<AuditLogEntry> entries;
+                                                        targetPfd),
+                                                StandardCharsets.UTF_8))) {
                             try (SqliteAuditLogDatabase db =
                                     new SqliteAuditLogDatabase(
                                             mContext,
                                             mInjector.getAuditLogFilesDirectory(userId),
                                             0)) {
-                                entries = db.read();
+                                db.exportToJson(writer);
                             }
-                            outputStream.writeInt(AuditLogFileWriter.AUDIT_FILE_FORMAT_VERSION);
-                            for (AuditLogEntry entry : entries) {
-                                outputStream.write(entry.toByteArray());
-                            }
-                            outputStream.flush();
                         } catch (Exception e) {
                             if (callback != null) {
                                 try {

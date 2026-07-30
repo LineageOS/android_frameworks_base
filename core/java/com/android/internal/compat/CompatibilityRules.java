@@ -23,8 +23,8 @@ import android.util.LongSparseArray;
 import android.util.Xml;
 
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.ravenwood.RavenwoodHelperBridge;
 import com.android.modules.utils.TypedXmlPullParser;
+import com.android.modules.utils.ravenwood.RavenwoodHelper;
 
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
@@ -89,7 +89,7 @@ public final class CompatibilityRules {
 
     private static void loadSystemRules$ravenwood() {
         LongSparseArray<CompatibilityChangeInfo> rules = new LongSparseArray<>();
-        final var runtimePath = RavenwoodHelperBridge.getInstance().getRavenwoodRuntimePath();
+        final var runtimePath = RavenwoodHelper.getRavenwoodRuntimePath();
         Log.i(TAG, "Loading rules on Ravenwood. Runtime path: " + runtimePath);
         final var configDir = new File(runtimePath + "/ravenwood-data/");
         loadConfigFromDir(

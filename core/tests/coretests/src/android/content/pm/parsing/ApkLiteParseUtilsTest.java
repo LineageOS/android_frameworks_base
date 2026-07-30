@@ -32,7 +32,14 @@ import android.content.pm.parsing.result.ParseResult;
 import android.content.pm.parsing.result.ParseTypeImpl;
 import android.os.FileUtils;
 import android.os.ParcelFileDescriptor;
+import android.permission.PermissionManager;
+import android.permission.flags.Flags;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.DisabledOnRavenwood;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
+import android.platform.test.ravenwood.RavenwoodRule;
 import android.util.ArraySet;
 import android.util.PackageUtils;
 
@@ -53,16 +60,15 @@ import org.junit.rules.TemporaryFolder;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
-import android.permission.flags.Flags;
-import android.platform.test.flag.junit.SetFlagsRule;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 
 @Presubmit
 public class ApkLiteParseUtilsTest {
@@ -130,8 +136,10 @@ public class ApkLiteParseUtilsTest {
 
     @After
     public void tearDown() throws Exception {
-        setSystemProperty("debug.pm.uses_sdk_library_default_cert_digest", "invalid");
-        uninstallPackageSilently(TEST_SDK1_NAME);
+        if (!RavenwoodRule.isOnRavenwood()) {
+            setSystemProperty("debug.pm.uses_sdk_library_default_cert_digest", "invalid");
+            uninstallPackageSilently(TEST_SDK1_NAME);
+        }
     }
 
     @SuppressLint("CheckResult")
@@ -153,6 +161,8 @@ public class ApkLiteParseUtilsTest {
 
     @SuppressLint("CheckResult")
     @Test
+    @DisabledOnRavenwood(
+            reason = "Requires device-side PackageManager, UiAutomation, and pm install")
     public void testParseApkLite_getUsesSdkLibrary_overrideCertDigest() throws Exception {
         installPackage(TEST_SDK1);
         String certDigest = getPackageCertDigest(TEST_SDK1_PACKAGE);
@@ -510,6 +520,9 @@ public class ApkLiteParseUtilsTest {
     }
 
     private File copyApkToTmpDir(String apkFileName) throws Exception {
+        if (RavenwoodRule.isOnRavenwood()) {
+            return extractApkFromJavaResource(apkFileName);
+        }
         File outFile = new File(mTmpDir, apkFileName);
         String apkFilePath = PUSH_FILE_DIR + apkFileName;
         File apkFile = new File(apkFilePath);
@@ -518,6 +531,27 @@ public class ApkLiteParseUtilsTest {
             FileUtils.copyToFileOrThrow(is, outFile);
         }
         return outFile;
+    }
+
+    private File extractApkFromJavaResource(String apkFileName) throws Exception {
+        InputStream is = getClass().getClassLoader().getResourceAsStream(apkFileName);
+        if (is == null) {
+            is = getClass().getResourceAsStream("/" + apkFileName);
+        }
+        if (is == null) {
+            throw new FileNotFoundException("Failed to find Java resource for " + apkFileName);
+        }
+        File tempFile = File.createTempFile("ravenwood_apk_", "_" + apkFileName);
+        tempFile.deleteOnExit();
+        try (InputStream in = is;
+                FileOutputStream out = new FileOutputStream(tempFile)) {
+            byte[] buffer = new byte[8192];
+            int bytesRead;
+            while ((bytesRead = in.read(buffer)) != -1) {
+                out.write(buffer, 0, bytesRead);
+            }
+        }
+        return tempFile;
     }
 
     static String createApkPath(String baseName) {
@@ -545,6 +579,11 @@ public class ApkLiteParseUtilsTest {
         @Override
         public boolean hasFeature(String feature) {
             return true;
+        }
+
+        @Override
+        public List<PermissionManager.SplitPermissionInfo> getSplitPermissions() {
+            return new ArrayList<>();
         }
 
         @Override

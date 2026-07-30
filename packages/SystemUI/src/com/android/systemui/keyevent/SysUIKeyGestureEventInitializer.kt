@@ -127,7 +127,10 @@ constructor(
                             } else {
                                 EntryPointType.KEYBOARD_SHORTCUT
                             }
-                        interactor.onUserTrigger(entryPoint, event.displayId)
+                        val cursorPoint = inputManager.getCursorPosition(event.displayId)
+                        val x = cursorPoint?.x ?: 0f
+                        val y = cursorPoint?.y ?: 0f
+                        interactor.onUserTrigger(entryPoint, event.displayId, x, y)
                     }
                 }
                 else ->

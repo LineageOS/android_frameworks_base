@@ -225,10 +225,11 @@ final class PolicyState<V> {
                 pw.println(admin);
                 pw.increaseIndent();
                 if (mPolicyDefinition.shouldRedactValue()) {
-                    pw.println(mPoliciesSetByAdmins.get(admin) != null
-                            ? mPoliciesSetByAdmins.get(admin).getClass()
-                                    .getSimpleName() + " [redacted]"
-                            : "null");
+                    pw.println(
+                            mPoliciesSetByAdmins.get(admin) != null
+                                    ? mPoliciesSetByAdmins.get(admin).getClass().getSimpleName()
+                                            + " [redacted]"
+                                    : "null");
                 } else {
                     pw.println(mPoliciesSetByAdmins.get(admin));
                 }
@@ -242,10 +243,10 @@ final class PolicyState<V> {
                 mPolicyDefinition.getResolutionMechanism().getClass().getSimpleName());
         pw.increaseIndent();
         if (mPolicyDefinition.shouldRedactValue()) {
-            pw.println(mCurrentResolvedPolicy != null
-                    ? mCurrentResolvedPolicy.getClass().getSimpleName()
-                            + " [redacted]"
-                    : "null");
+            pw.println(
+                    mCurrentResolvedPolicy != null
+                            ? mCurrentResolvedPolicy.getClass().getSimpleName() + " [redacted]"
+                            : "null");
         } else {
             pw.println(mCurrentResolvedPolicy);
         }

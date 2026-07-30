@@ -58,6 +58,7 @@ import com.android.server.LockGuard;
 import com.android.server.SystemService;
 import com.android.server.dataleakprevention.policymatcher.FastRule;
 import com.android.server.dataleakprevention.policymatcher.PreEvaluationKey;
+import com.android.server.pm.UserManagerInternal;
 import com.android.server.wm.ActivityInterceptorCallback;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
@@ -146,6 +147,13 @@ public final class DataLeakPreventionService {
         @Override
         public void onDataLeakPreventionRulesPolicyChanged(
                 @UserIdInt int userId, @NonNull DataLeakPreventionRules policy) {
+            UserManagerInternal userManagerInternal =
+                    LocalServices.getService(UserManagerInternal.class);
+            if (userManagerInternal != null && !userManagerInternal.isUserRunning(userId)) {
+                throw new UnsupportedOperationException(
+                        "Policy cannot be set for a non-active user.");
+            }
+
             List<DataLeakPreventionRule> originalRules = policy.getRules();
             List<FastRule> newRules = new ArrayList<>(originalRules.size());
 
@@ -325,8 +333,8 @@ public final class DataLeakPreventionService {
                 @NonNull List<Integer> sourceUids,
                 int targetUid,
                 @ScreenRecordingSessionState int sessionState) {
-            // TODO: b/522112506 - implement
-            return new DataLeakPreventionVerdictAllow();
+            return checkScreenCaptureAction(sourceUids, targetUid);
+            // TODO: b/522112506 - implement logging
         }
 
         @Override

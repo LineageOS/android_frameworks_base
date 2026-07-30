@@ -67,6 +67,8 @@ public class NetworkEventTest extends DpmTestBase {
         mDpmTestable = new DevicePolicyManagerServiceTestable(getServices(), mSpiedDpmMockContext);
         setUpPackageManagerForAdmin(admin1, DpmMockContext.CALLER_UID);
         mDpmTestable.setActiveAdmin(admin1, true, DpmMockContext.CALLER_USER_HANDLE, null);
+        mDpmTestable.mDeviceAdmins.getOwners()
+                .setProfileOwner(admin1, DpmMockContext.CALLER_USER_HANDLE);
     }
 
     @Test

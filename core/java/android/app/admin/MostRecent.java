@@ -16,7 +16,6 @@
 
 package android.app.admin;
 
-
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -25,17 +24,14 @@ import android.os.Parcelable;
 
 /**
  * Class to identify a most-recent-setter wins resolution mechanism that is used to resolve the
- * enforced policy when being set by multiple admins (see
- * {@link PolicyState#getResolutionMechanism()}).
+ * enforced policy when being set by multiple admins (see {@link
+ * PolicyState#getResolutionMechanism()}).
  */
 @TestApi
 public final class MostRecent<V> extends ResolutionMechanism<V> {
 
-    /**
-     * Indicates that the most recent setter of the policy wins the resolution.
-     */
-    @NonNull
-    public static final MostRecent<?> MOST_RECENT = new MostRecent<>();
+    /** Indicates that the most recent setter of the policy wins the resolution. */
+    @NonNull public static final MostRecent<?> MOST_RECENT = new MostRecent<>();
 
     @Override
     public boolean equals(@Nullable Object o) {

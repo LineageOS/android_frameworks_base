@@ -122,7 +122,6 @@ import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.PlatformTheme
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.internal.jank.InteractionJankMonitor
-import com.android.systemui.Flags
 import com.android.systemui.animation.Expandable
 import com.android.systemui.animation.TransitionSource
 import com.android.systemui.common.shared.model.Icon
@@ -972,9 +971,11 @@ private fun AnimatedIcon(
 
     when (state) {
         IconAnimationState.Playing -> {
-            val iterations = if (Flags.headlineUmoAnimation()) LottieConstants.IterateForever else 2
             val progress by
-                animateLottieCompositionAsState(playingComposition, iterations = iterations)
+                animateLottieCompositionAsState(
+                    playingComposition,
+                    iterations = LottieConstants.IterateForever,
+                )
             LottieAnimation(
                 composition = playingComposition,
                 progress = { progress },

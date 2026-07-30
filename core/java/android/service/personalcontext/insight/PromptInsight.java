@@ -20,7 +20,9 @@ import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.SystemApi;
+import android.app.PendingIntent;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
@@ -48,18 +50,22 @@ import java.util.Objects;
 public final class PromptInsight extends ContextInsight {
     private static final String KEY_DISPLAY_DETAILS = "key_display_details";
     private static final String KEY_COUNT = "key_count";
+    private static final String KEY_PROMPT_INTENT = "key_prompt_intent";
 
     private final InsightDisplayDetails mDisplayDetails;
     private final int mCount;
+    private final PendingIntent mPromptIntent;
 
     /** Private constructor used by {@link Builder}. */
     private PromptInsight(
             @NonNull ConstructorParams baseParams,
             @NonNull InsightDisplayDetails displayDetails,
-            int count) {
+            int count,
+            @Nullable PendingIntent promptIntent) {
         super(requireNonNull(baseParams));
         mDisplayDetails = requireNonNull(displayDetails);
         mCount = count;
+        mPromptIntent = promptIntent;
     }
 
     /**
@@ -70,7 +76,8 @@ public final class PromptInsight extends ContextInsight {
                 requireNonNull(baseParams),
                 requireNonNull(
                         bundle.getParcelable(KEY_DISPLAY_DETAILS, InsightDisplayDetails.class)),
-                bundle.getInt(KEY_COUNT, -1));
+                bundle.getInt(KEY_COUNT, -1),
+                bundle.getParcelable(KEY_PROMPT_INTENT, PendingIntent.class));
     }
 
     /** Internal constructor only for use by {@link ContextInsight#readFromParcel}. */
@@ -80,13 +87,15 @@ public final class PromptInsight extends ContextInsight {
         this(
                 baseParams,
                 requireNonNull(src.readParcelable(null, InsightDisplayDetails.class)),
-                src.readInt());
+                src.readInt(),
+                src.readTypedObject(PendingIntent.CREATOR));
     }
 
     @Override
     void writeImplementationDataToParcel(@NonNull Parcel dest, int flags, boolean includeHints) {
         dest.writeParcelable(mDisplayDetails, flags);
         dest.writeInt(mCount);
+        dest.writeTypedObject(mPromptIntent, flags);
     }
 
     @NonNull
@@ -95,6 +104,9 @@ public final class PromptInsight extends ContextInsight {
         final Bundle b = new Bundle();
         b.putParcelable(KEY_DISPLAY_DETAILS, mDisplayDetails);
         b.putInt(KEY_COUNT, mCount);
+        if (mPromptIntent != null) {
+            b.putParcelable(KEY_PROMPT_INTENT, mPromptIntent);
+        }
         return b;
     }
 
@@ -117,6 +129,12 @@ public final class PromptInsight extends ContextInsight {
         return mCount;
     }
 
+    /** Returns the {@link PendingIntent} to launch when the user interacts with the prompt. */
+    @Nullable
+    public PendingIntent getPromptIntent() {
+        return mPromptIntent;
+    }
+
     @Override
     @InsightType
     int getInsightType() {
@@ -127,12 +145,14 @@ public final class PromptInsight extends ContextInsight {
     public boolean equals(Object o) {
         if (!(o instanceof PromptInsight that)) return false;
         if (!super.equals(o)) return false;
-        return Objects.equals(mDisplayDetails, that.mDisplayDetails) && mCount == that.mCount;
+        return Objects.equals(mDisplayDetails, that.mDisplayDetails)
+                && mCount == that.mCount
+                && Objects.equals(mPromptIntent, that.mPromptIntent);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(super.hashCode(), mDisplayDetails, mCount);
+        return Objects.hash(super.hashCode(), mDisplayDetails, mCount, mPromptIntent);
     }
 
     @Override
@@ -140,8 +160,10 @@ public final class PromptInsight extends ContextInsight {
         return "PromptInsight{"
                 + "mDisplayDetails="
                 + mDisplayDetails
-                + "mCount="
+                + ", mCount="
                 + mCount
+                + ", mPromptIntent="
+                + mPromptIntent
                 + ", super="
                 + super.toString()
                 + "}";
@@ -154,6 +176,7 @@ public final class PromptInsight extends ContextInsight {
         private final ConstructorParams.Builder mBaseBuilder = new ConstructorParams.Builder();
         private final InsightDisplayDetails mDisplayDetails;
         private int mCount = -1;
+        private PendingIntent mPromptIntent;
 
         /**
          * Creates a new builder for a {@link PromptInsight}.
@@ -176,10 +199,36 @@ public final class PromptInsight extends ContextInsight {
             return this;
         }
 
+        /**
+         * Clears the count.
+         */
+        @NonNull
+        public Builder clearCount() {
+            mCount = -1;
+            return this;
+        }
+
+        /**
+         * Sets the {@link PendingIntent} to launch when the user interacts with the prompt.
+         */
+        @NonNull
+        public Builder setPromptIntent(@Nullable PendingIntent promptIntent) {
+            mPromptIntent = promptIntent;
+            return this;
+        }
+
+        /** Sets branding to show the source of this insight. */
+        @NonNull
+        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+        public Builder setBranding(@NonNull InsightBranding branding) {
+            mBaseBuilder.setBranding(branding);
+            return this;
+        }
+
         /** Builds the {@link PromptInsight}. */
         @NonNull
         public PromptInsight build() {
-            return new PromptInsight(mBaseBuilder.build(), mDisplayDetails, mCount);
+            return new PromptInsight(mBaseBuilder.build(), mDisplayDetails, mCount, mPromptIntent);
         }
     }
 }

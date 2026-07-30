@@ -28,9 +28,9 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Class to represent a lock task policy, this is a combination of lock task packages (see
- * {@link DevicePolicyManager#setLockTaskPackages}) and lock task features (see
- * {@link DevicePolicyManager#setLockTaskFeatures}.
+ * Class to represent a lock task policy, this is a combination of lock task packages (see {@link
+ * DevicePolicyManager#setLockTaskPackages}) and lock task features (see {@link
+ * DevicePolicyManager#setLockTaskFeatures}.
  */
 @SystemApi
 public final class LockTaskPolicy extends PolicyValue<LockTaskPolicy> {
@@ -43,17 +43,13 @@ public final class LockTaskPolicy extends PolicyValue<LockTaskPolicy> {
     private Set<String> mPackages = new HashSet<>();
     private int mFlags = DEFAULT_LOCK_TASK_FLAG;
 
-    /**
-     * Returns the list of packages allowed to start the lock task mode.
-     */
+    /** Returns the list of packages allowed to start the lock task mode. */
     @NonNull
     public Set<String> getPackages() {
         return mPackages;
     }
 
-    /**
-     * Returns which system features are enabled for LockTask mode.
-     */
+    /** Returns which system features are enabled for LockTask mode. */
     public @DevicePolicyManager.LockTaskFeature int getFlags() {
         return mFlags;
     }
@@ -130,8 +126,7 @@ public final class LockTaskPolicy extends PolicyValue<LockTaskPolicy> {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         LockTaskPolicy other = (LockTaskPolicy) o;
-        return Objects.equals(mPackages, other.mPackages)
-                && mFlags == other.mFlags;
+        return Objects.equals(mPackages, other.mPackages) && mFlags == other.mFlags;
     }
 
     @Override
@@ -141,8 +136,11 @@ public final class LockTaskPolicy extends PolicyValue<LockTaskPolicy> {
 
     @Override
     public String toString() {
-        return "LockTaskPolicy {mPackages= " + String.join(", ", mPackages) + "; mFlags= "
-                + mFlags + " }";
+        return "LockTaskPolicy {mPackages= "
+                + String.join(", ", mPackages)
+                + "; mFlags= "
+                + mFlags
+                + " }";
     }
 
     @Override

@@ -14,19 +14,18 @@
 ~ limitations under the License
 -->
 <com.android.internal.widget.NotificationCollapsedMetricContainer
-xmlns:android="http://schemas.android.com/apk/res/android"
-android:layout_width="match_parent"
-android:layout_height="wrap_content"
-android:layout_marginBottom="@dimen/notification_additional_margin"
-android:layout_marginEnd="@dimen/notification_margin"
-android:orientation="horizontal">
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/notification_additional_margin"
+    android:layout_marginEnd="@dimen/notification_margin"
+    android:orientation="horizontal">
+
     <LinearLayout
         android:id="@+id/metric_view_0"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginEnd="@dimen/notification_header_separating_margin"
-        >
+        android:orientation="horizontal">
         <TextView
             android:id="@+id/metric_label_0"
             android:layout_width="wrap_content"
@@ -34,95 +33,96 @@ android:orientation="horizontal">
             android:layout_weight="1"
             style="@style/NotificationMetricLabel"
             android:layout_marginEnd="@dimen/notification_collapsed_metric_label_margin"
-            />
+            android:textDirection="firstStrongLtr" />
         <Chronometer
             android:id="@+id/metric_chronometer_0"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:visibility="gone"
             style="@style/NotificationMetricValue"
-            />
+            android:textDirection="firstStrongLtr" />
         <com.android.internal.widget.NotificationMetricTextView
             android:id="@+id/metric_value_0"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             style="@style/NotificationMetricValue"
-            />
+            android:textDirection="firstStrongLtr" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/metric_divider_1"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:textAppearance="@style/TextAppearance.DeviceDefault.Notification.Info"
+        android:text="@string/notification_header_divider_symbol"
+        android:layout_marginStart="@dimen/notification_collapsed_metric_separating_margin"
+        android:layout_marginEnd="@dimen/notification_collapsed_metric_separating_margin" />
+
     <LinearLayout
         android:id="@+id/metric_view_1"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginEnd="@dimen/notification_collapsed_metric_label_margin"
-        >
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.DeviceDefault.Notification.Info"
-            android:layout_marginStart="@dimen/notification_header_separating_margin"
-            android:layout_marginEnd="@dimen/notification_header_separating_margin"
-            android:text="@string/notification_header_divider_symbol"
-            />
+        android:orientation="horizontal">
         <TextView
             android:id="@+id/metric_label_1"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="@dimen/notification_header_separating_margin"
-            android:layout_marginEnd="@dimen/notification_collapsed_metric_label_margin"
             style="@style/NotificationMetricLabel"
-            />
+            android:layout_marginEnd="@dimen/notification_collapsed_metric_label_margin"
+            android:textDirection="firstStrongLtr" />
         <Chronometer
             android:id="@+id/metric_chronometer_1"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:visibility="gone"
             style="@style/NotificationMetricValue"
-            />
+            android:textDirection="firstStrongLtr" />
         <com.android.internal.widget.NotificationMetricTextView
             android:id="@+id/metric_value_1"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             style="@style/NotificationMetricValue"
-            />
+            android:textDirection="firstStrongLtr" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/metric_divider_2"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:textAppearance="@style/TextAppearance.DeviceDefault.Notification.Info"
+        android:text="@string/notification_header_divider_symbol"
+        android:layout_marginStart="@dimen/notification_collapsed_metric_separating_margin"
+        android:layout_marginEnd="@dimen/notification_collapsed_metric_separating_margin" />
 
     <LinearLayout
         android:id="@+id/metric_view_2"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        >
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.DeviceDefault.Notification.Info"
-            android:layout_marginStart="@dimen/notification_header_separating_margin"
-            android:layout_marginEnd="@dimen/notification_header_separating_margin"
-            android:text="@string/notification_header_divider_symbol"
-            />
+        android:orientation="horizontal">
         <TextView
             android:id="@+id/metric_label_2"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginStart="@dimen/notification_header_separating_margin"
-            android:layout_marginEnd="@dimen/notification_collapsed_metric_label_margin"
             style="@style/NotificationMetricLabel"
-            />
+            android:layout_marginEnd="@dimen/notification_collapsed_metric_label_margin"
+            android:textDirection="firstStrongLtr" />
         <Chronometer
             android:id="@+id/metric_chronometer_2"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:visibility="gone"
             style="@style/NotificationMetricValue"
-            />
+            android:textDirection="firstStrongLtr" />
         <com.android.internal.widget.NotificationMetricTextView
             android:id="@+id/metric_value_2"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             style="@style/NotificationMetricValue"
-            />
+            android:textDirection="firstStrongLtr" />
     </LinearLayout>
+
 </com.android.internal.widget.NotificationCollapsedMetricContainer>

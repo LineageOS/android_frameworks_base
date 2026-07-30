@@ -15,11 +15,7 @@
  */
 package com.android.ravenwoodtest.unittests;
 
-import static junit.framework.TestCase.assertEquals;
-
 import static org.junit.Assert.assertNotNull;
-
-import android.platform.test.ravenwood.RavenwoodRule;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -30,11 +26,6 @@ import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
 public class RavenwoodHelperBridgeTest {
-    @Test
-    public void testIsRunningOnRavenwood() {
-        assertEquals(RavenwoodRule.isOnRavenwood(),
-                RavenwoodHelperBridge.getInstance().isRunningOnRavenwood());
-    }
 
     @Test
     public void testGetStackTrace() {

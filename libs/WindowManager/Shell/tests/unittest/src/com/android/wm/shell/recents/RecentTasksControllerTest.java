@@ -1422,4 +1422,53 @@ public class RecentTasksControllerTest extends ShellTestCase {
         verifyNoMoreInteractions(firstCallback);
         verify(secondCallback, times(1)).run();
     }
+
+    @Test
+    public void testFindTask_taskId_taskVisible_returnsTask() {
+        RecentTaskInfo t1 = makeTaskInfo(1);
+        t1.isVisible = true;
+        setRawList(t1);
+
+        assertNotNull(mRecentTasksControllerReal.findTask(1));
+        assertEquals(t1, mRecentTasksControllerReal.findTask(1));
+    }
+
+    @Test
+    public void testFindTask_taskId_taskInvisible_returnsTask() {
+        RecentTaskInfo t1 = makeTaskInfo(1);
+        t1.isVisible = false;
+        setRawList(t1);
+
+        assertNotNull(mRecentTasksControllerReal.findTask(1));
+        assertEquals(t1, mRecentTasksControllerReal.findTask(1));
+    }
+
+    @Test
+    public void testFindTaskInBackground_taskId_taskVisible_returnsNull() {
+        RecentTaskInfo t1 = makeTaskInfo(1);
+        t1.isVisible = true;
+        setRawList(t1);
+
+        assertNull(mRecentTasksControllerReal.findTaskInBackground(1));
+    }
+
+    @Test
+    public void testFindTaskInBackground_taskId_taskInvisible_returnsTask() {
+        RecentTaskInfo t1 = makeTaskInfo(1);
+        t1.isVisible = false;
+        setRawList(t1);
+
+        assertNotNull(mRecentTasksControllerReal.findTaskInBackground(1));
+        assertEquals(t1, mRecentTasksControllerReal.findTaskInBackground(1));
+    }
+
+    @Test
+    public void testFindTaskInBackground_componentName_taskVisible_returnsNull() {
+        RecentTaskInfo t1 = makeTaskInfo(1);
+        t1.isVisible = true;
+        setRawList(t1);
+
+        assertNull(mRecentTasksControllerReal.findTaskInBackground(
+                t1.baseIntent.getComponent(), t1.userId, null));
+    }
 }

@@ -11,3 +11,5 @@ natanieljr@google.com
 
 # App Lock
 per-file *AppLock*.java = file:/core/java/android/content/pm/APP_LOCK_OWNERS
+
+per-file ActivityCallerStateTest.java = file:/core/java/android/app/COMPONENT_CALLER_OWNERS

@@ -30,6 +30,7 @@ import android.content.res.TypedArray;
 import android.os.Build;
 import android.os.SystemClock;
 import android.permission.PermissionManager;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.DisplayMetrics;
 import android.util.Slog;
 
@@ -52,6 +53,7 @@ import java.util.List;
  * Although it is sufficient to release references to an instance of this class and let it get
  * collected automatically.
  */
+@RavenwoodKeepWholeClass
 public class PackageParser2 implements AutoCloseable {
 
     private static final String TAG = ParsingUtils.TAG;
@@ -80,24 +82,10 @@ public class PackageParser2 implements AutoCloseable {
             displayMetrics.setToDefaults();
         }
 
-        List<PermissionManager.SplitPermissionInfo> splitPermissions = null;
-
-        final Application application = ActivityThread.currentApplication();
-        if (application != null) {
-            final PermissionManager permissionManager =
-                    application.getSystemService(PermissionManager.class);
-            if (permissionManager != null) {
-                splitPermissions = permissionManager.getSplitPermissions(true);
-            }
-        }
-        if (splitPermissions == null) {
-            splitPermissions = new ArrayList<>();
-        }
-
         mCacher = cacher;
 
-        mParsingUtils = new ParsingPackageUtils(separateProcesses, displayMetrics, splitPermissions,
-                callback);
+        mParsingUtils = new ParsingPackageUtils(separateProcesses, displayMetrics,
+                callback.getSplitPermissions(), callback);
 
         ParseInput.Callback enforcementCallback = (changeId, packageName, targetSdkVersion) -> {
             ApplicationInfo appInfo = mSharedAppInfo.get();
@@ -205,5 +193,28 @@ public class PackageParser2 implements AutoCloseable {
          * {@link ApplicationInfo#targetSdkVersion}, and {@link ApplicationInfo#uid}
          */
         public abstract boolean isChangeEnabled(long changeId, @NonNull ApplicationInfo appInfo);
+
+        /**
+         * Returns the list of split permissions.
+         *
+         * <p>By default, retrieves the split permission list from {@link PermissionManager} via
+         * {@link ActivityThread#currentApplication()}. Subclasses can override this method to
+         * provide a custom list of split permissions for testing or execution in non-standard
+         * environments (e.g. Ravenwood).
+         *
+         * @return list of {@link PermissionManager.SplitPermissionInfo}
+         */
+        @NonNull
+        public List<PermissionManager.SplitPermissionInfo> getSplitPermissions() {
+            final Application application = ActivityThread.currentApplication();
+            if (application != null) {
+                final PermissionManager permissionManager =
+                        application.getSystemService(PermissionManager.class);
+                if (permissionManager != null) {
+                    return permissionManager.getSplitPermissions(true);
+                }
+            }
+            return new ArrayList<>();
+        }
     }
 }

@@ -69,7 +69,7 @@ public class ActionableInsightTest {
                         .build();
 
         final ActionableInsight originalInsight =
-                new ActionableInsight(actionDetails, displayDetails);
+                new ActionableInsight(actionDetails, displayDetails, null);
 
         final ContextInsight outputInsight =
                 ContextInsightTestUtils.assertParcelUnparcel(originalInsight);
@@ -93,8 +93,8 @@ public class ActionableInsightTest {
                         .setContentDescription("content description")
                         .setSubtitle("subtitle")
                         .build();
-
-        final ActionableInsight insight = new ActionableInsight(actionDetails, displayDetails);
+        final ActionableInsight insight =
+                new ActionableInsight(actionDetails, displayDetails, null);
 
         InsightReferenceHint hint =
                 ContextHintTestUtils.assertParcelUnparcel(

@@ -38,8 +38,8 @@ import java.io.IOException;
 import java.util.Objects;
 
 /**
- * Class used to identify a policy that relates to a certain package
- * (e.g. {@link DevicePolicyManager#setUninstallBlocked}).
+ * Class used to identify a policy that relates to a certain package (e.g. {@link
+ * DevicePolicyManager#setUninstallBlocked}).
  */
 @SystemApi
 public final class PackagePolicyKey extends PolicyKey {
@@ -65,9 +65,7 @@ public final class PackagePolicyKey extends PolicyKey {
         mPackageName = null;
     }
 
-    /**
-     * Returns the package name this policy relates to.
-     */
+    /** Returns the package name this policy relates to. */
     @NonNull
     public String getPackageName() {
         return mPackageName;
@@ -84,8 +82,7 @@ public final class PackagePolicyKey extends PolicyKey {
     @Override
     public PackagePolicyKey readFromXml(TypedXmlPullParser parser)
             throws XmlPullParserException, IOException {
-        String policyKey = parser.getAttributeValue(/* namespace= */ null,
-                ATTR_POLICY_IDENTIFIER);
+        String policyKey = parser.getAttributeValue(/* namespace= */ null, ATTR_POLICY_IDENTIFIER);
         String packageName = parser.getAttributeValue(/* namespace= */ null, ATTR_PACKAGE_NAME);
         return new PackagePolicyKey(policyKey, packageName);
     }
@@ -115,8 +112,11 @@ public final class PackagePolicyKey extends PolicyKey {
 
     @Override
     public String toString() {
-        return "PackagePolicyKey{mPolicyKey= " + getIdentifier()
-                + "; mPackageName= " + mPackageName + "}";
+        return "PackagePolicyKey{mPolicyKey= "
+                + getIdentifier()
+                + "; mPackageName= "
+                + mPackageName
+                + "}";
     }
 
     @Override

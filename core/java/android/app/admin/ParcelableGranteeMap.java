@@ -26,9 +26,7 @@ import android.util.ArraySet;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Class for marshalling keypair grantees for a given KeyChain key via Binder.
- */
+/** Class for marshalling keypair grantees for a given KeyChain key via Binder. */
 @Hide
 public class ParcelableGranteeMap implements Parcelable {
 
@@ -68,16 +66,12 @@ public class ParcelableGranteeMap implements Parcelable {
                 }
             };
 
-    /**
-     * Creates an instance holding a reference (not a copy) to the given map.
-     */
+    /** Creates an instance holding a reference (not a copy) to the given map. */
     public ParcelableGranteeMap(@NonNull Map<Integer, Set<String>> packagesByUid) {
         mPackagesByUid = packagesByUid;
     }
 
-    /**
-     * Returns a reference (not a copy) to the stored map.
-     */
+    /** Returns a reference (not a copy) to the stored map. */
     @NonNull
     public Map<Integer, Set<String>> getPackagesByUid() {
         return mPackagesByUid;

@@ -16,6 +16,7 @@
 package android.view;
 
 import android.annotation.FlaggedApi;
+import android.annotation.FloatRange;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.view.flags.Flags;
@@ -172,13 +173,14 @@ public interface KinematicScrollerSystem {
      * @param multiplier The drag multiplier to apply. Must be greater than zero.
      * @throws IllegalArgumentException If {@code multiplier} is less than or equal to zero.
      */
-    void setDragMultiplier(float multiplier);
+    void setDragMultiplier(@FloatRange(fromInclusive = false, from = 0f) float multiplier);
 
     /**
      * Gets the multiplier that scales drag forces. See {@link #setDragMultiplier(float)}.
      *
      * @return The current drag multiplier.
      */
+    @FloatRange(fromInclusive = false, from = 0f)
     float getDragMultiplier();
 
     /**

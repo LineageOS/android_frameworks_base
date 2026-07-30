@@ -58,22 +58,22 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x3; }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mField0);
                 ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_1, mField1);
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -136,7 +136,7 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
                 boolean ${'$'}ChangeLog_forceDirty_mField2 = ${'$'}ChangeLog_forceDirty || ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
@@ -145,11 +145,11 @@ class DeclarationsInjectorTest : TestBase() {
                 }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 if (mField2 != null) {
@@ -158,7 +158,7 @@ class DeclarationsInjectorTest : TestBase() {
                     ${'$'}ChangeLog_writer.endSection();
                 }
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -224,16 +224,16 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.FIELD_2);
@@ -241,7 +241,7 @@ class DeclarationsInjectorTest : TestBase() {
                 ${'$'}ChangeLog_writer.endSection();
                 ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_1, mMutableField);
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -298,7 +298,7 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
                 boolean ${'$'}ChangeLog_forceDirty_mField = ${'$'}ChangeLog_forceDirty || ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
@@ -307,11 +307,11 @@ class DeclarationsInjectorTest : TestBase() {
                 }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 if (mField != null) {
@@ -320,7 +320,7 @@ class DeclarationsInjectorTest : TestBase() {
                     ${'$'}ChangeLog_writer.endSection();
                 }
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -392,16 +392,16 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.FIELD_2);
@@ -409,7 +409,7 @@ class DeclarationsInjectorTest : TestBase() {
                 ${'$'}ChangeLog_writer.endSection();
                 ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_1, mMutableField);
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -472,7 +472,7 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.FIELD_2);
                 mImmutableFieldNested.${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
@@ -524,19 +524,19 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mImmutableFieldSimple);
             }
-            /** @hide */
+            @android.annotation.Hide
             public boolean ${'$'}ChangeLog_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 return ${'$'}ChangeLog_forceDirty;
             }
-            /** @hide */
+            @android.annotation.Hide
             public void ${'$'}ChangeLog_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(${'$'}ChangeLog_writer);
             }
-            /** @hide */
+            @android.annotation.Hide
             public void ${'$'}ChangeLog_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(${'$'}ChangeLog_writer);
             }
@@ -600,7 +600,7 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedCodeParentClass =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.logChange(com.protos.ParentClass.FIELD_0, mParentField);
             }
@@ -609,22 +609,22 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedCodeChildClass =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logAll(${'$'}ChangeLog_writer);
                 ${'$'}ChangeLog_writer.logChange(com.protos.ChildClass.FIELD_0, mChildField);
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -691,7 +691,7 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
                 boolean ${'$'}ChangeLog_forceDirty_mField3 = ${'$'}ChangeLog_forceDirty || ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
@@ -700,18 +700,18 @@ class DeclarationsInjectorTest : TestBase() {
                 }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 if (mField3 != null) {
                     mField3.${'$'}ChangeLog_com${'$'}example${'$'}AnotherClass_logAll(${'$'}ChangeLog_writer);
                 }
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -778,7 +778,7 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
                 boolean ${'$'}ChangeLog_forceDirty_mAnimation = ${'$'}ChangeLog_forceDirty || ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
@@ -787,18 +787,18 @@ class DeclarationsInjectorTest : TestBase() {
                 }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 if (mAnimation != null) {
                     mAnimation.${'$'}ChangeLog_logAll(${'$'}ChangeLog_writer);
                 }
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -880,7 +880,7 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x7; }
                 if (mArray != null && (${'$'}ChangeLog_bitset & (1 << 0)) == 0) {
@@ -909,11 +909,11 @@ class DeclarationsInjectorTest : TestBase() {
                 }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 if (mArray != null) {
@@ -938,7 +938,7 @@ class DeclarationsInjectorTest : TestBase() {
                     }
                 }
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -1048,7 +1048,7 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0xf; }
                 boolean ${'$'}ChangeLog_forceDirty_mField2 = ${'$'}ChangeLog_forceDirty || ((${'$'}ChangeLog_bitset & (1 << 2)) != 0);
@@ -1065,11 +1065,11 @@ class DeclarationsInjectorTest : TestBase() {
                 }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mField0);
@@ -1087,7 +1087,7 @@ class DeclarationsInjectorTest : TestBase() {
                     }
                 }
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -1171,21 +1171,21 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedInnerInjectedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass${'$'}MyNestedClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass${'$'}MyNestedClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass${'$'}MyNestedClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 ${'$'}ChangeLog_writer.logChange(com.protos.MyNestedClass.FIELD, mField);
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass${'$'}MyNestedClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -1202,21 +1202,21 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedOuterInjectedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD, mField);
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -1271,21 +1271,21 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass${'$'}MyNestedClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass${'$'}MyNestedClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass${'$'}MyNestedClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 ${'$'}ChangeLog_writer.logChange(com.protos.MyNestedClass.FIELD, mField);
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass${'$'}MyNestedClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -1330,7 +1330,7 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
             }
             """
@@ -1377,21 +1377,21 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 ${'$'}ChangeLog_writer.logChange(com.protos.ParentClass.FIELD_0, mField0);
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -1446,7 +1446,7 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
                 if (super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_updateDirtyState(${'$'}ChangeLog_forceDirty)) {
@@ -1454,14 +1454,14 @@ class DeclarationsInjectorTest : TestBase() {
                 }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 ${'$'}ChangeLog_writer.startSection(com.protos.ChildClass.PARENT);
                 super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logAll(${'$'}ChangeLog_writer);
                 ${'$'}ChangeLog_writer.endSection();
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -1530,7 +1530,7 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x3; }
                 if (super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_updateDirtyState(${'$'}ChangeLog_forceDirty)) {
@@ -1538,11 +1538,11 @@ class DeclarationsInjectorTest : TestBase() {
                 }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 ${'$'}ChangeLog_writer.startSection(com.protos.ChildClass.PARENT);
@@ -1550,7 +1550,7 @@ class DeclarationsInjectorTest : TestBase() {
                 ${'$'}ChangeLog_writer.endSection();
                 ${'$'}ChangeLog_writer.logChange(com.protos.ChildClass.FIELD_0, mField0);
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -1610,7 +1610,7 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
                 if (super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_updateDirtyState(${'$'}ChangeLog_forceDirty)) {
@@ -1618,12 +1618,12 @@ class DeclarationsInjectorTest : TestBase() {
                 }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logAll(${'$'}ChangeLog_writer);
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -1696,7 +1696,7 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x3; }
                 if (super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_updateDirtyState(${'$'}ChangeLog_forceDirty)) {
@@ -1704,11 +1704,11 @@ class DeclarationsInjectorTest : TestBase() {
                 }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.PARENT_WRAP1);
@@ -1720,7 +1720,7 @@ class DeclarationsInjectorTest : TestBase() {
                 ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mSimpleField0);
                 ${'$'}ChangeLog_writer.endSection();
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -1783,21 +1783,21 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mField0);
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -1808,17 +1808,17 @@ class DeclarationsInjectorTest : TestBase() {
                     }
                 }
             }
-            /** @hide */
+            @android.annotation.Hide
             public boolean ${'$'}ChangeLog_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 return ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(${'$'}ChangeLog_forceDirty);
             }
-            /** @hide */
+            @android.annotation.Hide
             public void ${'$'}ChangeLog_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.PROTO);
                 ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(${'$'}ChangeLog_writer);
                 ${'$'}ChangeLog_writer.endSection();
             }
-            /** @hide */
+            @android.annotation.Hide
             public void ${'$'}ChangeLog_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.PROTO);
                 ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(${'$'}ChangeLog_writer);
@@ -1869,21 +1869,21 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x1; }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mField0);
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);
@@ -1894,11 +1894,11 @@ class DeclarationsInjectorTest : TestBase() {
                     }
                 }
             }
-            /** @hide */
+            @android.annotation.Hide
             public boolean ${'$'}ChangeLog_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 return ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(${'$'}ChangeLog_forceDirty);
             }
-            /** @hide */
+            @android.annotation.Hide
             public void ${'$'}ChangeLog_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.PROTO_WRAPPER);
                 ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.PROTO_INNER);
@@ -1906,7 +1906,7 @@ class DeclarationsInjectorTest : TestBase() {
                 ${'$'}ChangeLog_writer.endSection();
                 ${'$'}ChangeLog_writer.endSection();
             }
-            /** @hide */
+            @android.annotation.Hide
             public void ${'$'}ChangeLog_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.PROTO_WRAPPER);
                 ${'$'}ChangeLog_writer.startSection(com.protos.MyClass.PROTO_INNER);
@@ -1947,9 +1947,14 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */ default boolean ${'$'}ChangeLog_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) { return false; };
-            /** @hide */ default void ${'$'}ChangeLog_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {};
-            /** @hide */ default void ${'$'}ChangeLog_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {};
+            @android.annotation.Hide
+            default boolean ${'$'}ChangeLog_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) { return false; };
+
+            @android.annotation.Hide
+            default void ${'$'}ChangeLog_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {};
+
+            @android.annotation.Hide
+            default void ${'$'}ChangeLog_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {};
             """
                 .trimIndent()
 
@@ -1999,16 +2004,16 @@ class DeclarationsInjectorTest : TestBase() {
 
         val expectedGeneratedCode =
             """
-            /** @hide */
+            @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_updateDirtyState(boolean ${'$'}ChangeLog_forceDirty) {
                 if (${'$'}ChangeLog_forceDirty) { ${'$'}ChangeLog_bitset |= 0x3; }
                 return ${'$'}ChangeLog_bitset != 0;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(int fieldId) {
                 ${'$'}ChangeLog_bitset |= 1 << fieldId;
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_bitset = 0;
                 if (mArray != null) {
@@ -2020,7 +2025,7 @@ class DeclarationsInjectorTest : TestBase() {
                     ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.OBJECT, System.identityHashCode(mObject));
                 }
             }
-            /** @hide */
+            @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 while (${'$'}ChangeLog_bitset != 0) {
                     int ${'$'}ChangeLog_fieldId = Integer.numberOfTrailingZeros(${'$'}ChangeLog_bitset);

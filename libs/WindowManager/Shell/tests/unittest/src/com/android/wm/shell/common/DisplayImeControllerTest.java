@@ -27,7 +27,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -53,6 +56,7 @@ import com.android.wm.shell.sysui.ShellInit;
 
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -213,11 +217,113 @@ public class DisplayImeControllerTest extends ShellTestCase {
                 any());
     }
 
+    @RequiresFlagsEnabled(
+            android.view.inputmethod.Flags.FLAG_DISPLAY_IME_CONTROLLER_ANIMATION_LIBERATION)
+    @Test
+    public void setImeInputTargetRequestedVisibility_hideWithNullLeash_startsAnimation() {
+        Looper.prepare();
+        var mockPp = mock(DisplayImeController.ImePositionProcessor.class);
+        mDisplayImeController.addPositionProcessor(mockPp);
+
+        // Control changed with a null leash
+        mPerDisplay.insetsControlChanged(
+                insetsStateWithIme(true), insetsSourceControlWithNullLeash());
+
+        // Request IME hide
+        clearInvocations(mockPp);
+        mPerDisplay.setImeInputTargetRequestedVisibility(false, ImeTracker.Token.empty());
+
+        // Verify hide animation started despite the null leash
+        verify(mockPp).onImeStartPositioning(
+                anyInt(), anyInt(), anyInt(), eq(false) /* isShow */, anyBoolean(), any());
+        verify(mockPp, never()).onImeStartPositioning(
+                anyInt(), anyInt(), anyInt(), eq(true) /* isShow */, anyBoolean(), any());
+    }
+
+    @RequiresFlagsEnabled(
+            android.view.inputmethod.Flags.FLAG_DISPLAY_IME_CONTROLLER_ANIMATION_LIBERATION)
+    @Test
+    public void setImeInputTargetRequestedVisibility_showWithNullLeash_doesNotStartAnimation() {
+        Looper.prepare();
+        var mockPp = mock(DisplayImeController.ImePositionProcessor.class);
+        mDisplayImeController.addPositionProcessor(mockPp);
+
+        // Control changed with a null leash
+        mPerDisplay.insetsControlChanged(
+                insetsStateWithIme(false), insetsSourceControlWithNullLeash());
+
+        // Request IME show
+        clearInvocations(mockPp);
+        mPerDisplay.setImeInputTargetRequestedVisibility(true, ImeTracker.Token.empty());
+
+        // Verify show animation did not start because leash is null and direction is show
+        verify(mockPp, never()).onImeStartPositioning(
+                anyInt(), anyInt(), anyInt(), anyBoolean(), anyBoolean(), any());
+    }
+
+    @RequiresFlagsEnabled(
+            android.view.inputmethod.Flags.FLAG_DISPLAY_IME_CONTROLLER_ANIMATION_LIBERATION)
+    @Test
+    public void insetsControlChanged_hideAnimationWithNullLeash_doesNotCancelAnimation() {
+        Looper.prepare();
+        var mockPp = mock(DisplayImeController.ImePositionProcessor.class);
+        mDisplayImeController.addPositionProcessor(mockPp);
+
+        // Setup active leash
+        mPerDisplay.insetsControlChanged(insetsStateWithIme(true), insetsSourceControl());
+
+        // Start hide animation
+        mPerDisplay.setImeInputTargetRequestedVisibility(false, ImeTracker.Token.empty());
+        verify(mockPp).onImeStartPositioning(
+                anyInt(), anyInt(), anyInt(), eq(false) /* isShow */, anyBoolean(), any());
+
+        // Control changed with null leash (simulating leash destruction during animation)
+        mPerDisplay.insetsControlChanged(
+                insetsStateWithIme(true), insetsSourceControlWithNullLeash());
+
+        // Verify animation was not cancelled
+        verify(mockPp, never()).onImeEndPositioning(anyInt(), eq(true) /* cancel */, any());
+    }
+
+    @RequiresFlagsEnabled(
+            android.view.inputmethod.Flags.FLAG_DISPLAY_IME_CONTROLLER_ANIMATION_LIBERATION)
+    @Test
+    public void insetsControlChanged_showAnimationWithNullLeash_cancelsAnimation() {
+        Looper.prepare();
+        var mockPp = mock(DisplayImeController.ImePositionProcessor.class);
+        mDisplayImeController.addPositionProcessor(mockPp);
+        InOrder inOrder = inOrder(mockPp);
+
+        // Setup active leash (IME hidden)
+        mPerDisplay.insetsControlChanged(insetsStateWithIme(false), insetsSourceControl());
+
+        // Start show animation
+        mPerDisplay.setImeInputTargetRequestedVisibility(true, ImeTracker.Token.empty());
+
+        // Control changed with null leash (simulating leash destruction during animation)
+        mPerDisplay.insetsControlChanged(
+                insetsStateWithIme(true), insetsSourceControlWithNullLeash());
+
+        // Verify animation was cancelled
+        inOrder.verify(mockPp).onImeStartPositioning(
+                anyInt(), anyInt(), anyInt(), eq(true) /* show */, anyBoolean(), any());
+        inOrder.verify(mockPp).onImeEndPositioning(
+                anyInt(), eq(true) /* cancel */, any());
+        inOrder.verifyNoMoreInteractions();
+    }
+
     private InsetsSourceControl[] insetsSourceControl() {
         return new InsetsSourceControl[]{
                 new InsetsSourceControl(
                         ID_IME, ime(), mock(SurfaceControl.class), false, new Point(0, 0),
                         Insets.NONE)
+        };
+    }
+
+    private InsetsSourceControl[] insetsSourceControlWithNullLeash() {
+        return new InsetsSourceControl[]{
+                new InsetsSourceControl(
+                        ID_IME, ime(), null /* leash */, false, new Point(0, 0), Insets.NONE)
         };
     }
 

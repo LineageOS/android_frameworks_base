@@ -274,6 +274,17 @@ public class AudioDeviceBroker {
             }
             mWaitingForDeviceRestore.set(waiting);
         }
+        List<AudioModeSession> sessions;
+        synchronized (mAudioModeSessions) {
+            sessions = new ArrayList<>(mAudioModeSessions);
+        }
+        for (AudioModeSession session : sessions) {
+            if (waiting) {
+                session.onAudioServerDied();
+            } else {
+                session.onAudioServerConnected();
+            }
+        }
     }
 
     /**
@@ -385,9 +396,16 @@ public class AudioDeviceBroker {
         if (AudioService.DEBUG_COMM_RTE) {
             Slog.v(TAG, "setSpeakerphoneOn, on: " + on + " uid: " + attributionSource.getUid());
         }
-        postSetCommunicationDeviceForClient(new CommunicationDeviceInfo(cb, attributionSource,
-                new AudioDeviceAttributes(AudioSystem.DEVICE_OUT_SPEAKER, ""),
-                on, isPrivileged, false, eventSource));
+        postSetCommunicationDeviceForClient(
+                new CommunicationDeviceInfo(
+                        cb,
+                        attributionSource,
+                        new AudioDeviceAttributes(AudioSystem.DEVICE_OUT_SPEAKER, ""),
+                        on,
+                        isPrivileged,
+                        eventSource,
+                        /*mModeSession*/ null,
+                        /*mModeSessionRequestId*/ 0));
     }
 
     private static final long SET_COMMUNICATION_DEVICE_TIMEOUT_MS = 3000;
@@ -408,13 +426,18 @@ public class AudioDeviceBroker {
     /*package*/ public boolean setCommunicationDevice(IBinder cb,
             @NonNull AttributionSource attributionSource, AudioDeviceInfo device,
             boolean isPrivileged, String eventSource) {
-        return setCommunicationDevice(cb, attributionSource, device, isPrivileged, false,
-                eventSource);
+        return setCommunicationDevice(
+                cb, attributionSource, device, isPrivileged, eventSource, null, 0);
     }
 
-    /*package*/ public boolean setCommunicationDevice(IBinder cb,
-            @NonNull AttributionSource attributionSource, AudioDeviceInfo device,
-            boolean isPrivileged, boolean forModeSession, String eventSource) {
+    /*package*/ public boolean setCommunicationDevice(
+            IBinder cb,
+            @NonNull AttributionSource attributionSource,
+            AudioDeviceInfo device,
+            boolean isPrivileged,
+            String eventSource,
+            @Nullable AudioModeSession modeSession,
+            int requestId) {
         if (AudioService.DEBUG_COMM_RTE) {
             Slog.v(TAG, "setCommunicationDevice, device: " + device
                     + ", uid: " + attributionSource.getUid());
@@ -425,8 +448,15 @@ public class AudioDeviceBroker {
             AudioDeviceAttributes deviceAttr =
                     (device != null) ? new AudioDeviceAttributes(device) : null;
             CommunicationDeviceInfo deviceInfo =
-                    new CommunicationDeviceInfo(cb, attributionSource, deviceAttr,
-                    device != null, isPrivileged, forModeSession, eventSource);
+                    new CommunicationDeviceInfo(
+                            cb,
+                            attributionSource,
+                            deviceAttr,
+                            device != null,
+                            isPrivileged,
+                            eventSource,
+                            modeSession,
+                            requestId);
             postSetCommunicationDeviceForClient(deviceInfo);
         }
         return true;
@@ -452,8 +482,12 @@ public class AudioDeviceBroker {
         }
 
         AudioDeviceAttributes device = deviceInfo.mOn ? deviceInfo.mDevice : null;
-        setCommunicationRouteForClient(deviceInfo.mCb, deviceInfo.mAttributionSource,
-                device, deviceInfo.mIsPrivileged, deviceInfo.mForModeSession,
+        setCommunicationRouteForClient(
+                deviceInfo.mCb,
+                deviceInfo.mAttributionSource,
+                device,
+                deviceInfo.mIsPrivileged,
+                deviceInfo.forModeSession(),
                 deviceInfo.mEventSource);
     }
 
@@ -1270,9 +1304,16 @@ public class AudioDeviceBroker {
         if (AudioService.DEBUG_COMM_RTE) {
             Slog.v(TAG, "startBluetoothScoForClient, uid: " + attributionSource.getUid());
         }
-        postSetCommunicationDeviceForClient(new CommunicationDeviceInfo(cb, attributionSource,
-                new AudioDeviceAttributes(AudioSystem.DEVICE_OUT_BLUETOOTH_SCO, ""),
-                true, isPrivileged, false, eventSource));
+        postSetCommunicationDeviceForClient(
+                new CommunicationDeviceInfo(
+                        cb,
+                        attributionSource,
+                        new AudioDeviceAttributes(AudioSystem.DEVICE_OUT_BLUETOOTH_SCO, ""),
+                        true,
+                        isPrivileged,
+                        eventSource,
+                        /*mModeSession*/ null,
+                        /*mModeSessionRequestId*/ 0));
     }
 
     /*package*/ void stopBluetoothScoForClient(IBinder cb,
@@ -1281,10 +1322,16 @@ public class AudioDeviceBroker {
         if (AudioService.DEBUG_COMM_RTE) {
             Slog.v(TAG, "stopBluetoothScoForClient, uid: " + attributionSource.getUid());
         }
-        postSetCommunicationDeviceForClient(new CommunicationDeviceInfo(
-                cb, attributionSource, new AudioDeviceAttributes(
-                                              AudioSystem.DEVICE_OUT_BLUETOOTH_SCO, ""),
-                false, isPrivileged, false, eventSource));
+        postSetCommunicationDeviceForClient(
+                new CommunicationDeviceInfo(
+                        cb,
+                        attributionSource,
+                        new AudioDeviceAttributes(AudioSystem.DEVICE_OUT_BLUETOOTH_SCO, ""),
+                        false,
+                        isPrivileged,
+                        eventSource,
+                        /*mModeSession*/ null,
+                        /*mModeSessionRequestId*/ 0));
     }
 
 
@@ -1420,13 +1467,6 @@ public class AudioDeviceBroker {
                 "Dispatch onCommunicationDeviceChanged: "
                 + device)).printSlog(ALOGI, TAG));
 
-        mBrokerHandler.post(() -> {
-            synchronized (mAudioModeSessions) {
-                for (AudioModeSession session : mAudioModeSessions) {
-                    session.onCommunicationDeviceChanged(device);
-                }
-            }
-        });
         final int nbDispatchers = mCommDevDispatchers.beginBroadcast();
         for (int i = 0; i < nbDispatchers; i++) {
             try {
@@ -1577,14 +1617,18 @@ public class AudioDeviceBroker {
     }
 
     /*package*/ static final record CommunicationDeviceInfo(
-        IBinder mCb, // Identifies the requesting client for death handler
-        AttributionSource mAttributionSource, // Requester attribution source
-        @Nullable AudioDeviceAttributes mDevice, // Device being set or reset.
-        boolean mOn, // true if setting, false if resetting
-        boolean mIsPrivileged, // true if the client app has MODIFY_PHONE_STATE permission
-        boolean mForModeSession, // true if the route is owned by a session
-        String mEventSource // caller identifier for logging
-        ) {
+            IBinder mCb, // Identifies the requesting client for death handler
+            AttributionSource mAttributionSource, // Requester attribution source
+            @Nullable AudioDeviceAttributes mDevice, // Device being set or reset.
+            boolean mOn, // true if setting, false if resetting
+            boolean mIsPrivileged, // true if the client app has MODIFY_PHONE_STATE permission
+            String mEventSource, // caller identifier for logging
+            @Nullable AudioModeSession mModeSession,
+            int mModeSessionRequestId) {
+
+        /*package*/ boolean forModeSession() {
+            return mModeSession != null;
+        }
 
         // redefine equality op so we can match messages intended for this client
         @Override
@@ -2028,10 +2072,39 @@ public class AudioDeviceBroker {
                     break;
 
                 case MSG_L_SET_COMMUNICATION_DEVICE_FOR_CLIENT:
+                    {
                     CommunicationDeviceInfo deviceInfo = (CommunicationDeviceInfo) msg.obj;
-                    synchronized (mSetModeLock) {
-                        synchronized (mDeviceStateLock) {
-                            onSetCommunicationDeviceForClient(deviceInfo);
+                        boolean success = false;
+                        AudioDeviceInfo appliedDevice = null;
+                        try {
+                            synchronized (mSetModeLock) {
+                                synchronized (mDeviceStateLock) {
+                                    onSetCommunicationDeviceForClient(deviceInfo);
+                                    appliedDevice = getCommunicationDeviceInt();
+                                    if (deviceInfo.mOn) {
+                                        success =
+                                                appliedDevice != null
+                                                        && appliedDevice.getType()
+                                                                == deviceInfo.mDevice.getType()
+                                                        && Objects.equals(
+                                                                appliedDevice.getAddress(),
+                                                                deviceInfo.mDevice.getAddress());
+                                    } else {
+                                        success = true;
+                                    }
+                                }
+                            }
+                            if (deviceInfo.mModeSession != null
+                                    && deviceInfo.mModeSessionRequestId != 0) {
+                                deviceInfo.mModeSession.onRequestFulfilled(
+                                        deviceInfo.mModeSessionRequestId, success, appliedDevice);
+                            }
+                        } catch (Exception e) {
+                            Slog.e(TAG, "Exception setting communication device for client", e);
+                            if (deviceInfo.mModeSession != null
+                                    && deviceInfo.mModeSessionRequestId != 0) {
+                                deviceInfo.mModeSession.onRequestFulfilled(
+                                        deviceInfo.mModeSessionRequestId, false, null);
                         }
                     }
                     synchronized (mCommunicationDeviceLock) {
@@ -2044,6 +2117,7 @@ public class AudioDeviceBroker {
                         mCommunicationDeviceLock.notifyAll();
                     }
                     break;
+                    }
 
                 case MSG_L_UPDATE_COMMUNICATION_ROUTE_CLIENT:
                     synchronized (mSetModeLock) {
@@ -2176,6 +2250,21 @@ public class AudioDeviceBroker {
                     mAudioService.handleCsisConnectionState((CsisConnectionState) msg.obj);
                     break;
 
+                case MSG_L_INIT_MODE_SESSION:
+                    {
+                        AudioModeSession session = (AudioModeSession) msg.obj;
+                        AudioDeviceInfo stableDevice;
+                        List<AudioDeviceInfo> availableDevices;
+                        synchronized (mSetModeLock) {
+                            synchronized (mDeviceStateLock) {
+                                stableDevice = getCommunicationDeviceInt();
+                                availableDevices = getAvailableCommunicationDevices();
+                            }
+                        }
+                        session.initializeState(stableDevice, availableDevices);
+                        break;
+                    }
+
                 default:
                     Slog.wtf(TAG, "Invalid message " + msg.what);
             }
@@ -2255,7 +2344,7 @@ public class AudioDeviceBroker {
     private static final int MSG_I_MUTE_CALL = 62;
     private static final int MSG_L_CONNECTED_DEVICES_CHANGED = 63;
     private static final int MSG_IL_CSIS_CONNECTION_STATE = 64;
-
+    private static final int MSG_L_INIT_MODE_SESSION = 65;
 
     private static boolean isMessageHandledUnderWakelock(int msgId) {
         switch(msgId) {
@@ -2949,6 +3038,10 @@ public class AudioDeviceBroker {
 
     private final Executor mSessionExecutor = Executors.newSingleThreadExecutor();
 
+    public void postInitModeSession(AudioModeSession session) {
+        sendLMsgNoDelay(MSG_L_INIT_MODE_SESSION, SENDMSG_QUEUE, session);
+    }
+
     /*package*/ android.media.audio.IAudioModeSession createAudioModeSession(
             @NonNull android.media.audio.AudioModeSessionRequest request,
             @NonNull android.media.audio.IAudioModeSessionCallback callback) {
@@ -2957,7 +3050,7 @@ public class AudioDeviceBroker {
         synchronized (mAudioModeSessions) {
             mAudioModeSessions.add(session);
         }
-        postOnConnectedDevicesChanged();
+        postInitModeSession(session);
         return session;
     }
 
@@ -2996,10 +3089,12 @@ public class AudioDeviceBroker {
 
     private void onConnectedDevicesChanged() {
         List<AudioDeviceInfo> devices = getAvailableCommunicationDevices();
+        List<AudioModeSession> sessions;
         synchronized (mAudioModeSessions) {
-            for (AudioModeSession session : mAudioModeSessions) {
-                session.onAvailableDevicesChanged(devices);
-            }
+            sessions = new ArrayList<>(mAudioModeSessions);
+        }
+        for (AudioModeSession session : sessions) {
+            session.onAvailableDevicesChanged(devices);
         }
     }
 

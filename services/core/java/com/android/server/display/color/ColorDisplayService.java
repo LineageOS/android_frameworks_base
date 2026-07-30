@@ -495,6 +495,7 @@ public final class ColorDisplayService extends SystemService {
                                 break;
                             case Secure.ACCESSIBILITY_COLOR_FILTER_ENABLED:
                                 onColorFilterActivationChanged();
+                                onAccessibilityActivated();
                                 mHandler.sendEmptyMessage(MSG_APPLY_COLOR_FILTER);
                                 break;
                             case Secure.ACCESSIBILITY_COLOR_FILTER:
@@ -793,21 +794,29 @@ public final class ColorDisplayService extends SystemService {
         onDisplayColorModeChanged(getColorModeInternal());
     }
 
-    private boolean isAccessiblityDaltonizerEnabled() {
+    private boolean isAccessibilityDaltonizerEnabled() {
         return Secure.getIntForUser(getContext().getContentResolver(),
             Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_ENABLED,
             /* default= */ SETTINGS_DISABLED_VALUE, mCurrentUser) != SETTINGS_DISABLED_VALUE;
     }
 
-    private boolean isAccessiblityInversionEnabled() {
+    private boolean isAccessibilityInversionEnabled() {
         return Secure.getIntForUser(getContext().getContentResolver(),
             Secure.ACCESSIBILITY_DISPLAY_INVERSION_ENABLED,
             /* default= */ SETTINGS_DISABLED_VALUE,
             mCurrentUser) == SETTINGS_ENABLED_VALUE;
     }
 
+    private boolean isAccessibilityColorFilterEnabled() {
+        return Secure.getIntForUser(getContext().getContentResolver(),
+            Secure.ACCESSIBILITY_COLOR_FILTER_ENABLED,
+            /* default= */ SETTINGS_DISABLED_VALUE,
+            mCurrentUser) == SETTINGS_ENABLED_VALUE;
+    }
+
     private boolean isAccessibilityEnabled() {
-        return isAccessiblityDaltonizerEnabled() || isAccessiblityInversionEnabled();
+        return isAccessibilityDaltonizerEnabled() || isAccessibilityInversionEnabled()
+                || isAccessibilityColorFilterEnabled();
     }
 
     /**
@@ -818,7 +827,7 @@ public final class ColorDisplayService extends SystemService {
             return;
         }
         var contentResolver = getContext().getContentResolver();
-        final int daltonizerMode = isAccessiblityDaltonizerEnabled()
+        final int daltonizerMode = isAccessibilityDaltonizerEnabled()
                 ? Secure.getIntForUser(contentResolver,
                 Secure.ACCESSIBILITY_DISPLAY_DALTONIZER,
                 AccessibilityManager.DALTONIZER_CORRECT_DEUTERANOMALY, mCurrentUser)
@@ -851,7 +860,7 @@ public final class ColorDisplayService extends SystemService {
         }
         final DisplayTransformManager dtm = getLocalService(DisplayTransformManager.class);
         dtm.setColorMatrix(DisplayTransformManager.LEVEL_COLOR_MATRIX_INVERT_COLOR,
-                isAccessiblityInversionEnabled() ? MATRIX_INVERT_COLOR : null);
+                isAccessibilityInversionEnabled() ? MATRIX_INVERT_COLOR : null);
     }
 
     private void onReduceBrightColorsActivationChanged(boolean userInitiated) {

@@ -30,6 +30,8 @@ import android.database.sqlite.SQLiteException;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.os.PersistableBundle;
 import android.os.Process;
+import android.util.Base64;
+import android.util.JsonWriter;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
@@ -38,6 +40,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.Writer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -67,10 +70,12 @@ class SqliteAuditLogDatabase implements AutoCloseable {
     private static final int DB_SIZE_CHECK_INTERVAL = 10;
     private static final double DB_EVICTION_PERCENTAGE = 0.10;
 
+    static final int JSON_EXPORT_VERSION = 1;
+
     private static final long RETENTION_MODE_ALL_MILLIS = TimeUnit.HOURS.toMillis(12);
     private static final long RETENTION_MODE_LIMITED_MILLIS = TimeUnit.HOURS.toMillis(72);
 
-    private static final String KEY_IS_LIMITED_DATA = "is_limited_data";
+    static final String KEY_IS_LIMITED_DATA = "is_limited_data";
     private static final String KEY_FEATURE = "feature";
     private static final String KEY_ENTRY_TYPE = "entry_type";
     private static final String KEY_TRIGGER = "trigger";
@@ -461,6 +466,189 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         }
         return entries;
     }
+
+    /**
+     * Streams all audit log database entries as a JSON array to the provided {@link Writer}.
+     */
+    @SuppressWarnings("Recycle")
+    void exportToJson(Writer writer) throws IOException {
+        Cursor cursor;
+        synchronized (mLock) {
+            File dbFile = new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME);
+            if (!dbFile.exists()) {
+                writer.write("{\"version\":" + JSON_EXPORT_VERSION + ",\"entries\":[]}");
+                writer.flush();
+                return;
+            }
+
+            SQLiteDatabase db = mSqliteHelper.getReadableDatabase();
+            try {
+                cursor = db.query(
+                        SqliteAuditLogSchema.TABLE_NAME,
+                        /* columns= */ null,
+                        /* selection= */ null,
+                        /* selectionArgs= */ null,
+                        /* groupBy= */ null,
+                        /* having= */ null,
+                        SqliteAuditLogSchema.COLUMN_ID + " ASC");
+            } catch (SQLiteException e) {
+                Log.e(TAG, "SQLite error querying audit log database for JSON export", e);
+                throw new IOException(
+                        "SQLite error querying audit log database for JSON export", e);
+            }
+        }
+
+        try (Cursor finalCursor = cursor;
+                JsonWriter jsonWriter = new JsonWriter(writer)) {
+
+            writeCursorToJson(jsonWriter, finalCursor);
+            jsonWriter.flush();
+        } catch (SQLiteException e) {
+            Log.e(TAG, "SQLite error during JSON export iteration", e);
+            throw new IOException("SQLite error during JSON export iteration", e);
+        }
+    }
+
+    private static void writeCursorToJson(JsonWriter jsonWriter, Cursor cursor)
+            throws IOException {
+        jsonWriter.beginObject();
+        jsonWriter.name("version").value(JSON_EXPORT_VERSION);
+        jsonWriter.name("entries");
+        jsonWriter.beginArray();
+        while (cursor.moveToNext()) {
+            jsonWriter.beginObject();
+            for (int i = 0; i < cursor.getColumnCount(); i++) {
+                String columnName = cursor.getColumnName(i);
+                int columnType = cursor.getType(i);
+
+                if (columnName.equals(SqliteAuditLogSchema.COLUMN_DATA_BUNDLE)) {
+                    byte[] bundleBytes = cursor.getBlob(i);
+                    if (bundleBytes != null && bundleBytes.length > 0) {
+                        PersistableBundle bundle = null;
+                        try {
+                            bundle = PersistableBundle.readFromStream(
+                                    new ByteArrayInputStream(bundleBytes));
+                        } catch (IOException e) {
+                            Log.e(TAG,
+                                    "Failed to deserialize data bundle blob for JSON export",
+                                    e);
+                        }
+                        if (bundle != null && !bundle.isEmpty()) {
+                            jsonWriter.name(columnName);
+                            writeBundleToJson(jsonWriter, bundle);
+                        }
+                    }
+                } else if (columnName.equals(SqliteAuditLogSchema.COLUMN_IS_LIMITED_DATA)) {
+                    jsonWriter.name(columnName).value(cursor.getInt(i) != 0);
+                } else {
+                    if (cursor.isNull(i)) {
+                        continue;
+                    }
+                    switch (columnType) {
+                        case Cursor.FIELD_TYPE_INTEGER ->
+                                jsonWriter.name(columnName).value(cursor.getLong(i));
+                        case Cursor.FIELD_TYPE_STRING ->
+                                jsonWriter.name(columnName).value(cursor.getString(i));
+                        case Cursor.FIELD_TYPE_FLOAT ->
+                                jsonWriter.name(columnName).value(cursor.getDouble(i));
+                        case Cursor.FIELD_TYPE_BLOB -> {
+                            byte[] blob = cursor.getBlob(i);
+                            jsonWriter.name(columnName).value(
+                                    Base64.encodeToString(blob, Base64.NO_WRAP));
+                        }
+                        default ->
+                                Log.w(TAG, "Skipping unknown column type: " + columnType
+                                        + " for column: " + columnName);
+                    }
+                }
+            }
+            jsonWriter.endObject();
+        }
+        jsonWriter.endArray();
+        jsonWriter.endObject();
+    }
+
+    // PersistableBundle.get(String) is deprecated but it is the only way to retrieve
+    // values generically when iterating over keySet() without knowing their types.
+    @SuppressWarnings("deprecation")
+    private static void writeBundleToJson(JsonWriter jsonWriter, PersistableBundle bundle)
+            throws IOException {
+        if (bundle == null) {
+            jsonWriter.nullValue();
+            return;
+        }
+        jsonWriter.beginObject();
+        for (String key : bundle.keySet()) {
+            Object val = bundle.get(key);
+            jsonWriter.name(key);
+            writePersistableValueToJson(jsonWriter, val);
+        }
+        jsonWriter.endObject();
+    }
+
+    private static void writePersistableValueToJson(JsonWriter jsonWriter, Object val)
+            throws IOException {
+        if (val == null) {
+            jsonWriter.nullValue();
+        } else if (val instanceof Boolean) {
+            jsonWriter.value((Boolean) val);
+        } else if (val instanceof Integer) {
+            jsonWriter.value((Integer) val);
+        } else if (val instanceof Long) {
+            jsonWriter.value((Long) val);
+        } else if (val instanceof Double) {
+            double d = (Double) val;
+            if (Double.isNaN(d) || Double.isInfinite(d)) {
+                jsonWriter.nullValue();
+            } else {
+                jsonWriter.value(d);
+            }
+        } else if (val instanceof String) {
+            jsonWriter.value((String) val);
+        } else if (val instanceof PersistableBundle) {
+            writeBundleToJson(jsonWriter, (PersistableBundle) val);
+        } else if (val instanceof boolean[]) {
+            jsonWriter.beginArray();
+            for (boolean b : (boolean[]) val) {
+                jsonWriter.value(b);
+            }
+            jsonWriter.endArray();
+        } else if (val instanceof int[]) {
+            jsonWriter.beginArray();
+            for (int i : (int[]) val) {
+                jsonWriter.value(i);
+            }
+            jsonWriter.endArray();
+        } else if (val instanceof long[]) {
+            jsonWriter.beginArray();
+            for (long l : (long[]) val) {
+                jsonWriter.value(l);
+            }
+            jsonWriter.endArray();
+        } else if (val instanceof double[]) {
+            jsonWriter.beginArray();
+            for (double d : (double[]) val) {
+                if (Double.isNaN(d) || Double.isInfinite(d)) {
+                    jsonWriter.nullValue();
+                } else {
+                    jsonWriter.value(d);
+                }
+            }
+            jsonWriter.endArray();
+        } else if (val instanceof String[]) {
+            jsonWriter.beginArray();
+            for (String s : (String[]) val) {
+                jsonWriter.value(s);
+            }
+            jsonWriter.endArray();
+        } else if (val instanceof byte[]) {
+            jsonWriter.value(Base64.encodeToString((byte[]) val, Base64.NO_WRAP));
+        } else {
+            jsonWriter.value(val.toString());
+        }
+    }
+
+
 
     /** Deletes all entries inside the table. */
     void clear() {

@@ -48,7 +48,6 @@ import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Objects;
 import java.util.WeakHashMap;
 
 /**
@@ -107,33 +106,30 @@ final class ActivityCallerState {
     }
 
     /**
-     * Adds a new {@link CallerInfo} to the map if the provided caller information matches
-     * the {@code passedCallerInfo}. This method reconstructs the {@link CallerInfo},
-     * particularly resetting the {@code isCallerShareIdentityEnabled} flag, and filters
-     * content URIs based on what was present in the {@code passedCallerInfo}.
+     * Adds a new {@link CallerInfo} to the map if the provided caller UID matches the UID of
+     * {@code passedCallerInfo}. This method reconstructs the {@link CallerInfo}, using the
+     * precomputed package name from {@code passedCallerInfo}, setting the
+     * {@code isCallerShareIdentityEnabled} flag, and filtering content URIs based on what was
+     * present in the {@code passedCallerInfo}.
      *
      * @param callerToken                  The token representing the caller.
      * @param intent                       The intent containing potential content URIs.
      * @param callerUid                    The UID of the caller.
-     * @param callerPackageName            The package name of the caller.
      * @param isCallerShareIdentityEnabled Whether the caller has share identity enabled.
      * @param passedCallerInfo             The {@link CallerInfo} instance received from the caller
-     *                                     to validate
-     *                                     against.
+     *                                     to validate against.
      */
     void validateAndAddPrecomputedCallerInfo(IBinder callerToken, Intent intent, int callerUid,
-            String callerPackageName, boolean isCallerShareIdentityEnabled,
-            CallerInfo passedCallerInfo) {
+            boolean isCallerShareIdentityEnabled, CallerInfo passedCallerInfo) {
         if (passedCallerInfo == null) {
             Slog.e(TAG, "validateAndAddPrecomputedCallerInfo: passed caller info is null");
             return;
         }
-        if (!Objects.equals(passedCallerInfo.mPackageName, callerPackageName)
-                || passedCallerInfo.mUid != callerUid) {
+        if (passedCallerInfo.mUid != callerUid) {
             Slog.wtf(TAG, "Caller mismatch detected! Precomputed CallerInfo[uid="
                     + passedCallerInfo.mUid + ", packageName=" + passedCallerInfo.mPackageName
-                    + "] doesn't match with the caller[uid=" + callerUid + ", packageName="
-                    + callerPackageName + "]. Intent[action=" + (intent != null ? intent.getAction()
+                    + "] doesn't match with the caller[uid=" + callerUid
+                    + "]. Intent[action=" + (intent != null ? intent.getAction()
                     : "null") + ", component=" + (intent != null ? intent.getComponent() : "null")
                     + ", flags=" + (intent != null ? intent.getFlags() : 0) + "]");
             return;
@@ -141,7 +137,7 @@ final class ActivityCallerState {
 
         // Reconstruct caller info from intent because isCallerShareIdentityEnabled needs to be
         // reset.
-        final CallerInfo callerInfo = new CallerInfo(callerUid, callerPackageName,
+        final CallerInfo callerInfo = new CallerInfo(callerUid, passedCallerInfo.mPackageName,
                 isCallerShareIdentityEnabled);
         final ArraySet<Uri> contentUris = getContentUrisFromIntent(intent);
         for (int i = contentUris.size() - 1; i >= 0; i--) {

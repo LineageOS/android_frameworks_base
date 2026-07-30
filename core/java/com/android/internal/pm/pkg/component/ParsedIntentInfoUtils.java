@@ -31,6 +31,7 @@ import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.content.res.XmlResourceParser;
 import android.os.PatternMatcher;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Slog;
 import android.util.TypedValue;
 
@@ -47,6 +48,7 @@ import java.io.IOException;
 import java.util.Iterator;
 
 /** @hide */
+@RavenwoodKeepWholeClass
 public class ParsedIntentInfoUtils {
 
     private static final String TAG = ParsingUtils.TAG;

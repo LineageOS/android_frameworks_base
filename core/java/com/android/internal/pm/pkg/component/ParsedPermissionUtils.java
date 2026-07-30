@@ -30,6 +30,7 @@ import android.content.res.TypedArray;
 import android.content.res.XmlResourceParser;
 import android.os.Build;
 import android.permission.flags.Flags;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.ArrayMap;
 import android.util.EventLog;
 import android.util.Slog;
@@ -47,6 +48,7 @@ import java.util.Objects;
 /**
  * @hide
  */
+@RavenwoodKeepWholeClass
 public class ParsedPermissionUtils {
 
     private static final String TAG = ParsingUtils.TAG;

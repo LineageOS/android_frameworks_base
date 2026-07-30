@@ -22,9 +22,7 @@ import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.os.Parcelable;
 
-/**
- * Abstract class used to identify the authority of the {@link EnforcingAdmin}.
- */
+/** Abstract class used to identify the authority of the {@link EnforcingAdmin}. */
 // This is ok as the constructor is package-protected and all subclasses have implemented
 // Parcelable.
 @SuppressLint({"ParcelNotFinal", "ParcelCreator"})
