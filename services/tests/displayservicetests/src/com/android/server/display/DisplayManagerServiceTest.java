@@ -5880,7 +5880,7 @@ public class DisplayManagerServiceTest {
 
     @Test
     @EnableFlags(Flags.FLAG_RELOAD_TOPOLOGIES_CURRENT_THREAD)
-    public void testReloadTopologies_systemReady_singleDisplay() {
+    public void testReloadTopologies_displayAdded_userLocked() {
         DisplayTopologyCoordinator coordinator = mock(DisplayTopologyCoordinator.class);
         mDisplayManager = new DisplayManagerService(mContext, new BasicInjector() {
             @Override
@@ -5895,20 +5895,20 @@ public class DisplayManagerServiceTest {
                 return coordinator;
             }
         });
-        DisplayTopology topology = mock(DisplayTopology.class);
-        when(coordinator.getTopology()).thenReturn(topology);
-        when(topology.hasMultipleDisplays()).thenReturn(false);
+        when(mUserManager.isUserUnlocked(UserHandle.USER_SYSTEM)).thenReturn(false);
 
-        mDisplayManager.systemReady(/* safeMode= */ false);
+        registerDefaultDisplays(mDisplayManager);
         verify(coordinator, never()).loadTopologies();
+        verify(coordinator, never()).reloadUserTopologies(anyInt(), anyBoolean());
 
-        flushHandlers();
+        createFakeDisplayDevice(mDisplayManager, new float[]{60f}, Display.TYPE_EXTERNAL);
         verify(coordinator).loadTopologies();
+        verify(coordinator, never()).reloadUserTopologies(anyInt(), anyBoolean());
     }
 
     @Test
     @EnableFlags(Flags.FLAG_RELOAD_TOPOLOGIES_CURRENT_THREAD)
-    public void testReloadTopologies_systemReady_multipleDisplays() {
+    public void testReloadTopologies_displayAdded_userUnlocked() {
         DisplayTopologyCoordinator coordinator = mock(DisplayTopologyCoordinator.class);
         mDisplayManager = new DisplayManagerService(mContext, new BasicInjector() {
             @Override
@@ -5923,18 +5923,21 @@ public class DisplayManagerServiceTest {
                 return coordinator;
             }
         });
-        DisplayTopology topology = mock(DisplayTopology.class);
-        when(coordinator.getTopology()).thenReturn(topology);
-        when(topology.hasMultipleDisplays()).thenReturn(true);
+        when(mUserManager.isUserUnlocked(UserHandle.USER_SYSTEM)).thenReturn(true);
 
-        mDisplayManager.systemReady(/* safeMode= */ false);
+        registerDefaultDisplays(mDisplayManager);
+        verify(coordinator, never()).loadTopologies();
+        verify(coordinator, never()).reloadUserTopologies(anyInt(), anyBoolean());
 
+        createFakeDisplayDevice(mDisplayManager, new float[]{60f}, Display.TYPE_EXTERNAL);
         verify(coordinator).loadTopologies();
+        verify(coordinator).reloadUserTopologies(UserHandle.USER_SYSTEM,
+                /* isUserSwitching= */ false);
     }
 
     @Test
     @DisableFlags(Flags.FLAG_RELOAD_TOPOLOGIES_CURRENT_THREAD)
-    public void testReloadTopologies_systemReady_multipleDisplays_flagDisabled() {
+    public void testReloadTopologies_displayAdded_flagDisabled() {
         DisplayTopologyCoordinator coordinator = mock(DisplayTopologyCoordinator.class);
         mDisplayManager = new DisplayManagerService(mContext, new BasicInjector() {
             @Override
@@ -5949,15 +5952,15 @@ public class DisplayManagerServiceTest {
                 return coordinator;
             }
         });
-        DisplayTopology topology = mock(DisplayTopology.class);
-        when(coordinator.getTopology()).thenReturn(topology);
-        when(topology.hasMultipleDisplays()).thenReturn(true);
+        when(mUserManager.isUserUnlocked(UserHandle.USER_SYSTEM)).thenReturn(true);
 
-        mDisplayManager.systemReady(/* safeMode= */ false);
+        registerDefaultDisplays(mDisplayManager);
         verify(coordinator, never()).loadTopologies();
+        verify(coordinator, never()).reloadUserTopologies(anyInt(), anyBoolean());
 
-        flushHandlers();
-        verify(coordinator).loadTopologies();
+        createFakeDisplayDevice(mDisplayManager, new float[]{60f}, Display.TYPE_EXTERNAL);
+        verify(coordinator, never()).loadTopologies();
+        verify(coordinator, never()).reloadUserTopologies(anyInt(), anyBoolean());
     }
 
     @Test

@@ -1008,9 +1008,10 @@ class DisplayTopologyCoordinatorTest {
     fun reloadUserTopologies_topologyRestored() {
         val restoredTopology = mock<DisplayTopology>()
         whenever(restoredTopology.copy()).thenReturn(mockTopologyCopy)
+        whenever(mockTopologyStoreManager.reloadUserTopologies(/* userId= */ 10)).thenReturn(true)
         whenever(mockTopologyStoreManager.restoreTopology(mockTopology)).thenReturn(restoredTopology)
 
-        coordinator.reloadUserTopologies(10, /* isUserSwitching= */ false)
+        coordinator.reloadUserTopologies(/* userId= */ 10, /* isUserSwitching= */ false)
 
         verify(mockTopologyStoreManager).reloadUserTopologies(10)
         verify(mockTopologyStoreManager).restoreTopology(mockTopology)
@@ -1030,6 +1031,7 @@ class DisplayTopologyCoordinatorTest {
     fun reloadUserTopologies_topologyNotRestored_userSwitching() {
         whenever(mockTopologyStoreManager.restoreTopology(mockTopology)).thenReturn(null)
         whenever(mockTopologyStoreManager.saveTopology(mockTopology)).thenReturn(true)
+        whenever(mockTopologyStoreManager.reloadUserTopologies(/* userId= */ 10)).thenReturn(true)
 
         coordinator.reloadUserTopologies(10, /* isUserSwitching= */ true)
 
@@ -1043,11 +1045,26 @@ class DisplayTopologyCoordinatorTest {
     @Test
     fun reloadUserTopologies_topologyNotRestored_userNotSwitching() {
         whenever(mockTopologyStoreManager.restoreTopology(mockTopology)).thenReturn(null)
+        whenever(mockTopologyStoreManager.reloadUserTopologies(/* userId= */ 10)).thenReturn(true)
 
         coordinator.reloadUserTopologies(10, /* isUserSwitching= */ false)
 
         verify(mockTopologyStoreManager).reloadUserTopologies(10)
         verify(mockTopologyStoreManager).restoreTopology(mockTopology)
+        verify(mockTopologyChangedCallback, never()).invoke(any())
+        verify(mockTopologyStoreManager, never()).saveTopology(any())
+        verify(mockTopologySavedCallback, never()).invoke()
+    }
+
+    @Test
+    fun reloadUserTopologies_notReloaded() {
+        whenever(mockTopologyStoreManager.restoreTopology(mockTopology)).thenReturn(null)
+        whenever(mockTopologyStoreManager.reloadUserTopologies(/* userId= */ 10)).thenReturn(false)
+
+        coordinator.reloadUserTopologies(10, /* isUserSwitching= */ false)
+
+        verify(mockTopologyStoreManager).reloadUserTopologies(10)
+        verify(mockTopologyStoreManager, never()).restoreTopology(mockTopology)
         verify(mockTopologyChangedCallback, never()).invoke(any())
         verify(mockTopologyStoreManager, never()).saveTopology(any())
         verify(mockTopologySavedCallback, never()).invoke()
