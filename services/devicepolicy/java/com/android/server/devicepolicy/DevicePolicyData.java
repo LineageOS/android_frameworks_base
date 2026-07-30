@@ -370,8 +370,8 @@ class DevicePolicyData {
 
                 if (policyData.mLastNetworkLoggingNotificationTimeMs >= 0) {
                     out.startTag(null, TAG_LAST_NETWORK_LOGGING_NOTIFICATION);
-                    out.attributeLong(null, ATTR_VALUE,
-                            policyData.mLastNetworkLoggingNotificationTimeMs);
+                    out.attributeLong(
+                            null, ATTR_VALUE, policyData.mLastNetworkLoggingNotificationTimeMs);
                     out.endTag(null, TAG_LAST_NETWORK_LOGGING_NOTIFICATION);
                 }
             }

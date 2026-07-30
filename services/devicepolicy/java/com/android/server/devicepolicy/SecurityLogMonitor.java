@@ -578,8 +578,7 @@ class SecurityLogMonitor implements Runnable {
         Slog.i(TAG, "MonitorThread exit.");
     }
 
-    private void notifyDeviceManagementAppIfNeeded(boolean force)
-            throws InterruptedException {
+    private void notifyDeviceManagementAppIfNeeded(boolean force) throws InterruptedException {
         boolean allowRetrievalAndNotifyDeviceManagementApp = false;
         mLock.lockInterruptibly();
         try {

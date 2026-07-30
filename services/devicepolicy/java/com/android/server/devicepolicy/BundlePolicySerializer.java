@@ -167,8 +167,11 @@ final class BundlePolicySerializer extends PolicySerializer<Bundle> {
                     serializer.endTag(null, TAG_VALUE);
                 }
             } else {
-                throw new IllegalArgumentException("Unsupported type in Bundle for key '"
-                        + key + "': " + value.getClass().getName());
+                throw new IllegalArgumentException(
+                        "Unsupported type in Bundle for key '"
+                                + key
+                                + "': "
+                                + value.getClass().getName());
             }
 
             serializer.endTag(null, TAG_ENTRY);
