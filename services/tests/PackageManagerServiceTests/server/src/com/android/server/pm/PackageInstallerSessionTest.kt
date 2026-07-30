@@ -462,7 +462,6 @@ class PackageInstallerSessionTest {
             /* VerifierController */ mMockDeveloperVerifierController,
             /* initialVerificationPolicy */ DEVELOPER_VERIFICATION_POLICY_BLOCK_FAIL_OPEN,
             /* currentVerificationPolicy */ DEVELOPER_VERIFICATION_POLICY_BLOCK_FAIL_CLOSED,
-            /* installDependencyHelper */ null,
             /* restoredOnReboot= */ restoredOnReboot
         )
     }
@@ -518,8 +517,7 @@ class PackageInstallerSessionTest {
                                 mTmpDir,
                                 mock(PackageSessionProvider::class.java),
                                 mock(SilentUpdatePolicy::class.java),
-                                mock(DeveloperVerifierController::class.java),
-                                mock(InstallDependencyHelper::class.java)
+                                mock(DeveloperVerifierController::class.java)
                             )
                             ret.add(session)
                         } catch (e: Exception) {
