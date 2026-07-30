@@ -119,6 +119,7 @@ import android.util.proto.ProtoOutputStream;
 import android.util.proto.ProtoStream;
 import android.util.proto.ProtoUtils;
 import android.view.ContextThemeWrapper;
+import android.view.InflateException;
 import android.view.LayoutInflater;
 import android.view.LayoutInflater.Filter;
 import android.view.MotionEvent;
@@ -1032,6 +1033,14 @@ public class RemoteViews implements Parcelable, Filter {
         }
         return mPortrait != null && mPortrait.hasLegacyLists();
     }
+
+    private static final LayoutInflater.Factory FACTORY_BLOCKS_FRAGMENTS =
+            (name, context, attrs) -> {
+                if ("fragment".equals(name)) {
+                    throw new InflateException("<fragment> tags are not allowed in RemoteViews");
+                }
+                return null;
+            };
 
     private static class RemoteViewsContextWrapper extends ContextWrapper {
         private final Context mContextForResources;
@@ -8683,7 +8692,9 @@ public class RemoteViews implements Parcelable, Filter {
             // we don't add a filter to the static version returned by getSystemService.
             inflater = inflater.cloneInContext(inflationContext);
             inflater.setFilter(shouldUseStaticFilter() ? INFLATER_FILTER : this);
+            inflater.setFactory(FACTORY_BLOCKS_FRAGMENTS);
             if (mLayoutInflaterFactory2 != null) {
+                inflater = inflater.cloneInContext(inflationContext);
                 inflater.setFactory2(mLayoutInflaterFactory2);
             }
             v = inflater.inflate(rv.getLayoutId(), parent, false);

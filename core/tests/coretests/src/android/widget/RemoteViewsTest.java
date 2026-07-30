@@ -80,6 +80,7 @@ import android.util.SizeF;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
 import android.view.ContextThemeWrapper;
+import android.view.InflateException;
 import android.view.LayoutInflater;
 import android.view.RemotableViewMethod;
 import android.view.View;
@@ -1064,6 +1065,12 @@ public class RemoteViewsTest {
         TextView replacedTextView = inflated.findViewById(R.id.text);
         assertSame(replacement, replacedTextView);
         assertEquals(testText, replacedTextView.getText());
+    }
+
+    @Test
+    public void inflate_withFragment_throwsInflateException() {
+        final RemoteViews rv = new RemoteViews(mPackage, R.layout.remote_views_fragment_test);
+        assertThrows(InflateException.class, () -> rv.apply(mContext, mContainer));
     }
 
     @Test
