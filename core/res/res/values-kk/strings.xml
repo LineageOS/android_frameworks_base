@@ -419,6 +419,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"Дисплейдің скриншотын жасай аласыз."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"Алғы көрініс, <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"жабу"</string>
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"кіру экранында әрекеттерді іске қосу"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"Қолданбаға аккаунтқа кіру экранында әрекеттерді іске қосуға рұқсат береді (арнайы аккаунтқа кіру мәзірін орналастыратын бейтарап кеңістік; бұл құлыптаулы экраннан немесе пайдаланушы ауыстырғышынан өзгеше)."</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"күйін көрсету тақтасын өшіру немесе өзгерту"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"Қолданбаға күй жолағын өшіруге немесе жүйелік белгішелерді қосуға және жоюға рұқсат береді."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"күй жолағы болу"</string>
@@ -2190,8 +2192,8 @@
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Экран құлпы PIN коды, өрнек немесе құпия сөз болуы мүмкін. Оны құрылғының құлпын ашу және құлыпталған қолданбаларға кіру үшін пайдаланасыз."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Алдымен экран құлпын қосыңыз"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> құлыпталды."</string>
-    <string name="enable_app_lock_failure_toast_message" msgid="1055838896510445566">"<xliff:g id="APP_NAME">%1$s</xliff:g> қолданбасын құлыптау мүмкін емес."</string>
-    <string name="disable_app_lock_success_toast_message" msgid="360172251656799346">"Қолданба құлпы өшірілді."</string>
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"<xliff:g id="APP_NAME">%1$s</xliff:g> қолданбасын құлыптау мүмкін емес."</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"Қолданба құлпы өшірілді."</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Қолданба құлпы <xliff:g id="APP_NAME">%1$s</xliff:g> қолданбасына қосылады."</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Қолданба құлпы <xliff:g id="APP_NAME">%1$s</xliff:g> құрылғысынан өшіріледі."</string>
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Бұл қолданба құлыппен қорғалған."</string>
@@ -2222,10 +2224,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"Хабарларыңызға рұқсаты бар қолданбалар"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Барлығын көру"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Жалғастыру"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (1734484532709325836) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (5765163155407037532) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"Енді бір уақытта бірнеше қолданбаға құлып қоюға болады"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"<xliff:g id="APP_NAME">%1$s</xliff:g> құлыпталды. Қолданба құлпын кез келген уақытта \"Параметрлер\" бөлімінен жылдам басқара аласыз. Қауіпсіздікті күшейту үшін қолданбаларға кіру рұқсатын тек биометриямен шектеуге болады."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Жұмыс қолданбаларын қайта қосасыз ба?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Қайта қосу"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Құтқару қызметіне қоңырау шалу"</string>
@@ -2773,33 +2773,33 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Мазаламау режимін синхрондау"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Мазаламау режимі"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Маңайдағы құрылғыдан синхрондалды."</string>
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> қолданбасындағы тапсырманы автоматтандыру орындалып жатыр"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> <xliff:g id="APP_LIST">%2$s</xliff:g> қолданбаларын автоматтандырып жатыр."</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Тапсырманы тоқтату"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> құрылғысынан ажыратылды."</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Аралық құрылғы экранын автоматтандыру"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Синхрондалған құрылғыларға көшірілді."</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> қолданбасынан қойылды."</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> қолданбасынан <xliff:g id="APP_NAME">%1$s</xliff:g> қолданбасына қойылды."</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Дүкен күйі өзгертілді"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Бұл қолданба дүкені Android жүйесінде тіркелмеген. "<a href="https://support.google.com/android">"Толық ақпарат"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Есте сақтаңыз"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Бұл қолданбаның құрылғыңыздағы қолданбаларды орнатуға және басқаруға рұқсаты бар."</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Сенімсіз дереккөздерден қолданбаларды орнату құрылғыңыз бен деректеріңізге қауіп төндіруі мүмкін. Таңдалған параметрді "<annotation id="settings_link">"параметрлер"</annotation>" бөлімінде өзгертуге болады."</string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"Жабу"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Қолданба тіркелген қолданба дүкені болып табылады"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Бұл қолданба дүкені Android жүйесінде тіркелген және құрылғыңыздағы қолданбаларды орнатып, басқара алады."</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Қолданбаға қатысты пікірлерді, жүктеп алу және жаңарту әрекеттерін әзірлеуші (%1$s) реттейді."</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Қолданбаға қатысты пікірлерді, жүктеп алу және жаңарту әрекеттерін әзірлеуші реттейді."</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"Тіркелген қолданба дүкендері туралы "<a href="https://support.google.com/android">"толық ақпарат алыңыз"</a>"."</string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"Дүкеннің шарттарын, саясаттарын және қолдау қызметін қараңыз."</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Түсінікті"</string>
+    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
     <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
+    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
     <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
+    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
     <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
+    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
     <skip />
 </resources>

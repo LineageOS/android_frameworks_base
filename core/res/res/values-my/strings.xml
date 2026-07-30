@@ -419,6 +419,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"ဖန်သားပြင်ပြသမှုကို ဓာတ်ပုံရိုက်နိုင်ပါသည်။"</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> အစမ်းကြည့်ခြင်း"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"ပယ်ရန်"</string>
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"အကောင့်ဝင်သည့် စခရင်တွင် လုပ်ဆောင်ချက်များ စတင်ရန်"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"အက်ပ်အား အကောင့်ဝင်သည့် စခရင်တွင် လုပ်ဆောင်ချက်များ စတင်ခွင့်ပြုသည် (၎င်းသည် သီးသန့် အကောင့်ဝင်မီနူး ပါရှိသည့် ကြားနေ နေရာဖြစ်ပြီး လော့ခ်စခရင် သို့မဟုတ် အသုံးပြုသူပြောင်းသည့်နေရာနှင့် မတူပါ)။"</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"အခြေအနေပြဘားအား အလုပ်မလုပ်ခိုင်းရန်သို့မဟုတ် မွမ်းမံရန်"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"အက်ပ်အား အခြေအနေပြ ဘားကို ပိတ်ခွင့် သို့မဟတ် စနစ် အိုင်ကွန်များကို ထည့်ခြင်း ဖယ်ရှားခြင်း ပြုလုပ်ခွင့် ပြုသည်။"</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"အခြေအနေပြ ဘားဖြစ်ပါစေ"</string>
@@ -2190,8 +2192,10 @@
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"စခရင်လော့ခ်သည် ပင်နံပါတ်၊ ပုံဖော်ခြင်း (သို့) စကားဝှက် ဖြစ်နိုင်သည်။ သင့်စက်လော့ခ်ဖွင့်ရန်နှင့် လော့ခ်ချထားသောအက်ပ်များ သုံးရန် ၎င်းကို အသုံးပြုပါမည်။"</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"ဦးစွာ စခရင်လော့ခ် ထည့်ပါ"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> ကို လော့ခ်ချထားသည်"</string>
-    <string name="enable_app_lock_failure_toast_message" msgid="1055838896510445566">"<xliff:g id="APP_NAME">%1$s</xliff:g> ကို လော့ခ်ချ၍မရလိုက်ပါ"</string>
-    <string name="disable_app_lock_success_toast_message" msgid="360172251656799346">"အက်ပ်လော့ခ်ကို ဖယ်ရှားလိုက်သည်"</string>
+    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
+    <skip />
+    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
+    <skip />
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"အက်ပ်လော့ခ်ကို <xliff:g id="APP_NAME">%1$s</xliff:g> တွင် ထည့်ပါမည်"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"အက်ပ်လော့ခ်ကို <xliff:g id="APP_NAME">%1$s</xliff:g> မှ ဖယ်ရှားပါမည်"</string>
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"ဤအက်ပ်ကို အက်ပ်လော့ခ်ချခြင်းဖြင့် ကာကွယ်ထားသည်"</string>
@@ -2222,10 +2226,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"မက်ဆေ့ဂျ်သုံးခွင့်ရှိသော အက်ပ်များ"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"အားလုံးကြည့်ရန်"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"ရှေ့ဆက်ရန်"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (1734484532709325836) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (5765163155407037532) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"အက်ပ်လော့ခ်ကို အက်ပ်များစွာ၌ တစ်ပြိုင်နက် ထည့်နိုင်ပါပြီ"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"<xliff:g id="APP_NAME">%1$s</xliff:g> ကို လော့ခ်ချထားသည်။ ဆက်တင်များတွင် အက်ပ်လော့ခ်ကို အချိန်မရွေး အမြန်စီမံနိုင်သည်။ အပိုဆောင်းလုံခြုံရေးအတွက် သင်၏ဇီဝမက်ထရစ်များကိုသာ သတ်မှတ်ခြင်းဖြင့် သင့်အက်ပ်များ သုံးခွင့်ကိုလည်း ကန့်သတ်နိုင်သည်။"</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"အလုပ်သုံးအက်ပ် ပြန်ဖွင့်မလား။"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"ပြန်ဖွင့်ရန်"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"အရေးပေါ်"</string>
@@ -2773,33 +2775,38 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"မနှောင့်ယှက်ရ စင့်ခ်လုပ်ခြင်း"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"မနှောင့်ယှက်ရ"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"အနီးတစ်ဝိုက်ရှိ စက်မှ စင့်ခ်လုပ်ထားသည်"</string>
+    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"သင်၏ စင့်ခ်လုပ်ထားသော စက်များသို့ မိတ္တူကူးထားသည်"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> မှ ကူးထည့်ထားသည်"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> မှ <xliff:g id="APP_NAME">%1$s</xliff:g> သို့ ကူးထည့်ထားသည်"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"စတိုးအခြေအနေ ပြောင်းသွားသည်"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"ဤအက်ပ်စတိုးကို Android တွင် မှတ်ပုံတင်မထားတော့ပါ။ "<a href="https://support.google.com/android">"ပိုလေ့လာရန်"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"သတိပြုရန်"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"ဤအက်ပ်သည် သင့်စက်တွင် အက်ပ်များ ထည့်သွင်းရန်နှင့် စီမံရန် ခွင့်ပြုချက်ရှိသည်။"</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"စိတ်မချရသော ရင်းမြစ်များမှ အက်ပ်များ ထည့်သွင်းခြင်းသည် သင့်စက်နှင့် ဒေတာကို အန္တရာယ်ဖြစ်စေနိုင်သည်။ သင်၏သတ်မှတ်ချက်ကို "<annotation id="settings_link">"ဆက်တင်များ"</annotation>" တွင် အပ်ဒိတ်လုပ်နိုင်သည်"</string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"ပိတ်ရန်"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"ဤအက်ပ်သည် မှတ်ပုံတင်ထားသော အက်ပ်စတိုး ဖြစ်သွားပြီ"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"ဤအက်ပ်စတိုးကို Android တွင် မှတ်ပုံတင်ထားပြီး ၎င်းသည် သင့်စက်တွင် အက်ပ်များ ထည့်သွင်းနိုင်၊ စီမံနိုင်သည်"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"အက်ပ်သုံးသပ်ချက်၊ ဒေါင်းလုဒ်နှင့် အပ်ဒိတ်အားလုံးကို ဆော့ဖ်ဝဲရေးသူ %1$s က စီမံသည်။"</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"အက်ပ်သုံးသပ်ချက်၊ ဒေါင်းလုဒ်နှင့် အပ်ဒိတ်အားလုံးကို ဆော့ဖ်ဝဲရေးသူက စီမံသည်။"</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"မှတ်ပုံတင်ထားသော အက်ပ်စတိုးများအကြောင်း "<a href="https://support.google.com/android">"ပိုလေ့လာရန်"</a></string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"စတိုး စည်းမျဉ်းများ၊ မူဝါဒများနှင့် အကူအညီကို ကြည့်ပါ"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ရပါပြီ"</string>
+    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
     <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
+    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
     <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
+    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
     <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
+    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
     <skip />
 </resources>

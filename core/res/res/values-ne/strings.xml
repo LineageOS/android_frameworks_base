@@ -419,6 +419,10 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"डिस्प्लेको स्क्रिनसट लिन सकिन्छ।"</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"प्रिभ्यू, <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"हटाउनुहोस्"</string>
+    <!-- no translation found for permlab_startActivitiesOnLoginScreen (6582886820903958481) -->
+    <skip />
+    <!-- no translation found for permdesc_startActivitiesOnLoginScreen (597018434377314126) -->
+    <skip />
     <string name="permlab_statusBar" msgid="8798267849526214017">"स्थिति पट्टिलाई अक्षम वा संशोधित गर्नुहोस्"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"स्थिति पट्टि असक्षम पार्न वा प्रणाली आइकनहरू थप्न र हटाउन एपलाई अनुमति दिन्छ।"</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"स्टाटस बार हुन दिनुहोस्"</string>
@@ -2190,8 +2194,10 @@
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"तपाईंको स्क्रिन लक PIN, प्याटर्न वा पासवर्ड हुन सक्छ। तपाईंले आफ्नो डिभाइस अनलक गर्न र लक गरिएका एपहरू एक्सेस गर्न यो स्क्रिन लक प्रयोग गर्नु पर्ने हुन्छ।"</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"सर्वप्रथम स्क्रिन लक राख्नुहोस्"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> लक गरिएको छ"</string>
-    <string name="enable_app_lock_failure_toast_message" msgid="1055838896510445566">"<xliff:g id="APP_NAME">%1$s</xliff:g> लक गर्न सकिएन"</string>
-    <string name="disable_app_lock_success_toast_message" msgid="360172251656799346">"एप लक हटाइएको छ"</string>
+    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
+    <skip />
+    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
+    <skip />
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"<xliff:g id="APP_NAME">%1$s</xliff:g> मा एप लक हालिने छ"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"<xliff:g id="APP_NAME">%1$s</xliff:g> बाट एप लक हटाइने छ"</string>
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"यो एप \"एप लक\" प्रयोग गरी सुरक्षित पारिएको छ"</string>
@@ -2222,10 +2228,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"तपाईंका म्यासेजहरूको एक्सेस भएका एपहरू"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"सबै हेर्नुहोस्"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"जारी राख्नुहोस्"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (1734484532709325836) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (5765163155407037532) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"तपाईं अब एकै पटकमा एकभन्दा बढी एपहरूमा एप लक हाल्न सक्नुहुन्छ"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"<xliff:g id="APP_NAME">%1$s</xliff:g> लक गरिएको छ। जुनसुकै बेला सेटिङमा गई एप लक तुरुन्तै व्यवस्थापन गर्नुहोस्। अतिरिक्त सुरक्षाका निम्ति तपाईं आफ्नो बायोमेट्रिक्स मात्र प्रयोग गर्न मिल्ने बनाएर आफ्ना एपहरूको एक्सेस सीमित पार्न पनि सक्नुहुन्छ।"</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"वर्क एपहरू अनपज गर्ने हो?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"अनपज गर्नुहोस्"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"आपत्‌कालीन"</string>
@@ -2773,6 +2777,16 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Do Not Disturb सिंक गर्ने सुविधा"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Do Not Disturb"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"तपाईंको नजिकैको डिभाइसबाट सिंक गरिएको"</string>
+    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"तपाईंका सिंक गरिएका डिभाइसहरूमा कपी गरिएको छ"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> बाट पेस्ट गरियो"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> बाट <xliff:g id="APP_NAME">%1$s</xliff:g> मा पेस्ट गरियो"</string>
@@ -2801,5 +2815,13 @@
     <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
     <skip />
     <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
     <skip />
 </resources>

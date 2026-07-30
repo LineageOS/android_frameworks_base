@@ -420,6 +420,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"Var izveidot displeja ekrānuzņēmumu."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> (priekšskatījums)"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"nerādīt"</string>
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"aktivizēt darbības pieteikšanās ekrānā"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"Ļauj lietotnei aktivizēt darbības pieteikšanās ekrānā (neitrālā vietā, kurā pieejama īpaša pieteikšanās izvēlne; tā atšķiras no bloķēšanas ekrāna vai lietotāju pārslēdzēja)."</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"atspējot vai pārveidot statusa joslu"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"Ļauj lietotnei atspējot statusa joslu vai pievienot un noņemt sistēmas ikonas."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"Būt par statusa joslu"</string>
@@ -2191,8 +2193,10 @@
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Ekrāna bloķēšanai var izmantot PIN, kombināciju vai paroli. To izmantosiet, lai atbloķētu savu ierīci un piekļūtu bloķētām lietotnēm."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Vispirms pievienojiet ekrāna bloķēšanu"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"Lietotne <xliff:g id="APP_NAME">%1$s</xliff:g> ir bloķēta"</string>
-    <string name="enable_app_lock_failure_toast_message" msgid="1055838896510445566">"Nevar bloķēt lietotni <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="disable_app_lock_success_toast_message" msgid="360172251656799346">"Lietotnes bloķēšana ir noņemta"</string>
+    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
+    <skip />
+    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
+    <skip />
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Lietotnes bloķēšana tiks pievienota lietotnei <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Lietotnes bloķēšana tiks noņemta no lietotnes <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Šī lietotne ir aizsargāta, izmantojot lietotņu bloķēšanu."</string>
@@ -2223,10 +2227,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"Lietotnes, kurām ir piekļuve ziņojumiem"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Skatīt visu"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Turpināt"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (1734484532709325836) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (5765163155407037532) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"Tagad varat vienlaikus pievienot lietotņu bloķēšanu vairākām lietotnēm."</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"Lietotne <xliff:g id="APP_NAME">%1$s</xliff:g> ir bloķēta. Iestatījumos varat jebkurā laikā ātri pārvaldīt lietotņu bloķēšanu. Lai uzlabotu drošību, varat arī ierobežot piekļuvi lietotnēm, pieprasot tikai jūsu biometrijas datus."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Vai aktivizēt darba lietotnes?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Aktivizēt"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Ārkārtas zvans"</string>
@@ -2774,33 +2776,38 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Režīma “Netraucēt” sinhronizācija"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Režīms “Netraucēt”"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Sinhronizēts no tuvumā esošas ierīces"</string>
+    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Tika kopēts uz jūsu sinhronizētajām ierīcēm"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Tika ielīmēti dati no ierīces <xliff:g id="DEVICE_NAME">%1$s</xliff:g>."</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"Lietotnē <xliff:g id="APP_NAME">%1$s</xliff:g> tika ielīmēti dati no ierīces<xliff:g id="DEVICE_NAME">%2$s</xliff:g>."</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Veikala statuss ir mainīts"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Šis lietotņu veikals vairs nav reģistrēts Android platformā. "<a href="https://support.google.com/android">"Uzzināt vairāk"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Svarīga informācija"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Šai lietotnei ir atļauja instalēt un pārvaldīt lietotnes jūsu ierīcē."</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Instalējot lietotnes no neuzticamiem avotiem, var tikt apdraudēta jūsu ierīce un dati. Varat atjaunināt savu izvēli "<annotation id="settings_link">"iestatījumos"</annotation>"."</string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"Aizvērt"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Šī lietotne tagad ir reģistrēts lietotņu veikals"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Šis lietotņu veikals ir reģistrēts Android platformā un var instalēt un pārvaldīt lietotnes jūsu ierīcē."</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Visas lietotņu atsauksmes, lejupielādes un atjauninājumus pārvalda izstrādātājs %1$s."</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Visas lietotņu atsauksmes, lejupielādes un atjauninājumus pārvalda izstrādātājs."</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Uzziniet vairāk"</a>" par reģistrētiem lietotņu veikaliem"</string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"Skatīt veikala noteikumus, politikas un atbalstu"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Labi"</string>
+    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
     <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
+    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
     <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
+    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
     <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
+    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
     <skip />
 </resources>

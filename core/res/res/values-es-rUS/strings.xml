@@ -420,6 +420,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"Puede tomar capturas de pantalla."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"Vista previa, <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"descartar"</string>
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"inicia actividades en la pantalla de acceso"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"Permite que la app inicie actividades en la pantalla de acceso (un espacio independiente que incluye un menú de acceso dedicado; es diferente a la pantalla de bloqueo o el selector de usuarios)."</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"desactivar o modificar la barra de estado"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"Permite que la aplicación inhabilite la barra de estado o que agregue y elimine íconos del sistema."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"aparecer en la barra de estado"</string>
@@ -2191,8 +2193,10 @@
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"El bloqueo de pantalla puede ser un PIN, un patrón o una contraseña. Lo usarás para desbloquear el dispositivo y acceder a las apps bloqueadas."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Primero, agrega un bloqueo de pantalla"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"Se bloqueó <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="enable_app_lock_failure_toast_message" msgid="1055838896510445566">"No se puede bloquear <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="disable_app_lock_success_toast_message" msgid="360172251656799346">"Se quitó el bloqueo de apps"</string>
+    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
+    <skip />
+    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
+    <skip />
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Se agregará el bloqueo de apps a <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Se quitará el bloqueo de apps de <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Esta app está protegida con el bloqueo de apps"</string>
@@ -2223,10 +2227,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"Apps con acceso a tus mensajes"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Ver todo"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Continuar"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (1734484532709325836) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (5765163155407037532) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"Ahora puedes agregar el bloqueo de apps a varias apps a la vez"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"Se bloqueó <xliff:g id="APP_NAME">%1$s</xliff:g>. Administra rápidamente el bloqueo de apps en cualquier momento desde Configuración. Para mayor seguridad, también puedes limitar el acceso a tus apps y requerir solo tus datos biométricos."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"¿Reanudar apps de trabajo?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Reanudar"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Emergencia"</string>
@@ -2774,33 +2776,38 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Sincronización de No interrumpir"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"No interrumpir"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Se sincronizó desde tu dispositivo cercano"</string>
+    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Se copió en tus dispositivos sincronizados"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Se pegó contenido de <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> pegó contenido de <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Se cambió el estado de la tienda"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Esta tienda de aplicaciones ya no está registrada en Android. "<a href="https://support.google.com/android">"Más información"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Información importante"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Esta app tiene permiso para instalar y administrar apps en tu dispositivo."</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"La instalación de apps de fuentes no confiables puede poner en riesgo tu dispositivo y tus datos. Puedes actualizar tus preferencias desde la "<annotation id="settings_link">"configuración"</annotation></string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"Cerrar"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Esta app es una tienda de aplicaciones registrada"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Esta tienda de aplicaciones está registrada en Android y puede instalar y administrar apps en tu dispositivo"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"El desarrollador, %1$s, administra las opiniones, las descargas y las actualizaciones de las apps."</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"El desarrollador administra las opiniones, las descargas y las actualizaciones de las apps."</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Más información"</a>" sobre las tiendas de aplicaciones registradas"</string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"Visualiza las condiciones, las políticas y la asistencia de la tienda"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Entendido"</string>
+    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
     <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
+    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
     <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
+    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
     <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
+    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
     <skip />
 </resources>
