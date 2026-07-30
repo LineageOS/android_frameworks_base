@@ -741,9 +741,14 @@ public class Cuj {
     public static final int CUJ_STATUS_BAR_HEADLINE_SWIPE = 193;
     public static final int CUJ_STATUS_BAR_HEADLINE_SYSTEM_TRANSITION = 194;
 
+    /**
+     * Tracks the Face Auth Low Light illumination screen animation.
+     */
+    public static final int CUJ_FACE_AUTH_LOW_LIGHT_ANIMATION = 195;
+
     // When adding a CUJ, update this and make sure to also update CUJ_TO_STATSD_INTERACTION_TYPE.
-    @VisibleForTesting
-    static final int LAST_CUJ = CUJ_STATUS_BAR_HEADLINE_SYSTEM_TRANSITION;
+
+    @VisibleForTesting static final int LAST_CUJ = CUJ_FACE_AUTH_LOW_LIGHT_ANIMATION;
 
     /** @hide */
     @IntDef({
@@ -930,6 +935,7 @@ public class Cuj {
         CUJ_STATUS_BAR_HEADLINE_COLLAPSE,
         CUJ_STATUS_BAR_HEADLINE_SWIPE,
         CUJ_STATUS_BAR_HEADLINE_SYSTEM_TRANSITION,
+        CUJ_FACE_AUTH_LOW_LIGHT_ANIMATION,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface CujType {}
@@ -1152,6 +1158,9 @@ public class Cuj {
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_STATUS_BAR_HEADLINE_SYSTEM_TRANSITION] =
                 FrameworkStatsLog
                         .UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__STATUS_BAR_HEADLINE_SYSTEM_TRANSITION;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_FACE_AUTH_LOW_LIGHT_ANIMATION] =
+            FrameworkStatsLog
+            .UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__FACE_AUTH_LOW_LIGHT_ANIMATION;
     }
 
     private Cuj() {
@@ -1536,6 +1545,8 @@ public class Cuj {
                 return "STATUS_BAR_HEADLINE_SWIPE";
             case CUJ_STATUS_BAR_HEADLINE_SYSTEM_TRANSITION:
                 return "STATUS_BAR_HEADLINE_SYSTEM_TRANSITION";
+            case CUJ_FACE_AUTH_LOW_LIGHT_ANIMATION:
+                return "FACE_AUTH_LOW_LIGHT_ANIMATION";
         }
         return "UNKNOWN";
     }
