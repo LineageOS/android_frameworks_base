@@ -53,7 +53,9 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -65,9 +67,11 @@ import org.mockito.Mock
 import org.mockito.Mockito.any
 import org.mockito.Mockito.anyInt
 import org.mockito.Mockito.anyLong
+import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.eq
 import org.mockito.Mockito.never
+import org.mockito.Mockito.spy
 import org.mockito.Mockito.verify
 import org.mockito.MockitoAnnotations
 
@@ -77,7 +81,6 @@ import org.mockito.MockitoAnnotations
  * Build/Install/Run: atest
  * FrameworksMockingServicesTests:com.android.server.contentrestriction.ContentRestrictionServiceTest
  */
-// TODO(b/469111708): Add the test directories to the `PREUPLOAD.cfg`.
 @RunWith(AndroidJUnit4::class)
 class ContentRestrictionServiceTest {
 
@@ -114,7 +117,7 @@ class ContentRestrictionServiceTest {
         val tempFile = File.createTempFile("test_pfd", null)
         tempFile.deleteOnExit()
         val realPfd = ParcelFileDescriptor.open(tempFile, ParcelFileDescriptor.MODE_READ_ONLY)
-        mockData = org.mockito.Mockito.spy(realPfd)
+        mockData = spy(realPfd)
 
         userId = UserHandle.getCallingUserId()
         context = ApplicationProvider.getApplicationContext()
@@ -283,9 +286,7 @@ class ContentRestrictionServiceTest {
     @Throws(RemoteException::class)
     fun testRequestClassification_multipleApps_allAllow_returnsTrue() {
         val packages = listOf("app1", "app2")
-        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_CONTENT_SAFETY), any()))
-            .thenReturn(packages)
-        service.mInternal.setContentRestrictionPackages(userId, packages, "test_source")
+        setupContentRestrictionPackages(packages)
 
         val callback = mock<IContentSafetyCallback>()
         val content = ClassifiableContent.Builder(mockLocusId, "text/plain").setUri(mockUri).build()
@@ -315,9 +316,7 @@ class ContentRestrictionServiceTest {
     @Throws(RemoteException::class, IOException::class)
     fun testRequestClassification_multipleApps_withPipe_multiplexesSuccessfully() {
         val packages = listOf("app1", "app2")
-        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_CONTENT_SAFETY), any()))
-            .thenReturn(packages)
-        service.mInternal.setContentRestrictionPackages(userId, packages, "test_source")
+        setupContentRestrictionPackages(packages)
 
         val pipe = ParcelFileDescriptor.createPipe()
         val readPfd = pipe[0]
@@ -356,9 +355,9 @@ class ContentRestrictionServiceTest {
 
         assertNotNull(pfd1)
         assertNotNull(pfd2)
-        assertTrue(pfd1 !== readPfd)
-        assertTrue(pfd2 !== readPfd)
-        assertTrue(pfd1 !== pfd2)
+        assertNotSame(readPfd, pfd1)
+        assertNotSame(readPfd, pfd2)
+        assertNotSame(pfd1, pfd2)
 
         assertEquals("Hello, World!", receivedText1.get())
         assertEquals("Hello, World!", receivedText2.get())
@@ -368,9 +367,7 @@ class ContentRestrictionServiceTest {
     @Throws(RemoteException::class, IOException::class)
     fun testRequestClassification_multipleApps_withSocket_multiplexesSuccessfully() {
         val packages = listOf("app1", "app2")
-        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_CONTENT_SAFETY), any()))
-            .thenReturn(packages)
-        service.mInternal.setContentRestrictionPackages(userId, packages, "test_source")
+        setupContentRestrictionPackages(packages)
 
         val socketPair = ParcelFileDescriptor.createSocketPair()
         val socketA = socketPair[0]
@@ -409,9 +406,9 @@ class ContentRestrictionServiceTest {
 
         assertNotNull(pfd1)
         assertNotNull(pfd2)
-        assertTrue(pfd1 !== socketA)
-        assertTrue(pfd2 !== socketA)
-        assertTrue(pfd1 !== pfd2)
+        assertNotSame(socketA, pfd1)
+        assertNotSame(socketA, pfd2)
+        assertNotSame(pfd1, pfd2)
 
         assertEquals("Socket Data!", receivedText1.get())
         assertEquals("Socket Data!", receivedText2.get())
@@ -421,9 +418,7 @@ class ContentRestrictionServiceTest {
     @Throws(RemoteException::class)
     fun testRequestClassification_multipleApps_oneBlocks_returnsFalse() {
         val packages = listOf("app1", "app2")
-        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_CONTENT_SAFETY), any()))
-            .thenReturn(packages)
-        service.mInternal.setContentRestrictionPackages(userId, packages, "test_source")
+        setupContentRestrictionPackages(packages)
 
         val callback = mock<IContentSafetyCallback>()
         val content = ClassifiableContent.Builder(mockLocusId, "text/plain").setUri(mockUri).build()
@@ -458,11 +453,8 @@ class ContentRestrictionServiceTest {
 
         val callback = mock<IContentSafetyCallback>()
 
-        try {
+        assertThrows(IllegalArgumentException::class.java) {
             service.requestClassification(userId, content, callback)
-            org.junit.Assert.fail("Expected IllegalArgumentException")
-        } catch (e: IllegalArgumentException) {
-            // expected
         }
 
         verify(mockData).close()
@@ -478,11 +470,8 @@ class ContentRestrictionServiceTest {
 
         val callback = mock<IContentSafetyCallback>()
 
-        try {
+        assertThrows(IllegalArgumentException::class.java) {
             service.requestClassification(userId, content, callback)
-            org.junit.Assert.fail("Expected IllegalArgumentException")
-        } catch (e: IllegalArgumentException) {
-            // expected
         }
 
         verify(mockData).close()
@@ -502,11 +491,8 @@ class ContentRestrictionServiceTest {
         // Trigger different userId to force permission check
         val differentUserId = userId + 1
 
-        try {
+        assertThrows(SecurityException::class.java) {
             service.requestClassification(differentUserId, content, callback)
-            org.junit.Assert.fail("Expected SecurityException")
-        } catch (e: SecurityException) {
-            // expected
         }
 
         verify(mockData).close()
@@ -583,13 +569,11 @@ class ContentRestrictionServiceTest {
 
         val callback = mock<IContentSafetyCallback>()
 
-        try {
-            service.requestClassification(userId, content, callback)
-            org.junit.Assert.fail("Expected IllegalArgumentException")
-        } catch (e: IllegalArgumentException) {
-            // expected
-            assertTrue(e.message!!.contains("ParcelFileDescriptor is not read-only"))
-        }
+        val e =
+            assertThrows(IllegalArgumentException::class.java) {
+                service.requestClassification(userId, content, callback)
+            }
+        assertTrue(e.message!!.contains("ParcelFileDescriptor is not read-only"))
 
         verify(mockData).close()
     }
@@ -829,7 +813,7 @@ class ContentRestrictionServiceTest {
             service.getClassifyingPackage(userId, callerPackage, mockLocusId),
         )
 
-        org.mockito.Mockito.clearInvocations(mockAppBindingService)
+        clearInvocations(mockAppBindingService)
 
         val connectionAllow = createMockConnection(filterAppPackage, true)
         service.requestClassification(userId, content, callback)
@@ -879,11 +863,8 @@ class ContentRestrictionServiceTest {
         // Mock non-system caller UID to trigger SecurityException
         whenever(mockInjector.callingUid).thenReturn(12345)
 
-        try {
+        assertThrows(SecurityException::class.java) {
             service.getClassifyingPackage(userId, "foreign_app", mockLocusId)
-            org.junit.Assert.fail("Should have thrown SecurityException")
-        } catch (e: SecurityException) {
-            // Expected
         }
     }
 
@@ -914,9 +895,7 @@ class ContentRestrictionServiceTest {
     @Throws(RemoteException::class, IOException::class)
     fun testRequestClassification_rateLimiterExhausted_fallsBackToOriginalPfd() {
         val packages = listOf("app1", "app2")
-        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_CONTENT_SAFETY), any()))
-            .thenReturn(packages)
-        service.mInternal.setContentRestrictionPackages(userId, packages, "test_source")
+        setupContentRestrictionPackages(packages)
 
         // Exhaust the rate limiter by adding 100 dummy multiplexers
         val dummyContent =
@@ -969,9 +948,7 @@ class ContentRestrictionServiceTest {
     @Throws(RemoteException::class, IOException::class)
     fun testRequestClassification_multipleApps_oneWriteFails_othersSucceed() {
         val packages = listOf("app1", "app2")
-        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_CONTENT_SAFETY), any()))
-            .thenReturn(packages)
-        service.mInternal.setContentRestrictionPackages(userId, packages, "test_source")
+        setupContentRestrictionPackages(packages)
 
         val pipe = ParcelFileDescriptor.createPipe()
         val readPfd = pipe[0]
@@ -1034,6 +1011,15 @@ class ContentRestrictionServiceTest {
 
         // And verify that classification completes successfully
         verify(callback).onResult(any())
+    }
+
+    private fun setupContentRestrictionPackages(
+        packages: List<String>,
+        source: String = "test_source",
+    ) {
+        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_CONTENT_SAFETY), any()))
+            .thenReturn(packages)
+        service.mInternal.setContentRestrictionPackages(userId, packages, source)
     }
 
     private fun setServiceEnabled(enabled: Boolean) {
