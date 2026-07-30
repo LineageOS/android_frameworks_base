@@ -3230,7 +3230,8 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      * shortcut is triggered but no service is assigned.
      */
     private void showAccessibilityTargetsSelection(int displayId, int shortcutType, int userId) {
-        if (shortcutType == TOP_ROW_KEY) {
+        if (android.view.accessibility.Flags.a11yButtonUsabilityImprovements()
+                || shortcutType == TOP_ROW_KEY) {
             // Top row keys usually interact with SystemUI directly via Broadcast
             launchShortcutChooserSystemUiDialog(displayId, shortcutType);
         } else {

@@ -153,6 +153,7 @@ import com.android.compatibility.common.util.TestUtils;
 import com.android.internal.R;
 import com.android.internal.accessibility.AccessibilityShortcutController;
 import com.android.internal.accessibility.common.KeyGestureEventConstants;
+import com.android.internal.accessibility.common.ShortcutChooserDialogConstants;
 import com.android.internal.accessibility.common.ShortcutConstants;
 import com.android.internal.accessibility.common.ShortcutConstants.FloatingMenuSize;
 import com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType;
@@ -213,6 +214,7 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 @RunWith(AndroidTestingRunner.class)
 @TestableLooper.RunWithLooper
+@SuppressWarnings("GuardedBy")
 public class AccessibilityManagerServiceTest {
     @Rule
     public final A11yTestableContext mTestableContext = new A11yTestableContext(
@@ -2682,6 +2684,40 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_A11Y_BUTTON_USABILITY_IMPROVEMENTS)
+    public void showA11yTargetSelection_hardware_showSysUiDialog() {
+        mFakePermissionEnforcer.grant(Manifest.permission.MANAGE_ACCESSIBILITY);
+        final AccessibilityUserState userState = mA11yms.mUserStates.get(
+                mA11yms.getCurrentUserIdLocked());
+        userState.updateShortcutTargetsLocked(
+                Set.of("Foo", "Bar"), HARDWARE);
+
+        mA11yms.performAccessibilityShortcut(Display.DEFAULT_DISPLAY, HARDWARE, null);
+        mTestableLooper.processAllMessages();
+
+        assertSentSysUiDialogIntentWithExpectedParameters(mTestableContext.getMockContext(),
+                HARDWARE);
+    }
+
+    @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_A11Y_BUTTON_USABILITY_IMPROVEMENTS)
+    public void showA11yTargetSelection_software_showSysUiDialog() {
+        mFakePermissionEnforcer.grant(Manifest.permission.STATUS_BAR_SERVICE);
+        final AccessibilityUserState userState = new AccessibilityUserState(
+                mA11yms.getCurrentUserIdLocked(), mTestableContext, mA11yms, new Object());
+        mA11yms.mUserStates.put(userState.mUserId, userState);
+        Settings.Secure.putIntForUser(mTestableContext.getContentResolver(),
+                NAVIGATION_MODE, NAV_BAR_MODE_3BUTTON, userState.mUserId);
+
+        mA11yms.notifyAccessibilityButtonLongClicked(Display.DEFAULT_DISPLAY);
+        mTestableLooper.processAllMessages();
+
+        assertSentSysUiDialogIntentWithExpectedParameters(mTestableContext.getMockContext(),
+                SOFTWARE);
+    }
+
+    @Test
+    @DisableFlags(android.view.accessibility.Flags.FLAG_A11Y_BUTTON_USABILITY_IMPROVEMENTS)
     public void showAccessibilityTargetSelection_navBarNavigationMode_softwareExtra() {
         mFakePermissionEnforcer.grant(Manifest.permission.STATUS_BAR_SERVICE);
         final AccessibilityUserState userState = new AccessibilityUserState(
@@ -2698,6 +2734,7 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
+    @DisableFlags(android.view.accessibility.Flags.FLAG_A11Y_BUTTON_USABILITY_IMPROVEMENTS)
     public void showAccessibilityTargetSelection_gestureNavigationMode_gestureExtra() {
         mFakePermissionEnforcer.grant(Manifest.permission.STATUS_BAR_SERVICE);
         final AccessibilityUserState userState = new AccessibilityUserState(
@@ -2714,6 +2751,7 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
+    @DisableFlags(android.view.accessibility.Flags.FLAG_A11Y_BUTTON_USABILITY_IMPROVEMENTS)
     public void showAccessibilityTargetSelection_hardwareButton_hardwareExtra() {
         mFakePermissionEnforcer.grant(Manifest.permission.MANAGE_ACCESSIBILITY);
         final AccessibilityUserState userState = mA11yms.mUserStates.get(
@@ -3993,6 +4031,16 @@ public class AccessibilityManagerServiceTest {
             return null;
         }).when(mMockResolveInfo.serviceInfo).loadXmlMetaData(any(), any());
         return lockState;
+    }
+
+    private void assertSentSysUiDialogIntentWithExpectedParameters(Context mockContext,
+            @UserShortcutType int shortcutType) {
+        verify(mockContext).sendBroadcastAsUser(mIntentArgumentCaptor.capture(),
+                any(UserHandle.class));
+        assertThat(mIntentArgumentCaptor.getValue().getIntExtra(
+                ShortcutChooserDialogConstants.SHORTCUT_TYPE, -1)).isEqualTo(shortcutType);
+        assertThat(mIntentArgumentCaptor.getValue().getAction()).isEqualTo(
+                ShortcutChooserDialogConstants.LAUNCH_SHORTCUT_CHOOSER_DIALOG_ACTION);
     }
 
     private void assertStartActivityWithExpectedParameters(Context mockContext,
