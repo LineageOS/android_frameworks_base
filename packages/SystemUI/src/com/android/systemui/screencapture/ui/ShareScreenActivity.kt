@@ -47,8 +47,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.mediaprojection.MediaProjectionMetricsLogger
 import com.android.systemui.res.R
@@ -271,11 +269,16 @@ constructor(
             window.attributes.apply {
                 title = "ShareScreenActivity" // Not the same as Window#setTitle
             }
+        window.addSystemFlags(
+            WindowManager.LayoutParams.SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS
+        )
+
         window.attributes.privateFlags =
             window.attributes.privateFlags or
                 WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS
         with(window) {
             addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED)
+            decorView.setFilterTouchesWhenObscured(true)
             // This is a regular activity and should not be a system overlay.
             // By not setting a type, it will remain a standard application window.
             setWindowAnimations(-1)

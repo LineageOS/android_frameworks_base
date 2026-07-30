@@ -22,6 +22,7 @@ import android.media.projection.MediaProjectionConfig.PROJECTION_SOURCE_APP
 import android.media.projection.MediaProjectionConfig.PROJECTION_SOURCE_APP_CONTENT
 import android.media.projection.MediaProjectionConfig.PROJECTION_SOURCE_DISPLAY
 import android.os.UserHandle
+import android.text.BidiFormatter
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
@@ -95,8 +96,8 @@ constructor(
     val isAudioRequested: Boolean
         get() = shareScreenUiInteractor.config?.isAudioRequested ?: false
 
-    val requesterHint: CharSequence?
-        get() = shareScreenUiInteractor.config?.requesterHint
+    val requesterHint: String?
+        get() = sanitize(shareScreenUiInteractor.config?.requesterHint)
 
     private val initialSource = shareScreenUiInteractor.config?.initiallySelectedSource ?: -1
 
@@ -124,22 +125,24 @@ constructor(
         private set
 
     val requestingAppName: String by lazy {
-        try {
-            val appInfo =
-                packageManager.getApplicationInfoAsUser(
-                    shareScreenUiInteractor.packageName,
-                    /* flags= */ 0,
-                    UserHandle.getUserId(shareScreenUiInteractor.uid),
+        val rawLabel =
+            try {
+                val appInfo =
+                    packageManager.getApplicationInfoAsUser(
+                        shareScreenUiInteractor.packageName,
+                        /* flags= */ 0,
+                        UserHandle.getUserId(shareScreenUiInteractor.uid),
+                    )
+                packageManager.getApplicationLabel(appInfo)
+            } catch (e: PackageManager.NameNotFoundException) {
+                Log.w(
+                    TAG,
+                    "Could not find app name for package ${shareScreenUiInteractor.packageName}",
+                    e,
                 )
-            packageManager.getApplicationLabel(appInfo).toString()
-        } catch (e: PackageManager.NameNotFoundException) {
-            Log.w(
-                TAG,
-                "Could not find app name for package ${shareScreenUiInteractor.packageName}",
-                e,
-            )
-            shareScreenUiInteractor.packageName
-        }
+                shareScreenUiInteractor.packageName
+            }
+        sanitize(rawLabel) ?: shareScreenUiInteractor.packageName
     }
 
     fun setCaptureCategoryViewModel(type: ScreenCaptureTarget) {
@@ -276,6 +279,25 @@ constructor(
         uiEventLogger.log(event, shareScreenUiInteractor.uid, shareScreenUiInteractor.packageName)
     }
 
+    private fun sanitize(input: CharSequence?): String? {
+        if (input.isNullOrBlank()) return null
+
+        return input
+            .toString()
+            .replace("(\\r?\\n|\\r)".toRegex(), " ") // Replace line breaks with space
+            .filterNot { it.isISOControl() } // Remove all remaining control characters
+            .replace("\\s+".toRegex(), " ") // Remove any duplicate whitespace
+            .trim()
+            .let { trimmed ->
+                if (trimmed.length > MAX_LABEL_LENGTH) {
+                    trimmed.take(MAX_LABEL_LENGTH - 3) + "…"
+                } else {
+                    trimmed
+                }
+            }
+            .let { BidiFormatter.getInstance().unicodeWrap(it) }
+    }
+
     @AssistedFactory
     interface Factory {
         fun create(
@@ -287,5 +309,6 @@ constructor(
 
     companion object {
         private const val TAG = "ScreenCaptureShareScreenViewModel"
+        private const val MAX_LABEL_LENGTH = 100
     }
 }
