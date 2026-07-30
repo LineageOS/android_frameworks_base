@@ -36122,6 +36122,7 @@ package android.os {
     field public static final int BASE_1_1 = 200000; // 0x30d40
     field public static final int CINNAMON_BUN = 3700000; // 0x387520
     field public static final int CINNAMON_BUN_1 = 3700001; // 0x387521
+    field public static final int CINNAMON_BUN_2 = 3700002; // 0x387522
     field public static final int CUPCAKE = 300000; // 0x493e0
     field public static final int DONUT = 400000; // 0x61a80
     field public static final int ECLAIR = 500000; // 0x7a120
