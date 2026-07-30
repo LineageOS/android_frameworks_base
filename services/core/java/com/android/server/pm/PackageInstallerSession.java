@@ -1270,7 +1270,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         // If the installer is a registered app store, it can silently install the package if it is
         // a new installation or it is an update that doesn't involve a switch of the installer of
         // record or update owner.
-        if (params.requireUserAction == SessionParams.USER_ACTION_NOT_REQUIRED
+        if (!forceUserActionPrompt
                 && isInstallAsRegisteredAppStorePermissionGranted
                 && (!isUpdate || isUpdateWithSameOwnerOrInstaller)) {
             return USER_ACTION_NOT_NEEDED;
