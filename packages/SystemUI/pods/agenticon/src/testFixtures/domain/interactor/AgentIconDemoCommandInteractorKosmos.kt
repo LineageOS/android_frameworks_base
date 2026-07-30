@@ -17,6 +17,7 @@
 package com.android.systemui.agenticon.domain.interactor
 
 import android.content.applicationContext
+import com.android.systemui.agenticon.shared.agentIconLogger
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.statusbar.commandline.commandRegistry
@@ -28,5 +29,6 @@ val Kosmos.agentIconDemoCommandInteractor by Kosmos.Fixture {
         commandRegistry = commandRegistry,
         interactor = realAgentIconInteractor,
         agentEgressInteractor = agentEgressInteractor,
+        logBuffer = agentIconLogger,
     )
 }
