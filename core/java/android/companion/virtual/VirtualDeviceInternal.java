@@ -367,14 +367,13 @@ public class VirtualDeviceInternal {
     void setDevicePolicy(@VirtualDeviceParams.DynamicPolicyType int policyType,
             @VirtualDeviceParams.DevicePolicy int devicePolicy) {
         switch (policyType) {
-            case POLICY_TYPE_RECENTS:
-            case POLICY_TYPE_CLIPBOARD:
-            case POLICY_TYPE_ACTIVITY:
-            case POLICY_TYPE_BLOCKED_ACTIVITY:
-                break;
-            default:
-                throw new IllegalArgumentException("Device policy " + policyType
-                        + " cannot be changed at runtime. ");
+            case POLICY_TYPE_RECENTS,
+                    POLICY_TYPE_CLIPBOARD,
+                    POLICY_TYPE_ACTIVITY,
+                    POLICY_TYPE_BLOCKED_ACTIVITY -> {
+            }
+            default -> throw new IllegalArgumentException("Device policy " + policyType
+                    + " cannot be changed at runtime. ");
         }
         try {
             mVirtualDevice.setDevicePolicy(policyType, devicePolicy);
@@ -403,12 +402,10 @@ public class VirtualDeviceInternal {
             @VirtualDeviceParams.DynamicDisplayPolicyType int policyType,
             @VirtualDeviceParams.DevicePolicy int devicePolicy) {
         switch (policyType) {
-            case POLICY_TYPE_RECENTS:
-            case POLICY_TYPE_ACTIVITY:
-                break;
-            default:
-                throw new IllegalArgumentException("Device policy " + policyType
-                        + " cannot be changed for a specific display. ");
+            case POLICY_TYPE_RECENTS, POLICY_TYPE_ACTIVITY -> {
+            }
+            default -> throw new IllegalArgumentException("Device policy " + policyType
+                    + " cannot be changed for a specific display. ");
         }
 
         try {
