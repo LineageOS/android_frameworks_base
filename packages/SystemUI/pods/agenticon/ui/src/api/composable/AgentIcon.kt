@@ -45,6 +45,8 @@ interface AgentIcon {
      */
     @Composable
     fun Content(
+        // Important: Do not add default values for these parameters. Default values cause a runtime
+        // error because of the interface / implementation split.
         viewModel: AgentIconViewModel,
         iconColor: Color,
         insetStart: Dp,
@@ -55,5 +57,11 @@ interface AgentIcon {
 
     /** Renders **just** the agent's state icon content. Does not render the temporary whisper. */
     @Composable
-    fun StateIconOnlyContent(viewModel: IconSceneViewModel, iconColor: Color, modifier: Modifier)
+    fun StateIconOnlyContent(
+        // Important: Do not add default values for these parameters. Default values cause a runtime
+        // error because of the interface / implementation split.
+        viewModel: IconSceneViewModel,
+        iconColor: Color,
+        modifier: Modifier,
+    )
 }
