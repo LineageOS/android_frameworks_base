@@ -19,15 +19,22 @@ package com.android.systemui.qs.ui.composable
 import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import android.view.Display
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onParent
 import androidx.compose.ui.unit.dp
@@ -97,16 +104,33 @@ class QuickSettingsShadeOverlayTest : SysuiTestCase() {
             setDisplayType(Display.DEFAULT_DISPLAY, Display.TYPE_INTERNAL)
         }
 
-    private fun ComposeContentTestRule.setQSShadeOverlay() {
+    private fun ComposeContentTestRule.setQSShadeOverlay(inputMode: InputMode? = null) {
         setContent {
-            PlatformTheme {
-                WithStatusIconContext(kosmos.tintedIconManagerFactory) {
-                    WithSceneContainerPreloadedResources {
-                        with(kosmos.quickSettingsShadeOverlay) {
-                            TestContentScope { Content(Modifier) }
+            val content =
+                @Composable {
+                    PlatformTheme {
+                        WithStatusIconContext(kosmos.tintedIconManagerFactory) {
+                            WithSceneContainerPreloadedResources {
+                                with(kosmos.quickSettingsShadeOverlay) {
+                                    TestContentScope { Content(Modifier) }
+                                }
+                            }
                         }
                     }
                 }
+
+            if (inputMode != null) {
+                val inputModeManager =
+                    object : InputModeManager {
+                        override val inputMode: InputMode = inputMode
+
+                        override fun requestInputMode(inputMode: InputMode): Boolean = true
+                    }
+                CompositionLocalProvider(LocalInputModeManager provides inputModeManager) {
+                    content()
+                }
+            } else {
+                content()
             }
         }
     }
@@ -353,5 +377,23 @@ class QuickSettingsShadeOverlayTest : SysuiTestCase() {
 
             // Assert that brightness is visible with tiles below it
             brightnessSliderNode.assertIsDisplayed()
+        }
+
+    @Test
+    fun testEditButtonIsNotFocusedOnOpen() =
+        kosmos.runTest {
+            composeTestRule.setQSShadeOverlay(inputMode = InputMode.Touch)
+            composeTestRule.waitForIdle()
+
+            val nodes =
+                composeTestRule.onAllNodesWithTag(
+                    resIdToTestTag("qs_edit_mode_button"),
+                    useUnmergedTree = true,
+                )
+            val count = nodes.fetchSemanticsNodes().size
+            assertThat(count).isGreaterThan(0)
+            for (i in 0 until count) {
+                nodes[i].assertIsNotFocused()
+            }
         }
 }
