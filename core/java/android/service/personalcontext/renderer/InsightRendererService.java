@@ -237,8 +237,12 @@ public abstract class InsightRendererService extends Service {
         }
 
         @Override
-        public void renderWithFeedback(ParcelUuid componentId, ContextInsightWrapper insight,
-                RenderToken renderToken, PendingIntent feedbackActivity, IOpCallback opCallback) {
+        public void renderWithFeedback(
+                ParcelUuid componentId,
+                ContextInsightWrapper insight,
+                RenderToken renderToken,
+                PendingIntent feedbackActivity,
+                IOpCallback opCallback) {
             final PublishedContextInsight publishedInsight =
                     new PublishedContextInsight(insight.getContextInsight(), UUID.randomUUID());
 

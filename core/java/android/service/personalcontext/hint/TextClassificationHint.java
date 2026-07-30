@@ -47,7 +47,7 @@ public class TextClassificationHint extends ContextHint {
      * Creates a new {@link TextClassificationHint}
      */
     @Hide
-    TextClassificationHint(
+    public TextClassificationHint(
             @NonNull ConstructorParams baseParams,
             @NonNull TextClassification.Request textClassificationRequest,
             @NonNull String textClassificationSessionId) {
@@ -125,8 +125,8 @@ public class TextClassificationHint extends ContextHint {
 
     /**
      * Returns the TextClassification sessionId. This is used by {@link
-     * TextClassificationManagerService} and {@link PersonalContextManagerService} to trace the session
-     * that the {@link TextClassification.Request} originated from.
+     * TextClassificationManagerService} and {@link PersonalContextManagerService}
+     * to trace the session that the {@link TextClassification.Request} originated from.
      *
      * <p>If the session is destroyed by {@link TextClassificationService} before this hint is
      * processed, {@link TextClassificationManagerService} will ignore any insights generated from

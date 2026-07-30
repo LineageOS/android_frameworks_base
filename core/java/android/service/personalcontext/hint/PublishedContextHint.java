@@ -25,7 +25,6 @@ import android.annotation.TestApi;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.RenderToken;
-import android.service.personalcontext.insight.ContextInsight;
 import android.text.TextUtils;
 
 import java.security.GeneralSecurityException;
@@ -55,10 +54,13 @@ import javax.crypto.spec.SecretKeySpec;
  * {@link PublishedContextHint} instances. The signature is ultimately checked when an
  * {@link ContextInsight} is published with the hint. The insight will not be delivered to the
  * renderers if the signature is invalid.
+ *
+ * @deprecated Use {@link android.app.personalcontext.hint.PublishedContextHint} instead.
  */
 // TODO(b/516534291): Mark this as deprecated.
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@Deprecated
 public final class PublishedContextHint {
     @TestApi
     public static final String HMAC_ALGORITHM = "HmacSHA256";
@@ -71,7 +73,8 @@ public final class PublishedContextHint {
     private final @Nullable String mOriginatingPackageName;
     private final @Nullable Set<RenderToken> mRenderTokens;
 
-    private PublishedContextHint(
+    @Hide
+    public PublishedContextHint(
             @NonNull byte[] hash,
             @NonNull ContextHintWrapper contextHint,
             @NonNull List<PublishedContextHint> attributionHints,
@@ -241,9 +244,8 @@ public final class PublishedContextHint {
                 + '}';
     }
 
-    /**
-     * Used by {@link PublishedContextHintWrapper#writeToParcel(Parcel, int)}.
-     */
+
+    /** Used by {@link PublishedContextHintWrapper#writeToParcel(Parcel, int)}. */
     @Hide
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeByteArray(mHash);
@@ -254,19 +256,18 @@ public final class PublishedContextHint {
     }
 
     /**
-     * Utility method to unwrap a collection of {@link PublishedContextHint} into a list of
-     * {@link ContextHint}.
+     * Utility method to unwrap a collection of {@link PublishedContextHint} into a list of {@link
+     * ContextHint}.
      */
     @Hide
     @NonNull
-    public static List<ContextHint> unwrapList(
-            @NonNull Collection<PublishedContextHint> wrappers) {
+    public static List<ContextHint> unwrapList(@NonNull Collection<PublishedContextHint> wrappers) {
         return unwrapInto(wrappers, new ArrayList<>());
     }
 
     /**
-     * Utility method to unwrap a collection of {@link PublishedContextHint} into a collection
-     * of {@link ContextHint}.
+     * Utility method to unwrap a collection of {@link PublishedContextHint} into a collection of
+     * {@link ContextHint}.
      */
     @Hide
     @NonNull

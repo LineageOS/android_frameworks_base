@@ -3150,6 +3150,19 @@ package android.app.permissionui {
 
 }
 
+package android.app.personalcontext.hint {
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class AttributionHint extends android.app.personalcontext.hint.ContextHint {
+    ctor public AttributionHint(@NonNull android.service.personalcontext.insight.ContextInsight);
+    method @NonNull public android.service.personalcontext.insight.ContextInsight getInsight();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class ConversationData implements android.os.Parcelable {
+    method @Nullable public android.app.assist.ActivityId getActivityId();
+  }
+
+}
+
 package android.app.prediction {
 
   public final class AppPredictionContext implements android.os.Parcelable {
@@ -16427,11 +16440,11 @@ package android.service.personalcontext.hint {
     method @NonNull public android.service.personalcontext.hint.NotificationHint build();
   }
 
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class PublishedContextHint {
-    method @NonNull public java.util.Set<android.service.personalcontext.hint.PublishedContextHint> getAttributionHints();
-    method @NonNull public android.service.personalcontext.hint.ContextHint getContextHint();
-    method @NonNull public String getOriginatingPackage();
-    method @NonNull public java.util.Set<android.service.personalcontext.RenderToken> getRenderTokens();
+  @Deprecated @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class PublishedContextHint {
+    method @Deprecated @NonNull public java.util.Set<android.service.personalcontext.hint.PublishedContextHint> getAttributionHints();
+    method @Deprecated @NonNull public android.service.personalcontext.hint.ContextHint getContextHint();
+    method @Deprecated @NonNull public String getOriginatingPackage();
+    method @Deprecated @NonNull public java.util.Set<android.service.personalcontext.RenderToken> getRenderTokens();
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class RecentViewHint extends android.service.personalcontext.hint.ContextHint {

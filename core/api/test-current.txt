@@ -910,6 +910,27 @@ package android.app.people {
 
 }
 
+package android.app.personalcontext.hint {
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public interface AugmentedAutofillProxy {
+    method @NonNull public android.os.IBinder asBinder();
+    method @NonNull public android.app.assist.AssistStructure.ViewNode fetchFocusedViewNode(@NonNull android.view.autofill.AutofillId);
+    method @NonNull public android.graphics.Rect fetchViewCoordinates(@NonNull android.view.autofill.AutofillId);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class ContextHintWrapper implements android.os.Parcelable {
+    ctor public ContextHintWrapper(@NonNull android.app.personalcontext.hint.ContextHint);
+    method public int describeContents();
+    method @NonNull public android.app.personalcontext.hint.ContextHint getContextHint();
+    method @NonNull public static <T extends java.util.Collection<android.app.personalcontext.hint.ContextHint>> T unwrapInto(@NonNull java.util.Collection<android.app.personalcontext.hint.ContextHintWrapper>, @NonNull T);
+    method @NonNull public static java.util.List<android.app.personalcontext.hint.ContextHint> unwrapList(@NonNull java.util.Collection<android.app.personalcontext.hint.ContextHintWrapper>);
+    method @NonNull public static java.util.List<android.app.personalcontext.hint.ContextHintWrapper> wrapList(@Nullable java.util.Collection<android.app.personalcontext.hint.ContextHint>);
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.personalcontext.hint.ContextHintWrapper> CREATOR;
+  }
+
+}
+
 package android.app.pinner {
 
   @FlaggedApi("android.app.pinner_service_client_api") public final class PinnedFileStat implements android.os.Parcelable {
@@ -3676,18 +3697,18 @@ package android.service.personalcontext.hint {
     ctor public NotificationDetails(@NonNull android.app.Notification, @NonNull String, long, @NonNull String, @NonNull android.os.UserHandle);
   }
 
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class PublishedContextHint {
-    method public boolean isSignatureValid(@NonNull javax.crypto.spec.SecretKeySpec) throws java.security.GeneralSecurityException;
-    field public static final String HMAC_ALGORITHM = "HmacSHA256";
+  @Deprecated @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class PublishedContextHint {
+    method @Deprecated public boolean isSignatureValid(@NonNull javax.crypto.spec.SecretKeySpec) throws java.security.GeneralSecurityException;
+    field @Deprecated public static final String HMAC_ALGORITHM = "HmacSHA256";
   }
 
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final class PublishedContextHint.Builder {
-    ctor public PublishedContextHint.Builder(@NonNull android.service.personalcontext.hint.ContextHint, @NonNull javax.crypto.spec.SecretKeySpec);
-    method @NonNull public android.service.personalcontext.hint.PublishedContextHint.Builder addAttributionHint(@NonNull android.service.personalcontext.hint.PublishedContextHint);
-    method @NonNull public android.service.personalcontext.hint.PublishedContextHint.Builder addAttributionHints(@NonNull java.util.Collection<android.service.personalcontext.hint.PublishedContextHint>);
-    method @NonNull public android.service.personalcontext.hint.PublishedContextHint.Builder addRenderTokens(@NonNull java.util.Collection<android.service.personalcontext.RenderToken>);
-    method @NonNull public android.service.personalcontext.hint.PublishedContextHint build() throws java.security.GeneralSecurityException;
-    method @NonNull public android.service.personalcontext.hint.PublishedContextHint.Builder setOriginatingPackage(@Nullable String);
+  @Deprecated @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final class PublishedContextHint.Builder {
+    ctor @Deprecated public PublishedContextHint.Builder(@NonNull android.service.personalcontext.hint.ContextHint, @NonNull javax.crypto.spec.SecretKeySpec);
+    method @Deprecated @NonNull public android.service.personalcontext.hint.PublishedContextHint.Builder addAttributionHint(@NonNull android.service.personalcontext.hint.PublishedContextHint);
+    method @Deprecated @NonNull public android.service.personalcontext.hint.PublishedContextHint.Builder addAttributionHints(@NonNull java.util.Collection<android.service.personalcontext.hint.PublishedContextHint>);
+    method @Deprecated @NonNull public android.service.personalcontext.hint.PublishedContextHint.Builder addRenderTokens(@NonNull java.util.Collection<android.service.personalcontext.RenderToken>);
+    method @Deprecated @NonNull public android.service.personalcontext.hint.PublishedContextHint build() throws java.security.GeneralSecurityException;
+    method @Deprecated @NonNull public android.service.personalcontext.hint.PublishedContextHint.Builder setOriginatingPackage(@Nullable String);
   }
 
   @FlaggedApi("android.service.personalcontext.public_apis") public final class PublishedContextHintWrapper implements android.os.Parcelable {

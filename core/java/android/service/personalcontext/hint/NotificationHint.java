@@ -35,7 +35,7 @@ public final class NotificationHint extends ContextHint {
 
     /** Creates a new {@link NotificationHint}. */
     @Hide
-    NotificationHint(
+    public NotificationHint(
             @NonNull ConstructorParams baseParams, @NonNull NotificationEvent notificationEvent) {
         super(baseParams);
         mNotificationEvent = notificationEvent;

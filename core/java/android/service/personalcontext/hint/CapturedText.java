@@ -19,6 +19,7 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -46,7 +47,8 @@ public final class CapturedText implements Parcelable {
     private final @NonNull Instant mViewNodeLastUpdated;
     private final @Nullable Instant mViewNodeLastSeen;
 
-    private CapturedText(
+    @Hide
+    public CapturedText(
             @NonNull String viewNodeText,
             @NonNull String viewNodeDescription,
             @NonNull String viewId,

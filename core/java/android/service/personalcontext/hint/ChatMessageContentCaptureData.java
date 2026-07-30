@@ -19,6 +19,7 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -42,7 +43,8 @@ public final class ChatMessageContentCaptureData implements Parcelable {
     private final @NonNull String mRawDateString;
     private final @NonNull AutofillId mAutofillId;
 
-    private ChatMessageContentCaptureData(
+    @Hide
+    public ChatMessageContentCaptureData(
             @NonNull String rawTimeString,
             @NonNull String rawDateString,
             @NonNull AutofillId autofillId) {

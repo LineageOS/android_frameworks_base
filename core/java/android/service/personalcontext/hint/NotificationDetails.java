@@ -57,7 +57,7 @@ public final class NotificationDetails implements Parcelable {
             @NonNull String packageName,
             long postTimeMillis,
             @NonNull String key,
-            @NonNull UserHandle user) {
+            @NonNull android.os.UserHandle user) {
         mNotification = requireNonNull(notification);
         mPackageName = requireNonNull(packageName);
         mPostTimeMillis = postTimeMillis;

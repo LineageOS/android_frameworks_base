@@ -1,0 +1,282 @@
+/*
+ * Copyright 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package android.app.personalcontext.hint;
+
+import static java.util.Objects.requireNonNull;
+
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
+import android.annotation.IntDef;
+import android.annotation.NonNull;
+import android.annotation.Nullable;
+import android.app.NotificationChannel;
+import android.os.Bundle;
+import android.os.Parcel;
+import android.service.personalcontext.Flags;
+
+import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.util.Preconditions;
+
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+
+/**
+ * Base class for notification-related events.
+ */
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+public abstract class NotificationEvent {
+    /** Bundle key containing the type of the event. */
+    private static final String KEY_EVENT_TYPE = "key_event_type";
+
+    /**
+     * Bundle key containing the {@link Bundle} representation of the event, retrieved through
+     * {@link #toBundleImpl()}.
+     */
+    private static final String KEY_EVENT_DATA = "key_event_data";
+
+    /** Indicates an attempt to unbundle an unknown event type. */
+    @Hide static final int EVENT_TYPE_UNKNOWN = -1;
+
+    /** Indicates a notification was posted. Corresponds to {@link NotificationEnqueuedEvent}. */
+    @Hide @VisibleForTesting public static final int EVENT_TYPE_ENQUEUED = 1;
+
+    /** Indicates a notification was removed. Corresponds to {@link NotificationRemovedEvent}. */
+    @Hide static final int EVENT_TYPE_REMOVED = 2;
+
+    /** Enumeration of notification event types. */
+    @Hide
+    @IntDef(
+            prefix = {"EVENT_TYPE_"},
+            value = {EVENT_TYPE_UNKNOWN, EVENT_TYPE_ENQUEUED, EVENT_TYPE_REMOVED})
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface EventType {}
+
+    NotificationEvent() {}
+
+    /**
+     * @return {@link EventType} of this notification event.
+     */
+    @Hide
+    @VisibleForTesting
+    @EventType
+    public abstract int getEventType();
+
+    /** Returns the details of the notification associated with this event. */
+    @NonNull
+    public abstract NotificationDetails getNotificationDetails();
+
+    /** Event type implementations should implement this to store their data into a bundle. */
+    @NonNull
+    abstract Bundle toBundleImpl();
+
+    /** Writes the event data to a {@link Bundle}. */
+    @NonNull
+    Bundle toBundle() {
+        final Bundle bundle = new Bundle();
+        bundle.putInt(KEY_EVENT_TYPE, getEventType());
+        bundle.putBundle(KEY_EVENT_DATA, toBundleImpl());
+        return bundle;
+    }
+
+    /** Implementations should implement this to store their data into a {@link Parcel}. */
+    void writeToParcelImpl(Parcel dest, int flags) {}
+
+    final void writeToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeInt(getEventType());
+        writeToParcelImpl(dest, flags);
+    }
+
+    @Nullable
+    static NotificationEvent readFromParcel(Parcel src) {
+        final int eventType = src.readInt();
+        return switch (eventType) {
+            case EVENT_TYPE_ENQUEUED -> new NotificationEnqueuedEvent(src);
+            case EVENT_TYPE_REMOVED -> new NotificationRemovedEvent(src);
+            default -> null;
+        };
+    }
+
+    /**
+     * Unbundles a notification event into the correct subclass of event based on the event type.
+     *
+     * <p>Bundle should have come from {@link #toBundle()} and must contain keys {@link
+     * #KEY_EVENT_TYPE} and {@link #KEY_EVENT_DATA}.
+     */
+    @Nullable
+    static NotificationEvent fromBundle(@NonNull Bundle bundle) {
+        final int eventType = bundle.getInt(KEY_EVENT_TYPE);
+        final Bundle eventData = bundle.getBundle(KEY_EVENT_DATA);
+        Preconditions.checkNotNull(eventData, "Bundle is missing KEY_EVENT_DATA");
+
+        return switch (eventType) {
+            case EVENT_TYPE_ENQUEUED -> new NotificationEnqueuedEvent(eventData);
+            case EVENT_TYPE_REMOVED -> new NotificationRemovedEvent(eventData);
+            default -> null;
+        };
+    }
+
+    /**
+     * An event representing a notification being enqueued in preparation for being posted.
+     */
+    public static final class NotificationEnqueuedEvent extends NotificationEvent {
+        private static final String KEY_NOTIFICATION_CHANNEL = "key_notification_channel";
+        private static final String KEY_NOTIFICATION_DETAILS = "key_notification_details";
+
+        private final @NonNull NotificationChannel mNotificationChannel;
+        private final @NonNull NotificationDetails mNotificationDetails;
+
+        /**
+         * Creates a new {@link NotificationEnqueuedEvent}.
+         *
+         * @param notificationDetails details of the notification that was just enqueued.
+         * @param channel the {@link NotificationChannel} of the notification.
+         */
+        @Hide
+        public NotificationEnqueuedEvent(
+                @NonNull NotificationDetails notificationDetails,
+                @NonNull NotificationChannel channel) {
+            mNotificationDetails = requireNonNull(notificationDetails);
+            mNotificationChannel = requireNonNull(channel);
+        }
+
+        /**
+         * Creates a new {@link NotificationEnqueuedEvent} from a bundle. The bundle should come
+         * from a call to {@link #toBundleImpl()}.
+         */
+        @Hide
+        NotificationEnqueuedEvent(@NonNull Bundle bundle) {
+            mNotificationChannel =
+                    requireNonNull(
+                            bundle.getParcelable(
+                                    KEY_NOTIFICATION_CHANNEL, NotificationChannel.class));
+            NotificationDetails details =
+                    bundle.getParcelable(KEY_NOTIFICATION_DETAILS, NotificationDetails.class);
+            mNotificationDetails = requireNonNull(details);
+        }
+
+        NotificationEnqueuedEvent(@NonNull Parcel src) {
+            mNotificationChannel =
+                    requireNonNull(src.readParcelable(null, NotificationChannel.class));
+            mNotificationDetails = requireNonNull(src.readTypedObject(NotificationDetails.CREATOR));
+        }
+
+        @Override
+        void writeToParcelImpl(Parcel dest, int flags) {
+            dest.writeParcelable(mNotificationChannel, flags);
+            dest.writeTypedObject(mNotificationDetails, flags);
+        }
+
+        /** Returns the details of the notification associated with this event. */
+        @NonNull
+        public NotificationDetails getNotificationDetails() {
+            return mNotificationDetails;
+        }
+
+        /**
+         * @return {@link NotificationChannel} the notification was posted to.
+         */
+        @NonNull
+        public NotificationChannel getNotificationChannel() {
+            return mNotificationChannel;
+        }
+
+        @Override
+        @EventType
+        public int getEventType() {
+            return EVENT_TYPE_ENQUEUED;
+        }
+
+        @NonNull
+        @Override
+        Bundle toBundleImpl() {
+            final Bundle bundle = new Bundle();
+            bundle.putParcelable(KEY_NOTIFICATION_CHANNEL, mNotificationChannel);
+            bundle.putParcelable(KEY_NOTIFICATION_DETAILS, mNotificationDetails);
+            return bundle;
+        }
+    }
+
+    /**
+     * An event representing a notification being removed.
+     */
+    public static final class NotificationRemovedEvent extends NotificationEvent {
+        private static final String KEY_NOTIFICATION_DETAILS = "key_notification_details";
+
+        private final @NonNull NotificationDetails mNotificationDetails;
+
+        /**
+         * Creates a new {@link NotificationRemovedEvent}.
+         *
+         * @param notificationDetails details of the notification that was just removed.
+         * @param reason reason code explaining why the notification was removed.
+         */
+        @Hide
+        public NotificationRemovedEvent(
+                @NonNull NotificationDetails notificationDetails) {
+            mNotificationDetails = requireNonNull(notificationDetails);
+        }
+
+        /**
+         * Creates a new {@link NotificationRemovedEvent} from a bundle. The bundle should come from
+         * a call to {@link #toBundleImpl()}.
+         *
+         * <p>The expected keys are {@link #KEY_STATUS_BAR_NOTIFICATION} and {@link
+         * #KEY_RANKING_MAP}.
+         */
+        @Hide
+        NotificationRemovedEvent(@NonNull Bundle bundle) {
+            NotificationDetails details =
+                    bundle.getParcelable(KEY_NOTIFICATION_DETAILS, NotificationDetails.class);
+            mNotificationDetails = requireNonNull(details);
+        }
+
+        NotificationRemovedEvent(@NonNull Parcel src) {
+            mNotificationDetails = requireNonNull(src.readTypedObject(NotificationDetails.CREATOR));
+        }
+
+        @Override
+        void writeToParcelImpl(Parcel dest, int flags) {
+            dest.writeTypedObject(mNotificationDetails, flags);
+        }
+
+
+
+        /** Returns the details of the notification associated with this event. */
+        @NonNull
+        public NotificationDetails getNotificationDetails() {
+            return mNotificationDetails;
+        }
+
+
+
+
+
+        @Override
+        @EventType
+        public int getEventType() {
+            return EVENT_TYPE_REMOVED;
+        }
+
+        @NonNull
+        @Override
+        Bundle toBundleImpl() {
+            final Bundle bundle = new Bundle();
+            bundle.putParcelable(KEY_NOTIFICATION_DETAILS, mNotificationDetails);
+            return bundle;
+        }
+    }
+}
