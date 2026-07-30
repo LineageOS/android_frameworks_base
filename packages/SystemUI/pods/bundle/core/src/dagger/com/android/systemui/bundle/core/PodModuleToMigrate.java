@@ -16,6 +16,8 @@
 
 package com.android.systemui.bundle.core;
 
+import com.android.systemui.wallpaper.WallpaperColorsModule;
+
 import dagger.Module;
 
 // Do not convert this file to kotlin. For build speed purposes it should remain Java so we can
@@ -26,8 +28,9 @@ import dagger.Module;
  */
 @Module(
         includes = {
-            // go/keep-sorted start
-            // go/keep-sorted end
+                // go/keep-sorted start
+                WallpaperColorsModule.class,
+                // go/keep-sorted end
         })
 public interface PodModuleToMigrate {
     // Leave this empty

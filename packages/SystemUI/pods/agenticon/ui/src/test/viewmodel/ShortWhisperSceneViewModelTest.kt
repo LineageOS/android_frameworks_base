@@ -38,6 +38,8 @@ import com.android.systemui.kosmos.runTest
 import com.android.systemui.plugins.activityStarter
 import com.android.systemui.res.R
 import com.android.systemui.testKosmosNew
+import com.android.systemui.wallpaper.fakeWallpaperColorsWrapper
+import com.android.systemui.wallpaper.wallpaperColorsWrapper
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -127,6 +129,44 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
         val result = underTest.loadBackground(context, DIMENSIONS)
 
         assertThat(result).isInstanceOf(WhisperBackground.Custom::class.java)
+    }
+
+    /** Regression test for b/540820485. */
+    @Test
+    fun loadBackground_wallpaperColorsException_drawable_returnsDefault() = kosmos.runTest {
+        kosmos.wallpaperColorsWrapper = fakeWallpaperColorsWrapper
+        kosmos.fakeWallpaperColorsWrapper.exceptionToThrow = RuntimeException("Test Exception")
+
+        val icon = Icon.createWithResource(context, R.drawable.ic_lock)
+        fakeShortWhisperSceneInteractor.background =
+            UntrustedIconModel(
+                icon = icon,
+                contentDescription = "Test Background",
+                appPackageName = context.packageName,
+            )
+
+        val result = underTest.loadBackground(context, DIMENSIONS)
+
+        assertThat(result).isEqualTo(WhisperBackground.Default)
+    }
+
+    /** Regression test for b/540820485. */
+    @Test
+    fun loadBackground_wallpaperColorsException_bitmap_returnsDefault() = kosmos.runTest {
+        kosmos.wallpaperColorsWrapper = fakeWallpaperColorsWrapper
+        fakeWallpaperColorsWrapper.exceptionToThrow = RuntimeException("Test Exception")
+
+        val icon = Icon.createWithResource(context, R.drawable.dessert_honeycomb)
+        fakeShortWhisperSceneInteractor.background =
+            UntrustedIconModel(
+                icon = icon,
+                contentDescription = "Test Background",
+                appPackageName = context.packageName,
+            )
+
+        val result = underTest.loadBackground(context, DIMENSIONS)
+
+        assertThat(result).isEqualTo(WhisperBackground.Default)
     }
 
     @Test

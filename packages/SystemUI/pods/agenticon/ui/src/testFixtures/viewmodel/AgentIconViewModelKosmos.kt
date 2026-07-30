@@ -25,6 +25,7 @@ import com.android.systemui.graphics.imageLoader
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.plugins.activityStarter
+import com.android.systemui.wallpaper.wallpaperColorsWrapper
 
 val Kosmos.agentIconViewModelHelper by Kosmos.Fixture {
     AgentIconViewModelHelper(activityStarter = activityStarter)
@@ -50,6 +51,7 @@ val Kosmos.shortWhisperSceneViewModelImpl by Kosmos.Fixture {
         interactor = shortWhisperSceneInteractor,
         agentIconViewModelHelper = agentIconViewModelHelper,
         imageLoader = imageLoader,
+        wallpaperColorsWrapper = wallpaperColorsWrapper,
         uiBackgroundCoroutineContext = backgroundCoroutineContext,
         logBuffer = agentIconLogger,
     )

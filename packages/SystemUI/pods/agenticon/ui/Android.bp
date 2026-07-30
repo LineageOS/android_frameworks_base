@@ -71,6 +71,7 @@ android_library {
         "com.android.systemui.graphics_api",
         "com.android.systemui.lifecycle_api",
         "com.android.systemui.util.jank_api",
+        "com.android.systemui.wallpaper_api",
         "monet",
         // go/keep-sorted end
     ],
@@ -127,6 +128,7 @@ android_library {
         "com.android.systemui.graphics_api",
         "com.android.systemui.lifecycle_api",
         "com.android.systemui.util.jank_api",
+        "com.android.systemui.wallpaper_api",
         "com.android.systemui_api",
         "kotlinx_coroutines",
         // go/keep-sorted end
