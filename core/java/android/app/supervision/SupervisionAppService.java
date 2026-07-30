@@ -49,9 +49,7 @@ import android.os.Looper;
 @SystemApi
 public class SupervisionAppService extends Service {
 
-    /**
-     * Service Action: Action for a service that a supervision role holder must extend.
-     */
+    /** Service Action: Action for a service that a supervision role holder must extend. */
     @Hide
     @SdkConstant(SdkConstantType.SERVICE_ACTION)
     public static final String ACTION_SUPERVISION_APP_SERVICE =
@@ -97,15 +95,11 @@ public class SupervisionAppService extends Service {
     @TestApi
     public void onServiceBound(@Nullable Intent intent) {}
 
-    /**
-     * Called when supervision is enabled.
-     */
+    /** Called when supervision is enabled. */
     @SystemApi
     public void onSupervisionEnabled() {}
 
-    /**
-     * Called when supervision is disabled.
-     */
+    /** Called when supervision is disabled. */
     @SystemApi
     public void onSupervisionDisabled() {}
 

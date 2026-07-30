@@ -76,9 +76,7 @@ public final class SupervisionRecoveryInfo implements Parcelable {
                 }
             };
 
-    /**
-     * An IntDef which describes the various states of the recovery information.
-     */
+    /** An IntDef which describes the various states of the recovery information. */
     @Hide
     @Keep
     @IntDef({STATE_PENDING, STATE_VERIFIED})

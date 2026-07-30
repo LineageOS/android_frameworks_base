@@ -45,9 +45,7 @@ import android.os.RemoteException;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * This class provides information about and manages supervision.
- */
+/** This class provides information about and manages supervision. */
 @SystemService(Context.SUPERVISION_SERVICE)
 @SystemApi
 public class SupervisionManager {
@@ -60,9 +58,7 @@ public class SupervisionManager {
                     GET_POLICIES_CACHE_SIZE, IpcDataCache.MODULE_SYSTEM, GET_POLICIES_API);
     private final IpcDataCache<Integer, List<Policy>> mGetPoliciesCache;
 
-    /**
-     * Listener for supervision state changes.
-     */
+    /** Listener for supervision state changes. */
     @Hide
     public abstract static class SupervisionListener {
         protected final ISupervisionListener mListener =
@@ -178,8 +174,7 @@ public class SupervisionManager {
      * SupervisionService's identifier for setting policies or restrictions in {@link
      * DevicePolicyManager}.
      */
-    @Hide
-    public static final String SUPERVISION_SYSTEM_ENTITY = SupervisionManager.class.getName();
+    @Hide public static final String SUPERVISION_SYSTEM_ENTITY = SupervisionManager.class.getName();
 
     @Hide
     public SupervisionManager(Context context, @Nullable ISupervisionManager service) {
@@ -233,9 +228,7 @@ public class SupervisionManager {
         return null;
     }
 
-    /**
-     * Returns whether supervision is enabled for the current user.
-     */
+    /** Returns whether supervision is enabled for the current user. */
     @SystemApi
     @RequiresPermission(anyOf = {MANAGE_USERS, QUERY_USERS})
     @UserHandleAware(requiresPermissionIfNotCaller = INTERACT_ACROSS_USERS)
@@ -243,9 +236,7 @@ public class SupervisionManager {
         return isSupervisionEnabledForUser(mContext.getUserId());
     }
 
-    /**
-     * Returns whether supervision is enabled for the given user.
-     */
+    /** Returns whether supervision is enabled for the given user. */
     @Hide
     @RequiresPermission(anyOf = {MANAGE_USERS, QUERY_USERS})
     @UserHandleAware(requiresPermissionIfNotCaller = INTERACT_ACROSS_USERS)
@@ -260,18 +251,14 @@ public class SupervisionManager {
         return false;
     }
 
-    /**
-     * Sets whether the supervision is enabled for the current user.
-     */
+    /** Sets whether the supervision is enabled for the current user. */
     @TestApi
     @UserHandleAware(requiresPermissionIfNotCaller = INTERACT_ACROSS_USERS)
     public void setSupervisionEnabled(boolean enabled) {
         setSupervisionEnabledForUser(mContext.getUserId(), enabled);
     }
 
-    /**
-     * Sets whether the supervision is enabled for the given user.
-     */
+    /** Sets whether the supervision is enabled for the given user. */
     @Hide
     @UserHandleAware(requiresPermissionIfNotCaller = INTERACT_ACROSS_USERS)
     public void setSupervisionEnabledForUser(@UserIdInt int userId, boolean enabled) {
@@ -287,9 +274,10 @@ public class SupervisionManager {
     /**
      * Returns the package name of the app that is acting as the active supervision app or null if
      * supervision is disabled.
+     *
      * @deprecated Multiple applications can now hold the {@link
-     * android.app.role.RoleManager#ROLE_SUPERVISION} role. To find all apps with this role,
-     * please use {@link android.app.role.RoleManager#getRoleHolders(String)}.
+     *     android.app.role.RoleManager#ROLE_SUPERVISION} role. To find all apps with this role,
+     *     please use {@link android.app.role.RoleManager#getRoleHolders(String)}.
      */
     @Hide
     @UserHandleAware
@@ -343,9 +331,7 @@ public class SupervisionManager {
         }
     }
 
-    /**
-     * Sets the supervision recovery information.
-     */
+    /** Sets the supervision recovery information. */
     @Hide
     public void setSupervisionRecoveryInfo(SupervisionRecoveryInfo recoveryInfo) {
         if (mService != null) {
@@ -357,9 +343,7 @@ public class SupervisionManager {
         }
     }
 
-    /**
-     * Returns the supervision recovery information or null if recovery is not setup.
-     */
+    /** Returns the supervision recovery information or null if recovery is not setup. */
     @Hide
     @Nullable
     public SupervisionRecoveryInfo getSupervisionRecoveryInfo() {
