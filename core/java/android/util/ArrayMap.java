@@ -17,7 +17,6 @@
 package android.util;
 
 import android.annotation.Hide;
-import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 
@@ -27,7 +26,6 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.ConcurrentModificationException;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
@@ -593,6 +591,7 @@ public final class ArrayMap<K, V> implements Map<K, V> {
      */
     @Override
     public V put(K key, V value) {
+        final int osize = size();
         final int hash;
         int index;
         if (key == null) {
@@ -609,47 +608,48 @@ public final class ArrayMap<K, V> implements Map<K, V> {
             return old;
         }
 
-        insertAt(~index, hash, key, value);
-        return null;
-    }
+        index = ~index;
+        if (osize >= mHashes.length) {
+            final int n = osize >= (BASE_SIZE*2) ? (osize+(osize>>1))
+                    : (osize >= BASE_SIZE ? (BASE_SIZE*2) : BASE_SIZE);
 
-    private void insertAt(int index, int hash, K key, V value) {
-        final int osize = size();
-        final int[] ohashes = mHashes;
-        final Object[] oarray = mArray;
-        final boolean grow = osize >= mHashes.length;
-        if (grow) {
-            final int n =
-                    osize >= (BASE_SIZE * 2)
-                            ? (osize + (osize >> 1))
-                            : (osize >= BASE_SIZE ? (BASE_SIZE * 2) : BASE_SIZE);
-            if (DEBUG) {
-                Log.d(TAG, "insertAt: grow from " + mHashes.length + " to " + n);
-            }
+            if (DEBUG) Log.d(TAG, "put: grow from " + mHashes.length + " to " + n);
 
+            final int[] ohashes = mHashes;
+            final Object[] oarray = mArray;
             allocArrays(n);
+
             if (CONCURRENT_MODIFICATION_EXCEPTIONS && osize != size()) {
                 throw new ConcurrentModificationException();
             }
-        }
 
-        System.arraycopy(ohashes, 0, mHashes, 0, index);
-        System.arraycopy(oarray, 0, mArray, 0, index << 1);
-        if (index < osize) {
-            System.arraycopy(ohashes, index, mHashes, index + 1, osize - index);
-            System.arraycopy(oarray, index << 1, mArray, (index + 1) << 1, (osize - index) << 1);
-        }
-        if (CONCURRENT_MODIFICATION_EXCEPTIONS && (osize != size() || index >= mHashes.length)) {
-            throw new ConcurrentModificationException();
-        }
+            if (mHashes.length > 0) {
+                if (DEBUG) Log.d(TAG, "put: copy 0-" + osize + " to 0");
+                System.arraycopy(ohashes, 0, mHashes, 0, osize);
+                System.arraycopy(oarray, 0, mArray, 0, osize << 1);
+            }
 
-        mHashes[index] = hash;
-        mArray[index << 1] = key;
-        mArray[(index << 1) + 1] = value;
-        mSize++;
-        if (grow) {
             freeArrays(ohashes, oarray, osize);
         }
+
+        if (index < osize) {
+            if (DEBUG) Log.d(TAG, "put: move " + index + "-" + (osize-index)
+                    + " to " + (index+1));
+            System.arraycopy(mHashes, index, mHashes, index + 1, osize - index);
+            System.arraycopy(mArray, index << 1, mArray, (index + 1) << 1,
+                    (osize - index) << 1);
+        }
+
+        if (CONCURRENT_MODIFICATION_EXCEPTIONS) {
+            if (osize != size() || index >= mHashes.length) {
+                throw new ConcurrentModificationException();
+            }
+        }
+        mHashes[index] = hash;
+        mArray[index<<1] = key;
+        mArray[(index<<1)+1] = value;
+        mSize++;
+        return null;
     }
 
     /**
@@ -716,52 +716,6 @@ public final class ArrayMap<K, V> implements Map<K, V> {
                 }
             }
         }
-    }
-
-    /**
-     * Attempts to compute a new mapped value for the specified key based on its current mapping (or
-     * null if there is no current mapping). If the function returns null, the mapping is removed
-     * (or remains absent if initially absent). This is a more efficient version of {@link
-     * Map#compute(K, BiFunction)} that minimizes the number of key lookups and array copies.
-     *
-     * @param key The key to compute the value for.
-     * @param function The function to compute the new value.
-     * @return The new mapped value, or null if none.
-     */
-    @Override
-    @Nullable
-    public V compute(
-            @Nullable K key, @NonNull BiFunction<? super K, ? super V, ? extends V> function) {
-        Objects.requireNonNull(function);
-
-        final int hash;
-        int index;
-        if (key == null) {
-            hash = 0;
-            index = indexOfNull();
-        } else {
-            hash = getHashCode(key);
-            index = indexOf(key, hash);
-        }
-
-        if (index >= 0) {
-            final V oldValue = valueAt(index);
-            final V newValue = function.apply(key, oldValue);
-            if (newValue != null) {
-                setValueAt(index, newValue);
-            } else {
-                removeAt(index);
-            }
-            return newValue;
-        }
-
-        final V value = function.apply(key, null);
-        if (value == null) {
-            return null;
-        }
-        insertAt(~index, hash, key, value);
-
-        return value;
     }
 
     /**
