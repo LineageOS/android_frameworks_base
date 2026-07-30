@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -203,7 +202,7 @@ constructor(
             componentBuilders.getValue(parameters.screenCaptureType)
         val coroutineScope = rememberCoroutineScope()
         val component =
-            remember(parameters, coroutineScope) {
+            remember(parameters, coroutineScope, transition) {
                 builder
                     .setScope(coroutineScope)
                     .setDisplay(display)
@@ -219,14 +218,13 @@ constructor(
             dialogViewModel.show()
             onDispose {}
         }
-        SideEffect {
-            if (dialogViewModel.isDismissed && transition.isIdle) {
-                dismissImmediately()
-            }
-        }
         DisposableEffect(transition.isIdle) {
             if (transition.isIdle) {
-                viewModel.onFinishedChangingVisibility()
+                if (dialogViewModel.isDismissed) {
+                    dismissImmediately()
+                } else {
+                    viewModel.onFinishedChangingVisibility()
+                }
             }
             onDispose {}
         }
