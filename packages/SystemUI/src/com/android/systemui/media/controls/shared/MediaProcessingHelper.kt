@@ -39,6 +39,7 @@ private const val TAG = "MediaProcessingHelper"
  * @param old old media data.
  * @return whether new and old contain same data
  */
+@WorkerThread
 fun isSameMediaData(
     context: Context,
     newController: MediaController,
