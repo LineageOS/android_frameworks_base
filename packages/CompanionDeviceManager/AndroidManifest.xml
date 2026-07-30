@@ -40,6 +40,9 @@
         android:forceQueryable="true"
         android:supportsRtl="true">
 
+        <!-- Notice: When adding new activities or services to CompanionDeviceManager, ensure no new
+             activities or services are added to Wear OS if not needed. -->
+        <!-- LINT.IfChange -->
         <activity
             android:name=".CompanionAssociationActivity"
             android:exported="true"
@@ -77,6 +80,7 @@
         <service
             android:name=".CompanionDeviceDiscoveryService"
             android:exported="false" />
+        <!-- LINT.ThenChange(//vendor/google_clockwork/packages/CompanionDeviceManager/AndroidManifest.xml) -->
 
     </application>
 
