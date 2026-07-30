@@ -9667,7 +9667,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             ignoreWct = true,
         )
 
-        verify(desksOrganizer).deactivateDesk(any(), eq(destinationDeskId))
+        verify(desksOrganizer).deactivateDesk(any(), eq(destinationDeskId), any())
         verify(desksOrganizer).removeDesk(
             any(),
             eq(DISCONNECTED_DESK_ID),
