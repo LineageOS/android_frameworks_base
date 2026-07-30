@@ -3,6 +3,7 @@ package com.android.systemui.scene
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.accessibility.domain.interactor.accessibilityInteractor
+import com.android.systemui.bouncer.domain.interactor.bouncerInteractor
 import com.android.systemui.brightness.domain.interactor.brightnessMirrorShowingInteractor
 import com.android.systemui.classifier.domain.interactor.falsingInteractor
 import com.android.systemui.communal.domain.interactor.communalSettingsInteractor
@@ -197,6 +198,7 @@ val Kosmos.sceneContainerViewModelFactory by Fixture {
                 lockscreenNotificationsShadeViewModelFactory =
                     lockscreenNotificationsShadeViewModelFactory,
                 navigationInteractor = navigationInteractor,
+                bouncerInteractor = { bouncerInteractor },
             )
     }
 }

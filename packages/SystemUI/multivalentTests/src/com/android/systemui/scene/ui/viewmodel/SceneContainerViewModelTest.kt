@@ -564,36 +564,50 @@ class SceneContainerViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun lockscreenAod_updateNavigationBarVisibility_hide() =
-        kosmos.runTest {
-            val windowInsetsController: WindowInsetsController = mock()
-            underTest.updateNavigationBarVisibility(
-                windowInsetsController = windowInsetsController,
-                hasBackAction = false,
-                sceneKey = Scenes.Lockscreen,
-                aodOrDozing = true,
-                hasAnyEnabledBackHandler = false,
-                isGestureNavigation = true,
-            )
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun onEmptySpaceMotionEvent_doesNotHideBouncerOverlay_onDesktopMode() = kosmos.runTest {
+        // GIVEN a device in desktop mode with dual shade enabled and bouncer overlay present
+        enableDualShade()
+        enableUsingDesktopStatusBar()
+        sceneInteractor.showOverlay(Overlays.Bouncer, "test")
+        assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
 
-            verify(windowInsetsController).hide(eq(WindowInsetsCompat.Type.navigationBars()))
-        }
+        // WHEN an outside touch event occurs on the status bar area
+        underTest.onEmptySpaceMotionEvent(MotionEvent.obtain(0, 0, ACTION_OUTSIDE, 0f, 200f, 0))
+
+        // THEN the bouncer overlay is NOT hidden
+        assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
+    }
 
     @Test
-    fun lockscreen_updateGestureNavigationVisibility_show() =
-        kosmos.runTest {
-            val windowInsetsController: WindowInsetsController = mock()
-            underTest.updateNavigationBarVisibility(
-                windowInsetsController = windowInsetsController,
-                hasBackAction = false,
-                sceneKey = Scenes.Lockscreen,
-                aodOrDozing = false,
-                hasAnyEnabledBackHandler = false,
-                isGestureNavigation = true,
-            )
+    fun lockscreenAod_updateNavigationBarVisibility_hide() = kosmos.runTest {
+        val windowInsetsController: WindowInsetsController = mock()
+        underTest.updateNavigationBarVisibility(
+            windowInsetsController = windowInsetsController,
+            hasBackAction = false,
+            sceneKey = Scenes.Lockscreen,
+            aodOrDozing = true,
+            hasAnyEnabledBackHandler = false,
+            isGestureNavigation = true,
+        )
 
-            verify(windowInsetsController).show(eq(WindowInsetsCompat.Type.navigationBars()))
-        }
+        verify(windowInsetsController).hide(eq(WindowInsetsCompat.Type.navigationBars()))
+    }
+
+    @Test
+    fun lockscreen_updateGestureNavigationVisibility_show() = kosmos.runTest {
+        val windowInsetsController: WindowInsetsController = mock()
+        underTest.updateNavigationBarVisibility(
+            windowInsetsController = windowInsetsController,
+            hasBackAction = false,
+            sceneKey = Scenes.Lockscreen,
+            aodOrDozing = false,
+            hasAnyEnabledBackHandler = false,
+            isGestureNavigation = true,
+        )
+
+        verify(windowInsetsController).show(eq(WindowInsetsCompat.Type.navigationBars()))
+    }
 
     @Test
     @EnableFlags(

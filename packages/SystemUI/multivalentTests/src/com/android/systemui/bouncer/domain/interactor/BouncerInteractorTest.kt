@@ -35,6 +35,7 @@ import com.android.systemui.authentication.shared.model.AuthenticationResult
 import com.android.systemui.bouncer.data.repository.bouncerRepository
 import com.android.systemui.bouncer.shared.logging.BouncerUiEvent
 import com.android.systemui.bouncer.shared.model.BouncerInputSide
+import com.android.systemui.classifier.fakeFalsingManager
 import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.coroutines.collectValues
@@ -592,22 +593,41 @@ class BouncerInteractorTest : SysuiTestCase() {
 
     @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
     @Test
-    fun noHardwareKeyboard_settingChangeTriggersCallback() =
-        kosmos.runTest {
-            configureShowPasswordsSettings(touch = true, physical = false)
-            val config = Configuration()
-            config.keyboard = Configuration.KEYBOARD_NOKEYS
-            kosmos.fakeConfigurationRepository.onConfigurationChange(config)
+    fun noHardwareKeyboard_settingChangeTriggersCallback() = kosmos.runTest {
+        configureShowPasswordsSettings(touch = true, physical = false)
+        val config = Configuration()
+        config.keyboard = Configuration.KEYBOARD_NOKEYS
+        kosmos.fakeConfigurationRepository.onConfigurationChange(config)
 
-            val isRequired by collectLastValue(underTest.isPasswordObfuscationRequired)
-            testScope.runCurrent()
-            assertThat(isRequired).isFalse() // touch is true, so no obfuscation
+        val isRequired by collectLastValue(underTest.isPasswordObfuscationRequired)
+        testScope.runCurrent()
+        assertThat(isRequired).isFalse() // touch is true, so no obfuscation
 
-            configureShowPasswordsSettings(touch = false, physical = false)
-            testScope.runCurrent()
+        configureShowPasswordsSettings(touch = false, physical = false)
+        testScope.runCurrent()
 
-            assertThat(isRequired).isTrue() // touch is false, so obfuscation required
-        }
+        assertThat(isRequired).isTrue() // touch is false, so obfuscation required
+    }
+
+    @Test
+    fun onBackgroundTap_whenNotFalseTap_notifiesIntentionalUserInput() = kosmos.runTest {
+        kosmos.fakeFalsingManager.setFalseTap(false)
+        kosmos.fakePowerRepository.userTouchRegistered = false
+
+        underTest.onBackgroundTap()
+
+        assertThat(kosmos.fakePowerRepository.userTouchRegistered).isTrue()
+    }
+
+    @Test
+    fun onBackgroundTap_whenFalseTap_doesNotNotifyIntentionalUserInput() = kosmos.runTest {
+        kosmos.fakeFalsingManager.setFalseTap(true)
+        kosmos.fakePowerRepository.userTouchRegistered = false
+
+        underTest.onBackgroundTap()
+
+        assertThat(kosmos.fakePowerRepository.userTouchRegistered).isFalse()
+    }
 
     private fun configureShowPasswordsSettings(touch: Boolean, physical: Boolean) {
         kosmos.fakeAuthenticationRepository.setIsShowPasswordsTouchEnabled(touch)

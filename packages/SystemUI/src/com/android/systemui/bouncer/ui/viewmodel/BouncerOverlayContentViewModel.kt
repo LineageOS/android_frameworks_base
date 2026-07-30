@@ -534,9 +534,7 @@ constructor(
     }
 
     fun backgroundTap() {
-        if (!bouncerInteractor.isFalseBackgroundTap()) {
-            bouncerInteractor.onIntentionalUserInput()
-        }
+        bouncerInteractor.onBackgroundTap()
     }
 
     /*
