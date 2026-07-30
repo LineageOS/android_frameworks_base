@@ -26,6 +26,7 @@ import static org.mockito.Mockito.mock;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
@@ -38,6 +39,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.shadows.ShadowDialog;
 
 @RunWith(RobolectricTestRunner.class)
 public class CreateUserActivityTest {
@@ -53,6 +55,50 @@ public class CreateUserActivityTest {
     public void setUp() {
         mContext = RuntimeEnvironment.application;
         mCreateUserActivity = Robolectric.buildActivity(CreateUserActivity.class).setup().get();
+    }
+
+    /**
+     * Verifies that {@link CreateUserActivity#createIntentForStart} correctly populates
+     * the required intent extras.
+     */
+    @Test
+    public void createIntentForStart_setsRequiredExtras() {
+        // Arrange & Act
+        Intent intent = CreateUserActivity.createIntentForStart(
+                mContext,
+                /* canCreateAdminUser= */ true,
+                /* canEditUserInfo= */ false,
+                "com.android.settings.files");
+
+        // Assert
+        assertThat(intent.getComponent().getClassName())
+                .isEqualTo(CreateUserActivity.class.getName());
+        assertThat(intent.getBooleanExtra("can_create_admin", false)).isTrue();
+        assertThat(intent.getBooleanExtra("can_edit_user_info", true)).isFalse();
+        assertThat(intent.getStringExtra("file_authority")).isEqualTo("com.android.settings.files");
+    }
+
+    /**
+     * Verifies that when {@link CreateUserActivity} is created, the user setup dialog
+     * is instantiated and displayed to the user.
+     */
+    @Test
+    public void onCreate_createsAndShowsSetupUserDialog() {
+        // Arrange
+        Intent intent = CreateUserActivity.createIntentForStart(
+                mContext,
+                /* canCreateAdminUser= */ true,
+                /* canEditUserInfo= */ true,
+                "com.android.settings.files");
+
+        // Act
+        Robolectric.buildActivity(CreateUserActivity.class, intent)
+                .setup();
+
+        // Assert
+        Dialog latestDialog = ShadowDialog.getLatestDialog();
+        assertThat(latestDialog).isNotNull();
+        assertThat(latestDialog.isShowing()).isTrue();
     }
 
     @Test
