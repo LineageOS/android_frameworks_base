@@ -478,12 +478,22 @@ private fun ContentScope.SingleShade(
                                     val enableRevealEffect = TileRevealFlag.isEnabledInSingleShade
                                     val revealModifier =
                                         if (enableRevealEffect) {
+                                            val marginBottom =
+                                                with(LocalDensity.current) {
+                                                    QuickSettingsShade.Dimensions.VerticalPadding
+                                                        .toPx()
+                                                }
+
                                             Modifier.motionDriverOnCoordinates("QQSArea") {
-                                                viewModel.scrimViewModel.scrimOffset(it)?.y
-                                                    ?: it.findRootCoordinates()
-                                                        .size
-                                                        .height
-                                                        .toFloat()
+                                                val scrimOffset =
+                                                    viewModel.scrimViewModel.scrimOffset(it)?.y
+                                                        ?: return@motionDriverOnCoordinates it
+                                                            .findRootCoordinates()
+                                                            .size
+                                                            .height
+                                                            .toFloat()
+
+                                                scrimOffset - marginBottom
                                             }
                                         } else {
                                             Modifier

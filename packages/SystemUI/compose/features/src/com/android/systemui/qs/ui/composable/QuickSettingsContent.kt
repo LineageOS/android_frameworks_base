@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -126,9 +127,20 @@ fun ContentScope.QuickSettingsContent(
                     val enableRevealEffect = TileRevealFlag.isEnabledInSingleShade
                     val revealModifier =
                         if (enableRevealEffect) {
+                            val marginBottom =
+                                with(LocalDensity.current) {
+                                    QuickSettingsShade.Dimensions.VerticalPadding.toPx()
+                                }
+
                             Modifier.motionDriverOnCoordinates("QSArea") {
-                                viewModel.scrimViewModel.scrimOffset(it)?.y
-                                    ?: it.findRootCoordinates().size.height.toFloat()
+                                val scrimOffset =
+                                    viewModel.scrimViewModel.scrimOffset(it)?.y
+                                        ?: return@motionDriverOnCoordinates it.findRootCoordinates()
+                                            .size
+                                            .height
+                                            .toFloat()
+
+                                scrimOffset - marginBottom
                             }
                         } else {
                             Modifier
