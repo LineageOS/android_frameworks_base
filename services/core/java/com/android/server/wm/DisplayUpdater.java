@@ -243,11 +243,7 @@ class DisplayUpdater implements MultiDisplayListener {
                 }
 
                 display.onDisplayInfoUpdated(newDisplayInfo);
-                mRootWindowContainer.setShouldShowSystemDecorationsForNewDisplay(display);
-                if (display.isSystemDecorationsSupported()) {
-                    mRootWindowContainer.startSystemDecorations(
-                            display, /* reason= */ "displayAdded");
-                }
+                startHomeAndSystemDecorationsIfNeeded(display, /* reason= */ "displayAdded");
 
                 transition.collectExistenceChange(display);
 
@@ -264,9 +260,7 @@ class DisplayUpdater implements MultiDisplayListener {
                 final int disconnectReparentDisplayId = handleReparentOnChangeIfNeeded(transition,
                         displayContent, newDisplayInfo);
 
-                final boolean wasSysDecorsSupported = displayContent.isSystemDecorationsSupported();
                 displayContent.onDisplayInfoUpdated(newDisplayInfo);
-                final boolean isSysDecorsSupported = displayContent.isSystemDecorationsSupported();
                 // Some other component (e.g. Launcher or SystemUI) may have reactively created the
                 // DisplayContent before DisplayUpdater processes the display addition (e.g. via
                 // attachWindowContextToDisplayArea). In this case, the display already exists when
@@ -274,15 +268,8 @@ class DisplayUpdater implements MultiDisplayListener {
                 // decorations are still started for such reactively created displays.
                 // TODO(b/531658160): Investigate restricting DisplayContent creation strictly to
                 // DisplayUpdater.
-                if (!displayContent.mSystemDecorationsStarted && isSysDecorsSupported) {
-                    mRootWindowContainer.setShouldShowSystemDecorationsForNewDisplay(
-                            displayContent);
-                    mRootWindowContainer.startSystemDecorations(displayContent,
-                            /* reason= */ "displayAdded");
-                } else if (!wasSysDecorsSupported && isSysDecorsSupported) {
-                    mRootWindowContainer.startSystemDecorations(displayContent,
-                            /* reason= */ "displayChanged");
-                }
+                startHomeAndSystemDecorationsIfNeeded(displayContent,
+                        /* reason= */ "displayChanged");
 
                 final DisplayChange displayChange = createDisplayChange(fromRotation, startBounds,
                         fromUniqueId, disconnectReparentDisplayId, displayContent);
@@ -431,5 +418,15 @@ class DisplayUpdater implements MultiDisplayListener {
                         atmService.getCurrentUserId());
         return disconnectReparentDisplay == INVALID_DISPLAY ? Display.DEFAULT_DISPLAY
                 : disconnectReparentDisplay;
+    }
+
+    private void startHomeAndSystemDecorationsIfNeeded(DisplayContent display, String reason) {
+        if (display.isHomeSupported() && !display.mHomeStarted) {
+            mRootWindowContainer.startHome(display, reason);
+        }
+        mRootWindowContainer.setShouldShowSystemDecorationsForNewDisplay(display);
+        if (display.isSystemDecorationsSupported() && !display.mSystemDecorationsStarted) {
+            mRootWindowContainer.startSystemDecorations(display, reason);
+        }
     }
 }
