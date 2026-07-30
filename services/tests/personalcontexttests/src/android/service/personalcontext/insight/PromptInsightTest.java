@@ -18,9 +18,13 @@ package android.service.personalcontext.insight;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import android.app.PendingIntent;
+import android.content.Intent;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
+
+import androidx.test.InstrumentationRegistry;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -64,6 +68,33 @@ public class PromptInsightTest {
     }
 
     @Test
+    public void testParcelUnparcelWithPromptIntent() {
+        final InsightDisplayDetails displayDetails =
+                new InsightDisplayDetails.Builder("title")
+                        .setContentDescription("content description")
+                        .build();
+
+        final PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                InstrumentationRegistry.getTargetContext(), 0,
+                new Intent(), PendingIntent.FLAG_IMMUTABLE);
+
+        final PromptInsight originalInsight = new PromptInsight.Builder(displayDetails)
+                .setCount(7)
+                .setPromptIntent(pendingIntent)
+                .build();
+
+        PromptInsight outputInsight =
+                ContextInsightTestUtils.assertParcelUnparcel(originalInsight);
+
+        assertThat(outputInsight.getDetails()).isEqualTo(originalInsight.getDetails());
+        assertThat(outputInsight.getCount()).isEqualTo(7);
+        assertThat(outputInsight.hasCount()).isTrue();
+        assertThat(outputInsight.getPromptIntent()).isEqualTo(pendingIntent);
+        assertThat(outputInsight).isEqualTo(originalInsight);
+        assertThat(outputInsight.hashCode()).isEqualTo(originalInsight.hashCode());
+    }
+
+    @Test
     public void testParcelUnparcelNoCount() {
         final InsightDisplayDetails displayDetails =
                 new InsightDisplayDetails.Builder("title")
@@ -79,5 +110,39 @@ public class PromptInsightTest {
         assertThat(outputInsight.hasCount()).isFalse();
         assertThat(outputInsight).isEqualTo(originalInsight);
         assertThat(outputInsight.hashCode()).isEqualTo(originalInsight.hashCode());
+    }
+
+    @Test
+    public void testClearCount() {
+        final InsightDisplayDetails displayDetails =
+                new InsightDisplayDetails.Builder("title")
+                        .setContentDescription("content description")
+                        .build();
+
+        final PromptInsight insight = new PromptInsight.Builder(displayDetails)
+                .setCount(7)
+                .clearCount()
+                .build();
+
+        assertThat(insight.hasCount()).isFalse();
+    }
+
+    @Test
+    public void testSetPromptIntent_null() {
+        final InsightDisplayDetails displayDetails =
+                new InsightDisplayDetails.Builder("title")
+                        .setContentDescription("content description")
+                        .build();
+
+        final PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                InstrumentationRegistry.getTargetContext(), 0,
+                new Intent(), PendingIntent.FLAG_IMMUTABLE);
+
+        final PromptInsight insight = new PromptInsight.Builder(displayDetails)
+                .setPromptIntent(pendingIntent)
+                .setPromptIntent(null)
+                .build();
+
+        assertThat(insight.getPromptIntent()).isNull();
     }
 }
