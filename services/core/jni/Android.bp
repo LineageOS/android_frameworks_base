@@ -34,6 +34,7 @@ cc_library_static {
         "tvinput/BufferProducerThread.cpp",
         "tvinput/JTvInputHal.cpp",
         "tvinput/TvInputHal_hidl.cpp",
+        "com_android_internal_os_BpfMapReader.cpp",
         "com_android_server_accessibility_BrailleDisplayConnection.cpp",
         "com_android_server_adb_AdbDebuggingManager.cpp",
         "com_android_server_am_BatteryStatsService.cpp",
@@ -87,9 +88,11 @@ cc_library_static {
 
     include_dirs: [
         "frameworks/base/libs",
+        "frameworks/base/services/core/jni/include",
         "frameworks/native/services",
         "frameworks/native/libs/math/include",
         "frameworks/native/libs/ui/include",
+        "system/bpfprogs/include",
         "system/gatekeeper/include",
         "system/memory/libmeminfo/include",
     ],
@@ -273,5 +276,12 @@ filegroup {
     name: "lib_phantomProcessList_native",
     srcs: [
         "com_android_server_am_PhantomProcessList.cpp",
+    ],
+}
+
+filegroup {
+    name: "com_android_internal_os_BpfMapReader_native",
+    srcs: [
+        "com_android_internal_os_BpfMapReader.cpp",
     ],
 }
