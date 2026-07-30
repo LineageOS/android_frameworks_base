@@ -29,6 +29,7 @@ import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.accessibility.domain.interactor.AccessibilityInteractor
+import com.android.systemui.bouncer.domain.interactor.BouncerInteractor
 import com.android.systemui.classifier.Classifier
 import com.android.systemui.classifier.domain.interactor.FalsingInteractor
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
@@ -57,6 +58,7 @@ import com.android.systemui.statusbar.notification.domain.interactor.Notificatio
 import com.android.systemui.statusbar.notification.stack.ui.view.SharedNotificationContainer
 import com.android.systemui.statusbar.ui.SystemBarUtilsState
 import com.android.systemui.wallpapers.ui.viewmodel.WallpaperViewModel
+import dagger.Lazy
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -94,6 +96,7 @@ constructor(
     accessibilityInteractor: AccessibilityInteractor,
     lockscreenNotificationsShadeViewModelFactory: LockscreenNotificationsShadeViewModel.Factory,
     navigationInteractor: NavigationInteractor,
+    private val bouncerInteractor: Lazy<BouncerInteractor>,
 ) : HydratedActivatable() {
 
     /** The scene that should be rendered. */
@@ -301,12 +304,16 @@ constructor(
                 sceneInteractor.currentOverlaysAsState.isNotEmpty() &&
                 sceneInteractor.transitionState.isIdle()
         ) {
-            sceneInteractor.currentOverlaysAsState.forEach {
-                sceneInteractor.hideOverlay(
-                    it,
-                    "Empty space touch",
-                    transitionKey = TransitionKeys.ClickTriggeredTransition,
-                )
+            sceneInteractor.currentOverlaysAsState.forEach { overlay ->
+                if (overlay == Overlays.Bouncer) {
+                    bouncerInteractor.get().onBackgroundTap()
+                } else {
+                    sceneInteractor.hideOverlay(
+                        overlay,
+                        "Empty space touch",
+                        transitionKey = TransitionKeys.ClickTriggeredTransition,
+                    )
+                }
             }
         }
 
