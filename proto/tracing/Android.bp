@@ -30,6 +30,7 @@ package {
 filegroup {
     name: "frameworks-base-tracing-protos",
     srcs: [
+        "frameworks_base_common.proto",
         "frameworks_base_interned_data.proto",
         "frameworks_base_track_event.proto",
         "frameworks_base_trace_packet.proto",
@@ -50,6 +51,7 @@ filegroup {
 genrule {
     name: "frameworks-base-tracing-javastream-protos-gen",
     srcs: [
+        "frameworks_base_common.proto",
         "frameworks_base_interned_data.proto",
         "frameworks_base_track_event.proto",
         "frameworks_base_trace_packet.proto",
@@ -71,6 +73,7 @@ genrule {
         "-I . " +
         "-Iframeworks/native/tracing " +
         "-Iframeworks/base/proto/tracing " +
+        "$(location frameworks_base_common.proto) " +
         "$(location frameworks_base_track_event.proto) " +
         "$(location frameworks_base_trace_packet.proto) " +
         "$(location frameworks_base_interned_data.proto) " +
@@ -138,6 +141,7 @@ java_library_static {
         include_dirs: ["external/perfetto"],
     },
     srcs: [
+        "frameworks_base_common.proto",
         "frameworks_base_interned_data.proto",
         "frameworks_base_trace_packet.proto",
         "frameworks_base_track_event.proto",

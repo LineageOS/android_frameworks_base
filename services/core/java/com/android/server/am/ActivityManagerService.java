@@ -10025,6 +10025,11 @@ public class ActivityManagerService extends IActivityManager.Stub
     public void systemReady(final Runnable goingCallback, @NonNull TimingsTraceAndSlog t) {
         t.traceBegin("PhaseActivityManagerReady");
         mSystemServiceManager.preSystemReady();
+        // Register the process-state perfetto data source: a tracing session
+        // enabling "android.process_state" gets one AndroidProcessStateSnapshot dump of
+        // every process's state and one AndroidFreezerStateSnapshot dump of
+        // every frozen process's state when the trace stops.
+        ProcessStateDataSource.register(this);
         synchronized(this) {
             if (mSystemReady) {
                 // If we're done calling all the receivers, run the next "boot phase" passed in

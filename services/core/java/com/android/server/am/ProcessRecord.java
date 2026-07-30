@@ -1258,6 +1258,18 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         return mOptRecord.isFrozen();
     }
 
+    /** Returns the timestamp in uptime millis when the process was frozen or unfrozen. */
+    @GuardedBy(anyOf = {"mService.mProcLock", "mProcLock"})
+    public long getFreezeUnfreezeTime() {
+        return mOptRecord.getFreezeUnfreezeTime();
+    }
+
+    /** Returns the reason why the process was most recently unfrozen. */
+    @GuardedBy(anyOf = {"mService.mProcLock", "mProcLock"})
+    public @CachedAppOptimizer.UnfreezeReason int getUnfreezeReason() {
+        return mOptRecord.getUnfreezeReason();
+    }
+
     /** Returns whether this process has been scheduled for freezing. */
     public boolean isPendingFreeze() {
         return mOptRecord.isPendingFreeze();
