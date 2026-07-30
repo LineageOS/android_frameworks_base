@@ -26,8 +26,6 @@
         <option name="wifi" value="on"/>
         <!-- Turns off Bluetooth -->
         <option name="bluetooth" value="on"/>
-        <!-- prevents the phone from restarting -->
-        <option name="force-skip-system-props" value="true"/>
 
         <!-- Automatically restore all properties modified by DeviceSetup -->
         <option name="restore-properties" value="true"/>
