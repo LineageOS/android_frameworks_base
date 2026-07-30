@@ -927,7 +927,9 @@ public class ComputerControlSessionImplTest {
                 .setClassName(TARGET_PACKAGE_1, TARGET_CLASS);
 
         assertThrows(UnsupportedOperationException.class,
-                () -> mSession.startActivity(intent, /* options= */ null));
+                () -> mSession.startActivity(intent, /* options= */ null,
+                        mInteractionResultReceiver));
+        verifyNoInteractions(mInteractionResultReceiver);
     }
 
 
@@ -943,9 +945,11 @@ public class ComputerControlSessionImplTest {
                 .addCategory(Intent.CATEGORY_LAUNCHER)
                 .setClassName(TARGET_PACKAGE_1, TARGET_CLASS);
 
-        mSession.startActivity(intent, /* options= */ null);
+        mSession.startActivity(intent, /* options= */ null, mInteractionResultReceiver);
 
         assertLaunchedApplication(TARGET_PACKAGE_1);
+        verify(mInteractionResultReceiver)
+                .onInteractionResult(IInteractionResultReceiver.Result.SUCCESS);
     }
 
     @Test
@@ -966,7 +970,8 @@ public class ComputerControlSessionImplTest {
         when(packageContext.getSystemService(LauncherApps.class)).thenReturn(launcherApps);
 
         // Call startShortcut
-        mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id", /* options= */ null);
+        mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id", /* options= */ null,
+                mInteractionResultReceiver);
 
         // Verify delegation to LauncherApps.startShortcut
         ArgumentCaptor<Bundle> optionsCaptor = ArgumentCaptor.forClass(Bundle.class);
@@ -980,6 +985,8 @@ public class ComputerControlSessionImplTest {
         assertThat(
                 ActivityOptions.fromBundle(optionsCaptor.getValue()).getLaunchDisplayId())
                 .isEqualTo(VIRTUAL_DISPLAY_ID);
+        verify(mInteractionResultReceiver)
+                .onInteractionResult(IInteractionResultReceiver.Result.SUCCESS);
     }
 
     @Test
@@ -987,7 +994,9 @@ public class ComputerControlSessionImplTest {
     public void startShortcut_withFlagDisabled_throwsException() throws Exception {
         createComputerControlSession(mDefaultParams);
         assertThrows(UnsupportedOperationException.class,
-                () -> mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id", /* options= */ null));
+                () -> mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id",
+                        /* options= */ null, mInteractionResultReceiver));
+        verifyNoInteractions(mInteractionResultReceiver);
     }
 
     @Test
@@ -997,7 +1006,8 @@ public class ComputerControlSessionImplTest {
         createComputerControlSession(mDefaultParams);
         assertThrows(IllegalArgumentException.class,
                 () -> mSession.startShortcut(UNDECLARED_TARGET_PACKAGE,
-                        "shortcut_id", /* options= */ null));
+                        "shortcut_id", /* options= */ null, mInteractionResultReceiver));
+        verifyNoInteractions(mInteractionResultReceiver);
     }
 
     @Test
@@ -1021,10 +1031,13 @@ public class ComputerControlSessionImplTest {
         when(packageContext.getSystemService(LauncherApps.class)).thenReturn(launcherApps);
 
         // 2. Call startShortcut
-        mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id", /* options= */ null);
+        mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id", /* options= */ null,
+                mInteractionResultReceiver);
 
         // 3. Verify it was NEVER delegated to LauncherApps because the session is blocked!
         verify(launcherApps, never()).startShortcut(any(), any(), any(), any(), any());
+        verify(mInteractionResultReceiver)
+                .onInteractionResult(IInteractionResultReceiver.Result.NOT_PERMITTED);
     }
 
     @Test
@@ -1043,7 +1056,7 @@ public class ComputerControlSessionImplTest {
         assertActionCancelsOngoingSwipe(
                 (session)
                         -> session.startShortcut(TARGET_PACKAGE_1,
-                        "shortcut_id", /* options= */ null));
+                        "shortcut_id", /* options= */ null, mInteractionResultReceiver));
     }
 
     @Test
@@ -1065,7 +1078,9 @@ public class ComputerControlSessionImplTest {
                 .when(launcherApps).startShortcut(any(), any(), any(), any(), any());
 
         assertThrows(IllegalArgumentException.class,
-                () -> mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id", /* options= */ null));
+                () -> mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id",
+                        /* options= */ null, mInteractionResultReceiver));
+        verifyNoInteractions(mInteractionResultReceiver);
     }
 
     @Test
@@ -1087,7 +1102,8 @@ public class ComputerControlSessionImplTest {
                 .when(launcherApps).startShortcut(any(), any(), any(), any(), any());
 
         assertThrows(SecurityException.class,
-                () -> mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id", /* options= */ null));
+                () -> mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id",
+                        /* options= */ null, mInteractionResultReceiver));
     }
 
     @Test
@@ -2108,10 +2124,12 @@ public class ComputerControlSessionImplTest {
     public void handOverApplications_closesSession() throws Exception {
         createComputerControlSession(mDefaultParams);
 
-        mSession.handOverApplications();
+        mSession.handOverApplications(mInteractionResultReceiver);
         waitForIdle();
 
         verify(mLifecycleCallback).onClosed(CLOSE_REASON_CALLER_INITIATED);
+        verify(mInteractionResultReceiver)
+                .onInteractionResult(IInteractionResultReceiver.Result.SUCCESS);
     }
 
     @Test
