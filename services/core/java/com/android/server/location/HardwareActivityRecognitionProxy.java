@@ -16,11 +16,14 @@
 
 package com.android.server.location;
 
+import static android.Manifest.permission.INSTALL_LOCATION_PROVIDER;
+
 import android.annotation.Nullable;
 import android.content.Context;
 import android.hardware.location.ActivityRecognitionHardware;
 import android.hardware.location.IActivityRecognitionHardwareClient;
 import android.hardware.location.IActivityRecognitionHardwareWatcher;
+import android.location.flags.Flags;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.util.Log;
@@ -74,7 +77,10 @@ public class HardwareActivityRecognitionProxy implements ServiceListener<BoundSe
         mServiceWatcher = ServiceWatcher.create(context,
                 "HardwareActivityRecognitionProxy",
                 CurrentUserServiceSupplier.createFromConfig(context, SERVICE_ACTION,
-                        useOverlayResId, nonOverlayPackageResId),
+                        useOverlayResId, nonOverlayPackageResId,
+                        /* callerPermission= */ null,
+                        Flags.enforceLocationProxyServicePermissions()
+                                ? INSTALL_LOCATION_PROVIDER : null),
                 this);
     }
 
