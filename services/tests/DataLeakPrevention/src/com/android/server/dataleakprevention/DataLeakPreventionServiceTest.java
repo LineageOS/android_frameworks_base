@@ -16,7 +16,6 @@
 
 package com.android.server.dataleakprevention;
 
-import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -28,9 +27,11 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.StatsManager;
+import android.app.admin.SecurityLog;
 import android.app.admin.dataleakprevention.AppDestinationMatcher;
 import android.app.admin.dataleakprevention.AppMatcher;
 import android.app.admin.dataleakprevention.AppSourceMatcher;
@@ -60,6 +61,7 @@ import android.util.StatsLog;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.os.AtomsProto.Atom;
 import com.android.os.dataleakprevention.DataleakpreventionExtensionAtoms;
@@ -72,6 +74,7 @@ import com.android.server.wm.ActivityTaskManagerInternal;
 
 import com.google.protobuf.ExtensionRegistryLite;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -109,6 +112,8 @@ public class DataLeakPreventionServiceTest {
     @Mock private ActivityTaskManagerInternal mActivityTaskManagerInternal;
     @Mock private UserManagerInternal mUserManagerInternal;
 
+    private MockitoSession mMockitoSession;
+
     private static class TrackingDirectExecutor implements Executor {
         int executeCount = 0;
 
@@ -123,6 +128,16 @@ public class DataLeakPreventionServiceTest {
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
 
+        mMockitoSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(SecurityLog.class)
+                        .spyStatic(DataLeakPreventionEventReporter.class)
+                        .mockStatic(StatsLog.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
+        ExtendedMockito.doReturn(true)
+                .when(() -> DataLeakPreventionEventReporter.isReportingEnabled());
+
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
         when(mPackageManager.getPackagesForUid(SOURCE_UID))
                 .thenReturn(new String[] {SOURCE_PACKAGE});
@@ -132,6 +147,13 @@ public class DataLeakPreventionServiceTest {
         mExecutor = new TrackingDirectExecutor();
         mService = new DataLeakPreventionService(mContext, mExecutor);
         mInternalService = mService.mLocalService;
+    }
+
+    @After
+    public void tearDown() {
+        if (mMockitoSession != null) {
+            mMockitoSession.finishMocking();
+        }
     }
 
     @Test
@@ -1465,43 +1487,38 @@ public class DataLeakPreventionServiceTest {
 
     @Test
     public void testDataLeakPreventionEvaluationLatencyReportedLogged() throws Exception {
-        MockitoSession mockitoSession =
-                mockitoSession()
-                        .spyStatic(StatsLog.class)
-                        .strictness(Strictness.LENIENT)
-                        .startMocking();
-        try {
-            setupDataTransferPolicy(true);
-            mInternalService.isCheckOnClipboardReadRequired(
-                    USER_ID_1, SOURCE_PACKAGE, createClipData(201));
+        setupDataTransferPolicy(true);
 
-            ArgumentCaptor<StatsEvent> statsEventCaptor = ArgumentCaptor.forClass(StatsEvent.class);
-            verify(() -> StatsLog.write(statsEventCaptor.capture()));
+        List<StatsEvent> capturedEvents = new ArrayList<>();
+        ExtendedMockito.doAnswer(
+                        invocation -> {
+                            capturedEvents.add(invocation.getArgument(0));
+                            return null;
+                        })
+                .when(() -> StatsLog.write(any(StatsEvent.class)));
 
-            StatsEvent capturedEvent = statsEventCaptor.getValue();
-            ExtensionRegistryLite registry = ExtensionRegistryLite.newInstance();
-            registry.add(
-                    DataleakpreventionExtensionAtoms.dataLeakPreventionEvaluationLatencyReported);
-            Atom atom = StatsEventTestUtils.convertToAtom(capturedEvent, registry);
+        mInternalService.isCheckOnClipboardReadRequired(
+                USER_ID_1, SOURCE_PACKAGE, createClipData(201));
 
-            assertThat(atom).isNotNull();
-            assertThat(
-                            atom.hasExtension(
-                                    DataleakpreventionExtensionAtoms
-                                            .dataLeakPreventionEvaluationLatencyReported))
-                    .isTrue();
+        assertThat(capturedEvents).isNotEmpty();
+        StatsEvent capturedEvent = capturedEvents.get(0);
+        ExtensionRegistryLite registry = ExtensionRegistryLite.newInstance();
+        registry.add(DataleakpreventionExtensionAtoms.dataLeakPreventionEvaluationLatencyReported);
+        Atom atom = StatsEventTestUtils.convertToAtom(capturedEvent, registry);
 
-            var latReported =
-                    atom.getExtension(
-                            DataleakpreventionExtensionAtoms
-                                    .dataLeakPreventionEvaluationLatencyReported);
-            assertThat((latReported.getActionType()))
-                    .isEqualTo(ActionType.ACTION_TYPE_DATA_TRANSFER);
-            assertThat((latReported.getCacheStatus()))
-                    .isEqualTo(CacheStatus.CACHE_STATUS_MISS_CACHE);
-        } finally {
-            mockitoSession.finishMocking();
-        }
+        assertThat(atom).isNotNull();
+        assertThat(
+                        atom.hasExtension(
+                                DataleakpreventionExtensionAtoms
+                                        .dataLeakPreventionEvaluationLatencyReported))
+                .isTrue();
+
+        var latReported =
+                atom.getExtension(
+                        DataleakpreventionExtensionAtoms
+                                .dataLeakPreventionEvaluationLatencyReported);
+        assertThat((latReported.getActionType())).isEqualTo(ActionType.ACTION_TYPE_DATA_TRANSFER);
+        assertThat((latReported.getCacheStatus())).isEqualTo(CacheStatus.CACHE_STATUS_MISS_CACHE);
     }
 
     @Test
