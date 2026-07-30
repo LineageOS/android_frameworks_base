@@ -23,6 +23,7 @@ import com.android.systemui.cursorposition.data.repository.InputEventListenerBui
 import com.android.systemui.cursorposition.data.repository.InputMonitorBuilder
 import com.android.systemui.cursorposition.data.repository.SingleDisplayCursorPositionRepository
 import com.android.systemui.cursorposition.data.repository.SingleDisplayCursorPositionRepositoryImpl
+import kotlinx.coroutines.android.asCoroutineDispatcher
 
 class TestCursorPositionRepositoryInstanceProvider(
     private val handler: Handler,
@@ -39,7 +40,7 @@ class TestCursorPositionRepositoryInstanceProvider(
         return SingleDisplayCursorPositionRepositoryImpl(
             displayId,
             context,
-            handler,
+            handler.asCoroutineDispatcher(),
             listenerBuilder,
             inputMonitorBuilder,
         )
