@@ -233,6 +233,8 @@
   <java-symbol type="id" name="metric_chronometer_0" />
   <java-symbol type="id" name="metric_chronometer_1" />
   <java-symbol type="id" name="metric_chronometer_2" />
+  <java-symbol type="id" name="metric_divider_1" />
+  <java-symbol type="id" name="metric_divider_2" />
   <java-symbol type="id" name="alt_title" />
   <java-symbol type="id" name="alt_subtext" />
   <java-symbol type="id" name="bridging_app_icon" />
