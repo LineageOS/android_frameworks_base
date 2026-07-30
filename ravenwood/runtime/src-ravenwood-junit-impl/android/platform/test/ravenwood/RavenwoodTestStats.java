@@ -38,13 +38,9 @@ import java.io.PrintWriter;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Method;
-import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
@@ -249,10 +245,7 @@ public class RavenwoodTestStats {
 
     private final String mTestModuleName;
 
-    /** "latest" symlink, we only create it when it's not a sharded run */
-    @Nullable
-    private final File mOutputSymlinkFile;
-    private final File mOutputRealFile;
+    private final File mOutputFile;
     private final PrintWriter mOutputWriter;
 
     // Map: class -> method -> outcome
@@ -267,44 +260,31 @@ public class RavenwoodTestStats {
     public RavenwoodTestStats() {
         mTestModuleName = RavenwoodEnvironment.getInstance().getTestModuleName();
 
-        var fileStem = RavenwoodEnvironment.getInstance().getStatFileStem();
+//        var fileStem = RavenwoodEnvironment.getInstance().getStatFileStem();
 
-        var basename = "Ravenwood-stats_" + fileStem + "_";
+//        var basename = ;
 
-        // Get the current time
-        LocalDateTime now = LocalDateTime.now();
+//        // Get the current time
+//        LocalDateTime now = LocalDateTime.now();
+//
+//        var tmpdir = RavenwoodEnvironment.getInstance().getTempDir().getAbsolutePath();
+//        File outputFile = new File(tmpdir,
+//                basename + now.format(RavenwoodUtils.LOG_FILE_TIMESTAMP_FORMATTER) + ".csv");
 
-        var tmpdir = RavenwoodEnvironment.getInstance().getTempDir().getAbsolutePath();
-        File outputFile = new File(tmpdir,
-                basename + now.format(RavenwoodUtils.LOG_FILE_TIMESTAMP_FORMATTER) + ".csv");
+        final var fileTemplate = RavenwoodEnvironment.getInstance().getTempDir().getAbsolutePath()
+                + "/Ravenwood-stats_%s_latest.csv";
+        final var opener = new RavenwoodStatsFileOpener(fileTemplate, HEADER);
 
         try {
-            mOutputWriter = new PrintWriter(outputFile);
+            mOutputWriter = new PrintWriter(opener.open());
         } catch (IOException e) {
-            throw new RuntimeException("Failed to create logfile. File=" + outputFile, e);
+            throw new RuntimeException("Failed to create logfile. File="
+                    + opener.getStatsFilename(), e);
         }
-        mOutputRealFile = outputFile;
+        mOutputFile = opener.getStatsFilename();
 
-        if (RavenwoodEnvironment.getInstance().isShardedRun()) {
-            mOutputSymlinkFile = null;
-        } else {
-            // Create the "latest" symlink.
-            Path symlink = Paths.get(tmpdir, basename + "latest.csv");
-            try {
-                Files.deleteIfExists(symlink);
-                Files.createSymbolicLink(symlink, Paths.get(outputFile.getName()));
-            } catch (FileAlreadyExistsException e) {
-                // Ignore, another concurrent process created it
-            } catch (IOException e) {
-                throw new RuntimeException("Failed to create logfile. File=" + outputFile, e);
-            }
-            mOutputSymlinkFile = symlink.toFile();
-        }
+        Log.i(TAG, "Test result stats file: " + mOutputFile);
 
-        Log.i(TAG, "Test result stats file: " + mOutputRealFile);
-
-        // Print the header.
-        mOutputWriter.println(HEADER);
         mOutputWriter.flush();
     }
 
@@ -578,10 +558,7 @@ public class RavenwoodTestStats {
         });
         mOutputWriter.flush();
         mStats.clear();
-        Log.i(TAG, "Added result to stats file: file://" + mOutputRealFile);
-        if (mOutputSymlinkFile != null) {
-            Log.i(TAG, "Latest stats symlink: file://" + mOutputSymlinkFile);
-        }
+        Log.i(TAG, "Added result to stats file: file://" + mOutputFile);
 
         copyToArtifactsDir();
     }
@@ -690,7 +667,7 @@ public class RavenwoodTestStats {
     }
 
     private void copyToArtifactsDir() {
-        File fileToCopy = mOutputSymlinkFile != null ? mOutputSymlinkFile : mOutputRealFile;
+        File fileToCopy = mOutputFile;
         var artifact = RavenwoodEnvironment.getInstance().getArtifactsDir().toPath()
                 .resolve(fileToCopy.getName());
         try {

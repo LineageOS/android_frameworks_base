@@ -17,6 +17,7 @@ package android.platform.test.ravenwood;
 
 import android.annotation.NonNull;
 import android.util.Log;
+import android.util.Singleton;
 
 import com.android.internal.annotations.GuardedBy;
 
@@ -39,6 +40,22 @@ public class RavenwoodExperimentalApiChecker {
     }
 
     private static final String TAG_EXP_CALL = "RavenwoodExpCall";
+
+    private static final String FILE_TEMPLATE = "/tmp/ravenwood-experimental-api-%s-stats.txt";
+
+    @SuppressWarnings("UNUSED")
+    private static final String HEADER = "Method CallCount ClassCount TestCount";
+
+    private static final Singleton<RavenwoodStatsFileOpener> sOpener = new Singleton() {
+        @Override
+        protected Object create() {
+            // For compatibility with existing scripts, etc, don't print the header line
+            // for now.
+            // TODO: Add header back
+            return new RavenwoodStatsFileOpener(FILE_TEMPLATE, null);
+        }
+    };
+
 
     private static final Object sLock = new Object();
 
@@ -296,9 +313,8 @@ public class RavenwoodExperimentalApiChecker {
      * Print all experimental method call stats.
      */
     public static void dumpExperimentalApiUsage() {
-        final String stem = RavenwoodEnvironment.getInstance().getStatFileStem();
-        final String file = "/tmp/ravenwood-experimental-api-" + stem + "-stats.txt";
-        try (PrintWriter stats = new PrintWriter(file)) {
+        final var opener = sOpener.get();
+        try (PrintWriter stats = opener.open()) {
             synchronized (sLock) {
                 sStats.entrySet().stream()
                         .sorted((a, b) -> b.getValue().mCallCount - a.getValue().mCallCount)
@@ -311,9 +327,9 @@ public class RavenwoodExperimentalApiChecker {
                                     u.mTestMethods.size());
                         });
             }
-            Log.i(TAG, "Experimental API access stats: file://" + file);
+            Log.i(TAG, "Experimental API access stats: file://" + opener.getStatsFilename());
         } catch (IOException e) {
-            throw new RuntimeException("Failed to create file=" + file, e);
+            throw new RuntimeException("Failed to create file=" + opener.getStatsFilename(), e);
         }
     }
 
