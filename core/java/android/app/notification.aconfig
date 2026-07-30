@@ -292,7 +292,7 @@ flag {
   name: "enable_middleware_notifications"
   namespace: "notifications"
   description: "Feature flag for middleware notification redirection and updated UI"
-  bug: "38261467"
+  bug: "529416467"
 }
 
 flag {
