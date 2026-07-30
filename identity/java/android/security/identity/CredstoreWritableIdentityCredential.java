@@ -18,7 +18,6 @@ package android.security.identity;
 
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
-import android.content.Context;
 import android.security.GateKeeper;
 
 import java.io.ByteArrayInputStream;
@@ -36,20 +35,9 @@ import java.util.Collection;
 @Deprecated
 class CredstoreWritableIdentityCredential extends WritableIdentityCredential {
 
-    private static final String TAG = "CredstoreWritableIdentityCredential";
+    private final IWritableCredential mBinder;
 
-    private String mDocType;
-    private String mCredentialName;
-    private Context mContext;
-    private IWritableCredential mBinder;
-
-    CredstoreWritableIdentityCredential(Context context,
-            @NonNull String credentialName,
-            @NonNull String docType,
-            IWritableCredential binder) {
-        mContext = context;
-        mDocType = docType;
-        mCredentialName = credentialName;
+    CredstoreWritableIdentityCredential(@NonNull IWritableCredential binder) {
         mBinder = binder;
     }
 

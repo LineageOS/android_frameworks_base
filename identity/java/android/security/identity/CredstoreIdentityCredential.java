@@ -19,7 +19,6 @@ package android.security.identity;
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.content.Context;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -60,24 +59,11 @@ import javax.crypto.spec.SecretKeySpec;
 @Deprecated
 class CredstoreIdentityCredential extends IdentityCredential {
 
-    private static final String TAG = "CredstoreIdentityCredential";
-    private String mCredentialName;
-    private @IdentityCredentialStore.Ciphersuite int mCipherSuite;
-    private Context mContext;
-    private ICredential mBinder;
-    private CredstorePresentationSession mSession;
-    private int mFeatureVersion;
+    private final ICredential mBinder;
+    private final int mFeatureVersion;
 
-    CredstoreIdentityCredential(Context context, String credentialName,
-            @IdentityCredentialStore.Ciphersuite int cipherSuite,
-            ICredential binder,
-            @Nullable CredstorePresentationSession session,
-            int featureVersion) {
-        mContext = context;
-        mCredentialName = credentialName;
-        mCipherSuite = cipherSuite;
+    CredstoreIdentityCredential(@NonNull ICredential binder, int featureVersion) {
         mBinder = binder;
-        mSession = session;
         mFeatureVersion = featureVersion;
     }
 
@@ -412,9 +398,8 @@ class CredstoreIdentityCredential extends IdentityCredential {
             ArrayList<X509Certificate> x509Certs = new ArrayList<>();
             CertificateFactory factory = CertificateFactory.getInstance("X.509");
             for (AuthKeyParcel authKeyParcel : authKeyParcels) {
-                Collection<? extends Certificate> certs = null;
                 ByteArrayInputStream bais = new ByteArrayInputStream(authKeyParcel.x509cert);
-                certs = factory.generateCertificates(bais);
+                Collection<? extends Certificate> certs = factory.generateCertificates(bais);
                 if (certs.size() != 1) {
                     throw new RuntimeException("Returned blob yields more than one X509 cert");
                 }
