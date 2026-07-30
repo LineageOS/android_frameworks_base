@@ -42,6 +42,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
+import android.app.DreamManager;
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -5354,7 +5355,7 @@ public class HdmiControlService extends SystemService {
                 == HdmiControlManager.PLAYBACK_SEND_STANDBY_ON_SLEEP_ENABLED;
     }
 
-    protected void startDreaming() {
+    protected void startDreaming(@DreamManager.DreamStartReason int reason) {
         if (mDreamManagerInternal == null) {
             // If mDreamManagerInternal is null, attempt to re-fetch it.
             mDreamManagerInternal = LocalServices.getService(DreamManagerInternal.class);
@@ -5367,7 +5368,7 @@ public class HdmiControlService extends SystemService {
             Slog.w(TAG, "Can't start dreaming.");
             return;
         }
-        mDreamManagerInternal.requestDream();
+        mDreamManagerInternal.requestDream(reason);
     }
 
     /**

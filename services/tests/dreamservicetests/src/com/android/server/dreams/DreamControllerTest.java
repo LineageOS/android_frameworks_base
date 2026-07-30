@@ -16,11 +16,11 @@
 
 package com.android.server.dreams;
 
-import static android.os.PowerManager.USER_ACTIVITY_EVENT_OTHER;
-import static android.os.PowerManager.USER_ACTIVITY_FLAG_NO_CHANGE_LIGHTS;
 import static android.app.DreamManager.DREAM_START_REASON_TEST_REQUESTED;
 import static android.app.DreamManager.DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED;
 import static android.app.DreamManager.DREAM_STOP_REASON_POWER_MANAGER_REQUESTED;
+import static android.os.PowerManager.USER_ACTIVITY_EVENT_OTHER;
+import static android.os.PowerManager.USER_ACTIVITY_FLAG_NO_CHANGE_LIGHTS;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -28,10 +28,10 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -163,7 +163,7 @@ public class DreamControllerTest {
         mLooper.dispatchAll();
 
         // Verify that dream listener is notified.
-        verify(mListener).onDreamStarted(any());
+        verify(mListener).onDreamStarted(any(), eq(DREAM_START_REASON_TEST_REQUESTED));
     }
 
     @Test
@@ -354,7 +354,7 @@ public class DreamControllerTest {
         // Verify that the dream is stopped.
         verify(mIDreamService).detach();
         verify(mListener).onDreamStopped(any(), eq(DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED));
-        verify(mListener, never()).onDreamStarted(any());
+        verify(mListener, never()).onDreamStarted(any(), anyInt());
     }
 
     @Test

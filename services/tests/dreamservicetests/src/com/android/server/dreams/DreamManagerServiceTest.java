@@ -16,16 +16,17 @@
 
 package com.android.server.dreams;
 
+import static android.app.DreamManager.DREAM_START_REASON_PLAYLIST_CHANGED;
+import static android.app.DreamManager.DREAM_START_REASON_TEST_REQUESTED;
+import static android.app.DreamManager.DREAM_START_REASON_UNKNOWN;
+import static android.app.DreamManager.DREAM_STOP_REASON_DREAM_FINISHED;
+import static android.app.DreamManager.DREAM_STOP_REASON_POWER_MANAGER_REQUESTED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.os.BatteryManager.EXTRA_CHARGING_STATUS;
 import static android.service.dreams.Flags.FLAG_ALLOW_DREAM_WITH_CHARGE_LIMIT;
-import static android.service.dreams.Flags.FLAG_DREAM_POLICY_ENABLED;
 import static android.service.dreams.Flags.FLAG_DREAMS_SWITCHER;
 import static android.service.dreams.Flags.FLAG_DREAMS_V2;
-import static android.app.DreamManager.DREAM_START_REASON_TEST_REQUESTED;
-import static android.app.DreamManager.DREAM_START_REASON_PLAYLIST_CHANGED;
-import static android.app.DreamManager.DREAM_STOP_REASON_DREAM_FINISHED;
-import static android.app.DreamManager.DREAM_STOP_REASON_POWER_MANAGER_REQUESTED;
+import static android.service.dreams.Flags.FLAG_DREAM_POLICY_ENABLED;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
@@ -817,9 +818,9 @@ public class DreamManagerServiceTest {
 
         // Controller notifies service dream started.
         final Binder token = startDream(service);
-        mDreamControllerListener.onDreamStarted(token);
+        mDreamControllerListener.onDreamStarted(token, DREAM_START_REASON_UNKNOWN);
         mTestLooper.dispatchAll();
-        verify(listener).onDreamingStarted();
+        verify(listener).onDreamingStarted(eq(DREAM_START_REASON_UNKNOWN));
 
         // Controller notifies service dream stopped.
         mDreamControllerListener.onDreamStopped(token, DREAM_STOP_REASON_DREAM_FINISHED);
@@ -1106,7 +1107,7 @@ public class DreamManagerServiceTest {
 
         // Start dreaming.
         final Binder token = startDream(service);
-        mDreamControllerListener.onDreamStarted(token);
+        mDreamControllerListener.onDreamStarted(token, DREAM_START_REASON_UNKNOWN);
         mTestLooper.dispatchAll();
         verify(listener, never()).onDreamPolicyChanged(any());
 
