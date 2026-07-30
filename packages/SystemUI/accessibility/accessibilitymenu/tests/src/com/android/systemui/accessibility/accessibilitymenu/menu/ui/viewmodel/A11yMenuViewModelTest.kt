@@ -13,16 +13,27 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
 package com.android.systemui.accessibility.accessibilitymenu.menu.ui.viewmodel
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.os.UserManager
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.accessibility.accessibilitymenu.menu.data.model.A11yMenuShortcut.ShortcutId
 import com.android.systemui.accessibility.accessibilitymenu.menu.domain.interactor.SystemActions
+import com.android.systemui.accessibility.accessibilitymenu.menu.domain.repository.MenuSettingsRepository
+import com.android.systemui.accessibility.accessibilitymenu.menu.domain.repository.ShortcutRepositoryImpl
 import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.A11yMenuSettingsActivity
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -35,18 +46,33 @@ class A11yMenuViewModelTest {
     @get:Rule val setFlagsRule = SetFlagsRule()
 
     private lateinit var fakeSystemActions: FakeSystemActions
+    private lateinit var fakeSettingsRepository: FakeMenuSettingsRepository
+    private lateinit var testScope: TestScope
     private lateinit var viewModel: A11yMenuViewModel
     private var fakeUptimeMillis = 0L
 
     @Before
     fun setUp() {
         fakeSystemActions = FakeSystemActions()
+        fakeSettingsRepository = FakeMenuSettingsRepository()
+        val testDispatcher = UnconfinedTestDispatcher()
+        testScope = TestScope(testDispatcher)
         fakeUptimeMillis = 0L
+
         viewModel =
             A11yMenuViewModel(
                 systemActions = fakeSystemActions,
+                settingsRepository = fakeSettingsRepository,
+                shortcutRepository = ShortcutRepositoryImpl(),
+                scope = testScope,
+                backgroundDispatcher = testDispatcher,
                 uptimeMillisProvider = { fakeUptimeMillis },
             )
+    }
+
+    @After
+    fun tearDown() {
+        testScope.cancel()
     }
 
     @Test
@@ -54,6 +80,7 @@ class A11yMenuViewModelTest {
         viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
 
         assertThat(viewModel.uiState.value.isVisible).isTrue()
+        assertThat(viewModel.uiState.value.shortcuts).isNotEmpty()
         assertThat(fakeSystemActions.lastGlobalAction)
             .isEqualTo(AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
     }
@@ -65,6 +92,26 @@ class A11yMenuViewModelTest {
         viewModel.handleEvent(A11yMenuUiEvent.HideMenu)
 
         assertThat(viewModel.uiState.value.isVisible).isFalse()
+        assertThat(viewModel.uiState.value.shortcuts).isEmpty()
+    }
+
+    @Test
+    fun nextPage_whenOnFirstPage_navigatesToNextPage() {
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+
+        viewModel.handleEvent(A11yMenuUiEvent.NextPage)
+
+        assertThat(viewModel.uiState.value.currentPageIndex).isEqualTo(1)
+    }
+
+    @Test
+    fun previousPage_whenOnSecondPage_navigatesToPreviousPage() {
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+        viewModel.handleEvent(A11yMenuUiEvent.NextPage)
+
+        viewModel.handleEvent(A11yMenuUiEvent.PreviousPage)
+
+        assertThat(viewModel.uiState.value.currentPageIndex).isEqualTo(0)
     }
 
     @Test
@@ -74,6 +121,19 @@ class A11yMenuViewModelTest {
         viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
 
         assertThat(viewModel.uiState.value.isVisible).isFalse()
+    }
+
+    @Test
+    fun toggleMenu_whenShortcutIsRestricted_filtersRestrictedShortcuts() {
+        fakeSystemActions.restrictedList.add(UserManager.DISALLOW_ADJUST_VOLUME)
+
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+
+        val shortcuts = viewModel.uiState.value.shortcuts
+        val volumeShortcutIds =
+            setOf(ShortcutId.ID_VOLUME_DOWN_VALUE, ShortcutId.ID_VOLUME_UP_VALUE)
+        val hasVolumeShortcuts = shortcuts.any { it.shortcutId in volumeShortcutIds }
+        assertThat(hasVolumeShortcuts).isFalse()
     }
 
     @Test
@@ -141,6 +201,85 @@ class A11yMenuViewModelTest {
         assertThat(viewModel.uiState.value.snackbarText).isNull()
     }
 
+    @Test
+    fun pageChanged_withNegativeIndex_coercesToFirstPage() {
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+
+        // Negative test
+        viewModel.handleEvent(A11yMenuUiEvent.PageChanged(-5))
+
+        assertThat(viewModel.uiState.value.currentPageIndex).isEqualTo(0)
+    }
+
+    @Test
+    fun pageChanged_withOutOfBoundsIndex_coercesToMaxPage() {
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+
+        // Out of bound test (12 items, 9 per page -> 2 pages -> max index 1)
+        viewModel.handleEvent(A11yMenuUiEvent.PageChanged(999))
+
+        assertThat(viewModel.uiState.value.currentPageIndex).isEqualTo(1)
+    }
+
+    @Test
+    fun nextPage_whenLargeButtonsEnabled_limitsPaginationCorrectly() {
+        // Enact large buttons mode
+        fakeSettingsRepository.isLargeButtonsEnabled.value = true
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+
+        // 12 shortcuts, 4 per page with large buttons -> 3 pages (indices 0, 1, 2)
+        viewModel.handleEvent(A11yMenuUiEvent.NextPage)
+        viewModel.handleEvent(A11yMenuUiEvent.NextPage)
+        viewModel.handleEvent(A11yMenuUiEvent.NextPage)
+
+        // Should not exceed 2
+        assertThat(viewModel.uiState.value.currentPageIndex).isEqualTo(2)
+    }
+
+    @Test
+    fun toggleMenu_whenMultipleRestrictionsActive_filtersCombinedShortcuts() {
+        fakeSystemActions.restrictedList.add(UserManager.DISALLOW_CONFIG_BRIGHTNESS)
+        fakeSystemActions.restrictedList.add(UserManager.DISALLOW_ADJUST_VOLUME)
+
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+
+        val shortcuts = viewModel.uiState.value.shortcuts
+        val volumeShortcutIds =
+            setOf(ShortcutId.ID_VOLUME_DOWN_VALUE, ShortcutId.ID_VOLUME_UP_VALUE)
+        val brightnessShortcutIds =
+            setOf(ShortcutId.ID_BRIGHTNESS_DOWN_VALUE, ShortcutId.ID_BRIGHTNESS_UP_VALUE)
+        val hasVolumeShortcuts = shortcuts.any { it.shortcutId in volumeShortcutIds }
+        val hasBrightnessShortcuts = shortcuts.any { it.shortcutId in brightnessShortcutIds }
+        assertThat(hasVolumeShortcuts).isFalse()
+        assertThat(hasBrightnessShortcuts).isFalse()
+    }
+
+    @Test
+    fun toggleMenu_isLargeButtonsDisabledByDefault() {
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+
+        assertThat(viewModel.uiState.value.isLargeButtonsEnabled).isFalse()
+    }
+
+    @Test
+    fun dynamicSettings_changingLargeButtonsSetting_updatesUiState() {
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+
+        fakeSettingsRepository.isLargeButtonsEnabled.value = true
+
+        assertThat(viewModel.uiState.value.isLargeButtonsEnabled).isTrue()
+    }
+
+    @Test
+    fun dynamicSettings_changingLargeButtonsSetting_updatesPaginationRule() {
+        viewModel.handleEvent(A11yMenuUiEvent.ToggleMenu)
+        fakeSettingsRepository.isLargeButtonsEnabled.value = true
+
+        viewModel.handleEvent(A11yMenuUiEvent.PageChanged(999))
+
+        assertThat(viewModel.uiState.value.currentPageIndex).isEqualTo(2)
+    }
+
     private class FakeSystemActions : SystemActions {
         var lastGlobalAction = -1
         var brightness = 50
@@ -179,5 +318,9 @@ class A11yMenuViewModelTest {
             restrictedList.contains(restriction)
 
         override val userId: Int = 0
+    }
+
+    private class FakeMenuSettingsRepository : MenuSettingsRepository {
+        override val isLargeButtonsEnabled = MutableStateFlow(false)
     }
 }

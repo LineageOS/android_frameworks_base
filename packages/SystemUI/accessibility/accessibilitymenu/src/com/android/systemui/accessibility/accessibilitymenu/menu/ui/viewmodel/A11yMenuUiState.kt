@@ -16,11 +16,20 @@
 
 package com.android.systemui.accessibility.accessibilitymenu.menu.ui.viewmodel
 
+import com.android.systemui.accessibility.accessibilitymenu.menu.data.model.A11yMenuShortcut
+
 /** Represents the UI state of the Accessibility Menu. */
-data class A11yMenuUiState(val isVisible: Boolean = false, val snackbarText: String? = null)
+data class A11yMenuUiState(
+    val isVisible: Boolean = false,
+    val shortcuts: List<A11yMenuShortcut> = emptyList(),
+    val currentPageIndex: Int = 0,
+    val snackbarText: String? = null,
+    val isLargeButtonsEnabled: Boolean = false,
+)
 
 /** Represents user interactions or system events that affect the UI. */
 sealed interface A11yMenuUiEvent {
+    // Menu Visibility & Actions
     data object ToggleMenu : A11yMenuUiEvent
 
     data object HideMenu : A11yMenuUiEvent
@@ -30,4 +39,11 @@ sealed interface A11yMenuUiEvent {
     data object SettingsClicked : A11yMenuUiEvent
 
     data object SnackbarDismissed : A11yMenuUiEvent
+
+    // Pagination Events
+    data class PageChanged(val pageIndex: Int) : A11yMenuUiEvent
+
+    data object PreviousPage : A11yMenuUiEvent
+
+    data object NextPage : A11yMenuUiEvent
 }
