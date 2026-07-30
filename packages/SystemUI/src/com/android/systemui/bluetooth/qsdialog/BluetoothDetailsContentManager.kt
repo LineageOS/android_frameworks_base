@@ -429,9 +429,9 @@ constructor(
     ) {
         bluetoothToggle.apply {
             isChecked = isEnabled
-            setEnabled(true)
+            isClickable = true
         }
-        bluetoothToggleLayout?.isEnabled = true
+        bluetoothToggleLayout?.isClickable = true
         subtitleTextView?.text = contentView.context.getString(uiProperties.subTitleResId)
         autoOnToggleLayout.visibility = uiProperties.autoOnToggleVisibility
     }
@@ -467,11 +467,11 @@ constructor(
             mutableBluetoothStateToggle.value = isChecked
             // Disable toggle to prevent multiple clicks while state is changing.
             // It will be re-enabled in onBluetoothStateUpdated.
-            view.isEnabled = false
+            view.isClickable = false
             // The switch is disabled while waiting for the state update to avoid rapid clicks.
             // The layout (row) should also be disabled to match the behavior and prevent
             // interactions.
-            bluetoothToggleLayout?.isEnabled = false
+            bluetoothToggleLayout?.isClickable = false
             logger.logBluetoothState(BluetoothStateStage.USER_TOGGLED, isChecked.toString())
             uiEventLogger.log(BluetoothTileDialogUiEvent.BLUETOOTH_TOGGLE_CLICKED)
         }
@@ -489,7 +489,9 @@ constructor(
         deviceListView.apply {
             layoutManager = LinearLayoutManager(contentView.context)
             adapter = deviceItemAdapter
+            isFocusable = false
         }
+        scrollViewContent.isFocusable = false
     }
 
     private fun showProgressBar() {
@@ -719,10 +721,9 @@ constructor(
             view.resources.getDimensionPixelSize(R.dimen.tile_details_entry_start_padding)
 
         view.findViewById<ViewGroup>(R.id.bluetooth_device_row).apply {
-            layoutParams =
-                layoutParams.apply {
-                    height = resources.getDimensionPixelSize(R.dimen.tile_details_entry_height)
-                }
+            layoutParams = layoutParams.apply {
+                height = resources.getDimensionPixelSize(R.dimen.tile_details_entry_height)
+            }
 
             setPadding(deviceStartPadding, paddingTop, paddingEnd, paddingBottom)
         }
@@ -730,11 +731,10 @@ constructor(
         view.findViewById<ImageView>(R.id.bluetooth_device_icon).apply {
             val iconSize = resources.getDimensionPixelSize(R.dimen.tile_details_entry_icon_size)
 
-            layoutParams =
-                layoutParams.apply {
-                    width = iconSize
-                    height = iconSize
-                }
+            layoutParams = layoutParams.apply {
+                width = iconSize
+                height = iconSize
+            }
         }
 
         view.findViewById<TextView>(R.id.bluetooth_device_name).apply {
