@@ -71,13 +71,13 @@ public final class MemoryUsageStats {
 
     private long getTotalPss() {
         long val = totalPss;
-        long dmabufMapped = getDmabufMappedSizeKb();
-        if (dmabufMapped > 0) {
+        final long totalExportedDmabuf = Debug.getDmabufTotalExportedKb();
+        if (totalExportedDmabuf > 0) {
             // Note: mapped DMA-BUF memory is not accounted in PSS due to VM_PFNMAP flag being
             // set on those VMAs. However it might be included by the memtrack HAL.
             // Replace memtrack HAL reported Graphics category with mapped dmabufs.
             val -= totalMemtrackGraphics;
-            val += dmabufMapped;
+            val += getDmabufMappedSizeKb();
         }
 
         if (Debug.getGpuTotalUsageKb() >= 0) {
