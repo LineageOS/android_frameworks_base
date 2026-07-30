@@ -276,6 +276,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
     }
 
     @Test
+    @DisableSceneContainer
     @DisableFlags(FLAG_DUAL_SHADE)
     fun validatePaddingTop_splitShade_usesLargeHeaderHelper() = kosmos.runTest {
         enableSplitShade()
@@ -292,6 +293,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
     }
 
     @Test
+    @DisableSceneContainer
     fun validatePaddingTop_singleShade_usesLargeScreenHeader() = kosmos.runTest {
         enableSingleShade()
         whenever(largeScreenHeaderHelper.getLargeScreenHeaderHeight()).thenReturn(10)
@@ -307,6 +309,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
     }
 
     @Test
+    @DisableSceneContainer
     fun validatePaddingTop_singleShade_doesNotUseLargeScreenHeader() = kosmos.runTest {
         enableSingleShade()
         whenever(largeScreenHeaderHelper.getLargeScreenHeaderHeight()).thenReturn(10)

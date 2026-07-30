@@ -281,17 +281,7 @@ constructor(
     @VisibleForTesting
     val paddingTopDimen: Flow<Int> =
         if (SceneContainerFlag.isEnabled) {
-                configurationInteractor.onAnyConfigurationChange.map {
-                    with(context.resources) {
-                        val useLargeScreenHeader =
-                            getBoolean(R.bool.config_use_large_screen_shade_header)
-                        if (useLargeScreenHeader) {
-                            largeScreenHeaderHelperLazy.get().getLargeScreenHeaderHeight()
-                        } else {
-                            getDimensionPixelSize(R.dimen.notification_panel_margin_top)
-                        }
-                    }
-                }
+                emptyFlow()
             } else {
                 interactor.configurationBasedDimensions.map {
                     when {
