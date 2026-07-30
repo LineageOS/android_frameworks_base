@@ -1024,9 +1024,7 @@ public class CachedAppOptimizer {
     }
 
     private static void logZramWritebackEvent(int eventType, ZramWritebackData data,
-            long bytesWritten, long uncompressedPages,
-            long resolvedGpuMemKb, boolean gpuMemoryTooHigh,
-            long resolvedDmaBufKb, boolean dmaBufMemTooHigh) {
+            long bytesWritten, long uncompressedPages) {
         final String processNameForLogging = getProcessNameForLogging(data.processName(),
                 data.packageName());
         FrameworkStatsLog.write(FrameworkStatsLog.ZRAM_WRITEBACK_EVENT,
@@ -1036,10 +1034,10 @@ public class CachedAppOptimizer {
                 data.hasActivities(),
                 data.zramUsedDeltaKb(),
                 bytesWritten,
-                dmaBufMemTooHigh,
-                gpuMemoryTooHigh,
-                resolvedDmaBufKb,
-                resolvedGpuMemKb,
+                data.dmaBufMemTooHigh(),
+                data.gpuMemoryTooHigh(),
+                data.dmaBufKb(),
+                data.gpuMemKb(),
                 uncompressedPages,
                 data.pid());
     }
@@ -1950,51 +1948,38 @@ public class CachedAppOptimizer {
         return 0;
     }
 
-    private void maybeWritebackZram(Object token, ZramWritebackData data) {
-        final ProcessRecord app = data.app();
-        final int pid = data.pid();
-        final String processName = data.processName();
-        final String packageName = data.packageName();
-        final int uid = data.uid();
-        final long zramUsedDeltaKb = data.zramUsedDeltaKb();
-        final boolean hasActivities = data.hasActivities();
-        final String processNameForLogging = getProcessNameForLogging(processName, packageName);
-
-        if (Flags.cancelZramWritebackOnUnfreeze()) {
-            synchronized (mProcLock) {
-                Object pendingToken = app.mOptRecord.getPendingWritebackToken();
-                if (pendingToken != token) {
-                    int eventType = FrameworkStatsLog
-                            .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__CANCELED_TOKEN_MISMATCH;
-                    if (pendingToken == null || !app.mOptRecord.isFrozen()) {
-                        eventType = FrameworkStatsLog
-                                .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__CANCELED_UNFROZEN;
-                    }
-                    final long gpuMem = data.gpuMemKb();
-                    final boolean gpuHigh = gpuMem > mZramWritebackGpuMemThresholdKb;
-                    final long dmaBuf = data.dmaBufKb();
-                    final boolean dmaBufHigh = dmaBuf > mZramWritebackDmabufMemThresholdKb;
-                    logZramWritebackEvent(eventType, data, /* bytesWritten= */ 0,
-                            /* uncompressedPages= */ -1,
-                            gpuMem, gpuHigh, dmaBuf, dmaBufHigh);
-                    return;
-                }
-                if (!app.mOptRecord.isFrozen()) {
-                    app.mOptRecord.setPendingWritebackToken(null);
-                    final long gpuMem = data.gpuMemKb();
-                    final boolean gpuHigh = gpuMem > mZramWritebackGpuMemThresholdKb;
-                    final long dmaBuf = data.dmaBufKb();
-                    final boolean dmaBufHigh = dmaBuf > mZramWritebackDmabufMemThresholdKb;
-                    logZramWritebackEvent(FrameworkStatsLog
-                                    .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__CANCELED_UNFROZEN,
-                            data, /* bytesWritten= */ 0,
-                            /* uncompressedPages= */ -1,
-                            gpuMem, gpuHigh, dmaBuf, dmaBufHigh);
-                    return;
-                }
-                app.mOptRecord.setPendingWritebackToken(null);
-            }
+    private boolean cancelZramWritebackIfNeeded(Object token, ZramWritebackData data) {
+        if (!Flags.cancelZramWritebackOnUnfreeze()) {
+            return false;
         }
+        final ProcessRecord app = data.app();
+        synchronized (mProcLock) {
+            Object pendingToken = getPendingWritebackToken(app.mOptRecord);
+            if (pendingToken != token) {
+                int eventType = FrameworkStatsLog
+                        .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__CANCELED_TOKEN_MISMATCH;
+                if (pendingToken == null || !isFrozen(app)) {
+                    eventType = FrameworkStatsLog
+                            .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__CANCELED_UNFROZEN;
+                }
+                logZramWritebackEvent(eventType, data, /* bytesWritten= */ 0,
+                        /* uncompressedPages= */ -1);
+                return true;
+            }
+            if (!isFrozen(app)) {
+                setPendingWritebackToken(app.mOptRecord, null);
+                logZramWritebackEvent(FrameworkStatsLog
+                                .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__CANCELED_UNFROZEN,
+                        data, /* bytesWritten= */ 0,
+                        /* uncompressedPages= */ -1);
+                return true;
+            }
+            setPendingWritebackToken(app.mOptRecord, null);
+        }
+        return false;
+    }
+
+    private ZramWritebackData checkZramWritebackPolicy(ZramWritebackData data) {
         // The per-process zram writeback feature is controlled by a few toggles:
         // 1. Flags.enableZramWriteback: aconfig flag for trunk stable rollout
         // 2. mZramWritebackEnabled: phenotype flag for server controlled experiment
@@ -2003,6 +1988,18 @@ public class CachedAppOptimizer {
         // toggle: resource overlay named mPerProcessZramWritebackForceEnabled.
         final boolean zramWritebackEnabled = mZramWritebackPerProcessForceEnabled
                 || (Flags.enableZramWriteback() && mZramWritebackEnabled);
+        if (!zramWritebackEnabled) {
+            logZramWritebackEvent(
+                    FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__DISABLED_BY_FLAG,
+                    data, /* bytesWritten= */ 0, /* uncompressedPages= */ -1);
+            return null;
+        }
+
+        final int pid = data.pid();
+        final String processName = data.processName();
+        final long zramUsedDeltaKb = data.zramUsedDeltaKb();
+        final boolean hasActivities = data.hasActivities();
+
         if (DEBUG_WRITEBACK) {
             Slog.i(
                 TAG_AM,
@@ -2023,150 +2020,253 @@ public class CachedAppOptimizer {
                         + hasActivities
                         );
         }
-        int eventTypeToLog =
-                FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__SKIPPED_OTHER_REASONS;
+
+        final long gpuThresholdKb;
+        final long dmaBufThresholdKb;
+        final long thresholdKb;
+        synchronized (mPhenotypeFlagLock) {
+            gpuThresholdKb = mZramWritebackGpuMemThresholdKb;
+            dmaBufThresholdKb = mZramWritebackDmabufMemThresholdKb;
+            thresholdKb = mZramWritebackThresholdKb;
+        }
+
         long graphicsMemKbVal = data.gpuMemKb();
         if (graphicsMemKbVal < 0) {
             graphicsMemKbVal = getGpuMemoryKb(pid);
         }
         final long graphicsMemKb = graphicsMemKbVal;
-        final boolean gpuMemoryTooHigh =
-                graphicsMemKb > mZramWritebackGpuMemThresholdKb;
+        final boolean gpuMemoryTooHigh = graphicsMemKb > gpuThresholdKb;
+
         long dmaBufSizeKbVal = data.dmaBufKb();
         if (dmaBufSizeKbVal < 0) {
             dmaBufSizeKbVal = mKernelAllocationStats.getDmabufSizeForProcessKb(pid);
         }
         final long dmaBufSizeKb = dmaBufSizeKbVal;
-        final boolean dmaBufMemTooHigh = dmaBufSizeKb > mZramWritebackDmabufMemThresholdKb;
-        try {
-            if (zramUsedDeltaKb >= mZramWritebackThresholdKb) {
-                eventTypeToLog =
-                        FrameworkStatsLog
-                                .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__SKIPPED_RSS_SWAP_TOO_HIGH;
-                return;
-            }
-            if (!hasActivities) {
-                eventTypeToLog =
-                        FrameworkStatsLog
-                                .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__SKIPPED_NO_ACTIVITY;
-                return;
-            }
-            if (gpuMemoryTooHigh) {
-                eventTypeToLog =
-                        FrameworkStatsLog
-                                .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__SKIPPED_GPU_MEMORY_TOO_HIGH;
-                return;
-            }
-            if (dmaBufMemTooHigh) {
-                eventTypeToLog =
-                        FrameworkStatsLog
-                                .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__SKIPPED_DMA_BUF_TOO_HIGH;
-                return;
-            }
+        final boolean dmaBufMemTooHigh = dmaBufSizeKb > dmaBufThresholdKb;
+
+        // Create resolved data for logging
+        final ZramWritebackData resolvedData = new ZramWritebackData(
+                data.app(), data.pid(), data.processName(), data.packageName(), data.uid(),
+                data.zramUsedDeltaKb(), data.hasActivities(),
+                graphicsMemKb, gpuMemoryTooHigh,
+                dmaBufSizeKb, dmaBufMemTooHigh);
+
+        int eventTypeToLog =
+                FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__SKIPPED_OTHER_REASONS;
+        boolean failed = false;
+
+        if (zramUsedDeltaKb >= thresholdKb) {
+            eventTypeToLog =
+                    FrameworkStatsLog
+                            .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__SKIPPED_RSS_SWAP_TOO_HIGH;
+            failed = true;
+        } else if (!hasActivities) {
+            eventTypeToLog =
+                    FrameworkStatsLog
+                            .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__SKIPPED_NO_ACTIVITY;
+            failed = true;
+        } else if (gpuMemoryTooHigh) {
+            eventTypeToLog =
+                    FrameworkStatsLog
+                            .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__SKIPPED_GPU_MEMORY_TOO_HIGH;
+            failed = true;
+        } else if (dmaBufMemTooHigh) {
+            eventTypeToLog =
+                    FrameworkStatsLog
+                            .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__SKIPPED_DMA_BUF_TOO_HIGH;
+            failed = true;
+        } else {
             final IMmd mmd = getMmd();
             if (mmd == null) {
                 eventTypeToLog =
                         FrameworkStatsLog
                                 .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__SKIPPED_MMD_SERVICE_UNAVAILABLE;
-                return;
-            }
-            try {
-                if (mHasZramWritebackSupport == null) {
-                    mHasZramWritebackSupport = mmd.supportsProcessMemoryZramOps();
-                }
-                if (!Boolean.TRUE.equals(mHasZramWritebackSupport)) {
-                    eventTypeToLog =
-                            FrameworkStatsLog
-                                    .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__SKIPPED_UNSUPPORTED_BY_MMD;
-                    return;
-                }
-                final IMmdProcessWritebackCallback callback =
-                        new IMmdProcessWritebackCallback.Stub() {
-                            @Override
-                            @RequiresNoPermission
-                            public void onProcessMemoryWritebackComplete(
-                                    byte status, long bytesWritten) {
-                                if (status != IMmdProcessWritebackCallback.WritebackStatus.SUCCESS
-                                        && DEBUG_WRITEBACK) {
-                                    Slog.d(
-                                            TAG_AM,
-                                            "onProcessMemoryWritebackComplete failed for "
-                                                    + processName
-                                                    + ":"
-                                                    + pid
-                                                    + "status="
-                                                    + status);
-                                }
-                                Trace.asyncTraceForTrackEnd(
-                                        Trace.TRACE_TAG_ACTIVITY_MANAGER,
-                                        ATRACE_ZRAM_WRITEBACK_TRACK,
-                                        pid);
-                                Trace.instantForTrack(
-                                        Trace.TRACE_TAG_ACTIVITY_MANAGER,
-                                        ATRACE_ZRAM_WRITEBACK_TRACK,
-                                        "ZramWriteback: writeback completed for "
-                                                + processName
-                                                + ":"
-                                                + pid
-                                                + " status: "
-                                                + status);
-                                if (status
-                                        == IMmdProcessWritebackCallback.WritebackStatus.SUCCESS) {
-                                    synchronized (mAm) {
-                                        synchronized (mAm.mProcLock) {
-                                            mAm.mProcessStateController
-                                                    .setIsZramWrittenBack(app, true);
-                                        }
-                                    }
-                                }
-                                logZramWritebackEvent(getZramWritebackEventType(status), data,
-                                        bytesWritten, getUncompressedPagesOnZramDisk(),
-                                        graphicsMemKb, gpuMemoryTooHigh,
-                                        dmaBufSizeKb, dmaBufMemTooHigh);
-                            }
-                        };
+                failed = true;
+            } else {
                 try {
-                    final FileDescriptor fd = Process.openPidFd(pid, 0);
-                    try (final ParcelFileDescriptor pfd =
-                            ParcelFileDescriptor.adoptFd(fd.getInt$())) {
-                        if (!zramWritebackEnabled) {
-                            eventTypeToLog =
-                                    FrameworkStatsLog
-                                            .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__DISABLED_BY_FLAG;
-                            return;
-                        }
-                        Trace.asyncTraceForTrackBegin(
-                                Trace.TRACE_TAG_ACTIVITY_MANAGER,
-                                ATRACE_ZRAM_WRITEBACK_TRACK,
-                                "asyncWritebackProcessZramMemory",
-                                pid);
-                        eventTypeToLog =
-                            FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__STARTED;
-                        mmd.asyncWritebackProcessZramMemory(pfd, callback);
+                    if (mHasZramWritebackSupport == null) {
+                        mHasZramWritebackSupport = mmd.supportsProcessMemoryZramOps();
                     }
-                } catch (IOException e) {
-                    eventTypeToLog =
-                            FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__FAILED_OTHER;
-                    Slog.w(TAG_AM, "Failed to get pidfd for " + pid, e);
+                    if (!Boolean.TRUE.equals(mHasZramWritebackSupport)) {
+                        eventTypeToLog = FrameworkStatsLog
+                                .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__SKIPPED_UNSUPPORTED_BY_MMD;
+                        failed = true;
+                    }
+                } catch (RemoteException e) {
+                    eventTypeToLog = FrameworkStatsLog
+                            .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__FAILED_OTHER;
+                    Slog.w(TAG_AM, "Failed to call mmd.", e);
+                    failed = true;
                 }
-            } catch (RemoteException e) {
-                eventTypeToLog = FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__FAILED_OTHER;
-                Slog.w(TAG_AM, "Failed to call mmd.", e);
             }
-        } finally {
-            if (eventTypeToLog != FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__STARTED) {
-                Trace.instantForTrack(
-                        Trace.TRACE_TAG_ACTIVITY_MANAGER,
+        }
+
+        if (failed) {
+            if (eventTypeToLog != FrameworkStatsLog
+                    .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__STARTED) {
+                Trace.instantForTrack(Trace.TRACE_TAG_ACTIVITY_MANAGER,
                         ATRACE_ZRAM_WRITEBACK_TRACK,
                         "ZramWriteback: did not attempt writeback for "
-                                + processName
-                                + ":"
-                                + pid
-                                + " eventType: " + eventTypeToLog);
+                                + processName + ":" + pid + " eventType: " + eventTypeToLog);
+            }
+            logZramWritebackEvent(eventTypeToLog, resolvedData, /* bytesWritten= */ 0,
+                    /* uncompressedPages= */ -1);
+            return null;
+        }
+        return resolvedData;
+    }
+
+    private void performWriteback(ZramWritebackData data) {
+        final IMmd mmd = getMmd();
+        if (mmd == null) {
+            logZramWritebackEvent(FrameworkStatsLog
+                            .ZRAM_WRITEBACK_EVENT__EVENT_TYPE__SKIPPED_MMD_SERVICE_UNAVAILABLE,
+                    data, /* bytesWritten= */ 0, /* uncompressedPages= */ -1);
+            return;
+        }
+
+        final int pid = data.pid();
+        final String processName = data.processName();
+        final ZramWritebackData finalData = data;
+
+        final IMmdProcessWritebackCallback callback =
+                new IMmdProcessWritebackCallback.Stub() {
+                    @Override
+                    @RequiresNoPermission
+                    @SuppressWarnings("GuardedBy")
+                    public void onProcessMemoryWritebackComplete(
+                            byte status, long bytesWritten) {
+                        if (status != IMmdProcessWritebackCallback.WritebackStatus.SUCCESS
+                                && DEBUG_WRITEBACK) {
+                            Slog.d(TAG_AM, "onProcessMemoryWritebackComplete failed for "
+                                            + processName + ":" + pid + "status=" + status);
+                        }
+                        Trace.asyncTraceForTrackEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER,
+                                ATRACE_ZRAM_WRITEBACK_TRACK, pid);
+                        Trace.instantForTrack(Trace.TRACE_TAG_ACTIVITY_MANAGER,
+                                ATRACE_ZRAM_WRITEBACK_TRACK,
+                                "ZramWriteback: writeback completed for "
+                                        + processName + ":" + pid + " status: " + status);
+                        if (status == IMmdProcessWritebackCallback.WritebackStatus.SUCCESS) {
+                            synchronized (mAm) {
+                                synchronized (mAm.mProcLock) {
+                                    mAm.mProcessStateController
+                                            .setIsZramWrittenBack(finalData.app(), true);
+                                }
+                            }
+                        }
+                        logZramWritebackEvent(getZramWritebackEventType(status), finalData,
+                                bytesWritten, getUncompressedPagesOnZramDisk());
+                    }
+                };
+        int eventTypeToLog = FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__STARTED;
+        try {
+            final FileDescriptor fd = Process.openPidFd(pid, 0);
+            try (final ParcelFileDescriptor pfd =
+                    ParcelFileDescriptor.adoptFd(fd.getInt$())) {
+                Trace.asyncTraceForTrackBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER,
+                        ATRACE_ZRAM_WRITEBACK_TRACK, "asyncWritebackProcessZramMemory", pid);
+                mmd.asyncWritebackProcessZramMemory(pfd, callback);
+            }
+        } catch (IOException e) {
+            eventTypeToLog =
+                    FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__FAILED_OTHER;
+            Slog.w(TAG_AM, "Failed to get pidfd for " + pid, e);
+        } catch (RemoteException e) {
+            eventTypeToLog =
+                    FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__FAILED_OTHER;
+            Slog.w(TAG_AM, "Failed to call mmd.", e);
+        } finally {
+            if (eventTypeToLog != FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__STARTED) {
+                Trace.instantForTrack(Trace.TRACE_TAG_ACTIVITY_MANAGER,
+                        ATRACE_ZRAM_WRITEBACK_TRACK,
+                        "ZramWriteback: did not attempt writeback for "
+                                + processName + ":" + pid + " eventType: " + eventTypeToLog);
             }
             logZramWritebackEvent(eventTypeToLog, data, /* bytesWritten= */ 0,
-                    /* uncompressedPages= */ -1,
-                    graphicsMemKb, gpuMemoryTooHigh, dmaBufSizeKb, dmaBufMemTooHigh);
+                    /* uncompressedPages= */ -1);
+        }
+    }
+
+    private void maybeWritebackZram(ZramWritebackData data) {
+        ZramWritebackData resolvedData = checkZramWritebackPolicy(data);
+        if (resolvedData != null) {
+            performWriteback(resolvedData);
+        }
+    }
+
+    private void writebackZramNewPath(Object token, ZramWritebackData data) {
+        if (!cancelZramWritebackIfNeeded(token, data)) {
+            performWriteback(data);
+        }
+    }
+
+    private void considerZramWriteback(ProcessRecord proc, int pid, String name,
+            String packageName, int uid, long zramUsedDeltaKb, boolean hasActivities) {
+        final boolean forceDisableAlarmManager;
+        final long waitSeconds;
+        synchronized (mPhenotypeFlagLock) {
+            forceDisableAlarmManager = mZramWritebackForceDisableAlarmManager;
+            waitSeconds = mZramWritebackWaitSeconds;
+        }
+
+        if (Flags.cancelZramWritebackOnUnfreeze()) {
+            final ZramWritebackData rawData = new ZramWritebackData(proc,
+                    pid, name, packageName, uid, zramUsedDeltaKb,
+                    hasActivities, -1, false, -1, false);
+
+            final ZramWritebackData resolvedData = checkZramWritebackPolicy(rawData);
+            if (resolvedData == null) {
+                // Policy check failed, already logged. Do not schedule.
+                return;
+            }
+
+            // Policy check passed. Log QUEUED and schedule.
+            logZramWritebackEvent(
+                    FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__QUEUED,
+                    resolvedData, /* bytesWritten= */ 0,
+                    getUncompressedPagesOnZramDisk());
+
+            AlarmManager alarmManager = Flags.zramWritebackUseAlarmManager()
+                    && !forceDisableAlarmManager
+                    ? mAm.mContext.getSystemService(AlarmManager.class) : null;
+            final ProcessCachedOptimizerRecord opt = proc.mOptRecord;
+            if (alarmManager != null) {
+                final WritebackAlarmListener listener =
+                        new WritebackAlarmListener(resolvedData);
+                synchronized (mProcLock) {
+                    setPendingWritebackToken(opt, listener);
+                }
+                alarmManager.setWindow(AlarmManager.ELAPSED_REALTIME,
+                        SystemClock.elapsedRealtime()
+                                + waitSeconds * 1000,
+                        ZRAM_WRITEBACK_ALARM_WINDOW_MS,
+                        "ZramWriteback",
+                        listener,
+                        mCompactionHandler);
+            }
+        } else {
+            // Old path: schedule unconditionally (policy checks done at trigger time)
+            final ZramWritebackData data = new ZramWritebackData(proc,
+                    pid, name, packageName, uid, zramUsedDeltaKb,
+                    hasActivities, -1, false, -1, false);
+
+            AlarmManager alarmManager = Flags.zramWritebackUseAlarmManager()
+                    && !forceDisableAlarmManager
+                    ? mAm.mContext.getSystemService(AlarmManager.class) : null;
+            if (alarmManager != null) {
+                alarmManager.setWindow(AlarmManager.ELAPSED_REALTIME,
+                        SystemClock.elapsedRealtime()
+                                + waitSeconds * 1000,
+                        ZRAM_WRITEBACK_ALARM_WINDOW_MS,
+                        "ZramWriteback",
+                        () -> maybeWritebackZram(data),
+                        mCompactionHandler);
+            } else {
+                mCompactionHandler.sendMessageDelayed(
+                        mCompactionHandler.obtainMessage(ZRAM_WRITEBACK_MSG, data),
+                        waitSeconds * 1000);
+            }
         }
     }
 
@@ -2194,9 +2294,25 @@ public class CachedAppOptimizer {
         return processName;
     }
 
+    @SuppressWarnings("GuardedBy")
+    private void setPendingWritebackToken(ProcessCachedOptimizerRecord opt, Object token) {
+        opt.setPendingWritebackToken(token);
+    }
+
+    @SuppressWarnings("GuardedBy")
+    private Object getPendingWritebackToken(ProcessCachedOptimizerRecord opt) {
+        return opt.getPendingWritebackToken();
+    }
+
+    @SuppressWarnings("GuardedBy")
+    private boolean isFrozen(ProcessRecord app) {
+        return app.mOptRecord.isFrozen();
+    }
+
     private record ZramWritebackData(ProcessRecord app, int pid, String processName,
             String packageName, int uid, long zramUsedDeltaKb, boolean hasActivities,
-            long gpuMemKb, long dmaBufKb) {}
+            long gpuMemKb, boolean gpuMemoryTooHigh,
+            long dmaBufKb, boolean dmaBufMemTooHigh) {}
 
     private final class WritebackAlarmListener implements AlarmManager.OnAlarmListener {
         private final ZramWritebackData mData;
@@ -2207,7 +2323,7 @@ public class CachedAppOptimizer {
 
         @Override
         public void onAlarm() {
-            maybeWritebackZram(this, mData);
+            writebackZramNewPath(this, mData);
         }
     }
 
@@ -2491,64 +2607,8 @@ public class CachedAppOptimizer {
                         long deltaFileRss = rssAfter[RSS_FILE_INDEX] - rssBefore[RSS_FILE_INDEX];
                         long deltaAnonRss = rssAfter[RSS_ANON_INDEX] - rssBefore[RSS_ANON_INDEX];
                         long deltaSwapRss = rssAfter[RSS_SWAP_INDEX] - rssBefore[RSS_SWAP_INDEX];
-                        long graphicsMemKb = -1;
-                        long dmaBufSizeKb = -1;
-                        boolean gpuMemoryTooHigh = false;
-                        boolean dmaBufMemTooHigh = false;
-                        if (Flags.cancelZramWritebackOnUnfreeze()) {
-                            graphicsMemKb = getGpuMemoryKb(pid);
-                            gpuMemoryTooHigh = graphicsMemKb > mZramWritebackGpuMemThresholdKb;
-                            dmaBufSizeKb = mKernelAllocationStats.getDmabufSizeForProcessKb(pid);
-                            dmaBufMemTooHigh = dmaBufSizeKb > mZramWritebackDmabufMemThresholdKb;
-                        }
-                        final ZramWritebackData data = new ZramWritebackData(proc,
-                                pid, name, packageName, uid, rssAfter[RSS_SWAP_INDEX],
-                                hasActivities, graphicsMemKb, dmaBufSizeKb);
-
-                        if (Flags.cancelZramWritebackOnUnfreeze()) {
-                            logZramWritebackEvent(
-                                    FrameworkStatsLog.ZRAM_WRITEBACK_EVENT__EVENT_TYPE__QUEUED,
-                                    data, /* bytesWritten= */ 0,
-                                    getUncompressedPagesOnZramDisk(),
-                                    graphicsMemKb, gpuMemoryTooHigh, dmaBufSizeKb,
-                                    dmaBufMemTooHigh);
-                        }
-
-                        AlarmManager alarmManager = Flags.zramWritebackUseAlarmManager()
-                                && !mZramWritebackForceDisableAlarmManager
-                                ? mAm.mContext.getSystemService(AlarmManager.class) : null;
-                        if (alarmManager != null) {
-                            if (Flags.cancelZramWritebackOnUnfreeze()) {
-                                final WritebackAlarmListener listener =
-                                        new WritebackAlarmListener(data);
-                                synchronized (mProcLock) {
-                                    opt.setPendingWritebackToken(listener);
-                                }
-                                alarmManager.setWindow(AlarmManager.ELAPSED_REALTIME,
-                                        SystemClock.elapsedRealtime()
-                                                + mZramWritebackWaitSeconds * 1000,
-                                        ZRAM_WRITEBACK_ALARM_WINDOW_MS,
-                                        "ZramWriteback",
-                                        listener,
-                                        this);
-                            } else {
-                                alarmManager.setWindow(AlarmManager.ELAPSED_REALTIME,
-                                        SystemClock.elapsedRealtime()
-                                                + mZramWritebackWaitSeconds * 1000,
-                                        ZRAM_WRITEBACK_ALARM_WINDOW_MS,
-                                        "ZramWriteback",
-                                        () -> maybeWritebackZram(null, data),
-                                        this);
-                            }
-                        } else {
-                            if (Flags.cancelZramWritebackOnUnfreeze()) {
-                                synchronized (mProcLock) {
-                                    opt.setPendingWritebackToken(data);
-                                }
-                            }
-                            sendMessageDelayed(obtainMessage(ZRAM_WRITEBACK_MSG, data),
-                                    mZramWritebackWaitSeconds * 1000);
-                        }
+                        considerZramWriteback(proc, pid, name, packageName, uid,
+                                rssAfter[RSS_SWAP_INDEX], hasActivities);
                         switch (requestedProfile) {
                             case COMPACT_PROFILE_SOME:
                                 mCompactStatsManager.logSomeCompactionPerformed(compactSource,
@@ -2622,7 +2682,7 @@ public class CachedAppOptimizer {
                 }
                 case ZRAM_WRITEBACK_MSG: {
                     final ZramWritebackData data = (ZramWritebackData) msg.obj;
-                    maybeWritebackZram(data, data);
+                    maybeWritebackZram(data);
                     break;
                 }
             }
