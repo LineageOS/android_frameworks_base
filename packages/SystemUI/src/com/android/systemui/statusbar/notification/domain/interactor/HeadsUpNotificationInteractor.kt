@@ -20,7 +20,6 @@ import androidx.compose.ui.geometry.Rect
 import com.android.internal.logging.InstanceId
 import com.android.systemui.animation.Expandable
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInteractor
-import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
@@ -242,7 +241,7 @@ constructor(
 
     /** Updates [hunExpandables] with the new pinned hun notification expandables. */
     fun setHunExpandables(expandables: Map<String, Expandable>) {
-        HeadlineHunAnimation.expectInNewMode()
+        StatusBarHeadline.expectInNewMode()
         headsUpRepository.hunExpandables.update { current ->
             if (expandables == current) {
                 current
@@ -263,12 +262,12 @@ constructor(
     val visibleHuns: StateFlow<Set<String>> = headsUpRepository.visibleHuns.asStateFlow()
 
     fun addVisibleHun(key: String) {
-        HeadlineHunAnimation.expectInNewMode()
+        StatusBarHeadline.expectInNewMode()
         headsUpRepository.visibleHuns.update { current -> current + key }
     }
 
     fun removeVisibleHun(key: String) {
-        HeadlineHunAnimation.expectInNewMode()
+        StatusBarHeadline.expectInNewMode()
         headsUpRepository.visibleHuns.update { current -> current - key }
     }
 

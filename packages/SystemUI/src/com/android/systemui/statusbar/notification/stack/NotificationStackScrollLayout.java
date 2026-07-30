@@ -101,7 +101,7 @@ import com.android.systemui.Dumpable;
 import com.android.systemui.ExpandHelper;
 import com.android.systemui.blur.RenderEffect;
 import com.android.systemui.dump.util.DumpUtilsKt;
-import com.android.systemui.headline.shared.HeadlineHunAnimation;
+import com.android.systemui.headline.shared.StatusBarHeadline;
 import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch;
 import com.android.systemui.notifications.ui.YSpace;
 import com.android.systemui.res.R;
@@ -3678,7 +3678,7 @@ public class NotificationStackScrollLayout
     }
 
     private void processHunApparitionEvents() {
-        if (!HeadlineHunAnimation.isEnabled()) {
+        if (!StatusBarHeadline.isEnabled()) {
             return;
         }
 
@@ -3730,7 +3730,7 @@ public class NotificationStackScrollLayout
                 // do the animations at all.
                 logHunSkippedForUnexpectedState(row, isHeadsUp, row.isHeadsUp());
                 // Remove the HUN from the active list now since no event will be created.
-                if (HeadlineHunAnimation.isEnabled() && !isHeadsUp) {
+                if (StatusBarHeadline.isEnabled() && !isHeadsUp) {
                     mController.onOriginAnimationAborted(row, /* chipExpandable */ null);
                     mController.removeActiveHun(row.getKey());
                 }
@@ -3745,7 +3745,7 @@ public class NotificationStackScrollLayout
                     || (mKeyguardBypassEnabled && onKeyguard()
                     && mInHeadsUpPinnedMode);
             if (performDisappearAnimation && !isHeadsUp) {
-                if (HeadlineHunAnimation.isEnabled() && headsUpEvent.getHasStatusBarChip()) {
+                if (StatusBarHeadline.isEnabled() && headsUpEvent.getHasStatusBarChip()) {
                     // Need to keep the view around for the origin animation, and only move to the
                     // new state once that's done. If it fails, fall back to the default disappear
                     // animation.
@@ -3779,7 +3779,7 @@ public class NotificationStackScrollLayout
                     continue;
                 }
             } else {
-                if (HeadlineHunAnimation.isEnabled() && !isHeadsUp) {
+                if (StatusBarHeadline.isEnabled() && !isHeadsUp) {
                     mController.onOriginAnimationAborted(row, /* chipExpandable */ null);
                 }
 
@@ -3797,7 +3797,7 @@ public class NotificationStackScrollLayout
                                 && enr.usingAnimatedBackground();
                 if (isHeadsUp) {
                     boolean hasTriggeredOriginAnimation = false;
-                    if (HeadlineHunAnimation.isEnabled() && headsUpEvent.getHasStatusBarChip()) {
+                    if (StatusBarHeadline.isEnabled() && headsUpEvent.getHasStatusBarChip()) {
                         hasTriggeredOriginAnimation = mController.performOriginAppearAnimation(row);
                         if (hasTriggeredOriginAnimation) {
                             type = AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR;
@@ -3834,7 +3834,7 @@ public class NotificationStackScrollLayout
             row.setHeadsUpAnimatingAway(false);
             logHunAnimationSkipped(row, "row is child in group");
             // Remove the HUN from the active list now since no event will be created.
-            if (HeadlineHunAnimation.isEnabled()) {
+            if (StatusBarHeadline.isEnabled()) {
                 mController.removeActiveHun(row.getKey());
             }
             return AnimationEvent.ANIMATION_TYPE_NONE;
@@ -5947,7 +5947,7 @@ public class NotificationStackScrollLayout
         // opposite sides of the screen.
         boolean hasStatusBarChip =
                 statusBarChipBounds != null
-                        && (!HeadlineHunAnimation.isEnabled() || !mController.isLargeScreen());
+                        && (!StatusBarHeadline.isEnabled() || !mController.isLargeScreen());
         boolean addAnimation =
                 mAnimationsEnabled && (isHeadsUp || mHeadsUpGoingAwayAnimationsAllowed);
         boolean hasBackingData = row.getEntryAdapter() != null;
@@ -5967,7 +5967,7 @@ public class NotificationStackScrollLayout
                     + " hasStatusBarChip=" + hasStatusBarChip);
         }
 
-        if (HeadlineHunAnimation.isEnabled() && hasStatusBarChip && !isHeadsUp && addAnimation) {
+        if (StatusBarHeadline.isEnabled() && hasStatusBarChip && !isHeadsUp && addAnimation) {
             // The actual start of the animation comes later, and requires waiting for both sources
             // (origin and target) to become available. Meanwhile, the internal view state of the
             // row has already been updated. For this reason, it needs to be marked as animation in
@@ -6001,7 +6001,7 @@ public class NotificationStackScrollLayout
             }
             row.setHasStatusBarChipDuringHeadsUpAnimation(hasStatusBarChip);
             requestChildrenUpdate();
-        } else if (HeadlineHunAnimation.isEnabled() && !isHeadsUp) {
+        } else if (StatusBarHeadline.isEnabled() && !isHeadsUp) {
             // Remove the HUN from the active list now since no event will be created.
             mController.removeActiveHun(row.getKey());
         }
@@ -6009,7 +6009,7 @@ public class NotificationStackScrollLayout
 
     /** Update a heads up notification's state without performing a disappear animation. */
     public void removeHeadsUpWithoutAnimation(String key) {
-        HeadlineHunAnimation.expectInNewMode();
+        StatusBarHeadline.expectInNewMode();
         mController.removeActiveHun(key);
     }
 

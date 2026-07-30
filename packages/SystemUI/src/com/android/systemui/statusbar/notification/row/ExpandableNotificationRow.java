@@ -95,7 +95,7 @@ import com.android.internal.widget.MessagingLayout;
 import com.android.systemui.Flags;
 import com.android.systemui.animation.TransitionAnimator;
 import com.android.systemui.dump.util.DumpUtilsKt;
-import com.android.systemui.headline.shared.HeadlineHunAnimation;
+import com.android.systemui.headline.shared.StatusBarHeadline;
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus;
 import com.android.systemui.plugins.FalsingManager;
 import com.android.systemui.plugins.PluginListener;
@@ -5339,7 +5339,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     /** Set whether this notification is currently used to animate from/to another UI element. */
     public void setSharedContainerAnimationRunning(boolean animationRunning) {
-        HeadlineHunAnimation.expectInNewMode();
+        StatusBarHeadline.expectInNewMode();
         mSharedContainerAnimationRunning = animationRunning;
         if (!animationRunning) {
             setAnimationMatrix(null);
@@ -5349,7 +5349,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     /** Whether this notification is currently used to animate from/to another UI element. */
     public boolean isSharedContainerAnimationRunning() {
-        return HeadlineHunAnimation.isEnabled() && mSharedContainerAnimationRunning;
+        return StatusBarHeadline.isEnabled() && mSharedContainerAnimationRunning;
     }
 
     /**
@@ -5357,7 +5357,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
      * state.
      */
     public void applySharedAnimationState(TransitionAnimator.State state) {
-        HeadlineHunAnimation.expectInNewMode();
+        StatusBarHeadline.expectInNewMode();
 
         setAlpha(1f);
         setVisibility(state.getVisible() ? VISIBLE : INVISIBLE);

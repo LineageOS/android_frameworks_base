@@ -34,7 +34,7 @@ import android.view.View;
 import com.android.app.animation.Interpolators;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.dynamicanimation.animation.DynamicAnimation;
-import com.android.systemui.headline.shared.HeadlineHunAnimation;
+import com.android.systemui.headline.shared.StatusBarHeadline;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.NotificationShelf;
 import com.android.systemui.statusbar.notification.PhysicsPropertyAnimator;
@@ -693,7 +693,7 @@ public class StackStateAnimator {
                 }
                 needsCustomAnimation |= needsAnimation;
             } else if (event.animationType == ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR) {
-                HeadlineHunAnimation.expectInNewMode();
+                StatusBarHeadline.expectInNewMode();
                 mTmpState.copyFrom(changingView.getViewState());
                 if (mTmpState.gone) {
                     // The position for this child was never generated, let's continue.
