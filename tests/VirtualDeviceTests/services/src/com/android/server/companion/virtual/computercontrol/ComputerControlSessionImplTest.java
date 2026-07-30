@@ -96,14 +96,12 @@ import android.companion.virtual.computercontrol.IInteractiveMirror;
 import android.companion.virtual.computercontrol.IStabilityListener;
 import android.companion.virtual.computercontrol.ITargetPackagesAdditionCallback;
 import android.companion.virtualdevice.flags.Flags;
-import android.content.ActivityNotFoundException;
 import android.content.AttributionSource;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.IntentSender;
-import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
@@ -156,6 +154,7 @@ import com.android.server.companion.virtual.computercontrol.allowlist.ComputerCo
 import com.android.server.input.InputManagerInternal;
 import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
+import com.android.server.pm.LauncherAppsService.LauncherAppsServiceInternal;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.pm.permission.PermissionManagerServiceInterface;
 import com.android.server.wm.ActivityAssistInfo;
@@ -343,6 +342,8 @@ public class ComputerControlSessionImplTest {
     private PermissionManagerServiceInterface mPermissionManager;
     @Mock
     private VirtualDeviceManagerInternal mVirtualDeviceManagerInternal;
+    @Mock
+    private LauncherAppsServiceInternal mLauncherAppsServiceInternal;
     private ComputerControlPendingIntentFactory mPendingIntentFactory;
     @Mock
     private AppInteractionService mAppInteractionService;
@@ -437,6 +438,7 @@ public class ComputerControlSessionImplTest {
         LocalServices.addService(ActivityTaskManagerInternal.class, mActivityTaskManagerInternal);
         LocalServices.addService(PermissionManagerServiceInterface.class, mPermissionManager);
         LocalServices.addService(VirtualDeviceManagerInternal.class, mVirtualDeviceManagerInternal);
+        LocalServices.addService(LauncherAppsServiceInternal.class, mLauncherAppsServiceInternal);
         if (android.app.appfunctions.flags.Flags.enableAppInteractionApi()) {
             LocalServices.addService(AppInteractionService.class, mAppInteractionService);
         }
@@ -960,27 +962,27 @@ public class ComputerControlSessionImplTest {
     public void startShortcut_startsShortcut() throws Exception {
         createComputerControlSession(mDefaultParams);
 
-        // Mock Context and LauncherApps
-        Context ownerContext = mContext.createContextAsUser(UserHandle.of(USER_ID), 0);
-        Context packageContext = mock(Context.class);
-        doReturn(packageContext).when(ownerContext)
-                .createPackageContext(eq(AGENT_PACKAGE), anyInt());
-
-        LauncherApps launcherApps = mock(LauncherApps.class);
-        when(packageContext.getSystemService(LauncherApps.class)).thenReturn(launcherApps);
+        when(mLauncherAppsServiceInternal.startShortcut(
+                anyInt(), anyInt(), anyString(), anyString(), any(), anyString(), any(),
+                any(), anyInt()))
+                .thenReturn(true);
 
         // Call startShortcut
         mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id", /* options= */ null,
                 mInteractionResultReceiver);
 
-        // Verify delegation to LauncherApps.startShortcut
+        // Verify delegation to LauncherAppsServiceInternal.startShortcut
         ArgumentCaptor<Bundle> optionsCaptor = ArgumentCaptor.forClass(Bundle.class);
-        verify(launcherApps).startShortcut(
+        verify(mLauncherAppsServiceInternal).startShortcut(
+                anyInt(),
+                anyInt(),
+                eq(AGENT_PACKAGE),
                 eq(TARGET_PACKAGE_1),
+                eq(ATTRIBUTION_TAG),
                 eq("shortcut_id"),
                 isNull(),
                 optionsCaptor.capture(),
-                eq(UserHandle.of(USER_ID)));
+                eq(USER_ID));
 
         assertThat(
                 ActivityOptions.fromBundle(optionsCaptor.getValue()).getLaunchDisplayId())
@@ -1017,25 +1019,14 @@ public class ComputerControlSessionImplTest {
     })
     public void startShortcut_whenSessionNotActive_doesNotStartShortcut() throws Exception {
         createComputerControlSession(mDefaultParams);
-
-        // 1. Put session into blocked (inactive) state
         mSession.notifyBlocked();
         waitForIdle();
 
-        // Mock Context and LauncherApps
-        Context ownerContext = mContext.createContextAsUser(UserHandle.of(USER_ID), 0);
-        Context packageContext = mock(Context.class);
-        doReturn(packageContext).when(ownerContext)
-                .createPackageContext(eq(AGENT_PACKAGE), anyInt());
-        LauncherApps launcherApps = mock(LauncherApps.class);
-        when(packageContext.getSystemService(LauncherApps.class)).thenReturn(launcherApps);
-
-        // 2. Call startShortcut
         mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id", /* options= */ null,
                 mInteractionResultReceiver);
 
-        // 3. Verify it was NEVER delegated to LauncherApps because the session is blocked!
-        verify(launcherApps, never()).startShortcut(any(), any(), any(), any(), any());
+        verify(mLauncherAppsServiceInternal, never()).startShortcut(
+                anyInt(), anyInt(), any(), any(), any(), any(), any(), any(), anyInt());
         verify(mInteractionResultReceiver)
                 .onInteractionResult(IInteractionResultReceiver.Result.NOT_PERMITTED);
     }
@@ -1046,13 +1037,10 @@ public class ComputerControlSessionImplTest {
             Flags.FLAG_COMPUTER_CONTROL_START_SHORTCUT
     })
     public void startShortcut_cancelsOngoingSwipe() throws Exception {
-        // Mock Context and LauncherApps so the launch proceeds
-        Context ownerContext = mContext.createContextAsUser(UserHandle.of(USER_ID), 0);
-        Context packageContext = mock(Context.class);
-        doReturn(packageContext).when(ownerContext)
-                .createPackageContext(eq(AGENT_PACKAGE), anyInt());
-        LauncherApps launcherApps = mock(LauncherApps.class);
-        when(packageContext.getSystemService(LauncherApps.class)).thenReturn(launcherApps);
+        when(mLauncherAppsServiceInternal.startShortcut(
+                anyInt(), anyInt(), anyString(), anyString(), any(), anyString(), any(),
+                any(), anyInt()))
+                .thenReturn(true);
         assertActionCancelsOngoingSwipe(
                 (session)
                         -> session.startShortcut(TARGET_PACKAGE_1,
@@ -1067,15 +1055,10 @@ public class ComputerControlSessionImplTest {
     public void startShortcut_shortcutNotFound_throwsIllegalArgumentException() throws Exception {
         createComputerControlSession(mDefaultParams);
 
-        Context ownerContext = mContext.createContextAsUser(UserHandle.of(USER_ID), 0);
-        Context packageContext = mock(Context.class);
-        doReturn(packageContext).when(ownerContext)
-                .createPackageContext(eq(AGENT_PACKAGE), anyInt());
-
-        LauncherApps launcherApps = mock(LauncherApps.class);
-        when(packageContext.getSystemService(LauncherApps.class)).thenReturn(launcherApps);
-        doThrow(new ActivityNotFoundException("Shortcut not found"))
-                .when(launcherApps).startShortcut(any(), any(), any(), any(), any());
+        when(mLauncherAppsServiceInternal.startShortcut(
+                anyInt(), anyInt(), anyString(), anyString(), any(), anyString(), any(),
+                any(), anyInt()))
+                .thenReturn(false);
 
         assertThrows(IllegalArgumentException.class,
                 () -> mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id",
@@ -1091,15 +1074,10 @@ public class ComputerControlSessionImplTest {
     public void startShortcut_noPermission_throwsSecurityException() throws Exception {
         createComputerControlSession(mDefaultParams);
 
-        Context ownerContext = mContext.createContextAsUser(UserHandle.of(USER_ID), 0);
-        Context packageContext = mock(Context.class);
-        doReturn(packageContext).when(ownerContext)
-                .createPackageContext(eq(AGENT_PACKAGE), anyInt());
-
-        LauncherApps launcherApps = mock(LauncherApps.class);
-        when(packageContext.getSystemService(LauncherApps.class)).thenReturn(launcherApps);
         doThrow(new SecurityException("No permission"))
-                .when(launcherApps).startShortcut(any(), any(), any(), any(), any());
+                .when(mLauncherAppsServiceInternal).startShortcut(
+                        anyInt(), anyInt(), anyString(), anyString(), any(), anyString(),
+                        any(), any(), anyInt());
 
         assertThrows(SecurityException.class,
                 () -> mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id",
