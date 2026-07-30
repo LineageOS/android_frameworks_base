@@ -34,6 +34,7 @@ import org.xmlpull.v1.XmlPullParserException;
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.channels.Channel;
@@ -160,16 +161,26 @@ public class PowerStatsStore {
             }
 
             AtomicFile file = new AtomicFile(makePowerStatsSpanFilename(span.getId()));
-            file.write(out-> {
+            boolean writeSuccessful = false;
+            FileOutputStream out = null;
+            try {
+                out = file.startWrite();
+                span.writeXml(out, Xml.newBinarySerializer());
+                file.finishWrite(out);
+                writeSuccessful = true;
+            } catch (IOException | RuntimeException e) {
+                file.failWrite(out);
+                Slog.e(TAG, "Could not write power stats span file: " + file.getBaseFile(), e);
+            }
+
+            if (writeSuccessful) {
+                mTableOfContents = null;
                 try {
-                    span.writeXml(out, Xml.newBinarySerializer());
-                } catch (Exception e) {
-                    // AtomicFile will log the exception and delete the file.
-                    throw new RuntimeException(e);
+                    removeOldSpansLocked();
+                } catch (RuntimeException e) {
+                    Slog.e(TAG, "Failed to remove old power stats spans", e);
                 }
-            });
-            mTableOfContents = null;
-            removeOldSpansLocked();
+            }
         } finally {
             unlockStoreDirectory();
         }

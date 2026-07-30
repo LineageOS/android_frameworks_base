@@ -297,6 +297,29 @@ public class AtomicFileTest {
                 l -> l <= endTime2 - startTime2 && l < endTime2 - startTime1));
     }
 
+    @Test
+    public void testStartWrite_whenNewFileIsDirectory_throwsFailedToCreateNewFileWithCause() {
+        File baseFile = new File(mDirectory, "self_contained_base");
+        File newFile = new File(baseFile.getPath() + ".new");
+        assertTrue(newFile.mkdir());
+        AtomicFile atomicFile = new AtomicFile(baseFile);
+        IOException exception = assertThrows(IOException.class, atomicFile::startWrite);
+        assertThat(exception.getMessage()).contains("Failed to create new file");
+        assertThat(exception.getCause()).isInstanceOf(FileNotFoundException.class);
+    }
+
+    @Test
+    public void testStartWrite_whenParentIsFile_throwsFailedToCreateDirectoryWithCause()
+            throws IOException {
+        File parentAsFile = new File(mDirectory, "parent_file");
+        assertTrue(parentAsFile.createNewFile());
+        File targetFile = new File(parentAsFile, "child");
+        AtomicFile atomicFile = new AtomicFile(targetFile);
+        IOException exception = assertThrows(IOException.class, atomicFile::startWrite);
+        assertThat(exception.getMessage()).contains("Failed to create directory");
+        assertThat(exception.getCause()).isInstanceOf(FileNotFoundException.class);
+    }
+
     private static void writeBytes(@NonNull File file, @NonNull byte[] bytes) throws IOException {
         try (FileOutputStream outputStream = new FileOutputStream(file)) {
             outputStream.write(bytes);
