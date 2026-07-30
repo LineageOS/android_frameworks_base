@@ -211,6 +211,14 @@ public class KeyguardManager {
     @Hide
     public static final String LOCK_ON_USER_SWITCH_CALLBACK = "onSwitchCallback";
 
+    /**
+     * When switching to a secure user, system server will expect to show the keyguard for the
+     * target user. This field will carry that target user's id. And it will be used to cross-check
+     * with the internal state of the keyguard.
+     */
+    @Hide
+    public static final String LOCK_ON_USER_SWITCH_USER_ID = "onSwitchUserId";
+
 
     /**
      *

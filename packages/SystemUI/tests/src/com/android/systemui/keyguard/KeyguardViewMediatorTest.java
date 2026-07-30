@@ -16,6 +16,7 @@
 
 package com.android.systemui.keyguard;
 
+import static android.app.KeyguardManager.LOCK_ON_USER_SWITCH_USER_ID;
 import static android.provider.Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT;
 import static android.view.WindowManagerPolicyConstants.OFF_BECAUSE_OF_TIMEOUT;
 import static android.view.WindowManagerPolicyConstants.OFF_BECAUSE_OF_USER;
@@ -27,6 +28,7 @@ import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STR
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_AFTER_USER_LOCKDOWN;
 import static com.android.systemui.Flags.FLAG_ANIMATION_LIBRARY_SHELL_MIGRATION;
 import static com.android.systemui.keyguard.KeyguardViewMediator.DELAYED_KEYGUARD_ACTION;
+import static com.android.systemui.keyguard.KeyguardViewMediator.USER_SWITCH_RETRY_INTERVAL;
 import static com.android.systemui.keyguard.KeyguardViewMediator.KEYGUARD_LOCK_AFTER_DELAY_DEFAULT;
 import static com.android.systemui.keyguard.KeyguardViewMediator.REBOOT_MAINLINE_UPDATE;
 import static com.android.systemui.keyguard.KeyguardViewMediator.SYS_BOOT_REASON_PROP;
@@ -66,6 +68,7 @@ import android.app.trust.TrustManager;
 import android.content.Context;
 import android.graphics.Point;
 import android.graphics.Rect;
+import android.os.Bundle;
 import android.os.PowerManager;
 import android.os.PowerManager.WakeLock;
 import android.os.RemoteException;
@@ -716,6 +719,32 @@ public class KeyguardViewMediatorTest extends SysuiTestCase {
         // THEN keyguard is shown
         TestableLooper.get(this).processAllMessages();
         assertTrue(mViewMediator.isShowingAndNotOccluded());
+    }
+
+    @Test
+    @TestableLooper.RunWithLooper(setAsMainLooper = true)
+    public void doKeyguardTimeout_waitsForUserSwitch_whenUserIdMismatch() {
+        mViewMediator.onSystemReady();
+        processAllMessagesAndBgExecutorMessages();
+        clearInvocations(mStatusBarKeyguardViewManager);
+
+        int targetUserId = 10;
+        int currentUserId = 11;
+        when(mSelectedUserInteractor.getSelectedUserId()).thenReturn(currentUserId);
+
+        Bundle options = new Bundle();
+        options.putInt(LOCK_ON_USER_SWITCH_USER_ID, targetUserId);
+
+        mViewMediator.doKeyguardTimeout(options);
+        processAllMessagesAndBgExecutorMessages();
+
+        verify(mStatusBarKeyguardViewManager, never()).show(any());
+
+        when(mSelectedUserInteractor.getSelectedUserId()).thenReturn(targetUserId);
+        TestableLooper.get(this).moveTimeForward(USER_SWITCH_RETRY_INTERVAL.toMillis());
+        processAllMessagesAndBgExecutorMessages();
+
+        verify(mStatusBarKeyguardViewManager).show(any());
     }
 
     @Test
