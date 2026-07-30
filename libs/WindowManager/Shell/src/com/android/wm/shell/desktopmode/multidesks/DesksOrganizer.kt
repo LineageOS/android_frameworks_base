@@ -18,6 +18,7 @@ package com.android.wm.shell.desktopmode.multidesks
 import android.app.ActivityManager
 import android.app.ActivityOptions
 import android.app.TaskInfo
+import android.graphics.Rect
 import android.view.SurfaceControl
 import android.window.TransitionInfo
 import android.window.WindowContainerTransaction
@@ -138,6 +139,20 @@ interface DesksOrganizer {
      * @return true if the reparenting was successful, false otherwise.
      */
     fun reparentToDesk(deskId: Int, sc: SurfaceControl, t: SurfaceControl.Transaction): Boolean
+
+    /**
+     * Finds the leash of the given [taskId] if available, and applies the position and window crop
+     * from [targetBounds] to both [startTransaction] and [finishTransaction].
+     *
+     * TODO(b/525152579): Needed to apply crop and position in cases where task is not collected in
+     *   transition changes. Can be removed once missing task resolved.
+     */
+    fun findLeashAndApplyCropAndPosition(
+        taskId: Int,
+        targetBounds: Rect,
+        startTransaction: SurfaceControl.Transaction,
+        finishTransaction: SurfaceControl.Transaction,
+    ) {}
 
     /** A callback that is invoked when the desk container is created. */
     fun interface OnCreateCallback {

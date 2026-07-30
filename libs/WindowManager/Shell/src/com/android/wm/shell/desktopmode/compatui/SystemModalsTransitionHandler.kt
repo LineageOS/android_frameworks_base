@@ -32,6 +32,7 @@ import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.DesktopWallpaperActivity
+import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.TransitionUtil.isClosingMode
 import com.android.wm.shell.shared.TransitionUtil.isClosingType
@@ -49,6 +50,7 @@ class SystemModalsTransitionHandler(
     private val shellInit: ShellInit,
     private val transitions: Transitions,
     private val desktopUserRepositories: DesktopUserRepositories,
+    private val desksOrganizer: DesksOrganizer,
     private val desktopModeCompatPolicy: DesktopModeCompatPolicy,
 ) : TransitionHandler {
 
@@ -131,6 +133,52 @@ class SystemModalsTransitionHandler(
         startTransaction.setAlpha(leash, startAlpha)
         startTransaction.apply()
         animExecutor.execute { animator.start() }
+    }
+
+    /**
+     * Animates the transition when an activity in a top transparent task changes.
+     *
+     * Applies the position and window crop from [targetBounds] to the task's surface on both
+     * [startTransaction] and [finishTransaction]. If [taskLeash] is provided, bounds are applied
+     * directly to it; otherwise, delegates to [DesksOrganizer.findLeashAndApplyCropAndPosition]
+     * using [taskId].
+     */
+    fun animateChangingTopTransparentTask(
+        taskId: Int?,
+        taskLeash: SurfaceControl?,
+        targetBounds: android.graphics.Rect?,
+        startTransaction: SurfaceControl.Transaction,
+        finishTransaction: SurfaceControl.Transaction,
+        finishCallback: Transitions.TransitionFinishCallback,
+    ) {
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "animateChangingTopTransparentTask: taskId=%d", taskId)
+
+        if (targetBounds != null && !targetBounds.isEmpty) {
+            if (taskLeash != null) {
+                val width = targetBounds.width()
+                val height = targetBounds.height()
+                val posX = targetBounds.left.toFloat()
+                val posY = targetBounds.top.toFloat()
+
+                startTransaction.setPosition(taskLeash, posX, posY)
+                startTransaction.setWindowCrop(taskLeash, width, height)
+
+                finishTransaction.setPosition(taskLeash, posX, posY)
+                finishTransaction.setWindowCrop(taskLeash, width, height)
+            } else if (taskId != null) {
+                // TODO(b/525152579): Needed to apply crop and position in cases where task is not
+                // collected in transition changes. Can be removed once missing task resolved.
+                desksOrganizer.findLeashAndApplyCropAndPosition(
+                    taskId,
+                    targetBounds,
+                    startTransaction,
+                    finishTransaction,
+                )
+            }
+        }
+
+        startTransaction.apply()
+        mainExecutor.execute { finishCallback.onTransitionFinished(/* wct= */ null) }
     }
 
     private fun getLaunchingSystemModal(info: TransitionInfo): TransitionInfo.Change? =
