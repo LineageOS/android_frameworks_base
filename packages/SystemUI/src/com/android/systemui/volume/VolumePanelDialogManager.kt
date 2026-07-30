@@ -40,8 +40,9 @@ constructor(
     private val dialogTransitionAnimator: DialogTransitionAnimator,
     private val volumPanelDialogDelegateFactory: VolumePanelDialogDelegate.Factory,
 ) {
+    // TODO(b/539669861): Refactor static dialog field to avoid StaticFieldLeak.
     companion object {
-        var dialog: SystemUIDialog? = null
+        @Suppress("StaticFieldLeak") var dialog: SystemUIDialog? = null
     }
 
     /**

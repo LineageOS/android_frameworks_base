@@ -37,6 +37,8 @@ class ClientTrackingWakeLock(
     override fun acquire(why: String) {
         val count = activeClients.computeIfAbsent(why) { _ -> AtomicInteger(0) }.incrementAndGet()
         logger?.logAcquire(pmWakeLock, why, count)
+        // TODO(b/539669861): Optional NO_TIMEOUT fallback.
+        @Suppress("WakelockTimeout")
         if (maxTimeout == NO_TIMEOUT) {
             pmWakeLock.acquire()
         } else {

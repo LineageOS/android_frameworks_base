@@ -510,6 +510,8 @@ public class NotificationPlayer implements OnCompletionListener, OnErrorListener
         }
     }
 
+    // TODO(b/539669861): Provide timeout for notification wake lock.
+    @SuppressWarnings("WakelockTimeout")
     @GuardedBy("mCmdQueue")
     private void acquireWakeLock() {
         if (mWakeLock != null) {

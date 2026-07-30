@@ -98,6 +98,7 @@ public class NotificationIconContainer extends ViewGroup {
         }
     }.setDuration(200).setDelay(50);
 
+    private final Paint mPaint = new Paint();
     private int mMaxIcons = Integer.MAX_VALUE;
     private boolean mEnableOverflowDot = true;
     private boolean mOverrideIconColor;
@@ -151,10 +152,9 @@ public class NotificationIconContainer extends ViewGroup {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        Paint paint = new Paint();
-        paint.setColor(Color.RED);
-        paint.setStyle(Paint.Style.STROKE);
-        canvas.drawRect(getActualPaddingStart(), 0, getRightBound(), getHeight(), paint);
+        mPaint.setColor(Color.RED);
+        mPaint.setStyle(Paint.Style.STROKE);
+        canvas.drawRect(getActualPaddingStart(), 0, getRightBound(), getHeight(), mPaint);
 
         if (DEBUG_OVERFLOW) {
             if (mLastVisibleIconState == null) {
@@ -165,20 +165,20 @@ public class NotificationIconContainer extends ViewGroup {
             int end = getFinalTranslationX();
 
             // Visualize the "end" of the layout
-            paint.setColor(Color.BLUE);
-            canvas.drawLine(end, 0, end, height, paint);
+            mPaint.setColor(Color.BLUE);
+            canvas.drawLine(end, 0, end, height, mPaint);
 
-            paint.setColor(Color.GREEN);
+            mPaint.setColor(Color.GREEN);
             int lastIcon = (int) mLastVisibleIconState.getXTranslation();
-            canvas.drawLine(lastIcon, 0, lastIcon, height, paint);
+            canvas.drawLine(lastIcon, 0, lastIcon, height, mPaint);
 
             if (mFirstVisibleIconState != null) {
                 int firstIcon = (int) mFirstVisibleIconState.getXTranslation();
-                canvas.drawLine(firstIcon, 0, firstIcon, height, paint);
+                canvas.drawLine(firstIcon, 0, firstIcon, height, mPaint);
             }
 
-            paint.setColor(Color.RED);
-            canvas.drawLine(mVisualOverflowStart, 0, mVisualOverflowStart, height, paint);
+            mPaint.setColor(Color.RED);
+            canvas.drawLine(mVisualOverflowStart, 0, mVisualOverflowStart, height, mPaint);
         }
     }
 

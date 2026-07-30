@@ -137,6 +137,7 @@ public class StatusIconContainer extends AlphaOptimizedLinearLayout {
         applyIconStates();
     }
 
+    @SuppressWarnings("DrawAllocation")  // Allocations are DEBUG-only.
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);

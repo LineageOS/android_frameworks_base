@@ -185,6 +185,7 @@ public class NotificationShadeWindowView extends WindowRootView {
         mConfigurationForwarder = configurationForwarder;
     }
 
+    @SuppressWarnings("DrawAllocation")
     @Override
     public void onDraw(Canvas canvas) {
         super.onDraw(canvas);

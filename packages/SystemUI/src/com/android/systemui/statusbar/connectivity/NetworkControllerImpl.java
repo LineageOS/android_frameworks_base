@@ -747,6 +747,8 @@ public class NetworkControllerImpl extends BroadcastReceiver
         mCallbackHandler.setListening(cb, false);
     }
 
+    // TODO(b/539669861): Refactor AsyncTask to avoid StaticFieldLeak.
+    @SuppressWarnings("StaticFieldLeak")
     @Override
     public void setWifiEnabled(final boolean enabled) {
         new AsyncTask<Void, Void, Void>() {

@@ -2792,10 +2792,12 @@ public class KeyguardViewMediator implements CoreStartable,
      * Send message to keyguard telling it to show itself.
      * @see #handleShow
      */
+    @SuppressWarnings("WakelockTimeout")
     private void showKeyguard(Bundle options) {
         Trace.beginSection("KeyguardViewMediator#showKeyguard acquiring mShowKeyguardWakeLock");
         if (DEBUG) Log.d(TAG, "showKeyguard");
         // ensure we stay awake until we are finished displaying the keyguard
+        // TODO(b/539669861): Provide a safe fallback timeout when acquiring mShowKeyguardWakeLock.
         mShowKeyguardWakeLock.acquire();
         mLastShowRequest++;
         Message msg = mHandler.obtainMessage(SHOW, options);
