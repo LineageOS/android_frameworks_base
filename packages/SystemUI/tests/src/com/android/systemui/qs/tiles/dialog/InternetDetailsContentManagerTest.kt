@@ -472,6 +472,11 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             internetDetailsContentManager.lifecycleOwner!!
         ) {
             assertThat(connectedWifi!!.visibility).isEqualTo(View.VISIBLE)
+            if (isInDialog) {
+                val wifiSettingsIcon =
+                    contentView.requireViewById<ImageView>(R.id.wifi_settings_icon)
+                assertThat(wifiSettingsIcon.colorFilter).isNotNull()
+            }
             val secondaryLayout =
                 contentView.requireViewById<LinearLayout>(R.id.secondary_mobile_network_layout)
             assertThat(secondaryLayout.visibility).isEqualTo(View.GONE)
