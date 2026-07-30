@@ -16,6 +16,8 @@
 
 package com.android.internal.dynamicanimation.animation;
 
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
 /**
  * <p>FloatValueHolder holds a float value. FloatValueHolder provides a setter and a getter (
  * i.e. {@link #setValue(float)} and {@link #getValue()}) to access this float value. Animations can
@@ -26,6 +28,7 @@ package com.android.internal.dynamicanimation.animation;
  * @see SpringAnimation#SpringAnimation(FloatValueHolder)
  */
 
+@RavenwoodKeepWholeClass
 public class FloatValueHolder {
     private float mValue = 0.0f;
 

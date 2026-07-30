@@ -16,6 +16,7 @@
 
 package com.android.internal.dynamicanimation.animation;
 
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.AndroidRuntimeException;
 import android.util.FloatProperty;
 
@@ -55,6 +56,7 @@ import android.util.FloatProperty;
  * anim.start();
  * </pre>
  */
+@RavenwoodKeepWholeClass
 public final class SpringAnimation extends DynamicAnimation<SpringAnimation> {
 
     private SpringForce mSpring = null;
