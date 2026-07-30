@@ -125,6 +125,7 @@ java_defaults {
     ],
     static_libs: [
         "android.gui.boxshadow-java",
+        "//frameworks/base/libs/WindowManager/Shell/bubbles/api:com.android.wm.shell.bubbles.bubbles_api",
         "//frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/bubbles/user/model:bubbles-user-model",
         "//frameworks/base/packages/SystemUI/aconfig:com_android_systemui_flags_lib",
         "//frameworks/libs/systemui:com_android_systemui_shared_flags_lib",
