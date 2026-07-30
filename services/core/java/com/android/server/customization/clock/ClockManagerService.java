@@ -21,6 +21,7 @@ import static android.app.Flags.FLAG_CLOCK_MANAGER_SERVICE;
 import android.annotation.EnforcePermission;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
 import android.app.ActivityManager;
 import android.app.customization.clock.ClockDescription;
@@ -171,6 +172,7 @@ public final class ClockManagerService extends IClockManagerService.Stub {
 
     /** Returns the clock instance of the currently selected clock for the given user. */
     @RequiresNoPermission
+    @Nullable
     @Override
     public ClockInstance getClockInstance(int userId) {
         // Validate the user ID against the caller's credentials
@@ -186,50 +188,36 @@ public final class ClockManagerService extends IClockManagerService.Stub {
 
         AtomicFile atomicFile = getClockDescriptionAtomicFile(resolvedUserId);
 
-        try (FileInputStream fileInputStream = atomicFile.openRead()) {
-            TypedXmlPullParser parser = Xml.resolvePullParser(fileInputStream);
-            int type;
-            do {
-                type = parser.next();
-                if (type == XmlPullParser.START_TAG) {
-                    ClockDescription clockDescription = ClockDescription.restoreFromXml(parser);
-
-                    Map<String, ParcelFileDescriptor> assets = new ArrayMap<>();
-                    List<String> assetNames = clockDescription.getAssetNames();
-
-                    if (assetNames != null) {
-                        File clockDir = getClockAssetsDirectory(resolvedUserId);
-                        for (String assetName : assetNames) {
-                            File assetFile = new File(clockDir, assetName);
-                            if (assetFile.exists()) {
-                                try {
-                                    ParcelFileDescriptor pfd =
-                                            ParcelFileDescriptor.open(
-                                                    assetFile, ParcelFileDescriptor.MODE_READ_ONLY);
-                                    assets.put(assetName, pfd);
-                                } catch (FileNotFoundException e) {
-                                    Slog.w(TAG, "Clock asset not found: " + assetName, e);
-                                }
-                            }
-                        }
-                    }
-
-                    return new ClockInstance(clockDescription, assets);
-                }
-            } while (type != XmlPullParser.END_DOCUMENT);
-        } catch (FileNotFoundException e) {
-            Slog.w(TAG, "no current clock -- first boot?");
-        } catch (NullPointerException
-                | NumberFormatException
-                | XmlPullParserException
-                | IOException
-                | IndexOutOfBoundsException e) {
-            Slog.w(TAG, "failed parsing " + atomicFile.getBaseFile().getName() + " " + e);
+        ClockDescription clockDescription = getClockDescriptionFromXml(atomicFile);
+        if (clockDescription == null) {
+            return null;
         }
-        return null;
+
+        Map<String, ParcelFileDescriptor> assets = new ArrayMap<>();
+        List<String> assetNames = clockDescription.getAssetNames();
+
+        if (assetNames != null && !assetNames.isEmpty()) {
+            File clockDir = getClockAssetsDirectory(resolvedUserId);
+            for (String assetName : assetNames) {
+                File assetFile = new File(clockDir, assetName);
+                if (assetFile.exists()) {
+                    try {
+                        ParcelFileDescriptor pfd =
+                                ParcelFileDescriptor.open(
+                                        assetFile, ParcelFileDescriptor.MODE_READ_ONLY);
+                        assets.put(assetName, pfd);
+                    } catch (FileNotFoundException e) {
+                        Slog.w(TAG, "Clock asset not found: " + assetName, e);
+                    }
+                }
+            }
+        }
+
+        return new ClockInstance(clockDescription, assets);
     }
 
     @RequiresNoPermission
+    @Nullable
     @Override
     public ParcelFileDescriptor getClockDescriptionFile(int userId) {
         final int resolvedUserId =
@@ -257,6 +245,24 @@ public final class ClockManagerService extends IClockManagerService.Stub {
             }
             return null;
         }
+    }
+
+    @RequiresNoPermission
+    @Nullable
+    @Override
+    public ClockDescription getClockDescription(int userId) {
+        final int resolvedUserId =
+                ActivityManager.handleIncomingUser(
+                        Binder.getCallingPid(),
+                        Binder.getCallingUid(),
+                        userId,
+                        false /* allowAll */,
+                        true /* requireFull */,
+                        "getClockDescription",
+                        null /* callerPackage */);
+
+        AtomicFile atomicFile = getClockDescriptionAtomicFile(resolvedUserId);
+        return getClockDescriptionFromXml(atomicFile);
     }
 
     /**
@@ -470,6 +476,28 @@ public final class ClockManagerService extends IClockManagerService.Stub {
                 }
             }
         }
+    }
+
+    private ClockDescription getClockDescriptionFromXml(AtomicFile atomicFile) {
+        try (FileInputStream fileInputStream = atomicFile.openRead()) {
+            TypedXmlPullParser parser = Xml.resolvePullParser(fileInputStream);
+            int type;
+            do {
+                type = parser.next();
+                if (type == XmlPullParser.START_TAG) {
+                    return ClockDescription.restoreFromXml(parser);
+                }
+            } while (type != XmlPullParser.END_DOCUMENT);
+        } catch (FileNotFoundException e) {
+            Slog.w(TAG, "no current clock -- first boot?");
+        } catch (NullPointerException
+                | NumberFormatException
+                | XmlPullParserException
+                | IOException
+                | IndexOutOfBoundsException e) {
+            Slog.w(TAG, "failed parsing " + atomicFile.getBaseFile().getName() + " " + e);
+        }
+        return null;
     }
 
     /** Prevent path traversal vulnerabilities by enforcing simple file names. */
