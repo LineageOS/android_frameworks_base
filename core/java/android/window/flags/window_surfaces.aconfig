@@ -171,3 +171,10 @@ flag {
     bug: "533002256"
     is_exported: true
 }
+
+flag {
+    name: "frame_checkpoint_boosts"
+    namespace: "window_surfaces"
+    description: "Enables predictive frame workload boosting using dynamic stage evaluations and fixed checkpoints."
+    bug: "520084284"
+}
