@@ -1,6 +1,8 @@
 package com.android.systemui.biometrics.data.repository
 
+import android.hardware.biometrics.BiometricPromptStyleSpec
 import android.hardware.biometrics.PromptInfo
+import android.os.IBinder
 import com.android.systemui.biometrics.shared.model.BiometricModalities
 import com.android.systemui.biometrics.shared.model.FallbackOptionModel
 import com.android.systemui.biometrics.shared.model.PromptKind
@@ -101,4 +103,29 @@ class FakePromptRepository : PromptRepository {
     fun setFallbackOptions(options: List<FallbackOptionModel>) {
         _fallbackOptions.value = options
     }
+
+    override suspend fun sendDialogDismissed(reason: Int, credentialAttestation: ByteArray?) {}
+
+    override suspend fun sendTryAgainPressed() {}
+
+    override suspend fun sendDeviceCredentialPressed() {}
+
+    override suspend fun sendSystemEvent(event: Int) {}
+
+    override suspend fun sendDialogAnimatedIn(startFingerprintNow: Boolean) {}
+
+    override suspend fun sendStartFingerprintNow() {}
+
+    override suspend fun sendPauseAuthentication() {}
+
+    override suspend fun sendResumeAuthentication() {}
+
+    override suspend fun sendStyleUpdated(spec: BiometricPromptStyleSpec) {}
+
+    override suspend fun sendHostTokenAvailable(
+        hostDisplayId: Int,
+        hostToken: IBinder,
+        maxWidth: Int,
+        maxHeight: Int,
+    ) {}
 }

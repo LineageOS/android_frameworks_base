@@ -16,8 +16,17 @@
 
 package com.android.systemui.biometrics.data.repository
 
+import android.hardware.biometrics.BiometricPromptStyleSpec
+import android.hardware.biometrics.IBiometricService
+import android.hardware.biometrics.IBiometricSysuiCallback
+import android.hardware.biometrics.IBiometricSysuiEvents
 import android.hardware.biometrics.PromptInfo
+import android.os.Handler
+import android.os.IBinder
+import android.os.RemoteException
 import android.util.Log
+import android.view.SurfaceControlViewHost.SurfacePackage
+import com.android.systemui.CoreStartable
 import com.android.systemui.biometrics.AuthController
 import com.android.systemui.biometrics.shared.model.BiometricModalities
 import com.android.systemui.biometrics.shared.model.FallbackOptionModel
@@ -25,8 +34,12 @@ import com.android.systemui.biometrics.shared.model.IconType
 import com.android.systemui.biometrics.shared.model.PromptKind
 import com.android.systemui.common.coroutine.ChannelExt.trySendWithFailureLogging
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import javax.inject.Inject
+import javax.inject.Provider
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +49,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /**
  * A repository for the global state of BiometricPrompt.
@@ -91,6 +105,41 @@ interface PromptRepository {
 
     /** Unset the prompt info. */
     fun unsetPrompt(requestId: Long)
+
+    /** Notify BiometricService that the prompt dialog has been dismissed. */
+    suspend fun sendDialogDismissed(reason: Int, credentialAttestation: ByteArray? = null)
+
+    /** Notify BiometricService that the user has pressed "try again". */
+    suspend fun sendTryAgainPressed()
+
+    /** Notify BiometricService that the user has pressed "use device credential". */
+    suspend fun sendDeviceCredentialPressed()
+
+    /** Notify BiometricService of a system event (e.g. early cancel). */
+    suspend fun sendSystemEvent(event: Int)
+
+    /** Notify BiometricService that the dialog has finished animating in. */
+    suspend fun sendDialogAnimatedIn(startFingerprintNow: Boolean)
+
+    /** Notify BiometricService that fingerprint auth should start now. */
+    suspend fun sendStartFingerprintNow()
+
+    /** Notify BiometricService to pause authentication. */
+    suspend fun sendPauseAuthentication()
+
+    /** Notify BiometricService to resume authentication. */
+    suspend fun sendResumeAuthentication()
+
+    /** Notify BiometricService of an updated prompt style spec. */
+    suspend fun sendStyleUpdated(spec: BiometricPromptStyleSpec)
+
+    /** Notify BiometricService that the biometric prompt host token is available. */
+    suspend fun sendHostTokenAvailable(
+        hostDisplayId: Int,
+        hostToken: IBinder,
+        maxWidth: Int,
+        maxHeight: Int,
+    )
 }
 
 @SysUISingleton
@@ -99,7 +148,10 @@ class PromptRepositoryImpl
 constructor(
     private val faceSettings: FaceSettingsRepository,
     private val authController: AuthController,
-) : PromptRepository {
+    private val biometricServiceProvider: Provider<IBiometricService?>,
+    @Background private val backgroundDispatcher: CoroutineDispatcher,
+    @Main private val mainHandler: Handler,
+) : PromptRepository, CoreStartable {
 
     override val isShowing: Flow<Boolean> = conflatedCallbackFlow {
         val callback =
@@ -137,15 +189,14 @@ constructor(
     private val _opPackageName: MutableStateFlow<String?> = MutableStateFlow(null)
     override val opPackageName = _opPackageName.asStateFlow()
 
-    override val fallbackOptions: Flow<List<FallbackOptionModel>> =
-        promptInfo.map { info ->
-            info?.fallbackOptions?.map { fallbackOption ->
-                FallbackOptionModel(
-                    fallbackOption.text,
-                    IconType.entries.first { it.ordinal == fallbackOption.iconType },
-                )
-            } ?: emptyList()
-        }
+    override val fallbackOptions: Flow<List<FallbackOptionModel>> = promptInfo.map { info ->
+        info?.fallbackOptions?.map { fallbackOption ->
+            FallbackOptionModel(
+                fallbackOption.text,
+                IconType.entries.first { it.ordinal == fallbackOption.iconType },
+            )
+        } ?: emptyList()
+    }
 
     private val _faceSettings =
         _userId.map { id -> faceSettings.forUser(id) }.distinctUntilChanged()
@@ -188,8 +239,220 @@ constructor(
             _challenge.value = null
             _promptKind.value = PromptKind.None
             _opPackageName.value = null
+            biometricServiceCallback = null
         } else {
             Log.w(TAG, "Ignoring unsetPrompt - requestId mismatch")
+        }
+    }
+
+    // @Volatile ensures memory visibility between main thread writes and background dispatcher IPC
+    // reads
+    @Volatile private var biometricServiceCallback: IBiometricSysuiCallback? = null
+
+    override suspend fun sendDialogDismissed(reason: Int, credentialAttestation: ByteArray?) {
+        withContext(backgroundDispatcher) {
+            try {
+                biometricServiceCallback?.onDialogDismissed(reason, credentialAttestation)
+            } catch (e: RemoteException) {
+                Log.e(TAG, "Failed to sendDialogDismissed", e)
+            }
+        }
+    }
+
+    override suspend fun sendTryAgainPressed() {
+        withContext(backgroundDispatcher) {
+            try {
+                biometricServiceCallback?.onTryAgainPressed()
+            } catch (e: RemoteException) {
+                Log.e(TAG, "Failed to sendTryAgainPressed", e)
+            }
+        }
+    }
+
+    override suspend fun sendDeviceCredentialPressed() {
+        withContext(backgroundDispatcher) {
+            try {
+                biometricServiceCallback?.onDeviceCredentialPressed()
+            } catch (e: RemoteException) {
+                Log.e(TAG, "Failed to sendDeviceCredentialPressed", e)
+            }
+        }
+    }
+
+    override suspend fun sendSystemEvent(event: Int) {
+        withContext(backgroundDispatcher) {
+            try {
+                biometricServiceCallback?.onSystemEvent(event)
+            } catch (e: RemoteException) {
+                Log.e(TAG, "Failed to sendSystemEvent", e)
+            }
+        }
+    }
+
+    override suspend fun sendDialogAnimatedIn(startFingerprintNow: Boolean) {
+        withContext(backgroundDispatcher) {
+            try {
+                biometricServiceCallback?.onDialogAnimatedIn(startFingerprintNow)
+            } catch (e: RemoteException) {
+                Log.e(TAG, "Failed to sendDialogAnimatedIn", e)
+            }
+        }
+    }
+
+    override suspend fun sendStartFingerprintNow() {
+        withContext(backgroundDispatcher) {
+            try {
+                biometricServiceCallback?.onStartFingerprintNow()
+            } catch (e: RemoteException) {
+                Log.e(TAG, "Failed to sendStartFingerprintNow", e)
+            }
+        }
+    }
+
+    override suspend fun sendPauseAuthentication() {
+        withContext(backgroundDispatcher) {
+            try {
+                biometricServiceCallback?.onPauseAuthentication()
+            } catch (e: RemoteException) {
+                Log.e(TAG, "Failed to sendPauseAuthentication", e)
+            }
+        }
+    }
+
+    override suspend fun sendResumeAuthentication() {
+        withContext(backgroundDispatcher) {
+            try {
+                biometricServiceCallback?.onResumeAuthentication()
+            } catch (e: RemoteException) {
+                Log.e(TAG, "Failed to sendResumeAuthentication", e)
+            }
+        }
+    }
+
+    override suspend fun sendStyleUpdated(spec: BiometricPromptStyleSpec) {
+        withContext(backgroundDispatcher) {
+            try {
+                biometricServiceCallback?.onStyleUpdated(spec)
+            } catch (e: RemoteException) {
+                Log.e(TAG, "Failed to sendStyleUpdated", e)
+            }
+        }
+    }
+
+    override suspend fun sendHostTokenAvailable(
+        hostDisplayId: Int,
+        hostToken: IBinder,
+        maxWidth: Int,
+        maxHeight: Int,
+    ) {
+        withContext(backgroundDispatcher) {
+            try {
+                biometricServiceCallback?.onHostTokenAvailable(
+                    hostDisplayId,
+                    hostToken,
+                    maxWidth,
+                    maxHeight,
+                )
+            } catch (e: RemoteException) {
+                Log.e(TAG, "Failed to sendHostTokenAvailable", e)
+            }
+        }
+    }
+
+    private val sysUiEventsStub =
+        object : IBiometricSysuiEvents.Stub() {
+            override fun showAuthenticationDialog(
+                promptInfo: PromptInfo,
+                callback: IBiometricSysuiCallback,
+                sensorIds: IntArray,
+                credentialAllowed: Boolean,
+                requireConfirmation: Boolean,
+                userId: Int,
+                operationId: Long,
+                opPackageName: String,
+                requestId: Long,
+            ) {
+                mainHandler.post {
+                    biometricServiceCallback = callback
+                    authController.showAuthenticationDialog(
+                        promptInfo,
+                        callback,
+                        sensorIds,
+                        credentialAllowed,
+                        requireConfirmation,
+                        userId,
+                        operationId,
+                        opPackageName,
+                        requestId,
+                    )
+                }
+            }
+
+            override fun onBiometricAuthenticated(modality: Int) {
+                mainHandler.post { authController.onBiometricAuthenticated(modality) }
+            }
+
+            override fun onBiometricHelp(modality: Int, message: String?) {
+                mainHandler.post { authController.onBiometricHelp(modality, message) }
+            }
+
+            override fun onBiometricError(modality: Int, error: Int, vendorCode: Int) {
+                mainHandler.post { authController.onBiometricError(modality, error, vendorCode) }
+            }
+
+            override fun hideAuthenticationDialog(requestId: Long) {
+                mainHandler.post { authController.hideAuthenticationDialog(requestId) }
+            }
+
+            override fun onSurfacePackageAvailable(
+                requestId: Long,
+                surfacePackage: SurfacePackage,
+                width: Int,
+                height: Int,
+            ) {
+                mainHandler.post {
+                    authController.onSurfacePackageAvailable(
+                        requestId,
+                        surfacePackage,
+                        width,
+                        height,
+                    )
+                }
+            }
+
+            override fun resumeAuthentication(sessionId: Long) {
+                mainHandler.post { authController.resumeAuthentication(sessionId) }
+            }
+
+            override fun pauseAuthentication(sessionId: Long) {
+                mainHandler.post { authController.pauseAuthentication(sessionId) }
+            }
+
+            override fun setIsAuthenticationDelayed(sessionId: Long, isDelayed: Boolean) {
+                mainHandler.post { authController.setIsAuthenticationDelayed(sessionId, isDelayed) }
+            }
+
+            override fun onNextTranslationOffsetUpdated(requestId: Long, offset: Int) {
+                mainHandler.post {
+                    authController.onNextTranslationOffsetUpdated(requestId, offset)
+                }
+            }
+        }
+
+    override fun start() {
+        try {
+            val biometricService = biometricServiceProvider.get()
+            if (biometricService != null) {
+                biometricService.registerSysuiEvents(sysUiEventsStub)
+                Log.d(
+                    TAG,
+                    "Successfully registered SysUI events with BiometricService from PromptRepository",
+                )
+            } else {
+                Log.w(TAG, "IBiometricService was null during start()")
+            }
+        } catch (e: RemoteException) {
+            Log.e(TAG, "Failed to register SysUI with BiometricService from PromptRepository", e)
         }
     }
 

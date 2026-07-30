@@ -18,6 +18,8 @@ package com.android.systemui.biometrics.dagger
 
 import android.content.Context
 import android.content.res.Resources
+import android.hardware.biometrics.IBiometricService
+import android.os.ServiceManager
 import android.view.Display
 import com.android.app.displaylib.PerDisplayRepository
 import com.android.internal.R
@@ -69,6 +71,12 @@ interface BiometricsModule {
     @ClassKey(AuthController::class)
     fun bindAuthControllerStartable(service: AuthController): CoreStartable
 
+    /** Starts PromptRepositoryImpl. */
+    @Binds
+    @IntoMap
+    @ClassKey(PromptRepositoryImpl::class)
+    fun bindPromptRepositoryStartable(impl: PromptRepositoryImpl): CoreStartable
+
     /** Listen to config changes for AuthController. */
     @Binds
     @IntoSet
@@ -114,6 +122,12 @@ interface BiometricsModule {
     @BindsOptionalOf fun deviceEntryUnlockTrackerViewBinder(): DeviceEntryUnlockTrackerViewBinder
 
     companion object {
+        @Provides
+        fun providesBiometricService(): IBiometricService? =
+            IBiometricService.Stub.asInterface(
+                ServiceManager.waitForService(Context.BIOMETRIC_SERVICE)
+            )
+
         @Provides
         @SysUISingleton
         fun displayStateRepository(
