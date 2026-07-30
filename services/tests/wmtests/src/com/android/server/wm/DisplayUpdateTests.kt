@@ -204,7 +204,30 @@ class DisplayUpdateTests : WindowTestsBase() {
 
         // Verify that decorations are now started for the display.
         assertThat(display.mSystemDecorationsStarted).isTrue()
+        // setShouldShowSystemDecorationsForNewDisplay is called 2 times when a display is added
+        // and the display is changed after the display's shouldShowSystemDecors changes to true.
+        verify(mRootWindowContainer, times(2)).setShouldShowSystemDecorationsForNewDisplay(eq(display))
         verify(listener).onDisplayAddSystemDecorations(newDisplayId)
+    }
+
+    @Test
+    fun testDisplayChanged_systemDecorationsStarted_doesNotSetShouldShowSystemDecorationsForNewDisplay() {
+        val defaultDisplay = mRootWindowContainer.getDisplayContent(Display.DEFAULT_DISPLAY)!!
+        assertThat(defaultDisplay.mSystemDecorationsStarted).isTrue()
+
+        spyOn(mRootWindowContainer)
+
+        displayManager.updateDisplays {
+            change(Display.DEFAULT_DISPLAY) {
+                info.logicalWidth = info.logicalWidth + 1
+            }
+        }
+        testPlayer.flush()
+        advanceWmHandler()
+
+        verify(mRootWindowContainer, never()).setShouldShowSystemDecorationsForNewDisplay(
+            eq(defaultDisplay)
+        )
     }
 
     @Test

@@ -266,6 +266,14 @@ class DisplayUpdater implements MultiDisplayListener {
 
                 final boolean wasSysDecorsSupported = displayContent.isSystemDecorationsSupported();
                 displayContent.onDisplayInfoUpdated(newDisplayInfo);
+                // Only set the initial shouldShowSystemDecors value for new displays that haven't
+                // started system decorations yet. Calling this unconditionally on every display
+                // change causes updateContentMode() to early return and skip tearing down tasks and
+                // decorations, then breaks the mirroring mode.
+                if (!displayContent.mSystemDecorationsStarted) {
+                    mRootWindowContainer.setShouldShowSystemDecorationsForNewDisplay(
+                            displayContent);
+                }
                 final boolean isSysDecorsSupported = displayContent.isSystemDecorationsSupported();
                 // Some other component (e.g. Launcher or SystemUI) may have reactively created the
                 // DisplayContent before DisplayUpdater processes the display addition (e.g. via
@@ -275,8 +283,6 @@ class DisplayUpdater implements MultiDisplayListener {
                 // TODO(b/531658160): Investigate restricting DisplayContent creation strictly to
                 // DisplayUpdater.
                 if (!displayContent.mSystemDecorationsStarted && isSysDecorsSupported) {
-                    mRootWindowContainer.setShouldShowSystemDecorationsForNewDisplay(
-                            displayContent);
                     mRootWindowContainer.startSystemDecorations(displayContent,
                             /* reason= */ "displayAdded");
                 } else if (!wasSysDecorsSupported && isSysDecorsSupported) {
