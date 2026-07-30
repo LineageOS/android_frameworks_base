@@ -19,10 +19,10 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.annotation.Nullable;
-import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
+import android.annotation.TestApi;
 import android.app.Notification;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -38,33 +38,40 @@ import java.util.Objects;
 public final class NotificationDetails implements Parcelable {
     private final @NonNull Notification mNotification;
     private final @NonNull String mPackageName;
-    private final int mId;
-    private final long mPostTime;
+    private final long mPostTimeMillis;
     private final @NonNull String mKey;
     private final @NonNull UserHandle mUser;
 
-    private NotificationDetails(
+    /**
+     * Creates a new {@link NotificationDetails}.
+     *
+     * @param notification the underlying {@link Notification} payload
+     * @param packageName the package name of the app that posted the notification
+     * @param postTimeMillis the post timestamp of the notification in milliseconds since epoch
+     * @param key the unique key that stably identifies the notification
+     * @param user the {@link UserHandle} associated with the notification
+     */
+    @TestApi
+    public NotificationDetails(
             @NonNull Notification notification,
             @NonNull String packageName,
-            int id,
-            long postTime,
+            long postTimeMillis,
             @NonNull String key,
             @NonNull UserHandle user) {
         mNotification = requireNonNull(notification);
         mPackageName = requireNonNull(packageName);
-        mId = id;
-        mPostTime = postTime;
+        mPostTimeMillis = postTimeMillis;
         mKey = requireNonNull(key);
         mUser = requireNonNull(user);
     }
 
     /** Creates a new {@link NotificationDetails} from a {@link StatusBarNotification}. */
+    @Hide
     public NotificationDetails(@NonNull StatusBarNotification sbn) {
         requireNonNull(sbn);
         mNotification = requireNonNull(sbn.getNotification());
         mPackageName = requireNonNull(sbn.getPackageName());
-        mId = sbn.getId();
-        mPostTime = sbn.getPostTime();
+        mPostTimeMillis = sbn.getPostTime();
         mKey = requireNonNull(sbn.getKey());
         mUser = requireNonNull(sbn.getUser());
     }
@@ -72,8 +79,7 @@ public final class NotificationDetails implements Parcelable {
     private NotificationDetails(Parcel in) {
         mNotification = requireNonNull(in.readTypedObject(Notification.CREATOR));
         mPackageName = requireNonNull(in.readString8());
-        mId = in.readInt();
-        mPostTime = in.readLong();
+        mPostTimeMillis = in.readLong();
         mKey = requireNonNull(in.readString8());
         mUser =
                 requireNonNull(
@@ -92,17 +98,13 @@ public final class NotificationDetails implements Parcelable {
         return mPackageName;
     }
 
-    /** Returns the notification ID. */
-    public int getId() {
-        return mId;
-    }
 
     /** Returns the post timestamp of the notification in milliseconds since epoch. */
-    public long getPostTime() {
-        return mPostTime;
+    public long getPostTimeMillis() {
+        return mPostTimeMillis;
     }
 
-    /** Returns a unique string key for this notification. */
+    /** Returns the unique key that stably identifies this notification from others in the system */
     @NonNull
     public String getKey() {
         return mKey;
@@ -118,8 +120,7 @@ public final class NotificationDetails implements Parcelable {
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeTypedObject(mNotification, flags);
         dest.writeString8(mPackageName);
-        dest.writeInt(mId);
-        dest.writeLong(mPostTime);
+        dest.writeLong(mPostTimeMillis);
         dest.writeString8(mKey);
         dest.writeParcelable(mUser, flags);
     }
@@ -134,8 +135,7 @@ public final class NotificationDetails implements Parcelable {
         if (this == o) return true;
         if (!(o instanceof NotificationDetails)) return false;
         NotificationDetails that = (NotificationDetails) o;
-        return mId == that.mId
-                && mPostTime == that.mPostTime
+        return mPostTimeMillis == that.mPostTimeMillis
                 && Objects.equals(mPackageName, that.mPackageName)
                 && Objects.equals(mKey, that.mKey)
                 && Objects.equals(mUser, that.mUser);
@@ -143,7 +143,7 @@ public final class NotificationDetails implements Parcelable {
 
     @Override
     public int hashCode() {
-        return Objects.hash(mPackageName, mId, mPostTime, mKey, mUser);
+        return Objects.hash(mPackageName, mPostTimeMillis, mKey, mUser);
     }
 
     @Override
@@ -152,84 +152,14 @@ public final class NotificationDetails implements Parcelable {
                 + "mPackageName='"
                 + mPackageName
                 + '\''
-                + ", mId="
-                + mId
-                + ", mPostTime="
-                + mPostTime
+                + ", mPostTimeMillis="
+                + mPostTimeMillis
                 + ", mKey='"
                 + mKey
                 + '\''
                 + ", mUser="
                 + mUser
                 + '}';
-    }
-
-    /** Builder for {@link NotificationDetails}. */
-    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
-    public static final class Builder {
-        private @Nullable Notification mNotification;
-        private @Nullable String mPackageName;
-        private @Nullable Integer mId;
-        private @Nullable Long mPostTime;
-        private @Nullable String mKey;
-        private @Nullable UserHandle mUser;
-
-        public Builder() {}
-
-        /** Sets the underlying {@link Notification}. */
-        @NonNull
-        public Builder setNotification(@NonNull Notification notification) {
-            mNotification = requireNonNull(notification);
-            return this;
-        }
-
-        /** Sets the package name of the app that posted the notification. */
-        @NonNull
-        public Builder setPackageName(@NonNull String packageName) {
-            mPackageName = requireNonNull(packageName);
-            return this;
-        }
-
-        /** Sets the notification ID. */
-        @NonNull
-        public Builder setId(int id) {
-            mId = id;
-            return this;
-        }
-
-        /** Sets the post timestamp of the notification in milliseconds since epoch. */
-        @NonNull
-        public Builder setPostTime(long postTime) {
-            mPostTime = postTime;
-            return this;
-        }
-
-        /** Sets the unique string key for this notification. */
-        @NonNull
-        public Builder setKey(@NonNull String key) {
-            mKey = requireNonNull(key);
-            return this;
-        }
-
-        /** Sets the user associated with this notification. */
-        @SuppressLint("UserHandleName")
-        @NonNull
-        public Builder setUser(@NonNull UserHandle user) {
-            mUser = requireNonNull(user);
-            return this;
-        }
-
-        /** Builds the {@link NotificationDetails}. */
-        @NonNull
-        public NotificationDetails build() {
-            return new NotificationDetails(
-                    requireNonNull(mNotification),
-                    requireNonNull(mPackageName),
-                    requireNonNull(mId),
-                    requireNonNull(mPostTime),
-                    requireNonNull(mKey),
-                    requireNonNull(mUser));
-        }
     }
 
     public static final @NonNull Creator<NotificationDetails> CREATOR =

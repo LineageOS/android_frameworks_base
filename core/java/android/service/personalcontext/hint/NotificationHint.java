@@ -45,12 +45,12 @@ public final class NotificationHint extends ContextHint {
     @Hide
     NotificationHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
         super(baseParams);
-        mNotificationEvent = NotificationEvent.fromBundle(bundle);
+        mNotificationEvent = requireNonNull(NotificationEvent.fromBundle(bundle));
     }
 
     /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
     NotificationHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
-        this(baseParams, NotificationEvent.readFromParcel(src));
+        this(baseParams, requireNonNull(NotificationEvent.readFromParcel(src)));
     }
 
     @Override
@@ -83,7 +83,7 @@ public final class NotificationHint extends ContextHint {
         dest.writeString(details.getPackageName());
         dest.writeString(details.getKey());
         dest.writeParcelable(details.getUser(), 0);
-        dest.writeLong(details.getPostTime());
+        dest.writeLong(details.getPostTimeMillis());
     }
 
     /** Builder used to create a {@link NotificationHint}. */
