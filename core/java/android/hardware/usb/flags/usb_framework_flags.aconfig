@@ -118,3 +118,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_mtp_legacy_dev_handle_removal"
+    namespace: "usb"
+    description: "Flag-guards the removal of legacy MtpDevHandle fallback in MtpServer."
+    bug: "526413491"
+}
