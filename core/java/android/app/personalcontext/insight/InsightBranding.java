@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static java.util.Objects.requireNonNull;
 
@@ -25,7 +25,6 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
-import android.annotation.SystemApi;
 import android.graphics.drawable.Icon;
 import android.os.BadParcelableException;
 import android.os.Parcel;
@@ -49,7 +48,7 @@ import java.util.Set;
  * were used. Branding can be done by providing icons of different types (leading, trailing,
  * background) and positions.
  */
-@SystemApi
+
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class InsightBranding implements Parcelable {
     @Hide
@@ -190,7 +189,6 @@ public final class InsightBranding implements Parcelable {
      * Gets a mapping of position to icon for the specified icon type, or an empty
      * {@link SparseArray} if no icons of the specified type are set.
      */
-    @SystemApi
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @NonNull
     public SparseArray<Icon> getIcons(@IconType int type) {
@@ -206,7 +204,6 @@ public final class InsightBranding implements Parcelable {
     /**
      * Gets the color for the specified color type, or {@code 0} if not set.
      */
-    @SystemApi
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @ColorInt
     public int getColor(@ColorType int type) {

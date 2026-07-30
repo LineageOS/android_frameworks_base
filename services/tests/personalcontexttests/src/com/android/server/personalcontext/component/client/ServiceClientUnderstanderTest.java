@@ -30,7 +30,6 @@ import android.Manifest;
 import android.app.personalcontext.IOpCallback;
 import android.app.personalcontext.destination.ContextDestination;
 import android.app.personalcontext.destination.UnknownDestinationSpec;
-import android.app.personalcontext.hint.ContextHintWrapper;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
@@ -78,6 +77,7 @@ import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
+
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class ServiceClientUnderstanderTest {
@@ -172,8 +172,10 @@ public class ServiceClientUnderstanderTest {
 
         assertThat(mIUnderstander.mEgressSessionId).isEqualTo("test-session-id");
         assertThat(mIUnderstander.mInputHints).hasSize(1);
-        assertThat(HintConversionUtils.toService(
-                mIUnderstander.mInputHints.get(0).getContextHint())).isEqualTo(hint);
+        assertThat(
+                HintConversionUtils.toService(
+                        mIUnderstander.mInputHints.get(0).getContextHint()))
+                .isEqualTo(hint);
 
         // Complete callback
         assertThat(mIUnderstander.mCallback).isNotNull();
@@ -287,16 +289,16 @@ public class ServiceClientUnderstanderTest {
     private static class TestIUnderstander extends IUnderstander.Stub {
         ParcelUuid mComponentId;
         String mEgressSessionId;
-        List<ContextHintWrapper> mInputHints;
-        List<ContextDestination> mDestinations;
+        List<android.app.personalcontext.hint.ContextHintWrapper> mInputHints;
+        List<android.app.personalcontext.destination.ContextDestination> mDestinations;
         IUnderstandCallback mCallback;
 
         @Override
         public void understand(
                 ParcelUuid componentId,
                 String egressSessionId,
-                List<ContextHintWrapper> inputHints,
-                List<ContextDestination> destinations,
+                List<android.app.personalcontext.hint.ContextHintWrapper> inputHints,
+                List<android.app.personalcontext.destination.ContextDestination> destinations,
                 IUnderstandCallback callback,
                 IOpCallback opCallback) {
             mComponentId = componentId;

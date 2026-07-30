@@ -14,19 +14,17 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import static org.mockito.Mockito.mock;
-
 import android.app.PendingIntent;
+import android.app.personalcontext.hint.ContextHintTestUtils;
+import android.app.personalcontext.hint.InsightReferenceHint;
 import android.content.Intent;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.hint.ContextHintTestUtils;
-import android.service.personalcontext.hint.InsightReferenceHint;
 
 import androidx.test.InstrumentationRegistry;
 
@@ -86,7 +84,12 @@ public class ActionableInsightTest {
     public void testReturnHintReportHasCorrectInsightId() {
         final InsightActionDetails actionDetails =
                 new InsightActionDetails.Builder()
-                        .setPendingIntent(mock(PendingIntent.class))
+                        .setPendingIntent(
+                                PendingIntent.getBroadcast(
+                                        InstrumentationRegistry.getTargetContext(),
+                                        0,
+                                        new Intent(),
+                                        PendingIntent.FLAG_IMMUTABLE))
                         .build();
         final InsightDisplayDetails displayDetails =
                 new InsightDisplayDetails.Builder("title")

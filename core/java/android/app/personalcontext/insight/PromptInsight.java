@@ -14,14 +14,14 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SystemApi;
 import android.app.PendingIntent;
 import android.os.Bundle;
 import android.os.Parcel;
@@ -45,7 +45,7 @@ import java.util.Objects;
  * @see android.service.personalcontext.PersonalContextManager for a description of the personal
  * context service and the role that insights play in it.
  */
-@SystemApi
+
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class PromptInsight extends ContextInsight {
     private static final String KEY_DISPLAY_DETAILS = "key_display_details";
@@ -57,7 +57,8 @@ public final class PromptInsight extends ContextInsight {
     private final PendingIntent mPromptIntent;
 
     /** Private constructor used by {@link Builder}. */
-    private PromptInsight(
+    @Hide
+    PromptInsight(
             @NonNull ConstructorParams baseParams,
             @NonNull InsightDisplayDetails displayDetails,
             int count,

@@ -19,6 +19,7 @@ package android.service.personalcontext.insight;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Bundle;
@@ -62,9 +63,10 @@ public final class NotificationInsight extends ContextInsight {
                         bundle.getParcelableArray(KEY_INSIGHTS, ContextInsightWrapper.class))));
     }
 
-    private NotificationInsight(
-            @NonNull ConstructorParams baseParams,
-            @NonNull List<ContextInsight> insights) {
+    /** Constructor to facilitate conversion between app and service counterparts. */
+    @Hide
+    NotificationInsight(
+            @NonNull ConstructorParams baseParams, @NonNull List<ContextInsight> insights) {
         super(baseParams);
         mInsights = Collections.unmodifiableList(insights);
     }

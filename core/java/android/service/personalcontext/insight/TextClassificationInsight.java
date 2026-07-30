@@ -19,6 +19,7 @@ package android.service.personalcontext.insight;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.Intent;
@@ -58,8 +59,9 @@ public final class TextClassificationInsight extends ContextInsight {
         mDisplayDetails = requireNonNull(displayDetails);
     }
 
-    /** Private constructor. Used by the builder. */
-    private TextClassificationInsight(
+    /** Constructor to facilitate conversion between app and service counterparts. */
+    @Hide
+    TextClassificationInsight(
             @NonNull ConstructorParams baseParams,
             @NonNull InsightActionDetails actionDetails,
             @NonNull InsightDisplayDetails displayDetails) {

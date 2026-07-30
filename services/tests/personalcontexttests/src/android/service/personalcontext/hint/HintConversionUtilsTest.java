@@ -398,8 +398,8 @@ public class HintConversionUtilsTest {
 
     @Test
     public void testInsightReferenceHint_appToService() {
-        ContextInsight insight =
-                new BundleInsight.Builder()
+        android.app.personalcontext.insight.ContextInsight insight =
+                new android.app.personalcontext.insight.BundleInsight.Builder()
                         .setDataBundle(new Bundle()).build();
         android.app.personalcontext.hint.InsightReferenceHint appHint =
                 new android.app.personalcontext.hint.InsightReferenceHint(insight);
@@ -461,8 +461,8 @@ public class HintConversionUtilsTest {
 
     @Test
     public void testAttributionHint_appToService() {
-        ContextInsight appInsight =
-                new BundleInsight.Builder()
+        android.app.personalcontext.insight.ContextInsight appInsight =
+                new android.app.personalcontext.insight.BundleInsight.Builder()
                         .setDataBundle(new Bundle()).build();
         android.app.personalcontext.hint.AttributionHint appHint =
                 new android.app.personalcontext.hint.AttributionHint(appInsight);

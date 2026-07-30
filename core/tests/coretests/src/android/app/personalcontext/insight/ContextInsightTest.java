@@ -14,10 +14,11 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import android.app.personalcontext.hint.BundleHint;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Icon;
 import android.os.Bundle;
@@ -25,7 +26,6 @@ import android.os.Parcel;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.hint.BundleHint;
 
 import androidx.test.filters.SmallTest;
 

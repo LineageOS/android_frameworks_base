@@ -19,10 +19,10 @@ package android.app.personalcontext.hint;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.app.personalcontext.insight.ContextInsight;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.insight.ContextInsight;
 
 import java.util.UUID;
 

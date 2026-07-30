@@ -14,8 +14,7 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
-
+package android.app.personalcontext.insight;
 
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;

@@ -14,13 +14,13 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.annotation.SystemApi;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
@@ -37,7 +37,6 @@ import java.util.Objects;
  * @see android.service.personalcontext.PersonalContextManager for a description of the personal
  * context service and the role that insights play in it.
  */
-@SystemApi
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class ScreenWhisperAutofillInsight extends ContextInsight {
     private static final String KEY_INSIGHT = "insight";
@@ -56,9 +55,9 @@ public final class ScreenWhisperAutofillInsight extends ContextInsight {
                 b.getParcelable(KEY_INSIGHT, ContextInsightWrapper.class).getContextInsight());
     }
 
-    private ScreenWhisperAutofillInsight(
-            @NonNull ConstructorParams baseParams,
-            @NonNull ContextInsight childInsight) {
+    @Hide
+    ScreenWhisperAutofillInsight(
+            @NonNull ConstructorParams baseParams, @NonNull ContextInsight childInsight) {
         super(baseParams);
         mChildInsight = childInsight;
     }

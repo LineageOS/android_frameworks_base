@@ -18,10 +18,10 @@ package android.app.personalcontext.destination;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.service.personalcontext.insight.ActionableInsight;
-import android.service.personalcontext.insight.ContextInsight;
-import android.service.personalcontext.insight.DisplayInsight;
-import android.service.personalcontext.insight.ListInsight;
+import android.app.personalcontext.insight.ActionableInsight;
+import android.app.personalcontext.insight.ContextInsight;
+import android.app.personalcontext.insight.DisplayInsight;
+import android.app.personalcontext.insight.ListInsight;
 
 /**
  * Destination spec for the catch-all renderer.

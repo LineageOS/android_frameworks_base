@@ -18,12 +18,12 @@ package android.service.personalcontext.refiner;
 
 import android.app.personalcontext.IOpCallback;
 import android.app.personalcontext.hint.PublishedContextHintWrapper;
+import android.app.personalcontext.insight.PublishedContextInsightWrapper;
+import android.app.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
 import android.service.personalcontext.refiner.IRefineCallbackLegacy;
 import android.os.Bundle;
 import android.os.ParcelUuid;
-import android.service.personalcontext.insight.PublishedContextInsightWrapper;
-import android.service.personalcontext.insight.interaction.InsightEvent;
 
 /**
  * Interface for legacy refiner services.

@@ -18,7 +18,9 @@ package com.android.server.personalcontext.autofill;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.personalcontext.builtin.IAutofillInsightConverterService;
 import android.app.personalcontext.destination.AugmentedAutofillDestinationSpec;
+import android.app.personalcontext.insight.ContextInsightWrapper;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -30,10 +32,9 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
-import android.service.personalcontext.builtin.IAutofillInsightConverterService;
 import android.service.personalcontext.builtin.InlineAutofillData;
+import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.insight.ContextInsight;
-import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.text.TextUtils;
 import android.util.Slog;
 
@@ -133,7 +134,8 @@ public class AugmentedAutofillRenderer
             return;
         }
 
-        if (!AugmentedAutofillDestinationSpec.INSTANCE.validate(insight)) {
+        if (!AugmentedAutofillDestinationSpec.INSTANCE.validate(
+                HintConversionUtils.toApp(insight))) {
             Slog.e(TAG, "Insight structure is not valid for Autofill");
             return;
         }
@@ -143,7 +145,9 @@ public class AugmentedAutofillRenderer
         runWithScopedBinder(
                 (binder, opCallback) -> {
                     try {
-                        binder.convert(new ContextInsightWrapper(insight), data);
+                        binder.convert(
+                                new ContextInsightWrapper(HintConversionUtils.toApp(insight)),
+                                data);
                     } catch (RemoteException e) {
                         Slog.e(TAG, "Failed to call SysUI converter", e);
                     }

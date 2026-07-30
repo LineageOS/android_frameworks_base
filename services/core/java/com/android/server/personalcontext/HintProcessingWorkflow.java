@@ -25,6 +25,7 @@ import android.content.ComponentName;
 import android.service.personalcontext.embedded.IInsightVisualizer;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.insight.ContextInsight;
+import android.service.personalcontext.insight.InsightConversionUtils;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
@@ -376,7 +377,9 @@ public final class HintProcessingWorkflow {
                                 + surface.getComponentId());
 
             } else if (insight != null) {
-                if (!destination.getDestinationSpec().validate(insight)) {
+                if (!destination
+                        .getDestinationSpec()
+                        .validate(InsightConversionUtils.toApp(insight))) {
                     final String message =
                             TextUtils.formatSimple(
                                     "Insight %s does not conform to %s spec, ignored",

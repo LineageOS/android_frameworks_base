@@ -14,19 +14,16 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SystemApi;
+import android.app.personalcontext.Token;
+import android.app.personalcontext.hint.PublishedContextHint;
+import android.app.personalcontext.insight.interaction.AttributionDetails;
 import android.os.Bundle;
 import android.os.Parcel;
-import android.service.personalcontext.Flags;
-import android.service.personalcontext.Token;
-import android.service.personalcontext.hint.PublishedContextHint;
-import android.service.personalcontext.insight.interaction.AttributionDetails;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -46,15 +43,15 @@ import java.util.Set;
  * conflicting render tokens are present, an {@link IllegalStateException} will be thrown when the
  * render token is accessed. This may result in the system dropping the entire collection.
  */
-@SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@Hide
 public final class InsightCollection extends ContextInsight implements Iterable<ContextInsight> {
     private static final String KEY_INSIGHTS = "key_insights";
 
     private final List<ContextInsight> mInsights;
 
     /** Private constructor. Used by the builder. */
-    private InsightCollection(
+    @Hide
+    InsightCollection(
             @NonNull ContextInsight.ConstructorParams baseParams,
             @NonNull Collection<ContextInsight> insights) {
         super(baseParams);
@@ -125,13 +122,9 @@ public final class InsightCollection extends ContextInsight implements Iterable<
         return "InsightCollection{" + "mInsights=" + mInsights + ", " + super.toString() + '}';
     }
 
-    /**
-     * @deprecated origin hints will no longer be supported
-     */
     @Override
     @NonNull
-    @Deprecated
-    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @Hide
     public Set<PublishedContextHint> getOriginHints() {
         final Set<PublishedContextHint> originHints = new HashSet<>();
         for (final ContextInsight insight : mInsights) {
@@ -140,12 +133,7 @@ public final class InsightCollection extends ContextInsight implements Iterable<
         return originHints;
     }
 
-    /**
-     * @deprecated {@link Token} is no longer used
-     */
-    @Deprecated
-    @SystemApi
-    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @Hide
     @Override
     @NonNull
     public Set<Token> getTokens() {
@@ -191,7 +179,6 @@ public final class InsightCollection extends ContextInsight implements Iterable<
     /**
      * Builder for {@link InsightCollection}.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
     public static final class Builder {
         private final List<ContextInsight> mInsights = new ArrayList<>();
         private final ConstructorParams.Builder mBaseBuilder = new ConstructorParams.Builder();

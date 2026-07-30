@@ -14,22 +14,19 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight.interaction;
+package android.app.personalcontext.insight.interaction;
 
 import static java.util.Objects.requireNonNull;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
-import android.annotation.SystemApi;
+import android.app.personalcontext.RenderToken;
+import android.app.personalcontext.hint.ContextHint;
+import android.app.personalcontext.hint.ContextHintWrapper;
+import android.app.personalcontext.hint.InsightReferenceHint;
+import android.app.personalcontext.insight.ActionableInsight;
 import android.os.Parcel;
 import android.os.Parcelable;
-import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
-import android.service.personalcontext.RenderToken;
-import android.service.personalcontext.hint.ContextHint;
-import android.service.personalcontext.hint.ContextHintWrapper;
-import android.service.personalcontext.hint.InsightReferenceHint;
-import android.service.personalcontext.insight.ActionableInsight;
 
 import androidx.annotation.NonNull;
 
@@ -43,8 +40,7 @@ import java.util.List;
  * Once the lookup is complete, the new data is encapsulated in one or more {@link ContextHint}s
  * and sent back via {@link PersonalContextManager#publishTriggeringHint(ReturnHintReport, List)}.
  */
-@SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@Hide
 public final class ReturnHintReport implements Parcelable {
     private final InsightReferenceHint mInsightReferenceHint;
     private final List<RenderToken> mRenderTokens;
@@ -53,6 +49,14 @@ public final class ReturnHintReport implements Parcelable {
     public ReturnHintReport(@NonNull ActionableInsight insight) {
         mInsightReferenceHint = new InsightReferenceHint(insight);
         mRenderTokens = new ArrayList<>(requireNonNull(insight.getRenderTokens()));
+    }
+
+    @Hide
+    public ReturnHintReport(
+            @NonNull InsightReferenceHint insightReferenceHint,
+            @NonNull List<RenderToken> renderTokens) {
+        mInsightReferenceHint = requireNonNull(insightReferenceHint);
+        mRenderTokens = new ArrayList<>(requireNonNull(renderTokens));
     }
 
     private ReturnHintReport(@NonNull Parcel in) {

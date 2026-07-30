@@ -88,7 +88,8 @@ public class NotificationActionRendererWithSurface implements Renderer {
             return;
         }
 
-        if (!NotificationDestinationSpec.INSTANCE.validate(insight)) {
+        if (!NotificationDestinationSpec.INSTANCE.validate(
+                android.service.personalcontext.insight.InsightConversionUtils.toApp(insight))) {
             Slog.e(TAG, "Insight does not match expected structure: " + insight);
             return;
         }

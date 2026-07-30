@@ -22,12 +22,12 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertThrows;
 
+import android.app.personalcontext.insight.BundleInsight;
+import android.app.personalcontext.insight.ContextInsight;
 import android.os.Bundle;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.insight.BundleInsight;
-import android.service.personalcontext.insight.ContextInsight;
 
 import androidx.test.filters.SmallTest;
 

@@ -14,19 +14,18 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight.interaction;
+package android.app.personalcontext.insight.interaction;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
-import android.annotation.SystemApi;
+import android.app.personalcontext.RenderToken;
+import android.app.personalcontext.insight.ContextInsight;
+import android.app.personalcontext.insight.ContextInsightWrapper;
+import android.app.personalcontext.insight.PublishedContextInsight;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.RenderToken;
-import android.service.personalcontext.insight.ContextInsight;
-import android.service.personalcontext.insight.ContextInsightWrapper;
-import android.service.personalcontext.insight.PublishedContextInsight;
 
 import androidx.annotation.NonNull;
 
@@ -37,8 +36,7 @@ import java.util.UUID;
 /**
  * Provides information about an event that occurred on an insight.
  */
-@SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class InsightEvent implements Parcelable {
     // TODO(b/516534291): Make this public.
 
@@ -128,8 +126,8 @@ public final class InsightEvent implements Parcelable {
     }
 
     /** Gets the insight that the event occurred on. */
+    @Hide
     @NonNull
-    @SystemApi
     public PublishedContextInsight getInsight() {
         // TODO(b/516534291): Make this deprecated.
         return new PublishedContextInsight(mContextInsight);
@@ -150,6 +148,7 @@ public final class InsightEvent implements Parcelable {
     }
 
     /** Gets the RenderToken of the Renderer that triggered the event. */
+    @Hide
     @NonNull
     public RenderToken getRenderToken() {
         // TODO(b/516534291): Make this deprecated.

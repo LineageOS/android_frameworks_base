@@ -18,11 +18,11 @@ package android.app.personalcontext.destination;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.app.personalcontext.insight.BundleInsight;
+import android.app.personalcontext.insight.ContextInsight;
+import android.app.personalcontext.insight.InsightDisplayDetails;
+import android.app.personalcontext.insight.ListInsight;
 import android.service.autofill.Dataset;
-import android.service.personalcontext.insight.BundleInsight;
-import android.service.personalcontext.insight.ContextInsight;
-import android.service.personalcontext.insight.InsightDisplayDetails;
-import android.service.personalcontext.insight.ListInsight;
 import android.text.TextUtils;
 
 /**

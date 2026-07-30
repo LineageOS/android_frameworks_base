@@ -28,7 +28,6 @@ import android.app.personalcontext.destination.EmbeddedDestinationSpec;
 import android.app.personalcontext.destination.LegacyRenderTokenDestinationSpec;
 import android.app.personalcontext.destination.NotificationDestinationSpec;
 import android.app.personalcontext.destination.UnknownDestinationSpec;
-import android.app.personalcontext.hint.ContextHintWrapper;
 import android.content.Intent;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
@@ -40,6 +39,7 @@ import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.embedded.InsightVisualizerBinder;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
+import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
@@ -63,6 +63,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 @EnableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
@@ -120,7 +121,7 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 egressSessionId,
-                toAppWrappers(List.of(hint1, hint2)),
+                HintConversionUtils.toAppList(ContextHintWrapper.wrapList(List.of(hint1, hint2))),
                 List.of(destination),
                 mIUnderstandCallback,
                 opCallback);
@@ -185,7 +186,7 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 egressSessionId,
-                toAppWrappers(List.of(hint1, hint2)),
+                HintConversionUtils.toAppList(ContextHintWrapper.wrapList(List.of(hint1, hint2))),
                 List.of(dest1, dest2),
                 mIUnderstandCallback,
                 opCallback);
@@ -241,7 +242,7 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 sessionId,
-                toAppWrappers(List.of(hint1)),
+                HintConversionUtils.toAppList(ContextHintWrapper.wrapList(List.of(hint1))),
                 List.of(dest1, dest2),
                 mIUnderstandCallback,
                 opCallback);
@@ -292,7 +293,8 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 egressSessionId,
-                toAppWrappers(List.of(new BundleHint.Builder().build())),
+                HintConversionUtils.toAppList(
+                        ContextHintWrapper.wrapList(List.of(new BundleHint.Builder().build()))),
                 List.of(new ContextDestination(UnknownDestinationSpec.INSTANCE)),
                 mIUnderstandCallback,
                 opCallback);
@@ -339,7 +341,7 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 sessionId,
-                toAppWrappers(List.of(hint1)),
+                HintConversionUtils.toAppList(ContextHintWrapper.wrapList(List.of(hint1))),
                 List.of(dest1),
                 mIUnderstandCallback,
                 opCallback);
@@ -396,7 +398,7 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 sessionId,
-                toAppWrappers(List.of(hint1)),
+                HintConversionUtils.toAppList(ContextHintWrapper.wrapList(List.of(hint1))),
                 List.of(dest1),
                 mIUnderstandCallback,
                 opCallback);
@@ -452,7 +454,8 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 "sessionId",
-                toAppWrappers(List.of(new BundleHint.Builder().build())),
+                HintConversionUtils.toAppList(
+                        ContextHintWrapper.wrapList(List.of(new BundleHint.Builder().build()))),
                 List.of(dest, embeddedDest),
                 mIUnderstandCallback,
                 opCallback);
@@ -465,13 +468,5 @@ public class ContextUnderstanderServiceTest {
 
         assertThat(response.getVisualizerBinder()).isNotNull();
         assertThat(response.getVisualizerBinder()).isInstanceOf(InsightVisualizerBinder.class);
-    }
-
-    private List<ContextHintWrapper> toAppWrappers(List<ContextHint> hints) {
-        List<ContextHintWrapper> list = new ArrayList<>();
-        for (ContextHint h : hints) {
-            list.add(new ContextHintWrapper(HintConversionUtils.toApp(h)));
-        }
-        return list;
     }
 }

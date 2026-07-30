@@ -14,14 +14,13 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SystemApi;
 import android.service.personalcontext.Flags;
 
 import java.util.Objects;
@@ -29,7 +28,6 @@ import java.util.Objects;
 /**
  * A response containing the result of a prompt interaction.
  */
-@SystemApi
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class PromptResponse {
 

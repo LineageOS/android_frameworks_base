@@ -38,14 +38,13 @@ import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.hint.PublishedContextHintWrapper;
-import android.service.personalcontext.insight.PublishedContextInsightWrapper;
-import android.service.personalcontext.insight.interaction.InsightEvent;
 
 import androidx.annotation.NonNull;
 
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executor;
+
 /**
  * This is the base class for refiner services to implement, handling service details.
  *
@@ -307,8 +306,12 @@ public abstract class HintRefinerService extends Service {
         }
 
         @Override
-        public void handleEvent(ParcelUuid componentId, String packageName, InsightEvent event,
-                IOpCallback opCallback) throws RemoteException {
+        public void handleEvent(
+                ParcelUuid componentId,
+                String packageName,
+                android.app.personalcontext.insight.interaction.InsightEvent event,
+                IOpCallback opCallback)
+                throws RemoteException {
             try {
                 throw new UnsupportedOperationException(
                         "Can not handle insight events in a refiner");
@@ -318,8 +321,12 @@ public abstract class HintRefinerService extends Service {
         }
 
         @Override
-        public void handleFeedback(ParcelUuid componentId, PublishedContextInsightWrapper insight,
-                Bundle feedback, IOpCallback opCallback) throws RemoteException {
+        public void handleFeedback(
+                ParcelUuid componentId,
+                android.app.personalcontext.insight.PublishedContextInsightWrapper insight,
+                Bundle feedback,
+                IOpCallback opCallback)
+                throws RemoteException {
             try {
                 throw new UnsupportedOperationException(
                         "Can not handle user feedback in a refiner");

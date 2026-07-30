@@ -13,16 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
-import android.annotation.SystemApi;
+import android.app.personalcontext.RenderToken;
 import android.os.Bundle;
 import android.os.Parcel;
-import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
-import android.service.personalcontext.RenderToken;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -31,11 +28,10 @@ import java.util.UUID;
 
 /**
  * This class captures the details around a published {@link ContextInsight}, including the insight
- * itself and the component that published it to the
- * {@link com.android.server.personalcontext.PersonalContextManagerService}.
+ * itself and the component that published it to the {@link
+ * com.android.server.personalcontext.PersonalContextManagerService}.
  */
-@SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@Hide
 public final class PublishedContextInsight {
     private static final String KEY_INSIGHT = "key_insight";
 
@@ -46,7 +42,6 @@ public final class PublishedContextInsight {
      * @param insight the {@link ContextInsight} being published
      * @param publisherComponentId the component id of the publisher
      */
-    @Hide
     public PublishedContextInsight(@NonNull ContextInsight insight,
             @NonNull UUID publisherComponentId) {
         if (insight.getPublisherComponentId() != null) {
@@ -60,7 +55,6 @@ public final class PublishedContextInsight {
      * Default constructor for {@link PublishedContextInsight}
      * @param insight the {@link ContextInsight} being published
      */
-    @Hide
     public PublishedContextInsight(@NonNull ContextInsight insight) {
         assert insight.getPublisherComponentId() != null;
         mInsight = insight;

@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
-import static android.service.personalcontext.insight.ContextInsightTestUtils.assertParcelUnparcel;
+import static android.app.personalcontext.insight.ContextInsightTestUtils.assertParcelUnparcel;
 
 import static com.google.common.truth.Truth.assertThat;
 

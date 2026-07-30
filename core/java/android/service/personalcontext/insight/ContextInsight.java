@@ -602,12 +602,9 @@ public abstract class ContextInsight {
         }
     }
 
-
-    /**
-     * Parameters used to create a new {@link ContextInsight}.
-     */
+    /** Parameters used to create a new {@link ContextInsight}. */
     @Hide
-    static class ConstructorParams {
+    public static class ConstructorParams {
         private final UUID mId;
         private final Collection<PublishedContextHint> mOriginHints;
         private final Collection<Token> mTokens;
@@ -651,7 +648,8 @@ public abstract class ContextInsight {
             }
         }
 
-        private ConstructorParams(
+        @Hide
+        ConstructorParams(
                 UUID id,
                 Collection<PublishedContextHint> originHints,
                 Collection<Token> tokens,

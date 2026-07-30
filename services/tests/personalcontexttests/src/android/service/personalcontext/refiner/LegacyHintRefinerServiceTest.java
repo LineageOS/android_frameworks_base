@@ -21,7 +21,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import android.app.personalcontext.IOpCallback;
-import android.app.personalcontext.hint.PublishedContextHintWrapper;
 import android.app.personalcontext.testutil.FakeExecutor;
 import android.os.ParcelUuid;
 import android.platform.test.annotations.DisableFlags;
@@ -33,6 +32,7 @@ import android.service.personalcontext.hint.ContextHintTestUtils;
 import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
+
 
 import androidx.annotation.NonNull;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -47,6 +47,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 @DisableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
@@ -113,23 +114,27 @@ public class LegacyHintRefinerServiceTest {
 
         final IRefineCallbackLegacy refineCallback = mock(IRefineCallbackLegacy.class);
         final IOpCallback callback = mock(IOpCallback.class);
-        refiner.refine(new ParcelUuid(UUID.randomUUID()),
-                toAppPublishedWrappers(signedHints),
-                refineCallback, callback);
+        refiner.refine(
+                new ParcelUuid(UUID.randomUUID()),
+                HintConversionUtils.toAppPublishedList(
+                        android.service.personalcontext.hint.PublishedContextHintWrapper.wrapList(
+                                signedHints)),
+                refineCallback,
+                callback);
         mFakeExecutor.runAll();
         verify(callback).signalCompletion();
         ArgumentCaptor<List<android.app.personalcontext.hint.ContextHintWrapper>> outputCaptor =
                 ArgumentCaptor.forClass(List.class);
         verify(refineCallback).onHintsRefined(outputCaptor.capture());
 
-        List<ContextHint> unwrapped = new ArrayList<>();
-        if (outputCaptor.getValue() != null) {
-            for (android.app.personalcontext.hint.ContextHintWrapper w : outputCaptor.getValue()) {
-                unwrapped.add(HintConversionUtils.toService(w.getContextHint()));
-            }
+        List<ContextHint> unwrappedOutput = new ArrayList<>();
+        for (android.app.personalcontext.hint.ContextHint appHint :
+                android.app.personalcontext.hint.ContextHintWrapper.unwrapList(
+                        outputCaptor.getValue())) {
+            unwrappedOutput.add(HintConversionUtils.toService(appHint));
         }
-        assertThat(unwrapped).containsExactlyElementsIn(
-                outputHints != null ? outputHints : new ArrayList());
+        assertThat(unwrappedOutput)
+                .containsExactlyElementsIn(outputHints != null ? outputHints : new ArrayList());
     }
 
     @Test
@@ -147,14 +152,5 @@ public class LegacyHintRefinerServiceTest {
     @Test
     public void testOnRefineNull() throws Exception {
         verifyCallbackFromInput(new ArrayList<>(), null);
-    }
-
-    private List<PublishedContextHintWrapper> toAppPublishedWrappers(
-            List<PublishedContextHint> hints) {
-        List<PublishedContextHintWrapper> list = new ArrayList<>();
-        for (PublishedContextHint h : hints) {
-            list.add(new PublishedContextHintWrapper(HintConversionUtils.toApp(h)));
-        }
-        return list;
     }
 }

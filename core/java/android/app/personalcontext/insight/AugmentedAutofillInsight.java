@@ -14,13 +14,13 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.annotation.SystemApi;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
@@ -38,7 +38,6 @@ import java.util.Objects;
  * @see android.service.personalcontext.hint.AutofillInlineRequestHint for information about
  *     autofill requests.
  */
-@SystemApi
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class AugmentedAutofillInsight extends ContextInsight {
     private static final String KEY_INSIGHTS = "insights";
@@ -67,7 +66,8 @@ public final class AugmentedAutofillInsight extends ContextInsight {
                         AugmentedAutofillOptionInsight.class));
     }
 
-    private AugmentedAutofillInsight(
+    @Hide
+    AugmentedAutofillInsight(
             @NonNull ConstructorParams baseParams,
             @NonNull List<AugmentedAutofillOptionInsight> insights) {
         super(baseParams);

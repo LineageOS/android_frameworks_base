@@ -28,7 +28,6 @@ import static org.mockito.Mockito.when;
 
 import android.Manifest;
 import android.app.personalcontext.IOpCallback;
-import android.app.personalcontext.hint.ContextHintWrapper;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
@@ -69,6 +68,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicReference;
+
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class ServiceClientRefinerTest {
@@ -159,7 +159,7 @@ public class ServiceClientRefinerTest {
         assertThat(mIRefiner.mIRefineCallback).isNotNull();
         mIRefiner.mIRefineCallback.onHintsRefined(
                 List.of(
-                        new ContextHintWrapper(
+                        new android.app.personalcontext.hint.ContextHintWrapper(
                                 HintConversionUtils.toApp(bundleHint2))));
 
         // Generated hint is delivered back to service.
@@ -196,7 +196,9 @@ public class ServiceClientRefinerTest {
                 SecurityException.class,
                 () ->
                         mIRefiner.mIRefineCallback.onHintsRefined(
-                                List.of(new ContextHintWrapper(HintConversionUtils.toApp(hint)))));
+                                List.of(
+                                        new android.app.personalcontext.hint.ContextHintWrapper(
+                                                HintConversionUtils.toApp(hint)))));
 
         // Generated hint is NOT provided to the callback because the permissions check failed.
         assertThat(refinedHints).isEmpty();
@@ -250,13 +252,13 @@ public class ServiceClientRefinerTest {
     }
 
     private static class TestIRefiner extends IRefiner.Stub {
-        List<ContextHintWrapper> mInputHints;
+        List<android.app.personalcontext.hint.ContextHintWrapper> mInputHints;
         IRefineCallback mIRefineCallback;
 
         @Override
         public void refine(
                 ParcelUuid componentId,
-                List<ContextHintWrapper> inputHints,
+                List<android.app.personalcontext.hint.ContextHintWrapper> inputHints,
                 IRefineCallback callback,
                 IOpCallback opCallback) {
             mInputHints = inputHints;

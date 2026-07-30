@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.builtin;
+package android.app.personalcontext.builtin;
 
-import android.service.personalcontext.insight.ContextInsightWrapper;
+import android.app.personalcontext.insight.ContextInsightWrapper;
 import android.view.autofill.AutofillId;
 
 /** @hide */

@@ -14,15 +14,13 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight.interaction;
+package android.app.personalcontext.insight.interaction;
 
-import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.Nullable;
-import android.annotation.SystemApi;
 import android.graphics.drawable.Icon;
 import android.os.Parcel;
 import android.os.Parcelable;
-import android.service.personalcontext.Flags;
 
 import androidx.annotation.NonNull;
 
@@ -57,8 +55,7 @@ import java.util.List;
  * description explaining where the information came from or why it was included. Each of these
  * fields is free-form text, and should be suitable to show to the user.
  */
-@SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@Hide
 public final class AttributionDetails implements Parcelable {
     private final List<AttributionLine> mLines;
 

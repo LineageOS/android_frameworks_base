@@ -17,15 +17,15 @@
 package com.android.systemui.personalcontext
 
 import android.app.Service
+import android.app.personalcontext.builtin.IScreenWhisperBridge
+import android.app.personalcontext.insight.ContextInsightWrapper
+import android.app.personalcontext.insight.DisplayInsight
+import android.app.personalcontext.insight.InsightDisplayDetails
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.os.Binder
-import android.service.personalcontext.builtin.IScreenWhisperBridge
-import android.service.personalcontext.insight.ContextInsightWrapper
-import android.service.personalcontext.insight.DisplayInsight
-import android.service.personalcontext.insight.InsightDisplayDetails
 import android.view.autofill.AutofillId
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest

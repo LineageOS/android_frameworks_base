@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static java.util.Objects.requireNonNull;
 
@@ -22,13 +22,12 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SystemApi;
+import android.app.personalcontext.Token;
+import android.app.personalcontext.hint.ContextHint;
+import android.app.personalcontext.hint.PublishedContextHint;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.Token;
-import android.service.personalcontext.hint.ContextHint;
-import android.service.personalcontext.hint.PublishedContextHint;
 
 import java.util.Objects;
 
@@ -39,7 +38,6 @@ import java.util.Objects;
  *     context service and the role that insights play in it.
  */
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
-@SystemApi
 public final class DisplayInsight extends ContextInsight {
     private static final String KEY_DISPLAY_DETAILS = "key_display_details";
 
@@ -56,7 +54,8 @@ public final class DisplayInsight extends ContextInsight {
     }
 
     /** Private constructor used by {@link Builder}. */
-    private DisplayInsight(
+    @Hide
+    DisplayInsight(
             @NonNull ContextInsight.ConstructorParams baseParams,
             @NonNull InsightDisplayDetails displayDetails) {
         super(requireNonNull(baseParams));

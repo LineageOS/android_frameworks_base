@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static java.util.Objects.requireNonNull;
 
@@ -22,27 +22,25 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SystemApi;
+import android.app.personalcontext.Token;
+import android.app.personalcontext.hint.ContextHint;
+import android.app.personalcontext.hint.PublishedContextHint;
+import android.app.personalcontext.insight.interaction.AttributionDetails;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.Token;
-import android.service.personalcontext.hint.ContextHint;
-import android.service.personalcontext.hint.PublishedContextHint;
-import android.service.personalcontext.insight.interaction.AttributionDetails;
 
 /**
  * An insight that stores arbitrary data in a {@link Bundle}. Should only be used if there is no
  * appropriate insight type already defined.
  *
- * <p>Publishing a {@link BundleInsight} requires the
- * {@link android.Manifest.permission#PERSONAL_CONTEXT_PUBLISH_INSIGHTS} permission.
+ * <p>Publishing a {@link BundleInsight} requires the {@link
+ * android.Manifest.permission#PERSONAL_CONTEXT_PUBLISH_INSIGHTS} permission.
  *
  * @see android.service.personalcontext.PersonalContextManager for a description of the personal
- * context service and the role that insights play in it.
+ *     context service and the role that insights play in it.
  */
-@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
-@SystemApi
+@Hide
 public final class BundleInsight extends ContextInsight {
     private static final String KEY_DATA = "data";
     private static final String KEY_TYPE = "type";
@@ -63,7 +61,7 @@ public final class BundleInsight extends ContextInsight {
                 requireNonNull(bundle.getBundle(KEY_DATA)));
     }
 
-    private BundleInsight(
+    BundleInsight(
             @NonNull ContextInsight.ConstructorParams baseParams,
             @NonNull String insightTypeName,
             @NonNull Bundle data) {
@@ -96,18 +94,13 @@ public final class BundleInsight extends ContextInsight {
 
     /**
      * Provides the insightTypeName used when creating the BundleInsight.
-     *
-     * @deprecated insight type name should not be used when examining insights.
      */
-    @Deprecated
-    @SystemApi
     @Override
     @NonNull
     public String getInsightTypeName() {
         return mInsightTypeName;
     }
 
-    @Hide
     @Override
     public void accept(@NonNull InsightVisitor visitor, int index) {
         visitor.visit(this, index);
@@ -154,12 +147,8 @@ public final class BundleInsight extends ContextInsight {
          * name for this insight. An {@link InsightFilter} can filter for {@link BundleInsight}s
          * without an explicit type name with
          * {@code InsightFilter.addInsightType(BundleInsight.class}.
-         *
-         * @deprecated insight type name should not be used to inspect insights.
          */
-        @Deprecated
         @NonNull
-        @SystemApi
         public Builder setInsightTypeName(@Nullable String insightTypeName) {
             mInsightTypeName = insightTypeName == null
                     ? BundleInsight.class.getCanonicalName() : insightTypeName;
@@ -173,10 +162,7 @@ public final class BundleInsight extends ContextInsight {
          * to determine how the insight was formulated (attribution).
          *
          * @param hint the origin {@link ContextHint} to add
-         * @deprecated origin hints will be removed in a future release
          */
-        @Deprecated
-        @SystemApi
         @NonNull
         public Builder addOriginHint(@NonNull PublishedContextHint hint) {
             mBaseBuilder.addOriginHint(requireNonNull(hint));
@@ -187,10 +173,7 @@ public final class BundleInsight extends ContextInsight {
          * Adds a token to the resulting {@link ContextInsight}.
          *
          * @param token the token to add
-         * @deprecated {@link Token} is no longer used
          */
-        @Deprecated
-        @SystemApi
         @NonNull
         public Builder addToken(@NonNull Token token) {
             mBaseBuilder.addToken(requireNonNull(token));

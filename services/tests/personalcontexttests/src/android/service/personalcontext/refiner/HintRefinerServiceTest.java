@@ -21,7 +21,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import android.app.personalcontext.IOpCallback;
-import android.app.personalcontext.hint.ContextHintWrapper;
 import android.app.personalcontext.testutil.FakeExecutor;
 import android.os.ParcelUuid;
 import android.platform.test.annotations.EnableFlags;
@@ -45,6 +44,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 @EnableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
@@ -108,23 +108,27 @@ public class HintRefinerServiceTest {
 
         final IRefineCallback refineCallback = mock(IRefineCallback.class);
         final IOpCallback callback = mock(IOpCallback.class);
-        refiner.refine(new ParcelUuid(UUID.randomUUID()),
-                toAppWrappers(signedHints),
-                refineCallback, callback);
+        refiner.refine(
+                new ParcelUuid(UUID.randomUUID()),
+                HintConversionUtils.toAppList(
+                        android.service.personalcontext.hint.ContextHintWrapper.wrapList(
+                                signedHints)),
+                refineCallback,
+                callback);
         mFakeExecutor.runAll();
         verify(callback).signalCompletion();
         ArgumentCaptor<List<android.app.personalcontext.hint.ContextHintWrapper>> outputCaptor =
                 ArgumentCaptor.forClass(List.class);
         verify(refineCallback).onHintsRefined(outputCaptor.capture());
 
-        List<ContextHint> unwrapped = new ArrayList<>();
-        if (outputCaptor.getValue() != null) {
-            for (android.app.personalcontext.hint.ContextHintWrapper w : outputCaptor.getValue()) {
-                unwrapped.add(HintConversionUtils.toService(w.getContextHint()));
-            }
+        List<ContextHint> unwrappedOutput = new ArrayList<>();
+        for (android.app.personalcontext.hint.ContextHint appHint :
+                android.app.personalcontext.hint.ContextHintWrapper.unwrapList(
+                        outputCaptor.getValue())) {
+            unwrappedOutput.add(HintConversionUtils.toService(appHint));
         }
-        assertThat(unwrapped).containsExactlyElementsIn(
-                outputHints != null ? outputHints : new ArrayList());
+        assertThat(unwrappedOutput)
+                .containsExactlyElementsIn(outputHints != null ? outputHints : new ArrayList());
     }
 
     @Test
@@ -142,13 +146,5 @@ public class HintRefinerServiceTest {
     @Test
     public void testOnRefineNull() throws Exception {
         verifyCallbackFromInput(new ArrayList<>(), null);
-    }
-
-    private List<ContextHintWrapper> toAppWrappers(List<ContextHint> hints) {
-        List<ContextHintWrapper> list = new ArrayList<>();
-        for (ContextHint h : hints) {
-            list.add(new ContextHintWrapper(HintConversionUtils.toApp(h)));
-        }
-        return list;
     }
 }

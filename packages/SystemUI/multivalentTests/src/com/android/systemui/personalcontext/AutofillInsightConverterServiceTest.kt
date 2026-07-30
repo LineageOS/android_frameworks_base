@@ -15,21 +15,21 @@
  */
 package com.android.systemui.personalcontext
 
+import android.app.personalcontext.builtin.IAutofillInsightConverterService
 import android.app.personalcontext.destination.AugmentedAutofillDestinationSpec
+import android.app.personalcontext.hint.AutofillInlineRequestHint
+import android.app.personalcontext.hint.PublishedContextHint
+import android.app.personalcontext.insight.BundleInsight
+import android.app.personalcontext.insight.ContextInsightWrapper
+import android.app.personalcontext.insight.InsightDisplayDetails
+import android.app.personalcontext.insight.ListInsight
 import android.app.slice.SliceItem
 import android.content.ComponentName
 import android.content.applicationContext
 import android.os.Binder
 import android.os.Bundle
 import android.service.autofill.Dataset
-import android.service.personalcontext.builtin.IAutofillInsightConverterService
 import android.service.personalcontext.builtin.InlineAutofillData
-import android.service.personalcontext.hint.AutofillInlineRequestHint
-import android.service.personalcontext.hint.PublishedContextHint
-import android.service.personalcontext.insight.BundleInsight
-import android.service.personalcontext.insight.ContextInsightWrapper
-import android.service.personalcontext.insight.InsightDisplayDetails
-import android.service.personalcontext.insight.ListInsight
 import android.testing.AndroidTestingRunner
 import android.util.Size
 import android.view.autofill.AutofillId
@@ -279,7 +279,7 @@ class AutofillInsightConverterServiceTest : SysuiTestCase() {
             AutofillInlineRequestHint.Builder(
                     SESSION_ID,
                     0,
-                    Instant.now(),
+                    Instant.now().toEpochMilli(),
                     ComponentName("test_package", "test_component"),
                     FOCUSED_ID,
                     AutofillValue.forText("test"),

@@ -14,14 +14,13 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SystemApi;
 import android.app.PendingIntent;
 import android.app.RemoteAction;
 import android.os.Parcel;
@@ -41,7 +40,6 @@ import java.util.Objects;
  * particular action type has been specified. It is guaranteed that there will be at least one
  * action type.
  */
-@SystemApi
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class InsightActionDetails implements Parcelable {
 
@@ -231,7 +229,6 @@ public final class InsightActionDetails implements Parcelable {
      * InsightActionDetails}. The {@link InsightActionDetails} consumer may choose the action that
      * best fits their usage in this case.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
     public static final class Builder {
         private PendingIntent mPendingIntent;
         private RemoteAction mRemoteAction;

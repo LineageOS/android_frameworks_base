@@ -14,13 +14,13 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.annotation.SystemApi;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
@@ -42,7 +42,6 @@ import java.util.Objects;
  * @see android.service.personalcontext.hint.NotificationHint for information about the notification
  * that this insight will be attached to.
  */
-@SystemApi
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class NotificationInsight extends ContextInsight {
     private static final String KEY_INSIGHTS = "insights";
@@ -62,9 +61,9 @@ public final class NotificationInsight extends ContextInsight {
                         bundle.getParcelableArray(KEY_INSIGHTS, ContextInsightWrapper.class))));
     }
 
-    private NotificationInsight(
-            @NonNull ConstructorParams baseParams,
-            @NonNull List<ContextInsight> insights) {
+    @Hide
+    NotificationInsight(
+            @NonNull ConstructorParams baseParams, @NonNull List<ContextInsight> insights) {
         super(baseParams);
         mInsights = Collections.unmodifiableList(insights);
     }

@@ -14,22 +14,20 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.annotation.SystemApi;
-import android.annotation.TestApi;
+import android.app.personalcontext.Token;
+import android.app.personalcontext.hint.ContextHint;
+import android.app.personalcontext.hint.HintInvalidationHint;
+import android.app.personalcontext.hint.PublishedContextHint;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.Token;
-import android.service.personalcontext.hint.ContextHint;
-import android.service.personalcontext.hint.HintInvalidationHint;
-import android.service.personalcontext.hint.PublishedContextHint;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,14 +38,13 @@ import java.util.UUID;
  *
  * @see HintInvalidationHint
  */
-@SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class HintInvalidationInsight extends ContextInsight {
     private final PublishedContextHint mInvalidationHint;
 
     /** Private constructor used by {@link Builder}. */
-    private HintInvalidationInsight(
-            @NonNull ConstructorParams baseParams) {
+    @Hide
+    HintInvalidationInsight(@NonNull ConstructorParams baseParams) {
         super(baseParams);
 
         final List<PublishedContextHint> hintList = new ArrayList<>(getOriginHints());
@@ -92,6 +89,7 @@ public final class HintInvalidationInsight extends ContextInsight {
     }
 
     /** Confirms whether the provided hint was invalidated by this insight. */
+    @Hide
     public boolean isHintInvalidated(@NonNull PublishedContextHint hint) {
         return getInvalidatedHintId().equals(hint.getContextHint().getHintId())
                 && mInvalidationHint.getOriginatingPackage().equals(hint.getOriginatingPackage());
@@ -125,8 +123,7 @@ public final class HintInvalidationInsight extends ContextInsight {
      * Only the built-in {@code HintInvalidationUnderstander} is
      * allowed to create this.
      */
-    @TestApi
-    @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+    @Hide
     public static final class Builder {
         private final ConstructorParams.Builder mBaseBuilder;
 
@@ -150,7 +147,6 @@ public final class HintInvalidationInsight extends ContextInsight {
          *
          * @param invalidationHint the hint with information about which hint to invalidate.
          */
-        @Hide
         public Builder(@NonNull HintInvalidationHint invalidationHint) {
             this(new PublishedContextHint(invalidationHint));
         }

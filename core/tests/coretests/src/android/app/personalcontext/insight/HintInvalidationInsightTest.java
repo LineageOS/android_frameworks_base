@@ -14,17 +14,17 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import android.app.personalcontext.hint.BundleHint;
+import android.app.personalcontext.hint.ContextHintTestUtils;
+import android.app.personalcontext.hint.HintInvalidationHint;
+import android.app.personalcontext.hint.PublishedContextHint;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.hint.BundleHint;
-import android.service.personalcontext.hint.ContextHintTestUtils;
-import android.service.personalcontext.hint.HintInvalidationHint;
-import android.service.personalcontext.hint.PublishedContextHint;
 
 import androidx.test.filters.SmallTest;
 

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -33,7 +33,6 @@ import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 
 import java.util.List;
-
 
 /** Tests for {@link MapInsight}. */
 @RunWith(Parameterized.class)

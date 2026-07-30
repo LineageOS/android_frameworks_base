@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static java.util.Objects.requireNonNull;
 
@@ -22,15 +22,14 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SystemApi;
+import android.app.personalcontext.Token;
+import android.app.personalcontext.hint.ContextHint;
+import android.app.personalcontext.hint.PublishedContextHint;
+import android.app.personalcontext.insight.interaction.ReturnHintReport;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.Token;
-import android.service.personalcontext.hint.ContextHint;
-import android.service.personalcontext.hint.PublishedContextHint;
-import android.service.personalcontext.insight.interaction.ReturnHintReport;
 
 import java.util.Objects;
 
@@ -40,7 +39,6 @@ import java.util.Objects;
  * @see android.service.personalcontext.PersonalContextManager for a description of the personal
  *     context service and the role that insights play in it.
  */
-@SystemApi
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class ActionableInsight extends ContextInsight {
     private static final String KEY_ACTION_DETAILS = "key_action_details";
@@ -63,7 +61,8 @@ public final class ActionableInsight extends ContextInsight {
     }
 
     /** Private constructor. Used by the builder. */
-    private ActionableInsight(
+    @Hide
+    ActionableInsight(
             @NonNull ContextInsight.ConstructorParams baseParams,
             @NonNull InsightActionDetails actionDetails,
             @NonNull InsightDisplayDetails displayDetails) {

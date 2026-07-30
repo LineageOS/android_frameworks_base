@@ -13,10 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
-import android.annotation.FlaggedApi;
-import android.annotation.TestApi;
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.service.personalcontext.Flags;
@@ -28,11 +27,10 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * This class is a wrapper around {@link PublishedContextInsight} that allows it be transported as
- * a {@link Parcelable}.
+ * This class is a wrapper around {@link PublishedContextInsight} that allows it be transported as a
+ * {@link Parcelable}.
  */
-@TestApi
-@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+@Hide
 public final class PublishedContextInsightWrapper implements Parcelable {
 
     private final PublishedContextInsight mPublishedInsight;

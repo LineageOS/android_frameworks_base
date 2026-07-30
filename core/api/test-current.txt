@@ -931,6 +931,23 @@ package android.app.personalcontext.hint {
 
 }
 
+package android.app.personalcontext.insight {
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class ContextInsightWrapper implements android.os.Parcelable {
+    ctor public ContextInsightWrapper(@NonNull android.app.personalcontext.insight.ContextInsight);
+    method public int describeContents();
+    method @NonNull public android.app.personalcontext.insight.ContextInsight getContextInsight();
+    method @NonNull public static <T extends java.util.Collection<android.app.personalcontext.insight.ContextInsight>> T unwrapInto(@NonNull java.util.Collection<android.app.personalcontext.insight.ContextInsightWrapper>, @NonNull T);
+    method @NonNull public static <T extends java.util.Collection<I>, I extends android.app.personalcontext.insight.ContextInsight> T unwrapInto(@NonNull java.util.Collection<android.app.personalcontext.insight.ContextInsightWrapper>, @NonNull T, @NonNull Class<I>);
+    method @NonNull public static java.util.List<android.app.personalcontext.insight.ContextInsight> unwrapList(@NonNull java.util.Collection<android.app.personalcontext.insight.ContextInsightWrapper>);
+    method @NonNull public static <T extends android.app.personalcontext.insight.ContextInsight> java.util.List<T> unwrapList(@NonNull java.util.Collection<android.app.personalcontext.insight.ContextInsightWrapper>, @NonNull Class<T>);
+    method @NonNull public static java.util.List<android.app.personalcontext.insight.ContextInsightWrapper> wrapList(@NonNull java.util.Collection<? extends android.app.personalcontext.insight.ContextInsight>);
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.personalcontext.insight.ContextInsightWrapper> CREATOR;
+  }
+
+}
+
 package android.app.pinner {
 
   @FlaggedApi("android.app.pinner_service_client_api") public final class PinnedFileStat implements android.os.Parcelable {

@@ -17,7 +17,7 @@
 package android.service.personalcontext.refiner;
 
 import android.app.personalcontext.hint.ContextHintWrapper;
-import android.service.personalcontext.insight.ContextInsightWrapper;
+import android.app.personalcontext.insight.ContextInsightWrapper;
 
 /**
  * Callback for IRefiner#refine.

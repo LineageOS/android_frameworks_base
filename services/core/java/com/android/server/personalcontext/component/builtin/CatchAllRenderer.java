@@ -75,7 +75,9 @@ public class CatchAllRenderer implements Renderer {
     @Override
     public void render(
             @NonNull InsightRenderParams params, @NonNull ContextSurface contextSurface) {
-        if (!CatchAllDestinationSpec.INSTANCE.validate(params.getInsight())) {
+        if (!CatchAllDestinationSpec.INSTANCE.validate(
+                android.service.personalcontext.insight.InsightConversionUtils.toApp(
+                        params.getInsight()))) {
             Log.w(TAG, "Insight does not match expected structure: " + params.getInsight());
         }
 

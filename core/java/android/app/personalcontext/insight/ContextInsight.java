@@ -14,23 +14,22 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
-import android.annotation.SystemApi;
+import android.app.personalcontext.RenderToken;
+import android.app.personalcontext.Token;
+import android.app.personalcontext.hint.ContextHint;
+import android.app.personalcontext.hint.PublishedContextHint;
+import android.app.personalcontext.hint.PublishedContextHintWrapper;
+import android.app.personalcontext.insight.interaction.AttributionDetails;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.RenderToken;
-import android.service.personalcontext.Token;
-import android.service.personalcontext.hint.ContextHint;
-import android.service.personalcontext.hint.PublishedContextHint;
-import android.service.personalcontext.hint.PublishedContextHintWrapper;
-import android.service.personalcontext.insight.interaction.AttributionDetails;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -214,6 +213,41 @@ public abstract class ContextInsight {
     }
 
     /**
+     * Helper method to create a new instance of {@link ConstructorParams}.
+     *
+     * @param id The unique identifier for the insight.
+     * @param originHints The collection of hints that triggered this insight.
+     * @param tokens The collection of tokens associated with this insight.
+     * @param creationTime The timestamp of when the insight was created.
+     * @param branding The branding details to display for the insight.
+     * @param attributionDetails The details showing where the insight information came from.
+     * @param publisherComponentId The ID of the component that published this insight.
+     * @param publishedTimestamp The timestamp of when the insight was published.
+     * @return A new instance of {@link ConstructorParams} initialized with the provided values.
+     */
+    @Hide
+    @NonNull
+    public static ConstructorParams createConstructorParams(
+            @NonNull java.util.UUID id,
+            @NonNull java.util.Collection<PublishedContextHint> originHints,
+            @NonNull java.util.Collection<Token> tokens,
+            @NonNull java.time.Instant creationTime,
+            @Nullable InsightBranding branding,
+            @Nullable AttributionDetails attributionDetails,
+            @Nullable java.util.UUID publisherComponentId,
+            @NonNull java.time.Instant publishedTimestamp) {
+        return new ConstructorParams(
+                id,
+                originHints,
+                tokens,
+                creationTime,
+                branding,
+                attributionDetails,
+                publisherComponentId,
+                publishedTimestamp);
+    }
+
+    /**
      * Returns the {@link InsightType} of this hint.
      */
     @InsightType
@@ -222,13 +256,9 @@ public abstract class ContextInsight {
     /**
      * Gets the type name of the insight. For {@link BundleInsight} this is the type name that was
      * provided in the builder. For all other insights it is the canonical class name.
-     *
-     * @deprecated use {@code instanceof} instead.
      */
-    @Deprecated
-    @SystemApi
+    @Hide
     @NonNull
-
     public String getInsightTypeName() {
         return getClass().getCanonicalName();
     }
@@ -286,15 +316,9 @@ public abstract class ContextInsight {
         return mId;
     }
 
-    /**
-     * Returns the set of {@link ContextHint}s that were used to generate this insight.
-     *
-     * @deprecated origin hints will no longer be supported
-     */
-    @Deprecated
-    @SystemApi
+    /** Returns the set of {@link ContextHint}s that were used to generate this insight. */
+    @Hide
     @NonNull
-    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public Set<PublishedContextHint> getOriginHints() {
         return mOriginHints;
     }
@@ -314,28 +338,20 @@ public abstract class ContextInsight {
         return allRenderTokens;
     }
 
-    /**
-     * Returns the set of tokens that were added to this insight.
-     *
-     * @deprecated {@link Token} is no longer used
-     */
-    @Deprecated
-    @SystemApi
+    /** Returns the set of tokens that were added to this insight. */
+    @Hide
     @NonNull
-    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public Set<Token> getTokens() {
         return mTokens;
     }
 
     /** Gets the time this hint was created. */
-    @SystemApi
     @NonNull
     public final Instant getCreationTime() {
         return mCreationTime;
     }
 
     /** Gets branding information for this insight. */
-    @SystemApi
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @Nullable
     public final InsightBranding getBranding() {
@@ -561,6 +577,7 @@ public abstract class ContextInsight {
      *
      * @see AttributionDetails
      */
+    @Hide
     public boolean hasAttribution() {
         return mAttributionDetails != null;
     }
@@ -602,12 +619,9 @@ public abstract class ContextInsight {
         }
     }
 
-
-    /**
-     * Parameters used to create a new {@link ContextInsight}.
-     */
+    /** Parameters used to create a new {@link ContextInsight}. */
     @Hide
-    static class ConstructorParams {
+    public static class ConstructorParams {
         private final UUID mId;
         private final Collection<PublishedContextHint> mOriginHints;
         private final Collection<Token> mTokens;
@@ -651,7 +665,7 @@ public abstract class ContextInsight {
             }
         }
 
-        private ConstructorParams(
+        ConstructorParams(
                 UUID id,
                 Collection<PublishedContextHint> originHints,
                 Collection<Token> tokens,
@@ -708,6 +722,7 @@ public abstract class ContextInsight {
              *                           generated.
              */
             @NonNull
+            @Hide
             Builder setAttributionDetails(@Nullable AttributionDetails attributionDetails) {
                 mAttributionDetails = attributionDetails;
                 return this;

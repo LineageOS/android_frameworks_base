@@ -14,12 +14,11 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SystemApi;
 import android.app.appfunctions.ExecuteAppFunctionRequest;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -34,7 +33,6 @@ import java.util.Objects;
  * and fulfilled by {@link InsightRendererService} instances that live within trusted UI components
  * like SysUI & Recents.
  */
-@SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_APP_FUNCTIONS_SUPPORT)
 public final class RemoteAppFunctionAction implements Parcelable {
 
@@ -56,7 +54,6 @@ public final class RemoteAppFunctionAction implements Parcelable {
 
     /** Returns the underlying {@link ExecuteAppFunctionRequest} to be executed. */
     @NonNull
-    @SystemApi
     public ExecuteAppFunctionRequest getRequest() {
         return mRequest;
     }
@@ -110,7 +107,6 @@ public final class RemoteAppFunctionAction implements Parcelable {
      * a valid {@link RemoteAppFunctionAction}. The builder will throw an
      * {@link IllegalStateException} if any field is missing when {@link #build()} is invoked.
      */
-    @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_APP_FUNCTIONS_SUPPORT)
     public static final class Builder {
         @Nullable private ExecuteAppFunctionRequest mRequest;
@@ -120,7 +116,6 @@ public final class RemoteAppFunctionAction implements Parcelable {
          *
          * @param request The underlying {@link ExecuteAppFunctionRequest} to be executed.
          */
-        @SystemApi
         public Builder(@NonNull ExecuteAppFunctionRequest request) {
             mRequest = Objects.requireNonNull(request, "request cannot be null");
         }
@@ -129,7 +124,6 @@ public final class RemoteAppFunctionAction implements Parcelable {
          * Builds the {@link RemoteAppFunctionAction}.
          */
         @NonNull
-        @SystemApi
         public RemoteAppFunctionAction build() {
             if (mRequest == null) {
                 throw new IllegalStateException("request is required");

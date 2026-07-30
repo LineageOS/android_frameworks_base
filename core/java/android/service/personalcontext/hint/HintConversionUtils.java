@@ -1158,15 +1158,15 @@ public final class HintConversionUtils {
 
     /** Converts service ContextInsight to app ContextInsight. */
     @Nullable
-    public static android.service.personalcontext.insight.ContextInsight toApp(
+    public static android.app.personalcontext.insight.ContextInsight toApp(
             @Nullable android.service.personalcontext.insight.ContextInsight insight) {
-        return insight;
+        return android.service.personalcontext.insight.InsightConversionUtils.toApp(insight);
     }
 
     /** Converts app ContextInsight to service ContextInsight. */
     @Nullable
     public static android.service.personalcontext.insight.ContextInsight toService(
-            @Nullable android.service.personalcontext.insight.ContextInsight insight) {
-        return insight;
+            @Nullable android.app.personalcontext.insight.ContextInsight insight) {
+        return android.service.personalcontext.insight.InsightConversionUtils.toService(insight);
     }
 }

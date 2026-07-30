@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.builtin;
+package android.app.personalcontext.builtin;
 
 import android.service.personalcontext.builtin.InlineAutofillData;
-import android.service.personalcontext.insight.ContextInsightWrapper;
+import android.app.personalcontext.insight.ContextInsightWrapper;
 
 /**
  * Interface for SystemUI to receive and convert autofill insights.

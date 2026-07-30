@@ -14,13 +14,13 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.annotation.SystemApi;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Parcel;
@@ -37,7 +37,6 @@ import java.util.Objects;
  * @see android.service.personalcontext.hint.TextClassificationHint for information about a text
  *     classification request.
  */
-@SystemApi
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class TextClassificationInsight extends ContextInsight {
     private static final String KEY_ACTION_DETAILS = "key_action_details";
@@ -59,7 +58,8 @@ public final class TextClassificationInsight extends ContextInsight {
     }
 
     /** Private constructor. Used by the builder. */
-    private TextClassificationInsight(
+    @Hide
+    TextClassificationInsight(
             @NonNull ConstructorParams baseParams,
             @NonNull InsightActionDetails actionDetails,
             @NonNull InsightDisplayDetails displayDetails) {

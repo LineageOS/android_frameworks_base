@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -28,9 +28,9 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public class InsightFilterTest {
     private static final String INSIGHT_CLASS_A =
-            "android.service.personalcontext.insight.InsightFilterTest.A";
+            "android.app.personalcontext.insight.InsightFilterTest.A";
     private static final String INSIGHT_CLASS_B =
-            "android.service.personalcontext.insight.InsightFilterTest.B";
+            "android.app.personalcontext.insight.InsightFilterTest.B";
 
     @Test
     public void testInsightFilterRequireRenderToken() {

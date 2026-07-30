@@ -14,16 +14,16 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.personalcontext.insight.interaction.AttributionDetails;
 import android.os.Bundle;
 import android.os.Parcel;
-import android.service.personalcontext.insight.interaction.AttributionDetails;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -57,7 +57,8 @@ public final class ListInsight extends ContextInsight {
                         bundle.getParcelableArray(KEY_INSIGHTS, ContextInsightWrapper.class))));
     }
 
-    private ListInsight(
+    @Hide
+    ListInsight(
             @NonNull ContextInsight.ConstructorParams baseParams,
             @NonNull List<ContextInsight> insights) {
         super(baseParams);

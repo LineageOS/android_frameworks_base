@@ -21,7 +21,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import android.app.personalcontext.IOpCallback;
-import android.app.personalcontext.hint.PublishedContextHintWrapper;
 import android.app.personalcontext.testutil.FakeExecutor;
 import android.content.Context;
 import android.os.ParcelUuid;
@@ -34,9 +33,9 @@ import android.service.personalcontext.hint.ContextHintTestUtils;
 import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
+import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsight;
-import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.refiner.IRefineCallbackLegacy;
 import android.service.personalcontext.refiner.IRefinerLegacy;
 
@@ -57,6 +56,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 @DisableFlags(android.service.personalcontext.Flags.FLAG_SURFACE_BASED_WORKFLOWS)
@@ -124,7 +124,7 @@ public class LegacyContextUnderstanderServiceTest {
 
         refiner.refine(
                 new ParcelUuid(componentId),
-                toAppPublishedWrappers(hints),
+                HintConversionUtils.toAppPublishedList(PublishedContextHintWrapper.wrapList(hints)),
                 mIRefineCallback,
                 opCallback);
 
@@ -138,20 +138,15 @@ public class LegacyContextUnderstanderServiceTest {
         }
 
         verify(mIRefineCallback).onHintsRefined(List.of());
-        final ArgumentCaptor<List<ContextInsightWrapper>> captor =
-                ArgumentCaptor.forClass(List.class);
+        final ArgumentCaptor<List<android.app.personalcontext.insight.ContextInsightWrapper>>
+                captor = ArgumentCaptor.forClass(List.class);
         verify(mIRefineCallback).onUnderstood(captor.capture());
-        final List<ContextInsight> capturedInsights = ContextInsightWrapper.unwrapList(
-                captor.getValue());
-        assertThat(capturedInsights).containsExactly(generatedInsight);
-    }
-
-    private List<PublishedContextHintWrapper> toAppPublishedWrappers(
-            List<PublishedContextHint> hints) {
-        List<PublishedContextHintWrapper> list = new ArrayList<>();
-        for (PublishedContextHint h : hints) {
-            list.add(new PublishedContextHintWrapper(HintConversionUtils.toApp(h)));
+        final List<ContextInsight> capturedInsights = new ArrayList<>();
+        for (android.app.personalcontext.insight.ContextInsight appInsight :
+                android.app.personalcontext.insight.ContextInsightWrapper.unwrapList(
+                        captor.getValue())) {
+            capturedInsights.add(HintConversionUtils.toService(appInsight));
         }
-        return list;
+        assertThat(capturedInsights).containsExactly(generatedInsight);
     }
 }

@@ -3152,11 +3152,6 @@ package android.app.permissionui {
 
 package android.app.personalcontext.hint {
 
-  @FlaggedApi("android.service.personalcontext.public_apis") public final class AttributionHint extends android.app.personalcontext.hint.ContextHint {
-    ctor public AttributionHint(@NonNull android.service.personalcontext.insight.ContextInsight);
-    method @NonNull public android.service.personalcontext.insight.ContextInsight getInsight();
-  }
-
   @FlaggedApi("android.service.personalcontext.public_apis") public final class ConversationData implements android.os.Parcelable {
     method @Nullable public android.app.assist.ActivityId getActivityId();
   }

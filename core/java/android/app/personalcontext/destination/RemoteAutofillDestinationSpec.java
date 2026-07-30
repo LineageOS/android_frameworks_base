@@ -18,7 +18,7 @@ package android.app.personalcontext.destination;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.service.personalcontext.insight.ContextInsight;
+import android.app.personalcontext.insight.ContextInsight;
 
 /**
  * Destination spec for insights that will be rendered in the remote autofill (floating

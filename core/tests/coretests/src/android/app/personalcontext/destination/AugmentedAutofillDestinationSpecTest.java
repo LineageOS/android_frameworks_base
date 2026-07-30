@@ -20,10 +20,10 @@ import static android.app.personalcontext.destination.AugmentedAutofillDestinati
 
 import static com.google.common.truth.Truth.assertThat;
 
+import android.app.personalcontext.insight.BundleInsight;
+import android.app.personalcontext.insight.InsightDisplayDetails;
+import android.app.personalcontext.insight.ListInsight;
 import android.os.Bundle;
-import android.service.personalcontext.insight.BundleInsight;
-import android.service.personalcontext.insight.InsightDisplayDetails;
-import android.service.personalcontext.insight.ListInsight;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;

@@ -14,16 +14,16 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.personalcontext.insight.interaction.AttributionDetails;
 import android.os.Bundle;
 import android.os.Parcel;
-import android.service.personalcontext.insight.interaction.AttributionDetails;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -52,9 +52,9 @@ public final class MapInsight extends ContextInsight {
         this(baseParams, extractInsightMapFromBundle(bundle));
     }
 
-    private MapInsight(
-            @NonNull ConstructorParams baseParams,
-            @NonNull Map<String, ContextInsight> insights) {
+    @Hide
+    MapInsight(
+            @NonNull ConstructorParams baseParams, @NonNull Map<String, ContextInsight> insights) {
         super(baseParams);
         mInsights = Collections.unmodifiableMap(insights);
     }

@@ -14,6 +14,6 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight.interaction;
+package android.app.personalcontext.insight.interaction;
 
 parcelable InsightEvent;

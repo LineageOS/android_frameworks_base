@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.service.personalcontext.insight.PublishedContextInsight;
@@ -51,15 +52,27 @@ public class ServiceClientUnderstanderLegacy extends ServiceClientRefinerLegacy 
 
     @Override
     public void handleFeedback(PublishedContextInsight insight, Bundle feedback) {
-        runWithScopedBinder((binder, opCallback) -> {
-            try {
-                binder.handleFeedback(getParcelComponentId(),
-                        new PublishedContextInsightWrapper(insight),
-                        feedback,
-                        opCallback);
-            } catch (RemoteException e) {
-                Slog.w(TAG, this + " handleFeedback() failed", e);
-            }
-        });
+        runWithScopedBinder(
+                (binder, opCallback) -> {
+                    try {
+                        Parcel parcel = Parcel.obtain();
+                        android.app.personalcontext.insight.PublishedContextInsightWrapper
+                                appWrapper;
+                        try {
+                            new PublishedContextInsightWrapper(insight).writeToParcel(parcel, 0);
+                            parcel.setDataPosition(0);
+                            appWrapper =
+                                    android.app.personalcontext.insight
+                                            .PublishedContextInsightWrapper.CREATOR
+                                            .createFromParcel(parcel);
+                        } finally {
+                            parcel.recycle();
+                        }
+                        binder.handleFeedback(
+                                getParcelComponentId(), appWrapper, feedback, opCallback);
+                    } catch (RemoteException e) {
+                        Slog.w(TAG, this + " handleFeedback() failed", e);
+                    }
+                });
     }
 }

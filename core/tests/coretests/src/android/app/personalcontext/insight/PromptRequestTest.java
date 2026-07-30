@@ -14,17 +14,17 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.insight;
+package android.app.personalcontext.insight;
 
 import static com.google.common.truth.Truth.assertThat;
 
 import android.app.PendingIntent;
+import android.app.personalcontext.ParcelUtils;
 import android.content.Intent;
 import android.os.ResultReceiver;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.ParcelUtils;
 
 import androidx.test.InstrumentationRegistry;
 
