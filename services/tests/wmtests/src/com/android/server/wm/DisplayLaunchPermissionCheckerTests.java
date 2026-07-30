@@ -21,6 +21,7 @@ import static android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT;
+import static com.android.window.flags.Flags.FLAG_DEPRECATE_ACTIVITY_EMBEDDING_PERMISSION;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -299,5 +300,23 @@ public class DisplayLaunchPermissionCheckerTests extends WindowTestsBase {
         final boolean allowed = mAtm.mDisplayLaunchPermissionChecker.canPlaceEntityOnDisplay(
                 Display.DEFAULT_DISPLAY, callingPid, callingUid, callingUid, activityInfo);
         assertThat(allowed).isTrue();
+    }
+
+    @Test
+    @EnableFlags(FLAG_DEPRECATE_ACTIVITY_EMBEDDING_PERMISSION)
+    public void testDisplayCanLaunchActivities_disallowUntrusted() {
+        final Display display = mDisplayContent.mDisplay;
+        final ActivityInfo activityInfo = new ActivityInfo();
+        activityInfo.flags |= ActivityInfo.FLAG_ALLOW_EMBEDDED;
+        final int callingPid = 12345;
+        final int callingUid = 12345;
+        spyOn(display);
+
+        doReturn(false).when(display).isTrusted();
+        final boolean allowedOnUntrusted = mAtm.mDisplayLaunchPermissionChecker
+                .isCallerAllowedToLaunchOnDisplay(callingPid, callingUid, callingUid,
+                        display.getDisplayId(), activityInfo);
+
+        assertThat(allowedOnUntrusted).isFalse();
     }
 }
