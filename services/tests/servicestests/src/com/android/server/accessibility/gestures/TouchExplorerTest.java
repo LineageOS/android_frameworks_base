@@ -70,8 +70,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import androidx.test.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
 
-import com.android.server.accessibility.AccessibilityManagerService;
-import com.android.server.accessibility.AccessibilityTraceManager;
+import com.android.server.accessibility.AccessibilitySystemSupport;
 import com.android.server.accessibility.EventStreamTransformation;
 import com.android.server.accessibility.Flags;
 import com.android.server.accessibility.utils.GestureLogParser;
@@ -128,9 +127,7 @@ public class TouchExplorerTest {
     private long mLastDownTime = Integer.MIN_VALUE;
 
     @Mock
-    private AccessibilityManagerService mMockAms;
-    @Mock
-    private AccessibilityTraceManager mMockTraceManager;
+    private AccessibilitySystemSupport mMockSystemSupport;
     @Mock
     private WindowManager mMockWindowManager;
     @Captor
@@ -188,7 +185,6 @@ public class TouchExplorerTest {
         if (Looper.myLooper() == null) {
             Looper.prepare();
         }
-        when(mMockAms.getTraceManager()).thenReturn(mMockTraceManager);
         mContext = new MockContext(InstrumentationRegistry.getContext());
 
         final Rect defaultBounds = new Rect(0, 0, 1080, 2400);
@@ -200,7 +196,7 @@ public class TouchExplorerTest {
         mTouchSlop = ViewConfiguration.get(mContext).getScaledTouchSlop();
         mCaptor = new EventCaptor();
         mHandler = new TestHandler();
-        mTouchExplorer = new TouchExplorer(mContext, mMockAms, null, mHandler);
+        mTouchExplorer = new TouchExplorer(mContext, mMockSystemSupport, null, mHandler);
         mTouchExplorer.setNext(mCaptor);
 
         // Inject spy for EventDispatcher to verify accessibility events.
@@ -319,7 +315,7 @@ public class TouchExplorerTest {
 
         // The state should immediately revert to CLEAR and AMS should be notified.
         assertState(STATE_CLEAR);
-        verify(mMockAms).onTouchInteractionEnd(Display.DEFAULT_DISPLAY);
+        verify(mMockSystemSupport).onTouchInteractionEnd(Display.DEFAULT_DISPLAY);
 
         // Verify that the missing "END" accessibility events are dispatched.
         verify(mMockDispatcher).sendAccessibilityEvent(
@@ -701,7 +697,7 @@ public class TouchExplorerTest {
         assertThat(events.stream().anyMatch(e -> e.getActionMasked() == ACTION_UP)).isTrue();
 
         // 5. Verify that the event was sent to listening services (TalkBack)
-        verify(mMockAms).sendMotionEventToListeningServices(mLastEvent);
+        verify(mMockSystemSupport).sendMotionEventToListeningServices(mLastEvent);
 
         // 6. Verify that we did NOT transition to DELEGATING (should remain in DRAGGING)
         assertState(STATE_DRAGGING);
@@ -762,7 +758,7 @@ public class TouchExplorerTest {
 
         // Mock the AccessibilityManagerService to return true for ACTION_CLICK so it
         // doesn't fall back to injecting ACTION_DOWN and ACTION_UP.
-        when(mMockAms.performActionOnAccessibilityFocusedItem(
+        when(mMockSystemSupport.performActionOnAccessibilityFocusedItem(
                 eq(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK),
                 anyInt()))
                 .thenReturn(true);
@@ -795,7 +791,7 @@ public class TouchExplorerTest {
 
         mTouchExplorer.onMotionEvent(event, event, /*policyFlags=*/0);
 
-        verify(mMockAms).sendMotionEventToListeningServices(event);
+        verify(mMockSystemSupport).sendMotionEventToListeningServices(event);
     }
 
     /**
@@ -855,7 +851,7 @@ public class TouchExplorerTest {
             ioException.printStackTrace();
         }
 
-        verify(mMockAms).onGesture(mGestureCaptor.capture());
+        verify(mMockSystemSupport).onGesture(mGestureCaptor.capture());
         AccessibilityGestureEvent gestureEvent = mGestureCaptor.getValue();
         assertEquals(gestureId, gestureEvent.getGestureId());
         List<MotionEvent> motionEvents = gestureEvent.getMotionEvents();

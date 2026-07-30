@@ -53,15 +53,15 @@ public class KeyboardInterceptorTest {
     private KeyboardInterceptor mInterceptor;
     private MessageCapturingHandler mHandler = new MessageCapturingHandler(
             msg -> mInterceptor.handleMessage(msg));
-    @Mock AccessibilityManagerService mMockAms;
+    @Mock AccessibilitySystemSupport mMockSystemSupport;
     @Mock AccessibilityTraceManager mMockTraceManager;
     @Mock InputManagerInternal mMockInputManager;
 
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
-        when(mMockAms.getTraceManager()).thenReturn(mMockTraceManager);
-        mInterceptor = new KeyboardInterceptor(mMockAms, mMockInputManager, mHandler);
+        when(mMockSystemSupport.getTraceManager()).thenReturn(mMockTraceManager);
+        mInterceptor = new KeyboardInterceptor(mMockSystemSupport, mMockInputManager, mHandler);
     }
 
     @After
@@ -74,7 +74,7 @@ public class KeyboardInterceptorTest {
     public void whenNonspecialKeyArrives_withNothingInQueue_eventGoesToAms() {
         KeyEvent event = new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_0);
         mInterceptor.onKeyEvent(event, 0);
-        verify(mMockAms).notifyKeyEvent(argThat(matchesKeyEvent(event)), eq(0));
+        verify(mMockSystemSupport).notifyKeyEvent(argThat(matchesKeyEvent(event)), eq(0));
     }
 
     @Test
@@ -83,7 +83,7 @@ public class KeyboardInterceptorTest {
         when(mMockInputManager.interceptKeyCombinationBeforeAccessibility(
                 argThat(matchesKeyEvent(event)))).thenReturn(0L);
         mInterceptor.onKeyEvent(event, 0);
-        verify(mMockAms).notifyKeyEvent(argThat(matchesKeyEvent(event)), eq(0));
+        verify(mMockSystemSupport).notifyKeyEvent(argThat(matchesKeyEvent(event)), eq(0));
     }
 
     @Test
@@ -92,7 +92,7 @@ public class KeyboardInterceptorTest {
         when(mMockInputManager.interceptKeyCombinationBeforeAccessibility(
                 argThat(matchesKeyEvent(event)))).thenReturn(-1L);
         mInterceptor.onKeyEvent(event, 0);
-        verify(mMockAms, times(0)).notifyKeyEvent(any(), anyInt());
+        verify(mMockSystemSupport, times(0)).notifyKeyEvent(any(), anyInt());
         assertFalse(mHandler.hasMessages());
     }
 
@@ -104,13 +104,13 @@ public class KeyboardInterceptorTest {
         mInterceptor.onKeyEvent(event, 0);
 
         assertTrue(mHandler.hasMessages());
-        verify(mMockAms, times(0)).notifyKeyEvent(any(), anyInt());
+        verify(mMockSystemSupport, times(0)).notifyKeyEvent(any(), anyInt());
 
         when(mMockInputManager.interceptKeyCombinationBeforeAccessibility(
                 argThat(matchesKeyEvent(event)))).thenReturn(0L);
         mHandler.sendAllMessages();
 
-        verify(mMockAms).notifyKeyEvent(argThat(matchesKeyEvent(event)), eq(0));
+        verify(mMockSystemSupport).notifyKeyEvent(argThat(matchesKeyEvent(event)), eq(0));
     }
 
     @Test
@@ -121,13 +121,13 @@ public class KeyboardInterceptorTest {
         mInterceptor.onKeyEvent(event, 0);
 
         assertTrue(mHandler.hasMessages());
-        verify(mMockAms, times(0)).notifyKeyEvent(any(), anyInt());
+        verify(mMockSystemSupport, times(0)).notifyKeyEvent(any(), anyInt());
 
         when(mMockInputManager.interceptKeyCombinationBeforeAccessibility(
                 argThat(matchesKeyEvent(event)))).thenReturn(-1L);
         mHandler.sendAllMessages();
 
-        verify(mMockAms, times(0)).notifyKeyEvent(any(), anyInt());
+        verify(mMockSystemSupport, times(0)).notifyKeyEvent(any(), anyInt());
     }
 
     @Test
@@ -154,9 +154,10 @@ public class KeyboardInterceptorTest {
 
         mHandler.sendAllMessages();
 
-        InOrder inOrder = Mockito.inOrder(mMockAms);
+        InOrder inOrder = Mockito.inOrder(mMockSystemSupport);
         for (KeyEvent event : events) {
-            inOrder.verify(mMockAms).notifyKeyEvent(argThat(matchesKeyEvent(event)), eq(0));
+            inOrder.verify(mMockSystemSupport)
+                    .notifyKeyEvent(argThat(matchesKeyEvent(event)), eq(0));
         }
     }
 
@@ -184,10 +185,11 @@ public class KeyboardInterceptorTest {
 
         mHandler.sendAllMessages();
 
-        InOrder inOrder = Mockito.inOrder(mMockAms);
+        InOrder inOrder = Mockito.inOrder(mMockSystemSupport);
         for (KeyEvent event : events) {
             if ((event == events[1]) || (event == events[3])) continue;
-            inOrder.verify(mMockAms).notifyKeyEvent(argThat(matchesKeyEvent(event)), eq(0));
+            inOrder.verify(mMockSystemSupport)
+                    .notifyKeyEvent(argThat(matchesKeyEvent(event)), eq(0));
         }
     }
 

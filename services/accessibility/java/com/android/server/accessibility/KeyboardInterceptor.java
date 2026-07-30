@@ -34,7 +34,7 @@ public class KeyboardInterceptor extends BaseEventStreamTransformation implement
     private static final int MESSAGE_PROCESS_QUEUED_EVENTS = 1;
     private static final String LOG_TAG = KeyboardInterceptor.class.getSimpleName();
 
-    private final AccessibilityManagerService mAms;
+    private final AccessibilitySystemSupport mSystemSupport;
     private final InputManagerInternal mInputManagerInternal;
     private final Handler mHandler;
 
@@ -42,33 +42,33 @@ public class KeyboardInterceptor extends BaseEventStreamTransformation implement
     private KeyEventHolder mEventQueueEnd;
 
     /**
-     * @param service The service to notify of key events
+     * @param systemSupport The system support to notify of key events
      * @param inputManager The input manager to check for keys that may affect a11y
      */
-    public KeyboardInterceptor(AccessibilityManagerService service,
+    public KeyboardInterceptor(AccessibilitySystemSupport systemSupport,
             InputManagerInternal inputManager) {
-        mAms = service;
+        mSystemSupport = systemSupport;
         mInputManagerInternal = inputManager;
         mHandler = new Handler(this);
     }
 
     /**
-     * @param service The service to notify of key events
+     * @param systemSupport The system support to notify of key events
      * @param inputManager The input manager to check for keys that may affect a11y
      * @param handler The handler to use. Only used for testing.
      */
-    public KeyboardInterceptor(AccessibilityManagerService service,
+    public KeyboardInterceptor(AccessibilitySystemSupport systemSupport,
             InputManagerInternal inputManager, Handler handler) {
         // Can't combine the constructors without making at least mHandler non-final.
-        mAms = service;
+        mSystemSupport = systemSupport;
         mInputManagerInternal = inputManager;
         mHandler = handler;
     }
 
     @Override
     public void onKeyEvent(KeyEvent event, int policyFlags) {
-        if (mAms.getTraceManager().isA11yTracingEnabledForTypes(FLAGS_INPUT_FILTER)) {
-            mAms.getTraceManager().logTrace(LOG_TAG + ".onKeyEvent",
+        if (mSystemSupport.getTraceManager().isA11yTracingEnabledForTypes(FLAGS_INPUT_FILTER)) {
+            mSystemSupport.getTraceManager().logTrace(LOG_TAG + ".onKeyEvent",
                     FLAGS_INPUT_FILTER, "event=" + event + ";policyFlags=" + policyFlags);
         }
         /*
@@ -84,7 +84,7 @@ public class KeyboardInterceptor extends BaseEventStreamTransformation implement
             return;
         }
 
-        mAms.notifyKeyEvent(event, policyFlags);
+        mSystemSupport.notifyKeyEvent(event, policyFlags);
     }
 
     @Override
@@ -132,7 +132,7 @@ public class KeyboardInterceptor extends BaseEventStreamTransformation implement
             }
             // We'll either send or drop the event
             if (eventDelay == 0) {
-                mAms.notifyKeyEvent(mEventQueueEnd.event, mEventQueueEnd.policyFlags);
+                mSystemSupport.notifyKeyEvent(mEventQueueEnd.event, mEventQueueEnd.policyFlags);
             }
             final KeyEventHolder eventToBeRecycled = mEventQueueEnd;
             mEventQueueEnd = mEventQueueEnd.previous;
