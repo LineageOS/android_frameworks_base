@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.android.systemui.headline.ui.model.HeadlineFormat
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
 import com.android.systemui.headline.ui.viewmodel.fakeHeadlineItems
 
@@ -44,11 +45,33 @@ fun ExpandedHeadlineScreen() {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val content: @Composable ColumnScope.() -> Unit = {
-            FakeExpandedHeadline(rememberViewModel(remember { emptyList() }))
-            FakeExpandedHeadline(rememberViewModel(remember { fakeHeadlineItems().take(1) }))
-            FakeExpandedHeadline(rememberViewModel(remember { fakeHeadlineItems().take(2) }))
-            FakeExpandedHeadline(rememberViewModel(remember { fakeHeadlineItems().take(3) }))
-            FakeExpandedHeadline(rememberViewModel(remember { fakeHeadlineItems() }))
+            FakeExpandedHeadline(
+                rememberViewModel(remember { emptyList() }, format = HeadlineFormat.EXPANDED)
+            )
+            FakeExpandedHeadline(
+                rememberViewModel(
+                    remember { fakeHeadlineItems().take(1) },
+                    format = HeadlineFormat.EXPANDED,
+                )
+            )
+            FakeExpandedHeadline(
+                rememberViewModel(
+                    remember { fakeHeadlineItems().take(2) },
+                    format = HeadlineFormat.EXPANDED,
+                )
+            )
+            FakeExpandedHeadline(
+                rememberViewModel(
+                    remember { fakeHeadlineItems().take(3) },
+                    format = HeadlineFormat.EXPANDED,
+                )
+            )
+            FakeExpandedHeadline(
+                rememberViewModel(
+                    remember { fakeHeadlineItems() },
+                    format = HeadlineFormat.EXPANDED,
+                )
+            )
         }
 
         content()

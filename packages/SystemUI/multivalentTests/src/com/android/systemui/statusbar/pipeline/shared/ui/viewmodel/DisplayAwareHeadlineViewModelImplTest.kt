@@ -19,9 +19,11 @@ package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.Expandable
 import com.android.systemui.display.data.repository.displayStateRepository
+import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.ui.model.HeadlineFormat
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
@@ -31,6 +33,11 @@ import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
+import com.android.systemui.scene.domain.interactor.sceneInteractor
+import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.enableDualShade
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
@@ -90,6 +97,25 @@ class DisplayAwareHeadlineViewModelImplTest : SysuiTestCase() {
 
         fakeHeadlineItemsAdapter.hasVisibleHun.value = false
         assertThat(underTest.hasVisibleHun).isFalse()
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun onOverflowDotClicked_expandsNotificationsShade() = kosmos.runTest {
+        enableSingleShade()
+        underTest.onOverflowDotClicked()
+
+        assertThat(sceneInteractor.currentSceneAsState).isEqualTo(Scenes.Shade)
+    }
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun onOverflowDotClicked_dualShade_opensNotificationOverlay() = kosmos.runTest {
+        enableDualShade()
+        underTest.onOverflowDotClicked()
+
+        assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.NotificationsShade)
     }
 
     private companion object {

@@ -23,7 +23,7 @@ import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -41,10 +41,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import com.android.systemui.compose.modifiers.sysUiResTagContainer
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorSize
@@ -70,7 +75,10 @@ fun ExpandedHeadline(
             LocalTextStyle provides MaterialTheme.typography.titleSmallEmphasized
         ) {
             Row(
-                modifier = modifier.sysUiResTagContainer().headlineHeight(),
+                modifier =
+                    modifier.sysUiResTagContainer().headlineHeight().onPlaced {
+                        viewModel.uiBounds = Rect(it.positionInRoot(), it.size.toSize())
+                    },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val limit = state.items.size.coerceAtMost(4)
@@ -86,6 +94,8 @@ fun ExpandedHeadline(
                         val contentAlpha by transition.animateContentAlpha()
                         val maxWidth by transition.animateMaxWidth()
                         val padding by transition.animatePadding()
+                        val clickLabel =
+                            chip.item.clickBehavior.customOnClickLabel?.let { stringResource(it) }
 
                         Box(
                             modifier =
@@ -128,15 +138,41 @@ fun ExpandedHeadline(
                                     .clip(CircleShape)
                                     .background(Color.Black)
                                     .border(OutlineWidth, Grey30, CircleShape)
-                                    .clickable(
+                                    .combinedClickable(
                                         enabled =
-                                            transition.currentState ==
-                                                HeadlineCompactChipState.Visible
-                                    ) {
-                                        // TODO(b/487716357): Add dot click to expand shade
-                                        // TODO(b/521337463): Add long clicks to open app
-                                        viewModel.onItemClicked(chip.item, expandable = null)
-                                    },
+                                            transition.currentState !=
+                                                HeadlineCompactChipState.Gone,
+                                        onClickLabel = clickLabel,
+                                        onClick = {
+                                            if (
+                                                transition.currentState ==
+                                                    HeadlineCompactChipState.Visible
+                                            ) {
+                                                viewModel.onItemClicked(
+                                                    chip.item,
+                                                    expandable = null,
+                                                )
+                                            } else if (
+                                                transition.currentState ==
+                                                    HeadlineCompactChipState.Dot
+                                            ) {
+                                                viewModel.onOverflowDotClicked()
+                                            }
+                                        },
+                                        onLongClick = {
+                                            if (
+                                                transition.currentState ==
+                                                    HeadlineCompactChipState.Visible
+                                            ) {
+                                                viewModel.onItemLongClicked(chip.item)
+                                            } else if (
+                                                transition.currentState ==
+                                                    HeadlineCompactChipState.Dot
+                                            ) {
+                                                viewModel.onOverflowDotClicked()
+                                            }
+                                        },
+                                    ),
                             contentAlignment = Alignment.Center,
                         ) {
                             // Use IntrinsicSize.Max to force the content to take its full natural

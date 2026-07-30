@@ -42,6 +42,7 @@ class FakeHeadlineViewModel(
     private val onItemClicked: (HeadlineItemViewModel) -> Unit = {},
     private val onItemLongClicked: (HeadlineItemViewModel) -> Unit = {},
     private val iconViewStore: (key: String) -> ImageView? = { null },
+    override val format: HeadlineFormat = HeadlineFormat.CAROUSEL,
 ) : HeadlineViewModel {
     override fun onItemClicked(item: HeadlineItemViewModel, expandable: Expandable?) {
         onItemClicked.invoke(item)
@@ -51,11 +52,11 @@ class FakeHeadlineViewModel(
         onItemLongClicked.invoke(item)
     }
 
+    override fun onOverflowDotClicked() {}
+
     override fun iconView(key: String): ImageView? = iconViewStore.invoke(key)
 
     override var uiBounds: Rect by mutableStateOf(Rect.Zero)
-
-    override val format: HeadlineFormat = HeadlineFormat.CAROUSEL
 
     fun getCarouselTargetScene(targetIndex: Int?): SceneKey {
         if (targetIndex == null) return HeadlineViewModel.GoneScene

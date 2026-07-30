@@ -37,6 +37,7 @@ import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.notifications.data.repository.ActiveNotificationsStore
 import com.android.systemui.notifications.visualalerts.briefs.domain.interactor.NotificationBriefsInteractor
 import com.android.systemui.notifications.visualalerts.briefs.domain.model.NotificationBriefModel
+import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.ConnectedDisplaysStatusBarNotificationIconViewStore
 import dagger.assisted.AssistedFactory
@@ -54,6 +55,7 @@ constructor(
     iconViewStoreFactory: ConnectedDisplaysStatusBarNotificationIconViewStore.Factory,
     private val delegateViewModel: MutableHeadlineViewModel,
     private val briefsInteractor: NotificationBriefsInteractor,
+    private val shadeInteractor: ShadeInteractor,
 ) : HeadlineViewModel by delegateViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     override val format: HeadlineFormat by
@@ -72,6 +74,12 @@ constructor(
 
     override fun iconView(key: String): ImageView? {
         return iconViewStore.iconView(key)
+    }
+
+    override fun onOverflowDotClicked() {
+        shadeInteractor.expandNotificationsShade(
+            loggingReason = "HeadlineViewModel.onOverflowDotClicked"
+        )
     }
 
     override suspend fun onActivated() {

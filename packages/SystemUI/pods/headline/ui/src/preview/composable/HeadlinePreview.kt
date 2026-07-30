@@ -55,6 +55,7 @@ import com.android.systemui.common.shared.model.Text
 import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.DisplayCutout
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
+import com.android.systemui.headline.ui.model.HeadlineFormat
 import com.android.systemui.headline.ui.preview.R
 import com.android.systemui.headline.ui.viewmodel.FakeHeadlineViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconBasedContent
@@ -166,7 +167,10 @@ fun HeadlineScreen(items: List<HeadlineItemViewModel> = remember { fakeHeadlineI
 }
 
 @Composable
-internal fun rememberViewModel(list: List<HeadlineItemViewModel>): FakeHeadlineViewModel {
+internal fun rememberViewModel(
+    list: List<HeadlineItemViewModel>,
+    format: HeadlineFormat = HeadlineFormat.CAROUSEL,
+): FakeHeadlineViewModel {
     val context = LocalContext.current
     val icons = remember(context, list) { mutableMapOf<String, ImageView?>() }
     val iconViewStore: (key: String) -> ImageView? = { key: String ->
@@ -196,6 +200,7 @@ internal fun rememberViewModel(list: List<HeadlineItemViewModel>): FakeHeadlineV
             chips = list.filterIsInstance<HeadlineChipItemViewModel>(),
             briefs = list.filterIsInstance<HeadlineBriefItemViewModel>(),
             iconViewStore = iconViewStore,
+            format = format,
         )
     }
 }

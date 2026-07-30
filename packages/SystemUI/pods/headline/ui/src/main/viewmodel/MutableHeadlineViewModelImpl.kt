@@ -75,6 +75,10 @@ class MutableHeadlineViewModelImpl @Inject constructor() : MutableHeadlineViewMo
         }
     }
 
+    override fun onOverflowDotClicked() {
+        // Unsupported for this implementation
+    }
+
     // Default value, actual format set in the display aware viewmodel
     override val format: HeadlineFormat = HeadlineFormat.CAROUSEL
 
