@@ -60,6 +60,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -149,6 +150,7 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconBasedContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.GoneScene
 import com.android.systemui.headline.ui.viewmodel.toHeadlineItemKey
@@ -274,6 +276,47 @@ fun Headline(
                         }
                 }
 
+                data class TransitionInfo(
+                    val fromIndex: Int,
+                    val fromItem: HeadlineChipItemViewModel?,
+                    val toIndex: Int,
+                    val toItem: HeadlineChipItemViewModel?,
+                )
+
+                val transitionInfo: TransitionInfo by remember {
+                    derivedStateOf {
+                        fun ContentKey.asHeadlineItemKey() =
+                            (this as? SceneKey)?.toHeadlineItemKey()?.takeIf {
+                                it !== HeadlineItemKey.None
+                            }
+                        val (fromScene: HeadlineItemKey?, toScene: HeadlineItemKey?) =
+                            when (val tState = sceneState.state.transitionState) {
+                                is TransitionState.Transition -> {
+                                    Pair(
+                                        tState.fromContent.asHeadlineItemKey(),
+                                        tState.toContent.asHeadlineItemKey(),
+                                    )
+                                }
+
+                                else -> null to null
+                            }
+                        val (fromIndex: Int, fromItem: HeadlineChipItemViewModel?) =
+                            fromScene?.let { fromKey ->
+                                sceneState.allChipsScenes.withIndex().firstOrNull { (_, it) ->
+                                    it.key == fromKey
+                                }
+                            } ?: IndexedValue(-1, null)
+                        val (toIndex: Int, toItem: HeadlineChipItemViewModel?) =
+                            toScene?.let { toScene ->
+                                sceneState.allChipsScenes.withIndex().firstOrNull { (_, it) ->
+                                    it.key == toScene
+                                }
+                            } ?: IndexedValue(-1, null)
+
+                        TransitionInfo(fromIndex, fromItem, toIndex, toItem)
+                    }
+                }
+
                 SceneTransitionLayout(
                     state = sceneState.state,
                     transitions = HeadlineTransitions,
@@ -295,7 +338,24 @@ fun Headline(
                 ) {
                     scene(GoneScene) { GoneScene() }
 
-                    sceneState.allChipsScenes.forEachWithNeighbors { previousItem, item, nextItem ->
+                    sceneState.allChipsScenes.indices.forEach { i ->
+                        val item = sceneState.allChipsScenes[i]
+                        val (fromIndex, fromItem, toIndex, toItem) = transitionInfo
+                        val previousItem: HeadlineChipItemViewModel? =
+                            when {
+                                toIndex == i && toIndex > fromIndex -> fromItem
+                                toIndex > -1 && i > toIndex -> toItem
+                                i > 0 -> sceneState.allChipsScenes[i - 1]
+                                else -> null
+                            }
+                        val nextItem: HeadlineChipItemViewModel? =
+                            when {
+                                toIndex == i && toIndex < fromIndex -> fromItem
+                                toIndex > -1 && i < toIndex -> toItem
+                                i < sceneState.allChipsScenes.size - 1 ->
+                                    sceneState.allChipsScenes[i + 1]
+                                else -> null
+                            }
                         scene(
                             key = item.key.toSceneKey(),
                             userActions = userActions(previousItem, nextItem),
@@ -339,18 +399,6 @@ fun ContentColorProvider(content: @Composable () -> Unit) {
         }
     } else {
         CompositionLocalProvider(LocalContentColor provides Color.White, content)
-    }
-}
-
-private inline fun <T> List<T>.forEachWithNeighbors(
-    action: (previous: T?, current: T, next: T?) -> Unit
-) {
-    val size = this.size
-    for (i in 0 until size) {
-        val prev = if (i > 0) this[i - 1] else null
-        val curr = this[i]
-        val next = if (i < size - 1) this[i + 1] else null
-        action(prev, curr, next)
     }
 }
 
@@ -1103,7 +1151,7 @@ private fun TransitionState.activeSceneKey(): SceneKey {
 private fun calculateUiBounds(
     bounds: Rect,
     activeSceneKey: SceneKey,
-    allChipsScenes: List<HeadlineItemViewModel.HeadlineChipItemViewModel>,
+    allChipsScenes: List<HeadlineChipItemViewModel>,
     isRtl: Boolean,
     dotSpacingPx: Float,
 ): Rect {
