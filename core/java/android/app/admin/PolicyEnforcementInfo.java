@@ -47,7 +47,7 @@ public class PolicyEnforcementInfo {
                                         admin -> {
                                             if (isSupervisionAdmin(admin)) {
                                                 return 0; // Supervision admin have the highest
-                                                          // priority.
+                                                // priority.
                                             }
                                             if (isDpcAdmin(admin)) {
                                                 return 1; // DPC are next.
