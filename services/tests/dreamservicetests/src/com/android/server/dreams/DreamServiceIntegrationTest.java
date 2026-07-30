@@ -79,6 +79,8 @@ public class DreamServiceIntegrationTest {
             mDreamManager.setScreensaverEnabled(true);
         }
 
+        mDreamManager.stopDream();
+        waitForDreamStopped(5000);
         mSetupComplete = true;
         clearInputState();
     }
@@ -88,6 +90,7 @@ public class DreamServiceIntegrationTest {
         if (mSetupComplete) {
             TestDreamService.setInteractiveStatic(false);
             mDreamManager.stopDream();
+            waitForDreamStopped(5000);
 
             mDreamManager.setActiveDream(mDefaultDreamComponent);
             mDreamManager.setScreensaverEnabled(mDefaultDreamServiceEnabled);
