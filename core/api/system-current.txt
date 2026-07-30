@@ -16426,7 +16426,7 @@ package android.service.personalcontext.hint.autofill {
 package android.service.personalcontext.insight {
 
   @FlaggedApi("android.service.personalcontext.public_apis") public final class ActionableInsight extends android.service.personalcontext.insight.ContextInsight {
-    ctor public ActionableInsight(@NonNull android.service.personalcontext.insight.InsightActionDetails, @NonNull android.service.personalcontext.insight.InsightDisplayDetails);
+    ctor public ActionableInsight(@NonNull android.service.personalcontext.insight.InsightActionDetails, @NonNull android.service.personalcontext.insight.InsightDisplayDetails, @Nullable android.service.personalcontext.insight.InsightBranding);
     method @Deprecated @NonNull public android.service.personalcontext.insight.interaction.ReturnHintReport createReturnHintReport();
     method @NonNull public android.service.personalcontext.insight.InsightActionDetails getActionDetails();
     method @NonNull public android.service.personalcontext.insight.InsightDisplayDetails getDisplayDetails();
@@ -16469,6 +16469,7 @@ package android.service.personalcontext.insight {
   }
 
   @FlaggedApi("android.service.personalcontext.public_apis") public abstract class ContextInsight {
+    method @FlaggedApi("android.service.personalcontext.public_apis") @Nullable public final android.service.personalcontext.insight.InsightBranding getBranding();
     method @NonNull public final java.time.Instant getCreationTime();
     method @Deprecated @NonNull public String getInsightTypeName();
     method @Deprecated @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public java.util.Set<android.service.personalcontext.hint.PublishedContextHint> getOriginHints();
@@ -16476,7 +16477,7 @@ package android.service.personalcontext.insight {
   }
 
   @FlaggedApi("android.service.personalcontext.public_apis") public final class DisplayInsight extends android.service.personalcontext.insight.ContextInsight {
-    ctor public DisplayInsight(@NonNull android.service.personalcontext.insight.InsightDisplayDetails);
+    ctor public DisplayInsight(@NonNull android.service.personalcontext.insight.InsightDisplayDetails, @Nullable android.service.personalcontext.insight.InsightBranding);
     method @NonNull public android.service.personalcontext.insight.InsightDisplayDetails getDetails();
   }
 
@@ -16496,6 +16497,7 @@ package android.service.personalcontext.insight {
     ctor public HaloAutofillInsight.Builder(@NonNull android.service.personalcontext.insight.DisplayInsight);
     ctor public HaloAutofillInsight.Builder(@NonNull android.service.personalcontext.insight.PromptInsight);
     method @NonNull public android.service.personalcontext.insight.HaloAutofillInsight build();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.insight.HaloAutofillInsight.Builder setBranding(@NonNull android.service.personalcontext.insight.InsightBranding);
   }
 
   @FlaggedApi("android.service.personalcontext.public_apis") public final class HaloWhisperInsight extends android.service.personalcontext.insight.ContextInsight {
@@ -16506,6 +16508,7 @@ package android.service.personalcontext.insight {
     ctor public HaloWhisperInsight.Builder(@NonNull android.service.personalcontext.insight.ActionableInsight);
     ctor public HaloWhisperInsight.Builder(@NonNull android.service.personalcontext.insight.PromptInsight);
     method @NonNull public android.service.personalcontext.insight.HaloWhisperInsight build();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.insight.HaloWhisperInsight.Builder setBranding(@NonNull android.service.personalcontext.insight.InsightBranding);
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class HintInvalidationInsight extends android.service.personalcontext.insight.ContextInsight {
@@ -16536,6 +16539,27 @@ package android.service.personalcontext.insight {
     method @NonNull public android.service.personalcontext.insight.InsightActionDetails.Builder setPendingIntent(@NonNull android.app.PendingIntent);
     method @NonNull public android.service.personalcontext.insight.InsightActionDetails.Builder setRemoteAction(@NonNull android.app.RemoteAction);
     method @FlaggedApi("android.service.personalcontext.enable_personal_context_app_functions_support") @NonNull public android.service.personalcontext.insight.InsightActionDetails.Builder setRemoteAppFunctionAction(@NonNull android.service.personalcontext.insight.RemoteAppFunctionAction);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class InsightBranding implements android.os.Parcelable {
+    method public int describeContents();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @ColorInt public int getColor(int);
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.util.SparseArray<android.graphics.drawable.Icon> getIcons(int);
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field public static final int COLOR_TYPE_PRIMARY = 0; // 0x0
+    field public static final int COLOR_TYPE_SECONDARY = 1; // 0x1
+    field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.insight.InsightBranding> CREATOR;
+    field public static final int ICON_TYPE_BACKGROUND = 2; // 0x2
+    field public static final int ICON_TYPE_LEADING = 0; // 0x0
+    field public static final int ICON_TYPE_TRAILING = 1; // 0x1
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class InsightBranding.Builder {
+    ctor public InsightBranding.Builder();
+    method @NonNull public android.service.personalcontext.insight.InsightBranding build();
+    method @NonNull public android.service.personalcontext.insight.InsightBranding.Builder setColor(int, @ColorInt int);
+    method @NonNull public android.service.personalcontext.insight.InsightBranding.Builder setIcon(int, @Nullable android.graphics.drawable.Icon);
+    method @NonNull public android.service.personalcontext.insight.InsightBranding.Builder setIcon(int, int, @Nullable android.graphics.drawable.Icon);
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class InsightCollection extends android.service.personalcontext.insight.ContextInsight implements Iterable<android.service.personalcontext.insight.ContextInsight> {
@@ -16593,6 +16617,7 @@ package android.service.personalcontext.insight {
     method @NonNull public android.service.personalcontext.insight.NotificationInsight.Builder addChildInsight(@NonNull android.service.personalcontext.insight.ActionableInsight);
     method @NonNull public android.service.personalcontext.insight.NotificationInsight.Builder addChildInsight(@NonNull android.service.personalcontext.insight.DisplayInsight);
     method @NonNull public android.service.personalcontext.insight.NotificationInsight build();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.insight.NotificationInsight.Builder setBranding(@NonNull android.service.personalcontext.insight.InsightBranding);
   }
 
   @FlaggedApi("android.service.personalcontext.public_apis") public final class PromptInsight extends android.service.personalcontext.insight.ContextInsight {
@@ -16606,6 +16631,7 @@ package android.service.personalcontext.insight {
     ctor public PromptInsight.Builder(@NonNull android.service.personalcontext.insight.InsightDisplayDetails);
     method @NonNull public android.service.personalcontext.insight.PromptInsight build();
     method @NonNull public android.service.personalcontext.insight.PromptInsight.Builder clearCount();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.insight.PromptInsight.Builder setBranding(@NonNull android.service.personalcontext.insight.InsightBranding);
     method @NonNull public android.service.personalcontext.insight.PromptInsight.Builder setCount(int);
     method @NonNull public android.service.personalcontext.insight.PromptInsight.Builder setPromptIntent(@Nullable android.app.PendingIntent);
   }

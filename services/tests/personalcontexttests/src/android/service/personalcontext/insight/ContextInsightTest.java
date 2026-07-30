@@ -18,6 +18,8 @@ package android.service.personalcontext.insight;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import android.graphics.Bitmap;
+import android.graphics.drawable.Icon;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.platform.test.flag.junit.FlagsParameterization;
@@ -88,6 +90,29 @@ public class ContextInsightTest {
         assertThat(outputValue).isEqualTo(inputValue);
         assertThat(insight.getPublishedTime()).isNull();
         assertThat(insight.getPublisherComponentId()).isNull();
+    }
+
+    @Test
+    public void testDisplayInsightWithBrandingParcelUnparcel() {
+        final Icon icon = Icon.createWithBitmap(
+                Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+                        .copy(Bitmap.Config.HARDWARE, false));
+        final InsightBranding branding = new InsightBranding.Builder()
+                .setIcon(InsightBranding.ICON_TYPE_BACKGROUND, icon)
+                .setColor(InsightBranding.COLOR_TYPE_PRIMARY, 0xFF00FF00)
+                .build();
+
+        final DisplayInsight insight = new DisplayInsight(
+                new InsightDisplayDetails.Builder("title").build(),
+                branding);
+
+        ContextInsight outputInsight = assertParcelUnparcel(insight);
+        assertThat(outputInsight).isInstanceOf(DisplayInsight.class);
+        assertThat(outputInsight.getBranding()).isNotNull();
+        assertThat(outputInsight.getBranding().getColor(InsightBranding.COLOR_TYPE_PRIMARY))
+                .isEqualTo(0xFF00FF00);
+        assertThat(outputInsight.getBranding().getIcons(InsightBranding.ICON_TYPE_BACKGROUND)
+                .get(0)).isNotNull();
     }
 
     /**

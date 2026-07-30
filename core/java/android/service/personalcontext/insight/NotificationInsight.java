@@ -134,6 +134,14 @@ public final class NotificationInsight extends ContextInsight {
             return this;
         }
 
+        /** Sets branding to show the source of this insight. */
+        @NonNull
+        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+        public Builder setBranding(@NonNull InsightBranding branding) {
+            mBaseBuilder.setBranding(branding);
+            return this;
+        }
+
         /** Create and return a new {@link NotificationInsight}. */
         @NonNull
         public NotificationInsight build() {
