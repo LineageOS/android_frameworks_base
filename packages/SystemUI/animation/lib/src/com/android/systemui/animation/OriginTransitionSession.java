@@ -22,6 +22,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityOptions;
 import android.app.ActivityOptions.LaunchCookie;
+import android.app.IApplicationThread;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -31,6 +32,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.util.Log;
+import android.util.Pair;
 import android.window.IRemoteTransition;
 import android.window.RemoteTransition;
 import android.window.TransitionFilter;
@@ -70,6 +72,7 @@ public class OriginTransitionSession {
     private final Predicate<RemoteTransition> mIntentStarter;
     @Nullable private final IRemoteTransition mEntryTransition;
     @NonNull private final Map<IRemoteTransition, TransitionFilter> mExitTransitionMap;
+    @Nullable private final IApplicationThread mAppThread;
     private final AtomicInteger mState = new AtomicInteger(NOT_STARTED);
     @Nullable private RemoteTransition mOriginTransition;
 
@@ -78,12 +81,14 @@ public class OriginTransitionSession {
             @Nullable IOriginTransitions originTransitions,
             Predicate<RemoteTransition> intentStarter,
             @Nullable IRemoteTransition entryTransition,
-            @NonNull Map<IRemoteTransition, TransitionFilter> exitTransitionMap) {
+            @NonNull Map<IRemoteTransition, TransitionFilter> exitTransitionMap,
+            @Nullable IApplicationThread appThread) {
         mName = name;
         mOriginTransitions = originTransitions;
         mIntentStarter = intentStarter;
         mEntryTransition = entryTransition;
         mExitTransitionMap = exitTransitionMap;
+        mAppThread = appThread;
         if (hasExitTransition() && !hasEntryTransition()) {
             throw new IllegalArgumentException(
                     "Entry transition must be supplied if you want to play an exit transition!");
@@ -112,15 +117,20 @@ public class OriginTransitionSession {
                     for (Map.Entry<IRemoteTransition, TransitionFilter> entry
                             : mExitTransitionMap.entrySet()) {
                         transitions.add(new RemoteTransition(
-                                entry.getKey(), null, mName + "-exit:" + index, entry.getValue()));
+                                entry.getKey(),
+                                mAppThread,
+                                mName + "-exit:" + index,
+                                entry.getValue()));
                         logD("mapping exit transition[" + index + "]: "
                                 + entry.getKey() + " and filter: " + entry.getValue());
                         index++;
                     }
                     remoteTransition =
-                            mOriginTransition =
-                                    mOriginTransitions.makeOriginTransitions(
-                                        new RemoteTransition(mEntryTransition, mName + "-entry"),
+                            mOriginTransition = mOriginTransitions.makeOriginTransitions(
+                                        new RemoteTransition(
+                                                mEntryTransition,
+                                                mAppThread,
+                                                mName + "-entry"),
                                         transitions);
                 }
             } catch (Exception e) {
@@ -131,7 +141,7 @@ public class OriginTransitionSession {
             // If we failed to create a full origin transition (entry + exit), fallback to use the
             // entry transition only.
             logD("start: starting with entry transition.");
-            remoteTransition = new RemoteTransition(mEntryTransition, mName + "-entry");
+            remoteTransition = new RemoteTransition(mEntryTransition, mAppThread, mName + "-entry");
         }
 
         if (remoteTransition == null) {
@@ -251,12 +261,13 @@ public class OriginTransitionSession {
         private final Context mContext;
         @Nullable private final IOriginTransitions mOriginTransitions;
         @Nullable private Supplier<IRemoteTransition> mEntryTransitionSupplier;
-        private final Map<IRemoteTransition, TransitionFilter> mReturnTransitionMap =
-                new HashMap<>();
+        private final List<Supplier<Pair<IRemoteTransition, TransitionFilter>>>
+                mReturnTransitionSuppliers = new ArrayList<>();
+        private boolean mHasSingleExitTransition = false;
         private Handler mHandler = new Handler(Looper.getMainLooper());
         private String mName;
         @Nullable private Predicate<RemoteTransition> mIntentStarter;
-
+        @Nullable private IApplicationThread mAppThread;
         @Nullable private IOriginTransitionCallback mOriginTransitionCallback;
 
         /** Create a builder that only supports entry transition. */
@@ -277,6 +288,12 @@ public class OriginTransitionSession {
             return this;
         }
 
+        /** Provide the app thread for the remote transition. */
+        public Builder withAppThread(IApplicationThread appThread) {
+            mAppThread = appThread;
+            return this;
+        }
+
         /** Specify an intent that will be launched when the session started. */
         public Builder withIntent(Intent intent) {
             return withIntentStarter(
@@ -292,7 +309,8 @@ public class OriginTransitionSession {
             return withIntentStarter(
                     transition -> {
                         try {
-                            pendingIntent.send(createDefaultActivityOptions(transition).toBundle());
+                            pendingIntent.send(
+                                createDefaultActivityOptions(transition).toBundle());
                             return true;
                         } catch (PendingIntent.CanceledException e) {
                             Log.e(TAG, "Failed to launch pending intent!", e);
@@ -357,22 +375,25 @@ public class OriginTransitionSession {
 
         /** Add an exit transition to the builder. */
         public Builder withExitTransition(IRemoteTransition transition) {
-            mReturnTransitionMap.clear();
-            mReturnTransitionMap.put(transition, null);
+            mReturnTransitionSuppliers.clear();
+            mReturnTransitionSuppliers.add(() -> Pair.create(transition, null));
+            mHasSingleExitTransition = true;
             return this;
         }
 
         /** Add an origin exit transition to the builder. */
         public Builder withExitTransition(
                 UIComponent exitTarget, TransitionPlayer exitPlayer) {
-            mReturnTransitionMap.clear();
-            mReturnTransitionMap.put(new OriginRemoteTransition(
-                                        mContext,
-                                        /* isEntry= */ false,
-                                        exitTarget,
-                                        exitPlayer,
-                                        mHandler,
-                                        mOriginTransitionCallback), null);
+            mReturnTransitionSuppliers.clear();
+            mReturnTransitionSuppliers.add(() -> Pair.create(
+                    new OriginRemoteTransition(
+                            mContext,
+                            /* isEntry= */ false,
+                            exitTarget,
+                            exitPlayer,
+                            mHandler,
+                            mOriginTransitionCallback), null));
+            mHasSingleExitTransition = true;
             return this;
         }
 
@@ -380,13 +401,12 @@ public class OriginTransitionSession {
         public Builder addExitTransitionWithFilter(
                 IRemoteTransition transition,
                 TransitionFilter filter) {
-            if (mReturnTransitionMap.size() == 1
-                    && mReturnTransitionMap.entrySet().contains(null)) {
+            if (mHasSingleExitTransition) {
                 Log.w(TAG, "Exit transition already set using `withExitTransition()` "
                         + "- ignoring list addition");
                 return this;
             }
-            mReturnTransitionMap.put(transition, filter);
+            mReturnTransitionSuppliers.add(() -> Pair.create(transition, filter));
             return this;
         }
 
@@ -395,19 +415,19 @@ public class OriginTransitionSession {
                 UIComponent exitTarget,
                 TransitionPlayer exitPlayer,
                 TransitionFilter filter) {
-            if (mReturnTransitionMap.size() == 1
-                    && mReturnTransitionMap.entrySet().contains(null)) {
+            if (mHasSingleExitTransition) {
                 Log.w(TAG, "Exit transition already set using `withExitTransition()` "
                         + "- ignoring list addition");
                 return this;
             }
-            mReturnTransitionMap.put(new OriginRemoteTransition(
-                    mContext,
-                    /* isEntry= */ false,
-                    exitTarget,
-                    exitPlayer,
-                    mHandler,
-                    mOriginTransitionCallback), filter);
+            mReturnTransitionSuppliers.add(() -> Pair.create(
+                    new OriginRemoteTransition(
+                            mContext,
+                            /* isEntry= */ false,
+                            exitTarget,
+                            exitPlayer,
+                            mHandler,
+                            mOriginTransitionCallback), filter));
             return this;
         }
 
@@ -423,16 +443,22 @@ public class OriginTransitionSession {
                 throw new IllegalArgumentException("No intent, pending intent, or intent starter!");
             }
 
-            final Map<IRemoteTransition, TransitionFilter> returnTransitionMap =
-                    new HashMap<>(mReturnTransitionMap);
-            mReturnTransitionMap.clear();
+            final Map<IRemoteTransition, TransitionFilter> returnTransitionMap = new HashMap<>();
+            for (Supplier<Pair<IRemoteTransition, TransitionFilter>> supplier
+                    : mReturnTransitionSuppliers) {
+                Pair<IRemoteTransition, TransitionFilter> pair = supplier.get();
+                returnTransitionMap.put(pair.first, pair.second);
+            }
+            mReturnTransitionSuppliers.clear();
+            mHasSingleExitTransition = false;
 
             return new OriginTransitionSession(
                     mName,
                     mOriginTransitions,
                     mIntentStarter,
                     mEntryTransitionSupplier == null ? null : mEntryTransitionSupplier.get(),
-                    returnTransitionMap);
+                    returnTransitionMap,
+                    mAppThread);
         }
     }
 }
