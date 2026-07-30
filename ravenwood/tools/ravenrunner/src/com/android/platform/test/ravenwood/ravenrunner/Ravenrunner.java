@@ -22,6 +22,7 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.net.URL;
@@ -31,6 +32,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -82,6 +84,7 @@ public class Ravenrunner {
             Collections.synchronizedList(new ArrayList<>());
     private static PrintWriter sLogWriter = null;
     private static File sLogDir = null;
+    private static volatile String sStatFileMarker = null;
 
     private static volatile CommandLineParser.ColorMode sColorMode =
             CommandLineParser.ColorMode.AUTO;
@@ -182,6 +185,12 @@ public class Ravenrunner {
 
         List<TestTarget> targets = parser.getTargets();
         int sharding = parser.getSharding();
+        if (sharding > 1) {
+            sStatFileMarker =
+                    "x" + new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date()) + "x";
+        } else {
+            sStatFileMarker = null;
+        }
         sShowLogPath = parser.showLogPath();
         sColorMode = parser.getColorMode();
         sSummaryOnly = parser.isSummaryOnly();
@@ -332,6 +341,10 @@ public class Ravenrunner {
 
         // Print final summary
         cleanupProgressBar();
+
+        if (sStatFileMarker != null) {
+            collectStatFiles(androidBuildTop, sStatFileMarker, targets);
+        }
 
         log("");
         log(color("All tests finished!!", ANSI_BOLD_CYAN));
@@ -837,6 +850,11 @@ public class Ravenrunner {
                 pb.environment().put("LD_LIBRARY_PATH", ldLibraryPath);
             }
             pb.environment().put("RAVENWOOD_RUNTIME_DIR", runtimeDir.getAbsolutePath() + "/");
+            if (sStatFileMarker != null) {
+                pb.environment().put("RAVENWOOD_STAT_FILE_MARKER", sStatFileMarker);
+            } else {
+                pb.environment().remove("RAVENWOOD_STAT_FILE_MARKER");
+            }
             pb.directory(testJar.getParentFile());
 
             File logFile = new File(logDir, moduleName + "_worker_" + workerId + ".log");
@@ -853,6 +871,10 @@ public class Ravenrunner {
             }
             sb.append("RAVENWOOD_RUNTIME_DIR=")
                     .append(escapeShellArg(runtimeDir.getAbsolutePath() + "/")).append(" ");
+            if (sStatFileMarker != null) {
+                sb.append("RAVENWOOD_STAT_FILE_MARKER=")
+                        .append(escapeShellArg(sStatFileMarker)).append(" ");
+            }
             for (String arg : cmd) {
                 sb.append(escapeShellArg(arg)).append(" ");
             }
@@ -1173,6 +1195,11 @@ public class Ravenrunner {
 
             // Set RAVENWOOD_RUNTIME_DIR to allow native code to get the path
             pb.environment().put("RAVENWOOD_RUNTIME_DIR", runtimeDir.getAbsolutePath() + "/");
+            if (sStatFileMarker != null) {
+                pb.environment().put("RAVENWOOD_STAT_FILE_MARKER", sStatFileMarker);
+            } else {
+                pb.environment().remove("RAVENWOOD_STAT_FILE_MARKER");
+            }
 
             // Set working directory to test jar directory
             pb.directory(testJar.getParentFile());
@@ -1193,6 +1220,10 @@ public class Ravenrunner {
             }
             sb.append("RAVENWOOD_RUNTIME_DIR=")
                     .append(escapeShellArg(runtimeDir.getAbsolutePath() + "/")).append(" ");
+            if (sStatFileMarker != null) {
+                sb.append("RAVENWOOD_STAT_FILE_MARKER=")
+                        .append(escapeShellArg(sStatFileMarker)).append(" ");
+            }
             for (String arg : cmd) {
                 sb.append(escapeShellArg(arg)).append(" ");
             }
@@ -1622,5 +1653,73 @@ public class Ravenrunner {
             System.err.println("Error restarting ravenrunner: " + e.getMessage());
             System.exit(1);
         }
+    }
+
+    private static void collectStatFiles(
+            String androidBuildTop, String statFileMarker, List<TestTarget> targets) {
+        File script = findCollectStatFilesScript(androidBuildTop);
+        if (script == null) {
+            logErr("collect-stat-files script not found");
+            return;
+        }
+
+        Set<String> moduleNames = new LinkedHashSet<>();
+        for (TestTarget target : targets) {
+            moduleNames.add(target.mModuleName);
+        }
+
+        List<String> cmd = new ArrayList<>();
+        cmd.add(script.getAbsolutePath());
+        cmd.add(statFileMarker);
+        cmd.addAll(moduleNames);
+
+        log("Running: " + String.join(" ", cmd));
+        System.out.flush();
+        System.err.flush();
+
+        ProcessBuilder pb = new ProcessBuilder(cmd);
+        pb.redirectErrorStream(true);
+        try {
+            Process process = pb.start();
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(process.getInputStream()))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    log(line);
+                }
+            }
+            int exitCode = process.waitFor();
+            if (exitCode != 0) {
+                logErr("collect-stat-files failed with exit code " + exitCode);
+            }
+        } catch (Exception e) {
+            logErr("Failed to run collect-stat-files: " + e.getMessage());
+        }
+    }
+
+    private static File findCollectStatFilesScript(String androidBuildTop) {
+        String overrideCmd = System.getenv("RAVENRUNNER_COLLECT_STAT_FILES_CMD");
+        if (overrideCmd != null && !overrideCmd.isEmpty()) {
+            File f = new File(overrideCmd);
+            if (f.exists()) {
+                return f;
+            }
+        }
+        if (androidBuildTop != null && !androidBuildTop.isEmpty()) {
+            File f = new File(
+                    androidBuildTop, "frameworks/base/ravenwood/scripts/collect-stat-files");
+            if (f.exists()) {
+                return f;
+            }
+        }
+        File fRelative = new File("frameworks/base/ravenwood/scripts/collect-stat-files");
+        if (fRelative.exists()) {
+            return fRelative;
+        }
+        File fCurrent = new File("collect-stat-files");
+        if (fCurrent.exists()) {
+            return fCurrent;
+        }
+        return null;
     }
 }

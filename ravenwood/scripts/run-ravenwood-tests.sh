@@ -589,7 +589,9 @@ if (( sharding > 0 )); then
     extra_args+=("--sharding" $sharding)
 
     # Stats marker to collect stat files.
-    RAVENWOOD_STAT_FILE_MARKER="x$(date '+%Y%m%d-%H%M%S')x"
+    if (( ! use_ravenrunner )); then
+        RAVENWOOD_STAT_FILE_MARKER="x$(date '+%Y%m%d-%H%M%S')x"
+    fi
 fi
 
 echo "RAVENWOOD_RUN_DISABLED_TESTS=$RAVENWOOD_RUN_DISABLED_TESTS"
