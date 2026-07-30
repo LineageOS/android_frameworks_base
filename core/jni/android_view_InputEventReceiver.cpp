@@ -941,8 +941,15 @@ std::expected<void, status_t> NativeInputEventReceiver2::onKeyEvent(std::unique_
     JNIEnv* env = AndroidRuntime::getJNIEnv();
     ScopedLocalRef<jobject> inputEventObj = android_view_KeyEvent_obtainAsCopy(env, *event);
     if (inputEventObj.get()) {
-        if (!CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo.dispatchInputEvent, seq,
-                                              inputEventObj.get())) {
+        if (ATRACE_ENABLED()) {
+            std::string description = getDispatchInputEventTraceDescription(*event);
+            ATRACE_BEGIN(description.c_str());
+        }
+        const bool success =
+                CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo.dispatchInputEvent,
+                                                 seq, inputEventObj.get());
+        ATRACE_END();
+        if (!success) {
             LOG(ERROR) << "Failed to dispatch key event to Java";
             return std::unexpected(UNKNOWN_ERROR);
         }
@@ -958,11 +965,20 @@ std::expected<void, status_t> NativeInputEventReceiver2::onMotionEvent(
         std::unique_ptr<MotionEvent> event, uint32_t seq) {
     JNIEnv* env = AndroidRuntime::getJNIEnv();
 
+    const std::string traceDescription =
+            ATRACE_ENABLED() ? getDispatchInputEventTraceDescription(*event) : "";
+
     ScopedLocalRef<jobject> inputEventObj =
             android_view_MotionEvent_obtainFromNative(env, std::move(event));
     if (inputEventObj.get()) {
-        if (!CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo.dispatchInputEvent, seq,
-                                              inputEventObj.get())) {
+        if (ATRACE_ENABLED()) {
+            ATRACE_BEGIN(traceDescription.c_str());
+        }
+        const bool success =
+                CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo.dispatchInputEvent,
+                                                 seq, inputEventObj.get());
+        ATRACE_END();
+        if (!success) {
             LOG(ERROR) << "Failed to dispatch motion event to Java";
             return std::unexpected(UNKNOWN_ERROR);
         }
