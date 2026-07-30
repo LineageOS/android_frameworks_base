@@ -45,6 +45,11 @@ import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.shadeTestUtil
 import com.android.systemui.statusbar.chips.notification.domain.interactor.statusBarNotificationChipsInteractor
+import com.android.systemui.statusbar.chips.ui.model.ColorsModel
+import com.android.systemui.statusbar.chips.ui.model.MultipleOngoingActivityChipsModel
+import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
+import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsRefiner
+import com.android.systemui.statusbar.chips.ui.viewmodel.chipsRefinerSet
 import com.android.systemui.statusbar.notification.data.model.activeNotificationModel
 import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
 import com.android.systemui.statusbar.notification.data.repository.addNotif
@@ -110,194 +115,274 @@ class NotificationIconContainerStatusBarViewModelTest(flags: FlagsParameterizati
     }
 
     @Test
-    fun animationsEnabled_isFalse_whenDeviceAsleepAndNotPulsing() =
-        testScope.runTest {
-            powerRepository.updateWakefulness(
-                rawState = WakefulnessState.ASLEEP,
-                lastWakeReason = WakeSleepReason.POWER_BUTTON,
-                lastSleepReason = WakeSleepReason.OTHER,
-            )
-            keyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(transitionState = TransitionState.STARTED)
-            )
-            keyguardRepository.setDozeTransitionModel(
-                DozeTransitionModel(to = DozeStateModel.DOZE_AOD)
-            )
-            val animationsEnabled by collectLastValue(underTest.animationsEnabled)
-            runCurrent()
-            assertThat(animationsEnabled).isFalse()
-        }
+    fun animationsEnabled_isFalse_whenDeviceAsleepAndNotPulsing() = testScope.runTest {
+        powerRepository.updateWakefulness(
+            rawState = WakefulnessState.ASLEEP,
+            lastWakeReason = WakeSleepReason.POWER_BUTTON,
+            lastSleepReason = WakeSleepReason.OTHER,
+        )
+        keyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(transitionState = TransitionState.STARTED)
+        )
+        keyguardRepository.setDozeTransitionModel(DozeTransitionModel(to = DozeStateModel.DOZE_AOD))
+        val animationsEnabled by collectLastValue(underTest.animationsEnabled)
+        runCurrent()
+        assertThat(animationsEnabled).isFalse()
+    }
 
     @Test
-    fun animationsEnabled_isTrue_whenDeviceAsleepAndPulsing() =
-        testScope.runTest {
-            powerRepository.updateWakefulness(
-                rawState = WakefulnessState.ASLEEP,
-                lastWakeReason = WakeSleepReason.POWER_BUTTON,
-                lastSleepReason = WakeSleepReason.OTHER,
-            )
-            keyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(transitionState = TransitionState.STARTED)
-            )
-            keyguardRepository.setDozeTransitionModel(
-                DozeTransitionModel(to = DozeStateModel.DOZE_PULSING)
-            )
-            val animationsEnabled by collectLastValue(underTest.animationsEnabled)
-            runCurrent()
-            assertThat(animationsEnabled).isTrue()
-        }
+    fun animationsEnabled_isTrue_whenDeviceAsleepAndPulsing() = testScope.runTest {
+        powerRepository.updateWakefulness(
+            rawState = WakefulnessState.ASLEEP,
+            lastWakeReason = WakeSleepReason.POWER_BUTTON,
+            lastSleepReason = WakeSleepReason.OTHER,
+        )
+        keyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(transitionState = TransitionState.STARTED)
+        )
+        keyguardRepository.setDozeTransitionModel(
+            DozeTransitionModel(to = DozeStateModel.DOZE_PULSING)
+        )
+        val animationsEnabled by collectLastValue(underTest.animationsEnabled)
+        runCurrent()
+        assertThat(animationsEnabled).isTrue()
+    }
 
     @Test
-    fun animationsEnabled_isFalse_whenStartingToSleepAndNotControlScreenOff() =
-        testScope.runTest {
-            powerRepository.updateWakefulness(
-                rawState = WakefulnessState.STARTING_TO_SLEEP,
-                lastWakeReason = WakeSleepReason.POWER_BUTTON,
-                lastSleepReason = WakeSleepReason.OTHER,
+    fun animationsEnabled_isFalse_whenStartingToSleepAndNotControlScreenOff() = testScope.runTest {
+        powerRepository.updateWakefulness(
+            rawState = WakefulnessState.STARTING_TO_SLEEP,
+            lastWakeReason = WakeSleepReason.POWER_BUTTON,
+            lastSleepReason = WakeSleepReason.OTHER,
+        )
+        keyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(
+                from = KeyguardState.GONE,
+                to = KeyguardState.AOD,
+                transitionState = TransitionState.STARTED,
             )
-            keyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(
-                    from = KeyguardState.GONE,
-                    to = KeyguardState.AOD,
-                    transitionState = TransitionState.STARTED,
-                )
-            )
-            whenever(dozeParams.shouldControlScreenOff()).thenReturn(false)
-            val animationsEnabled by collectLastValue(underTest.animationsEnabled)
-            runCurrent()
-            assertThat(animationsEnabled).isFalse()
-        }
+        )
+        whenever(dozeParams.shouldControlScreenOff()).thenReturn(false)
+        val animationsEnabled by collectLastValue(underTest.animationsEnabled)
+        runCurrent()
+        assertThat(animationsEnabled).isFalse()
+    }
 
     @Test
-    fun animationsEnabled_isTrue_whenStartingToSleepAndControlScreenOff() =
-        testScope.runTest {
-            val animationsEnabled by collectLastValue(underTest.animationsEnabled)
-            assertThat(animationsEnabled).isTrue()
+    fun animationsEnabled_isTrue_whenStartingToSleepAndControlScreenOff() = testScope.runTest {
+        val animationsEnabled by collectLastValue(underTest.animationsEnabled)
+        assertThat(animationsEnabled).isTrue()
 
-            powerRepository.updateWakefulness(
-                rawState = WakefulnessState.STARTING_TO_SLEEP,
-                lastWakeReason = WakeSleepReason.POWER_BUTTON,
-                lastSleepReason = WakeSleepReason.OTHER,
+        powerRepository.updateWakefulness(
+            rawState = WakefulnessState.STARTING_TO_SLEEP,
+            lastWakeReason = WakeSleepReason.POWER_BUTTON,
+            lastSleepReason = WakeSleepReason.OTHER,
+        )
+        keyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(
+                from = KeyguardState.GONE,
+                to = KeyguardState.AOD,
+                transitionState = TransitionState.STARTED,
             )
-            keyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(
-                    from = KeyguardState.GONE,
-                    to = KeyguardState.AOD,
-                    transitionState = TransitionState.STARTED,
-                )
-            )
-            whenever(dozeParams.shouldControlScreenOff()).thenReturn(true)
+        )
+        whenever(dozeParams.shouldControlScreenOff()).thenReturn(true)
 
-            runCurrent()
-            assertThat(animationsEnabled).isTrue()
-        }
+        runCurrent()
+        assertThat(animationsEnabled).isTrue()
+    }
 
     @Test
-    fun animationsEnabled_isTrue_whenNotAsleep() =
-        testScope.runTest {
-            powerRepository.updateWakefulness(
-                rawState = WakefulnessState.AWAKE,
-                lastWakeReason = WakeSleepReason.POWER_BUTTON,
-                lastSleepReason = WakeSleepReason.OTHER,
-            )
-            keyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(transitionState = TransitionState.STARTED)
-            )
-            val animationsEnabled by collectLastValue(underTest.animationsEnabled)
-            runCurrent()
-            assertThat(animationsEnabled).isTrue()
-        }
+    fun animationsEnabled_isTrue_whenNotAsleep() = testScope.runTest {
+        powerRepository.updateWakefulness(
+            rawState = WakefulnessState.AWAKE,
+            lastWakeReason = WakeSleepReason.POWER_BUTTON,
+            lastSleepReason = WakeSleepReason.OTHER,
+        )
+        keyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(transitionState = TransitionState.STARTED)
+        )
+        val animationsEnabled by collectLastValue(underTest.animationsEnabled)
+        runCurrent()
+        assertThat(animationsEnabled).isTrue()
+    }
 
     @Test
-    fun animationsEnabled_isTrue_whenKeyguardIsNotShowing() =
-        testScope.runTest {
-            val animationsEnabled by collectLastValue(underTest.animationsEnabled)
+    fun animationsEnabled_isTrue_whenKeyguardIsNotShowing() = testScope.runTest {
+        val animationsEnabled by collectLastValue(underTest.animationsEnabled)
 
-            keyguardTransitionRepository.sendTransitionStep(
-                TransitionStep(transitionState = TransitionState.STARTED)
-            )
-            keyguardRepository.setKeyguardShowing(true)
-            runCurrent()
+        keyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(transitionState = TransitionState.STARTED)
+        )
+        keyguardRepository.setKeyguardShowing(true)
+        runCurrent()
 
-            assertThat(animationsEnabled).isFalse()
+        assertThat(animationsEnabled).isFalse()
 
-            keyguardRepository.setKeyguardShowing(false)
-            runCurrent()
+        keyguardRepository.setKeyguardShowing(false)
+        runCurrent()
 
-            assertThat(animationsEnabled).isTrue()
-        }
-
-    @Test
-    fun iconColors_testsDarkBounds() =
-        testScope.runTest {
-            val displayId = 123
-            darkIconRepository.darkState(displayId).value =
-                SysuiDarkIconDispatcher.DarkChange(emptyList(), 0f, 0xAABBCC)
-            val iconColors by collectLastValue(underTest.iconColors(displayId)!!)
-            assertThat(iconColors).isNotNull()
-
-            assertThat(iconColors!!.tint).isEqualTo(0xAABBCC)
-
-            val staticDrawableColor = iconColors!!.staticDrawableColor(Rect())
-
-            assertThat(staticDrawableColor).isEqualTo(0xAABBCC)
-        }
+        assertThat(animationsEnabled).isTrue()
+    }
 
     @Test
-    fun iconColors_staticDrawableColor_notInDarkTintArea() =
-        testScope.runTest {
-            val displayId = 321
-            darkIconRepository.darkState(displayId).value =
-                SysuiDarkIconDispatcher.DarkChange(listOf(Rect(0, 0, 5, 5)), 0f, 0xAABBCC)
-            val iconColors by collectLastValue(underTest.iconColors(displayId)!!)
-            val staticDrawableColor = iconColors?.staticDrawableColor(Rect(6, 6, 7, 7))
-            assertThat(staticDrawableColor).isEqualTo(DarkIconDispatcher.DEFAULT_ICON_TINT)
-        }
+    fun iconColors_testsDarkBounds() = testScope.runTest {
+        val displayId = 123
+        darkIconRepository.darkState(displayId).value =
+            SysuiDarkIconDispatcher.DarkChange(emptyList(), 0f, 0xAABBCC)
+        val iconColors by collectLastValue(underTest.iconColors(displayId)!!)
+        assertThat(iconColors).isNotNull()
+
+        assertThat(iconColors!!.tint).isEqualTo(0xAABBCC)
+
+        val staticDrawableColor = iconColors!!.staticDrawableColor(Rect())
+
+        assertThat(staticDrawableColor).isEqualTo(0xAABBCC)
+    }
 
     @Test
-    fun iconColors_notInDarkTintArea() =
-        testScope.runTest {
-            val displayId = 987
-            darkIconRepository.darkState(displayId).value =
-                SysuiDarkIconDispatcher.DarkChange(listOf(Rect(0, 0, 5, 5)), 0f, 0xAABBCC)
-            val iconColors by collectLastValue(underTest.iconColors(displayId)!!)
-            assertThat(iconColors!!.staticDrawableColor(Rect(6, 6, 7, 7)))
-                .isEqualTo(DarkIconDispatcher.DEFAULT_ICON_TINT)
-        }
+    fun iconColors_staticDrawableColor_notInDarkTintArea() = testScope.runTest {
+        val displayId = 321
+        darkIconRepository.darkState(displayId).value =
+            SysuiDarkIconDispatcher.DarkChange(listOf(Rect(0, 0, 5, 5)), 0f, 0xAABBCC)
+        val iconColors by collectLastValue(underTest.iconColors(displayId)!!)
+        val staticDrawableColor = iconColors?.staticDrawableColor(Rect(6, 6, 7, 7))
+        assertThat(staticDrawableColor).isEqualTo(DarkIconDispatcher.DEFAULT_ICON_TINT)
+    }
+
+    @Test
+    fun iconColors_notInDarkTintArea() = testScope.runTest {
+        val displayId = 987
+        darkIconRepository.darkState(displayId).value =
+            SysuiDarkIconDispatcher.DarkChange(listOf(Rect(0, 0, 5, 5)), 0f, 0xAABBCC)
+        val iconColors by collectLastValue(underTest.iconColors(displayId)!!)
+        assertThat(iconColors!!.staticDrawableColor(Rect(6, 6, 7, 7)))
+            .isEqualTo(DarkIconDispatcher.DEFAULT_ICON_TINT)
+    }
 
     @EnableFlags(StatusBarHeadline.FLAG_NAME)
     @Test
-    fun icons_withHeadline_tracksAppVisibilityChanges() =
-        testScope.runTest {
-            // Headline doesn't show on lockscreen
-            if (SceneContainerFlag.isEnabled) {
-                kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Gone)
-            } else {
-                kosmos.fakeKeyguardTransitionRepository.transitionTo(
-                    KeyguardState.LOCKSCREEN,
-                    KeyguardState.GONE,
-                )
-            }
-
-            val notifKey = "notif1"
-            val notifUid = 12345
-            addPromotedNotification(notifKey, notifUid)
-
-            val latest by collectLastValue(underTest.icons)
-            runCurrent()
-
-            // The app isn't visible, so headline will have the chip. It will be filtered out of the
-            // notification container.
-            assertThat(latest!!.visibleIcons.map { it.notifKey }).doesNotContain(notifKey)
-
-            // Now make the app visible
-            val fakeActivityManagerRepository = kosmos.activityManagerRepository
-            fakeActivityManagerRepository.setIsAppVisible(notifUid, true)
-            runCurrent()
-
-            // The chip is removed from headline and will appear in the notification container.
-            assertThat(latest!!.visibleIcons.map { it.notifKey }).contains(notifKey)
+    fun icons_withHeadline_tracksAppVisibilityChanges() = testScope.runTest {
+        // Headline doesn't show on lockscreen
+        if (SceneContainerFlag.isEnabled) {
+            kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Gone)
+        } else {
+            kosmos.fakeKeyguardTransitionRepository.transitionTo(
+                KeyguardState.LOCKSCREEN,
+                KeyguardState.GONE,
+            )
         }
+
+        val notifKey = "notif1"
+        val notifUid = 12345
+        addPromotedNotification(notifKey, notifUid)
+
+        val latest by collectLastValue(underTest.icons)
+        runCurrent()
+
+        // The app isn't visible, so headline will have the chip. It will be filtered out of the
+        // notification container.
+        assertThat(latest!!.visibleIcons.map { it.notifKey }).doesNotContain(notifKey)
+
+        // Now make the app visible
+        val fakeActivityManagerRepository = kosmos.activityManagerRepository
+        fakeActivityManagerRepository.setIsAppVisible(notifUid, true)
+        runCurrent()
+
+        // The chip is removed from headline and will appear in the notification container.
+        assertThat(latest!!.visibleIcons.map { it.notifKey }).contains(notifKey)
+    }
+
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
+    @Test
+    fun icons_withHeadline_filtersByNotificationKey_notChipKey() = testScope.runTest {
+        if (SceneContainerFlag.isEnabled) {
+            kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Gone)
+        } else {
+            keyguardTransitionRepository.transitionTo(KeyguardState.LOCKSCREEN, KeyguardState.GONE)
+        }
+
+        val notifKey = "notif1"
+        addNotification(notifKey)
+
+        val chip =
+            OngoingActivityChipModel.Active(
+                key = "chip_key_different",
+                notificationKey = notifKey,
+                icon = null,
+                content = OngoingActivityChipModel.Content.Text("Test"),
+                colors = ColorsModel.SystemThemed,
+                clickBehavior = OngoingActivityChipModel.ClickBehavior.None,
+                isHidden = false,
+            )
+        kosmos.chipsRefinerSet.add(
+            object : OngoingActivityChipsRefiner {
+                override fun transform(
+                    input: MultipleOngoingActivityChipsModel
+                ): MultipleOngoingActivityChipsModel {
+                    return MultipleOngoingActivityChipsModel(active = listOf(chip))
+                }
+            }
+        )
+
+        val latest by collectLastValue(underTest.icons)
+        runCurrent()
+
+        assertThat(latest!!.visibleIcons.map { it.notifKey }).doesNotContain(notifKey)
+    }
+
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
+    @Test
+    fun icons_withHeadline_doesNotFilterNonNotificationChips() = testScope.runTest {
+        if (SceneContainerFlag.isEnabled) {
+            kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Gone)
+        } else {
+            keyguardTransitionRepository.transitionTo(KeyguardState.LOCKSCREEN, KeyguardState.GONE)
+        }
+
+        val notifKey = "screen_record"
+        addNotification(notifKey)
+
+        val chip =
+            OngoingActivityChipModel.Active(
+                key = notifKey,
+                notificationKey = null,
+                icon = null,
+                content = OngoingActivityChipModel.Content.Text("Screen Record"),
+                colors = ColorsModel.SystemThemed,
+                clickBehavior = OngoingActivityChipModel.ClickBehavior.None,
+                isHidden = false,
+            )
+        kosmos.chipsRefinerSet.add(
+            object : OngoingActivityChipsRefiner {
+                override fun transform(
+                    input: MultipleOngoingActivityChipsModel
+                ): MultipleOngoingActivityChipsModel {
+                    return MultipleOngoingActivityChipsModel(active = listOf(chip))
+                }
+            }
+        )
+
+        val latest by collectLastValue(underTest.icons)
+        runCurrent()
+
+        assertThat(latest!!.visibleIcons.map { it.notifKey }).contains(notifKey)
+    }
+
+    private fun addNotification(notifKey: String) {
+        activeNotificationsRepository.addNotif(
+            activeNotificationModel(
+                key = notifKey,
+                uid = 12345,
+                groupKey = "group.$notifKey",
+                packageName = "fake.package.$notifKey",
+                statusBarIcon =
+                    Icon.createWithResource(
+                        kosmos.applicationContext,
+                        com.android.systemui.res.R.drawable.ic_android,
+                    ),
+            )
+        )
+    }
 
     private fun addPromotedNotification(notifKey: String, notifUid: Int) {
         val promotedContentBuilder = PromotedNotificationContentBuilder(notifKey)

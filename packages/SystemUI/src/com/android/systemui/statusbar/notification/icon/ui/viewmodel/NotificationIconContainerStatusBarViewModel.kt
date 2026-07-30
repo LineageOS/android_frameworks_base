@@ -117,9 +117,8 @@ constructor(
             .distinctUntilChanged()
             .dumpWhileCollecting("icons")
 
-    private fun MultipleOngoingActivityChipsModel.activeKeys(): Set<String> {
-        return active.mapNotNull { chip -> chip.key.takeIf { !chip.isHidden } }.toSet()
-    }
+    private fun MultipleOngoingActivityChipsModel.activeKeys(): Set<String> =
+        active.mapNotNull { chip -> chip.notificationKey?.takeIf { !chip.isHidden } }.toSet()
 
     private class IconColorsImpl(override val tint: Int, private val areas: Collection<Rect>) :
         NotificationIconColors {
