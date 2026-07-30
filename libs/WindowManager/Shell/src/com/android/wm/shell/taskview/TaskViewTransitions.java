@@ -1215,6 +1215,8 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
         final SurfaceControl tvSurface = taskView.getSurfaceControl();
         // Surface is ready, so just reparent the task to this surface control
         startTransaction.reparent(leash, tvSurface)
+                .setWindowCrop(leash, boundsOnScreen.width(), boundsOnScreen.height())
+                .setPosition(leash, 0, 0)
                 .show(leash);
         // Also reparent on finishTransaction since the finishTransaction will reparent back
         // to its "original" parent by default.

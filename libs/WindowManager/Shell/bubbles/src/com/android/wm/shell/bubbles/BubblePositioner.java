@@ -139,6 +139,7 @@ public class BubblePositioner implements BubbleDropTargetBoundsProvider {
 
     private boolean mShowingInBubbleBar;
     private BubbleBarLocation mBubbleBarLocation = BubbleBarLocation.DEFAULT;
+    private int mBubbleBarTopToScreenBottom;
     private int mBubbleBarTopOnScreen;
     private boolean mPendingBubbleBarTopOnScreenUpdate = false;
     private final BubbleFeatureConfig mFeatureConfig;
@@ -168,6 +169,7 @@ public class BubblePositioner implements BubbleDropTargetBoundsProvider {
                 deviceConfig.isSmallTablet(), mShowingInBubbleBar,
                 deviceConfig.getWindowBounds());
         updateInternal(deviceConfig.getInsets(), deviceConfig.getWindowBounds());
+        mBubbleBarTopOnScreen = getScreenRect().bottom - mBubbleBarTopToScreenBottom;
         mPendingBubbleBarTopOnScreenUpdate = isShowingInBubbleBar();
     }
 
@@ -997,6 +999,7 @@ public class BubblePositioner implements BubbleDropTargetBoundsProvider {
 
     /** Updates the top coordinate of bubble bar on screen. */
     public void updateBubbleBarTopOnScreen(int bubbleBarTopToScreenBottom) {
+        mBubbleBarTopToScreenBottom = bubbleBarTopToScreenBottom;
         mBubbleBarTopOnScreen = getScreenRect().bottom - bubbleBarTopToScreenBottom;
         mPendingBubbleBarTopOnScreenUpdate = false;
     }
