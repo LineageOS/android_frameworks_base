@@ -501,11 +501,15 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
         final DisplayContent dc = createMockSimulatedDisplay(settingsEntry);
         final WindowManagerInternal wmInternal = LocalServices.getService(
                 WindowManagerInternal.class);
-        // Make sure WindowManagerInter#getDisplayImePolicy is SHOW_IME_ON_DISPLAY is due to
-        // mForceDesktopModeOnExternalDisplays being SHOW_IME_ON_DISPLAY.
+        mWm.mRoot.updateDisplayImePolicyCache();
+
+        // Both DisplayWindowSettings and WindowManagerInternal#getDisplayImePolicy return
+        // DISPLAY_IME_POLICY_FALLBACK_DISPLAY because createMockSimulatedDisplay sets an explicit
+        // fallback override, which takes precedence over force desktop mode.
         assertEquals(DISPLAY_IME_POLICY_FALLBACK_DISPLAY,
                 mWm.mDisplayWindowSettings.getImePolicyLocked(dc));
-        assertEquals(DISPLAY_IME_POLICY_LOCAL, wmInternal.getDisplayImePolicy(dc.getDisplayId()));
+        assertEquals(DISPLAY_IME_POLICY_FALLBACK_DISPLAY,
+                wmInternal.getDisplayImePolicy(dc.getDisplayId()));
     }
 
     @Test

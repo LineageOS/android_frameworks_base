@@ -9314,6 +9314,13 @@ public class WindowManagerService extends IWindowManager.Stub
 
         @Override
         public @DisplayImePolicy int getDisplayImePolicy(int displayId) {
+            // FIXME(b/524793159): Workaround for cache not updated for some cases.
+            synchronized (mGlobalLock) {
+                final DisplayContent displayContent = mRoot.getDisplayContent(displayId);
+                if (displayContent != null) {
+                    return displayContent.getImePolicy();
+                }
+            }
             return WindowManagerService.this.getDisplayImePolicy(displayId);
         }
 
