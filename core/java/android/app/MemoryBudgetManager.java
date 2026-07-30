@@ -16,41 +16,47 @@
 
 package android.app;
 
+import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
+
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.RemoteException;
+
+import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * This class is the client interface to memory budgets for applications and processes.  A memory
  * budget is a promise by the application or one of its processes that its memory requirements will
  * not exceed some limit.  The budget is not a hard limit: it can be exceeded but that will likely
  * cause processes to slow down as they try to release memory and drop below the budget limit.
- *
+ * <p>
  * A budget declaration is not a request for memory from the system, nor does the declaration
  * influence how the system allocates memory to a process.  Budgets allow an application to monitor
  * its own resource use.
- *
+ * <p>
  * There are two sets of limits on memory, in addition to the budgets managed through this
- * interface.  There are system limits and manifest budgets.  Budgets managed through this interface
- * may not exceed the system or manifest limits.  Any attempt to exceed the system or manifest
- * limits will result in an IllegalArgumentException.  However, the budget set through this
- * interface can be changed at any time, up or down, so long as the new value does not exceed the
- * system or manifest limits.
- *
- * A budget must be positive; attempting to set a budget that is zero or negative will result in an
- * IllegalArgumentException.
- *
+ * interface.  There are system limits and manifest budgets.  Budgets managed through this
+ * interface may not exceed the system or manifest limits.  Any attempt to exceed the system or
+ * manifest limits will result in an {@link IllegalArgumentException}.  However, the budget set
+ * through this interface can be changed at any time, up or down, so long as the new value does
+ * not exceed the system or manifest limits.
+ * <p>
+ * A budget must be positive; attempting to set a budget that is zero or negative will result in
+ * an {@link IllegalArgumentException}.
+
+ * <p>
  * A package (application) budget applies to all processes in the application, as a group.  A
  * process budget applies to a single process.  It is possible to set a large budget on a process
  * and a small budget on the package; the package budget dominates and the large process budget is
  * irrelevant.  This is not an error.
  */
 @Hide
-public class MemoryBudgetManager {
+public final class MemoryBudgetManager {
 
     private final IMemoryBudgetService mService;
 
-    MemoryBudgetManager(IMemoryBudgetService service) {
+    @VisibleForTesting(visibility = PACKAGE)
+    public MemoryBudgetManager(IMemoryBudgetService service) {
         mService = service;
     }
 
@@ -68,7 +74,7 @@ public class MemoryBudgetManager {
      *
      * @param budget declared budget, in bytes.
      * @throws IllegalArgumentException if the budget is invalid.
-     * @throws SecurityException if the caller is an isolated process.
+     * @throws SecurityException if the caller does not have the required permission
      */
     public void setPackageBudget(long budget) {
         int status;
@@ -99,6 +105,7 @@ public class MemoryBudgetManager {
      *
      * @param budget declared budget, in bytes.
      * @throws IllegalArgumentException if the budget is invalid.
+     * @throws SecurityException if the caller does not have the required permission
      */
     public void setProcessBudget(long budget) {
         int status;
@@ -127,7 +134,7 @@ public class MemoryBudgetManager {
     /**
      * Removes the package budget, if any, for the caller's application.
      *
-     * @throws SecurityException if the caller is an isolated process.
+     * @throws SecurityException if the caller does not have the required permission
      */
     public void clearPackageBudget() {
         int status;
@@ -149,6 +156,8 @@ public class MemoryBudgetManager {
 
     /**
      * Removes the process budget, if any, for the caller's process.
+     *
+     * @throws SecurityException if the caller does not have the required permission
      */
     public void clearProcessBudget() {
         int status;
@@ -173,10 +182,11 @@ public class MemoryBudgetManager {
      * set via {@link #setPackageBudget(long)}, if any, or the existing system or manifest limit, if
      * there is no package budget.
      *
-     * @return the memory limit for the caller's application; may return LIMIT_IS_DISABLED.
+     * @return memory limit for the caller's application; may return {@code LIMIT_IS_DISABLED}
+     * @throws SecurityException if the caller does not have the required permission
      */
     public long getPackageBudget() {
-        return LIMIT_IS_DISABLED;
+        return nativeGetPackageBudget();
     }
 
     /**
@@ -184,10 +194,11 @@ public class MemoryBudgetManager {
      * via {@link #setProcessBudget(long)}, if any, or the existing system or manifest limit, if
      * there is no process budget.
      *
-     * @return the memory limit for the caller's process; may return LIMIT_IS_DISABLED.
+     * @return memory limit for the caller's process; may return {@code LIMIT_IS_DISABLED}
+     * @throws SecurityException if the caller does not have the required permission
      */
     public long getProcessBudget() {
-        return LIMIT_IS_DISABLED;
+        return nativeGetProcessBudget();
     }
 
     /**
@@ -237,4 +248,10 @@ public class MemoryBudgetManager {
     public void unregisterProcessBudgetWatcher(@NonNull OverBudget watcher) {}
 
     // Native methods
+
+    // Return the budget for the current process.
+    private static native long nativeGetProcessBudget();
+
+    // Return the budget for the current application.
+    private static native long nativeGetPackageBudget();
 }
