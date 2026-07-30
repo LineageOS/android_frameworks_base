@@ -383,7 +383,7 @@ private fun TransitionBuilder.transformPillSizeAndOffset(
                 element: ElementKey,
                 transition: TransitionState.Transition,
                 idleValue: IntSize,
-            ): IntSize = sourceElement.targetSize(sourceContent)!!
+            ): IntSize = sourceElement.targetSize(sourceContent) ?: IntSize.Zero
         }
     }
 
@@ -396,7 +396,7 @@ private fun TransitionBuilder.transformPillSizeAndOffset(
                 element: ElementKey,
                 transition: TransitionState.Transition,
                 idleValue: Offset,
-            ): Offset = sourceElement.targetOffset(sourceContent)!!
+            ): Offset = sourceElement.targetOffset(sourceContent) ?: Offset.Unspecified
         }
     }
 }
