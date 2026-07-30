@@ -16214,11 +16214,20 @@ public class ActivityManagerService extends IActivityManager.Stub
 
                     // Can't call out of the system process with a lock held, so post a message.
                     if (instr.mUiAutomationConnection != null) {
+                        // Note: In split APK instrumentation tests, app.info.packageName
+                        // (the test runner package) and instr.mTargetInfo.packageName
+                        // (the target package under test) can be different.
+                        // 1. mAppOpsService.setMode must use app.info.packageName because
+                        //    startInstrumentation() grants OP_NO_ISOLATED_STORAGE to
+                        //    ii.packageName (the test runner package).
+                        // 2. onInstrumentationFinished must use instr.mTargetInfo.packageName
+                        //    because startDelegateShellPermissionIdentity() registers the shell
+                        //    permission delegate under instr.mTargetInfo.packageName.
                         // Go back to the default mode of denying OP_NO_ISOLATED_STORAGE app op.
                         mAppOpsService.setMode(AppOpsManager.OP_NO_ISOLATED_STORAGE, app.uid,
                                 app.info.packageName, AppOpsManager.MODE_ERRORED);
                         getAccessCheckDelegateHelper()
-                                .onInstrumentationFinished(app.uid, app.info.packageName);
+                                .onInstrumentationFinished(app.uid, instr.mTargetInfo.packageName);
                         mHandler.obtainMessage(SHUTDOWN_UI_AUTOMATION_CONNECTION_MSG,
                                 instr.mUiAutomationConnection).sendToTarget();
                     }

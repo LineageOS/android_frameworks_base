@@ -19,7 +19,9 @@ package com.android.server.pm.permission;
 import static com.android.server.accessibility.Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 import android.app.AppOpsManager;
 import android.app.PropertyInvalidatedCache;
@@ -225,5 +227,32 @@ public class AccessCheckDelegateTest {
 
         assertEquals(PackageManager.PERMISSION_DENIED, resultSystem);
         assertEquals(PackageManager.PERMISSION_DENIED, resultAll);
+    }
+
+    @Test
+    public void testRemoveShellPermissionDelegate_removesByUid() {
+        mDelegate.setShellPermissionDelegate(TEST_UID_1, TEST_PKG_1,
+                new String[]{android.Manifest.permission.SEND_SMS});
+
+        // Verify it was added
+        assertTrue(mDelegate.isDelegateAndOwnerUid(TEST_UID_1));
+        assertTrue(mDelegate.hasShellPermissionDelegate());
+
+        // Remove by UID
+        mDelegate.removeShellPermissionDelegate(TEST_UID_1);
+
+        // Verify it was removed successfully by UID
+        assertFalse(mDelegate.isDelegateAndOwnerUid(TEST_UID_1));
+        assertFalse(mDelegate.hasShellPermissionDelegate());
+    }
+
+    @Test
+    public void testIsDelegatePackage() {
+        mDelegate.setShellPermissionDelegate(TEST_UID_1, TEST_PKG_1,
+                new String[]{android.Manifest.permission.SEND_SMS});
+
+        assertTrue(mDelegate.isDelegatePackage(TEST_UID_1, TEST_PKG_1));
+        assertFalse(mDelegate.isDelegatePackage(TEST_UID_1, TEST_PKG_2));
+        assertFalse(mDelegate.isDelegatePackage(TEST_UID_2, TEST_PKG_1));
     }
 }
