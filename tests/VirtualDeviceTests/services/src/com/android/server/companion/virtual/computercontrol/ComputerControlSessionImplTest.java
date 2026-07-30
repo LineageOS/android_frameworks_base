@@ -159,6 +159,7 @@ import com.android.server.pm.UserManagerInternal;
 import com.android.server.pm.permission.PermissionManagerServiceInterface;
 import com.android.server.wm.ActivityAssistInfo;
 import com.android.server.wm.ActivityTaskManagerInternal;
+import com.android.server.wm.SafeActivityOptions;
 import com.android.server.wm.WindowManagerInternal;
 import com.android.testing.wm.util.StubTransaction;
 
@@ -362,6 +363,8 @@ public class ComputerControlSessionImplTest {
 
     @Captor
     private ArgumentCaptor<Intent> mIntentArgumentCaptor;
+    @Captor
+    private ArgumentCaptor<Intent[]> mIntentArrayArgumentCaptor;
     @Captor
     private ArgumentCaptor<Bundle> mBundleArgumentCaptor;
     @Captor
@@ -3678,14 +3681,32 @@ public class ComputerControlSessionImplTest {
                 any(PackageManager.ResolveInfoFlags.class));
         assertLaunchIntent(mIntentArgumentCaptor.getValue(), packageName);
         // Verifying start.
-        verify(mActivityTaskManagerInternal).startActivityAsUser(
-                eq(mAppThread), eq(AGENT_PACKAGE), eq(ATTRIBUTION_TAG),
-                mIntentArgumentCaptor.capture(), isNull(), eq(Intent.FLAG_ACTIVITY_NEW_TASK),
-                mBundleArgumentCaptor.capture(), eq(USER_ID));
-        assertLaunchIntent(mIntentArgumentCaptor.getValue(), packageName);
-        assertThat(
-                ActivityOptions.fromBundle(mBundleArgumentCaptor.getValue()).getLaunchDisplayId())
-                .isEqualTo(VIRTUAL_DISPLAY_ID);
+        if (Flags.fixComputerControlStartActivityIdentity()) {
+            verify(mActivityTaskManagerInternal).startActivitiesInPackage(
+                    eq(UserHandle.getUid(USER_ID, 0)),
+                    anyInt(),
+                    eq(UserHandle.getUid(USER_ID, 0)),
+                    eq(AGENT_PACKAGE),
+                    eq(ATTRIBUTION_TAG),
+                    mIntentArrayArgumentCaptor.capture(),
+                    any(),
+                    isNull(),
+                    any(SafeActivityOptions.class),
+                    eq(USER_ID),
+                    eq(false),
+                    isNull(),
+                    eq(false));
+            assertLaunchIntent(mIntentArrayArgumentCaptor.getValue()[0], packageName);
+        } else {
+            verify(mActivityTaskManagerInternal).startActivityAsUser(
+                    eq(mAppThread), eq(AGENT_PACKAGE), eq(ATTRIBUTION_TAG),
+                    mIntentArgumentCaptor.capture(), isNull(), eq(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    mBundleArgumentCaptor.capture(), eq(USER_ID));
+            assertLaunchIntent(mIntentArgumentCaptor.getValue(), packageName);
+            ActivityOptions options =
+                    ActivityOptions.fromBundle(mBundleArgumentCaptor.getValue());
+            assertThat(options.getLaunchDisplayId()).isEqualTo(VIRTUAL_DISPLAY_ID);
+        }
     }
 
     private void assertLaunchIntent(Intent intent, String packageName) {

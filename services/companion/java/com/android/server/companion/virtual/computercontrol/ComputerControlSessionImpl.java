@@ -131,6 +131,7 @@ import com.android.server.pm.LauncherAppsService.LauncherAppsServiceInternal;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.pm.permission.PermissionManagerServiceInterface;
 import com.android.server.wm.ActivityTaskManagerInternal;
+import com.android.server.wm.SafeActivityOptions;
 import com.android.server.wm.WindowManagerInternal;
 
 import java.io.FileDescriptor;
@@ -1281,10 +1282,28 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
         Bundle startActivityOptions = populateLaunchOptions(options);
         if (Flags.fixComputerControlStartActivityIdentity()) {
-            mActivityTaskManagerInternal.startActivityAsUser(
-                    mRequest.appThread(), mRequest.ownerPackageName(),
-                    mRequest.attributionSource().getAttributionTag(), launchIntent, null,
-                    Intent.FLAG_ACTIVITY_NEW_TASK, startActivityOptions, mRequest.ownerUserId());
+            // To allow the activity launch to happen from the system caller identity while
+            // preserving the session owner's UID, PID, and package name, we call
+            // startActivitiesInPackage explicitly. This ensures ActivityTaskManager validates
+            // activity export status and permissions against the client's identity.
+            SafeActivityOptions safeOptions = new SafeActivityOptions(
+                    ActivityOptions.fromBundle(startActivityOptions),
+                    mRequest.attributionSource().getPid(),
+                    mRequest.ownerUid());
+            mActivityTaskManagerInternal.startActivitiesInPackage(
+                    /* uid= */ mRequest.ownerUid(),
+                    /* realCallingPid= */ mRequest.attributionSource().getPid(),
+                    /* realCallingUid= */ mRequest.ownerUid(),
+                    /* callingPackage= */ mRequest.ownerPackageName(),
+                    /* callingFeatureId= */ mRequest.attributionSource().getAttributionTag(),
+                    /* intents= */ new Intent[] { launchIntent },
+                    /* resolvedTypes= */ new String[1],
+                    /* resultTo= */ null,
+                    /* options= */ safeOptions,
+                    /* userId= */ mRequest.ownerUserId(),
+                    /* validateIncomingUser= */ false,
+                    /* originatingPendingIntent= */ null,
+                    /* allowBalExemptionForSystemProcess= */ false);
         } else {
             mBinderDelegate.withCleanCallingIdentity(() -> {
                 mActivityTaskManagerInternal.startActivityAsUser(
