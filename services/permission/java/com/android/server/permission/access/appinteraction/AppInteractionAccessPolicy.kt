@@ -160,14 +160,6 @@ class AppInteractionAccessPolicy : Policy() {
         }
     }
 
-    fun GetStateScope.getInteractorPackageNames(userId: Int): List<String> = buildList {
-        state.externalState.packageStates.forEach { packageName, packageState ->
-            if (isValidInteractor(packageState, userId)) {
-                this += packageName
-            }
-        }
-    }
-
     fun GetStateScope.getTargetPackageNames(userId: Int): List<String> = buildList {
         state.externalState.packageStates.forEach { packageName, packageState ->
             if (isValidTarget(packageState, userId)) {
