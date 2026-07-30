@@ -28,7 +28,7 @@ import android.view.accessibility.AccessibilityEvent;
 
 import androidx.annotation.VisibleForTesting;
 
-import com.android.server.accessibility.AccessibilitySystemSupport;
+import com.android.server.accessibility.AccessibilityManagerService;
 
 /**
  * This class describes the state of the touch explorer as well as the state of received and
@@ -97,12 +97,12 @@ public class TouchState {
     // The requested mode for mServiceDetectsGestures. This will take effect on the next touch
     // interaction.
     private boolean mServiceDetectsGesturesRequested = false;
-    private AccessibilitySystemSupport mSystemSupport;
+    private AccessibilityManagerService mAms;
     private int mDisplayId = Display.INVALID_DISPLAY;
 
-    public TouchState(int displayId, AccessibilitySystemSupport systemSupport) {
+    public TouchState(int displayId, AccessibilityManagerService ams) {
         mDisplayId = displayId;
-        mSystemSupport = systemSupport;
+        mAms = ams;
         mReceivedPointerTracker = new ReceivedPointerTracker();
     }
 
@@ -200,7 +200,7 @@ public class TouchState {
                 mLastTouchedWindowId = event.getRealWindowId();
                 break;
             case AccessibilityEvent.TYPE_TOUCH_INTERACTION_END:
-                mSystemSupport.moveNonProxyTopFocusedDisplayToTopIfNeeded();
+                mAms.moveNonProxyTopFocusedDisplayToTopIfNeeded();
                 break;
         }
     }
@@ -259,7 +259,7 @@ public class TouchState {
         }
         mState = state;
         if (mServiceDetectsGestures) {
-            mSystemSupport.onTouchStateChanged(mDisplayId, state);
+            mAms.onTouchStateChanged(mDisplayId, state);
         }
     }
 
