@@ -18,6 +18,7 @@ package com.android.systemui.keyevent
 
 import android.app.contextualsearch.ContextualSearchManager
 import android.content.res.Resources
+import android.graphics.PointF
 import android.hardware.input.InputManager
 import android.hardware.input.InputManager.KeyGestureEventHandler
 import android.hardware.input.InputManager.KeyGestureEventListener
@@ -261,6 +262,10 @@ class SysUIKeyGestureEventInitializerTest : SysuiTestCase() {
     @Test
     @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_CONTEXTUAL_CURSOR_DESKTOP_ENTRYPOINTS)
     fun handleKeyGestureEvent_eventTypeContextualCursor_fromKeyboard_invokesContextualCursor() {
+        val displayId = 2
+        val expectedPosition = PointF(123f, 456f)
+        whenever(inputManager.getCursorPosition(displayId)).thenReturn(expectedPosition)
+
         underTest.start()
         verify(inputManager)
             .registerKeyGestureEventHandler(any(), keyGestureEventHandlerCaptor.capture())
@@ -268,12 +273,13 @@ class SysUIKeyGestureEventInitializerTest : SysuiTestCase() {
         keyGestureEventHandlerCaptor.value.handleKeyGestureEvent(
             KeyGestureEvent.Builder()
                 .setKeyGestureType(KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR)
+                .setDisplayId(displayId)
                 .build(),
             /* focusedToken= */ null,
         )
 
         verify(contextualCursorInteractor)
-            .onUserTrigger(eq(EntryPointType.KEYBOARD_SHORTCUT), any(), any(), any())
+            .onUserTrigger(eq(EntryPointType.KEYBOARD_SHORTCUT), eq(displayId), eq(123f), eq(456f))
     }
 
     @Test
