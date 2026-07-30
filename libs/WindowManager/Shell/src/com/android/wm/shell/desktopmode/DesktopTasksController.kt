@@ -1050,6 +1050,13 @@ class DesktopTasksController(
             desktopRepository.getActiveDeskId(destinationDisplayId)
                 ?: desktopRepository.getDefaultDeskId(destinationDisplayId)
                 ?: INVALID_DESK_ID
+
+        // The destination display's new active desk once this transition is applied.
+        var newActiveDesk = desktopRepository.getActiveDeskId(destinationDisplayId)
+
+        // Whether this disconnect creates a wct that will merge tasks into a desk.
+        var hasPendingMerge = false
+
         // Desktop supported on display; reparent desks, focused desk on top.
         for (deskId in deskIds) {
             val deskTasks = desktopRepository.getActiveTaskIdsInDesk(deskId)
@@ -1096,8 +1103,9 @@ class DesktopTasksController(
                     desktopRepository,
                     runOnTransitStartList,
                 )
+                hasPendingMerge = true
             } else {
-                handleReparentDesk(
+                if (handleReparentDesk(
                     deskId,
                     destinationDisplayId,
                     destDisplayLayout,
@@ -1106,8 +1114,24 @@ class DesktopTasksController(
                     wct,
                     desktopRepository,
                     runOnTransitStartList,
-                )
+                )) {
+                    newActiveDesk = deskId
+                }
             }
+        }
+        val destinationDeskActiveAndEmpty = newActiveDesk != null &&
+            desktopRepository.getActiveTaskIdsInDesk(newActiveDesk).isEmpty()
+        val isDesktopFirst = rootTaskDisplayAreaOrganizer
+            .isDisplayDesktopFirst(destinationDisplayId)
+
+        if (!isDesktopFirst && destinationDeskActiveAndEmpty && !hasPendingMerge) {
+            addDeskDeactivationChanges(
+                wct = wct,
+                deskId = newActiveDesk,
+                userId = userId,
+                displayId = destinationDisplayId,
+                exitReason = ExitReason.DISPLAY_DISCONNECTED,
+            )?.let { runOnTransitStartList.add(it) }
         }
     }
 
@@ -1251,6 +1275,10 @@ class DesktopTasksController(
             ?.let { runOnTransitStartList.add(it) }
     }
 
+    /**
+     * Reparents desk from disconnected display to destination display; return whether the desk
+     * was reparented to the top of the destination display.
+     */
     private fun handleReparentDesk(
         deskId: Int,
         destinationDisplayId: Int,
@@ -1260,7 +1288,7 @@ class DesktopTasksController(
         wct: WindowContainerTransaction,
         desktopRepository: DesktopRepository,
         runOnTransitStartList: MutableList<RunOnTransitStart>,
-    ) {
+    ): Boolean {
         ProtoLog.d(
             WM_SHELL_DESKTOP_MODE,
             "handleReparentDesk: reparenting desk=%d to display=%d for user=%d",
@@ -1308,6 +1336,7 @@ class DesktopTasksController(
                 toTop = toTop,
             )
             ?.let { runOnTransitStartList.add(it) }
+        return toTop
     }
 
     private fun applyPostDisconnectBounds(
