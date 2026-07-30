@@ -21,6 +21,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -65,6 +66,7 @@ import com.android.os.dataleakprevention.DataleakpreventionExtensionAtoms;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.dataleakprevention.policymatcher.FastRule;
+import com.android.server.pm.UserManagerInternal;
 import com.android.server.wm.ActivityInterceptorCallback;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
@@ -105,6 +107,7 @@ public class DataLeakPreventionServiceTest {
     @Mock private Context mContext;
     @Mock private PackageManager mPackageManager;
     @Mock private ActivityTaskManagerInternal mActivityTaskManagerInternal;
+    @Mock private UserManagerInternal mUserManagerInternal;
 
     private static class TrackingDirectExecutor implements Executor {
         int executeCount = 0;
@@ -1336,6 +1339,65 @@ public class DataLeakPreventionServiceTest {
                 mInternalService.checkIntentSharingAction(
                         USER_ID_1, "pkg.source", USER_ID_1, "pkg.target", new Intent());
         assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testOnDataLeakPreventionRulesPolicyChanged_userNotRunning_throwsException() {
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher("pkg.source"),
+                        null,
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true));
+
+        LocalServices.removeServiceForTest(UserManagerInternal.class);
+        LocalServices.addService(UserManagerInternal.class, mUserManagerInternal);
+        try {
+            when(mUserManagerInternal.isUserRunning(USER_ID_1)).thenReturn(false);
+
+            assertThrows(
+                    UnsupportedOperationException.class,
+                    () ->
+                            mInternalService.onDataLeakPreventionRulesPolicyChanged(
+                                    USER_ID_1, policy));
+        } finally {
+            LocalServices.removeServiceForTest(UserManagerInternal.class);
+        }
+    }
+
+    @Test
+    public void testOnDataLeakPreventionRulesPolicyChanged_userManagerInternalNull_doesNotThrow() {
+        LocalServices.removeServiceForTest(UserManagerInternal.class);
+        try {
+            DataLeakPreventionRules policy =
+                    createPolicyWithOneRule(
+                            "rule1",
+                            createSourceMatcher("pkg.source"),
+                            null,
+                            null,
+                            new EnforcementAction(
+                                    EnforcementAction.VERDICT_BLOCKED,
+                                    /* reportingEnabled= */ true));
+
+            // When UserManagerInternal is null (not registered), should not throw.
+            mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+            // Verify rules policy indeed got set / cached policy is updated by checking matching
+            DataLeakPreventionRule match =
+                    mService.evaluateDataLeakPrevention(
+                            USER_ID_1,
+                            "pkg.source",
+                            USER_ID_UNTRUSTED,
+                            "pkg.dest",
+                            TransferAction.ACTION_TYPE_DATA_TRANSFER);
+
+            assertThat(match).isNotNull();
+            assertThat(match.getRuleId()).isEqualTo("rule1");
+        } finally {
+            LocalServices.removeServiceForTest(UserManagerInternal.class);
+        }
     }
 
     private static ClipData createClipData(int length) {
