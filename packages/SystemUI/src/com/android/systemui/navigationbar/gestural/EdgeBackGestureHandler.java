@@ -178,6 +178,13 @@ public class EdgeBackGestureHandler {
                 mPackageName = "_UNKNOWN";
             }
         }
+        @Override
+        public void onRecentTaskListFrozenChanged(boolean frozen) {
+            if (!frozen) {
+                mStartingQuickstepRotation = -1;
+                updateDisabledForQuickstep(mLastReportedConfig);
+            }
+        }
     };
 
     private DeviceConfig.OnPropertiesChangedListener mOnPropertiesChangedListener =
