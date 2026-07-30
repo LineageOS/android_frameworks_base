@@ -18,6 +18,7 @@ package com.android.wm.shell.compatui.letterbox
 
 import android.view.SurfaceControl
 import android.window.TaskConstants
+import com.android.window.flags.Flags
 import com.android.wm.shell.dagger.WMSingleton
 import javax.inject.Inject
 
@@ -41,9 +42,30 @@ constructor(private val letterboxConfiguration: LetterboxConfiguration) {
             .setParent(parentLeash)
             .setCallsite(callSite)
             .build()
-            .apply {
-                tx.setLayer(this, TaskConstants.TASK_CHILD_SHELL_LAYER_LETTERBOX_BACKGROUND)
-                    .setColorSpaceAgnostic(this, true)
-                    .setColor(this, letterboxConfiguration.getBackgroundColorRgbArray())
+            .apply { applySurfaceStyle(this, tx) }
+
+    fun applySurfaceStyle(surface: SurfaceControl, tx: SurfaceControl.Transaction) {
+        tx.setLayer(surface, TaskConstants.TASK_CHILD_SHELL_LAYER_LETTERBOX_BACKGROUND)
+            .setColorSpaceAgnostic(surface, true)
+        val isWallpaperMode =
+            letterboxConfiguration.getLetterboxBackgroundType() ==
+                LetterboxConfiguration.LetterboxBackgroundMode.WALLPAPER.id
+
+        if (Flags.appCompatEnableBlurWallpaperInShell() && isWallpaperMode) {
+            val scrimAlpha = letterboxConfiguration.getLetterboxBackgroundWallpaperDarkScrimAlpha()
+            val blurRadius = letterboxConfiguration.getLetterboxBackgroundWallpaperBlurRadiusPx()
+
+            tx.setColor(surface, floatArrayOf(0f, 0f, 0f))
+            tx.setAlpha(surface, scrimAlpha)
+            if (blurRadius > 0) {
+                tx.setBackgroundBlurRadius(surface, blurRadius)
+            } else {
+                tx.setBackgroundBlurRadius(surface, 0)
             }
+        } else {
+            tx.setAlpha(surface, 1.0f)
+            tx.setBackgroundBlurRadius(surface, 0)
+            tx.setColor(surface, letterboxConfiguration.getBackgroundColorRgbArray())
+        }
+    }
 }
