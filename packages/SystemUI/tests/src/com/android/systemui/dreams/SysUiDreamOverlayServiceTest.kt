@@ -34,12 +34,15 @@ import com.android.systemui.util.concurrency.FakeExecutor
 import com.android.systemui.util.mockito.whenever
 import com.android.systemui.util.time.FakeSystemClock
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.doReturn
+import org.mockito.Mockito.mock
 import org.mockito.Mockito.spy
+import org.mockito.Mockito.verify
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -53,21 +56,30 @@ class SysUiDreamOverlayServiceTest : SysuiTestCase() {
     private val executor = FakeExecutor(FakeSystemClock())
     private lateinit var service: SysUiDreamOverlayService
 
+    private val wakeGestureMonitor = mock(WakeGestureMonitor::class.java)
+    private val dreamOverlayCallbackController = mock(DreamOverlayCallbackController::class.java)
+    private val dreamOverlayStateController = mock(DreamOverlayStateController::class.java)
+
     @Before
     @Suppress("DEPRECATION")
     fun setUp() {
         testableLooper = TestableLooper.get(this)
+        whenever(wakeGestureMonitor.wakeUpDetected).thenReturn(emptyFlow())
         service =
             spy(
                 SysUiDreamOverlayService(
                     context = context,
                     executor = executor,
                     dreamOverlayInteractor = kosmos.dreamOverlayInteractor,
+                    dreamOverlayCallbackController = dreamOverlayCallbackController,
+                    wakeGestureMonitor = wakeGestureMonitor,
+                    dreamOverlayStateController = dreamOverlayStateController,
                 )
             )
         // Stub out the framework's internal isDreamInPreviewMode to avoid IPC crashes in pure unit
         // tests
         doReturn(false).whenever(service).isDreamInPreviewMode
+        doReturn(true).whenever(service).shouldShowComplications()
     }
 
     @Test
@@ -149,5 +161,23 @@ class SysUiDreamOverlayServiceTest : SysuiTestCase() {
         testableLooper.processAllMessages()
 
         assertThat(kosmos.gestureRepository.gestureBlockedMatchers.value).isEmpty()
+    }
+
+    @Test
+    fun testOnStartDream_setsStateAndNotifiesController() = kosmos.runTest {
+        service.onCreate()
+        service.onStartDream(WindowManager.LayoutParams())
+        testableLooper.processAllMessages()
+
+        verify(this@SysUiDreamOverlayServiceTest.dreamOverlayStateController)
+            .shouldShowComplications = true
+        verify(dreamOverlayCallbackController).onStartDream()
+    }
+
+    @Test
+    fun testOnWakeUp_notifiesController() = kosmos.runTest {
+        service.onCreate()
+        service.onWakeUp()
+        verify(dreamOverlayCallbackController).onWakeUp()
     }
 }
