@@ -43,7 +43,6 @@ import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -582,35 +581,16 @@ public final class RavenwoodEnvironment {
     }
 
     /**
-     * @return a "stem" part of stats files. Normally, it's the test module name, but if
-     * $RAVENWOOD_STATFILE_MARKER is set, we include it with an extra unique string so that
-     * we can find all the stats files from the same sharded run.
+     * @return stat file "maker", which is set in a sharded run, to collect files from the
+     * same module.
      */
-    @NonNull
-    public String getStatFileStem() {
-        return mStatFileStem.get();
+    @Nullable
+    public String getStatFileMarker() {
+        return mStatFileMarker.get();
     }
 
     private final RefCache<String> mStatFileMarker = RefCache.with(
             () -> getEnvVar("RAVENWOOD_STAT_FILE_MARKER", null));
-
-    private final RefCache<String> mStatFileStem = RefCache.with(() -> {
-        var marker = mStatFileMarker.get();
-        if (TextUtils.isEmpty(marker)) {
-            return getTestModuleName();
-        }
-        var sb = new StringBuilder();
-        sb.append(getTestModuleName());
-        sb.append("-");
-        sb.append(marker);
-        sb.append("-");
-        sb.append("@");
-        sb.append(getCurrentPid());
-        sb.append("-");
-        sb.append(ThreadLocalRandom.current().nextInt(Integer.MAX_VALUE));
-
-        return sb.toString();
-    });
 
     /**
      * @return true if $RAVENWOOD_STATFILE_MARKER is set, in which case we assume it's a sharded
