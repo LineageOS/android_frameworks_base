@@ -17,7 +17,6 @@
 package com.android.systemui.cursorposition.data.repository
 
 import android.content.Context
-import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.Choreographer
@@ -30,7 +29,7 @@ import com.android.systemui.common.coroutine.ChannelExt.trySendWithFailureLoggin
 import com.android.systemui.cursorposition.data.model.CursorPosition
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
-import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.shared.system.InputChannelCompat
 import com.android.systemui.shared.system.InputChannelCompat.InputEventReceiver
 import com.android.systemui.shared.system.InputMonitorCompat
@@ -39,7 +38,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import javax.inject.Inject
-import kotlinx.coroutines.android.asCoroutineDispatcher
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.channels.awaitClose
@@ -60,7 +59,7 @@ interface SingleDisplayCursorPositionRepository {
  * Implementation of [SingleDisplayCursorPositionRepository].
  *
  * @param displayId the display id
- * @param backgroundHandler the background handler
+ * @param mainCoroutineContext the main coroutine context (must have a Looper)
  * @param listenerBuilder the builder for [InputChannelCompat.InputEventListener]
  * @param inputMonitorBuilder the builder for [InputMonitorCompat]
  */
@@ -69,7 +68,7 @@ class SingleDisplayCursorPositionRepositoryImpl
 constructor(
     @Assisted displayId: Int,
     @Assisted private val context: Context,
-    @Background private val backgroundHandler: Handler,
+    @Main private val mainCoroutineContext: CoroutineContext,
     @Assisted
     private val listenerBuilder: InputEventListenerBuilder = defaultInputEventListenerBuilder,
     @Assisted private val inputMonitorBuilder: InputMonitorBuilder = defaultInputMonitorBuilder,
@@ -96,10 +95,9 @@ constructor(
                     inputReceiver.dispose()
                 }
             }
-            // Use backgroundHandler as dispatcher because it has a looper (unlike
-            // "backgroundDispatcher" which does not have a looper) and input receiver could use
-            // its background looper and choreographer
-            .flowOn(backgroundHandler.asCoroutineDispatcher())
+            // Need to use main thread - otherwise processing of input events might be waiting for
+            // other tasks to finish and cause ANR
+            .flowOn(mainCoroutineContext)
             .catch { exception ->
                 Log.e(TAG, "Error creating input monitor for display $displayId", exception)
             }
