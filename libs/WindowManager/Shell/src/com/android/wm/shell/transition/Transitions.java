@@ -1207,11 +1207,14 @@ public class Transitions implements RemoteCallable<Transitions>,
             playing.mMerged = new ArrayList<>();
         }
         playing.mMerged.add(merged);
+        // Notify the observers before consuming the merging transition (which can trigger finish)
+        // to ensure consistent observer callback order (onTransitionMerged(merge) before
+        // onTransitionFinished(playing))
+        mObserverNotifier.onTransitionMerged(merged.mToken, playing.mToken);
         // if it was aborted, then onConsumed has already been reported.
         if (merged.mHandler != null && !merged.mAborted) {
             merged.mHandler.onTransitionConsumed(merged.mToken, false /* abort */, merged.mFinishT);
         }
-        mObserverNotifier.onTransitionMerged(merged.mToken, playing.mToken);
         mTransitionTracer.logMerged(merged.mInfo.getDebugId(), playing.mInfo.getDebugId());
         // See if we should merge another transition.
         processReadyQueue(track);
