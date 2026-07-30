@@ -31,6 +31,8 @@ import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.display.data.repository.createFakeDisplaySubcomponent
+import com.android.systemui.display.data.repository.displaySubcomponentPerDisplayRepository
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
@@ -54,8 +56,10 @@ import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.fakeMobileIconsInteractor
 import com.android.systemui.statusbar.policy.configurationController
+import com.android.systemui.statusbar.quickactions.av.domain.interactor.fakeAvControlsChipInteractor
+import com.android.systemui.statusbar.quickactions.av.shared.model.AvControlsChipModel
+import com.android.systemui.statusbar.quickactions.av.shared.model.SensorActivityModel
 import com.android.systemui.testKosmos
-import com.android.systemui.util.mockito.argThat
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Before
@@ -64,6 +68,7 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatcher
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mockito.verify
+import org.mockito.kotlin.argThat
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -78,37 +83,42 @@ class ShadeHeaderViewModelTest : SysuiTestCase() {
     private val currentOverlays: Set<OverlayKey>
         get() = kosmos.sceneInteractor.currentOverlaysAsState
 
-    private val Kosmos.underTest by
-        Kosmos.Fixture { shadeHeaderViewModelFactory.create(ignoreTestHarness = true) }
+    private val Kosmos.underTest by Kosmos.Fixture {
+        shadeHeaderViewModelFactory.create(ignoreTestHarness = true)
+    }
 
     @Before
     fun setUp() {
+        kosmos.displaySubcomponentPerDisplayRepository.add(
+            0,
+            kosmos.createFakeDisplaySubcomponent(
+                avControlsChipInteractor = { kosmos.fakeAvControlsChipInteractor }
+            ),
+        )
         kosmos.underTest.activateIn(kosmos.testScope)
     }
 
     @Test
-    fun mobileSubIds_update() =
-        kosmos.runTest {
-            fakeMobileIconsInteractor.filteredSubscriptions.value = listOf(SUB_1)
+    fun mobileSubIds_update() = kosmos.runTest {
+        fakeMobileIconsInteractor.filteredSubscriptions.value = listOf(SUB_1)
 
-            assertThat(underTest.mobileSubIds).containsExactly(1)
+        assertThat(underTest.mobileSubIds).containsExactly(1)
 
-            fakeMobileIconsInteractor.filteredSubscriptions.value = listOf(SUB_1, SUB_2)
+        fakeMobileIconsInteractor.filteredSubscriptions.value = listOf(SUB_1, SUB_2)
 
-            assertThat(underTest.mobileSubIds).containsExactly(1, 2)
-        }
+        assertThat(underTest.mobileSubIds).containsExactly(1, 2)
+    }
 
     @Test
-    fun onClockClicked_launchesClock() =
-        kosmos.runTest {
-            underTest.onClockClicked()
+    fun onClockClicked_launchesClock() = kosmos.runTest {
+        underTest.onClockClicked()
 
-            verify(activityStarter)
-                .postStartActivityDismissingKeyguard(
-                    argThat(IntentMatcherAction(AlarmClock.ACTION_SHOW_ALARMS)),
-                    anyInt(),
-                )
-        }
+        verify(activityStarter)
+            .postStartActivityDismissingKeyguard(
+                argThat(IntentMatcherAction(AlarmClock.ACTION_SHOW_ALARMS)),
+                anyInt(),
+            )
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
@@ -158,119 +168,110 @@ class ShadeHeaderViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun inactiveChipHighlight_desktopStatusBarEnabled_transparent() =
-        kosmos.runTest {
-            setUseDesktopStatusBar(enable = true)
+    fun inactiveChipHighlight_desktopStatusBarEnabled_transparent() = kosmos.runTest {
+        setUseDesktopStatusBar(enable = true)
 
-            assertThat(underTest.inactiveChipHighlight).isEqualTo(ChipHighlightModel.Transparent)
-        }
+        assertThat(underTest.inactiveChipHighlight).isEqualTo(ChipHighlightModel.Transparent)
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun inactiveChipHighlight_desktopStatusBarDisabled_weak() =
-        kosmos.runTest {
-            setUseDesktopStatusBar(enable = false)
+    fun inactiveChipHighlight_desktopStatusBarDisabled_weak() = kosmos.runTest {
+        setUseDesktopStatusBar(enable = false)
 
-            assertThat(underTest.inactiveChipHighlight).isEqualTo(ChipHighlightModel.Weak)
-        }
+        assertThat(underTest.inactiveChipHighlight).isEqualTo(ChipHighlightModel.Weak)
+    }
 
     @Test
-    fun onShadeCarrierGroupClicked_launchesNetworkSettings() =
-        kosmos.runTest {
-            underTest.onShadeCarrierGroupClicked()
+    fun onShadeCarrierGroupClicked_launchesNetworkSettings() = kosmos.runTest {
+        underTest.onShadeCarrierGroupClicked()
 
-            verify(activityStarter)
-                .postStartActivityDismissingKeyguard(
-                    argThat(IntentMatcherAction(Settings.ACTION_WIRELESS_SETTINGS)),
-                    anyInt(),
-                )
-        }
+        verify(activityStarter)
+            .postStartActivityDismissingKeyguard(
+                argThat(IntentMatcherAction(Settings.ACTION_WIRELESS_SETTINGS)),
+                anyInt(),
+            )
+    }
 
     @Test
     @DisableFlags(FLAG_DUAL_SHADE)
-    fun onSystemIconsGroupClicked_locked_collapsesShadeToLockscreen() =
-        kosmos.runTest {
-            disableDualShade()
-            setDeviceEntered(false)
-            setScene(Scenes.Shade)
+    fun onSystemIconsGroupClicked_locked_collapsesShadeToLockscreen() = kosmos.runTest {
+        disableDualShade()
+        setDeviceEntered(false)
+        setScene(Scenes.Shade)
 
-            underTest.onSystemIconsGroupClicked()
+        underTest.onSystemIconsGroupClicked()
 
-            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(currentOverlays).isEmpty()
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun onQuickSettingsChipClicked_lockedOnQsShade_collapsesShadeToLockscreen() =
-        kosmos.runTest {
-            enableDualShade()
-            setDeviceEntered(false)
-            setOverlay(Overlays.QuickSettingsShade)
-
-            underTest.onQuickSettingsChipClicked()
-
-            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(currentOverlays).isEmpty()
-        }
+        assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+        assertThat(currentOverlays).isEmpty()
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun onQuickSettingsChipClicked_lockedOnNotifShade_expandsQsShade() =
-        kosmos.runTest {
-            enableDualShade()
-            setDeviceEntered(false)
-            setOverlay(Overlays.NotificationsShade)
+    fun onQuickSettingsChipClicked_lockedOnQsShade_collapsesShadeToLockscreen() = kosmos.runTest {
+        enableDualShade()
+        setDeviceEntered(false)
+        setOverlay(Overlays.QuickSettingsShade)
 
-            underTest.onQuickSettingsChipClicked()
+        underTest.onQuickSettingsChipClicked()
 
-            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(currentOverlays).contains(Overlays.QuickSettingsShade)
-            assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
-        }
+        assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+        assertThat(currentOverlays).isEmpty()
+    }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun onQuickSettingsChipClicked_lockedOnNotifShade_expandsQsShade() = kosmos.runTest {
+        enableDualShade()
+        setDeviceEntered(false)
+        setOverlay(Overlays.NotificationsShade)
+
+        underTest.onQuickSettingsChipClicked()
+
+        assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+        assertThat(currentOverlays).contains(Overlays.QuickSettingsShade)
+        assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
+    }
 
     @Test
     @DisableFlags(FLAG_DUAL_SHADE)
-    fun onSystemIconsGroupClicked_unlocked_collapsesShadeToGone() =
-        kosmos.runTest {
-            disableDualShade()
-            setDeviceEntered(true)
-            setScene(Scenes.Shade)
+    fun onSystemIconsGroupClicked_unlocked_collapsesShadeToGone() = kosmos.runTest {
+        disableDualShade()
+        setDeviceEntered(true)
+        setScene(Scenes.Shade)
 
-            underTest.onSystemIconsGroupClicked()
+        underTest.onSystemIconsGroupClicked()
 
-            assertThat(currentScene).isEqualTo(Scenes.Gone)
-            assertThat(currentOverlays).isEmpty()
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun onQuickSettingsChipClicked_unlockedOnQsShade_collapsesShadeToGone() =
-        kosmos.runTest {
-            enableDualShade()
-            setDeviceEntered(true)
-            setOverlay(Overlays.QuickSettingsShade)
-
-            underTest.onQuickSettingsChipClicked()
-
-            assertThat(currentScene).isEqualTo(Scenes.Gone)
-            assertThat(currentOverlays).isEmpty()
-        }
+        assertThat(currentScene).isEqualTo(Scenes.Gone)
+        assertThat(currentOverlays).isEmpty()
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun onQuickSettingsChipClicked_unlockedOnNotifShade_expandsQsShade() =
-        kosmos.runTest {
-            enableDualShade()
-            setDeviceEntered(true)
-            setOverlay(Overlays.NotificationsShade)
+    fun onQuickSettingsChipClicked_unlockedOnQsShade_collapsesShadeToGone() = kosmos.runTest {
+        enableDualShade()
+        setDeviceEntered(true)
+        setOverlay(Overlays.QuickSettingsShade)
 
-            underTest.onQuickSettingsChipClicked()
+        underTest.onQuickSettingsChipClicked()
 
-            assertThat(currentScene).isEqualTo(Scenes.Gone)
-            assertThat(currentOverlays).contains(Overlays.QuickSettingsShade)
-            assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
-        }
+        assertThat(currentScene).isEqualTo(Scenes.Gone)
+        assertThat(currentOverlays).isEmpty()
+    }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun onQuickSettingsChipClicked_unlockedOnNotifShade_expandsQsShade() = kosmos.runTest {
+        enableDualShade()
+        setDeviceEntered(true)
+        setOverlay(Overlays.NotificationsShade)
+
+        underTest.onQuickSettingsChipClicked()
+
+        assertThat(currentScene).isEqualTo(Scenes.Gone)
+        assertThat(currentOverlays).contains(Overlays.QuickSettingsShade)
+        assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
@@ -288,102 +289,142 @@ class ShadeHeaderViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun onNotificationsChipClicked_lockedOnQsShade_expandsNotifShade() =
-        kosmos.runTest {
-            enableDualShade()
-            setDeviceEntered(false)
-            setOverlay(Overlays.QuickSettingsShade)
+    fun onNotificationsChipClicked_lockedOnQsShade_expandsNotifShade() = kosmos.runTest {
+        enableDualShade()
+        setDeviceEntered(false)
+        setOverlay(Overlays.QuickSettingsShade)
 
-            underTest.onNotificationsChipClicked()
+        underTest.onNotificationsChipClicked()
 
-            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(currentOverlays).contains(Overlays.NotificationsShade)
-            assertThat(currentOverlays).doesNotContain(Overlays.QuickSettingsShade)
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun onNotificationsChipClicked_unlockedOnNotifShade_collapsesShadeToGone() =
-        kosmos.runTest {
-            enableDualShade()
-            setDeviceEntered(true)
-            setOverlay(Overlays.NotificationsShade)
-
-            underTest.onNotificationsChipClicked()
-
-            assertThat(currentScene).isEqualTo(Scenes.Gone)
-            assertThat(currentOverlays).isEmpty()
-        }
+        assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+        assertThat(currentOverlays).contains(Overlays.NotificationsShade)
+        assertThat(currentOverlays).doesNotContain(Overlays.QuickSettingsShade)
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun onNotificationsChipClicked_unlockedOnQsShade_expandsNotifShade() =
-        kosmos.runTest {
-            enableDualShade()
-            setDeviceEntered(true)
-            setOverlay(Overlays.QuickSettingsShade)
+    fun onNotificationsChipClicked_unlockedOnNotifShade_collapsesShadeToGone() = kosmos.runTest {
+        enableDualShade()
+        setDeviceEntered(true)
+        setOverlay(Overlays.NotificationsShade)
 
-            underTest.onNotificationsChipClicked()
+        underTest.onNotificationsChipClicked()
 
-            assertThat(currentScene).isEqualTo(Scenes.Gone)
-            assertThat(currentOverlays).contains(Overlays.NotificationsShade)
-            assertThat(currentOverlays).doesNotContain(Overlays.QuickSettingsShade)
-        }
+        assertThat(currentScene).isEqualTo(Scenes.Gone)
+        assertThat(currentOverlays).isEmpty()
+    }
 
     @Test
-    fun isPrivacyChipVisible_updates() =
-        kosmos.runTest {
-            fakePrivacyChipRepository.setPrivacyItems(emptyList())
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun onNotificationsChipClicked_unlockedOnQsShade_expandsNotifShade() = kosmos.runTest {
+        enableDualShade()
+        setDeviceEntered(true)
+        setOverlay(Overlays.QuickSettingsShade)
 
-            assertThat(underTest.isPrivacyChipVisible).isFalse()
+        underTest.onNotificationsChipClicked()
 
-            fakePrivacyChipRepository.setPrivacyItems(
-                listOf(
-                    PrivacyItem(
-                        privacyType = PrivacyType.TYPE_CAMERA,
-                        application = PrivacyApplication("", 0),
-                    )
+        assertThat(currentScene).isEqualTo(Scenes.Gone)
+        assertThat(currentOverlays).contains(Overlays.NotificationsShade)
+        assertThat(currentOverlays).doesNotContain(Overlays.QuickSettingsShade)
+    }
+
+    @Test
+    fun isPrivacyChipVisible_updates() = kosmos.runTest {
+        fakePrivacyChipRepository.setPrivacyItems(emptyList())
+
+        assertThat(underTest.isPrivacyChipVisible).isFalse()
+
+        fakePrivacyChipRepository.setPrivacyItems(
+            listOf(
+                PrivacyItem(
+                    privacyType = PrivacyType.TYPE_CAMERA,
+                    application = PrivacyApplication("", 0),
                 )
             )
+        )
 
-            assertThat(underTest.isPrivacyChipVisible).isTrue()
-        }
-
-    @Test
-    fun isPrivacyChipEnabled_noIndicationEnabled() =
-        kosmos.runTest {
-            fakePrivacyChipRepository.setIsMicCameraIndicationEnabled(false)
-            fakePrivacyChipRepository.setIsLocationIndicationEnabled(false)
-
-            assertThat(underTest.isPrivacyChipEnabled).isFalse()
-        }
+        assertThat(underTest.isPrivacyChipVisible).isTrue()
+    }
 
     @Test
-    fun isPrivacyChipEnabled_micCameraIndicationEnabled() =
-        kosmos.runTest {
-            fakePrivacyChipRepository.setIsMicCameraIndicationEnabled(true)
-            fakePrivacyChipRepository.setIsLocationIndicationEnabled(false)
+    fun privacyItems_isShowingAvChipFalse_retainsCameraMicrophoneAndLocation() = kosmos.runTest {
+        val cameraItem = PrivacyItem(PrivacyType.TYPE_CAMERA, PrivacyApplication("", 0))
+        val micItem = PrivacyItem(PrivacyType.TYPE_MICROPHONE, PrivacyApplication("", 0))
+        val locationItem = PrivacyItem(PrivacyType.TYPE_LOCATION, PrivacyApplication("", 0))
 
-            assertThat(underTest.isPrivacyChipEnabled).isTrue()
-        }
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem, micItem, locationItem))
 
-    @Test
-    fun isPrivacyChipEnabled_locationIndicationEnabled() =
-        kosmos.runTest {
-            fakePrivacyChipRepository.setIsMicCameraIndicationEnabled(false)
-            fakePrivacyChipRepository.setIsLocationIndicationEnabled(true)
-
-            assertThat(underTest.isPrivacyChipEnabled).isTrue()
-        }
+        assertThat(underTest.privacyItems).containsExactly(cameraItem, micItem, locationItem)
+        assertThat(underTest.isPrivacyChipVisible).isTrue()
+    }
 
     @Test
-    fun isPrivacyChipEnabled_allIndicationEnabled() =
-        kosmos.runTest {
-            fakePrivacyChipRepository.setIsMicCameraIndicationEnabled(true)
-            fakePrivacyChipRepository.setIsLocationIndicationEnabled(true)
+    fun privacyItems_isShowingAvChipTrue_filtersCameraAndMicrophone() = kosmos.runTest {
+        val cameraItem = PrivacyItem(PrivacyType.TYPE_CAMERA, PrivacyApplication("", 0))
+        val micItem = PrivacyItem(PrivacyType.TYPE_MICROPHONE, PrivacyApplication("", 0))
 
-            assertThat(underTest.isPrivacyChipEnabled).isTrue()
-        }
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem, micItem))
+        assertThat(underTest.isPrivacyChipVisible).isTrue()
+
+        fakeAvControlsChipInteractor.model.value =
+            AvControlsChipModel(
+                sensorActivityModel =
+                    SensorActivityModel.Active(SensorActivityModel.Active.Sensors.CAMERA)
+            )
+
+        assertThat(underTest.privacyItems).isEmpty()
+        assertThat(underTest.isPrivacyChipVisible).isFalse()
+    }
+
+    @Test
+    fun privacyItems_isShowingAvChipTrue_retainsLocationOnly() = kosmos.runTest {
+        val cameraItem = PrivacyItem(PrivacyType.TYPE_CAMERA, PrivacyApplication("", 0))
+        val micItem = PrivacyItem(PrivacyType.TYPE_MICROPHONE, PrivacyApplication("", 0))
+        val locationItem = PrivacyItem(PrivacyType.TYPE_LOCATION, PrivacyApplication("", 0))
+
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem, micItem, locationItem))
+
+        fakeAvControlsChipInteractor.model.value =
+            AvControlsChipModel(
+                sensorActivityModel =
+                    SensorActivityModel.Active(SensorActivityModel.Active.Sensors.CAMERA)
+            )
+
+        assertThat(underTest.privacyItems).containsExactly(locationItem)
+        assertThat(underTest.isPrivacyChipVisible).isTrue()
+    }
+
+    @Test
+    fun isPrivacyChipEnabled_noIndicationEnabled() = kosmos.runTest {
+        fakePrivacyChipRepository.setIsMicCameraIndicationEnabled(false)
+        fakePrivacyChipRepository.setIsLocationIndicationEnabled(false)
+
+        assertThat(underTest.isPrivacyChipEnabled).isFalse()
+    }
+
+    @Test
+    fun isPrivacyChipEnabled_micCameraIndicationEnabled() = kosmos.runTest {
+        fakePrivacyChipRepository.setIsMicCameraIndicationEnabled(true)
+        fakePrivacyChipRepository.setIsLocationIndicationEnabled(false)
+
+        assertThat(underTest.isPrivacyChipEnabled).isTrue()
+    }
+
+    @Test
+    fun isPrivacyChipEnabled_locationIndicationEnabled() = kosmos.runTest {
+        fakePrivacyChipRepository.setIsMicCameraIndicationEnabled(false)
+        fakePrivacyChipRepository.setIsLocationIndicationEnabled(true)
+
+        assertThat(underTest.isPrivacyChipEnabled).isTrue()
+    }
+
+    @Test
+    fun isPrivacyChipEnabled_allIndicationEnabled() = kosmos.runTest {
+        fakePrivacyChipRepository.setIsMicCameraIndicationEnabled(true)
+        fakePrivacyChipRepository.setIsLocationIndicationEnabled(true)
+
+        assertThat(underTest.isPrivacyChipEnabled).isTrue()
+    }
 
     companion object {
         private val SUB_1 =
