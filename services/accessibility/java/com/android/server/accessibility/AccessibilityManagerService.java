@@ -2882,6 +2882,9 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             AccessibilityUserState userState = getCurrentUserStateLocked();
             userState.setPermittedAccessibilityServicesLocked(permittedServices);
 
+            cleanUpRequireShortcutServicesFromSettingsLocked(
+                    userState, parsedAccessibilityServiceInfos);
+
             readConfigurationForUserStateLocked(userState,
                     parsedAccessibilityServiceInfos, parsedAccessibilityShortcutInfos,
                     validA11yTileServices);
@@ -3467,6 +3470,35 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         }
         mTempComponentNameSet.clear();
         return false;
+    }
+
+    @GuardedBy("mLock")
+    private void cleanUpRequireShortcutServicesFromSettingsLocked(
+            AccessibilityUserState userState,
+            List<AccessibilityServiceInfo> parsedAccessibilityServiceInfos) {
+        if (!android.view.accessibility.Flags.newShortcutLifecycle()) {
+            return;
+        }
+        mTempComponentNameSet.clear();
+        readComponentNamesFromSettingLocked(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                userState.mUserId, mTempComponentNameSet);
+
+        boolean settingsMutated = false;
+        final int size = parsedAccessibilityServiceInfos.size();
+        for (int i = 0; i < size; i++) {
+            final AccessibilityServiceInfo info = parsedAccessibilityServiceInfos.get(i);
+            if ((info.flags & FLAG_REQUIRE_SHORTCUT) != 0) {
+                if (mTempComponentNameSet.remove(info.getComponentName())) {
+                    settingsMutated = true;
+                }
+            }
+        }
+
+        if (settingsMutated) {
+            persistComponentNamesToSettingLocked(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                    mTempComponentNameSet, userState.mUserId);
+        }
+        mTempComponentNameSet.clear();
     }
 
     private boolean readTouchExplorationGrantedAccessibilityServicesLocked(
