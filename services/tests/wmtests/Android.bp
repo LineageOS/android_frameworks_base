@@ -302,8 +302,6 @@ test_module_config {
         "com.android.server.wm.KeyguardDisableHandlerTest",
         "com.android.server.wm.LaunchParamsControllerTests",
         "com.android.server.wm.LaunchParamsPersisterTests",
-        "com.android.server.wm.LetterboxAttachInputTest",
-        "com.android.server.wm.LetterboxTest",
         "com.android.server.wm.LockTaskControllerTest",
         "com.android.server.wm.PendingRemoteAnimationRegistryTest",
         "com.android.server.wm.PersisterQueueTests",
@@ -999,20 +997,6 @@ test_module_config {
     base: "WmTests",
     test_suites: ["device-tests"],
     include_filters: ["com.android.server.wm.LaunchParamsPersisterTests"],
-}
-
-test_module_config {
-    name: "WmTests-wm-LetterboxAttachInputTest",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.wm.LetterboxAttachInputTest"],
-}
-
-test_module_config {
-    name: "WmTests-wm-LetterboxTest",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.wm.LetterboxTest"],
 }
 
 test_module_config {

@@ -83,7 +83,7 @@ class AppCompatLetterboxPolicy {
         mIsEligibleForFixedOrientationLetterbox = false;
     }
 
-    /** Cleans up {@link Letterbox} if it exists.*/
+    /** Cleans up letterbox state if it exists. */
     void stop() {
         mLetterboxPolicyState.stop();
     }
@@ -336,134 +336,6 @@ class AppCompatLetterboxPolicy {
                 || w.mAnimatingExit;
     }
 
-    /**
-     * Existing {@link AppCompatLetterboxPolicyState} implementation.
-     * TODO(b/375339716): Clean code for legacy implementation.
-     */
-    @VisibleForTesting
-    class LegacyLetterboxPolicyState implements AppCompatLetterboxPolicyState {
-
-        @Nullable
-        private Letterbox mLetterbox;
-
-        @Override
-        public void layoutLetterboxIfNeeded(@NonNull WindowState w) {
-            if (!isRunning()) {
-                final AppCompatLetterboxOverrides letterboxOverrides = mActivityRecord
-                        .mAppCompatController.getLetterboxOverrides();
-                final AppCompatReachabilityPolicy reachabilityPolicy = mActivityRecord
-                        .mAppCompatController.getReachabilityPolicy();
-                mLetterbox = new Letterbox(() -> mActivityRecord.makeChildSurface(null),
-                        mActivityRecord.mWmService.mTransactionFactory,
-                        reachabilityPolicy, letterboxOverrides);
-                mActivityRecord.mAppCompatController.getReachabilityPolicy()
-                        .setLetterboxInnerBoundsSupplier(mLetterbox::getInnerFrame);
-            }
-            final Point letterboxPosition = new Point();
-            calculateLetterboxPosition(mActivityRecord, letterboxPosition);
-            final Rect spaceToFill = new Rect();
-            calculateLetterboxOuterBounds(mActivityRecord, spaceToFill);
-            final Rect innerFrame = new Rect();
-            calculateLetterboxInnerBounds(mActivityRecord, w, innerFrame);
-            mLetterbox.layout(spaceToFill, innerFrame, letterboxPosition);
-            if (mActivityRecord.mAppCompatController.getReachabilityOverrides()
-                    .isDoubleTapEvent()) {
-                // We need to notify Shell that letterbox position has changed.
-                mActivityRecord.getTask().dispatchTaskInfoChangedIfNeeded(true /* force */);
-            }
-        }
-
-        /**
-         * @return  {@code true} if the policy is running and so if the current activity is
-         *          letterboxed.
-         */
-        @Override
-        public boolean isRunning() {
-            return mLetterbox != null;
-        }
-
-        @Override
-        public void onMovedToDisplay(int displayId) {
-            if (isRunning()) {
-                mLetterbox.onMovedToDisplay(displayId);
-            }
-        }
-
-        /** Cleans up {@link Letterbox} if it exists.*/
-        @Override
-        public void stop() {
-            if (isRunning()) {
-                mLetterbox.destroy();
-                mLetterbox = null;
-            }
-            mActivityRecord.mAppCompatController.getReachabilityPolicy()
-                    .setLetterboxInnerBoundsSupplier(null);
-        }
-
-        @Override
-        public void updateLetterboxSurfaceIfNeeded(@NonNull WindowState winHint,
-                @NonNull SurfaceControl.Transaction t,
-                @NonNull SurfaceControl.Transaction inputT) {
-            if (shouldNotLayoutLetterbox(winHint)) {
-                return;
-            }
-            start(winHint);
-            if (isRunning() && mLetterbox.needsApplySurfaceChanges()) {
-                mLetterbox.applySurfaceChanges(t, inputT, winHint);
-            }
-        }
-
-        @Override
-        public void hide() {
-            if (isRunning()) {
-                mLetterbox.hide();
-            }
-        }
-
-        /** Gets the letterbox insets. The insets will be empty if there is no letterbox. */
-        @Override
-        @NonNull
-        public Rect getLetterboxInsets() {
-            if (isRunning()) {
-                return mLetterbox.getInsets();
-            } else {
-                return new Rect();
-            }
-        }
-
-        /** Gets the inner bounds of letterbox. The bounds will be empty with no letterbox. */
-        @Override
-        public void getLetterboxInnerBounds(@NonNull Rect outBounds) {
-            if (isRunning()) {
-                outBounds.set(mLetterbox.getInnerFrame());
-                final WindowState w = mActivityRecord.findMainWindow();
-                if (w != null) {
-                    AppCompatUtils.adjustBoundsForTaskbar(w, outBounds);
-                }
-            } else {
-                outBounds.setEmpty();
-            }
-        }
-
-        /** Gets the outer bounds of letterbox. The bounds will be empty with no letterbox. */
-        @Override
-        public void getLetterboxOuterBounds(@NonNull Rect outBounds) {
-            if (isRunning()) {
-                outBounds.set(mLetterbox.getOuterFrame());
-            } else {
-                outBounds.setEmpty();
-            }
-        }
-
-        /**
-         * @return {@code true} if bar shown within a given rectangle is allowed to be fully
-         *          transparent when the current activity is displayed.
-         */
-        @Override
-        public boolean isFullyTransparentBarAllowed(@NonNull Rect rect) {
-            return !isRunning() || mLetterbox.notIntersectsOrFullyContains(rect);
-        }
-    }
 
     /**
      * {@link AppCompatLetterboxPolicyState} implementation for the letterbox presentation on shell.

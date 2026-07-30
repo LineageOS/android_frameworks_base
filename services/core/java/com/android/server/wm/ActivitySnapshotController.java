@@ -54,6 +54,7 @@ class ActivitySnapshotController extends AbsAppSnapshotController<ActivityRecord
         ActivitySnapshotCache> {
     private static final boolean DEBUG = false;
     private static final String TAG = AbsAppSnapshotController.TAG;
+    private static final Rect EMPTY_RECT = new Rect();
     // Maximum persisted snapshot count on disk.
     static final int MAX_PERSIST_SNAPSHOT_COUNT = 20;
 
@@ -630,7 +631,7 @@ class ActivitySnapshotController extends AbsAppSnapshotController<ActivityRecord
     @Override
     protected Rect getLetterboxInsets(ActivityRecord topActivity) {
         // Do not capture letterbox for ActivityRecord
-        return Letterbox.EMPTY_RECT;
+        return EMPTY_RECT;
     }
 
     @NonNull

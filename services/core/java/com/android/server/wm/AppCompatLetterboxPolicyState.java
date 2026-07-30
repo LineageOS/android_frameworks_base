@@ -43,7 +43,7 @@ interface AppCompatLetterboxPolicyState {
      */
     void onMovedToDisplay(int displayId);
 
-    /** Cleans up {@link Letterbox} if it exists.*/
+    /** Cleans up letterbox state if it exists. */
     void stop();
 
     /** Hides the letterbox surfaces implementation. */
