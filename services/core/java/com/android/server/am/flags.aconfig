@@ -373,3 +373,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "exact_fgs_type_matching"
+    namespace: "backstage_power"
+    description: "Require exact match of active FGS types when updating process foreground state"
+    bug: "465890704"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

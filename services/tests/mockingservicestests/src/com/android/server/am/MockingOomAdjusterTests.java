@@ -64,7 +64,7 @@ import static com.android.server.am.HostingRecord.HOSTING_TYPE_RESTART;
 import static com.android.server.am.HostingRecord.HOSTING_TYPE_STARTED_SERVICE;
 import static com.android.server.am.HostingRecord.HOSTING_TYPE_SYSTEM;
 import static com.android.server.am.HostingRecord.HOSTING_TYPE_TOP_ACTIVITY;
-import static com.android.server.am.MockingOomAdjusterTests.ProcessStateAssert.assertThatProcess;
+import static com.android.server.am.ProcessStateAssert.assertThatProcess;
 import static com.android.server.am.psc.Constants.BACKUP_APP_ADJ;
 import static com.android.server.am.psc.Constants.CACHED_APP_IMPORTANCE_LEVELS;
 import static com.android.server.am.psc.Constants.CACHED_APP_MAX_ADJ;
@@ -423,78 +423,6 @@ public class MockingOomAdjusterTests {
             mfield.setInt(field, mfield.getInt(field) & ~(Modifier.FINAL | Modifier.PRIVATE));
             field.set(obj, val);
         } catch (NoSuchFieldException | IllegalAccessException e) {
-        }
-    }
-
-    static class ProcessStateAssert {
-        private final ProcessRecord mApp;
-
-        private ProcessStateAssert(ProcessRecord app) {
-            mApp = app;
-        }
-
-        static ProcessStateAssert assertThatProcess(ProcessRecord app) {
-            return new ProcessStateAssert(app);
-        }
-
-        CpuTimeReasonsAssert hasCpuTimeCapability() {
-            FlagAssert.assertThat(mApp.getSetCapability()).hasSet(PROCESS_CAPABILITY_CPU_TIME);
-            FlagAssert.assertThat(mApp.getCurCpuTimeReasons()).hasAnySet();
-            return new CpuTimeReasonsAssert(mApp, mApp.getCurCpuTimeReasons());
-        }
-
-        ProcessStateAssert notHasCpuTimeCapability() {
-            FlagAssert.assertThat(mApp.getSetCapability()).hasNotSet(PROCESS_CAPABILITY_CPU_TIME);
-            FlagAssert.assertThat(mApp.getCurCpuTimeReasons()).isEmpty();
-            return this;
-        }
-
-        CpuTimeReasonsAssert hasImplicitCpuTimeCapability() {
-            FlagAssert.assertThat(mApp.getSetCapability()).hasSet(
-                    PROCESS_CAPABILITY_IMPLICIT_CPU_TIME);
-            FlagAssert.assertThat(mApp.getCurImplicitCpuTimeReasons()).hasAnySet();
-            return new CpuTimeReasonsAssert(mApp, mApp.getCurImplicitCpuTimeReasons());
-        }
-
-        ProcessStateAssert notHasImplicitCpuTimeCapability() {
-            FlagAssert.assertThat(mApp.getSetCapability()).hasNotSet(
-                    PROCESS_CAPABILITY_IMPLICIT_CPU_TIME);
-            FlagAssert.assertThat(mApp.getCurImplicitCpuTimeReasons()).isEmpty();
-            return this;
-        }
-
-        ProcessStateAssert hasCapability(int capability) {
-            FlagAssert.assertThat(mApp.getSetCapability()).hasSet(capability);
-            return this;
-        }
-
-        ProcessStateAssert notHasCapability(int capability) {
-            FlagAssert.assertThat(mApp.getSetCapability()).hasNotSet(capability);
-            return this;
-        }
-    }
-
-    static final class CpuTimeReasonsAssert extends ProcessStateAssert {
-        private final FlagAssert mReasonsAssert;
-
-        CpuTimeReasonsAssert(ProcessRecord app, int reasons) {
-            super(app);
-            mReasonsAssert = FlagAssert.assertThat(reasons);
-        }
-
-        CpuTimeReasonsAssert withReasons(int reasons) {
-            mReasonsAssert.hasSet(reasons);
-            return this;
-        }
-
-        CpuTimeReasonsAssert withoutReasons(int reasons) {
-            mReasonsAssert.hasNotSet(reasons);
-            return this;
-        }
-
-        CpuTimeReasonsAssert withExactReasons(int reasons) {
-            mReasonsAssert.isEqualTo(reasons);
-            return this;
         }
     }
 
