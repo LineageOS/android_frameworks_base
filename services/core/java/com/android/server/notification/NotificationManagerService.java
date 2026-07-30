@@ -29,6 +29,7 @@ import static android.app.AppOpsManager.MODE_DEFAULT;
 import static android.app.AppOpsManager.OP_POST_PROMOTED_NOTIFICATIONS;
 import static android.app.AppOpsManager.OP_RECEIVE_SENSITIVE_NOTIFICATIONS;
 import static android.app.Flags.nmContextualDisplayLaunch;
+import static android.app.Flags.nmOldNasMigrationCleanup;
 import static android.app.Flags.nmRemoveMustHaveFlags;
 import static android.app.Flags.nmUpdatableNas;
 import static android.app.Flags.refactorModesCode;
@@ -1121,6 +1122,10 @@ public class NotificationManagerService extends SystemService {
 
     @VisibleForTesting
     void setNASMigrationDone(int baseUserId) {
+        if (nmOldNasMigrationCleanup()) {
+            throw new IllegalStateException(
+                    "Can't be used when nm_old_nas_migration_cleanup is enabled");
+        }
         for (int profileId : mUm.getProfileIds(baseUserId, false)) {
             Secure.putIntForUser(getContext().getContentResolver(),
                     Secure.NAS_SETTINGS_UPDATED, 1, profileId);
@@ -1129,6 +1134,10 @@ public class NotificationManagerService extends SystemService {
 
     @VisibleForTesting
     boolean isNASMigrationDone(int userId) {
+        if (nmOldNasMigrationCleanup()) {
+            throw new IllegalStateException(
+                    "Can't be used when nm_old_nas_migration_cleanup is enabled");
+        }
         return (Secure.getIntForUser(getContext().getContentResolver(),
                 Secure.NAS_SETTINGS_UPDATED, 0, userId) == 1);
     }
@@ -1145,6 +1154,11 @@ public class NotificationManagerService extends SystemService {
         ArraySet<ComponentName> defaults = mAssistants.getDefaultComponents();
         // We should have only one default assistant by default
         // allowAssistant should execute once in practice
+        if (nmOldNasMigrationCleanup()) {
+            if (defaults.isEmpty()) {
+                mAssistants.resetDefaultFromConfig();
+            }
+        }
         for (int i = 0; i < defaults.size(); i++) {
             ComponentName cn = defaults.valueAt(i);
             if (allowAssistant(userId, cn)) return;
@@ -3917,7 +3931,9 @@ public class NotificationManagerService extends SystemService {
             }
             mHistoryManager.onBootPhaseAppsCanStart();
             mPreferencesHelper.onBootPhaseAppsCanStart();
-            migrateDefaultNAS();
+            if (!nmOldNasMigrationCleanup()) {
+                migrateDefaultNAS();
+            }
             migrateStatusBarIconSettings();
             maybeShowInitialReviewPermissionsNotification();
 
@@ -7977,8 +7993,13 @@ public class NotificationManagerService extends SystemService {
 
         @Override
         public void setNASMigrationDoneAndResetDefault(int userId, boolean loadFromConfig) {
+            if (nmOldNasMigrationCleanup()) {
+                throw new IllegalStateException(
+                        "Can't be used when nm_old_nas_migration_cleanup is enabled");
+            }
             checkCallerIsSystem();
             setNASMigrationDone(userId);
+
             if (loadFromConfig) {
                 mAssistants.resetDefaultFromConfig();
             } else {
@@ -14879,9 +14900,11 @@ public class NotificationManagerService extends SystemService {
             for (UserInfo userInfo : activeUsers) {
                 int userId = userInfo.getUserHandle().getIdentifier();
                 if (!hasUserSet(userId)) {
-                    if (!isNASMigrationDone(userId)) {
-                        resetDefaultFromConfig();
-                        setNASMigrationDone(userId);
+                    if (!nmOldNasMigrationCleanup()) {
+                        if (!isNASMigrationDone(userId)) {
+                            resetDefaultFromConfig();
+                            setNASMigrationDone(userId);
+                        }
                     }
                     Slog.d(TAG, "Approving default notification assistant for user " + userId);
                     setDefaultAssistantForUser(userId);

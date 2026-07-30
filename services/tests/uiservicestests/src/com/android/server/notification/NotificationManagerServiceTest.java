@@ -26,6 +26,7 @@ import static android.app.ActivityManagerInternal.ServiceNotificationPolicy.SHOW
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI;
 import static android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH;
+import static android.app.Flags.FLAG_NM_OLD_NAS_MIGRATION_CLEANUP;
 import static android.app.Flags.FLAG_NM_UPDATABLE_NAS;
 import static android.app.Flags.FLAG_REFACTOR_MODES_CODE;
 import static android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON;
@@ -7675,6 +7676,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_NM_OLD_NAS_MIGRATION_CLEANUP)
     public void testSetNASMigrationDoneAndResetDefault_enableNAS() throws Exception {
         int userId = 10;
         setNASMigrationDone(false, userId);
@@ -7687,6 +7689,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_NM_OLD_NAS_MIGRATION_CLEANUP)
     public void testSetNASMigrationDoneAndResetDefault_disableNAS() throws Exception {
         int userId = 10;
         setNASMigrationDone(false, userId);
@@ -7699,6 +7702,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_NM_OLD_NAS_MIGRATION_CLEANUP)
     public void testSetNASMigrationDoneAndResetDefault_multiProfile() throws Exception {
         int userId1 = 11;
         int userId2 = 12; //work profile
@@ -7714,6 +7718,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_NM_OLD_NAS_MIGRATION_CLEANUP)
     public void testSetNASMigrationDoneAndResetDefault_multiUser() throws Exception {
         int userId1 = 11;
         int userId2 = 12;
@@ -12392,6 +12397,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_NM_OLD_NAS_MIGRATION_CLEANUP)
     public void testNASSettingUpgrade_userSetNull() throws RemoteException {
         int userId = 11;
         setUsers(new int[]{userId});
@@ -12404,6 +12410,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_NM_OLD_NAS_MIGRATION_CLEANUP)
     public void testNASSettingUpgrade_userSet() throws RemoteException {
         ComponentName defaultComponent = ComponentName.unflattenFromString("package/Component1");
         TestableNotificationManagerService service = spy(mService);
@@ -12423,6 +12430,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_NM_OLD_NAS_MIGRATION_CLEANUP)
     public void testNASSettingUpgrade_multiUser() throws RemoteException {
         ComponentName oldDefaultComponent = ComponentName.unflattenFromString("package/Component1");
         ComponentName newDefaultComponent = ComponentName.unflattenFromString("package/Component2");
@@ -12451,6 +12459,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_NM_OLD_NAS_MIGRATION_CLEANUP)
     public void testNASSettingUpgrade_multiProfile() throws RemoteException {
         ComponentName oldDefaultComponent = ComponentName.unflattenFromString("package/Component1");
         ComponentName newDefaultComponent = ComponentName.unflattenFromString("package/Component2");
@@ -12475,6 +12484,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @DisableFlags(FLAG_NM_OLD_NAS_MIGRATION_CLEANUP)
     public void testNASSettingUpgrade_clearDataAfterMigrationIsDone() throws RemoteException {
         ComponentName defaultComponent = ComponentName.unflattenFromString("package/Component");
         TestableNotificationManagerService service = spy(mService);

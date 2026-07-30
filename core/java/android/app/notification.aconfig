@@ -91,6 +91,13 @@ flag {
 }
 
 flag {
+  name: "nm_old_nas_migration_cleanup"
+  namespace: "notifications"
+  description: "Cleanup the old NAS migration logic from Android S"
+  bug: "538101579"
+}
+
+flag {
   name: "nm_summarization"
   namespace: "systemui"
   description: "Allows the NAS to summarize notifications"
