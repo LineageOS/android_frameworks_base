@@ -58,6 +58,7 @@ import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.insight.interaction.ReturnHintReport;
 import android.service.personalcontext.understander.FeedbackRequest;
+import android.service.personalcontext.understander.RegistrationResponse;
 import android.util.Log;
 import android.view.autofill.AutofillId;
 
@@ -202,6 +203,36 @@ public final class PersonalContextManager {
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public static final String EXTRA_PROMPT_REQUEST =
             "android.service.personalcontext.extra.PROMPT_REQUEST";
+
+    /**
+     * Activity Action: Start an activity that prompts the user with understander-specific
+     * consent information.
+     *
+     * <p>This action is handled by an activity in the package of the understander component.
+     * If no activity is specified, this consent introduction is skipped and the user is directly
+     * prompted with system consent dialog for the understander.
+     *
+     * <p>The result of this activity should be passed back through the
+     * {@link android.os.ResultReceiver} stored in
+     * {@link #EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO_RESULT_RECEIVER} extra.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
+    public static final String ACTION_LAUNCH_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO =
+            "android.service.personalcontext.action"
+                    + ".LAUNCH_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO";
+
+    /**
+     * The name of the extra passed to an activity that contains a
+     * {@link android.service.personalcontext.understander.RegistrationRequest} to reference
+     * in responding the registration intro step.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public static final String EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO_REQUEST =
+            "android.service.personalcontext.extra"
+                    + ".PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO_REQUEST";
 
     private final Context mContext;
     private final IPersonalContextManager mService;
@@ -1128,6 +1159,18 @@ public final class PersonalContextManager {
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
+    }
+
+    /**
+     * Responds to an understander registration request.
+     *
+     * @param response The response to return.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void respondToUnderstanderRegistrationRequest(@NonNull RegistrationResponse response) {
+        Objects.requireNonNull(response, "response must not be null");
+        response.getRequest().getResultReceiver().send(response.getResponse(), null);
     }
 
     /**

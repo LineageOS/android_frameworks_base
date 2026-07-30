@@ -47,6 +47,7 @@ import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
@@ -55,9 +56,11 @@ import android.content.pm.ServiceInfo;
 import android.content.pm.UserInfo;
 import android.database.ContentObserver;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.os.ParcelUuid;
 import android.os.ParcelableException;
 import android.os.Process;
+import android.os.ResultReceiver;
 import android.os.UserHandle;
 import android.os.test.FakePermissionEnforcer;
 import android.platform.test.annotations.DisableFlags;
@@ -77,6 +80,8 @@ import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
+import android.service.personalcontext.understander.RegistrationRequest;
+import android.service.personalcontext.understander.RegistrationResponse;
 import android.testing.TestableContext;
 import android.util.ArrayMap;
 
@@ -1269,6 +1274,167 @@ public class PersonalContextManagerServiceTest {
         assertThat(startedIntent.getIntExtra(
                 PersonalContextManager.EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_TYPE, -1))
                 .isEqualTo(PersonalContextManager.UNDERSTANDER_TYPE_AGENT);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testRequestUnderstanderEnabled_notPrevEnabled_customConsentConfirmed()
+            throws Exception {
+        mService.onUserStarting(mUser1);
+        mFakePermissionEnforcer.grant(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
+        final ComponentName componentName = new ComponentName("test.pkg", "TestService");
+
+        // Mock custom consent activity exists
+        final ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.activityInfo = new ActivityInfo();
+        resolveInfo.activityInfo.packageName = componentName.getPackageName();
+        resolveInfo.activityInfo.name = "ConsentIntroActivity";
+
+        ArgumentMatcher<Intent> intentMatcher =
+                intent -> PersonalContextManager
+                        .ACTION_LAUNCH_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO
+                        .equals(intent.getAction())
+                        && componentName.getPackageName().equals(intent.getPackage());
+
+        when(mPackageManager.queryIntentActivitiesAsUser(
+                        argThat(intentMatcher), any(), anyInt()))
+                .thenReturn(List.of(resolveInfo));
+
+        mBinderService.requestUnderstanderEnabled(
+                mMetadataUser1, componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT);
+
+        // Verify it was NOT enabled directly
+        verify(mUnderstanderSettings, never()).setUnderstanderEnabled(
+                any(), anyInt(), any(Boolean.class));
+
+        // Verify custom consent intro activity was started
+        List<Intent> startedIntents = mContext.getStartedIntents();
+        assertThat(startedIntents).hasSize(1);
+        Intent customConsentIntent = startedIntents.get(0);
+        assertThat(customConsentIntent.getAction()).isEqualTo(
+                PersonalContextManager.ACTION_LAUNCH_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO);
+        assertThat(customConsentIntent.getPackage()).isEqualTo(componentName.getPackageName());
+
+        final RegistrationRequest request = customConsentIntent.getParcelableExtra(
+                PersonalContextManager.EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO_REQUEST,
+                RegistrationRequest.class);
+        assertThat(request).isNotNull();
+        final ResultReceiver resultReceiver = request.getResultReceiver();
+        assertThat(resultReceiver).isNotNull();
+
+        // Send confirmed response to ResultReceiver
+        resultReceiver.send(RegistrationResponse.RESPONSE_PROCEED, null);
+
+        // Verify the system UI's request-enable activity is now started
+        startedIntents = mContext.getStartedIntents();
+        assertThat(startedIntents).hasSize(2);
+        Intent startedIntent = startedIntents.get(1);
+        assertThat(startedIntent.getAction()).isEqualTo(
+                PersonalContextManager.ACTION_REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER);
+        assertThat(startedIntent.getPackage()).isEqualTo(
+                mContext.getString(com.android.internal.R.string.config_systemUi));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testRequestUnderstanderEnabled_notPrevEnabled_customConsentCancelled()
+            throws Exception {
+        mService.onUserStarting(mUser1);
+        mFakePermissionEnforcer.grant(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
+        final ComponentName componentName = new ComponentName("test.pkg", "TestService");
+
+        // Mock custom consent activity exists
+        final ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.activityInfo = new ActivityInfo();
+        resolveInfo.activityInfo.packageName = componentName.getPackageName();
+        resolveInfo.activityInfo.name = "ConsentIntroActivity";
+
+        ArgumentMatcher<Intent> intentMatcher =
+                intent -> PersonalContextManager
+                        .ACTION_LAUNCH_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO
+                        .equals(intent.getAction())
+                        && componentName.getPackageName().equals(intent.getPackage());
+
+        when(mPackageManager.queryIntentActivitiesAsUser(
+                        argThat(intentMatcher), any(), anyInt()))
+                .thenReturn(List.of(resolveInfo));
+
+        mBinderService.requestUnderstanderEnabled(
+                mMetadataUser1, componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT);
+
+        // Verify custom consent intro activity was started
+        List<Intent> startedIntents = mContext.getStartedIntents();
+        assertThat(startedIntents).hasSize(1);
+        Intent customConsentIntent = startedIntents.get(0);
+        assertThat(customConsentIntent.getAction()).isEqualTo(
+                PersonalContextManager.ACTION_LAUNCH_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO);
+
+        final RegistrationRequest request = customConsentIntent.getParcelableExtra(
+                PersonalContextManager.EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO_REQUEST,
+                RegistrationRequest.class);
+        assertThat(request).isNotNull();
+        final ResultReceiver resultReceiver = request.getResultReceiver();
+        assertThat(resultReceiver).isNotNull();
+
+        // Send cancelled response to ResultReceiver
+        resultReceiver.send(RegistrationResponse.RESPONSE_CANCEL, null);
+
+        // Verify the system UI's request-enable activity is NOT started
+        startedIntents = mContext.getStartedIntents();
+        assertThat(startedIntents).hasSize(1);
+    }
+
+    @Test
+    public void testRegistrationRequest_builderAndGetters() {
+        final ComponentName componentName = new ComponentName("test.pkg", "TestService");
+        final int type = PersonalContextManager.UNDERSTANDER_TYPE_AGENT;
+        final ResultReceiver resultReceiver = new ResultReceiver(null);
+
+        final RegistrationRequest request =
+                new RegistrationRequest(componentName, type, resultReceiver);
+
+        assertThat(request.getComponentName()).isEqualTo(componentName);
+        assertThat(request.getType()).isEqualTo(type);
+        assertThat(request.getResultReceiver()).isEqualTo(resultReceiver);
+    }
+
+    @Test
+    public void testRegistrationRequest_parcelable() {
+        final ComponentName componentName = new ComponentName("test.pkg", "TestService");
+        final int type = PersonalContextManager.UNDERSTANDER_TYPE_AGENT;
+        final ResultReceiver resultReceiver = new ResultReceiver(null);
+
+        final RegistrationRequest request =
+                new RegistrationRequest(componentName, type, resultReceiver);
+
+        final Parcel parcel = Parcel.obtain();
+        final RegistrationRequest outputRequest;
+        try {
+            request.writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+            outputRequest = RegistrationRequest.CREATOR.createFromParcel(parcel);
+        } finally {
+            parcel.recycle();
+        }
+
+        assertThat(outputRequest.getComponentName()).isEqualTo(componentName);
+        assertThat(outputRequest.getType()).isEqualTo(type);
+        assertThat(outputRequest.getResultReceiver()).isNotNull();
+    }
+
+    @Test
+    public void testRegistrationResponse_getters() {
+        final ComponentName componentName = new ComponentName("test.pkg", "TestService");
+        final int type = PersonalContextManager.UNDERSTANDER_TYPE_AGENT;
+        final ResultReceiver resultReceiver = new ResultReceiver(null);
+        final RegistrationRequest request =
+                new RegistrationRequest(componentName, type, resultReceiver);
+
+        final int responseCode = RegistrationResponse.RESPONSE_PROCEED;
+        final RegistrationResponse response = new RegistrationResponse(request, responseCode);
+
+        assertThat(response.getRequest()).isEqualTo(request);
+        assertThat(response.getResponse()).isEqualTo(responseCode);
     }
 
     @Test
