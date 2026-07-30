@@ -60,6 +60,7 @@ android_library {
     ],
     platform_apis: true,
     static_libs: [
+        "com.google.android.material_material",
         "PlatformComposeCore",
         "android-support-core-ui",
         "android-support-v7-recyclerview",
@@ -76,10 +77,12 @@ android_library {
         "androidx.compose.foundation_foundation-layout",
         "printspooler_aconfig_flags_java_lib",
         "android.print.flags-aconfig-java",
+        "aconfig_settingslib_flags_java_lib",
         "statslog-printspooler",
     ],
     flags_packages: [
         "printspooler_aconfig_declarations",
+        "aconfig_settingslib_flags",
     ],
     manifest: "AndroidManifest.xml",
 }

@@ -104,6 +104,9 @@ public class AddPrinterActivity extends ListActivity implements AdapterView.OnIt
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        if (com.android.settingslib.flags.Flags.enableFocusRings()) {
+            setTheme(R.style.Theme_AddPrinterActivity_FocusRings);
+        }
         super.onCreate(savedInstanceState);
 
         setContentView(R.layout.add_printer_activity);

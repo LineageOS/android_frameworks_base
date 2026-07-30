@@ -15,21 +15,68 @@
 -->
 
 <resources xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Default base themes (without Focus Rings) -->
     <style name="Theme.AddPrinterActivity" parent="@android:style/Theme.DeviceDefault.Light.Dialog">
         <item name="android:listSeparatorTextViewStyle">@style/ListSeparator</item>
         <item name="android:textAppearanceListItemSecondary">@style/ListItemSecondary</item>
+        <item name="focusRingsEnabled">false</item>
     </style>
 
-    <style name="Theme.SelectPrinterActivity"
-           parent="android:style/Theme.DeviceDefault.Light">
+    <style name="Theme.SelectPrinterActivity" parent="@android:style/Theme.DeviceDefault.Light">
         <item name="android:textAppearanceListItemSecondary">@style/ListItemSecondary</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="focusRingsEnabled">false</item>
     </style>
 
     <style name="Theme.PrintActivity" parent="@android:style/Theme.DeviceDefault.Light">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="focusRingsEnabled">false</item>
+    </style>
+
+    <!-- Focus ring enabled themes guarded by Flags.enableFocusRings() -->
+    <style name="Theme.AddPrinterActivity.FocusRings" parent="Theme.AddPrinterActivity">
+        <item name="focusRingsEnabled">true</item>
+        <item name="focusRingsOuterStrokeColor">?android:attr/colorAccent</item>
+        <item name="focusRingsInnerStrokeColor">?android:attr/colorBackground</item>
+        <item name="focusRingsOuterStrokeWidth">@dimen/mtrl_focus_ring_outer_stroke_width</item>
+        <item name="focusRingsInnerStrokeWidth">@dimen/mtrl_focus_ring_inner_stroke_width</item>
+        <item name="focusRingsInnerStrokeInset">3dp</item>
+        <item name="android:selectableItemBackground">@drawable/print_spooler_item_background</item>
+        <item name="selectableItemBackground">@drawable/print_spooler_item_background</item>
+        <item name="android:listSelector">@drawable/print_spooler_item_background</item>
+        <item name="android:listChoiceBackgroundIndicator">@drawable/print_spooler_item_background</item>
+    </style>
+
+    <style name="Theme.SelectPrinterActivity.FocusRings" parent="Theme.SelectPrinterActivity">
+        <item name="focusRingsEnabled">true</item>
+        <item name="focusRingsOuterStrokeColor">?android:attr/colorAccent</item>
+        <item name="focusRingsInnerStrokeColor">?android:attr/colorBackground</item>
+        <item name="focusRingsOuterStrokeWidth">@dimen/mtrl_focus_ring_outer_stroke_width</item>
+        <item name="focusRingsInnerStrokeWidth">@dimen/mtrl_focus_ring_inner_stroke_width</item>
+        <item name="focusRingsInnerStrokeInset">3dp</item>
+        <item name="android:selectableItemBackground">@drawable/print_spooler_item_background</item>
+        <item name="selectableItemBackground">@drawable/print_spooler_item_background</item>
+        <item name="android:selectableItemBackgroundBorderless">@drawable/print_spooler_item_background</item>
+        <item name="selectableItemBackgroundBorderless">@drawable/print_spooler_item_background</item>
+        <item name="android:listSelector">@drawable/print_spooler_spinner_list_selector</item>
+        <item name="android:listChoiceBackgroundIndicator">@drawable/print_spooler_item_background</item>
+    </style>
+
+    <style name="Theme.PrintActivity.FocusRings" parent="Theme.PrintActivity">
+        <item name="focusRingsEnabled">true</item>
+        <item name="focusRingsOuterStrokeColor">?android:attr/colorAccent</item>
+        <item name="focusRingsInnerStrokeColor">?android:attr/colorBackground</item>
+        <item name="focusRingsOuterStrokeWidth">@dimen/mtrl_focus_ring_outer_stroke_width</item>
+        <item name="focusRingsInnerStrokeWidth">@dimen/mtrl_focus_ring_inner_stroke_width</item>
+        <item name="focusRingsInnerStrokeInset">3dp</item>
+        <item name="android:selectableItemBackground">@drawable/print_spooler_item_background</item>
+        <item name="selectableItemBackground">@drawable/print_spooler_item_background</item>
+        <item name="android:selectableItemBackgroundBorderless">@drawable/print_spooler_item_background</item>
+        <item name="selectableItemBackgroundBorderless">@drawable/print_spooler_item_background</item>
+        <item name="android:listSelector">@drawable/print_spooler_spinner_list_selector</item>
+        <item name="android:listChoiceBackgroundIndicator">@drawable/print_spooler_item_background</item>
     </style>
 
     <style name="Theme.PrintPreviewActivity" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">

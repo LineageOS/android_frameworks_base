@@ -281,6 +281,9 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        if (com.android.settingslib.flags.Flags.enableFocusRings()) {
+            setTheme(R.style.Theme_PrintActivity_FocusRings);
+        }
         super.onCreate(savedInstanceState);
 
         setTitle(R.string.print_dialog);
@@ -1600,6 +1603,21 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
         mRangeOptionsSpinner.setOnItemSelectedListener(itemSelectedListener);
         updatePageRangeOptions(PrintDocumentInfo.PAGE_COUNT_UNKNOWN);
 
+        if (com.android.settingslib.flags.Flags.enableFocusRings()) {
+            mDestinationSpinner.setForeground(
+                    getDrawable(R.drawable.print_spooler_item_background));
+            mMediaSizeSpinner.setForeground(
+                    getDrawable(R.drawable.print_spooler_item_background));
+            mColorModeSpinner.setForeground(
+                    getDrawable(R.drawable.print_spooler_item_background));
+            mDuplexModeSpinner.setForeground(
+                    getDrawable(R.drawable.print_spooler_item_background));
+            mOrientationSpinner.setForeground(
+                    getDrawable(R.drawable.print_spooler_item_background));
+            mRangeOptionsSpinner.setForeground(
+                    getDrawable(R.drawable.print_spooler_item_background));
+        }
+
         // Page range
         mPageRangeTitle = findViewById(R.id.page_range_title);
         mPageRangeEditText = findViewById(R.id.page_range_edittext);
@@ -1610,6 +1628,10 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
 
         // Advanced options button.
         mMoreOptionsButton = findViewById(R.id.more_options_button);
+        if (com.android.settingslib.flags.Flags.enableFocusRings()) {
+            mMoreOptionsButton.setBackground(
+                    getDrawable(R.drawable.print_spooler_item_background));
+        }
         mMoreOptionsButton.setOnClickListener(clickListener);
 
         // Action buttons
