@@ -8693,6 +8693,8 @@ public class RemoteViews implements Parcelable, Filter {
             v.setTagInternal(R.id.remote_views_override_id, mViewId);
         }
         v.setTagInternal(R.id.widget_frame, rv.getLayoutId());
+        v.setTagInternal(R.id.remote_views_application_info,
+                contextForResources.getApplicationInfo());
         return v;
     }
 
@@ -8966,6 +8968,27 @@ public class RemoteViews implements Parcelable, Filter {
         if (previousLayoutId == null) {
             return false;
         }
+        if (mApplication != null) {
+            Object tag = v.getTag(R.id.remote_views_application_info);
+            // Application info on the remote view sent by the provider app.
+            // Whereas mApplication is the application info of the existing RemoteViews.
+            ApplicationInfo viewAppInfo = tag instanceof ApplicationInfo ai ? ai : null;
+
+            if (viewAppInfo == null
+                    || !Objects.equals(mApplication.sourceDir, viewAppInfo.sourceDir)) {
+                if (Log.isLoggable(LOG_TAG, Log.DEBUG)) {
+                    Log.d(
+                            LOG_TAG,
+                            "canRecycleView: App potentially updated; skipping recycling."
+                                    + "Expected sourceDir: "
+                                    + mApplication.sourceDir
+                                    + ", View has sourceDir: "
+                                    + (viewAppInfo == null ? "null" : viewAppInfo.sourceDir));
+                }
+                return false;
+            }
+        }
+
         Integer overrideIdTag = (Integer) v.getTag(R.id.remote_views_override_id);
         int overrideId = overrideIdTag == null ? View.NO_ID : overrideIdTag;
         // If mViewId is View.NO_ID, we only recycle if overrideId is also View.NO_ID.
