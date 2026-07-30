@@ -333,8 +333,8 @@ public final class DataLeakPreventionService {
                 @NonNull List<Integer> sourceUids,
                 int targetUid,
                 @ScreenRecordingSessionState int sessionState) {
-            // TODO: b/522112506 - implement
-            return new DataLeakPreventionVerdictAllow();
+            return checkScreenCaptureAction(sourceUids, targetUid);
+            // TODO: b/522112506 - implement logging
         }
 
         @Override
