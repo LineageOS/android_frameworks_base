@@ -83,6 +83,18 @@ public final class ComputerControlUtils {
         }
     }
 
+    /** Returns the human-readable name for the given package name. */
+    @Nullable
+    public static String getAppLabel(@NonNull String packageName,
+            @NonNull PackageManager packageManager) {
+        final ApplicationInfo info = getApplicationInfo(packageName, packageManager);
+        if (info == null) {
+            return null;
+        }
+        final CharSequence label = packageManager.getApplicationLabel(info);
+        return label.toString();
+    }
+
     /** Returns whether the given package is marked as test-only. */
     public static boolean isPackageTestOnly(@NonNull ApplicationInfo applicationInfo) {
         return (applicationInfo.flags & ApplicationInfo.FLAG_TEST_ONLY) != 0;
