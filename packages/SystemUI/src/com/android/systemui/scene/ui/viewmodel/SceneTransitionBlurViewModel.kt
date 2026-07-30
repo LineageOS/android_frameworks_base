@@ -377,6 +377,10 @@ constructor(
     }
 
     private fun TransitionState.computeBackgroundBlurScale(blurRadius: Float? = null): Float {
+        if (!wallpaperInteractor.isWallpaperZoomEnabled) {
+            return 1f
+        }
+
         val scaleForBouncerOrCommunal =
             when (this) {
                 is ChangeScene ->
