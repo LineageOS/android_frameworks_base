@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.FloatRange;
 import android.annotation.NonNull;
 
 /**
@@ -51,7 +52,7 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
     private float mDragMultiplier = 1.0f;
 
     @Override
-    public void setDragMultiplier(float multiplier) {
+    public void setDragMultiplier(@FloatRange(fromInclusive = false, from = 0f) float multiplier) {
         if (multiplier <= 0f) {
             throw new IllegalArgumentException("Drag multiplier must be positive");
         }
@@ -59,6 +60,7 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
     }
 
     @Override
+    @FloatRange(fromInclusive = false, from = 0f)
     public float getDragMultiplier() {
         return mDragMultiplier;
     }
