@@ -157,6 +157,7 @@ final class KeyGestureController {
     private static final int MSG_ACCESSIBILITY_SHORTCUT = 4;
     private static final int MSG_SCREENSHOT_SHORTCUT = 5;
     private static final int MSG_EXIT_FOCUSED_APP = 6;
+    private static final int MSG_SHOW_TOAST = 7;
 
     // must match: config_settingsKeyBehavior in config.xml
     private static final int SETTINGS_KEY_BEHAVIOR_SETTINGS_ACTIVITY = 0;
@@ -178,8 +179,10 @@ final class KeyGestureController {
     // Increase the chord delay when taking a screenshot from the keyguard
     private static final float KEYGUARD_SCREENSHOT_CHORD_DELAY_MULTIPLIER = 2.5f;
 
+    // Duration to long press escape to show toast when app is capturing keyboard keys
+    private static final long LONG_PRESS_DURATION_FOR_TOAST_MS = 3000;
     // Duration to long press escape to exit application when app is capturing keyboard keys
-    private static final long LONG_PRESS_DURATION_FOR_EXIT_APP_MS = 1000;
+    private static final long LONG_PRESS_DURATION_FOR_EXIT_APP_MS = 5000;
 
     @LongDef(prefix = {"KEY_INTERCEPT_RESULT_"}, value = {
             KEY_INTERCEPT_RESULT_NOT_CONSUMED_GO_FALLBACK,
@@ -892,11 +895,6 @@ final class KeyGestureController {
                 //  logic doesn't have access to focused token. Refactor this so that we don't
                 //  have this custom logic to detect long press.
                 if (firstDown && canFocusedWindowCaptureKeys(focusedToken)) {
-                    // Toast to quit application is shown on key down for ESCAPE key, when the
-                    // focused window is capturing keys.
-                    Toast.makeText(mContext, UiThread.get().getLooper(),
-                            mContext.getString(R.string.exit_toast_on_long_press_escape),
-                            Toast.LENGTH_SHORT).show();
                     handleKeyGesture(event.getDeviceId(), new int[]{KeyEvent.KEYCODE_ESCAPE},
                             metaState, KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_TASK,
                             KeyGestureEvent.ACTION_GESTURE_START,
@@ -908,11 +906,24 @@ final class KeyGestureController {
                             KeyGestureEvent.ACTION_GESTURE_COMPLETE,
                             displayId, /* flags= */0, /* appLaunchData= */ null,
                             /* appAction = */null);
-                    Message msg = Message.obtain(mHandler, MSG_EXIT_FOCUSED_APP, eventToSend);
-                    mHandler.sendMessageDelayed(msg, LONG_PRESS_DURATION_FOR_EXIT_APP_MS);
+                    Message showToastMsg = Message.obtain(mHandler, MSG_SHOW_TOAST);
+                    mHandler.sendMessageDelayed(showToastMsg, LONG_PRESS_DURATION_FOR_TOAST_MS);
+                    Message exitAppMsg = Message.obtain(mHandler,
+                            MSG_EXIT_FOCUSED_APP,
+                            eventToSend);
+                    mHandler.sendMessageDelayed(exitAppMsg,
+                            LONG_PRESS_DURATION_FOR_EXIT_APP_MS);
                 } else if (!down) {
+                    boolean cancelGesture = false;
+                    if (mHandler.hasMessages(MSG_SHOW_TOAST)) {
+                        mHandler.removeMessages(MSG_SHOW_TOAST);
+                        cancelGesture = true;
+                    }
                     if (mHandler.hasMessages(MSG_EXIT_FOCUSED_APP)) {
                         mHandler.removeMessages(MSG_EXIT_FOCUSED_APP);
+                        cancelGesture = true;
+                    }
+                    if (cancelGesture) {
                         handleKeyGesture(event.getDeviceId(), new int[]{KeyEvent.KEYCODE_ESCAPE},
                                 metaState, KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_TASK,
                                 KeyGestureEvent.ACTION_GESTURE_COMPLETE, displayId, focusedToken,
@@ -1700,6 +1711,13 @@ final class KeyGestureController {
                 break;
             case MSG_SCREENSHOT_SHORTCUT:
                 takeScreenshot(msg.arg1, msg.arg2);
+                break;
+            case MSG_SHOW_TOAST:
+                // Toast to quit application is shown 3 seconds after the ESCAPE key is pressed, and
+                // 2 seconds before the application is terminated.
+                Toast.makeText(mContext, UiThread.get().getLooper(),
+                        mContext.getString(R.string.exit_toast_on_long_press_escape),
+                        Toast.LENGTH_SHORT).show();
                 break;
             case MSG_EXIT_FOCUSED_APP:
                 handleKeyGesture((AidlKeyGestureEvent) msg.obj, /* focusedToken= */null);
