@@ -16,8 +16,6 @@
 
 package com.android.server.display.brightness.clamper;
 
-
-import android.content.ContentResolver;
 import android.content.Context;
 import android.hardware.display.DisplayManagerInternal;
 import android.os.Handler;
@@ -38,7 +36,6 @@ import java.io.PrintWriter;
  * lux conditions and user preferred minimum.
  */
 public class BrightnessLowLuxModifier extends BrightnessModifier implements
-        BrightnessClamperController.UserSwitchListener,
         BrightnessClamperController.StatefulModifier {
 
     // To enable these logs, run:
@@ -46,7 +43,6 @@ public class BrightnessLowLuxModifier extends BrightnessModifier implements
     private static final String TAG = "BrightnessLowLuxModifier";
     private static final boolean DEBUG = DebugUtils.isDebuggable(TAG);
     private static final float MIN_NITS_DEFAULT = 0.2f;
-    private final ContentResolver mContentResolver;
     private final Handler mHandler;
     private final BrightnessClamperController.ClamperChangeListener mChangeListener;
     @BrightnessReason.Modifier
@@ -65,7 +61,6 @@ public class BrightnessLowLuxModifier extends BrightnessModifier implements
 
         mChangeListener = listener;
         mHandler = handler;
-        mContentResolver = context.getContentResolver();
         mDisplayDeviceConfig = displayDeviceConfig;
         mHandler.post(() -> {
             start();
@@ -183,11 +178,6 @@ public class BrightnessLowLuxModifier extends BrightnessModifier implements
     @Override
     public boolean shouldListenToLightSensor() {
         return true;
-    }
-
-    @Override
-    public void onSwitchUser() {
-        recalculateLowerBound();
     }
 
     @Override
