@@ -16,6 +16,8 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
+
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
 import java.util.Arrays;
@@ -42,9 +44,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * converted to 1. Consequently, objects with identity hashes 0 and 1 share the same stored value
  * and may clash, causing rare false positives in contains(), which is acceptable for out
  * dirty-tracking use case (rare unneeded re-tracing).
- *
- * @hide
  */
+@Hide
 public final class ChangeLog_DirtySet {
     // Must be a power of 2 for fast modulo operations
     public static final int INITIAL_CAPACITY = (1 << 10);
