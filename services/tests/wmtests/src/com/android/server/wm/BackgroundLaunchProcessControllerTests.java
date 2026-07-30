@@ -22,7 +22,7 @@ import static com.android.server.wm.ActivityTaskManagerService.APP_SWITCH_DISALL
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_BOUND_BY_FOREGROUND;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_FOREGROUND;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_GRACE_PERIOD;
-import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_PERMISSION;
+import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_INSTRUMENTATION;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_TOKEN;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_BLOCK;
 
@@ -48,7 +48,6 @@ import org.junit.runners.JUnit4;
 
 import java.time.Duration;
 import java.time.Instant;
-
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
@@ -139,7 +138,7 @@ public class BackgroundLaunchProcessControllerTests {
                 mHasBackgroundActivityStartPrivileges,
                 mLastStopAppSwitchesTime, mLastActivityLaunchTime,
                 mLastActivityFinishTime);
-        assertThat(balVerdict.getCode()).isEqualTo(BAL_ALLOW_PERMISSION);
+        assertThat(balVerdict.getCode()).isEqualTo(BAL_ALLOW_INSTRUMENTATION);
     }
 
     @Test
