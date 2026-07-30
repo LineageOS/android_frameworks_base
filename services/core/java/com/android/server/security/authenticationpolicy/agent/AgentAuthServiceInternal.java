@@ -23,11 +23,13 @@ import android.security.authenticationpolicy.ICreateCrossDeviceAuthenticationCal
 import android.security.authenticationpolicy.IDeserializeCrossDeviceAuthenticationCallback;
 import android.security.authenticationpolicy.IParseCrossDeviceAuthenticationCallback;
 
+import java.util.UUID;
+
 /** Internal interface for the AgentAuthService. */
 public interface AgentAuthServiceInternal {
     /** Creates a cross-device authentication request. */
     void createCrossDeviceAuthenticationRequest(
-            String obfuscatedDeviceId,
+            UUID associationToken,
             String requestingPackageName,
             ICreateCrossDeviceAuthenticationCallback callback);
 

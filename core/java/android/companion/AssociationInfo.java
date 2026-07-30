@@ -37,15 +37,12 @@ import com.android.internal.util.CollectionUtils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.SecureRandom;
 import java.util.Date;
-import java.util.HexFormat;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Details for a specific "association" that has been established between an app and companion
@@ -115,7 +112,7 @@ public final class AssociationInfo implements Parcelable {
     @Nullable
     private final DeviceId mDeviceId;
     @NonNull
-    private final String mObfuscatedId;
+    private final UUID mAssociationToken;
     @Nullable
     private final List<String> mPackagesToNotify;
     /**
@@ -176,9 +173,9 @@ public final class AssociationInfo implements Parcelable {
         mTransportFlags = builder.mTransportFlags;
         mDeviceIcon = builder.mDeviceIcon;
         mDeviceId = builder.mDeviceId;
-        mObfuscatedId = builder.mObfuscatedId != null
-                ? builder.mObfuscatedId
-                : generateObfuscatedId();
+        mAssociationToken = builder.mAssociationToken != null
+                ? builder.mAssociationToken
+                : UUID.randomUUID();
         mPackagesToNotify = builder.mPackagesToNotify;
         mMetadata = builder.mMetadata;
         mTimeMetadataSentMs = builder.mTimeMetadataSentMs;
@@ -224,22 +221,16 @@ public final class AssociationInfo implements Parcelable {
     }
 
     /**
-     * Association owner app can give this id to other apps to execute actions e.g. request remote
+     * Association owner app can give this token to other apps to execute actions e.g. request remote
      * device authentication on this association without revealing the actual association
      * information.
      *
-     * @return A system generated obfuscated id for this association.
+     * @return A system generated token for this association.
      */
     @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
     @NonNull
-    public String getObfuscatedId() {
-        return mObfuscatedId;
-    }
-
-    private static String generateObfuscatedId() {
-        byte[] bytes = new byte[16];
-        new SecureRandom().nextBytes(bytes);
-        return HexFormat.of().formatHex(bytes);
+    public UUID getAssociationToken() {
+        return mAssociationToken;
     }
 
     /**
@@ -603,14 +594,22 @@ public final class AssociationInfo implements Parcelable {
                 && mTransportFlags == that.mTransportFlags
                 && isSameIcon(mDeviceIcon, that.mDeviceIcon)
                 && Objects.equals(mDeviceId, that.mDeviceId)
-                && MessageDigest.isEqual(mObfuscatedId.getBytes(StandardCharsets.UTF_8),
-                that.mObfuscatedId.getBytes(StandardCharsets.UTF_8))
+                && isEqualConstantTime(mAssociationToken, that.mAssociationToken)
                 && Objects.equals(mPackagesToNotify, that.mPackagesToNotify)
                 && BaseBundle.kindofEquals(mMetadata, that.mMetadata)
                 && mTimeMetadataSentMs == that.mTimeMetadataSentMs
                 && Objects.equals(mExtraPermissions, that.mExtraPermissions)
                 && Arrays.equals(mTrustTypes, that.mTrustTypes)
                 && Arrays.equals(mRequestedTrustTypes, that.mRequestedTrustTypes);
+    }
+
+    private static boolean isEqualConstantTime(@Nullable UUID a, @Nullable UUID b) {
+        if (a == null || b == null) {
+            return a == b;
+        }
+        long diff = (a.getMostSignificantBits() ^ b.getMostSignificantBits())
+                  | (a.getLeastSignificantBits() ^ b.getLeastSignificantBits());
+        return diff == 0L;
     }
 
     private boolean isSameIcon(Icon iconA, Icon iconB) {
@@ -625,7 +624,7 @@ public final class AssociationInfo implements Parcelable {
         return Objects.hash(mId, mUserId, mPackageName, mDeviceMacAddress, mDisplayName,
                 mDeviceProfile, mAssociatedDevice, mSelfManaged, mNotifyOnDeviceNearby, mRevoked,
                 mPending, mTrusted, mTimeApprovedMs, mLastTimeConnectedMs, mSystemDataSyncFlags,
-                mTransportFlags, mDeviceIcon, mDeviceId, mObfuscatedId,
+                mTransportFlags, mDeviceIcon, mDeviceId, mAssociationToken,
                 mPackagesToNotify, mMetadata,
                 mExtraPermissions, mRemoteAiAgentSupported, Arrays.hashCode(mTrustTypes),
                 Arrays.hashCode(mRequestedTrustTypes));
@@ -668,12 +667,8 @@ public final class AssociationInfo implements Parcelable {
             dest.writeInt(0);
         }
 
-        if (mObfuscatedId != null) {
-            dest.writeInt(1);
-            dest.writeString8(mObfuscatedId);
-        } else {
-            dest.writeInt(0);
-        }
+        dest.writeLong(mAssociationToken.getMostSignificantBits());
+        dest.writeLong(mAssociationToken.getLeastSignificantBits());
 
         dest.writeStringList(mPackagesToNotify);
         dest.writePersistableBundle(mMetadata);
@@ -713,11 +708,7 @@ public final class AssociationInfo implements Parcelable {
         } else {
             mDeviceId = null;
         }
-        if (in.readInt() == 1) {
-            mObfuscatedId = in.readString8();
-        } else {
-            mObfuscatedId = generateObfuscatedId();
-        }
+        mAssociationToken = new UUID(in.readLong(), in.readLong());
         mPackagesToNotify = in.createStringArrayList();
         mMetadata = in.readPersistableBundle();
         mTimeMetadataSentMs = in.readLong();
@@ -767,7 +758,7 @@ public final class AssociationInfo implements Parcelable {
         private int mTransportFlags;
         private Icon mDeviceIcon;
         private DeviceId mDeviceId;
-        private String mObfuscatedId;
+        private UUID mAssociationToken;
         private List<String> mPackagesToNotify;
         private PersistableBundle mMetadata = new PersistableBundle(); // Empty bundle by default.
         private long mTimeMetadataSentMs;
@@ -812,7 +803,7 @@ public final class AssociationInfo implements Parcelable {
             mTransportFlags = info.mTransportFlags;
             mDeviceIcon = info.mDeviceIcon;
             mDeviceId = info.mDeviceId;
-            mObfuscatedId = info.mObfuscatedId;
+            mAssociationToken = info.mAssociationToken;
             mPackagesToNotify = info.mPackagesToNotify;
             mMetadata = info.mMetadata;
             mTimeMetadataSentMs = info.mTimeMetadataSentMs;
@@ -832,8 +823,8 @@ public final class AssociationInfo implements Parcelable {
         @TestApi
         @NonNull
         @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
-        public Builder setObfuscatedId(@NonNull String obfuscatedId) {
-            mObfuscatedId = Objects.requireNonNull(obfuscatedId);
+        public Builder setAssociationToken(@NonNull UUID token) {
+            mAssociationToken = Objects.requireNonNull(token);
             return this;
         }
 

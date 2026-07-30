@@ -39,6 +39,7 @@ import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
 import android.os.OutcomeReceiver;
+import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.proximity.IProximityResultCallback;
@@ -48,6 +49,7 @@ import android.util.Slog;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 
@@ -621,7 +623,7 @@ public final class AuthenticationPolicyManager {
      * Creates a new cross-device authentication request associated with the given
      * {@link android.companion.CompanionDeviceManager}'s obfuscated remote device ID. Callers
      * typically get this ID from a companion application which uses
-     * {@link android.companion.AssociationInfo#getObfuscatedId()} to retrieve it along with other
+     * {@link android.companion.AssociationInfo#getAssociationToken()} to retrieve it along with other
      * device information that will be shared with applications.
      * <p>
      * Returns an opaque token to be passed to the remote device and used as a parameter in
@@ -636,22 +638,22 @@ public final class AuthenticationPolicyManager {
      * Use {@link PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES} if the application is signed
      * with a different certificate on the remote device.
      *
-     * @param obfuscatedDeviceId the obfuscated ID of the remote device where this request will
-     *                           be processed
+     * @param associationToken the association token of the remote device where this request will
+     *                         be processed
      * @param callbackExecutor the executor on which to invoke the callback
      * @param callback the receiver for the encrypted request on success, or an exception on failure
      */
     @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
-    public void createCrossDeviceAuthenticationRequest(@NonNull String obfuscatedDeviceId,
+    public void createCrossDeviceAuthenticationRequest(@NonNull UUID associationToken,
             @NonNull @CallbackExecutor Executor callbackExecutor,
             @NonNull OutcomeReceiver<byte[], CrossDeviceAuthenticationException> callback) {
-        Objects.requireNonNull(obfuscatedDeviceId, "obfuscatedDeviceId cannot be null");
+        Objects.requireNonNull(associationToken, "associationToken cannot be null");
         Objects.requireNonNull(callbackExecutor, "callbackExecutor cannot be null");
         Objects.requireNonNull(callback, "callback cannot be null");
 
         try {
             mAuthenticationPolicyService.createCrossDeviceAuthenticationRequestForCaller(
-                    obfuscatedDeviceId,
+                    new ParcelUuid(associationToken),
                     new ICreateCrossDeviceAuthenticationCallback.Stub() {
                         @Override
                         public void onSuccess(byte[] result) {

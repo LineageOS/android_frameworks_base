@@ -65,8 +65,10 @@ import android.hardware.biometrics.BiometricSourceType;
 import android.hardware.biometrics.events.AuthenticationErrorInfo;
 import android.hardware.biometrics.events.AuthenticationFailedInfo;
 import android.hardware.biometrics.events.AuthenticationSucceededInfo;
+import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import java.util.UUID;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
@@ -707,10 +709,11 @@ public class AuthenticationPolicyServiceTest {
                 .thenReturn(new String[]{"com.example.app"});
 
         IAuthenticationPolicyService binder = mAuthenticationPolicyService.getBinderService();
-        binder.createCrossDeviceAuthenticationRequestForCaller("obfuscated_device_id", callback);
+        ParcelUuid associationToken = new ParcelUuid(UUID.randomUUID());
+        binder.createCrossDeviceAuthenticationRequestForCaller(associationToken, callback);
 
         verify(mAgentAuthService).createCrossDeviceAuthenticationRequest(
-                eq("obfuscated_device_id"), eq("com.example.app"), eq(callback));
+                eq(associationToken.getUuid()), eq("com.example.app"), eq(callback));
     }
 
     @Test
@@ -722,7 +725,8 @@ public class AuthenticationPolicyServiceTest {
         when(mPackageManager.getPackagesForUid(anyInt())).thenReturn(null);
 
         IAuthenticationPolicyService binder = mAuthenticationPolicyService.getBinderService();
-        binder.createCrossDeviceAuthenticationRequestForCaller("obfuscated_device_id", callback);
+        ParcelUuid associationToken = new ParcelUuid(UUID.randomUUID());
+        binder.createCrossDeviceAuthenticationRequestForCaller(associationToken, callback);
 
         verify(callback).onError(
                 eq(CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE), any());

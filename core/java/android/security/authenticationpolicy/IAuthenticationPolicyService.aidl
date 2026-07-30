@@ -16,6 +16,7 @@
 
 package android.security.authenticationpolicy;
 
+import android.os.ParcelUuid;
 import android.os.UserHandle;
 import android.companion.DeviceId;
 import android.proximity.IProximityResultCallback;
@@ -65,7 +66,7 @@ interface IAuthenticationPolicyService {
 
     @RequiresNoPermission
     void createCrossDeviceAuthenticationRequestForCaller(
-            in String obfuscatedDeviceId,
+            in ParcelUuid associationToken,
             in ICreateCrossDeviceAuthenticationCallback callback);
 
     @EnforcePermission("MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES")
