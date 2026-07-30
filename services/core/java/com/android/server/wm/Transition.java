@@ -1125,7 +1125,10 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
      * {@link Task#shouldRemoveSelfOnLastChildRemoval}
      */
     void collectReparentChange(@NonNull WindowContainer wc, @NonNull WindowContainer newParent) {
-        if (!mChanges.containsKey(wc)) {
+        if (com.android.window.flags.Flags.inactiveDesktopReparentTransitionFix()
+                && wc.isOrganized()) {
+            snapshotStartState(wc, true);
+        } else if (!mChanges.containsKey(wc)) {
             // #collectReparentChange() will be called when the window is reparented. Skip if it is
             // a window that has not been collected, which means we don't care about this window for
             // the current transition.
@@ -1153,6 +1156,8 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                     + " reparenting: " + wc);
             return;
         }
+        snapshotStartState(newParent, true);
+        recordDisplay(newParent.getDisplayContent());
         WindowContainer ancestor = newParent;
         while (prevParent != ancestor && !prevParent.isDescendantOf(ancestor)) {
             ancestor = ancestor.getParent();
