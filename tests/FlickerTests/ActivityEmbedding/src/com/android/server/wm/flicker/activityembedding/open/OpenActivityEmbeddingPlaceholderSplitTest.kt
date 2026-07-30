@@ -16,6 +16,7 @@
 
 package com.android.server.wm.flicker.activityembedding.open
 
+import android.graphics.Rect
 import android.platform.test.annotations.Presubmit
 import androidx.test.filters.RequiresDevice
 import android.tools.flicker.junit.FlickerParametersRunnerFactory
@@ -48,6 +49,10 @@ class OpenActivityEmbeddingPlaceholderSplitTest(flicker: FlickerTest) :
         setup {
             tapl.expectedRotationCheckEnabled = false
             testApp.launchViaIntent(wmHelper)
+            taskBounds =
+                wmHelper.currentState.wmState.rootTasks.firstOrNull {
+                    it.containsActivity(ActivityEmbeddingAppHelper.MAIN_ACTIVITY_COMPONENT)
+                }?.bounds ?: error("Task not found")
         }
         transitions { testApp.launchPlaceholderSplit(wmHelper) }
         teardown {
@@ -107,20 +112,60 @@ class OpenActivityEmbeddingPlaceholderSplitTest(flicker: FlickerTest) :
         }
     }
 
-    /** Placeholder primary and secondary should become visible together after launch. */
+    /**
+     * Placeholder primary and secondary should become visible after launch. The layers do not
+     * necessarily become visible on the exact same frame because the secondary TaskFragment
+     * initially lies outside the opening animation bounds during the slide-in animation.
+     */
     @Presubmit
     @Test
     fun placeholderSplitLayersBecomeVisible() {
         flicker.assertLayers {
             isInvisible(ActivityEmbeddingAppHelper.PLACEHOLDER_PRIMARY_COMPONENT)
-            isInvisible(ActivityEmbeddingAppHelper.PLACEHOLDER_SECONDARY_COMPONENT)
                 .then()
                 .isVisible(ActivityEmbeddingAppHelper.PLACEHOLDER_PRIMARY_COMPONENT)
+        }
+        flicker.assertLayers {
+            isInvisible(ActivityEmbeddingAppHelper.PLACEHOLDER_SECONDARY_COMPONENT)
+                .then()
                 .isVisible(ActivityEmbeddingAppHelper.PLACEHOLDER_SECONDARY_COMPONENT)
         }
     }
 
+    /**
+     * Verifies that once the secondary TaskFragment has been animated into the Task bounds,
+     * it is already visible.
+     */
+    @Presubmit
+    @Test
+    fun placeholderSplitSecondaryVisibleWhenInBounds() {
+        flicker.assertLayers {
+            subjects.forEach { entry ->
+                val primaryLayer = entry.subjects.firstOrNull {
+                    ActivityEmbeddingAppHelper.PLACEHOLDER_PRIMARY_COMPONENT
+                        .layerMatchesAnyOf(it.layer) && it.isVisible
+                }
+                if (primaryLayer != null) {
+                    val screenBounds = primaryLayer.layer.screenBounds
+                    // Since the secondary TaskFragment is adjacent to the primary (right or
+                    // bottom), it has animated into the Task bounds once the primary layer's
+                    // right or bottom edge crosses inside taskBounds.
+                    val secondaryInBounds = screenBounds.right < taskBounds.right ||
+                        screenBounds.bottom < taskBounds.bottom
+                    if (secondaryInBounds) {
+                        entry.isVisible(
+                            ActivityEmbeddingAppHelper.PLACEHOLDER_SECONDARY_COMPONENT
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     companion object {
+        /** {@inheritDoc} */
+        private var taskBounds = Rect()
+
         /**
          * Creates the test configurations.
          *
