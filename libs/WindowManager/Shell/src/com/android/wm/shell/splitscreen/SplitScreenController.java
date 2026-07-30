@@ -893,8 +893,11 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         }
         RecentTasksController recentTasksController = mRecentTasksOptional.get();
         final String packageName = ComponentUtils.getPackageName(pendingIntent);
-        final String packageName2 = ComponentUtils.getPackageName(taskId, recentTasksController);
-        final int userId2 = SplitScreenUtils.getUserId(taskId, recentTasksController);
+        final ActivityManager.RecentTaskInfo taskInfo =
+                recentTasksController.findTask(taskId);
+        final String packageName2 =
+                taskInfo != null ? ComponentUtils.getPackageName(taskInfo) : null;
+        final int userId2 = taskInfo != null ? taskInfo.userId : -1;
         boolean setSecondIntentMultipleTask = false;
         if (matchPackageAndUser(packageName, userId1, packageName2, userId2,
                 isTwaActivity(getComponent(pendingIntent), userId1))) {

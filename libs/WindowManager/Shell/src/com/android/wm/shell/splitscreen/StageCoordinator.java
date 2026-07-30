@@ -993,7 +993,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     }
 
     /** Start an intent and a task to a split pair in one transition. */
-    void startIntentAndTask(PendingIntent pendingIntent, Intent fillInIntent,
+    void startIntentAndTask(PendingIntent pendingIntent, @Nullable Intent fillInIntent,
             @Nullable Bundle options1, int taskId, @Nullable Bundle options2,
             @SplitPosition int splitPosition, @PersistentSnapPosition int snapPosition,
             @Nullable RemoteTransition remoteTransition, InstanceId instanceId) {
