@@ -109,10 +109,7 @@ public final class ClockManagerService extends IClockManagerService.Stub {
     public void registerClockChangedListener(IClockManagerCallback listener, int userId) {
         if (listener == null) return;
 
-        final int resolvedUserId = ActivityManager.handleIncomingUser(
-                Binder.getCallingPid(), Binder.getCallingUid(), userId,
-                false /* allowAll */, true /* requireFull */,
-                "registerClockChangedListener", null);
+        final int resolvedUserId = getResolvedUserId(userId, "registerClockChangedListener");
 
         synchronized (mLock) {
             RemoteCallbackList<IClockManagerCallback> listeners = mListeners.get(resolvedUserId);
@@ -129,10 +126,7 @@ public final class ClockManagerService extends IClockManagerService.Stub {
     public void unregisterClockChangedListener(IClockManagerCallback listener, int userId) {
         if (listener == null) return;
 
-        final int resolvedUserId = ActivityManager.handleIncomingUser(
-                Binder.getCallingPid(), Binder.getCallingUid(), userId,
-                false /* allowAll */, true /* requireFull */,
-                "unregisterClockChangedListener", null);
+        final int resolvedUserId = getResolvedUserId(userId, "unregisterClockChangedListener");
 
         synchronized (mLock) {
             RemoteCallbackList<IClockManagerCallback> listeners = mListeners.get(resolvedUserId);
@@ -175,16 +169,7 @@ public final class ClockManagerService extends IClockManagerService.Stub {
     @Nullable
     @Override
     public ClockInstance getClockInstance(int userId) {
-        // Validate the user ID against the caller's credentials
-        final int resolvedUserId =
-                ActivityManager.handleIncomingUser(
-                        Binder.getCallingPid(),
-                        Binder.getCallingUid(),
-                        userId,
-                        false /* allowAll */,
-                        true /* requireFull */,
-                        "getClockInstance",
-                        null /* callerPackage */);
+        final int resolvedUserId = getResolvedUserId(userId, "getClockInstance");
 
         AtomicFile atomicFile = getClockDescriptionAtomicFile(resolvedUserId);
 
@@ -220,15 +205,7 @@ public final class ClockManagerService extends IClockManagerService.Stub {
     @Nullable
     @Override
     public ParcelFileDescriptor getClockDescriptionFile(int userId) {
-        final int resolvedUserId =
-                ActivityManager.handleIncomingUser(
-                        Binder.getCallingPid(),
-                        Binder.getCallingUid(),
-                        userId,
-                        false /* allowAll */,
-                        true /* requireFull */,
-                        "getClockDescriptionFile",
-                        null /* callerPackage */);
+        final int resolvedUserId = getResolvedUserId(userId, "getClockDescriptionFile");
 
         synchronized (mLock) {
             try {
@@ -251,15 +228,7 @@ public final class ClockManagerService extends IClockManagerService.Stub {
     @Nullable
     @Override
     public ClockDescription getClockDescription(int userId) {
-        final int resolvedUserId =
-                ActivityManager.handleIncomingUser(
-                        Binder.getCallingPid(),
-                        Binder.getCallingUid(),
-                        userId,
-                        false /* allowAll */,
-                        true /* requireFull */,
-                        "getClockDescription",
-                        null /* callerPackage */);
+        final int resolvedUserId = getResolvedUserId(userId, "getClockDescription");
 
         AtomicFile atomicFile = getClockDescriptionAtomicFile(resolvedUserId);
         return getClockDescriptionFromXml(atomicFile);
@@ -280,15 +249,7 @@ public final class ClockManagerService extends IClockManagerService.Stub {
             int userId) {
         setClockWithAssets_enforcePermission();
 
-        final int resolvedUserId =
-                ActivityManager.handleIncomingUser(
-                        Binder.getCallingPid(),
-                        Binder.getCallingUid(),
-                        userId,
-                        false /* allowAll */,
-                        true /* requireFull */,
-                        "setClockWithAssets",
-                        null /* callerPackage */);
+        final int resolvedUserId = getResolvedUserId(userId, "setClockWithAssets");
 
         Map<String, ParcelFileDescriptor> assetPipes = new ArrayMap<>();
         List<String> assetNames = description.getAssetNames();
@@ -476,6 +437,18 @@ public final class ClockManagerService extends IClockManagerService.Stub {
                 }
             }
         }
+    }
+
+    private int getResolvedUserId(int userId, String methodName) {
+        // Validate the user ID against the caller's credentials
+        return ActivityManager.handleIncomingUser(
+                Binder.getCallingPid(),
+                Binder.getCallingUid(),
+                userId,
+                false /* allowAll */,
+                true /* requireFull */,
+                methodName,
+                null /* callerPackage */);
     }
 
     private ClockDescription getClockDescriptionFromXml(AtomicFile atomicFile) {
