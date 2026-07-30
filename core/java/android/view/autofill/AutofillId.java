@@ -24,6 +24,7 @@ import android.annotation.Nullable;
 import android.annotation.TestApi;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.view.View;
 
 import java.util.Objects;
@@ -31,6 +32,7 @@ import java.util.Objects;
 /**
  * A unique identifier for an autofill node inside an {@link android.app.Activity}.
  */
+@RavenwoodKeepWholeClass
 public final class AutofillId implements Parcelable {
 
     @Hide

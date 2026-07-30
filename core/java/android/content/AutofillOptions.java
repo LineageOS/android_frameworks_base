@@ -24,6 +24,9 @@ import android.app.ActivityThread;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.SystemClock;
+import android.ravenwood.annotation.RavenwoodKeep;
+import android.ravenwood.annotation.RavenwoodKeepPartialClass;
+import android.ravenwood.annotation.RavenwoodKeepStaticInitializer;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Log;
@@ -38,6 +41,8 @@ import java.io.PrintWriter;
  * <p>This object is created by the Autofill System Service and passed back to the app when the
  * application is created.
  */
+@RavenwoodKeepPartialClass
+@RavenwoodKeepStaticInitializer
 @TestApi
 public final class AutofillOptions implements Parcelable {
 
@@ -78,6 +83,7 @@ public final class AutofillOptions implements Parcelable {
     @Nullable
     public ArrayMap<String, Long> disabledActivities;
 
+    @RavenwoodKeep
     public AutofillOptions(int loggingLevel, boolean compatModeEnabled) {
         this.loggingLevel = loggingLevel;
         this.compatModeEnabled = compatModeEnabled;
@@ -142,6 +148,7 @@ public final class AutofillOptions implements Parcelable {
         return options;
     }
 
+    @RavenwoodKeep
     @Override
     public String toString() {
         return "AutofillOptions [loggingLevel=" + loggingLevel + ", compatMode=" + compatModeEnabled
@@ -149,6 +156,7 @@ public final class AutofillOptions implements Parcelable {
                 + ", appDisabledExpiration=" + appDisabledExpiration + "]";
     }
 
+    @RavenwoodKeep
     @Hide
     public void dumpShort(@NonNull PrintWriter pw) {
         pw.print("logLvl="); pw.print(loggingLevel);
@@ -165,11 +173,13 @@ public final class AutofillOptions implements Parcelable {
         }
     }
 
+    @RavenwoodKeep
     @Override
     public int describeContents() {
         return 0;
     }
 
+    @RavenwoodKeep
     @Override
     public void writeToParcel(Parcel parcel, int flags) {
         parcel.writeInt(loggingLevel);
@@ -188,6 +198,7 @@ public final class AutofillOptions implements Parcelable {
         }
     }
 
+    @RavenwoodKeep
     public static final @android.annotation.NonNull Parcelable.Creator<AutofillOptions> CREATOR =
             new Parcelable.Creator<AutofillOptions>() {
 

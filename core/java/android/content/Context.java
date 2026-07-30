@@ -1113,6 +1113,7 @@ public abstract class Context {
      * @return A ID that is unique in the process
      */
     @Hide
+    @RavenwoodKeep
     public int getNextAutofillId() {
         if (sLastAutofillId == View.LAST_APP_AUTOFILL_ID - 1) {
             sLastAutofillId = View.NO_ID;
@@ -8780,11 +8781,13 @@ public abstract class Context {
     }
 
     @Hide
+    @RavenwoodKeep
     public AutofillClient getAutofillClient() {
         return null;
     }
 
     @Hide
+    @RavenwoodKeep
     public void setAutofillClient(@SuppressWarnings("unused") AutofillClient client) {
     }
 
@@ -8795,6 +8798,7 @@ public abstract class Context {
     }
 
     @Hide
+    @RavenwoodKeep
     public final boolean isAutofillCompatibilityEnabled() {
         final AutofillOptions options = getAutofillOptions();
         return options != null && options.compatModeEnabled;
@@ -8802,11 +8806,13 @@ public abstract class Context {
 
     @Hide
     @Nullable
+    @RavenwoodKeep
     public AutofillOptions getAutofillOptions() {
         return null;
     }
 
     @TestApi
+    @RavenwoodKeep
     public void setAutofillOptions(@SuppressWarnings("unused") @Nullable AutofillOptions options) {
     }
 

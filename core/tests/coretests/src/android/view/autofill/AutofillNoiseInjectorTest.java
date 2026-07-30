@@ -25,7 +25,7 @@ import static org.mockito.Mockito.when;
 
 import android.app.assist.AssistStructure;
 import android.content.ComponentName;
-import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.text.InputType;
 import android.view.View;
@@ -44,6 +44,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 @RunWith(AndroidJUnit4.class)
+@DisabledOnRavenwood(blockedBy = AutofillNoiseInjector.class)
 public class AutofillNoiseInjectorTest {
 
     private static final String MASTER_SEED1 = "testMasterSeed123";

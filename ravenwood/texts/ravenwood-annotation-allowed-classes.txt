@@ -73,6 +73,7 @@ android.app.SystemServiceRegistry
 android.app.UiAutomation
 android.app.WindowConfiguration
 android.content.AttributionSource
+android.content.AutofillOptions
 android.content.ClipData
 android.content.ClipDescription
 android.content.ClipboardManager
@@ -804,6 +805,11 @@ android.view.animation.Transformation
 android.view.animation.TranslateAnimation
 android.view.animation.TranslateXAnimation
 android.view.animation.TranslateYAnimation
+android.view.autofill.AutofillFeatureFlags
+android.view.autofill.AutofillId
+android.view.autofill.AutofillStateFingerprint
+android.view.autofill.AutofillValue
+android.view.autofill.Helper
 android.view.inputmethod.InputBinding
 android.view.inputmethod.InputMethodSubtype
 android.window.DesktopExperienceFlags

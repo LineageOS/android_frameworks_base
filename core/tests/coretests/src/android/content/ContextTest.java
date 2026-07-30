@@ -52,7 +52,9 @@ import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.util.Log;
 import android.view.Display;
+import android.view.autofill.AutofillManager.AutofillClient;
 import android.window.WindowTokenClient;
 import android.window.WindowTokenClientController;
 
@@ -410,5 +412,41 @@ public class ContextTest {
                 InstrumentationRegistry.getInstrumentation().getTargetContext();
 
         assertThrows(UnsupportedOperationException.class, () -> testContext.getCacheDirNoCheck());
+    }
+
+    @Test
+    public void testSetAutofillClient() {
+        var context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+
+        var ac = mock(AutofillClient.class);
+
+        var orig = context.getAutofillClient();
+        context.setAutofillClient(ac);
+        try {
+            assertThat(context.getAutofillClient()).isSameInstanceAs(ac);
+        } finally {
+            context.setAutofillClient(orig);
+        }
+    }
+
+    @Test
+    public void testAutofillMethods() {
+        var context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+
+        context.setAutofillOptions(new AutofillOptions(Log.VERBOSE, true));
+        assertThat(context.isAutofillCompatibilityEnabled()).isTrue();
+        var options = context.getAutofillOptions();
+
+        assertThat(options.compatModeEnabled).isTrue();
+    }
+
+    @Test
+    public void testGetNextAutofillId() {
+        var context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+
+        var id1 = context.getNextAutofillId();
+        var id2 = context.getNextAutofillId();
+
+        assertThat(id1).isNotEqualTo(id2);
     }
 }

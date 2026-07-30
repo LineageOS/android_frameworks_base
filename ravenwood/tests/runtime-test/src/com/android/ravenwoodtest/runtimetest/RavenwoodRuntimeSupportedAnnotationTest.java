@@ -106,9 +106,9 @@ public class RavenwoodRuntimeSupportedAnnotationTest {
         }
     }
 
-    private static void check(String frameworkClass, String subclass,
+    private static void check(String baseClass, String subclass,
             Predicate<Method> methodFilter) throws Exception {
-        check(Class.forName(frameworkClass), Class.forName(subclass), methodFilter);
+        check(Class.forName(baseClass), Class.forName(subclass), methodFilter);
     }
 
     /** Build a simple method signature. (method name + arg types only) */
@@ -135,7 +135,7 @@ public class RavenwoodRuntimeSupportedAnnotationTest {
         return ret;
     }
 
-    /** Collect methods from a given type. */
+    /** Collect methods from a given type into {@code methods}. */
     private static void collectAllMethods(Class<?> cls, List<Method> methods) {
         if (cls == null || cls == Object.class) {
             return;
@@ -174,31 +174,46 @@ public class RavenwoodRuntimeSupportedAnnotationTest {
 
     /**
      * Actual test method
-     * @param frameworkClass target (base) class
+     * @param baseClass target (base) class
      * @param subclass subclass that provides the implementation.
      */
-    private static void check(Class<?> frameworkClass, Class<?> subclass,
+    private static void check(Class<?> baseClass, Class<?> subclass,
             Predicate<Method> methodFilter) {
         // First, check the class's annotation too.
         var anot = subclass.getAnnotation(RavenwoodProvidingImplementation.class);
         assertThat(anot).isNotNull();
-        assertThat(anot.target()).isEqualTo(frameworkClass);
+        assertThat(anot.target()).isEqualTo(baseClass);
 
-        // List all the methods from the target class.
-        var frameworkMethods = findAllMethods(frameworkClass);
+        // List all the methods from the target (== base) class.
+        var baseMethods = findAllMethods(baseClass);
 
         // Extract only methods with @RavenwoodSupported.
-        var supportedFrameworkMethods = frameworkMethods.stream()
+        var supportedBaseMethods = baseMethods.stream()
                 .filter(m -> m.isAnnotationPresent(RavenwoodSupported.class))
                 .map(RavenwoodRuntimeSupportedAnnotationTest::getMethodSignature)
                 .sorted()
                 .toList();
 
+        var supportedOrKeptBasedMethods = baseMethods.stream()
+                .filter(m -> m.isAnnotationPresent(RavenwoodSupported.class)
+                        || m.isAnnotationPresent(RavenwoodKeep.class))
+                .map(RavenwoodRuntimeSupportedAnnotationTest::getMethodSignature)
+                .sorted()
+                .toList();
+
+
         // Find the implementation methods.
-        var overridingMethods = findOverridingMethods(subclass, frameworkMethods, methodFilter);
+        var overridingMethods = findOverridingMethods(subclass, baseMethods, methodFilter);
         overridingMethods.sort(null);
 
-        // Then compare them. They should match.
-        assertThat(supportedFrameworkMethods).containsExactlyElementsIn(overridingMethods);
+        // Now check
+
+        // All the @Supported methods in the base class should have corresponding @Keep methods
+        // in the subclass.
+        assertThat(overridingMethods).containsAtLeastElementsIn(supportedBaseMethods);
+
+        // All the @Keep methods in the subclass should have corresponding methods in the base
+        // class with either @Supported or @Keep.
+        assertThat(supportedOrKeptBasedMethods).containsAtLeastElementsIn(overridingMethods);
     }
 }
