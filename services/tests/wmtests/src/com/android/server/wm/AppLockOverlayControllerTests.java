@@ -1492,13 +1492,12 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
         final Task task = getTestTask();
         final ActivityRecord targetActivity = task.getTopMostActivity();
 
-        // Capture the overlay identifier to verify it's finished later
-        final StringBuilder overlayIdentifier = new StringBuilder();
+        // Capture the overlay reference to verify it's finished later
+        final ActivityRecord[] overlayRef = new ActivityRecord[1];
 
         // Mock startActivityAsUser
         doAnswer(invocation -> {
             Intent intent = invocation.getArgument(3);
-            overlayIdentifier.append(intent.getIdentifier());
 
             // Mark target as finishing *before* the overlay is created/processed
             targetActivity.finishing = true;
@@ -1510,6 +1509,7 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
                         .setTask(task).build();
                 overlay.intent.setIdentifier(intent.getIdentifier());
                 spyOn(overlay);
+                overlayRef[0] = overlay;
             }
             return ActivityManager.START_SUCCESS;
         }).when(mAtm).startActivityAsUser(any(), any(), any(), any(),
@@ -1520,9 +1520,7 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
         waitHandlerIdle(mAtm.mH);
 
         // THEN the overlay activity is finished
-        final ActivityRecord overlay = task.getActivity(
-                activity -> overlayIdentifier.toString().equals(activity.intent.getIdentifier()));
-        verify(overlay).finishIfPossible(eq("target-finishing"), anyBoolean());
+        verify(overlayRef[0]).finishIfPossible(eq("target-finishing"), anyBoolean());
     }
 
     @Test
