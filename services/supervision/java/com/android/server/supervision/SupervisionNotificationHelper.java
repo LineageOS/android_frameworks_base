@@ -25,6 +25,9 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.icu.text.MeasureFormat;
+import android.icu.util.Measure;
+import android.icu.util.MeasureUnit;
 import android.os.Bundle;
 import android.os.UserHandle;
 import android.provider.Settings;
@@ -35,6 +38,8 @@ import com.android.internal.notification.SystemNotificationChannels;
 import com.android.server.utils.Slogf;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Locale;
 
 /** Helper class for posting supervision notifications. */
 public class SupervisionNotificationHelper {
@@ -94,7 +99,7 @@ public class SupervisionNotificationHelper {
         String text =
                 mContext.getString(
                         R.string.supervision_app_time_limit_set_content,
-                        timeLimit.toMinutes(),
+                        formatDuration(timeLimit),
                         appLabel);
 
         final Intent intent =
@@ -175,5 +180,18 @@ public class SupervisionNotificationHelper {
             Slogf.e(SupervisionLog.TAG, "getApplicationLabel: package not found " + packageName);
             return null;
         }
+    }
+
+    private String formatDuration(@NonNull Duration duration) {
+        ArrayList<Measure> measures = new ArrayList<>();
+        if (duration.toHours() > 0) {
+            measures.add(new Measure(duration.toHours(), MeasureUnit.HOUR));
+        }
+        if (duration.toMinutes() % 60 > 0 || measures.isEmpty()) {
+            measures.add(new Measure(duration.toMinutes() % 60, MeasureUnit.MINUTE));
+        }
+        Locale locale = mContext.getResources().getConfiguration().getLocales().get(0);
+        return MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT)
+                .formatMeasures(measures.toArray(Measure[]::new));
     }
 }

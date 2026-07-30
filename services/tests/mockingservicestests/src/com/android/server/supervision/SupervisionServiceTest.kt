@@ -60,6 +60,9 @@ import android.content.pm.UserInfo.FLAG_FULL
 import android.content.pm.UserInfo.FLAG_MAIN
 import android.content.pm.UserInfo.FLAG_SYSTEM
 import android.content.res.Resources
+import android.icu.text.MeasureFormat
+import android.icu.util.Measure
+import android.icu.util.MeasureUnit
 import android.net.Uri
 import android.os.Handler
 import android.os.IBinder
@@ -110,6 +113,7 @@ import java.io.StringWriter
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.time.Duration
+import java.util.Locale
 import java.util.function.Consumer
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.seconds
@@ -2523,10 +2527,19 @@ class SupervisionServiceTest {
 
     private fun verifyApplicationTimeLimitSetNotification(timeLimit: Duration) {
         val expectedTitle = context.getString(R.string.supervision_policy_update_title)
+        val mf = MeasureFormat.getInstance(Locale.getDefault(), MeasureFormat.FormatWidth.SHORT)
+        val measures = mutableListOf<Measure>()
+        if (timeLimit.toHours() > 0) {
+            measures.add(Measure(timeLimit.toHours(), MeasureUnit.HOUR))
+        }
+        if (timeLimit.toMinutes() % 60 > 0 || measures.isEmpty()) {
+            measures.add(Measure(timeLimit.toMinutes() % 60, MeasureUnit.MINUTE))
+        }
+        val expectedDuration = mf.formatMeasures(*measures.toTypedArray())
         val expectedText =
             context.getString(
                 R.string.supervision_app_time_limit_set_content,
-                timeLimit.toMinutes(),
+                expectedDuration,
                 "Test App",
             )
         val expectedIntent =
