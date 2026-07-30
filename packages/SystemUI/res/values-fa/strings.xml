@@ -109,18 +109,15 @@
     <string name="screenshot_failed_to_save_text" msgid="7232739948999195960">"نماگرفت ذخیره نمی‌شود"</string>
     <string name="screenshot_failed_to_capture_text" msgid="7818288545874407451">"برنامه یا سازمان شما اجازه نمی‌دهند نماگرفت بگیرید."</string>
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"سرپرست فناوری اطلاعات گرفتن نماگرفت را مسدود کرده است"</string>
-    <string name="screenshot_copy_label" msgid="3551237076438128722">"کپی کردن"</string>
     <string name="screenshot_copy_description" msgid="2857172429942249976">"کپی کردن نماگرفت در بریده‌دان"</string>
     <string name="screenshot_copied_label" msgid="8377141745994076903">"نماگرفت کپی شد"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"ویرایش"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"ویرایش نماگرفت"</string>
     <string name="screenshot_window_title" msgid="6928680903770799009">"پیش‌نمایش نماگرفت"</string>
-    <string name="screenshot_share_label" msgid="1653061117238861559">"هم‌رسانی"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"هم‌رسانی نماگرفت"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"ضبط محتوای بیشتر"</string>
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"رد کردن نماگرفت"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"بستن پیام نمایه کاری"</string>
-    <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"مشاهده"</string>
     <string name="screenshot_open_in_folder_description" msgid="6414208224523034449">"‏مشاهده نماگرفت در Files"</string>
     <string name="screenshot_preview_description" msgid="7606510140714080474">"پیش‌نمایش نماگرفت"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"مرز بالا <xliff:g id="PERCENT">%1$d</xliff:g> درصد"</string>
@@ -143,10 +140,8 @@
     <string name="screenrecord_permission_dialog_option_text_single_app" msgid="1996450687814647583">"ضبط یک برنامه"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen" msgid="4882406311415082016">"ضبط کردن این صفحه"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"‏ضبط کردن %s"</string>
-    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app (5148175832511031492) -->
-    <skip />
-    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app (7847961218812063009) -->
-    <skip />
+    <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"‫«<xliff:g id="APPNAME">%1$s</xliff:g>» می‌خواهد محتوای صفحه‌نمایش شما را ضبط کند. هنگام ضبط کردن کل صفحه‌نمایش، هر چیزی در صفحه‌نمایش نمایان باشد ضبط می‌شود. بنابراین مراقب اطلاعاتی مثل گذرواژه‌ها، جزئیات پرداخت، پیام‌ها، عکس‌ها، و فایل‌های صوتی و تصویری باشید."</string>
+    <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"‫«<xliff:g id="APPNAME">%1$s</xliff:g>» می‌خواهد محتوای صفحه‌نمایش شما را ضبط کند. هنگام ضبط کردن برنامه، هر چیزی در آن برنامه نمایان باشد ضبط می‌شود. بنابراین مراقب اطلاعاتی مثل گذرواژه‌ها، جزئیات پرداخت، پیام‌ها، عکس‌ها، و فایل‌های صوتی و تصویری باشید."</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"وقتی کل صفحه‌نمایش را ضبط می‌کنید، هر چیزی که در صفحه‌نمایش نشان داده شود ضبط خواهد شد. درنتیجه مراقب چیزهایی مثل گذرواژه‌ها، جزئیات پرداخت، پیام‌ها، عکس‌ها، و صدا و تصویر باشید."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"وقتی برنامه‌ای را ضبط می‌کنید، هر چیزی که در آن برنامه نشان داده شود یا پخش شود ضبط خواهد شد. درنتیجه مراقب چیزهایی مثل گذرواژه‌ها، جزئیات پرداخت، پیام‌ها، عکس‌ها، و صدا و تصویر باشید."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"ضبط صفحه‌نمایش"</string>
@@ -177,7 +172,7 @@
     <string name="screen_record_single_app_hint" msgid="8404332826093639170">"برنامه برای ضبط"</string>
     <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"برنامه واحد (برای انتخاب کردن، برنامه ای را باز کنید)"</string>
     <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"ضبط کردن صوت دستگاه"</string>
-    <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"ضبط میکروفون"</string>
+    <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"ضبط کردن میکروفون"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"تغییر تنظیمات صدا حین ضبط ممکن نیست"</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"نشان دادن دوربین سلفی"</string>
     <string name="screen_record_camera_background_color_enabled" msgid="4227763970477913160">"نشان دادن پس‌زمینه دوربین"</string>
@@ -1112,8 +1107,7 @@
     <string name="keyboard_key_move_home" msgid="3496502501803911971">"ابتدا"</string>
     <string name="keyboard_key_move_end" msgid="99190401463834854">"End"</string>
     <string name="keyboard_key_insert" msgid="4621692715704410493">"Insert"</string>
-    <!-- no translation found for keyboard_key_quick_insert (5154869362046553868) -->
-    <skip />
+    <string name="keyboard_key_quick_insert" msgid="5154869362046553868">"درج سریع"</string>
     <string name="keyboard_key_num_lock" msgid="7209960042043090548">"Num Lock"</string>
     <string name="keyboard_key_numpad_template" msgid="7316338238459991821">"صفحه‌کلید عددی <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="notif_inline_reply_remove_attachment_description" msgid="7954075334095405429">"برداشتن پیوست"</string>
@@ -1141,7 +1135,7 @@
     <string name="group_system_access_quick_settings_panel" msgid="1844771096582064926">"مشاهده تنظیمات فوری"</string>
     <string name="group_system_full_screenshot" msgid="5742204844232667785">"گرفتن نماگرفت"</string>
     <string name="group_system_partial_screenshot" msgid="2114314797127648010">"گرفتن نماگرفت جزئی"</string>
-    <string name="group_system_access_system_app_shortcuts" msgid="8562482996626694026">"نمایش میان‌برها"</string>
+    <string name="group_system_access_system_app_shortcuts" msgid="8562482996626694026">"نشان دادن میان‌برها"</string>
     <string name="group_system_go_back" msgid="2730322046244918816">"برگشتن"</string>
     <string name="group_system_access_home_screen" msgid="4130366993484706483">"رفتن به صفحه اصلی"</string>
     <string name="group_system_overview_open_apps" msgid="5659958952937994104">"مشاهده برنامه‌های اخیر"</string>
@@ -1156,23 +1150,22 @@
     <string name="group_system_access_contextual_cursor" msgid="1326407815108422772">"اشاره‌گر جادویی"</string>
     <string name="group_system_lock_screen" msgid="7391191300363416543">"قفل صفحه"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"یادداشت‌برداری"</string>
-    <!-- no translation found for group_system_access_help (664792259883782368) -->
-    <skip />
+    <string name="group_system_access_help" msgid="664792259883782368">"باز کردن راهنما"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"چندوظیفگی"</string>
-    <string name="system_multitasking_rhs" msgid="8779289852395243004">"استفاده از صفحهٔ دونیمه با قرار گرفتن برنامه در سمت راست"</string>
-    <string name="system_multitasking_lhs" msgid="7348595296208696452">"استفاده از صفحهٔ دونیمه با قرار گرفتن برنامه در سمت چپ"</string>
+    <string name="system_multitasking_rhs" msgid="8779289852395243004">"استفاده از صفحه دونیمه با برنامه در سمت راست"</string>
+    <string name="system_multitasking_lhs" msgid="7348595296208696452">"استفاده از صفحه دونیمه با برنامه در سمت چپ"</string>
     <string name="system_multitasking_full_screen" msgid="4221409316059910349">"استفاده از حالت تمام‌صفحه"</string>
     <string name="system_multitasking_desktop_view" msgid="8871367687089347180">"استفاده از پردازش پنجره‌ای رایانه"</string>
     <string name="system_multitasking_splitscreen_focus_rhs" msgid="3838578650313318508">"رفتن به برنامه سمت راست یا پایین درحین استفاده از صفحهٔ دونیمه"</string>
     <string name="system_multitasking_splitscreen_focus_lhs" msgid="3164261844398662518">"رفتن به برنامه سمت چپ یا بالا درحین استفاده از صفحهٔ دونیمه"</string>
     <string name="system_multitasking_replace" msgid="7410071959803642125">"درحین صفحهٔ دونیمه: برنامه‌ای را با دیگری جابه‌جا می‌کند"</string>
-    <string name="system_multitasking_move_to_next_display" msgid="6169737557526976997">"جابه‌جا کردن پنجره فعال بین نمایشگرها"</string>
+    <string name="system_multitasking_move_to_next_display" msgid="6169737557526976997">"حرکت دادن پنجره فعال در بین نمایشگرها"</string>
     <string name="system_desktop_mode_snap_left_window" msgid="8636204689945162298">"بردن پنجره به چپ"</string>
     <string name="system_desktop_mode_snap_right_window" msgid="2162560187639411929">"بردن پنجره به راست"</string>
     <string name="system_desktop_mode_toggle_maximize_window" msgid="4084100093691768239">"به‌حداکثر رساندن اندازه پنجره"</string>
     <string name="system_desktop_mode_minimize_window" msgid="1248714536732927092">"به‌حداقل رساندن اندازه پنجره"</string>
     <string name="system_desktop_mode_close_window" msgid="3072490692608682536">"بستن پنجره فعلی"</string>
-    <string name="system_desktop_mode_toggle_peek" msgid="5839068563595760279">"نمایش موقت/لغو نمایش موقت در میز کار"</string>
+    <string name="system_desktop_mode_toggle_peek" msgid="5839068563595760279">"نمایش موقت/ بازگردانی نمای پیشین میزکار"</string>
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"حرکت کردن بین میزهای کار"</string>
     <string name="system_multiple_desktop_mode_move_window_between_desks" msgid="6010887016872041396">"جابه‌جا کردن پنجره فعال بین میزهای کار"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"ورودی"</string>
@@ -1180,10 +1173,9 @@
     <string name="group_input_dim_keyboard" msgid="3401082821962057718">"کم‌نور کردن صفحه‌کلید"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"رفتن به زبان بعدی"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"رفتن به زبان قبلی"</string>
-    <!-- no translation found for input_toggle_caps_lock (6151823895808463168) -->
-    <skip />
+    <string name="input_toggle_caps_lock" msgid="6151823895808463168">"‏فعال/غیرفعال کردن Caps Lock"</string>
     <string name="input_access_emoji" msgid="8105642858900406351">"دسترسی به اموجی"</string>
-    <string name="input_access_voice_typing" msgid="7291201476395326141">"دسترسی به تایپ صوتی"</string>
+    <string name="input_access_voice_typing" msgid="7291201476395326141">"دست‌یابی به تایپ صوتی"</string>
     <string name="keyboard_shortcut_group_applications" msgid="7386239431100651266">"برنامه‌ها"</string>
     <string name="keyboard_shortcut_group_applications_assist" msgid="6772492350416591448">"دستیار"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="2776211137869809251">"مرورگر"</string>
@@ -1487,7 +1479,7 @@
     <string name="accessibility_control_favorite_position" msgid="54220258048929221">"به «موارد دلخواه» اضافه شد، جایگاه <xliff:g id="NUMBER">%d</xliff:g>"</string>
     <string name="accessibility_control_not_favorite" msgid="1291760269563092359">"حذف‌شده از موارد دلخواه"</string>
     <string name="accessibility_control_change_favorite" msgid="2943178027582253261">"افزودن به موارد دلخواه"</string>
-    <string name="accessibility_control_change_unfavorite" msgid="6997408061750740327">"حذف کردن از موارد دلخواه"</string>
+    <string name="accessibility_control_change_unfavorite" msgid="6997408061750740327">"حذف از موارد دلخواه"</string>
     <string name="accessibility_control_move" msgid="8980344493796647792">"انتقال به موقعیت <xliff:g id="NUMBER">%d</xliff:g>"</string>
     <string name="controls_favorite_default_title" msgid="967742178688938137">"کنترل‌ها"</string>
     <string name="controls_favorite_subtitle" msgid="5818709315630850796">"کنترل‌های دستگاه را برای دسترسی سریع انتخاب کنید"</string>
@@ -1712,6 +1704,12 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"‏می‌توانید حداکثر %1$d میان‌بر فعال‌سازی برنامه ایجاد کنید. می‌توانید %2$d میان‌بر دیگر ایجاد کنید.\nبرای پیکربندی یا برداشتن هرکدام از میان‌برهای فعال‌سازی برنامه موجود، روی آن طولانی فشار دهید."</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"‏به حداکثر تعداد %1$d میان‌بر فعال‌سازی برنامه رسیده‌اید. لطفاً ابتدا یکی از میان‌برهای فعال‌سازی برنامه موجود را حذف کنید.\nبرای پیکربندی یا برداشتن هرکدام از میان‌برهای فعال‌سازی برنامه موجود، روی آن طولانی فشار دهید."</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"انتخاب برنامه"</string>
+    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
+    <skip />
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"برنامه‌های یادداشت نصب‌شده ممکن است دسترسی به یادداشت‌های موجودتان در صفحه قفل را مجاز کنند"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"تأیید"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"یادداشت‌ها در صفحه قفل"</string>
@@ -2004,12 +2002,8 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"دکمه تنظیمات"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"دکمه بازخورد رأی موافق"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"دکمه بازخورد رأی مخالف"</string>
-    <!-- no translation found for personal_context_consent_title (8970718877140355770) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (2537076923044575960) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (5923711628944515820) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_dont_allow (4810117582403661286) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8970718877140355770">"‏به &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; اجازه می‌دهید به داده‌های صفحه‌نمایش و اعلان‌های شما دست پیدا کند؟"</string>
+    <string name="personal_context_consent_message" msgid="2537076923044575960">"‫«<xliff:g id="APP_NAME_0">%1$s</xliff:g>» خواهد توانست به محتوای برنامه‌های روی صفحه‌نمایش، اعلان‌ها، و مکان شما دست پیدا کند تا پیشنهاد ارائه دهد.\n\nداده‌های شما با «<xliff:g id="APP_NAME_1">%1$s</xliff:g>» هم‌رسانی خواهد شد."</string>
+    <string name="personal_context_consent_allow_all" msgid="5923711628944515820">"اجازه دادن برای همه برنامه‌ها"</string>
+    <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"اجازه ندادن"</string>
 </resources>

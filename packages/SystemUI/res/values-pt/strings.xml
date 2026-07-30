@@ -109,18 +109,15 @@
     <string name="screenshot_failed_to_save_text" msgid="7232739948999195960">"Não foi possível salvar a captura de tela"</string>
     <string name="screenshot_failed_to_capture_text" msgid="7818288545874407451">"O app ou a organização não permitem capturas de tela"</string>
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"As capturas de tela foram bloqueadas pelo administrador de TI"</string>
-    <string name="screenshot_copy_label" msgid="3551237076438128722">"Copiar"</string>
     <string name="screenshot_copy_description" msgid="2857172429942249976">"Copiar captura de tela para a área de transferência"</string>
     <string name="screenshot_copied_label" msgid="8377141745994076903">"Captura copiada"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Editar"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"Editar captura de tela"</string>
     <string name="screenshot_window_title" msgid="6928680903770799009">"Visualização de captura de tela"</string>
-    <string name="screenshot_share_label" msgid="1653061117238861559">"Compartilhar"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"Compartilhar captura de tela"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"Capturar mais"</string>
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"Dispensar captura de tela"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"Dispensar mensagem do perfil de trabalho"</string>
-    <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"Visualizar"</string>
     <string name="screenshot_open_in_folder_description" msgid="6414208224523034449">"Ver print no app Files"</string>
     <string name="screenshot_preview_description" msgid="7606510140714080474">"Visualização de captura de tela"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"Borda superior em <xliff:g id="PERCENT">%1$d</xliff:g> por cento"</string>
@@ -143,10 +140,8 @@
     <string name="screenrecord_permission_dialog_option_text_single_app" msgid="1996450687814647583">"Gravar um app"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen" msgid="4882406311415082016">"Gravar esta tela"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"Gravar %s"</string>
-    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app (5148175832511031492) -->
-    <skip />
-    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app (7847961218812063009) -->
-    <skip />
+    <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"O app <xliff:g id="APPNAME">%1$s</xliff:g> está pedindo permissão para gravar sua tela. Quando você grava a tela toda, tudo o que aparece nela é registrado. Portanto, tenha cuidado com senhas, detalhes de pagamento, mensagens, fotos, áudios e vídeos."</string>
+    <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"O app <xliff:g id="APPNAME">%1$s</xliff:g> está pedindo permissão para gravar sua tela. Quando você grava um app, todas as informações visíveis ou abertas nele ficam registradas. Portanto, tenha cuidado com senhas, detalhes de pagamento, mensagens, fotos, áudios e vídeos."</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"Quando você grava a tela toda, tudo o que aparece nela é registrado. Portanto, tenha cuidado com senhas, detalhes de pagamento, mensagens, fotos, áudios e vídeos."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"Quando você grava um app, todas as informações visíveis ou abertas nele ficam registradas. Portanto, tenha cuidado com senhas, detalhes de pagamento, mensagens, fotos, áudios e vídeos."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"Gravar a tela"</string>
@@ -177,7 +172,7 @@
     <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Selecione o app"</string>
     <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"Apenas um app (abra o escolhido)"</string>
     <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Gravar áudio do dispositivo"</string>
-    <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Gravar microfone"</string>
+    <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Gravar áudio do microfone"</string>
     <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"Não é possível mudar as configurações de áudio durante a gravação"</string>
     <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Mostrar câmera de selfie"</string>
     <string name="screen_record_camera_background_color_enabled" msgid="4227763970477913160">"Mostrar segundo plano da câmera"</string>
@@ -202,7 +197,7 @@
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> de <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Faça um gesto de pinça, arraste e toque na selfie para ajustar"</string>
     <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Arraste e faça o gesto de pinça para ajustar"</string>
-    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Arraste para reposicionar e faça o gesto de pinça para mudar o tamanho da selfie."</string>
+    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Arraste para reposicionar a selfie e faça o gesto de pinça para mudar o tamanho dela."</string>
     <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"Toque para mudar o formato"</string>
     <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"Toque na selfie para mudar o formato do segundo plano."</string>
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"A captura de tela foi bloqueada pelo admin de TI"</string>
@@ -518,7 +513,7 @@
     <string name="quick_settings_networks_unavailable" msgid="1167847013337940082">"Redes indisponíveis"</string>
     <string name="quick_settings_wifi_detail_empty_text" msgid="483130889414601732">"Nenhuma rede Wi-Fi disponível"</string>
     <string name="quick_settings_wifi_secondary_label_transient" msgid="7501659015509357887">"Ativando…"</string>
-    <string name="quick_settings_cast_title" msgid="3033553249449938182">"Transmissão"</string>
+    <string name="quick_settings_cast_title" msgid="3033553249449938182">"Transmissão de tela"</string>
     <string name="quick_settings_casting" msgid="1435880708719268055">"Transmitindo"</string>
     <string name="quick_settings_cast_device_default_name" msgid="6988469571141331700">"Dispositivo sem nome"</string>
     <string name="quick_settings_cast_detail_empty_text" msgid="2846282280014617785">"Não há dispositivos disponíveis"</string>
@@ -958,7 +953,7 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"som desativado"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"vibrar"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"Tocando <xliff:g id="LABEL">%s</xliff:g> em"</string>
-    <string name="media_output_title_without_playing" msgid="4106955540804904707">"Reprodução em"</string>
+    <string name="media_output_title_without_playing" msgid="4106955540804904707">"Onde a mídia vai tocar"</string>
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"Dispositivo de ligações"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"Sintonizador System UI"</string>
     <string name="status_bar" msgid="4357390266055077437">"Barra de status"</string>
@@ -1112,8 +1107,7 @@
     <string name="keyboard_key_move_home" msgid="3496502501803911971">"Home"</string>
     <string name="keyboard_key_move_end" msgid="99190401463834854">"End"</string>
     <string name="keyboard_key_insert" msgid="4621692715704410493">"Insert"</string>
-    <!-- no translation found for keyboard_key_quick_insert (5154869362046553868) -->
-    <skip />
+    <string name="keyboard_key_quick_insert" msgid="5154869362046553868">"Inserção multimídia"</string>
     <string name="keyboard_key_num_lock" msgid="7209960042043090548">"Num Lock"</string>
     <string name="keyboard_key_numpad_template" msgid="7316338238459991821">"Numpad <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="notif_inline_reply_remove_attachment_description" msgid="7954075334095405429">"Remover anexo"</string>
@@ -1156,8 +1150,7 @@
     <string name="group_system_access_contextual_cursor" msgid="1326407815108422772">"Cursor Mágico"</string>
     <string name="group_system_lock_screen" msgid="7391191300363416543">"Tela de bloqueio"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"Criar nota"</string>
-    <!-- no translation found for group_system_access_help (664792259883782368) -->
-    <skip />
+    <string name="group_system_access_help" msgid="664792259883782368">"Abrir Ajuda"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"Multitarefas"</string>
     <string name="system_multitasking_rhs" msgid="8779289852395243004">"Usar a tela dividida com o app à direita"</string>
     <string name="system_multitasking_lhs" msgid="7348595296208696452">"Usar a tela dividida com o app à esquerda"</string>
@@ -1180,8 +1173,7 @@
     <string name="group_input_dim_keyboard" msgid="3401082821962057718">"Diminuir brilho do teclado"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Mudar para o próximo idioma"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"Mudar para o idioma anterior"</string>
-    <!-- no translation found for input_toggle_caps_lock (6151823895808463168) -->
-    <skip />
+    <string name="input_toggle_caps_lock" msgid="6151823895808463168">"Ativar/desativar Caps Lock"</string>
     <string name="input_access_emoji" msgid="8105642858900406351">"Acessar emojis"</string>
     <string name="input_access_voice_typing" msgid="7291201476395326141">"Acessar a digitação por voz"</string>
     <string name="keyboard_shortcut_group_applications" msgid="7386239431100651266">"Aplicativos"</string>
@@ -1250,7 +1242,7 @@
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Toque para posicionar o bloco"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"Toque para posicionar o componente"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Editar blocos"</string>
-    <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"Redimensionar blocos \"Configurações Rápidas\""</string>
+    <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"Redimensionar os blocos das Configurações Rápidas"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"Configurações"</string>
     <string name="qs_edit_menu_content_description" msgid="4420651071119623791">"Opções"</string>
     <string name="tuner_time" msgid="2450785840990529997">"Horas"</string>
@@ -1712,6 +1704,12 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"Você pode criar até %1$d atalhos para abrir apps. Ainda é possível criar mais %2$d atalhos.\nToque e mantenha pressionado um atalho existente para configurar ou remover."</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"Você atingiu o limite máximo de %1$d atalhos para abrir apps. Exclua um atalho atual.\nToque e mantenha pressionado um atalho existente para configurar ou remover."</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"Selecionar app"</string>
+    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
+    <skip />
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"Os apps de notas instalados podem permitir o acesso às suas notas na tela de bloqueio"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"OK"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"Notas na tela de bloqueio"</string>
@@ -2004,12 +2002,8 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Botão de configurações"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Botão de gostei"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Botão de não gostei"</string>
-    <!-- no translation found for personal_context_consent_title (8970718877140355770) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (2537076923044575960) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (5923711628944515820) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_dont_allow (4810117582403661286) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8970718877140355770">"Permitir que o app &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; acesse notificações e dados exibidos na sua tela?"</string>
+    <string name="personal_context_consent_message" msgid="2537076923044575960">"O <xliff:g id="APP_NAME_0">%1$s</xliff:g> poderá acessar o conteúdo dos apps na tela, notificações e localização para fazer sugestões.\n\nSeus dados serão compartilhados com o app <xliff:g id="APP_NAME_1">%1$s</xliff:g>."</string>
+    <string name="personal_context_consent_allow_all" msgid="5923711628944515820">"Permitir para todos os apps"</string>
+    <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"Não permitir"</string>
 </resources>
