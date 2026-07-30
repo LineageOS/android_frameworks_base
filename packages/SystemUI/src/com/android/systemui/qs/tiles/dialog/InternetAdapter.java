@@ -391,7 +391,7 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
                         v -> {
                             if (wifiEntry.canSignIn()) {
                                 mInternetDetailsContentController.launchSignIn(wifiEntry);
-                            } else {
+                            } else if (!mInternetDetailsContentController.isHsuCommercial()){
                                 mInternetDetailsContentController.launchWifiDetailsSetting(
                                         wifiEntry.getKey(), v);
                             }
@@ -521,8 +521,11 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
             // The sequence of icons matters. i.e. the shared network icon
             // should precede the lock icon.
             List<Integer> icons = new ArrayList<Integer>();
-            if (isConnected) icons.add(R.drawable.ic_settings_24dp);
-            else {
+            if (isConnected) {
+                if (!mInternetDetailsContentController.isHsuCommercial()) {
+                    icons.add(R.drawable.ic_settings_24dp);
+                }
+            } else {
                 if (isShared) icons.add(R.drawable.ic_group_24dp);
                 if (isSecured) icons.add(R.drawable.ic_friction_lock_closed);
             }
