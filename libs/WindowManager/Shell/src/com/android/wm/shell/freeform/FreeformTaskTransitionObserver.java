@@ -59,7 +59,7 @@ public class FreeformTaskTransitionObserver implements Transitions.TransitionObs
     private final Optional<DesktopInOrderTransitionObserver> mDesktopInOrderTransitionObserver;
     private final Optional<FreeformFallbackTransitionObserver> mFreeformFallbackTransitionObserver;
 
-    private final Map<IBinder, List<ActivityManager.RunningTaskInfo>> mTransitionToTaskInfo =
+    private final Map<IBinder, List<ActivityManager.RunningTaskInfo>> mTransitionToClosingTaskInfo =
             new HashMap<>();
     private final Map<Integer, ActivityManager.RunningTaskInfo> mPendingHiddenTasks =
             new HashMap<>();
@@ -113,7 +113,11 @@ public class FreeformTaskTransitionObserver implements Transitions.TransitionObs
         mFreeformFallbackTransitionObserver.ifPresent(
                 observer -> observer.onTransitionReady(info));
 
-        mTransitionToTaskInfo.put(transition, taskInfoList);
+        if (taskInfoList.isEmpty()) {
+            return;
+        }
+
+        mTransitionToClosingTaskInfo.put(transition, taskInfoList);
     }
 
     private void notifyChange(
@@ -260,20 +264,20 @@ public class FreeformTaskTransitionObserver implements Transitions.TransitionObs
         mDesktopInOrderTransitionObserver.ifPresent(o -> o.onTransitionMerged(merged, playing));
 
         final List<ActivityManager.RunningTaskInfo> infoOfMerged =
-                mTransitionToTaskInfo.get(merged);
+                mTransitionToClosingTaskInfo.get(merged);
         if (infoOfMerged == null) {
             // We are adding window decorations of the merged transition to them of the playing
             // transition so if there is none of them there is nothing to do.
             return;
         }
-        mTransitionToTaskInfo.remove(merged);
+        mTransitionToClosingTaskInfo.remove(merged);
 
         final List<ActivityManager.RunningTaskInfo> infoOfPlaying =
-                mTransitionToTaskInfo.get(playing);
+                mTransitionToClosingTaskInfo.get(playing);
         if (infoOfPlaying != null) {
             infoOfPlaying.addAll(infoOfMerged);
         } else {
-            mTransitionToTaskInfo.put(playing, infoOfMerged);
+            mTransitionToClosingTaskInfo.put(playing, infoOfMerged);
         }
     }
 
@@ -282,8 +286,8 @@ public class FreeformTaskTransitionObserver implements Transitions.TransitionObs
         mDesktopInOrderTransitionObserver.ifPresent(
                 o -> o.onTransitionFinished(transition, aborted));
         final List<ActivityManager.RunningTaskInfo> taskInfo =
-                mTransitionToTaskInfo.getOrDefault(transition, Collections.emptyList());
-        mTransitionToTaskInfo.remove(transition);
+                mTransitionToClosingTaskInfo.getOrDefault(transition, Collections.emptyList());
+        mTransitionToClosingTaskInfo.remove(transition);
         for (int i = 0; i < taskInfo.size(); ++i) {
             mWindowDecorViewModel.destroyWindowDecoration(taskInfo.get(i));
         }
