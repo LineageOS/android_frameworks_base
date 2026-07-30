@@ -218,7 +218,6 @@ import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
 import com.android.wm.shell.transition.DefaultMixedHandler;
 import com.android.wm.shell.transition.FocusTransitionObserver;
-import com.android.wm.shell.transition.HomeTransitionObserver;
 import com.android.wm.shell.transition.InteractiveTasksTransitionObserver;
 import com.android.wm.shell.transition.MixedTransitionHandler;
 import com.android.wm.shell.transition.Transitions;
@@ -693,19 +692,19 @@ public abstract class WMShellModule {
             ShellTaskOrganizer shellTaskOrganizer,
             Transitions transitions,
             Optional<RecentTasksController> recentTasksController,
-            HomeTransitionObserver homeTransitionObserver,
             DisplayController displayController,
             @DynamicOverride DesksOrganizer desksOrganizer,
-            BubbleHelper bubbleHelper) {
+            BubbleHelper bubbleHelper,
+            DesktopState desktopState) {
         return new RecentsTransitionHandler(
                 shellInit,
                 shellTaskOrganizer,
                 transitions,
                 recentTasksController.orElse(null),
-                homeTransitionObserver,
                 displayController,
                 desksOrganizer,
-                bubbleHelper);
+                bubbleHelper,
+                desktopState);
     }
 
     //

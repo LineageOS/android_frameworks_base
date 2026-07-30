@@ -126,6 +126,7 @@ import com.android.wm.shell.recents.RecentTasksController;
 import com.android.wm.shell.recents.RecentsTransitionHandler;
 import com.android.wm.shell.shared.IShellTransitions;
 import com.android.wm.shell.shared.TransactionPool;
+import com.android.wm.shell.shared.desktopmode.DesktopState;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
 
@@ -1335,9 +1336,9 @@ public class ShellTransitionTests extends ShellTestCase {
                 .getDeskLayerPropertyTargetHelper();
         final RecentsTransitionHandler recentsHandler =
                 new RecentsTransitionHandler(shellInit, mock(ShellTaskOrganizer.class), transitions,
-                        mockRecentsTaskController, mock(HomeTransitionObserver.class),
+                        mockRecentsTaskController,
                         mock(DisplayController.class), mock(DesksOrganizer.class),
-                        mock(BubbleHelper.class));
+                        mock(BubbleHelper.class), mock(DesktopState.class));
         recentsHandler.setFinishTransactionSupplier(
                 () -> mock(SurfaceControl.Transaction.class));
         transitions.replaceDefaultHandlerForTest(mDefaultHandler);
