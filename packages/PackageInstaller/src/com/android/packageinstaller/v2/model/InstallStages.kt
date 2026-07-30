@@ -159,6 +159,8 @@ data class InstallAborted(
      * to display a support dialog when a feature was disabled by an admin. It will be
      * `null` if the feature is disabled by the system. In this case, the restriction name
      * will be set in [message]
+     * * If the abort reason is [ABORT_REASON_ECM_RESTRICTED], this holds the Intent to display the
+     * ECM-generated restriction dialog.
      * * If the abort reason is [ABORT_REASON_INTERNAL_ERROR], it **may** hold an
      * intent to be sent as a result to the calling activity.
      */
@@ -171,6 +173,7 @@ data class InstallAborted(
         const val ABORT_REASON_INTERNAL_ERROR = 0
         const val ABORT_REASON_POLICY = 1
         const val ABORT_REASON_DONE = 2
+        const val ABORT_REASON_ECM_RESTRICTED = 3
         const val DLG_NONE = 0
         const val DLG_PACKAGE_ERROR = 1
     }
