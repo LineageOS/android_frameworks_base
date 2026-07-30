@@ -414,4 +414,32 @@
     <issue id="SimpleManualPermissionEnforcement" message="INetworkScoreCache permission check should be converted to @EnforcePermission annotation" errorLine1="        mContext.enforceCallingOrSelfPermission(permission.DUMP, TAG);" errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location file="frameworks/base/wifi/java/src/android/net/wifi/WifiNetworkScoreCache.java" line="251" column="9" />
     </issue>
-</issues>
+<issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelable()` API usage" errorLine1="                    Parcelable intentParcelable = resultData.getParcelable(Intent.EXTRA_INTENT);" errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/com/android/internal/app/ChooserActivity.java" line="4023" column="51" />
+    </issue>
+
+    <issue id="UnsafeParcelApi" message="Unsafe use of `android.os.Parcelable.class` in `Bundle.getSparseParcelableArray()`. Use a concrete subclass instead to ensure type safety." errorLine1="                SparseArray&lt;Parcelable&gt; container = state.getSparseParcelableArray(" errorLine2="                                                    ^">
+        <location file="frameworks/base/core/java/android/hardware/biometrics/EmbeddedBiometricPrompt.java" line="1010" column="53" />
+    </issue>
+
+    <issue id="UnsafeParcelApi" message="Unsafe `Bundle.getParcelable()` API usage" errorLine1="            return mCallExtras.getParcelable(name);" errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/telephony/java/android/telephony/ims/ImsCallProfile.java" line="780" column="20" />
+    </issue>
+
+    <issue id="UnsafeParcelApi" message="Unsafe use of `java.lang.Object.class` in `Parcel.readParcelable()`. Use a concrete subclass instead to ensure type safety." errorLine1="            obj = source.readParcelable(getClass().getClassLoader(), java.lang.Object.class);" errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/os/Message.java" line="797" column="19" />
+    </issue>
+
+    <issue id="UnsafeParcelApi" message="Unsafe use of `android.os.Parcelable.class` in `Bundle.getParcelable()`. Use a concrete subclass instead to ensure type safety." errorLine1="        if (original != null &amp;&amp; extras.getParcelable(extraName, Parcelable.class) != null) {" errorLine2="                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/app/Notification.java" line="4379" column="33" />
+    </issue>
+
+    <issue id="UnsafeParcelApi" message="Unsafe use of `android.os.Parcelable.class` in `Bundle.getParcelableArray()`. Use a concrete subclass instead to ensure type safety." errorLine1="                Parcelable[] parcelableMessages = b.getParcelableArray(KEY_MESSAGES," errorLine2="                                                  ^">
+        <location file="frameworks/base/core/java/android/app/Notification.java" line="17558" column="51" />
+    </issue>
+
+    <issue id="UnsafeParcelApi" message="Unsafe use of `android.os.Parcelable.class` in `Bundle.getParcelableArray()`. Use a concrete subclass instead to ensure type safety." errorLine1="        final Parcelable[] array = bundle.getParcelableArray(key, Parcelable.class);" errorLine2="                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location file="frameworks/base/core/java/android/app/Notification.java" line="18026" column="36" />
+    </issue>
+
+    </issues>
