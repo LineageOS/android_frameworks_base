@@ -6701,8 +6701,8 @@
   <!-- The location button render service component name -->
   <java-symbol type="string" name="config_locationButtonRenderService" />
 
-  <!-- The Halo Bridge Service component name -->
-  <java-symbol type="string" name="config_haloBridgeComponent" />
+  <!-- The Screen Whisper Bridge Service component name -->
+  <java-symbol type="string" name="config_screenWhisperBridgeComponent" />
 
   <!-- The Autofill Insight Converter Service component name -->
   <java-symbol type="string" name="config_autofillInsightConverterComponent" />

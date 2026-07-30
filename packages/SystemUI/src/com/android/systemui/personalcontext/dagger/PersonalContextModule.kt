@@ -21,7 +21,7 @@ import com.android.systemui.CoreStartable
 import com.android.systemui.personalcontext.AutofillAttributionStartable
 import com.android.systemui.personalcontext.AutofillInsightConverterService
 import com.android.systemui.personalcontext.AutofillRendererService
-import com.android.systemui.personalcontext.HaloBridgeService
+import com.android.systemui.personalcontext.ScreenWhisperBridgeService
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.ClassKey
@@ -52,9 +52,9 @@ interface PersonalContextModule {
     @ClassKey(AutofillAttributionStartable::class)
     fun bindAutofillAttributionStartable(impl: AutofillAttributionStartable): CoreStartable
 
-    /** Binds the renderer service for halo. */
+    /** Binds the renderer service for screen whisper. */
     @Binds
     @IntoMap
-    @ClassKey(HaloBridgeService::class)
-    fun bindHaloBridgeService(service: HaloBridgeService): Service
+    @ClassKey(ScreenWhisperBridgeService::class)
+    fun bindScreenWhisperBridgeService(service: ScreenWhisperBridgeService): Service
 }

@@ -28,7 +28,7 @@ import android.service.personalcontext.Flags;
 import java.util.Objects;
 
 /**
- * An insight that provides information for Halo whispers. If the child insight is an
+ * An insight that provides information for Screen whispers. If the child insight is an
  * {@link ActionableInsight}, then the action will be triggered on tap. If the child insight is a
  * {@link PromptInsight}, then the understander will be asked to disambiguate the insight into
  * an {@link ActionableInsight} on tap.
@@ -38,7 +38,7 @@ import java.util.Objects;
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
-public final class HaloWhisperInsight extends ContextInsight {
+public final class ScreenWhisperInsight extends ContextInsight {
     private static final String KEY_INSIGHT = "insight";
 
     private final ContextInsight mChildInsight;
@@ -47,7 +47,7 @@ public final class HaloWhisperInsight extends ContextInsight {
      * Internal constructor only for use by {@link ContextInsight#createInsightFromBundle(Bundle)}
      * and {@link Builder}.
      */
-    HaloWhisperInsight(
+    ScreenWhisperInsight(
             @NonNull ConstructorParams baseParams,
             @NonNull Bundle b) {
         this(
@@ -55,7 +55,7 @@ public final class HaloWhisperInsight extends ContextInsight {
                 b.getParcelable(KEY_INSIGHT, ContextInsightWrapper.class).getContextInsight());
     }
 
-    private HaloWhisperInsight(
+    private ScreenWhisperInsight(
             @NonNull ConstructorParams baseParams,
             @NonNull ContextInsight childInsight) {
         super(baseParams);
@@ -63,7 +63,7 @@ public final class HaloWhisperInsight extends ContextInsight {
     }
 
     /** Internal constructor only for use by {@link ContextInsight#readFromParcel}. */
-    HaloWhisperInsight(
+    ScreenWhisperInsight(
             @NonNull ConstructorParams baseParams,
             @NonNull Parcel src) {
         this(baseParams, ContextInsight.readFromParcel(src));
@@ -77,7 +77,7 @@ public final class HaloWhisperInsight extends ContextInsight {
     @Override
     @InsightType
     int getInsightType() {
-        return INSIGHT_TYPE_HALO_WHISPER;
+        return INSIGHT_TYPE_SCREEN_WHISPER;
     }
 
     /** Returns the child insight. */
@@ -97,7 +97,7 @@ public final class HaloWhisperInsight extends ContextInsight {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof HaloWhisperInsight that)) return false;
+        if (!(o instanceof ScreenWhisperInsight that)) return false;
         if (!super.equals(o)) return false;
         return mChildInsight.equals(that.mChildInsight);
     }
@@ -107,13 +107,13 @@ public final class HaloWhisperInsight extends ContextInsight {
         return Objects.hash(super.hashCode(), mChildInsight);
     }
 
-    /** Builder for {@link HaloWhisperInsight}. */
+    /** Builder for {@link ScreenWhisperInsight}. */
     public static final class Builder {
         private final ConstructorParams.Builder mBaseBuilder = new ConstructorParams.Builder();
         private final ContextInsight mChildInsight;
 
         /**
-         * Creates a builder for {@link HaloWhisperInsight} with an {@link ActionableInsight}
+         * Creates a builder for {@link ScreenWhisperInsight} with an {@link ActionableInsight}
          * child.
          */
         public Builder(@NonNull ActionableInsight actionableInsight) {
@@ -121,7 +121,7 @@ public final class HaloWhisperInsight extends ContextInsight {
         }
 
         /**
-         * Creates a builder for {@link HaloWhisperInsight} with an {@link PromptInsight}
+         * Creates a builder for {@link ScreenWhisperInsight} with an {@link PromptInsight}
          * child.
          */
         public Builder(@NonNull PromptInsight promptInsight) {
@@ -136,10 +136,10 @@ public final class HaloWhisperInsight extends ContextInsight {
             return this;
         }
 
-        /** Create and return a new {@link HaloWhisperInsight}. */
+        /** Create and return a new {@link ScreenWhisperInsight}. */
         @NonNull
-        public HaloWhisperInsight build() {
-            return new HaloWhisperInsight(mBaseBuilder.build(), mChildInsight);
+        public ScreenWhisperInsight build() {
+            return new ScreenWhisperInsight(mBaseBuilder.build(), mChildInsight);
         }
     }
 }

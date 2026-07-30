@@ -20,14 +20,14 @@ import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.view.autofill.AutofillId;
 
 /** @hide */
-oneway interface IHaloBridge {
-    /** Called to show remote autofill suggestions on Halo. */
+oneway interface IScreenWhisperBridge {
+    /** Called to show remote autofill suggestions on Screen Whisper. */
     void showRemoteAutofill(
         in ContextInsightWrapper insight,
         in AutofillId autofillId,
         in IBinder activityToken,
         in int taskId);
 
-    /** Called to show a whisper on Halo. */
+    /** Called to show a whisper on Screen Whisper. */
     void showWhisper(in ContextInsightWrapper insight);
 }
