@@ -22,6 +22,7 @@ import android.app.AlarmManager;
 import android.app.AlarmManager.OnAlarmListener;
 import android.app.admin.DeviceAdminReceiver;
 import android.app.admin.NetworkEvent;
+import android.app.admin.flags.Flags;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -58,7 +59,8 @@ final class NetworkLoggingHandler extends Handler {
     private static final long BATCH_FINALIZATION_TIMEOUT_MS = 90 * 60 * 1000; // 1.5h
     private static final long BATCH_FINALIZATION_TIMEOUT_ALARM_INTERVAL_MS = 30 * 60 * 1000; // 30m
 
-    private static final String NETWORK_LOGGING_TIMEOUT_ALARM_TAG = "NetworkLogging.batchTimeout";
+    private static final String NETWORK_LOGGING_TIMEOUT_ALARM_TAG_PREFIX =
+            "NetworkLogging.batchTimeout";
 
     /** Delay after which older batches get discarded after a retrieval. */
     private static final long RETRIEVED_BATCH_DISCARD_DELAY_MS = 5 * 60 * 1000; // 5m
@@ -86,7 +88,7 @@ final class NetworkLoggingHandler extends Handler {
                 notificationExtras = finalizeBatchAndBuildAdminMessageLocked();
             }
             if (notificationExtras != null) {
-                notifyDeviceOwnerOrProfileOwner(notificationExtras);
+                notifyDeviceManagementApp(notificationExtras);
             }
         }
     };
@@ -144,7 +146,7 @@ final class NetworkLoggingHandler extends Handler {
                         }
                     }
                     if (notificationExtras != null) {
-                        notifyDeviceOwnerOrProfileOwner(notificationExtras);
+                        notifyDeviceManagementApp(notificationExtras);
                     }
                 }
                 break;
@@ -160,11 +162,15 @@ final class NetworkLoggingHandler extends Handler {
         final long when = SystemClock.elapsedRealtime() + BATCH_FINALIZATION_TIMEOUT_MS;
         // We use alarm manager and not just postDelayed here to ensure the batch gets finalized
         // even if the device goes to sleep.
+        String alarmTag = Flags.multiUserManagementReporting()
+                ? NETWORK_LOGGING_TIMEOUT_ALARM_TAG_PREFIX + "_" + mTargetUserId
+                : NETWORK_LOGGING_TIMEOUT_ALARM_TAG_PREFIX; // Reuse prefix for old flow.
         mAlarmManager.setWindow(AlarmManager.ELAPSED_REALTIME_WAKEUP, when,
-                BATCH_FINALIZATION_TIMEOUT_ALARM_INTERVAL_MS, NETWORK_LOGGING_TIMEOUT_ALARM_TAG,
+                BATCH_FINALIZATION_TIMEOUT_ALARM_INTERVAL_MS,
+                alarmTag,
                 mBatchTimeoutAlarmListener, this);
         Slog.d(TAG, "Scheduled a new batch finalization alarm " + BATCH_FINALIZATION_TIMEOUT_MS
-                + "ms from now.");
+                + "ms from now for " + mTargetUserId);
     }
 
     /**
@@ -182,10 +188,11 @@ final class NetworkLoggingHandler extends Handler {
             notificationExtras = finalizeBatchAndBuildAdminMessageLocked();
         }
         if (notificationExtras != null) {
-            notifyDeviceOwnerOrProfileOwner(notificationExtras);
+            notifyDeviceManagementApp(notificationExtras);
         }
         return 0;
     }
+
 
     synchronized void pause() {
         Slog.d(TAG, "Paused network logging");
@@ -204,7 +211,7 @@ final class NetworkLoggingHandler extends Handler {
                     + ", LastRetrievedBatch=" + mLastRetrievedBatchToken);
             mPaused = false;
 
-            // If there is a batch ready that the device owner or profile owner hasn't been
+            // If there is a batch ready that the device management app hasn't been
             // notified about, do it now.
             if (mBatches.size() > 0 && mLastRetrievedBatchToken != mCurrentBatchToken) {
                 scheduleBatchFinalization();
@@ -212,7 +219,7 @@ final class NetworkLoggingHandler extends Handler {
             }
         }
         if (notificationExtras != null) {
-            notifyDeviceOwnerOrProfileOwner(notificationExtras);
+            notifyDeviceManagementApp(notificationExtras);
         }
     }
 
@@ -228,7 +235,7 @@ final class NetworkLoggingHandler extends Handler {
     }
 
     @GuardedBy("this")
-    /** @return extras if a message should be sent to the device owner or profile owner */
+    /** @return extras if a message should be sent to the device management app */
     private Bundle finalizeBatchAndBuildAdminMessageLocked() {
         mLastFinalizationNanos = System.nanoTime();
         Bundle notificationExtras = null;
@@ -266,7 +273,7 @@ final class NetworkLoggingHandler extends Handler {
     }
 
     @GuardedBy("this")
-    /** Build extras notification to the admin. Should only be called when there
+    /** Build extras notification to the device management app. Should only be called when there
         is a batch available. */
     private Bundle buildAdminMessageLocked() {
         final Bundle extras = new Bundle();
@@ -276,18 +283,19 @@ final class NetworkLoggingHandler extends Handler {
         return extras;
     }
 
-    /** Sends a notification to the device owner or profile owner. Should not hold locks as
+    /** Sends a notification to the device management app. Should not hold locks as
         DevicePolicyManagerService may call into NetworkLoggingHandler. */
-    private void notifyDeviceOwnerOrProfileOwner(Bundle extras) {
+    private void notifyDeviceManagementApp(Bundle extras) {
         if (Thread.holdsLock(this)) {
             Slog.wtfStack(TAG, "Shouldn't be called with NetworkLoggingHandler lock held");
             return;
         }
 
-        Slog.d(TAG, "Sending network logging batch broadcast to device owner or profile owner, "
+        Slog.d(TAG, "Sending network logging batch broadcast to device management app, "
                 + "batchToken: "
-                + extras.getLong(DeviceAdminReceiver.EXTRA_NETWORK_LOGS_TOKEN, -1));
-        mDpm.sendDeviceOwnerOrProfileOwnerCommand(
+                + extras.getLong(DeviceAdminReceiver.EXTRA_NETWORK_LOGS_TOKEN, -1)
+                + " for userId: " + mTargetUserId);
+        mDpm.sendDeviceManagementAppCommand(
                 DeviceAdminReceiver.ACTION_NETWORK_LOGS_AVAILABLE, extras, mTargetUserId);
     }
 
@@ -314,4 +322,3 @@ final class NetworkLoggingHandler extends Handler {
         return mBatches.valueAt(index);
     }
 }
-
