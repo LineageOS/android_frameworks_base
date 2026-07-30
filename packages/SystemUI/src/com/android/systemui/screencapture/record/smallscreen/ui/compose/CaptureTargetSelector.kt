@@ -182,7 +182,7 @@ private fun Item(
         colors =
             MenuDefaults.itemColors(
                 textColor = contentColor,
-                trailingIconColor = contentColor,
+                trailingContentColor = contentColor,
                 leadingIconColor = contentColor,
             ),
         modifier =
