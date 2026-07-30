@@ -20,10 +20,13 @@ package com.android.wm.shell.bubbles.logging
 
 import com.android.wm.shell.bubbles.logging.BubbleLogger.Event.BUBBLE_BAR_CREATED_FROM_ALL_APPS_ICON_DRAG
 import com.android.wm.shell.bubbles.logging.BubbleLogger.Event.BUBBLE_BAR_CREATED_FROM_ALL_APPS_ICON_MENU
+import com.android.wm.shell.bubbles.logging.BubbleLogger.Event.BUBBLE_BAR_CREATED_FROM_FULLSCREEN_APP_HANDLE_DRAG
+import com.android.wm.shell.bubbles.logging.BubbleLogger.Event.BUBBLE_BAR_CREATED_FROM_FULLSCREEN_APP_HANDLE_MENU
 import com.android.wm.shell.bubbles.logging.BubbleLogger.Event.BUBBLE_BAR_CREATED_FROM_HOTSEAT_ICON_MENU
 import com.android.wm.shell.bubbles.logging.BubbleLogger.Event.BUBBLE_BAR_CREATED_FROM_LAUNCHER_ICON_MENU
 import com.android.wm.shell.bubbles.logging.BubbleLogger.Event.BUBBLE_BAR_CREATED_FROM_NOTIF
 import com.android.wm.shell.bubbles.logging.BubbleLogger.Event.BUBBLE_BAR_CREATED_FROM_NOTIF_BUBBLE_BUTTON
+import com.android.wm.shell.bubbles.logging.BubbleLogger.Event.BUBBLE_BAR_CREATED_FROM_OVERVIEW_MENU
 import com.android.wm.shell.bubbles.logging.BubbleLogger.Event.BUBBLE_BAR_CREATED_FROM_TASKBAR_ICON_DRAG
 import com.android.wm.shell.bubbles.logging.BubbleLogger.Event.BUBBLE_BAR_CREATED_FROM_TASKBAR_ICON_MENU
 import com.android.wm.shell.bubbles.logging.BubbleLogger.Event.BUBBLE_CREATED_FROM_ALL_APPS_ICON_MENU
@@ -31,13 +34,17 @@ import com.android.wm.shell.bubbles.logging.BubbleLogger.Event.BUBBLE_CREATED_FR
 import com.android.wm.shell.bubbles.logging.BubbleLogger.Event.BUBBLE_CREATED_FROM_LAUNCHER_ICON_MENU
 import com.android.wm.shell.bubbles.logging.BubbleLogger.Event.BUBBLE_CREATED_FROM_NOTIF
 import com.android.wm.shell.bubbles.logging.BubbleLogger.Event.BUBBLE_CREATED_FROM_NOTIF_BUBBLE_BUTTON
+import com.android.wm.shell.bubbles.logging.BubbleLogger.Event.BUBBLE_CREATED_FROM_OVERVIEW_MENU
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint.ALL_APPS_ICON_DRAG
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint.ALL_APPS_ICON_MENU
+import com.android.wm.shell.shared.bubbles.logging.EntryPoint.APP_HANDLE_DRAG
+import com.android.wm.shell.shared.bubbles.logging.EntryPoint.APP_HANDLE_MENU
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint.HOTSEAT_ICON_MENU
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint.LAUNCHER_ICON_MENU
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint.NOTIFICATION
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint.NOTIFICATION_BUBBLE_BUTTON
+import com.android.wm.shell.shared.bubbles.logging.EntryPoint.OVERVIEW_ICON_MENU
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint.TASKBAR_ICON_DRAG
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint.TASKBAR_ICON_MENU
 
@@ -52,6 +59,9 @@ fun EntryPoint.toBubbleBarUiEvent() =
         ALL_APPS_ICON_DRAG -> BUBBLE_BAR_CREATED_FROM_ALL_APPS_ICON_DRAG
         NOTIFICATION -> BUBBLE_BAR_CREATED_FROM_NOTIF
         NOTIFICATION_BUBBLE_BUTTON -> BUBBLE_BAR_CREATED_FROM_NOTIF_BUBBLE_BUTTON
+        OVERVIEW_ICON_MENU -> BUBBLE_BAR_CREATED_FROM_OVERVIEW_MENU
+        APP_HANDLE_MENU -> BUBBLE_BAR_CREATED_FROM_FULLSCREEN_APP_HANDLE_MENU
+        APP_HANDLE_DRAG -> BUBBLE_BAR_CREATED_FROM_FULLSCREEN_APP_HANDLE_DRAG
     }
 
 /** Converts the [EntryPoint] to a floating bubbles UiEvent. */
@@ -62,8 +72,11 @@ fun EntryPoint.toFloatingBubblesUiEvent() =
         HOTSEAT_ICON_MENU -> BUBBLE_CREATED_FROM_HOTSEAT_ICON_MENU
         NOTIFICATION -> BUBBLE_CREATED_FROM_NOTIF
         NOTIFICATION_BUBBLE_BUTTON -> BUBBLE_CREATED_FROM_NOTIF_BUBBLE_BUTTON
+        OVERVIEW_ICON_MENU -> BUBBLE_CREATED_FROM_OVERVIEW_MENU
         // the events below are only applicable to bubble bar
         ALL_APPS_ICON_DRAG,
         TASKBAR_ICON_DRAG,
-        TASKBAR_ICON_MENU -> null
+        TASKBAR_ICON_MENU,
+        APP_HANDLE_MENU,
+        APP_HANDLE_DRAG -> null
     }

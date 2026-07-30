@@ -42,6 +42,7 @@ import com.android.wm.shell.desktopmode.DragToDesktopTransitionHandler.Companion
 import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.shared.animation.PhysicsAnimatorTestUtils
+import com.android.wm.shell.shared.bubbles.logging.EntryPoint
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT
@@ -242,6 +243,7 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
             .expandStackAndSelectBubble(
                 any<RunningTaskInfo>(),
                 argThat<BubbleTransitions.DragData> { isReleasedOnLeft },
+                eq(EntryPoint.APP_HANDLE_DRAG),
             )
     }
 
@@ -255,6 +257,7 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
             .expandStackAndSelectBubble(
                 any<RunningTaskInfo>(),
                 argThat<BubbleTransitions.DragData> { !isReleasedOnLeft },
+                eq(EntryPoint.APP_HANDLE_DRAG),
             )
     }
 
@@ -576,6 +579,7 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
             .expandStackAndSelectBubble(
                 any<RunningTaskInfo>(),
                 argThat<BubbleTransitions.DragData> { isReleasedOnLeft },
+                eq(EntryPoint.APP_HANDLE_DRAG),
             )
     }
 
@@ -593,6 +597,7 @@ class DragToDesktopTransitionHandlerTest : ShellTestCase() {
             .expandStackAndSelectBubble(
                 any<RunningTaskInfo>(),
                 argThat<BubbleTransitions.DragData> { !isReleasedOnLeft },
+                eq(EntryPoint.APP_HANDLE_DRAG),
             )
     }
 

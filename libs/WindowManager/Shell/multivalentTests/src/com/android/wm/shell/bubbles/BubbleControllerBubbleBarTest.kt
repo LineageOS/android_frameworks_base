@@ -65,6 +65,7 @@ import com.android.wm.shell.shared.bubbles.BubbleBarLocation
 import com.android.wm.shell.shared.bubbles.BubbleBarUpdate
 import com.android.wm.shell.shared.bubbles.DeviceConfig
 import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
+import com.android.wm.shell.shared.bubbles.logging.EntryPoint.APP_HANDLE_MENU
 import com.android.wm.shell.sysui.ShellCommandHandler
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
@@ -369,12 +370,13 @@ class BubbleControllerBubbleBarTest {
                 baseActivity = ComponentName("fake.package", "FakeActivity")
             }
         getInstrumentation().runOnMainSync {
-            bubbleController.expandStackAndSelectBubble(taskInfo, /* dragData= */ null)
+            bubbleController.expandStackAndSelectBubble(taskInfo, /* dragData= */ null,
+                APP_HANDLE_MENU)
         }
 
         assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
         assertThat(uiEventLoggerFake.logs.first().eventId)
-            .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_CREATED_FROM_FULLSCREEN_APP_HANDLE.id)
+            .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_CREATED_FROM_FULLSCREEN_APP_HANDLE_MENU.id)
     }
 
     @Test
