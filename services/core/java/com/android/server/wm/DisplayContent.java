@@ -352,15 +352,10 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
 
     /**
      * Whether system decorations have been started for this display.
-     * For the default display, decorations are started directly vian systemReady() during boot.
+     * For the default display, decorations and home are started directly via
+     * systemReady() during boot.
      */
     boolean mSystemDecorationsStarted = false;
-
-    /**
-     * Whether Home have been started for this display.
-     * For the default display, Home isstarted directly via systemReady() during boot.
-     */
-    boolean mHomeStarted = false;
 
     /**
      * Unique logical identifier of this display.
@@ -1342,7 +1337,6 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                 * mDisplayMetrics.densityDpi / DENSITY_DEFAULT;
         isDefaultDisplay = mDisplayId == DEFAULT_DISPLAY;
         mSystemDecorationsStarted = isDefaultDisplay;
-        mHomeStarted = isDefaultDisplay;
         mInsetsStateController = new InsetsStateController(this);
         initializeDisplayBaseInfo();
         mDisplayFrames = new DisplayFrames(mInsetsStateController.getRawInsetsState(),
@@ -3938,13 +3932,9 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
             setRemovalRequested(false);
         }
         try {
-            if (DesktopExperienceFlags.ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT.isTrue()) {
-                if (mWmService.mDisplayWindowSettings.shouldShowSystemDecorsLocked(this)) {
-                    mDisplayPolicy.notifyDisplayRemoveSystemDecorations();
-                }
-                if (isHomeSupported()) {
-                    mDisplayPolicy.notifyDisplayRemoveWallpaper();
-                }
+            if (DesktopExperienceFlags.ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT.isTrue()
+                    && mWmService.mDisplayWindowSettings.shouldShowSystemDecorsLocked(this)) {
+                mDisplayPolicy.notifyDisplayRemoveSystemDecorations();
             }
             mUnknownAppVisibilityController.clear();
             mTransitionController.unregisterLegacyListener(mFixedRotationTransitionListener);
