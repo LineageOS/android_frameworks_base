@@ -6825,12 +6825,19 @@ package android.app {
   }
 
   @FlaggedApi("android.app.memory_budgets_enabled") public final class MemoryBudgetManager {
+    method public void clearPackageBudget();
+    method public void clearProcessBudget();
+    method public long getPackageBudgetBytes();
     method public long getPackageCurrentUsageBytes();
+    method public long getProcessBudgetBytes();
     method public long getProcessCurrentUsageBytes();
     method public void registerPackageOverBudgetListener(@Nullable android.os.Looper, @NonNull android.app.MemoryBudgetManager.OnOverBudgetListener);
     method public void registerProcessOverBudgetListener(@Nullable android.os.Looper, @NonNull android.app.MemoryBudgetManager.OnOverBudgetListener);
+    method public void setPackageBudgetBytes(@IntRange(from=0) long);
+    method public void setProcessBudgetBytes(@IntRange(from=0) long);
     method public void unregisterPackageOverBudgetListener(@NonNull android.app.MemoryBudgetManager.OnOverBudgetListener);
     method public void unregisterProcessOverBudgetListener(@NonNull android.app.MemoryBudgetManager.OnOverBudgetListener);
+    field public static final long LIMIT_IS_DISABLED = -1L; // 0xffffffffffffffffL
   }
 
   @FlaggedApi("android.app.memory_budgets_enabled") public static interface MemoryBudgetManager.OnOverBudgetListener {

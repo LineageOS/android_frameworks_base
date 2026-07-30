@@ -204,17 +204,17 @@ public class MemoryLimiterSysTest {
         long budget;
         String memHigh;
 
-        budget = mgr.getProcessBudget();
+        budget = mgr.getProcessBudgetBytes();
         memHigh = TestUtils.shellCommand(readCmd(uid, pid)).trim();
         testMemHigh(budget, memHigh);
 
         // Set the process budget to the received value less 10MB.
         long updated = budget - 10 * MB;
         TestUtils.shellCommand(writeCmd(uid, pid, Long.toString(updated)));
-        budget = mgr.getProcessBudget();
+        budget = mgr.getProcessBudgetBytes();
         assertThat(budget).isEqualTo(updated);
 
-        budget = mgr.getPackageBudget();
+        budget = mgr.getPackageBudgetBytes();
         memHigh = TestUtils.shellCommand(readCmd(uid, 0)).trim();
         testMemHigh(budget, memHigh);
 
@@ -222,7 +222,7 @@ public class MemoryLimiterSysTest {
         TestUtils.shellCommand(writeCmd(uid, 0, "max"));
         memHigh = TestUtils.shellCommand(readCmd(uid, 0)).trim();
         assertThat(memHigh).isEqualTo("max");
-        budget = mgr.getPackageBudget();
+        budget = mgr.getPackageBudgetBytes();
         assertThat(budget).isEqualTo(sProcessMemoryMax);
     }
 }
