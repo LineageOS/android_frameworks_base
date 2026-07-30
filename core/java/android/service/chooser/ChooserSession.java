@@ -50,7 +50,6 @@ import java.util.function.Consumer;
  *
  * @see ChooserManager
  */
-@FlaggedApi(Flags.FLAG_INTERACTIVE_CHOOSER)
 public final class ChooserSession {
 
     @Hide
