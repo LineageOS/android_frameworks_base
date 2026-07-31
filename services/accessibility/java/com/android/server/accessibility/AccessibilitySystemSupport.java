@@ -16,6 +16,7 @@
 
 package com.android.server.accessibility;
 
+import android.accessibilityservice.AccessibilityGestureEvent;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -27,7 +28,9 @@ import android.graphics.Point;
 import android.graphics.Region;
 import android.util.Pair;
 import android.view.MagnificationSpec;
+import android.view.MotionEvent;
 import android.view.SurfaceControl;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.IAccessibilityInteractionConnectionCallback;
 import android.window.ScreenCaptureInternal;
 
@@ -172,12 +175,7 @@ public interface AccessibilitySystemSupport {
      */
     void unbindImeLocked(AbstractAccessibilityServiceConnection connection);
 
-    /**
-     * @param interactionId The interaction id
-     * @param displayId The display id
-     * @param sc The surface control
-     * @param callback The callback
-     */
+    /** Used to attach accessibility overlays from the system itself i.e. magnification. */
     void attachAccessibilityOverlayToDisplay(
             int interactionId,
             int displayId,
@@ -194,20 +192,19 @@ public interface AccessibilitySystemSupport {
             ScreenCaptureInternal.ScreenCaptureListener captureListener);
 
     /**
-     * @param displayId The display id
-     * @return The user id
+     * Gets the user assigned to the given display.
      */
     int getUserAssignedToDisplay(int displayId);
 
     /**
-     * @param userId The user id
-     * @return The window id
+     * Gets the active window ID for the given user.
      */
     int getActiveWindowId(@UserIdInt int userId);
 
     /**
-     * @param userId The user id
-     * @return True if accessibility focus is only in the active window
+     * Returns true if accessibility focus is confined to the active window for a specific user.
+     * @param userId The user id.
+     * @return {@code true} if focus is confined to active window.
      */
     boolean accessibilityFocusOnlyInActiveWindow(@UserIdInt int userId);
 
@@ -217,4 +214,50 @@ public interface AccessibilitySystemSupport {
      * @return True if the click point was found
      */
     boolean getAccessibilityFocusClickPointInScreen(Point outPoint, @UserIdInt int userId);
+
+    /**
+     * Triggers when touch interaction starts on a specific display.
+     * @param displayId The display id.
+     */
+    void onTouchInteractionStart(int displayId);
+
+    /**
+     * Triggers when touch interaction ends on a specific display.
+     * @param displayId The display id.
+     */
+    void onTouchInteractionEnd(int displayId);
+
+    /** Send a motion event to the services. */
+    boolean sendMotionEventToListeningServices(MotionEvent event);
+
+    /**
+     * Perform an accessibility action on the view that currently has accessibility focus.
+     * Has no effect if no item has accessibility focus, if the item with accessibility
+     * focus does not expose the specified action, or if the action fails.
+     *
+     * @param action The action to perform.
+     * @param userId The user id.
+     * @return {@code true} if the action was performed. {@code false} if it was not.
+     */
+    boolean performActionOnAccessibilityFocusedItem(
+            AccessibilityNodeInfo.AccessibilityAction action, @UserIdInt int userId);
+
+    /**
+     * Called when a gesture is detected on a display by the framework.
+     *
+     * @param gestureEvent the detail of the gesture.
+     * @return true if the event is handled.
+     */
+    boolean onGesture(AccessibilityGestureEvent gestureEvent);
+
+    /**
+     * Notifies services that the touch state on a given display has changed.
+     */
+    boolean onTouchStateChanged(int displayId, int state);
+
+    /**
+     * @see AccessibilityManagerService#moveNonProxyTopFocusedDisplayToTopIfNeeded()
+     */
+    // TODO(b/276459590): Remove when this is resolved at the virtual device/input level.
+    void moveNonProxyTopFocusedDisplayToTopIfNeeded();
 }
