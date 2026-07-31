@@ -16,15 +16,16 @@
 
 package com.android.systemui.accessibility;
 
-import static com.android.systemui.accessibility.WindowMagnificationSettings.MagnificationSize;
+import static com.android.systemui.accessibility.MagnificationPanel.MagnificationSize;
 
-import android.annotation.NonNull;
-import android.annotation.UiContext;
 import android.content.ComponentCallbacks;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.util.Range;
 import android.view.WindowManager;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.UiContext;
 
 import com.android.internal.accessibility.common.MagnificationConstants;
 import com.android.internal.annotations.VisibleForTesting;
@@ -33,31 +34,31 @@ import com.android.systemui.util.settings.SecureSettings;
 import com.android.systemui.utils.windowmanager.WindowManagerProvider;
 
 /**
- * A class to control {@link WindowMagnificationSettings} and receive settings panel callbacks by
- * {@link WindowMagnificationSettingsCallback}.
+ * A class to control {@link MagnificationPanel} and receive settings panel callbacks by
+ * {@link MagnificationPanelCallback}.
  * The settings panel callbacks will be delegated through
- * {@link MagnificationSettingsController.Callback} to {@link Magnification}.
+ * {@link MagnificationPanelController.Callback} to {@link Magnification}.
  */
 
-public class MagnificationSettingsController implements ComponentCallbacks {
+public class MagnificationPanelController implements ComponentCallbacks {
 
     // It should be consistent with the value defined in WindowMagnificationGestureHandler.
     private static final Range<Float> A11Y_ACTION_SCALE_RANGE =
-        new Range<>(1.0f, MagnificationConstants.SCALE_MAX_VALUE);
+            new Range<>(1.0f, MagnificationConstants.SCALE_MAX_VALUE);
 
     private final Context mContext;
 
     private final int mDisplayId;
 
     @NonNull
-    private final Callback mSettingsControllerCallback;
+    private final Callback mPanelControllerCallback;
 
     // Window Magnification Setting view
-    private WindowMagnificationSettings mWindowMagnificationSettings;
+    private MagnificationPanel mMagnificationPanel;
 
     private final Configuration mConfiguration;
 
-    MagnificationSettingsController(
+    MagnificationPanelController(
             @UiContext Context context,
             SfVsyncFrameCallbackProvider sfVsyncFrameProvider,
             @NonNull Callback settingsControllerCallback,
@@ -65,18 +66,18 @@ public class MagnificationSettingsController implements ComponentCallbacks {
             WindowManagerProvider windowManagerProvider,
             AccessibilityLogger accessibilityLogger) {
         this(context, sfVsyncFrameProvider, settingsControllerCallback, secureSettings,
-                  windowManagerProvider, /* windowMagnificationSettings= */ null,
+                  windowManagerProvider, /* magnificationPanel= */ null,
                   accessibilityLogger);
     }
 
     @VisibleForTesting
-    MagnificationSettingsController(
+    MagnificationPanelController(
             @UiContext Context context,
             SfVsyncFrameCallbackProvider sfVsyncFrameProvider,
             @NonNull Callback settingsControllerCallback,
             SecureSettings secureSettings,
             WindowManagerProvider windowManagerProvider,
-            WindowMagnificationSettings windowMagnificationSettings,
+            MagnificationPanel magnificationPanel,
             AccessibilityLogger accessibilityLogger) {
         mContext = context.createWindowContext(
                 context.getDisplay(),
@@ -85,44 +86,44 @@ public class MagnificationSettingsController implements ComponentCallbacks {
         mContext.setTheme(com.android.systemui.res.R.style.Theme_SystemUI);
         mDisplayId = mContext.getDisplayId();
         mConfiguration = new Configuration(mContext.getResources().getConfiguration());
-        mSettingsControllerCallback = settingsControllerCallback;
-        if (windowMagnificationSettings != null) {
-            mWindowMagnificationSettings = windowMagnificationSettings;
+        mPanelControllerCallback = settingsControllerCallback;
+        if (magnificationPanel != null) {
+            mMagnificationPanel = magnificationPanel;
         } else {
             WindowManager windowManager = windowManagerProvider.getWindowManager(mContext);
-            mWindowMagnificationSettings = new WindowMagnificationSettings(mContext,
-                    mWindowMagnificationSettingsCallback,
+            mMagnificationPanel = new MagnificationPanel(mContext,
+                    mMagnificationPanelCallback,
                     sfVsyncFrameProvider, secureSettings, windowManager, accessibilityLogger);
         }
     }
 
     /**
-     * Toggles the visibility of magnification settings panel {@link WindowMagnificationSettings}.
+     * Toggles the visibility of magnification panel {@link MagnificationPanel}.
      * We show the panel if it is not visible. Otherwise, hide the panel.
      */
-    void toggleSettingsPanelVisibility() {
-        if (!mWindowMagnificationSettings.isSettingPanelShowing()) {
+    void togglePanelVisibility() {
+        if (!mMagnificationPanel.isPanelShowing()) {
             onConfigurationChanged(mContext.getResources().getConfiguration());
             mContext.registerComponentCallbacks(this);
         }
-        mWindowMagnificationSettings.toggleSettingsPanelVisibility();
+        mMagnificationPanel.togglePanelVisibility();
     }
 
     void updateSettingsButtonStatusOnRestore(@MagnificationSize int index) {
-        mWindowMagnificationSettings.updateSelectedButton(index);
+        mMagnificationPanel.updateSelectedButton(index);
     }
 
-    void closeMagnificationSettings() {
+    void closePanel() {
         mContext.unregisterComponentCallbacks(this);
-        mWindowMagnificationSettings.hideSettingPanel();
+        mMagnificationPanel.hidePanel();
     }
 
-    boolean isMagnificationSettingsShowing() {
-        return mWindowMagnificationSettings.isSettingPanelShowing();
+    boolean isPanelShowing() {
+        return mMagnificationPanel.isPanelShowing();
     }
 
     void setMagnificationScale(float scale) {
-        mWindowMagnificationSettings.setMagnificationScale(scale);
+        mMagnificationPanel.setMagnificationScale(scale);
     }
 
     @Override
@@ -134,7 +135,7 @@ public class MagnificationSettingsController implements ComponentCallbacks {
 
     @VisibleForTesting
     void onConfigurationChanged(int configDiff) {
-        mWindowMagnificationSettings.onConfigurationChanged(configDiff);
+        mMagnificationPanel.onConfigurationChanged(configDiff);
     }
 
     @Override
@@ -209,56 +210,60 @@ public class MagnificationSettingsController implements ComponentCallbacks {
         void onModeSwitch(int displayId, int newMode);
 
         /**
-         * Called when the visibility of the magnification settings panel changed.
+         * Called when the visibility of the magnification panel changed.
          *
          * @param displayId The logical display id.
-         * @param shown The visibility of the magnification settings panel.
+         * @param shown The visibility of the magnification panel.
          */
-        void onSettingsPanelVisibilityChanged(int displayId, boolean shown);
+        void onPanelVisibilityChanged(int displayId, boolean shown);
     }
 
+    private final MagnificationPanelCallback mMagnificationPanelCallback =
+            new MagnificationPanelCallback() {
+                @Override
+                public void onSetDiagonalScrolling(boolean enable) {
+                    mPanelControllerCallback.onSetDiagonalScrolling(mDisplayId, enable);
+                }
+
+                @Override
+                public void onSetMagnifyTyping(boolean enable) {
+                    mPanelControllerCallback.onSetMagnifyTyping(mDisplayId, enable);
+                }
+
+                @Override
+                public void onSetMagnifyKeyboard(boolean enable) {
+                    mPanelControllerCallback.onSetMagnifyKeyboard(mDisplayId, enable);
+                }
+
+                @Override
+                public void onModeSwitch(int newMode) {
+                    mPanelControllerCallback.onModeSwitch(mDisplayId, newMode);
+                }
+
+                @Override
+                public void onPanelVisibilityChanged(boolean shown) {
+                    mPanelControllerCallback.onPanelVisibilityChanged(mDisplayId, shown);
+                }
+
+                @Override
+                public void onSetMagnifierSize(@MagnificationSize int index) {
+                    mPanelControllerCallback.onSetMagnifierSize(mDisplayId, index);
+                }
+
+                @Override
+                public void onEditMagnifierSizeMode(boolean enable) {
+                    mPanelControllerCallback.onEditMagnifierSizeMode(mDisplayId, enable);
+                }
+
+                @Override
+                public void onMagnifierScale(float scale, boolean updatePersistence) {
+                    mPanelControllerCallback.onMagnifierScale(mDisplayId,
+                            A11Y_ACTION_SCALE_RANGE.clamp(scale), updatePersistence);
+                }
+            };
+
     @VisibleForTesting
-    final WindowMagnificationSettingsCallback mWindowMagnificationSettingsCallback =
-            new WindowMagnificationSettingsCallback() {
-        @Override
-        public void onSetDiagonalScrolling(boolean enable) {
-            mSettingsControllerCallback.onSetDiagonalScrolling(mDisplayId, enable);
-        }
-
-        @Override
-        public void onSetMagnifyTyping(boolean enable) {
-            mSettingsControllerCallback.onSetMagnifyTyping(mDisplayId, enable);
-        }
-
-        @Override
-        public void onSetMagnifyKeyboard(boolean enable) {
-            mSettingsControllerCallback.onSetMagnifyKeyboard(mDisplayId, enable);
-        }
-
-        @Override
-        public void onModeSwitch(int newMode) {
-            mSettingsControllerCallback.onModeSwitch(mDisplayId, newMode);
-        }
-
-        @Override
-        public void onSettingsPanelVisibilityChanged(boolean shown) {
-            mSettingsControllerCallback.onSettingsPanelVisibilityChanged(mDisplayId, shown);
-        }
-
-        @Override
-        public void onSetMagnifierSize(@MagnificationSize int index) {
-            mSettingsControllerCallback.onSetMagnifierSize(mDisplayId, index);
-        }
-
-        @Override
-        public void onEditMagnifierSizeMode(boolean enable) {
-            mSettingsControllerCallback.onEditMagnifierSizeMode(mDisplayId, enable);
-        }
-
-        @Override
-        public void onMagnifierScale(float scale, boolean updatePersistence) {
-            mSettingsControllerCallback.onMagnifierScale(mDisplayId,
-                    A11Y_ACTION_SCALE_RANGE.clamp(scale), updatePersistence);
-        }
-    };
+    MagnificationPanelCallback getPanelCallback() {
+        return mMagnificationPanelCallback;
+    }
 }

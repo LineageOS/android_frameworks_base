@@ -19,7 +19,7 @@ package com.android.systemui.accessibility;
 import static android.view.WindowInsets.Type.systemGestures;
 import static android.view.WindowManager.LayoutParams;
 
-import static com.android.systemui.accessibility.WindowMagnificationSettings.MagnificationSize;
+import static com.android.systemui.accessibility.MagnificationPanel.MagnificationSize;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_MAGNIFICATION_OVERLAP;
 
 import static java.lang.Math.abs;
@@ -127,7 +127,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
     private final WindowManager mWm;
 
     private float mScale;
-    private int mSettingsButtonIndex = MagnificationSize.DEFAULT;
+    private int mSelectedSizeIndex = MagnificationSize.DEFAULT;
 
     /**
      * MagnificationFrame represents the bound of {@link #mMirrorSurfaceView} and is constrained
@@ -243,7 +243,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
     private boolean mAllowMagnifyTyping = false;
     private boolean mAllowMagnifyKeyboard = false;
     private boolean mEditSizeEnable = false;
-    private boolean mSettingsPanelVisibility = false;
+    private boolean mMagnificationPanelVisibility = false;
     @VisibleForTesting
     WindowMagnificationFrameSizePrefs mWindowMagnificationFrameSizePrefs;
 
@@ -444,7 +444,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
         if (!mMagnificationSizeScaleOptions.contains(index)) {
             return;
         }
-        mSettingsButtonIndex = index;
+        mSelectedSizeIndex = index;
         int size = getMagnificationWindowSizeFromIndex(index);
         setWindowSize(size, size);
     }
@@ -471,10 +471,10 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
         if (!enable) {
             // Keep the magnifier size when exiting edit mode
             mWindowMagnificationFrameSizePrefs.saveIndexAndSizeForCurrentDensity(
-                    mSettingsButtonIndex,
+                    mSelectedSizeIndex,
                     new Size(mMagnificationFrame.width(), mMagnificationFrame.height()));
         } else {
-            mSettingsButtonIndex = MagnificationSize.CUSTOM;
+            mSelectedSizeIndex = MagnificationSize.CUSTOM;
         }
     }
 
@@ -861,7 +861,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
 
     private void setMagnificationFrame(int width, int height, int centerX, int centerY) {
         mWindowMagnificationFrameSizePrefs.saveIndexAndSizeForCurrentDensity(
-                mSettingsButtonIndex, new Size(width, height));
+                mSelectedSizeIndex, new Size(width, height));
 
         // Sets the initial frame area for the mirror and place it to the given center on the
         // display.
@@ -890,7 +890,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
     }
 
     private void notifyWindowSizeRestored(@MagnificationSize int index) {
-        mSettingsButtonIndex = index;
+        mSelectedSizeIndex = index;
         if (isActivated()) {
             // Send the callback only if the window magnification is activated. The check is to
             // avoid updating the settings panel in the cases that window magnification is not yet
@@ -1644,19 +1644,19 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
         }
     }
 
-    void updateDragHandleResourcesIfNeeded(boolean settingsPanelIsShown) {
-        mSettingsPanelVisibility = settingsPanelIsShown;
+    void updateDragHandleResourcesIfNeeded(boolean isPanelShowing) {
+        mMagnificationPanelVisibility = isPanelShowing;
 
         if (!isActivated()) {
             return;
         }
 
-        mDragView.setBackground(mContext.getResources().getDrawable(settingsPanelIsShown
+        mDragView.setBackground(mContext.getResources().getDrawable(isPanelShowing
                 ? R.drawable.accessibility_window_magnification_drag_handle_background_change_inset
                 : R.drawable.accessibility_window_magnification_drag_handle_background_inset));
 
         PorterDuffColorFilter filter = new PorterDuffColorFilter(
-                mContext.getColor(settingsPanelIsShown
+                mContext.getColor(isPanelShowing
                         ? R.color.magnification_border_color
                         : R.color.magnification_drag_handle_stroke),
                 PorterDuff.Mode.SRC_ATOP);
@@ -1713,7 +1713,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
                         R.string.magnification_exit_edit_mode_click_label);
             }
 
-            return mSettingsPanelVisibility
+            return mMagnificationPanelVisibility
                     ? mContext.getResources().getString(
                             R.string.magnification_close_settings_click_label)
                     : mContext.getResources().getString(

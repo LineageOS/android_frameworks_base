@@ -69,10 +69,10 @@ import java.lang.annotation.RetentionPolicy;
 import java.util.Collections;
 
 /**
- * Class to set value about WindowManificationSettings.
+ * Class to set value about MagnificationPanel.
  */
-class WindowMagnificationSettings implements MagnificationGestureDetector.OnGestureListener {
-    private static final String TAG = "WindowMagnificationSettings";
+class MagnificationPanel implements MagnificationGestureDetector.OnGestureListener {
+    private static final String TAG = "MagnificationPanel";
     private final Context mContext;
     private final WindowManager mWindowManager;
     private final SecureSettings mSecureSettings;
@@ -96,7 +96,7 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
     private MaterialSwitch mMagnifyKeyboardSwitch;
     private LinearLayout mMagnifyTypingView;
     private MaterialSwitch mMagnifyTypingSwitch;
-    private LinearLayout mSettingView;
+    private LinearLayout mPanelView;
     private LinearLayout mSizeView;
     private LinearLayout mSizeButtonView;
     private ImageButton mSmallButton;
@@ -116,7 +116,7 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
     private int mSeekBarMagnitude;
     private float mScale = SCALE_MIN_VALUE;
 
-    private WindowMagnificationSettingsCallback mCallback;
+    private MagnificationPanelCallback mCallback;
 
     @VisibleForTesting
     ContentObserver mMagnificationCapabilityObserver;
@@ -145,7 +145,7 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
     }
 
     @VisibleForTesting
-    WindowMagnificationSettings(Context context, WindowMagnificationSettingsCallback callback,
+    MagnificationPanel(Context context, MagnificationPanelCallback callback,
             SfVsyncFrameCallbackProvider sfVsyncFrameProvider, SecureSettings secureSettings,
             WindowManager windowManager, AccessibilityLogger a11yLogger) {
         mContext = context;
@@ -171,7 +171,7 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
                 mContext.getMainThreadHandler()) {
             @Override
             public void onChange(boolean selfChange) {
-                mSettingView.post(() -> {
+                mPanelView.post(() -> {
                     updateUIControlsIfNeeded();
                 });
             }
@@ -181,7 +181,7 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
                 mContext.getMainThreadHandler()) {
             @Override
             public void onChange(boolean selfChange) {
-                mSettingView.post(() -> {
+                mPanelView.post(() -> {
                     updateMagnifyTypingUI();
                 });
             }
@@ -191,7 +191,7 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
                 mContext.getMainThreadHandler()) {
             @Override
             public void onChange(boolean selfChange) {
-                mSettingView.post(() -> {
+                mPanelView.post(() -> {
                     updateMagnifyKeyboardUI();
                 });
             }
@@ -298,7 +298,7 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
             } else if (id == R.id.magnifier_edit_button) {
                 editMagnifierSizeMode(true);
             } else if (id == R.id.magnifier_done_button) {
-                hideSettingPanel();
+                hidePanel();
             }
         }
     };
@@ -323,15 +323,15 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
     @Override
     public boolean onFinish() {
         if (!mSingleTapDetected) {
-            showSettingPanel();
+            showPanel();
         }
         mSingleTapDetected = false;
         return true;
     }
 
     @VisibleForTesting
-    public ViewGroup getSettingView() {
-        return mSettingView;
+    public ViewGroup getPanelView() {
+        return mPanelView;
     }
 
     private void moveButton(int offsetX, int offsetY) {
@@ -342,11 +342,11 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
         });
     }
 
-    public void hideSettingPanel() {
-        hideSettingPanel(true);
+    public void hidePanel() {
+        hidePanel(true);
     }
 
-    public void hideSettingPanel(boolean resetPosition) {
+    public void hidePanel(boolean resetPosition) {
         if (!mIsVisible) {
             return;
         }
@@ -355,7 +355,7 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
         mSecureSettings.unregisterContentObserverSync(mMagnificationCapabilityObserver);
         mSecureSettings.unregisterContentObserverSync(mMagnifyTypingObserver);
         mSecureSettings.unregisterContentObserverSync(mMagnifyKeyboardObserver);
-        mWindowManager.removeView(mSettingView);
+        mWindowManager.removeView(mPanelView);
         mIsVisible = false;
         if (resetPosition) {
             mParams.x = 0;
@@ -363,22 +363,22 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
         }
 
         mContext.unregisterReceiver(mScreenOffReceiver);
-        mCallback.onSettingsPanelVisibilityChanged(/* shown= */ false);
+        mCallback.onPanelVisibilityChanged(/* shown= */ false);
     }
 
-    public void toggleSettingsPanelVisibility() {
+    public void togglePanelVisibility() {
         if (!mIsVisible) {
-            showSettingPanel();
+            showPanel();
         } else {
-            hideSettingPanel();
+            hidePanel();
         }
     }
 
-    public void showSettingPanel() {
-        showSettingPanel(true);
+    public void showPanel() {
+        showPanel(true);
     }
 
-    public boolean isSettingPanelShowing() {
+    public boolean isPanelShowing() {
         return mIsVisible;
     }
 
@@ -403,7 +403,7 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
      *
      * @param resetPosition if the panel position needs to be reset
      */
-    private void showSettingPanel(boolean resetPosition) {
+    private void showPanel(boolean resetPosition) {
         if (!mIsVisible) {
             updateUIControlsIfNeeded();
             updatePanelSize(mContext);
@@ -416,7 +416,7 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
                 mParams.y = mDraggableWindowBounds.bottom;
             }
 
-            mWindowManager.addView(mSettingView, mParams);
+            mWindowManager.addView(mPanelView, mParams);
 
             mSecureSettings.registerContentObserverForUserSync(
                     Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CAPABILITY,
@@ -436,7 +436,7 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
             // Exclude magnification switch button from system gesture area.
             setSystemGestureExclusion();
             mIsVisible = true;
-            mCallback.onSettingsPanelVisibilityChanged(/* shown= */ true);
+            mCallback.onPanelVisibilityChanged(/* shown= */ true);
         }
         mContext.registerReceiver(mScreenOffReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
     }
@@ -490,7 +490,7 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
     public void setMagnificationScale(float scale) {
         mScale = scale;
 
-        if (isSettingPanelShowing()) {
+        if (isPanelShowing()) {
             setScaleSeekbar(scale);
         }
     }
@@ -565,89 +565,84 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
         }
 
         updateSelectedButton(selectedButtonIndex);
-        mSettingView.requestLayout();
+        mPanelView.requestLayout();
     }
 
     private void updateMagnifyTypingUI() {
         mMagnifyTypingSwitch.setChecked(isMagnifyTypingEnabled());
-        mSettingView.requestLayout();
+        mPanelView.requestLayout();
     }
 
     private void updateMagnifyKeyboardUI() {
         mMagnifyKeyboardSwitch.setChecked(isMagnifyKeyboardEnabled());
-        mSettingView.requestLayout();
+        mPanelView.requestLayout();
     }
 
     private final BroadcastReceiver mScreenOffReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            hideSettingPanel();
+            hidePanel();
         }
     };
 
     void inflateView() {
-        mSettingView = (LinearLayout) View.inflate(mContext,
-                R.layout.window_magnification_settings_view, null);
-        mSettingView.setFocusable(true);
-        mSettingView.setFocusableInTouchMode(true);
-        mSettingView.setOnTouchListener(this::onTouch);
-        mSettingView.setAccessibilityDelegate(mPanelDelegate);
-        mSettingView.setOnApplyWindowInsetsListener((v, insets) -> {
+        mPanelView = (LinearLayout) View.inflate(mContext,
+                R.layout.magnification_panel_view, null);
+        mPanelView.setFocusable(true);
+        mPanelView.setFocusableInTouchMode(true);
+        mPanelView.setOnTouchListener(this::onTouch);
+        mPanelView.setAccessibilityDelegate(mPanelDelegate);
+        mPanelView.setOnApplyWindowInsetsListener((v, insets) -> {
             // Adds a pending post check to avoiding redundant calculation because this callback
             // is sent frequently when the switch icon window dragged by the users.
-            if (mSettingView.isAttachedToWindow()
-                    && !mSettingView.getHandler().hasCallbacks(mWindowInsetChangeRunnable)) {
-                mSettingView.getHandler().post(mWindowInsetChangeRunnable);
+            if (mPanelView.isAttachedToWindow()
+                    && !mPanelView.getHandler().hasCallbacks(mWindowInsetChangeRunnable)) {
+                mPanelView.getHandler().post(mWindowInsetChangeRunnable);
             }
             return v.onApplyWindowInsets(insets);
         });
 
-        mSizeView = mSettingView.findViewById(R.id.magnifier_size_view);
-        mEditButton = mSettingView.findViewById(R.id.magnifier_edit_button);
+        mSizeView = mPanelView.findViewById(R.id.magnifier_size_view);
+        mEditButton = mPanelView.findViewById(R.id.magnifier_edit_button);
         mEditButton.setOnClickListener(mButtonClickListener);
 
-        mSizeButtonView = mSettingView.findViewById(R.id.magnifier_size_button_view);
-        mSmallButton = mSettingView.findViewById(R.id.magnifier_small_button);
+        mSizeButtonView = mPanelView.findViewById(R.id.magnifier_size_button_view);
+        mSmallButton = mPanelView.findViewById(R.id.magnifier_small_button);
         mSmallButton.setOnClickListener(mButtonClickListener);
-        mMediumButton = mSettingView.findViewById(R.id.magnifier_medium_button);
+        mMediumButton = mPanelView.findViewById(R.id.magnifier_medium_button);
         mMediumButton.setOnClickListener(mButtonClickListener);
-        mLargeButton = mSettingView.findViewById(R.id.magnifier_large_button);
+        mLargeButton = mPanelView.findViewById(R.id.magnifier_large_button);
         mLargeButton.setOnClickListener(mButtonClickListener);
-        mFullScreenButton = mSettingView.findViewById(R.id.magnifier_full_button);
+        mFullScreenButton = mPanelView.findViewById(R.id.magnifier_full_button);
         mFullScreenButton.setOnClickListener(mButtonClickListener);
 
-        mAllowDiagonalScrollingView =
-                (LinearLayout) mSettingView.findViewById(R.id.magnifier_horizontal_lock_view);
+        mAllowDiagonalScrollingView = mPanelView.findViewById(R.id.magnifier_horizontal_lock_view);
         mAllowDiagonalScrollingSwitch =
-                (MaterialSwitch) mSettingView.findViewById(R.id.magnifier_horizontal_lock_switch);
+                mPanelView.findViewById(R.id.magnifier_horizontal_lock_switch);
         mAllowDiagonalScrollingSwitch.setChecked(mAllowDiagonalScrolling);
         mAllowDiagonalScrollingSwitch.setOnCheckedChangeListener(
                 (view, isChecked) -> setDiagonalScrolling(isChecked));
 
-        mMagnifyKeyboardView =
-                (LinearLayout) mSettingView.findViewById(R.id.magnifier_keyboard_view);
-        mMagnifyKeyboardSwitch =
-                (MaterialSwitch) mSettingView.findViewById(R.id.magnifier_keyboard_switch);
+        mMagnifyKeyboardView = mPanelView.findViewById(R.id.magnifier_keyboard_view);
+        mMagnifyKeyboardSwitch = mPanelView.findViewById(R.id.magnifier_keyboard_switch);
         mMagnifyKeyboardSwitch.setChecked(isMagnifyKeyboardEnabled());
         mMagnifyKeyboardSwitch.setOnCheckedChangeListener(
                 (view, isChecked) -> setMagnifyKeyboard(isChecked));
 
-        mMagnifyTypingView =
-                (LinearLayout) mSettingView.findViewById(R.id.magnifier_typing_view);
-        mMagnifyTypingSwitch =
-                (MaterialSwitch) mSettingView.findViewById(R.id.magnifier_typing_switch);
+        mMagnifyTypingView = mPanelView.findViewById(R.id.magnifier_typing_view);
+        mMagnifyTypingSwitch = mPanelView.findViewById(R.id.magnifier_typing_switch);
         mMagnifyTypingSwitch.setChecked(isMagnifyTypingEnabled());
         mMagnifyTypingSwitch.setOnCheckedChangeListener(
                 (view, isChecked) -> setMagnifyTyping(isChecked));
 
-        mZoomSeekbar = mSettingView.findViewById(R.id.magnifier_zoom_slider);
+        mZoomSeekbar = mPanelView.findViewById(R.id.magnifier_zoom_slider);
         mZoomSeekbar.setMax((int) (mZoomSeekbar.getChangeMagnitude()
                 * (SCALE_MAX_VALUE - SCALE_MIN_VALUE)));
         mSeekBarMagnitude = mZoomSeekbar.getChangeMagnitude();
         setScaleSeekbar(mScale);
         mZoomSeekbar.setOnSeekBarWithIconButtonsChangeListener(new ZoomSeekbarChangeListener());
 
-        mDoneButton = mSettingView.findViewById(R.id.magnifier_done_button);
+        mDoneButton = mPanelView.findViewById(R.id.magnifier_done_button);
         mDoneButton.setOnClickListener(mButtonClickListener);
 
         updateSelectedButton(mLastSelectedButtonIndex);
@@ -669,11 +664,11 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
             // CONFIG_FONT_WEIGHT_ADJUSTMENT: bold text setting change
             mParams.accessibilityTitle = getAccessibilityWindowTitle(mContext);
 
-            boolean showSettingPanelAfterConfigChange = mIsVisible;
-            hideSettingPanel(/* resetPosition= */ false);
+            boolean showPanelAfterConfigChange = mIsVisible;
+            hidePanel(/* resetPosition= */ false);
             inflateView();
-            if (showSettingPanelAfterConfigChange) {
-                showSettingPanel(/* resetPosition= */ false);
+            if (showPanelAfterConfigChange) {
+                showPanel(/* resetPosition= */ false);
             }
             return;
         }
@@ -705,7 +700,7 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
                     mDraggableWindowBounds.right);
             mParams.y = MathUtils.constrain(mParams.y, mDraggableWindowBounds.top,
                     mDraggableWindowBounds.bottom);
-            mWindowManager.updateViewLayout(mSettingView, mParams);
+            mWindowManager.updateViewLayout(mPanelView, mParams);
         }
     }
 
@@ -719,7 +714,7 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
                     index
             );
         }
-        hideSettingPanel();
+        hidePanel();
     }
 
     private void setMagnifierSize(@MagnificationSize int index) {
@@ -797,9 +792,9 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
                 mParams.width, View.MeasureSpec.EXACTLY);
         int heightMeasureSpec = View.MeasureSpec.makeMeasureSpec(
                 availableHeight, View.MeasureSpec.AT_MOST);
-        mSettingView.measure(widthMeasureSpec, heightMeasureSpec);
+        mPanelView.measure(widthMeasureSpec, heightMeasureSpec);
         // Use the newly calculated height as the params height
-        mParams.height = mSettingView.getMeasuredHeight();
+        mParams.height = mPanelView.getMeasuredHeight();
     }
 
     private LayoutParams createLayoutParams(Context context) {
@@ -832,10 +827,10 @@ class WindowMagnificationSettings implements MagnificationGestureDetector.OnGest
     }
 
     private void setSystemGestureExclusion() {
-        mSettingView.post(() -> {
-            mSettingView.setSystemGestureExclusionRects(
+        mPanelView.post(() -> {
+            mPanelView.setSystemGestureExclusionRects(
                     Collections.singletonList(
-                            new Rect(0, 0, mSettingView.getWidth(), mSettingView.getHeight())));
+                            new Rect(0, 0, mPanelView.getWidth(), mPanelView.getHeight())));
         });
     }
 

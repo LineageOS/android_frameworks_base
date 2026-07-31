@@ -16,13 +16,13 @@
 
 package com.android.systemui.accessibility;
 
-import static com.android.systemui.accessibility.WindowMagnificationSettings.MagnificationSize;
+import static com.android.systemui.accessibility.MagnificationPanel.MagnificationSize;
 
 /**
  * A callback to inform WindowMagnificationController about
  * the setting value change or the user interaction.
  */
-public interface WindowMagnificationSettingsCallback {
+public interface MagnificationPanelCallback {
 
     /**
      * Called when change magnification size.
@@ -79,9 +79,9 @@ public interface WindowMagnificationSettingsCallback {
     void onModeSwitch(int newMode);
 
     /**
-     * Called when the visibility of the magnification settings panel changed.
+     * Called when the visibility of the magnification panel changed.
      *
-     * @param shown The visibility of the magnification settings panel.
+     * @param shown The visibility of the magnification panel.
      */
-    void onSettingsPanelVisibilityChanged(boolean shown);
+    void onPanelVisibilityChanged(boolean shown);
 }

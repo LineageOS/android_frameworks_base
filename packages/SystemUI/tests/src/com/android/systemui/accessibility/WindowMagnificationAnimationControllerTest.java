@@ -554,7 +554,7 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
                 R.dimen.magnification_mirror_surface_margin);
         final int defaultMagnificationWindowSize =
                 mController.getMagnificationWindowSizeFromIndex(
-                        WindowMagnificationSettings.MagnificationSize.MEDIUM);
+                        MagnificationPanel.MagnificationSize.MEDIUM);
         final int defaultMagnificationFrameSize =
                 defaultMagnificationWindowSize - 2 * mirrorSurfaceMargin;
         final int expectedOffset = (int) (defaultMagnificationFrameSize / 2 * offsetRatio);

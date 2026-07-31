@@ -721,7 +721,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
                 .edit()
                 .putString(String.valueOf(newSmallestScreenWidthDp),
                         WindowMagnificationFrameSpec.serialize(
-                                WindowMagnificationSettings.MagnificationSize.CUSTOM,
+                                MagnificationPanel.MagnificationSize.CUSTOM,
                                 preferredWindowSize))
                 .commit();
         mInstrumentation.runOnMainSync(() -> {
@@ -744,7 +744,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
         waitForIdleSync();
         verify(mWindowMagnifierCallback).onWindowMagnifierBoundsRestored(
                 eq(mContext.getDisplayId()),
-                eq(WindowMagnificationSettings.MagnificationSize.CUSTOM));
+                eq(MagnificationPanel.MagnificationSize.CUSTOM));
         ViewGroup.LayoutParams params = mSurfaceControlViewHost.getView().getLayoutParams();
         final int mirrorSurfaceMargin = mResources.getDimensionPixelSize(
                 R.dimen.magnification_mirror_surface_margin);
@@ -771,7 +771,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
 
         final int defaultWindowSize =
                 mWindowMagnificationController.getMagnificationWindowSizeFromIndex(
-                        WindowMagnificationSettings.MagnificationSize.MEDIUM);
+                        MagnificationPanel.MagnificationSize.MEDIUM);
         ViewGroup.LayoutParams params = mSurfaceControlViewHost.getView().getLayoutParams();
 
         assertThat(params.width).isEqualTo(defaultWindowSize);
@@ -1585,7 +1585,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
         mInstrumentation.runOnMainSync(
                 () -> {
                     mWindowMagnificationController.changeMagnificationSize(
-                            WindowMagnificationSettings.MagnificationSize.LARGE);
+                            MagnificationPanel.MagnificationSize.LARGE);
                     actualWindowHeight.set(
                             mSurfaceControlViewHost.getView().getLayoutParams().height);
                     actualWindowWidth.set(
