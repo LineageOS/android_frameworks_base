@@ -15650,29 +15650,11 @@ public class Notification implements Parcelable
             }
         }
 
-        private static boolean preferSmallIconDefaultForCompactContent(
-                Resources resources, ApplicationInfo appInfo) {
-            if (!Flags.statusBarHeadline()) {
-                return true;
-            }
-            if (!Flags.appIconInHeadlineAllowed()) {
-                return true;
-            }
-            if (!Flags.appIconInHeadlinePreferred()) {
-                return true;
-            }
-            // TODO(b/528328468): add exceptions for compatibility.
-            return false;
-        }
-
         private static ResolvedCompactIcon resolveCompactIcon(Context context,
                 Notification notification, CompactIcon icon) {
             ApplicationInfo appInfo = requireNonNull(notification.getApplicationInfo(context));
             if (icon.mWhich == CompactIcon.ICON_AUTO) {
-                final boolean preferSmallDefault =
-                        preferSmallIconDefaultForCompactContent(context.getResources(), appInfo);
-                final boolean useSmall =
-                        notification.extras.getBoolean(EXTRA_PREFER_SMALL_ICON, preferSmallDefault);
+                boolean useSmall = notification.extras.getBoolean(EXTRA_PREFER_SMALL_ICON, true);
                 return useSmall
                         ? new ResolvedCompactIcon(ResolvedCompactIcon.SOURCE_SMALL_ICON,
                                 notification.getSmallIcon())
