@@ -31,9 +31,7 @@ import android.os.Parcelable.Creator;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
-/**
- * Base class for supervision policies.
- */
+/** Base class for supervision policies. */
 @SystemApi
 @SuppressLint({"ParcelNotFinal", "ParcelCreator"})
 @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
@@ -43,8 +41,7 @@ public abstract class Policy implements Parcelable {
      * The identifier of the package policy. This is used to identify the policy type when
      * reconstructing the policy from storage, parcel or deserializing.
      */
-    @Hide
-    public static final String PACKAGE_POLICY_IDENTIFIER = "package";
+    @Hide public static final String PACKAGE_POLICY_IDENTIFIER = "package";
 
     /**
      * The identifier of the policy. This is used to identify the policy type when reconstructing
@@ -89,16 +86,12 @@ public abstract class Policy implements Parcelable {
         mVersion = in.readLong();
     }
 
-    /**
-     * Returns a builder initialized with the values of this policy.
-     */
+    /** Returns a builder initialized with the values of this policy. */
     @Hide
     @NonNull
     public abstract Builder<? extends Policy, ?> toBuilder();
 
-    /**
-     * Returns the identifier of the policy to be used to identify the policy type.
-     */
+    /** Returns the identifier of the policy to be used to identify the policy type. */
     @Hide
     @NonNull
     public @PolicyIdentifier String getIdentifier() {
@@ -116,9 +109,7 @@ public abstract class Policy implements Parcelable {
         parcel.writeLong(mVersion);
     }
 
-    /**
-     * Returns the key of the policy.
-     */
+    /** Returns the key of the policy. */
     @Hide
     @NonNull
     public PolicyKey getPolicyKey() {

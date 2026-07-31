@@ -24,9 +24,7 @@ import androidx.annotation.Nullable;
 
 import java.util.Objects;
 
-/**
- * Represents the key of a supervision policy.
- */
+/** Represents the key of a supervision policy. */
 @Hide
 @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
 public final class PolicyKey {
@@ -59,9 +57,7 @@ public final class PolicyKey {
         return mPackageName;
     }
 
-    /**
-     * Returns a new PolicyKey builder instance.
-     */
+    /** Returns a new PolicyKey builder instance. */
     @Hide
     @NonNull
     public static Builder builder() {

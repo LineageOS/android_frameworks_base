@@ -21,9 +21,7 @@ import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.os.PersistableBundle;
 
-/**
- * Local system service interface for {@link SupervisionService}.
- */
+/** Local system service interface for {@link SupervisionService}. */
 @Hide
 public abstract class SupervisionManagerInternal {
     /**

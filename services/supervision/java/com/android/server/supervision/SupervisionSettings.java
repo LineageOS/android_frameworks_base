@@ -245,7 +245,7 @@ public class SupervisionSettings {
     /**
      * Loads the device supervision recovery information from persistent storage.
      *
-     * Loads the {@link SupervisionRecoveryInfo} if found, otherwise sets it to {@code null}.
+     * <p>Loads the {@link SupervisionRecoveryInfo} if found, otherwise sets it to {@code null}.
      */
     public void loadRecoveryInfo() {
         Slog.d(SupervisionLog.TAG, "Retrieving recovery info");
