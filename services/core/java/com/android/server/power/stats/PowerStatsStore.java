@@ -107,22 +107,26 @@ public class PowerStatsStore {
         lockStoreDirectory();
         try {
             toc = new ArrayList<>();
-            for (File file : mStoreDir.listFiles()) {
-                String fileName = file.getName();
-                if (!fileName.endsWith(POWER_STATS_SPAN_FILE_EXTENSION)) {
-                    continue;
-                }
-                try (InputStream inputStream = new BufferedInputStream(new FileInputStream(file))) {
-                    parser.setInput(inputStream, StandardCharsets.UTF_8.name());
-                    PowerStatsSpan.Metadata metadata = PowerStatsSpan.Metadata.read(parser);
-                    if (metadata != null) {
-                        toc.add(metadata);
-                    } else {
-                        Slog.e(TAG, "Removing incompatible PowerStatsSpan file: " + fileName);
-                        file.delete();
+            File[] files = mStoreDir.listFiles();
+            if (files != null) {
+                for (File file : files) {
+                    String fileName = file.getName();
+                    if (!fileName.endsWith(POWER_STATS_SPAN_FILE_EXTENSION)) {
+                        continue;
                     }
-                } catch (IOException | XmlPullParserException e) {
-                    Slog.wtf(TAG, "Cannot read PowerStatsSpan file: " + fileName);
+                    try (InputStream inputStream = new BufferedInputStream(
+                            new FileInputStream(file))) {
+                        parser.setInput(inputStream, StandardCharsets.UTF_8.name());
+                        PowerStatsSpan.Metadata metadata = PowerStatsSpan.Metadata.read(parser);
+                        if (metadata != null) {
+                            toc.add(metadata);
+                        } else {
+                            Slog.e(TAG, "Removing incompatible PowerStatsSpan file: " + fileName);
+                            file.delete();
+                        }
+                    } catch (IOException | XmlPullParserException e) {
+                        Slog.wtf(TAG, "Cannot read PowerStatsSpan file: " + fileName);
+                    }
                 }
             }
             toc.sort(PowerStatsSpan.Metadata.COMPARATOR);
@@ -258,8 +262,12 @@ public class PowerStatsStore {
         }
     }
 
-    private void lockStoreDirectory() {
+    @VisibleForTesting
+    void lockStoreDirectory() {
         mFileLock.lock();
+        if (mFileLock.getHoldCount() > 1) {
+            return;
+        }
 
         // Lock the directory from access by other JVMs
         try {
@@ -267,18 +275,38 @@ public class PowerStatsStore {
                 mLockFile.getParentFile().mkdirs();
                 mLockFile.createNewFile();
             }
-            mJvmLock = FileChannel.open(mLockFile.toPath(), StandardOpenOption.WRITE).lock();
-        } catch (IOException e) {
+            FileChannel channel = FileChannel.open(mLockFile.toPath(), StandardOpenOption.WRITE);
+            try {
+                mJvmLock = channel.lock();
+            } catch (IOException | RuntimeException e) {
+                try {
+                    channel.close();
+                } catch (IOException closeException) {
+                    e.addSuppressed(closeException);
+                }
+                throw e;
+            }
+        } catch (IOException | RuntimeException e) {
             Slog.e(TAG, "Cannot lock snapshot directory", e);
         }
     }
 
-    private void unlockStoreDirectory() {
+    @VisibleForTesting
+    void unlockStoreDirectory() {
+        if (!mFileLock.isHeldByCurrentThread()) {
+            return;
+        }
+        if (mFileLock.getHoldCount() > 1) {
+            mFileLock.unlock();
+            return;
+        }
         try {
-            Channel channel = mJvmLock.acquiredBy();
-            mJvmLock.release();
-            channel.close();
-        } catch (IOException e) {
+            if (mJvmLock != null) {
+                try (Channel channel = mJvmLock.acquiredBy()) {
+                    mJvmLock.release();
+                }
+            }
+        } catch (IOException | RuntimeException e) {
             Slog.e(TAG, "Cannot unlock snapshot directory", e);
         } finally {
             mJvmLock = null;
@@ -292,11 +320,14 @@ public class PowerStatsStore {
         // are timestamps zero-padded to the same length.
         long totalSize = 0;
         TreeMap<File, Long> mFileSizes = new TreeMap<>();
-        for (File file : mStoreDir.listFiles()) {
-            final long fileSize = file.length();
-            totalSize += fileSize;
-            if (file.getName().endsWith(POWER_STATS_SPAN_FILE_EXTENSION)) {
-                mFileSizes.put(file, fileSize);
+        File[] files = mStoreDir.listFiles();
+        if (files != null) {
+            for (File file : files) {
+                final long fileSize = file.length();
+                totalSize += fileSize;
+                if (file.getName().endsWith(POWER_STATS_SPAN_FILE_EXTENSION)) {
+                    mFileSizes.put(file, fileSize);
+                }
             }
         }
 
@@ -347,10 +378,13 @@ public class PowerStatsStore {
     public void reset() {
         lockStoreDirectory();
         try {
-            for (File file : mStoreDir.listFiles()) {
-                if (file.getName().endsWith(POWER_STATS_SPAN_FILE_EXTENSION)) {
-                    if (!file.delete()) {
-                        Slog.e(TAG, "Cannot delete power stats span " + file);
+            File[] files = mStoreDir.listFiles();
+            if (files != null) {
+                for (File file : files) {
+                    if (file.getName().endsWith(POWER_STATS_SPAN_FILE_EXTENSION)) {
+                        if (!file.delete()) {
+                            Slog.e(TAG, "Cannot delete power stats span " + file);
+                        }
                     }
                 }
             }

@@ -18,6 +18,8 @@ package com.android.server.power.stats;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static java.nio.file.StandardOpenOption.WRITE;
+
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
@@ -35,8 +37,14 @@ import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.File;
 import java.io.IOException;
+import java.lang.reflect.Field;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.file.Files;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
 
 @RunWith(AndroidJUnit4.class)
 @SuppressWarnings("GuardedBy")
@@ -140,6 +148,19 @@ public class PowerStatsStoreTest {
         assertThat(mPowerStatsStore.loadPowerStatsSpan(12345L)).isNull();
     }
 
+    @Test
+    public void unlockStoreDirectory_whenJvmLockNotAcquired_doesNotThrowNpe()
+            throws IOException {
+        File invalidStoreRoot = Files.createTempFile("PowerStatsStoreInvalidRoot", ".tmp").toFile();
+        try {
+            PowerStatsStore store = new PowerStatsStore(invalidStoreRoot,
+                    MAX_BATTERY_STATS_SNAPSHOT_STORAGE_BYTES, new TestHandler());
+            assertThat(store.loadPowerStatsSpan(12345L)).isNull();
+        } finally {
+            invalidStoreRoot.delete();
+        }
+    }
+
     private static class ThrowingSection extends PowerStatsSpan.Section {
         ThrowingSection() {
             super("throwing-section");
@@ -186,6 +207,198 @@ public class PowerStatsStoreTest {
                 }
             }
             return section;
+        }
+    }
+
+    @Test
+    public void lockStoreDirectory_isReentrant() throws InterruptedException {
+        mPowerStatsStore.lockStoreDirectory();
+        mPowerStatsStore.lockStoreDirectory(); // Nested call, should not deadlock
+
+        // Start a background thread to check if the directory remains locked
+        CountDownLatch threadFinishedLatch = new CountDownLatch(1);
+        CountDownLatch lockAttemptStartedLatch = new CountDownLatch(1);
+        Thread bgThread = new Thread(() -> {
+            lockAttemptStartedLatch.countDown();
+            // This should block because the test thread holds the lock
+            mPowerStatsStore.lockStoreDirectory();
+            mPowerStatsStore.unlockStoreDirectory();
+            threadFinishedLatch.countDown();
+        });
+        bgThread.start();
+
+        // Wait until the background thread starts and runs lockStoreDirectory
+        lockAttemptStartedLatch.await(500, TimeUnit.MILLISECONDS);
+
+        // Release the first nested lock. The lock should STILL be held by the test thread.
+        mPowerStatsStore.unlockStoreDirectory();
+
+        // Verify background thread is still blocked (cannot finish)
+        assertThat(threadFinishedLatch.await(100, TimeUnit.MILLISECONDS)).isFalse();
+
+        // Release the outer lock. Background thread should now unblock.
+        mPowerStatsStore.unlockStoreDirectory();
+
+        // Verify background thread finished successfully
+        assertThat(threadFinishedLatch.await(1000, TimeUnit.MILLISECONDS)).isTrue();
+    }
+
+    @Test
+    public void lockStoreDirectory_concurrency() throws InterruptedException {
+        CountDownLatch firstLockAcquired = new CountDownLatch(1);
+        CountDownLatch lockReleased = new CountDownLatch(1);
+        CountDownLatch threadFinished = new CountDownLatch(1);
+
+        Thread threadA = new Thread(() -> {
+            mPowerStatsStore.lockStoreDirectory();
+            firstLockAcquired.countDown();
+            try {
+                lockReleased.await(1000, TimeUnit.MILLISECONDS);
+            } catch (InterruptedException e) {
+                // Ignore
+            } finally {
+                mPowerStatsStore.unlockStoreDirectory();
+            }
+        });
+
+        Thread threadB = new Thread(() -> {
+            try {
+                firstLockAcquired.await(1000, TimeUnit.MILLISECONDS);
+            } catch (InterruptedException e) {
+                // Ignore
+            }
+            // This must block until threadA calls unlock
+            mPowerStatsStore.lockStoreDirectory();
+            mPowerStatsStore.unlockStoreDirectory();
+            threadFinished.countDown();
+        });
+
+        threadA.start();
+        threadB.start();
+
+        // Verify threadA successfully locked the store
+        assertThat(firstLockAcquired.await(1000, TimeUnit.MILLISECONDS)).isTrue();
+        // Verify threadB is still blocked (has not finished)
+        assertThat(threadFinished.await(100, TimeUnit.MILLISECONDS)).isFalse();
+
+        // Release threadA's lock
+        lockReleased.countDown();
+
+        // Verify threadB unblocks and finishes successfully
+        assertThat(threadFinished.await(1000, TimeUnit.MILLISECONDS)).isTrue();
+    }
+
+    @Test
+    public void lockStoreDirectory_onLockFailure_closesChannel() throws Exception {
+        File lockFile = new File(mStoreDirectory, "power-stats/.lock");
+        lockFile.getParentFile().mkdirs();
+        lockFile.createNewFile();
+
+        try {
+            // Lock the file in the test to force lockStoreDirectory to fail to lock
+            try (FileChannel testChannel = FileChannel.open(lockFile.toPath(), WRITE)) {
+                try (FileLock testLock = testChannel.lock()) {
+
+                    // This should fail to acquire lock (OverlappingFileLockException)
+                    // but it should NOT crash.
+                    mPowerStatsStore.lockStoreDirectory();
+
+                    // Verify mJvmLock is null because we failed to acquire it
+                    Field jvmLockField = PowerStatsStore.class.getDeclaredField("mJvmLock");
+                    jvmLockField.setAccessible(true);
+                    FileLock jvmLock = (FileLock) jvmLockField.get(mPowerStatsStore);
+                    assertThat(jvmLock).isNull();
+                }
+            }
+        } finally {
+            // Clean up the lock state from the failed attempt
+            mPowerStatsStore.unlockStoreDirectory();
+        }
+
+        // Now that testLock is released, lockStoreDirectory should succeed
+        mPowerStatsStore.lockStoreDirectory();
+
+        // Verify mJvmLock is now acquired
+        Field jvmLockField = PowerStatsStore.class.getDeclaredField("mJvmLock");
+        jvmLockField.setAccessible(true);
+        FileLock jvmLock = (FileLock) jvmLockField.get(mPowerStatsStore);
+        assertThat(jvmLock).isNotNull();
+        assertThat(jvmLock.isValid()).isTrue();
+
+        mPowerStatsStore.unlockStoreDirectory();
+        lockFile.delete();
+    }
+
+    @Test
+    public void unlockStoreDirectory_whenLockNotHeldByCurrentThread_doesNotCrash()
+            throws Exception {
+        CountDownLatch lockAcquired = new CountDownLatch(1);
+        CountDownLatch threadFinished = new CountDownLatch(1);
+        CountDownLatch testCompleted = new CountDownLatch(1);
+
+        Thread threadA = new Thread(() -> {
+            mPowerStatsStore.lockStoreDirectory();
+            lockAcquired.countDown();
+            try {
+                threadFinished.await(1000, TimeUnit.MILLISECONDS);
+                testCompleted.await(1000, TimeUnit.MILLISECONDS);
+            } catch (InterruptedException e) {
+                // Ignore
+            } finally {
+                mPowerStatsStore.unlockStoreDirectory();
+            }
+        });
+
+        Thread threadB = new Thread(() -> {
+            try {
+                lockAcquired.await(1000, TimeUnit.MILLISECONDS);
+            } catch (InterruptedException e) {
+                // Ignore
+            }
+            // Calling unlock from Thread B when Thread A holds the lock
+            // This should not raise IllegalMonitorStateException
+            mPowerStatsStore.unlockStoreDirectory();
+            threadFinished.countDown();
+        });
+
+        threadA.start();
+        threadB.start();
+
+        assertThat(lockAcquired.await(1000, TimeUnit.MILLISECONDS)).isTrue();
+        // Verify Thread B completed without crashing
+        assertThat(threadFinished.await(1000, TimeUnit.MILLISECONDS)).isTrue();
+
+        // Verify that the JVM lock remains active (not released by Thread B)
+        Field jvmLockField = PowerStatsStore.class.getDeclaredField("mJvmLock");
+        jvmLockField.setAccessible(true);
+        FileLock jvmLock = (FileLock) jvmLockField.get(mPowerStatsStore);
+        assertThat(jvmLock).isNotNull();
+        assertThat(jvmLock.isValid()).isTrue();
+
+        // Verify that the Java lock remains locked
+        Field fileLockField = PowerStatsStore.class.getDeclaredField("mFileLock");
+        fileLockField.setAccessible(true);
+        ReentrantLock fileLock = (ReentrantLock) fileLockField.get(mPowerStatsStore);
+        assertThat(fileLock.isLocked()).isTrue();
+
+        testCompleted.countDown();
+    }
+
+    @Test
+    public void operations_whenStoreDirIsFile_doNotCrash() throws IOException {
+        File storeDirFile = new File(mStoreDirectory, "power-stats");
+        // Ensure parent exists
+        storeDirFile.getParentFile().mkdirs();
+        // Create "power-stats" as a file
+        storeDirFile.createNewFile();
+
+        try {
+            // These should not crash (NPE)
+            assertThat(mPowerStatsStore.getTableOfContents()).isEmpty();
+            assertThat(mPowerStatsStore.getStorageSize()).isEqualTo(0L);
+            mPowerStatsStore.reset(); // Should not crash
+        } finally {
+            storeDirFile.delete();
         }
     }
 
