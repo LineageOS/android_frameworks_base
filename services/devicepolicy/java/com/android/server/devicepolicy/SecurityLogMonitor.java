@@ -24,6 +24,7 @@ import android.app.admin.DeviceAdminReceiver;
 import android.app.admin.DevicePolicyManagerInternal.AdvancedSecurityTelemetrySource;
 import android.app.admin.IAuditLogEventsCallback;
 import android.app.admin.SecurityLog;
+import android.content.pm.ParceledListSlice;
 import android.app.admin.SecurityLog.SecurityEvent;
 import android.os.Handler;
 import android.os.IBinder;
@@ -713,7 +714,7 @@ class SecurityLogMonitor implements Runnable {
             if (DEBUG) {
                 Slogf.d(TAG, "Sending %d audit log events to UID %d", size, uid);
             }
-            callback.onNewAuditLogEvents(events);
+            callback.onNewAuditLogEvents(new ParceledListSlice<>(events));
             if (DEBUG) {
                 Slogf.d(TAG, "Sent %d audit log events to UID %d", size, uid);
             }
