@@ -194,6 +194,8 @@ private fun mediaChip(interactor: State<MediaChipInteractor>): State<HeadlineChi
                         interactor.showApplication(expandable)
                     }
                 },
+            longClickBehavior =
+                ClickBehavior.ExpandAction { expandable -> interactor.showApplication(expandable) },
         )
     }
 }
@@ -202,6 +204,7 @@ private fun mediaChip(
     interactor: MediaChipInteractor,
     expandable: Expandable,
     clickBehavior: ClickBehavior,
+    longClickBehavior: ClickBehavior,
 ): HeadlineChipItemViewModel {
     val startContent =
         interactor.background?.let { artwork -> IconBasedContent.ClippedIconItem(icon = artwork) }
@@ -220,6 +223,7 @@ private fun mediaChip(
         endContents = listOf(endContent),
         expandable = expandable,
         clickBehavior = clickBehavior,
+        longClickBehavior = longClickBehavior,
     )
 }
 
