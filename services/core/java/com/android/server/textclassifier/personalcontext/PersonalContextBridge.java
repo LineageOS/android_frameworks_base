@@ -110,7 +110,8 @@ public abstract class PersonalContextBridge {
                 }));
     }
 
-    public record Config(long mTimeoutInMillis, @MergeStrategy int mMergeStrategy) {
+    public record Config(
+            long mTimeoutInMillis, @MergeStrategy int mMergeStrategy) {
 
         private static long getTimeoutInMillis(Context context) {
             return context.getResources()
@@ -123,7 +124,9 @@ public abstract class PersonalContextBridge {
         }
 
         public Config(Context context) {
-            this(getTimeoutInMillis(context), getMergeStrategy(context));
+            this(
+                    getTimeoutInMillis(context),
+                    getMergeStrategy(context));
         }
     }
 

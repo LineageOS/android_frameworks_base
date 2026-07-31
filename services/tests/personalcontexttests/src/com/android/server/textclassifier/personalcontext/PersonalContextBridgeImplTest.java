@@ -25,6 +25,7 @@ import static com.android.server.textclassifier.personalcontext.PersonalContextB
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -312,6 +313,109 @@ public class PersonalContextBridgeImplTest {
         Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
         Flags.FLAG_ENABLE_TEXT_CLASSIFIER
     })
+    public void testMergedCallback_requestHasNoTimeout_usesConfigTimeout() throws Exception {
+        givenPersonalContextManagerEnabled(true);
+        givenPersonalContextManagerInternal(mMockPcmi);
+        givenPersonalContextActions(Lists.newArrayList(mPersonalContextRemoteAction));
+        mPersonalContextBridgeImpl =
+                new PersonalContextBridgeImpl(
+                        new Config(TEST_TIMEOUT_MILLIS, DEFAULT_PRIORITY),
+                        mPersonalContextAsyncReceiver);
+
+        ITextClassifierCallback mergedCallback = mPersonalContextBridgeImpl.wrap(
+                mContext, TEST_SESSION_ID, TEST_REQUEST, mSystemCallback);
+        mergedCallback.onSuccess(remoteActionsToResult(Lists.newArrayList(mSystemRemoteAction)));
+
+        verify(mPersonalContextAsyncReceiver)
+                .getAsync(eq(TEST_KEY), eq(TEST_TIMEOUT_MILLIS), any());
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+        Flags.FLAG_ENABLE_TEXT_CLASSIFIER
+    })
+    public void testMergedCallback_requestHasTimeout_usesRequestTimeout()
+            throws Exception {
+        givenPersonalContextManagerEnabled(true);
+        givenPersonalContextManagerInternal(mMockPcmi);
+        givenPersonalContextActions(Lists.newArrayList(mPersonalContextRemoteAction));
+        mPersonalContextBridgeImpl =
+                new PersonalContextBridgeImpl(
+                        new Config(TEST_TIMEOUT_MILLIS, DEFAULT_PRIORITY),
+                        mPersonalContextAsyncReceiver);
+
+        Bundle extras = new Bundle();
+        extras.putLong(
+                android.view.textclassifier.TextClassifier.EXTRA_CLASSIFICATION_TIMEOUT_MS, 100L);
+        TextClassification.Request requestWithTimeout =
+                new TextClassification.Request.Builder(TEST_TEXT, 0, TEST_TEXT.length())
+                        .setExtras(extras)
+                        .build();
+        TextClassificationKey keyWithTimeout =
+                new TextClassificationKey(TEST_SESSION_ID, requestWithTimeout);
+
+        ITextClassifierCallback mergedCallback = mPersonalContextBridgeImpl.wrap(
+                mContext, TEST_SESSION_ID, requestWithTimeout, mSystemCallback);
+        mergedCallback.onSuccess(remoteActionsToResult(Lists.newArrayList(mSystemRemoteAction)));
+
+        verify(mPersonalContextAsyncReceiver).getAsync(eq(keyWithTimeout), eq(100L), any());
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+        Flags.FLAG_ENABLE_TEXT_CLASSIFIER
+    })
+    public void testMergedCallback_requestHasNoTimeoutConstant_passesZero() throws Exception {
+        givenPersonalContextManagerEnabled(true);
+        givenPersonalContextManagerInternal(mMockPcmi);
+        givenPersonalContextActions(Lists.newArrayList(mPersonalContextRemoteAction));
+        mPersonalContextBridgeImpl =
+                new PersonalContextBridgeImpl(
+                        new Config(TEST_TIMEOUT_MILLIS, DEFAULT_PRIORITY),
+                        mPersonalContextAsyncReceiver);
+
+        Bundle extras = new Bundle();
+        extras.putLong(
+                android.view.textclassifier.TextClassifier.EXTRA_CLASSIFICATION_TIMEOUT_MS,
+                android.view.textclassifier.TextClassifier.TIMEOUT_NO_TIMEOUT);
+        TextClassification.Request requestWithTimeout =
+                new TextClassification.Request.Builder(TEST_TEXT, 0, TEST_TEXT.length())
+                        .setExtras(extras)
+                        .build();
+        TextClassificationKey keyWithTimeout =
+                new TextClassificationKey(TEST_SESSION_ID, requestWithTimeout);
+
+        ITextClassifierCallback mergedCallback = mPersonalContextBridgeImpl.wrap(
+                mContext, TEST_SESSION_ID, requestWithTimeout, mSystemCallback);
+        mergedCallback.onSuccess(remoteActionsToResult(Lists.newArrayList(mSystemRemoteAction)));
+
+        verify(mPersonalContextAsyncReceiver).getAsync(eq(keyWithTimeout), eq(0L), any());
+    }
+
+    @Test
+    public void testConfig_loadsFromResources() {
+        android.content.Context mockContext = mock(android.content.Context.class);
+        android.content.res.Resources mockResources = mock(android.content.res.Resources.class);
+        when(mockContext.getResources()).thenReturn(mockResources);
+        when(mockResources.getInteger(
+                com.android.internal.R.integer.config_textClassifierPersonalContextTimeoutMillis))
+                .thenReturn(180);
+        when(mockResources.getInteger(
+                com.android.internal.R.integer.config_textClassifierPersonalContextMergeStrategy))
+                .thenReturn(0);
+
+        Config config = new Config(mockContext);
+        assertThat(config.mTimeoutInMillis()).isEqualTo(180);
+        assertThat(config.mMergeStrategy()).isEqualTo(0);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+        Flags.FLAG_ENABLE_TEXT_CLASSIFIER
+    })
     public void testTrigger_noPersonalContextManager_doesNotTriggerPersonalContextService() {
         givenPersonalContextManagerInternal(null);
         mPersonalContextBridgeImpl =
@@ -392,24 +496,24 @@ public class PersonalContextBridgeImplTest {
         doAnswer(
                         invocation -> {
                             OutcomeReceiver<TextClassification, TimeoutException> receiver =
-                                    invocation.getArgument(1);
+                                    invocation.getArgument(2);
                             receiver.onResult(personalContextTextClassification);
                             return null;
                         })
                 .when(mPersonalContextAsyncReceiver)
-                .getAsync(eq(TEST_KEY), any());
+                .getAsync(eq(TEST_KEY), anyLong(), any());
     }
 
     private void givenPersonalContextErrored() {
         doAnswer(
                         invocation -> {
                             OutcomeReceiver<TextClassification, TimeoutException> receiver =
-                                    invocation.getArgument(1);
+                                    invocation.getArgument(2);
                             receiver.onError(new TimeoutException());
                             return null;
                         })
                 .when(mPersonalContextAsyncReceiver)
-                .getAsync(eq(TEST_KEY), any());
+                .getAsync(eq(TEST_KEY), anyLong(), any());
     }
 
     @NonNull
