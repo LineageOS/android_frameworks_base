@@ -39,6 +39,7 @@ import androidx.annotation.NonNull;
 import com.android.internal.policy.SystemBarUtils;
 import com.android.systemui.Flags;
 import com.android.systemui.Gefingerpoken;
+import com.android.systemui.headline.shared.StatusBarHeadline;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.gesture.StatusBarLongPressGestureDetector;
 import com.android.systemui.statusbar.phone.userswitcher.StatusBarUserSwitcherContainer;
@@ -378,11 +379,13 @@ public class PhoneStatusBarView extends FrameLayout {
         }
 
         Insets insets = mInsetsFetcher.fetchInsets();
-        setPadding(
-                insets.left,
-                insets.top,
-                insets.right,
-                getPaddingBottom());
+        int insetTop = insets.top;
+        if (StatusBarHeadline.isEnabled()) {
+            // Let StatusBarRoot apply top inset when Headline
+            insetTop = 0;
+        }
+
+        setPadding(insets.left, insetTop, insets.right, getPaddingBottom());
     }
 
     interface HasCornerCutoutFetcher {

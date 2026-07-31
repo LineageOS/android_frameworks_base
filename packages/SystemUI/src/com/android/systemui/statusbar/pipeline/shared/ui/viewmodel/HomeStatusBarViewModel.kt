@@ -36,6 +36,7 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.DisplayId
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.Edge
@@ -739,7 +740,7 @@ constructor(
 
     override val contentInsets: Insets
         get() =
-            if (StatusBarAgentIcon.isEnabled) {
+            if (StatusBarAgentIcon.isEnabled || StatusBarHeadline.isEnabled) {
                 statusBarContentInsetsViewModel.contentInsets
             } else {
                 Insets.of(0, 0, 0, 0)

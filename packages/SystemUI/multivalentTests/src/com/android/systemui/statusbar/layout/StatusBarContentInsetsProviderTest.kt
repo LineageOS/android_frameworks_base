@@ -19,6 +19,8 @@ package com.android.systemui.statusbar.layout
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Rect
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.view.Display
 import android.view.DisplayCutout
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -28,6 +30,7 @@ import com.android.systemui.SysUICutoutInformation
 import com.android.systemui.SysUICutoutProvider
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.statusbar.commandline.CommandRegistry
 import com.android.systemui.statusbar.data.repository.StatusBarConfigurationController
 import com.android.systemui.statusbar.phone.ConfigurationControllerImpl
@@ -741,6 +744,7 @@ class StatusBarContentInsetsProviderTest : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
     fun testCalculateInsetsForRotationWithRotatedResources_nonCornerCutout() {
         // GIVEN phone in portrait mode, where width < height and the cutout is not in the corner
         // the assumption here is that if the cutout does NOT touch the corner then we have room to
@@ -1244,6 +1248,110 @@ class StatusBarContentInsetsProviderTest : SysuiTestCase() {
 
         verify(dumpManager)
             .registerNormalDumpable(eq("StatusBarInsetsProvider$realDisplayId"), any())
+    }
+
+    @Test
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
+    fun calculateInsetsForRotation_headlineEnabled_centeredCutout_calculatesTopInset() {
+        val screenBounds = Rect(0, 0, 1080, 2160)
+        val displayCutoutBounds = Rect(440, 0, 640, 100)
+        val minLeftPadding = 20
+        val minRightPadding = 20
+        val sbHeightPortrait = 84
+        val currentRotation = ROTATION_NONE
+        val targetRotation = ROTATION_NONE
+        val isRtl = false
+        val dotWidth = 0
+        val statusBarContentHeight = 44
+
+        setCutoutBounds(top = displayCutoutBounds)
+
+        val bounds =
+            calculateInsetsForRotationWithRotatedResources(
+                currentRotation,
+                targetRotation,
+                sysUICutout,
+                screenBounds,
+                sbHeightPortrait,
+                minLeftPadding,
+                minRightPadding,
+                isRtl,
+                dotWidth,
+                BOTTOM_ALIGNED_MARGIN_NONE,
+                statusBarContentHeight,
+            )
+
+        // cutoutCenterY = 50, insetTop = max(0, 50 * 2 - 84) = 16
+        assertThat(bounds.top).isEqualTo(16)
+    }
+
+    @Test
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
+    fun calculateInsetsForRotation_headlineDisabled_centeredCutout_returnsDefaultTopInset() {
+        val screenBounds = Rect(0, 0, 1080, 2160)
+        val dcBounds = Rect(440, 0, 640, 100)
+        val minLeftPadding = 20
+        val minRightPadding = 20
+        val sbHeightPortrait = 84
+        val currentRotation = ROTATION_NONE
+        val targetRotation = ROTATION_NONE
+        val isRtl = false
+        val dotWidth = 0
+        val statusBarContentHeight = 44
+
+        setCutoutBounds(top = dcBounds)
+
+        val bounds =
+            calculateInsetsForRotationWithRotatedResources(
+                currentRotation,
+                targetRotation,
+                sysUICutout,
+                screenBounds,
+                sbHeightPortrait,
+                minLeftPadding,
+                minRightPadding,
+                isRtl,
+                dotWidth,
+                BOTTOM_ALIGNED_MARGIN_NONE,
+                statusBarContentHeight,
+            )
+
+        assertThat(bounds.top).isEqualTo(0)
+    }
+
+    @Test
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
+    fun calculateInsetsForRotation_headlineEnabled_cornerCutout_fallsBackToPreviousInset() {
+        val screenBounds = Rect(0, 0, 1080, 2160)
+        val dcBounds = Rect(0, 0, 100, 100) // Off-center (corner) cutout
+        val minLeftPadding = 20
+        val minRightPadding = 20
+        val sbHeightPortrait = 84
+        val currentRotation = ROTATION_NONE
+        val targetRotation = ROTATION_NONE
+        val isRtl = false
+        val dotWidth = 0
+        val statusBarContentHeight = 44
+
+        setCutoutBounds(top = dcBounds)
+
+        val bounds =
+            calculateInsetsForRotationWithRotatedResources(
+                currentRotation,
+                targetRotation,
+                sysUICutout,
+                screenBounds,
+                sbHeightPortrait,
+                minLeftPadding,
+                minRightPadding,
+                isRtl,
+                dotWidth,
+                BOTTOM_ALIGNED_MARGIN_NONE,
+                statusBarContentHeight,
+            )
+
+        // Cutout is not centered -> falls back to previous inset calculation (0)
+        assertThat(bounds.top).isEqualTo(0)
     }
 
     private fun assertRects(
