@@ -65,11 +65,11 @@ interface WindowMagnifierCallback {
     void onMove(int displayId);
 
     /**
-     * Called when magnification settings button clicked.
+     * Called when magnification panel button clicked.
      *
      * @param displayId The logical display id.
      */
-    void onClickSettingsButton(int displayId);
+    void onClickPanelButton(int displayId);
 
     /**
      * Called when restoring the magnification window size.

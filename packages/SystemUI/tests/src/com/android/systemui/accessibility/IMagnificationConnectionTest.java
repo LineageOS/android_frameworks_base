@@ -80,7 +80,7 @@ public class IMagnificationConnectionTest extends SysuiTestCase {
     @Mock
     private MagnificationSettingsController mMagnificationSettingsController;
     @Mock
-    private ModeSwitchesController mModeSwitchesController;
+    private MagnificationPanelButtonController mMagnificationPanelButtonController;
     @Mock
     private SysUiState mSysUiState;
     @Mock
@@ -116,7 +116,8 @@ public class IMagnificationConnectionTest extends SysuiTestCase {
         assertNotNull(mTestableLooper);
         mMagnification = new MagnificationImpl(getContext(),
                 mTestableLooper.getLooper(), mContext.getMainExecutor(), mCommandQueue,
-                mModeSwitchesController, mSysUiState, mLauncherProxyService, mSecureSettings,
+                mMagnificationPanelButtonController, mSysUiState,
+                mLauncherProxyService, mSecureSettings,
                 mDisplayTracker, getContext().getSystemService(DisplayManager.class),
                 mA11yLogger, mIWindowManager, mAccessibilityManager, mWindowManagerProvider,
                 mInputManager);
@@ -204,8 +205,8 @@ public class IMagnificationConnectionTest extends SysuiTestCase {
         // processAllPendingMessages with a timeout to verify the showButton will be called.
         long timeout = AccessibilityUtils.MAGNIFICATION_SHOW_BUTTON_DELAY_MS + 100;
         processAllPendingMessages(timeout);
-        verify(mModeSwitchesController).showButton(TEST_DISPLAY,
-                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        verify(mMagnificationPanelButtonController).showButton(
+                TEST_DISPLAY, Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
     }
 
     @Test
@@ -222,8 +223,8 @@ public class IMagnificationConnectionTest extends SysuiTestCase {
         // The isMagnificationSettingsShowing will be checked after timeout, so
         // process all message after a timeout here to verify the showButton will not be called.
         processAllPendingMessages(AccessibilityUtils.MAGNIFICATION_SHOW_BUTTON_DELAY_MS + 100);
-        verify(mModeSwitchesController, never()).showButton(TEST_DISPLAY,
-                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        verify(mMagnificationPanelButtonController, never()).showButton(
+                TEST_DISPLAY, Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
     }
 
     @Test
@@ -231,7 +232,7 @@ public class IMagnificationConnectionTest extends SysuiTestCase {
         mIMagnificationConnection.removeMagnificationButton(TEST_DISPLAY);
         processAllPendingMessages();
 
-        verify(mModeSwitchesController).removeButton(TEST_DISPLAY);
+        verify(mMagnificationPanelButtonController).removeButton(TEST_DISPLAY);
     }
 
     @Test
@@ -250,8 +251,8 @@ public class IMagnificationConnectionTest extends SysuiTestCase {
         // message should be removed and thus the showButton will not be called after timeout.
         long timeout = AccessibilityUtils.MAGNIFICATION_SHOW_BUTTON_DELAY_MS + 100;
         processAllPendingMessages(/* timeForwardMs= */ timeout);
-        verify(mModeSwitchesController, never()).showButton(TEST_DISPLAY,
-                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        verify(mMagnificationPanelButtonController, never()).showButton(
+                TEST_DISPLAY, Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
     }
 
     @Test
@@ -326,4 +327,3 @@ public class IMagnificationConnectionTest extends SysuiTestCase {
         }
     }
 }
-

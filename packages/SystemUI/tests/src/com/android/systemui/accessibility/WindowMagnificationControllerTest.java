@@ -876,7 +876,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
 
         assertThat(mirrorView.performAccessibilityAction(
                 AccessibilityAction.ACTION_CLICK.getId(), null)).isTrue();
-        verify(mWindowMagnifierCallback).onClickSettingsButton(eq(displayId));
+        verify(mWindowMagnifierCallback).onClickPanelButton(eq(displayId));
     }
 
     @Test

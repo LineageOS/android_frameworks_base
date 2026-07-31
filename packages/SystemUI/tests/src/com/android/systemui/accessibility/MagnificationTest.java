@@ -90,7 +90,7 @@ public class MagnificationTest extends SysuiTestCase {
     @Mock
     private AccessibilityManager mAccessibilityManager;
     @Mock
-    private ModeSwitchesController mModeSwitchesController;
+    private MagnificationPanelButtonController mMagnificationPanelButtonController;
     @Mock
     private SysUiState mSysUiState;
     @Mock
@@ -173,7 +173,7 @@ public class MagnificationTest extends SysuiTestCase {
         mCommandQueue = new CommandQueue(getContext(), mDisplayTracker);
         mMagnification = new MagnificationImpl(getContext(),
                 getContext().getMainThreadHandler(), mContext.getMainExecutor(),
-                mCommandQueue, mModeSwitchesController,
+                mCommandQueue, mMagnificationPanelButtonController,
                 mSysUiState, mLauncherProxyService, mSecureSettings, mDisplayTracker,
                 mDisplayManager, mA11yLogger, mIWindowManager,
                 getContext().getSystemService(AccessibilityManager.class), mWindowManagerProvider,
@@ -257,8 +257,8 @@ public class MagnificationTest extends SysuiTestCase {
     }
 
     @Test
-    public void onClickSettingsButton_enabled_showPanelForWindowMode() {
-        mMagnification.mWindowMagnifierCallback.onClickSettingsButton(TEST_DISPLAY);
+    public void onClickPanelButton_enabled_showPanelForWindowMode() {
+        mMagnification.mWindowMagnifierCallback.onClickPanelButton(TEST_DISPLAY);
         waitForIdleSync();
 
         verify(mMagnificationSettingsController).toggleSettingsPanelVisibility();
@@ -331,8 +331,8 @@ public class MagnificationTest extends SysuiTestCase {
         waitForIdleSync();
         verify(mA11yLogger).log(
                 eq(MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_FOLLOW_TYPING_ENABLED));
-        verify(mA11yLogger).log(
-                eq(MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_FOLLOW_TYPING_DISABLED));
+        verify(mA11yLogger).log(eq(
+                MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_FOLLOW_TYPING_DISABLED));
     }
 
     @Test
