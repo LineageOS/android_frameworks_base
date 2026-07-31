@@ -453,6 +453,18 @@ public interface Computer extends PackageDataSnapshot {
             @UserIdInt int userId);
 
     /**
+     * Returns true if the user restriction prevents an otherwise valid installer to complete the
+     * installation.
+     */
+    boolean isInstallDisabledByUserRestriction(@UserIdInt int userId, int uid);
+
+    /**
+     * Returns true if the external sources policy prevents an installer to complete the
+     * installation.
+     */
+    boolean isInstallDisabledByExternalSourcesPolicy(@NonNull String packageName, int uid);
+
+    /**
      * Returns a Pair that contains a list of packages that depend on the target library and the
      * package library dependency information. The List&lt;VersionedPackage&gt; indicates a list of
      * packages that depend on the target library, it may be null if no package depends on
