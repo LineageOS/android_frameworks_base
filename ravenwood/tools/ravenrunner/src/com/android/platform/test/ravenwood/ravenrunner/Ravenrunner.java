@@ -778,142 +778,21 @@ public class Ravenrunner {
 
         static SubprocessHandle start(String moduleName, File testJar, File logDir,
                 File runtimeDir, int workerId) throws Exception {
-            File pipeFile = File.createTempFile("ravenrunner-pipe-", ".fifo");
-            pipeFile.delete();
-            Process mkfifo = Runtime.getRuntime().exec(
-                    new String[]{"mkfifo", pipeFile.getAbsolutePath()});
-            if (mkfifo.waitFor() != 0) {
-                throw new IOException("Failed to create named pipe: "
-                        + pipeFile.getAbsolutePath());
-            }
-
-            List<String> classpathElements = new ArrayList<>();
-            String selfClasspath = System.getProperty("java.class.path");
-            List<String> runtimeJars = readClasspathConfig(runtimeDir);
-            boolean testJarsAppended = false;
-            for (String jar : runtimeJars) {
-                if ("{TEST_JARS}".equals(jar)) {
-                    classpathElements.add(testJar.getAbsolutePath());
-                    classpathElements.add(selfClasspath);
-                    testJarsAppended = true;
-                } else {
-                    File jarFile = new File(runtimeDir, jar);
-                    if (!jarFile.exists()) {
-                        logErr("Warning: Runtime jar not found: " + jarFile.getAbsolutePath());
-                        continue;
-                    }
-                    classpathElements.add(jarFile.getAbsolutePath());
-                }
-            }
-            if (!testJarsAppended) {
-                classpathElements.add(testJar.getAbsolutePath());
-                classpathElements.add(selfClasspath);
-            }
-            String classpath = String.join(File.pathSeparator, classpathElements);
-
-            List<String> jniPaths = new ArrayList<>();
-            File testJniDir = new File(testJar.getParentFile(), "lib64");
-            if (testJniDir.exists()) {
-                jniPaths.add(testJniDir.getAbsolutePath());
-            }
-            File runtimeJniDir = new File(runtimeDir, "lib64");
-            if (runtimeJniDir.exists()) {
-                jniPaths.add(runtimeJniDir.getAbsolutePath());
-            }
-            String jniPath = "-Djava.library.path=" + String.join(File.pathSeparator, jniPaths);
-
-            List<String> cmd = new ArrayList<>();
-            cmd.add("java");
-            cmd.add(jniPath);
-            cmd.add("-Dandroid.ravenwood.version=1");
-            cmd.add("-Dandroid.ravenwood.runtime_path=" + runtimeDir.getAbsolutePath() + "/");
-
-            File configFile = new File(testJar.getParentFile(), moduleName + ".config");
-            List<String> configFlags = TestConfigReader.jvmFlagsFromConfig(configFile);
-            cmd.addAll(configFlags);
-
-            cmd.add("-cp");
-            cmd.add(classpath);
-            cmd.add("com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner");
-            cmd.add(moduleName);
-            cmd.add("--process-reuse");
-            cmd.add("-c");
-            cmd.add(pipeFile.getAbsolutePath());
-
-            ProcessBuilder pb = new ProcessBuilder(cmd);
-            if (!jniPaths.isEmpty()) {
-                String ldLibraryPath = String.join(File.pathSeparator, jniPaths);
-                String existingLd = pb.environment().get("LD_LIBRARY_PATH");
-                if (existingLd != null && !existingLd.isEmpty()) {
-                    ldLibraryPath = ldLibraryPath + File.pathSeparator + existingLd;
-                }
-                pb.environment().put("LD_LIBRARY_PATH", ldLibraryPath);
-            }
-            pb.environment().put("RAVENWOOD_RUNTIME_DIR", runtimeDir.getAbsolutePath() + "/");
-            if (sStatFileMarker != null) {
-                pb.environment().put("RAVENWOOD_STAT_FILE_MARKER", sStatFileMarker);
-            } else {
-                pb.environment().remove("RAVENWOOD_STAT_FILE_MARKER");
-            }
-            pb.directory(testJar.getParentFile());
-
             File logFile = new File(logDir, moduleName + "_worker_" + workerId + ".log");
-            pb.redirectOutput(ProcessBuilder.Redirect.to(logFile));
-            pb.redirectError(ProcessBuilder.Redirect.to(logFile));
+            String logHeader = "Starting reuse worker " + moduleName + " (#" + workerId + ")";
+            StartedSubprocess sub = startSubprocess(moduleName, testJar, runtimeDir, logFile,
+                    logHeader, Collections.singletonList("--process-reuse"), null);
 
-            StringBuilder sb = new StringBuilder();
-            if (!jniPaths.isEmpty()) {
-                String ldLibraryPath = pb.environment().get("LD_LIBRARY_PATH");
-                if (ldLibraryPath != null) {
-                    sb.append("LD_LIBRARY_PATH=")
-                            .append(escapeShellArg(ldLibraryPath)).append(" ");
-                }
-            }
-            sb.append("RAVENWOOD_RUNTIME_DIR=")
-                    .append(escapeShellArg(runtimeDir.getAbsolutePath() + "/")).append(" ");
-            if (sStatFileMarker != null) {
-                sb.append("RAVENWOOD_STAT_FILE_MARKER=")
-                        .append(escapeShellArg(sStatFileMarker)).append(" ");
-            }
-            for (String arg : cmd) {
-                sb.append(escapeShellArg(arg)).append(" ");
-            }
-            String testDir = testJar.getParentFile().getAbsolutePath();
-            String logMessage = "Starting reuse worker " + moduleName + " (#" + workerId + ")\n"
-                    + "cd " + escapeShellArg(testDir) + " && " + sb.toString().trim();
-            logToFile(logMessage);
-
-            Process process = pb.start();
             BufferedWriter stdinWriter = new BufferedWriter(
-                    new OutputStreamWriter(process.getOutputStream()));
+                    new OutputStreamWriter(sub.mProcess.getOutputStream()));
 
-            final AtomicBoolean readerOpened = new AtomicBoolean(false);
-            Thread watchdog = new Thread(() -> {
-                try {
-                    if (!process.waitFor(sClassTimeoutSeconds, TimeUnit.SECONDS)) {
-                        process.destroyForcibly();
-                    }
-                    if (!Thread.currentThread().isInterrupted()) {
-                        if (!readerOpened.get() && pipeFile.exists()) {
-                            try (FileWriter writer = new FileWriter(pipeFile)) {
-                                // No-op to unblock reader
-                            }
-                        }
-                    }
-                } catch (Exception e) {
-                    // ignore
-                }
-            });
-            watchdog.setDaemon(true);
-            watchdog.start();
-
-            FileReader fr = new FileReader(pipeFile);
-            readerOpened.set(true);
-            watchdog.interrupt();
+            FileReader fr = new FileReader(sub.mPipeFile);
+            sub.markReaderOpened();
+            sub.mWatchdog.interrupt();
             BufferedReader fifoReader = new BufferedReader(fr);
 
             SubprocessHandle handle = new SubprocessHandle(
-                    moduleName, process, pipeFile, logFile, stdinWriter, fifoReader);
+                    moduleName, sub.mProcess, sub.mPipeFile, logFile, stdinWriter, fifoReader);
 
             String line = fifoReader.readLine();
             if (line != null && "process-start".equals(getJsonKeyValue(line, "event"))) {
@@ -1092,6 +971,180 @@ public class Ravenrunner {
                 Ravenrunner.class.getClassLoader());
     }
 
+    private static class StartedSubprocess {
+        final Process mProcess;
+        final File mPipeFile;
+        final AtomicBoolean mReaderOpened;
+        final Thread mWatchdog;
+
+        StartedSubprocess(Process process, File pipeFile, AtomicBoolean readerOpened,
+                Thread watchdog) {
+            this.mProcess = process;
+            this.mPipeFile = pipeFile;
+            this.mReaderOpened = readerOpened;
+            this.mWatchdog = watchdog;
+        }
+
+        void markReaderOpened() {
+            mReaderOpened.set(true);
+        }
+    }
+
+    private static StartedSubprocess startSubprocess(String moduleName, File testJar,
+            File runtimeDir, File logFile, String logHeader, List<String> extraArgs,
+            AtomicBoolean timedOut) throws Exception {
+        File pipeFile = File.createTempFile("ravenrunner-pipe-", ".fifo");
+        pipeFile.delete();
+        Process mkfifo = Runtime.getRuntime().exec(
+                new String[]{"mkfifo", pipeFile.getAbsolutePath()});
+        if (mkfifo.waitFor() != 0) {
+            throw new IOException("Failed to create named pipe: "
+                    + pipeFile.getAbsolutePath());
+        }
+
+        List<String> classpathElements = new ArrayList<>();
+        String selfClasspath = System.getProperty("java.class.path");
+
+        List<String> runtimeJars = readClasspathConfig(runtimeDir);
+        boolean testJarsAppended = false;
+
+        for (String jar : runtimeJars) {
+            if ("{TEST_JARS}".equals(jar)) {
+                classpathElements.add(testJar.getAbsolutePath());
+                classpathElements.add(selfClasspath);
+                testJarsAppended = true;
+            } else {
+                File jarFile = new File(runtimeDir, jar);
+                if (!jarFile.exists()) {
+                    logErr("Warning: Runtime jar not found: "
+                            + jarFile.getAbsolutePath());
+                    continue;
+                }
+                classpathElements.add(jarFile.getAbsolutePath());
+            }
+        }
+
+        if (!testJarsAppended) {
+            classpathElements.add(testJar.getAbsolutePath());
+            classpathElements.add(selfClasspath);
+        }
+
+        String classpath = String.join(File.pathSeparator, classpathElements);
+
+        List<String> jniPaths = new ArrayList<>();
+        File testJniDir = new File(testJar.getParentFile(), "lib64");
+        if (testJniDir.exists()) {
+            jniPaths.add(testJniDir.getAbsolutePath());
+        }
+        File runtimeJniDir = new File(runtimeDir, "lib64");
+        if (runtimeJniDir.exists()) {
+            jniPaths.add(runtimeJniDir.getAbsolutePath());
+        }
+        String jniPath = "-Djava.library.path="
+                + String.join(File.pathSeparator, jniPaths);
+
+        List<String> cmd = new ArrayList<>();
+        cmd.add("java");
+        cmd.add(jniPath);
+        cmd.add("-Dandroid.ravenwood.version=1");
+        cmd.add("-Dandroid.ravenwood.runtime_path=" + runtimeDir.getAbsolutePath() + "/");
+
+        File configFile = new File(testJar.getParentFile(), moduleName + ".config");
+        List<String> configFlags = TestConfigReader.jvmFlagsFromConfig(configFile);
+        cmd.addAll(configFlags);
+
+        cmd.add("-cp");
+        cmd.add(classpath);
+        cmd.add("com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner");
+        cmd.add(moduleName);
+        cmd.addAll(extraArgs);
+        cmd.add("-c");
+        cmd.add(pipeFile.getAbsolutePath());
+
+        ProcessBuilder pb = new ProcessBuilder(cmd);
+
+        if (!jniPaths.isEmpty()) {
+            String ldLibraryPath = String.join(File.pathSeparator, jniPaths);
+            String existingLd = pb.environment().get("LD_LIBRARY_PATH");
+            if (existingLd != null && !existingLd.isEmpty()) {
+                ldLibraryPath = ldLibraryPath + File.pathSeparator + existingLd;
+            }
+            pb.environment().put("LD_LIBRARY_PATH", ldLibraryPath);
+        }
+
+        pb.environment().put("RAVENWOOD_RUNTIME_DIR", runtimeDir.getAbsolutePath() + "/");
+        if (sStatFileMarker != null) {
+            pb.environment().put("RAVENWOOD_STAT_FILE_MARKER", sStatFileMarker);
+        } else {
+            pb.environment().remove("RAVENWOOD_STAT_FILE_MARKER");
+        }
+
+        pb.directory(testJar.getParentFile());
+
+        pb.redirectOutput(ProcessBuilder.Redirect.to(logFile));
+        pb.redirectError(ProcessBuilder.Redirect.to(logFile));
+
+        StringBuilder sb = new StringBuilder();
+        if (!jniPaths.isEmpty()) {
+            String ldLibraryPath = pb.environment().get("LD_LIBRARY_PATH");
+            if (ldLibraryPath != null) {
+                sb.append("LD_LIBRARY_PATH=")
+                        .append(escapeShellArg(ldLibraryPath)).append(" ");
+            }
+        }
+        sb.append("RAVENWOOD_RUNTIME_DIR=")
+                .append(escapeShellArg(runtimeDir.getAbsolutePath() + "/")).append(" ");
+        if (sStatFileMarker != null) {
+            sb.append("RAVENWOOD_STAT_FILE_MARKER=")
+                    .append(escapeShellArg(sStatFileMarker)).append(" ");
+        }
+        for (String arg : cmd) {
+            sb.append(escapeShellArg(arg)).append(" ");
+        }
+        String testDir = testJar.getParentFile().getAbsolutePath();
+        String logMessage = logHeader + "\n"
+                + "cd " + escapeShellArg(testDir) + " && " + sb.toString().trim();
+        logToFile(logMessage);
+
+        Process process;
+        try {
+            process = pb.start();
+        } catch (Exception e) {
+            if (pipeFile.exists()) {
+                pipeFile.delete();
+            }
+            throw e;
+        }
+
+        final AtomicBoolean readerOpened = new AtomicBoolean(false);
+
+        Thread watchdog = new Thread(() -> {
+            try {
+                if (!process.waitFor(sClassTimeoutSeconds, TimeUnit.SECONDS)) {
+                    if (timedOut != null) {
+                        timedOut.set(true);
+                    }
+                    process.destroyForcibly();
+                }
+                if (!Thread.currentThread().isInterrupted()) {
+                    if (!readerOpened.get() && pipeFile.exists()) {
+                        try (FileWriter writer = new FileWriter(pipeFile)) {
+                            // No-op, just open and close to unblock the reader
+                        }
+                    }
+                }
+            } catch (InterruptedException e) {
+                // Interrupted by main thread, exit cleanly
+            } catch (Exception e) {
+                // Ignore
+            }
+        });
+        watchdog.setDaemon(true);
+        watchdog.start();
+
+        return new StartedSubprocess(process, pipeFile, readerOpened, watchdog);
+    }
+
     private static boolean runTestClass(String moduleName, File testJar,
             String className, File logDir, File runtimeDir,
             String methodFilter) throws Exception {
@@ -1100,166 +1153,18 @@ public class Ravenrunner {
             updateProgress();
         }
         try {
-            // Create named pipe
-            File pipeFile = File.createTempFile("ravenrunner-pipe-", ".fifo");
-            pipeFile.delete(); // Delete the regular file so mkfifo can create it
-
-            Process mkfifo = Runtime.getRuntime().exec(
-                    new String[]{"mkfifo", pipeFile.getAbsolutePath()});
-            if (mkfifo.waitFor() != 0) {
-                throw new IOException("Failed to create named pipe: "
-                        + pipeFile.getAbsolutePath());
-            }
-
-            // Construct classpath
-            List<String> classpathElements = new ArrayList<>();
-            String selfClasspath = System.getProperty("java.class.path");
-
-            List<String> runtimeJars = readClasspathConfig(runtimeDir);
-            boolean testJarsAppended = false;
-
-            for (String jar : runtimeJars) {
-                if ("{TEST_JARS}".equals(jar)) {
-                    classpathElements.add(testJar.getAbsolutePath());
-                    classpathElements.add(selfClasspath);
-                    testJarsAppended = true;
-                } else {
-                    File jarFile = new File(runtimeDir, jar);
-                    if (!jarFile.exists()) {
-                        logErr("Warning: Runtime jar not found: "
-                                + jarFile.getAbsolutePath());
-                        continue;
-                    }
-                    classpathElements.add(jarFile.getAbsolutePath());
-                }
-            }
-
-            if (!testJarsAppended) {
-                classpathElements.add(testJar.getAbsolutePath());
-                classpathElements.add(selfClasspath);
-            }
-
-            String classpath = String.join(File.pathSeparator, classpathElements);
-
-            // JNI paths
-            List<String> jniPaths = new ArrayList<>();
-            File testJniDir = new File(testJar.getParentFile(), "lib64");
-            if (testJniDir.exists()) {
-                jniPaths.add(testJniDir.getAbsolutePath());
-            }
-            File runtimeJniDir = new File(runtimeDir, "lib64");
-            if (runtimeJniDir.exists()) {
-                jniPaths.add(runtimeJniDir.getAbsolutePath());
-            }
-            String jniPath = "-Djava.library.path="
-                    + String.join(File.pathSeparator, jniPaths);
-
-            // Prepare command
-            List<String> cmd = new ArrayList<>();
-            cmd.add("java");
-            cmd.add(jniPath);
-            cmd.add("-Dandroid.ravenwood.version=1");
-            cmd.add("-Dandroid.ravenwood.runtime_path=" + runtimeDir.getAbsolutePath() + "/");
-
-            // Add JVM flags from Tradefed config if present
-            File configFile = new File(testJar.getParentFile(), moduleName + ".config");
-            List<String> configFlags = TestConfigReader.jvmFlagsFromConfig(configFile);
-            cmd.addAll(configFlags);
-
-            cmd.add("-cp");
-            cmd.add(classpath);
-            cmd.add("com.android.platform.test.ravenwood.ravenrunner.SubprocessRunner");
-            cmd.add(moduleName);
-
-            if (methodFilter != null) {
-                cmd.add(className + "#" + methodFilter);
-            } else {
-                cmd.add(className);
-            }
-
-            cmd.add("-c");
-            cmd.add(pipeFile.getAbsolutePath());
-
-            ProcessBuilder pb = new ProcessBuilder(cmd);
-
-            // Set LD_LIBRARY_PATH in subprocess environment to allow OS loader to find
-            // dependent JNI libraries
-            if (!jniPaths.isEmpty()) {
-                String ldLibraryPath = String.join(File.pathSeparator, jniPaths);
-                String existingLd = pb.environment().get("LD_LIBRARY_PATH");
-                if (existingLd != null && !existingLd.isEmpty()) {
-                    ldLibraryPath = ldLibraryPath + File.pathSeparator + existingLd;
-                }
-                pb.environment().put("LD_LIBRARY_PATH", ldLibraryPath);
-            }
-
-            // Set RAVENWOOD_RUNTIME_DIR to allow native code to get the path
-            pb.environment().put("RAVENWOOD_RUNTIME_DIR", runtimeDir.getAbsolutePath() + "/");
-            if (sStatFileMarker != null) {
-                pb.environment().put("RAVENWOOD_STAT_FILE_MARKER", sStatFileMarker);
-            } else {
-                pb.environment().remove("RAVENWOOD_STAT_FILE_MARKER");
-            }
-
-            // Set working directory to test jar directory
-            pb.directory(testJar.getParentFile());
-
-            // Redirect stdout/stderr to log file
             File logFile = new File(logDir, moduleName + "_" + className + ".log");
-            pb.redirectOutput(ProcessBuilder.Redirect.to(logFile));
-            pb.redirectError(ProcessBuilder.Redirect.to(logFile));
-
-            // Log the command line to ravenrunner.log
-            StringBuilder sb = new StringBuilder();
-            if (!jniPaths.isEmpty()) {
-                String ldLibraryPath = pb.environment().get("LD_LIBRARY_PATH");
-                if (ldLibraryPath != null) {
-                    sb.append("LD_LIBRARY_PATH=")
-                            .append(escapeShellArg(ldLibraryPath)).append(" ");
-                }
+            String logHeader = "Running " + moduleName + ":" + className;
+            List<String> extraArgs = new ArrayList<>();
+            if (methodFilter != null) {
+                extraArgs.add(className + "#" + methodFilter);
+            } else {
+                extraArgs.add(className);
             }
-            sb.append("RAVENWOOD_RUNTIME_DIR=")
-                    .append(escapeShellArg(runtimeDir.getAbsolutePath() + "/")).append(" ");
-            if (sStatFileMarker != null) {
-                sb.append("RAVENWOOD_STAT_FILE_MARKER=")
-                        .append(escapeShellArg(sStatFileMarker)).append(" ");
-            }
-            for (String arg : cmd) {
-                sb.append(escapeShellArg(arg)).append(" ");
-            }
-            String testDir = testJar.getParentFile().getAbsolutePath();
-            String logMessage = "Running " + moduleName + ":" + className + "\n"
-                    + "cd " + escapeShellArg(testDir) + " && " + sb.toString().trim();
-            logToFile(logMessage);
 
-            Process process = pb.start();
-
-            final AtomicBoolean readerOpened = new AtomicBoolean(false);
             final AtomicBoolean timedOut = new AtomicBoolean(false);
-
-            // Spawn watchdog thread to prevent deadlock if subprocess crashes before opening FIFO,
-            // and to enforce per-process timeout.
-            Thread watchdog = new Thread(() -> {
-                try {
-                    if (!process.waitFor(sClassTimeoutSeconds, TimeUnit.SECONDS)) {
-                        timedOut.set(true);
-                        process.destroyForcibly();
-                    }
-                    if (!Thread.currentThread().isInterrupted()) {
-                        if (!readerOpened.get() && pipeFile.exists()) {
-                            try (FileWriter writer = new FileWriter(pipeFile)) {
-                                // No-op, just open and close to unblock the reader
-                            }
-                        }
-                    }
-                } catch (InterruptedException e) {
-                    // Interrupted by main thread, exit cleanly
-                } catch (Exception e) {
-                    // Ignore
-                }
-            });
-            watchdog.setDaemon(true);
-            watchdog.start();
+            StartedSubprocess sub = startSubprocess(moduleName, testJar, runtimeDir, logFile,
+                    logHeader, extraArgs, timedOut);
 
             int passed = 0;
             int failed = 0;
@@ -1270,78 +1175,85 @@ public class Ravenrunner {
             ActiveClassStatus status = sProgressOpsEnabled
                     ? sActiveClasses.get(className) : null;
 
-            // Open the pipe.
-            FileReader fileReader = new FileReader(pipeFile);
-            readerOpened.set(true);
-            try (FileReader fr = fileReader;
-                    BufferedReader reader = new BufferedReader(fr)) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    String event = getJsonKeyValue(line, "event");
-                    if (event == null) {
-                        continue;
-                    }
-                    switch (event) {
-                        case "process-start":
-                            if (sStartedModules.add(moduleName)) {
-                                log("Module start: " + moduleName);
-                            }
-                            break;
-                        case "test-start":
-                            String method = getJsonKeyValue(line, "method");
-                            if (status != null) {
-                                status.mCurrentMethod = method;
-                                updateProgress();
-                            }
-                            log(moduleName + ":" + className + "#" + method + " "
-                                    + color("STARTED", ANSI_CYAN));
-                            break;
-                        case "test-finish":
-                            method = getJsonKeyValue(line, "method");
-                            String result = getJsonKeyValue(line, "result");
-                            if (status != null) {
-                                status.mCurrentMethod = null;
-                                if ("pass".equals(result)) {
-                                    status.mPassed++;
-                                } else if ("failure".equals(result)) {
-                                    status.mFailed++;
-                                } else if ("skip".equals(result)) {
-                                    status.mSkipped++;
+            int exitCode = -1;
+            try {
+                // Open the pipe.
+                FileReader fileReader = new FileReader(sub.mPipeFile);
+                sub.markReaderOpened();
+                try (FileReader fr = fileReader;
+                        BufferedReader reader = new BufferedReader(fr)) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        String event = getJsonKeyValue(line, "event");
+                        if (event == null) {
+                            continue;
+                        }
+                        switch (event) {
+                            case "process-start":
+                                if (sStartedModules.add(moduleName)) {
+                                    log("Module start: " + moduleName);
                                 }
-                                updateProgress();
-                            }
-                            if ("pass".equals(result)) {
-                                passed++;
+                                break;
+                            case "test-start":
+                                String method = getJsonKeyValue(line, "method");
+                                if (status != null) {
+                                    status.mCurrentMethod = method;
+                                    updateProgress();
+                                }
                                 log(moduleName + ":" + className + "#" + method + " "
-                                        + color("PASSED", ANSI_BOLD_GREEN));
-                            } else if ("failure".equals(result)) {
-                                failed++;
-                                synchronized (sLogLock) {
-                                    log(moduleName + ":" + className + "#" + method + " "
-                                            + color("FAILED", ANSI_BOLD_RED));
-                                    sFailedTests.add(moduleName + ":" + className + "#" + method);
-                                    String stack = getJsonKeyValue(line, "stack");
-                                    if (stack != null) {
-                                        log("STACKTRACE:");
-                                        log(unescapeJson(stack));
+                                        + color("STARTED", ANSI_CYAN));
+                                break;
+                            case "test-finish":
+                                method = getJsonKeyValue(line, "method");
+                                String result = getJsonKeyValue(line, "result");
+                                if (status != null) {
+                                    status.mCurrentMethod = null;
+                                    if ("pass".equals(result)) {
+                                        status.mPassed++;
+                                    } else if ("failure".equals(result)) {
+                                        status.mFailed++;
+                                    } else if ("skip".equals(result)) {
+                                        status.mSkipped++;
                                     }
+                                    updateProgress();
                                 }
-                            } else if ("skip".equals(result)) {
-                                skipped++;
-                                log(moduleName + ":" + className + "#" + method + " "
-                                        + color("SKIPPED", ANSI_BOLD_YELLOW));
-                            }
-                            break;
-                        case "class-finish":
-                            sawClassFinish = true;
-                            break;
+                                if ("pass".equals(result)) {
+                                    passed++;
+                                    log(moduleName + ":" + className + "#" + method + " "
+                                            + color("PASSED", ANSI_BOLD_GREEN));
+                                } else if ("failure".equals(result)) {
+                                    failed++;
+                                    synchronized (sLogLock) {
+                                        log(moduleName + ":" + className + "#" + method + " "
+                                                + color("FAILED", ANSI_BOLD_RED));
+                                        sFailedTests.add(
+                                                moduleName + ":" + className + "#" + method);
+                                        String stack = getJsonKeyValue(line, "stack");
+                                        if (stack != null) {
+                                            log("STACKTRACE:");
+                                            log(unescapeJson(stack));
+                                        }
+                                    }
+                                } else if ("skip".equals(result)) {
+                                    skipped++;
+                                    log(moduleName + ":" + className + "#" + method + " "
+                                            + color("SKIPPED", ANSI_BOLD_YELLOW));
+                                }
+                                break;
+                            case "class-finish":
+                                sawClassFinish = true;
+                                break;
+                        }
                     }
                 }
-            }
 
-            watchdog.interrupt();
-            int exitCode = process.waitFor();
-            pipeFile.delete();
+                sub.mWatchdog.interrupt();
+                exitCode = sub.mProcess.waitFor();
+            } finally {
+                if (sub.mPipeFile.exists()) {
+                    sub.mPipeFile.delete();
+                }
+            }
 
             if (!sawClassFinish) {
                 if (timedOut.get()) {
