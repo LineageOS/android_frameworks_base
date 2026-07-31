@@ -74,7 +74,7 @@ static jmethodID gRect_constructorMethodID;
 static jmethodID gDecodeException_constructorMethodID;
 static jmethodID gCallback_onPartialImageMethodID;
 static jmethodID gCanvas_constructorMethodID;
-static jmethodID gCanvas_releaseMethodID;
+[[maybe_unused]] static jmethodID gCanvas_releaseMethodID;
 
 // Clear and return any pending exception for handling other than throwing directly.
 static jthrowable get_and_clear_exception(JNIEnv* env) {
