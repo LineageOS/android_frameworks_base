@@ -80,7 +80,6 @@ interface OverflowColumnScope {
      * @param content to be composed if at least one item does not fit. Receives [foldIndex], the
      *   index of the first overflown item — equivalently the number of items shown in full.
      */
-    // TODO(b/537164873): Verify replacing `height: Dp` with a two-pass measure of overflow.
     fun overflow(height: Dp, content: @Composable (foldIndex: Int) -> Unit)
 }
 
