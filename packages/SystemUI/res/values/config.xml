@@ -1248,6 +1248,9 @@
     <!-- Indicates whether the blurred wallpaper is supported -->
     <bool name="config_supportBlurredWallpaper">true</bool>
 
+    <!-- Whether wallpaper zoom (e.g. when showing bouncer, communal or shade) is enabled. -->
+    <bool name="config_wallpaperZoomEnabled">true</bool>
+
     <!-- Whether to hide notifications shade when the user presses ALL_APPS key. -->
     <bool name="config_enableHideNotificationsShadeOnAllAppsKey">false</bool>
 

@@ -41,6 +41,7 @@ class NoopWallpaperRepository @Inject constructor() : WallpaperRepository {
     override val wallpaperSupportsAmbientMode = flowOf(false)
     override var rootView: View? = null
     override val shouldSendFocalArea: StateFlow<Boolean> = MutableStateFlow(false).asStateFlow()
+    override val isWallpaperZoomEnabled: Boolean = true
 
     override fun sendLockScreenLayoutChangeCommand(wallpaperFocalAreaBounds: RectF) {}
 
