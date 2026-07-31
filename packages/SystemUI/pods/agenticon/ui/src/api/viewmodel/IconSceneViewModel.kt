@@ -37,6 +37,9 @@ interface IconSceneViewModel {
     /** Whether to show current egress */
     val isEgressShowing: Boolean
 
+    /** True if the current icon has a valid click action and false otherwise. */
+    val hasClickAction: Boolean
+
     /** Launches the click action for the icon, which should show the agent UI. */
     fun launchAgentClickAction(bounds: Rect? = null)
 
