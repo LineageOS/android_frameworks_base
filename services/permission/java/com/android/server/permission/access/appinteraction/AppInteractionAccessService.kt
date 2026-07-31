@@ -25,6 +25,7 @@ import android.app.AppInteractionAccessServiceInterface
 import android.app.AppInteractionManager
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_USER
 import android.app.AppInteractionManager.ACCESS_FLAG_ONE_TIME
+import android.app.AppInteractionManager.ACCESS_FLAG_UNREQUESTABLE
 import android.app.AppInteractionManager.ACCESS_FLAG_USER_GRANTED
 import android.app.AppInteractionManager.ACCESS_FLAG_USER_REVOKED
 import android.app.AppInteractionManager.ACTION_REQUEST_APP_INTERACTION_ACCESS
@@ -58,6 +59,7 @@ import com.android.server.permission.access.AccessCheckingService
 import com.android.server.permission.access.collection.*
 import com.android.server.permission.access.immutable.*
 import com.android.server.permission.access.util.PermissionEnforcer
+import com.android.server.permission.access.util.hasBits
 import com.android.server.pm.PackageManagerLocal
 import com.android.server.pm.UserManagerInternal
 import com.android.server.pm.pkg.PackageState
@@ -139,18 +141,27 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             results.forEachIndexed { i, result ->
                 if (i >= targetPackageNames.size) return@forEachIndexed
                 val targetPackageName = targetPackageNames[i]
+                val oldFlags =
+                    getAccessFlags(interactorPackageName, userId, targetPackageName, userId)
                 val newFlags =
                     when (result) {
                         REQUEST_ACCESS_RESULT_ALLOWED -> ACCESS_FLAG_USER_GRANTED
                         REQUEST_ACCESS_RESULT_ONE_TIME -> ACCESS_FLAG_ONE_TIME
-                        else -> ACCESS_FLAG_USER_REVOKED
+                        REQUEST_ACCESS_RESULT_DENIED -> {
+                            if (oldFlags.hasBits(ACCESS_FLAG_USER_REVOKED)) {
+                                ACCESS_FLAG_USER_REVOKED or ACCESS_FLAG_UNREQUESTABLE
+                            } else {
+                                ACCESS_FLAG_USER_REVOKED
+                            }
+                        }
+                        else -> oldFlags
                     }
                 updateAccessFlags(
                     interactorPackageName,
                     userId,
                     targetPackageName,
                     userId,
-                    ACCESS_FLAG_MASK_USER,
+                    ACCESS_FLAG_MASK_USER or ACCESS_FLAG_UNREQUESTABLE,
                     newFlags,
                 )
             }
