@@ -72,10 +72,11 @@ public class RemoteContentSafetySandboxedService
         this.mIntent = serviceIntent;
         this.mBindingFlags = bindingFlags;
         this.mSandboxedServiceType = sandboxedServiceType;
-        PackageManagerInternal packageManagerInternal = LocalServices.getService(
-                PackageManagerInternal.class);
-        mCallingUid = packageManagerInternal.getPackageUid(serviceIntent.getPackage(),
-                PackageManager.MATCH_ANY_USER, userId);
+        PackageManagerInternal packageManagerInternal =
+                LocalServices.getService(PackageManagerInternal.class);
+        mCallingUid =
+                packageManagerInternal.getPackageUid(
+                        serviceIntent.getPackage(), PackageManager.MATCH_ANY_USER, userId);
     }
 
     @Override
@@ -108,9 +109,7 @@ public class RemoteContentSafetySandboxedService
         }
     }
 
-    /**
-     * Returns the UID of the caller that initiated the service binding.
-     */
+    /** Returns the UID of the caller that initiated the service binding. */
     public int getCallingUid() {
         return mCallingUid;
     }

@@ -62,15 +62,14 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * Abstract base class for performing check content in a sandboxed process. It should implement
- * the function {@link ContentSafetySandboxedService#onLoadFeatureRequest}, and
- * {@link ContentSafetySandboxedService#onRequestClassification}.
+ * Abstract base class for performing check content in a sandboxed process. It should implement the
+ * function {@link ContentSafetySandboxedService#onLoadFeatureRequest}, and {@link
+ * ContentSafetySandboxedService#onRequestClassification}.
  *
- * When an app calls the API {@link  ContentSafetyManager#requestCheckContent}, the system service
- * will call the following methods respectively:
- *  {@link ContentSafetyService#requestOnGetFeature},
- *  {@link ContentSafetySandboxedService#onLoadFeatureRequest},
- *  and then {@link ContentSafetySandboxedService#onRequestClassification}.
+ * <p>When an app calls the API {@link ContentSafetyManager#requestCheckContent}, the system service
+ * will call the following methods respectively: {@link ContentSafetyService#requestOnGetFeature},
+ * {@link ContentSafetySandboxedService#onLoadFeatureRequest}, and then {@link
+ * ContentSafetySandboxedService#onRequestClassification}.
  *
  * <pre>
  *     {@literal
@@ -115,8 +114,7 @@ public abstract class ContentSafetySandboxedService extends Service {
                 @FlaggedApi(FLAG_CONTENT_SAFETY_API_V2)
                 @Override
                 public void requestClassification(
-                        List<ClassifiableContent> input,
-                        ICheckContentCallback callback) {
+                        List<ClassifiableContent> input, ICheckContentCallback callback) {
                     Objects.requireNonNull(input);
                     Objects.requireNonNull(callback);
 
@@ -132,7 +130,9 @@ public abstract class ContentSafetySandboxedService extends Service {
                                             try {
                                                 callback.onClassification(result);
                                             } catch (RemoteException e) {
-                                                Slog.e(TAG, "Failed to send result back to client",
+                                                Slog.e(
+                                                        TAG,
+                                                        "Failed to send result back to client",
                                                         e);
                                             }
                                         }
@@ -142,7 +142,9 @@ public abstract class ContentSafetySandboxedService extends Service {
                                             try {
                                                 callback.onClassificationComplete();
                                             } catch (RemoteException e) {
-                                                Slog.e(TAG, "Failed to send result back to client",
+                                                Slog.e(
+                                                        TAG,
+                                                        "Failed to send result back to client",
                                                         e);
                                             }
                                         }
@@ -242,24 +244,19 @@ public abstract class ContentSafetySandboxedService extends Service {
         };
     }
 
-
     /**
      * @deprecated Use {@link #onRequestClassification(List, CheckContentCallback)} instead
-     *
-     * Invoked by {@link ContentSafetyManager#requestCheckContent}.
-     * The caller wants to check the provided content input against
-     * featureType to ensure content is safe.
-     *
+     *     <p>Invoked by {@link ContentSafetyManager#requestCheckContent}. The caller wants to check
+     *     the provided content input against featureType to ensure content is safe.
      * @param featureType Feature type that decide which checks should be operated on the input.
-     * @param contentPayloadMap the content payload that require processing.
-     *              It's a map where keys are featureType, and values
-     *              are a list of parcelFileDescriptors.
+     * @param contentPayloadMap the content payload that require processing. It's a map where keys
+     *     are featureType, and values are a list of parcelFileDescriptors.
      * @param cancellationSignal Cancellation Signal to receive cancellation events from client and
      *     configure a listener to.
      * @param callback to populate the result of the checkContent call. The callback consumes a map
-     *      where keys are string representations of feature types, and values are a list of
-     *      {@link CheckContentStatus} codes. The returned order of status codes should match
-     *      the order of the input files.
+     *     where keys are string representations of feature types, and values are a list of {@link
+     *     CheckContentStatus} codes. The returned order of status codes should match the order of
+     *     the input files.
      */
     @Deprecated
     @FlaggedApi(FLAG_CONTENT_SAFETY_API_V2)
@@ -279,15 +276,14 @@ public abstract class ContentSafetySandboxedService extends Service {
     @FlaggedApi(FLAG_CONTENT_SAFETY_API_V2)
     @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY)
     public void onRequestClassification(
-            @NonNull List<ClassifiableContent> input,
-            @NonNull CheckContentCallback callback) {}
+            @NonNull List<ClassifiableContent> input, @NonNull CheckContentCallback callback) {}
 
     /**
      * Invoked when loading feature files to the processor to perform checkContent.
      *
-     * @param features a map of feature files to be applied to the checkContent environment.
-     *      Keys are identifiers for the files (e.g., model names), and values are the corresponding
-     *      file descriptors.
+     * @param features a map of feature files to be applied to the checkContent environment. Keys
+     *     are identifiers for the files (e.g., model names), and values are the corresponding file
+     *     descriptors.
      * @param cancellationSignal Cancellation Signal to receive cancellation events from client and
      *     configure a listener to.
      * @param callback callback to populate if LoadFeature is succeeded or failed.
@@ -300,15 +296,13 @@ public abstract class ContentSafetySandboxedService extends Service {
 
     /**
      * {@link Bundle}s annotated with this type will be validated that they are in-effect read-only
-     * when passed via Binder IPC. Bundle included should be of the structure
-     * key-value pairs to represent protections used by checkContent Api.
-     * String keys in the bundle present the protection type, and value should be
-     * {@link android.os.ParcelFileDescriptor} opened in {@link
-     *      android.os.ParcelFileDescriptor#MODE_READ_ONLY}
-     * IBinder objects should *not* be added.
+     * when passed via Binder IPC. Bundle included should be of the structure key-value pairs to
+     * represent protections used by checkContent Api. String keys in the bundle present the
+     * protection type, and value should be {@link android.os.ParcelFileDescriptor} opened in {@link
+     * android.os.ParcelFileDescriptor#MODE_READ_ONLY} IBinder objects should *not* be added.
      *
-     * In all other scenarios the system-server might throw a
-     * {@link android.os.BadParcelableException} if the Bundle validation fails.
+     * <p>In all other scenarios the system-server might throw a {@link
+     * android.os.BadParcelableException} if the Bundle validation fails.
      */
     @Hide
     @Target({ElementType.PARAMETER, ElementType.FIELD})

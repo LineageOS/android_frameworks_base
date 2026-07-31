@@ -28,54 +28,37 @@ import android.os.Parcelable;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
-/**
- * A result reported by a Content Safety app in response to a content classification request.
- */
+/** A result reported by a Content Safety app in response to a content classification request. */
 @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
 public final class ContentClassificationResult implements Parcelable {
 
     @Hide
     @Retention(RetentionPolicy.SOURCE)
-    @IntDef(prefix = { "TYPE_" }, value = {
-            TYPE_UNCLASSIFIED,
-            TYPE_ALLOWED,
-            TYPE_WARNING,
-            TYPE_BLOCKED
-    })
+    @IntDef(
+            prefix = {"TYPE_"},
+            value = {TYPE_UNCLASSIFIED, TYPE_ALLOWED, TYPE_WARNING, TYPE_BLOCKED})
     public @interface ClassificationType {}
 
-    /**
-     * Indicates that the content could not be classified.
-     */
+    /** Indicates that the content could not be classified. */
     @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
     public static final int TYPE_UNCLASSIFIED = 0;
 
-    /**
-     * Indicates that the content is allowed.
-     */
+    /** Indicates that the content is allowed. */
     @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
     public static final int TYPE_ALLOWED = 1;
 
-    /**
-     * Indicates that a warning should be issued for the content.
-     */
+    /** Indicates that a warning should be issued for the content. */
     @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
     public static final int TYPE_WARNING = 2;
 
-    /**
-     * Indicates that the content should be blocked.
-     */
+    /** Indicates that the content should be blocked. */
     @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
     public static final int TYPE_BLOCKED = 3;
 
-    /**
-     * The LocusId of the content that was filtered.
-     */
+    /** The LocusId of the content that was filtered. */
     private final LocusId mLocusId;
 
-    /**
-     * The classification type of the content.
-     */
+    /** The classification type of the content. */
     private final @ClassificationType int mType;
 
     /**
@@ -119,8 +102,8 @@ public final class ContentClassificationResult implements Parcelable {
     }
 
     /**
-     * Returns whether this classification result is more restrictive than the given
-     * classification type.
+     * Returns whether this classification result is more restrictive than the given classification
+     * type.
      *
      * @param currentMostRestrictiveType the current most restrictive classification type
      * @return {@code true} if this result is more restrictive, {@code false} otherwise
@@ -140,20 +123,19 @@ public final class ContentClassificationResult implements Parcelable {
         };
     }
 
-
     @NonNull
     public static final Creator<ContentClassificationResult> CREATOR =
             new Creator<ContentClassificationResult>() {
-        @Override
-        public ContentClassificationResult createFromParcel(@NonNull Parcel in) {
-            return new ContentClassificationResult(in);
-        }
+                @Override
+                public ContentClassificationResult createFromParcel(@NonNull Parcel in) {
+                    return new ContentClassificationResult(in);
+                }
 
-        @Override
-        public ContentClassificationResult[] newArray(int size) {
-            return new ContentClassificationResult[size];
-        }
-    };
+                @Override
+                public ContentClassificationResult[] newArray(int size) {
+                    return new ContentClassificationResult[size];
+                }
+            };
 
     @Override
     public int describeContents() {

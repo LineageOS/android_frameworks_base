@@ -17,16 +17,13 @@
 package com.android.server.contentrestriction;
 
 import android.annotation.Hide;
-import android.annotation.UserIdInt;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.UserIdInt;
 
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 
-/**
- * Local system service interface for {@link ContentRestrictionService}.
- */
+/** Local system service interface for {@link ContentRestrictionService}. */
 @Hide
 public abstract class ContentRestrictionManagerInternal {
     /**
@@ -43,9 +40,8 @@ public abstract class ContentRestrictionManagerInternal {
      * @param userId the user to set the content restriction packages for
      * @param packageNames the list of package names to set
      * @param systemEntity the service entity that is setting the content restriction packages. The
-     *                     content restriction packages set by a service entity can only be cleared
-     *                     by the same entity.
-     *
+     *     content restriction packages set by a service entity can only be cleared by the same
+     *     entity.
      */
     public abstract void setContentRestrictionPackages(
             @UserIdInt int userId,

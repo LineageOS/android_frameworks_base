@@ -21,9 +21,7 @@ import static android.app.contentsafety.flags.Flags.FLAG_CONTENT_RESTRICTION_API
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 
-/**
- * Callback for receiving content classification results.
- */
+/** Callback for receiving content classification results. */
 @SuppressWarnings("GenericCallbacks")
 @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
 public interface ContentClassificationCallback {

@@ -53,12 +53,13 @@ public class RemoteContentSafetyService extends ServiceConnector.Impl<IContentSa
                 userId,
                 binder -> IContentSafetyService.Stub.asInterface(Binder.allowBlocking(binder)));
 
-        PackageManagerInternal packageManagerInternal = LocalServices.getService(
-                PackageManagerInternal.class);
-        mCallingUid = packageManagerInternal.getPackageUid(serviceName.getPackageName(),
-                PackageManager.MATCH_ANY_USER, userId);
+        PackageManagerInternal packageManagerInternal =
+                LocalServices.getService(PackageManagerInternal.class);
+        mCallingUid =
+                packageManagerInternal.getPackageUid(
+                        serviceName.getPackageName(), PackageManager.MATCH_ANY_USER, userId);
         // Bind right away
-        var unused  = connect();
+        var unused = connect();
     }
 
     @Override
@@ -66,9 +67,7 @@ public class RemoteContentSafetyService extends ServiceConnector.Impl<IContentSa
         return super.bindService(serviceConnection);
     }
 
-    /**
-     * Returns the UID of the caller that initiated the service binding.
-     */
+    /** Returns the UID of the caller that initiated the service binding. */
     public int getCallingUid() {
         return mCallingUid;
     }

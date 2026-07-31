@@ -38,23 +38,22 @@ import android.os.RemoteException;
 import android.util.Slog;
 
 /**
- * Base class for a service that the
- * {@code android.app.role.RoleManager.ROLE_CONTENT_SAFETY} role holder must implement.
+ * Base class for a service that the {@code android.app.role.RoleManager.ROLE_CONTENT_SAFETY} role
+ * holder must implement.
  *
- * <p>When the content safety subsystem is enabled and an app calls
- * {@link ContentSafetyManager#requestContentClassification}, the system service will call
- * {@link #onClassifyContent(ClassifiableContent)}.
+ * <p>When the content safety subsystem is enabled and an app calls {@link
+ * ContentSafetyManager#requestContentClassification}, the system service will call {@link
+ * #onClassifyContent(ClassifiableContent)}.
  *
- * <pre>
- *     {@code
- *     <service android:name=".SampleContentSafetyAppService"
- *              android:permission="android.permission.BIND_CONTENT_SAFETY_SERVICE"
- *              android:privateComputeCore="true">
- *         <intent-filter>
- *             <action android:name="android.app.action.CONTENT_SAFETY_SERVICE" />
- *         </intent-filter>
- *      </service>}
- * </pre>
+ * <pre>{@code
+ * <service android:name=".SampleContentSafetyAppService"
+ *          android:permission="android.permission.BIND_CONTENT_SAFETY_SERVICE"
+ *          android:privateComputeCore="true">
+ *     <intent-filter>
+ *         <action android:name="android.app.action.CONTENT_SAFETY_SERVICE" />
+ *     </intent-filter>
+ *  </service>
+ * }</pre>
  */
 @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
 public abstract class ContentSafetyAppService extends Service {
@@ -71,43 +70,52 @@ public abstract class ContentSafetyAppService extends Service {
     public static final String ACTION_CONTENT_SAFETY_APP_SERVICE =
             "android.app.action.CONTENT_SAFETY_SERVICE";
 
-    private final IContentSafetyAppService.Stub mBinder = new IContentSafetyAppService.Stub() {
-        @Override
-        public void onContentSafetyEnabled(boolean enabled) {
-            mHandler.post(() -> {
-                if (enabled) {
-                    ContentSafetyAppService.this.onContentSafetyEnabled();
-                } else {
-                    ContentSafetyAppService.this.onContentSafetyDisabled();
+    private final IContentSafetyAppService.Stub mBinder =
+            new IContentSafetyAppService.Stub() {
+                @Override
+                public void onContentSafetyEnabled(boolean enabled) {
+                    mHandler.post(
+                            () -> {
+                                if (enabled) {
+                                    ContentSafetyAppService.this.onContentSafetyEnabled();
+                                } else {
+                                    ContentSafetyAppService.this.onContentSafetyDisabled();
+                                }
+                            });
                 }
-            });
-        }
 
-        @Override
-        public void onClassifyContent(ClassifiableContent content,
-                IContentSafetyCallback callback) {
-            mHandler.post(() -> {
-                try {
-                    ContentClassificationResult result =
-                            ContentSafetyAppService.this.onClassifyContent(content);
-                    if (result == null) {
-                        callback.onResult(new ContentClassificationResult(
-                                content.getId(), ContentClassificationResult.TYPE_UNCLASSIFIED));
-                    } else {
-                        callback.onResult(result);
-                    }
-                } catch (Exception e) {
-                    Slog.e(TAG, "Implementation of onClassifyContent crashed.", e);
-                    try {
-                        callback.onResult(new ContentClassificationResult(
-                                content.getId(), ContentClassificationResult.TYPE_UNCLASSIFIED));
-                    } catch (RemoteException re) {
-                        Slog.e(TAG, "System service died", re);
-                    }
+                @Override
+                public void onClassifyContent(
+                        ClassifiableContent content, IContentSafetyCallback callback) {
+                    mHandler.post(
+                            () -> {
+                                try {
+                                    ContentClassificationResult result =
+                                            ContentSafetyAppService.this.onClassifyContent(content);
+                                    if (result == null) {
+                                        callback.onResult(
+                                                new ContentClassificationResult(
+                                                        content.getId(),
+                                                        ContentClassificationResult
+                                                                .TYPE_UNCLASSIFIED));
+                                    } else {
+                                        callback.onResult(result);
+                                    }
+                                } catch (Exception e) {
+                                    Slog.e(TAG, "Implementation of onClassifyContent crashed.", e);
+                                    try {
+                                        callback.onResult(
+                                                new ContentClassificationResult(
+                                                        content.getId(),
+                                                        ContentClassificationResult
+                                                                .TYPE_UNCLASSIFIED));
+                                    } catch (RemoteException re) {
+                                        Slog.e(TAG, "System service died", re);
+                                    }
+                                }
+                            });
                 }
-            });
-        }
-    };
+            };
 
     @Nullable
     @Override
