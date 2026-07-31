@@ -49,6 +49,7 @@ final class ChangeIdStateQuery {
     public final String packageName;
     public final int uid;
     public final int userId;
+    private final int cachedHashCode;
 
     private ChangeIdStateQuery(@QueryType int type, long changeId, String packageName,
                                int uid, int userId) {
@@ -57,6 +58,16 @@ final class ChangeIdStateQuery {
         this.packageName = packageName;
         this.uid = uid;
         this.userId = userId;
+
+        int result = 1;
+        result = 31 * result + type;
+        result = 31 * result + (int) (changeId ^ (changeId >>> 32));
+        if (packageName != null) {
+            result = 31 * result + packageName.hashCode();
+        }
+        result = 31 * result + uid;
+        result = 31 * result + userId;
+        cachedHashCode = result;
     }
 
     static ChangeIdStateQuery byPackageName(long changeId, @NonNull String packageName,
@@ -77,23 +88,24 @@ final class ChangeIdStateQuery {
             return false;
         }
         final ChangeIdStateQuery that = (ChangeIdStateQuery) other;
-        return this.type == that.type
-            && this.changeId == that.changeId
-            && Objects.equals(this.packageName, that.packageName)
-            && this.uid == that.uid
-            && this.userId == that.userId;
+        if (this.type != that.type) {
+            return false;
+        }
+        if (this.changeId != that.changeId) {
+            return false;
+        }
+        if (this.type == QUERY_BY_UID) {
+            return this.uid == that.uid;
+        }
+        if (this.type == QUERY_BY_PACKAGE_NAME) {
+            return this.userId == that.userId
+                && Objects.equals(this.packageName, that.packageName);
+        }
+        return false;
     }
 
     @Override
     public int hashCode() {
-        int result = 1;
-        result = 31 * result + type;
-        result = 31 * result + (int) (changeId ^ (changeId >>> 32));
-        if (packageName != null) {
-            result = 31 * result + packageName.hashCode();
-        }
-        result = 31 * result + uid;
-        result = 31 * result + userId;
-        return result;
+        return cachedHashCode;
     }
 }
