@@ -43,6 +43,7 @@ class FakeHeadlineViewModel(
     private val onItemLongClicked: (HeadlineItemViewModel) -> Unit = {},
     private val iconViewStore: (key: String) -> ImageView? = { null },
     override val format: HeadlineFormat = HeadlineFormat.CAROUSEL,
+    override val cameraProtectionBounds: android.graphics.Rect? = null,
 ) : HeadlineViewModel {
     override fun onItemClicked(item: HeadlineItemViewModel, expandable: Expandable?) {
         onItemClicked.invoke(item)

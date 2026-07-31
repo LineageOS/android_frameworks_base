@@ -47,7 +47,10 @@ interface HeadlineViewModel {
     val hasVisibleHun: Boolean
 
     /** Format to use when displaying Headline. */
-    public val format: HeadlineFormat
+    val format: HeadlineFormat
+
+    /** Camera protection bounds around the display cutout, or null if inactive. */
+    val cameraProtectionBounds: android.graphics.Rect?
 
     /** Called when an active item is clicked, i.e. it was shown as the current item/scene/pill. */
     fun onItemClicked(item: HeadlineItemViewModel, expandable: Expandable?)
