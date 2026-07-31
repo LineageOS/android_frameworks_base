@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.desktopmode
 
+import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.app.TaskInfo
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.graphics.Rect
@@ -58,7 +59,8 @@ class DesktopTasksTransitionObserver(
 
     private var transitionToCloseWallpaper: CloseWallpaperTransition? = null
     private var closingTransitionToTransitionInfo = HashMap<IBinder, TransitionInfo>()
-    private val pendingUserBoundsChangeTransitions = mutableSetOf<IBinder>()
+    // A map of pending transition to target taskId
+    private val pendingUserBoundsChangeTransitions = mutableMapOf<IBinder, Int>()
 
     fun onTransitionReady(transition: IBinder, info: TransitionInfo) {
         // TODO: b/332682201 Update repository state
@@ -294,15 +296,31 @@ class DesktopTasksTransitionObserver(
             }
         }
 
-        if (!pendingUserBoundsChangeTransitions.contains(transition)) return
-        pendingUserBoundsChangeTransitions.remove(transition)
+        val targetTaskId = pendingUserBoundsChangeTransitions.remove(transition)
+        if (targetTaskId == null) return
+
+        var targetTaskProcessed = false
+        val resizedTasks = mutableListOf<TaskInfo>()
+        info.changes.forEach { change ->
+            val taskInfo = change.taskInfo ?: return@forEach
+            if (change.mode != TRANSIT_CHANGE) return@forEach
+            if (change.startAbsBounds == change.endAbsBounds) return@forEach
+            if (taskInfo.taskId == targetTaskId) targetTaskProcessed = true
+            resizedTasks.add(taskInfo)
+        }
+        if (!targetTaskProcessed && targetTaskId != INVALID_TASK_ID) {
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "DesktopTasksTransitionObserver: targetTaskId=%d is not in the transition," +
+                    " falling back to getRunningTaskInfo",
+                targetTaskId,
+            )
+            shellTaskOrganizer.getRunningTaskInfo(targetTaskId)?.let { resizedTasks.add(it) }
+        }
 
         run forEachLoop@{
-            info.changes.forEach { change ->
-                change.taskInfo?.let { taskInfo ->
-                    if (change.mode != TRANSIT_CHANGE) return@forEachLoop
-                    // Has any bounds change.
-                    if (change.startAbsBounds == change.endAbsBounds) return@forEachLoop
+            resizedTasks.forEach { task ->
+                task.let { taskInfo ->
                     // Is a freeform task.
                     if (!taskInfo.isDesktopTask()) return@forEachLoop
                     // TODO: b/477848767 - Remember only position if the task is unresizable.
@@ -364,11 +382,11 @@ class DesktopTasksTransitionObserver(
         }
     }
 
-    fun addPendingUserBoundsChangeTransition(transition: IBinder) {
+    fun addPendingUserBoundsChangeTransition(transition: IBinder, taskId: Int = INVALID_TASK_ID) {
         if (!Flags.enableRememberedBounds()) {
             return
         }
-        pendingUserBoundsChangeTransitions.add(transition)
+        pendingUserBoundsChangeTransitions[transition] = taskId
     }
 
     private fun TaskInfo.isDesktopTask(): Boolean =

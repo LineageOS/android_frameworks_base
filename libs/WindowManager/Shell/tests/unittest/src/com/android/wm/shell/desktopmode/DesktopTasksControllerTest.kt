@@ -11883,8 +11883,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Test
     fun testOnDragResizeTransitionStarted_callsObserver() {
         val transition = mock(IBinder::class.java)
-        controller.onDragResizeTransitionStarted(transition)
-        verify(desktopTasksTransitionObserver).addPendingUserBoundsChangeTransition(transition)
+        controller.onDragResizeTransitionStarted(transition, INVALID_TASK_ID)
+        verify(desktopTasksTransitionObserver)
+            .addPendingUserBoundsChangeTransition(transition, INVALID_TASK_ID)
     }
 
     @Test

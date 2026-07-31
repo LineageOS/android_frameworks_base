@@ -278,7 +278,10 @@ class ResizeTaskPositioner(
             wct?.let {
                 session.dragResizeEndTransition =
                     transitions.startTransition(WindowManager.TRANSIT_CHANGE, it, this).also { t ->
-                        desktopTasksController.onDragResizeTransitionStarted(t)
+                        desktopTasksController.onDragResizeTransitionStarted(
+                            t,
+                            session.windowDecoration.taskInfo.taskId,
+                        )
                     }
             }
                 ?: run {

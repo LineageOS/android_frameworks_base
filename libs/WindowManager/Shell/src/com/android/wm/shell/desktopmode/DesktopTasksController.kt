@@ -7950,9 +7950,10 @@ class DesktopTasksController(
      * Notifies the controller that a transition for a drag resize operation has started.
      *
      * @param transition the transition of a drag resize operation.
+     * @param taskId the ID of the task being resized.
      */
-    fun onDragResizeTransitionStarted(transition: IBinder) {
-        desktopTasksTransitionObserver.addPendingUserBoundsChangeTransition(transition)
+    fun onDragResizeTransitionStarted(transition: IBinder, taskId: Int) {
+        desktopTasksTransitionObserver.addPendingUserBoundsChangeTransition(transition, taskId)
     }
 
     /** Update the exclusion region for a specified task */

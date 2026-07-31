@@ -476,7 +476,10 @@ class MultiDisplayVeiledResizeTaskPositioner(
                 wct.setBounds(windowDecoration.taskInfo.token, repositionTaskBounds)
 
                 val t = transitions.startTransition(WindowManager.TRANSIT_CHANGE, wct, this)
-                desktopTasksController.onDragResizeTransitionStarted(t)
+                desktopTasksController.onDragResizeTransitionStarted(
+                    t,
+                    windowDecoration.taskInfo.taskId,
+                )
             } else {
                 // If bounds haven't changed, perform necessary veil reset here as startAnimation
                 // won't be called.
