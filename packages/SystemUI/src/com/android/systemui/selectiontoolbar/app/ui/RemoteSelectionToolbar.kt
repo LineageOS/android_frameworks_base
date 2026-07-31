@@ -30,6 +30,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.LocaleList
 import android.os.Looper
+import android.os.Trace
 import android.service.selectiontoolbar.SelectionToolbarRenderCallback
 import android.service.selectiontoolbar.SelectionToolbarRenderService.OnPasteActionCallback
 import android.util.Log
@@ -1853,6 +1854,7 @@ class RemoteSelectionToolbar(
 
         for (menuItem in menuItems) {
             if (menuItem.itemId == android.R.id.textAssist) {
+                Trace.endAsyncSection("RemoteSelectionToolbar.textAssist", 0)
                 val showIcon = true
                 var menuItemButtonNullable: View? =
                     selectionToolbarActionInflater.createMenuItemButton(
@@ -1957,6 +1959,7 @@ internal class SelectionTextClassifier(
                         .setDefaultLocales(locales)
                         .setExtras(extras)
                         .build()
+                Trace.beginAsyncSection("RemoteSelectionToolbar.textAssist", 0)
                 val classification = textClassifier.classifyText(request)
 
                 var title: CharSequence? = null
