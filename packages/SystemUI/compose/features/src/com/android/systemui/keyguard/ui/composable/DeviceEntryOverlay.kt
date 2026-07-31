@@ -16,12 +16,14 @@
 
 package com.android.systemui.keyguard.ui.composable
 
+import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,6 +39,10 @@ import kotlinx.coroutines.flow.Flow
  * Represents a full screen device entry overlay that can be added by DeviceEntryWindowViewBinder.
  */
 interface DeviceEntryOverlay {
+    /** Overlay tag */
+    val tag: String
+        get() = this.javaClass.toString()
+
     /** See [OverlayWindowState]. */
     val windowState: Flow<OverlayWindowState>
 
@@ -61,23 +67,44 @@ interface DeviceEntryOverlay {
     val exit: ExitTransition
         get() = ExitTransition.None
 
+    /**
+     * Whether [Content] handles its own enter and exit animations.
+     *
+     * Defaults to `false` for overlays that rely on [DeviceEntryOverlay.Overlay]'s [enter] and
+     * [exit] transitions. Set to `true` if [Content] manages its own custom enter and exit
+     * animations.
+     */
+    val handleEnterAndExitAnimationsInContent: Boolean
+        get() = false
+
     /** View-model that drives the UI [Content]. */
     val viewModelFactory: DeviceEntryOverlayViewModel.Factory
 
-    /** Content rendered inside the overlay's animated container (see [Overlay]). */
+    /**
+     * Content rendered inside the overlay's animated container (see [Overlay]).
+     *
+     * @param onHideOverlayFinished Callback that must be invoked when the Content completes its
+     *   exit animation. May remain unused if [handleEnterAndExitAnimationsInContent] is false and
+     *   the exit animation is handled by [Overlay].
+     */
     @Composable
     fun Content(
         modifier: Modifier,
         viewModel: DeviceEntryOverlayViewModel,
         coroutineContext: CoroutineContext,
+        onHideOverlayFinished: () -> Unit,
     )
 }
 
 /**
- * Renders the overlay inside an [AnimatedVisibility] container. Automatically manages the
- * visibility transition state based on [DeviceEntryOverlayViewModel.visibilityRequest], animating
- * in when requested and invoking [onHideOverlayFinished] once the exit animation completes and the
- * overlay is completely hidden.
+ * If [handleEnterAndExitAnimationsInContent] is false, renders the overlay inside an
+ * [AnimatedVisibility] container. Automatically manages the visibility transition state based on
+ * [DeviceEntryOverlayViewModel.visibilityRequest], animating in when requested and invoking
+ * [onHideOverlayFinished] once the exit animation completes and the overlay is completely hidden.
+ *
+ * If [handleEnterAndExitAnimationsInContent] is true, it's expected that [Content] will handle its
+ * own enter and exit animations. onHideOverlayFinished should be called when its exit animation is
+ * complete.
  *
  * @param onHideOverlayFinished Callback invoked when this overlay completes its exit transition and
  *   is completely hidden.
@@ -98,46 +125,65 @@ fun DeviceEntryOverlay.Overlay(
             viewModelFactory.create()
         }
 
-    val currentRequest = viewModel.visibilityRequest
-    val showOverlay = (currentRequest == DeviceEntryOverlayRequest.SHOW)
-
-    // Initialize visibility transition state to hidden (false).
-    // Setting targetState = showOverlay triggers the enter and exit animations.
-    val visibilityTransitionState = remember { MutableTransitionState(initialState = false) }
-    visibilityTransitionState.targetState = showOverlay
-
-    // Invoke onHideOverlayFinished once the exit transition reaches idle at hidden (0 alpha).
-    LaunchedEffect(
-        visibilityTransitionState.isIdle,
-        visibilityTransitionState.currentState,
-        showOverlay,
-    ) {
-        if (
-            visibilityTransitionState.isIdle &&
-                !visibilityTransitionState.currentState &&
-                !showOverlay
-        ) {
-            onHideOverlayFinished()
+    if (handleEnterAndExitAnimationsInContent) {
+        if (enter != EnterTransition.None || exit != ExitTransition.None) {
+            Log.d(
+                tag,
+                "Specified enter and exit animations won't be used" +
+                    " because `handleEnterAndExitAnimationsInContent` is true, so it's expected" +
+                    " the enter and exit animations are handled by the overlay's content.",
+            )
         }
-    }
+        Content(
+            viewModel = viewModel,
+            coroutineContext = coroutineContext,
+            modifier = modifier,
+            onHideOverlayFinished = onHideOverlayFinished,
+        )
+    } else {
+        val currentRequest = viewModel.visibilityRequest
+        val showOverlay = (currentRequest == DeviceEntryOverlayRequest.SHOW)
 
-    AnimatedVisibility(
-        visibleState = visibilityTransitionState,
-        enter = enter,
-        exit = exit,
-        modifier = modifier,
-        content = {
-            Content(viewModel = viewModel, coroutineContext = coroutineContext, modifier = modifier)
-        },
-    )
+        // Initialize visibility transition state to hidden (false).
+        // Setting targetState = showOverlay triggers the enter and exit animations.
+        val visibilityTransitionState = remember { MutableTransitionState(initialState = false) }
+        visibilityTransitionState.targetState = showOverlay
+
+        // Invoke onHideOverlayFinished once the exit transition reaches idle at hidden (0 alpha).
+        LaunchedEffect(
+            visibilityTransitionState.isIdle,
+            visibilityTransitionState.currentState,
+            showOverlay,
+        ) {
+            if (
+                visibilityTransitionState.isIdle &&
+                    !visibilityTransitionState.currentState &&
+                    !showOverlay
+            ) {
+                onHideOverlayFinished()
+            }
+        }
+
+        AnimatedVisibility(
+            visibleState = visibilityTransitionState,
+            enter = enter,
+            exit = exit,
+            modifier = modifier,
+            content = {
+                Content(
+                    viewModel = viewModel,
+                    coroutineContext = coroutineContext,
+                    modifier = modifier,
+                    onHideOverlayFinished = onHideOverlayFinished,
+                )
+            },
+        )
+    }
 }
 
 /** Helper to collect flow on the appropriate thread depending on flag configuration. */
 @Composable
-fun <T> Flow<T>.collectAsStateHelper(
-    initial: T,
-    context: CoroutineContext,
-): androidx.compose.runtime.State<T> {
+fun <T> Flow<T>.collectAsStateHelper(initial: T, context: CoroutineContext): State<T> {
     return if (Flags.alternateBouncerHandlerThread()) {
         collectAsStateWithLifecycle(initialValue = initial, context = context)
     } else {
