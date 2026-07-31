@@ -367,7 +367,6 @@ public class AccessibilityManagerServiceTest {
                 mMockFullScreenMagnificationController);
         when(mMockMagnificationController.isFullScreenMagnificationControllerInitialized())
                 .thenReturn(true);
-        when(mMockMagnificationController.supportWindowMagnification()).thenReturn(true);
         when(mMockWindowManagerService.getAccessibilityController()).thenReturn(
                 mMockA11yController);
         when(mMockA11yController.isAccessibilityTracingEnabled()).thenReturn(false);
@@ -712,6 +711,47 @@ public class AccessibilityManagerServiceTest {
 
         verify(mMockMagnificationController).transitionMagnificationModeLocked(eq(TEST_DISPLAY),
                 eq(ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW), ArgumentMatchers.isNotNull());
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testFallbackMagnificationMode_windowNotSupported_fallsBackToFullscreen() {
+        mTestableContext.setMockPackageManager(mMockPackageManager);
+        when(mMockPackageManager.hasSystemFeature(PackageManager.FEATURE_WINDOW_MAGNIFICATION))
+                .thenReturn(false);
+        final AccessibilityUserState userState = new AccessibilityUserState(
+                mA11yms.mCurrentUserId, mTestableContext, mA11yms, new Object());
+        mA11yms.mUserStates.put(mA11yms.mCurrentUserId, userState);
+
+        userState.setMagnificationCapabilitiesLocked(ACCESSIBILITY_MAGNIFICATION_MODE_ALL);
+        userState.setMagnificationModeLocked(
+                TEST_DISPLAY, ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+
+        mA11yms.changeMagnificationMode(TEST_DISPLAY, ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW);
+
+        assertThat(userState.getMagnificationModeLocked(TEST_DISPLAY))
+                .isEqualTo(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testFallbackMode_capabilityWindowNotSupported_fallsBackToFullscreen() {
+        mTestableContext.setMockPackageManager(mMockPackageManager);
+        when(mMockPackageManager.hasSystemFeature(PackageManager.FEATURE_WINDOW_MAGNIFICATION))
+                .thenReturn(false);
+        when(mMockMagnificationController.isWindowMagnificationSupported()).thenReturn(false);
+        final AccessibilityUserState userState = new AccessibilityUserState(
+                mA11yms.mCurrentUserId, mTestableContext, mA11yms, new Object());
+        mA11yms.mUserStates.put(mA11yms.mCurrentUserId, userState);
+
+        userState.setMagnificationCapabilitiesLocked(ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW);
+        userState.setMagnificationModeLocked(
+                TEST_DISPLAY, ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+
+        mA11yms.changeMagnificationMode(TEST_DISPLAY, ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW);
+
+        assertThat(userState.getMagnificationModeLocked(TEST_DISPLAY))
+                .isEqualTo(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
     }
 
     @Test
@@ -1515,8 +1555,19 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
+    @SuppressWarnings("GuardedBy")
     public void enableShortcuts_softwareWithMagnification_menuSizeIncreased() {
         mFakePermissionEnforcer.grant(Manifest.permission.MANAGE_ACCESSIBILITY);
+        Settings.Secure.putStringForUser(
+                mTestableContext.getContentResolver(),
+                Settings.Secure.ACCESSIBILITY_BUTTON_TARGETS,
+                "",
+                mA11yms.getCurrentUserIdLocked());
+        Settings.Secure.putIntForUser(
+                mTestableContext.getContentResolver(),
+                Settings.Secure.ACCESSIBILITY_FLOATING_MENU_SIZE,
+                FloatingMenuSize.UNKNOWN,
+                mA11yms.getCurrentUserIdLocked());
 
         mA11yms.enableShortcutsForTargets(
                 /* enable= */ true,
@@ -1526,10 +1577,11 @@ public class AccessibilityManagerServiceTest {
         mTestableLooper.processAllMessages();
 
         assertThat(
-                Settings.Secure.getInt(
+                Settings.Secure.getIntForUser(
                         mTestableContext.getContentResolver(),
                         Settings.Secure.ACCESSIBILITY_FLOATING_MENU_SIZE,
-                        FloatingMenuSize.UNKNOWN))
+                        FloatingMenuSize.UNKNOWN,
+                        mA11yms.getCurrentUserIdLocked()))
                 .isEqualTo(FloatingMenuSize.LARGE);
     }
 

@@ -77,6 +77,7 @@ class MagnificationShellCommandTest {
         magnificationController.stub {
             on { fullScreenMagnificationController } doReturn fullScreenMagnificationController
             on { magnificationConnectionManager } doReturn magnificationConnectionManager
+            on { isWindowMagnificationSupported } doReturn true
         }
 
         magnificationConnectionManager.stub {
@@ -277,9 +278,12 @@ class MagnificationShellCommandTest {
         testShellCommand.exec("move", "10.0", "-20.0")
 
         verify(fullScreenMagnificationController).setScaleAndCenter(
-                /* displayId= */ eq(Display.DEFAULT_DISPLAY), /* scale= */ eq(Float.NaN),
-                /* centerX= */ eq(TEST_FULLSCREEN_CENTER_X + 10.0f), /* centerY= */ eq(TEST_FULLSCREEN_CENTER_Y - 20.0f),
-                /* animate= */ eq(false), /* id= */ eq(0)
+                /* displayId= */ eq(Display.DEFAULT_DISPLAY),
+                /* scale= */ eq(Float.NaN),
+                /* centerX= */ eq(TEST_FULLSCREEN_CENTER_X + 10.0f),
+                /* centerY= */ eq(TEST_FULLSCREEN_CENTER_Y - 20.0f),
+                /* animate= */ eq(false),
+                /* id= */ eq(0)
         )
     }
 
@@ -290,8 +294,10 @@ class MagnificationShellCommandTest {
         testShellCommand.exec("-m", "window", "move", "10.0", "-20.0")
 
         verify(magnificationConnectionManager).enableWindowMagnification(
-                /* displayId= */ eq(Display.DEFAULT_DISPLAY), /* scale= */ eq(Float.NaN),
-                /* centerX= */ eq(TEST_WINDOW_CENTER_X + 10.0f), /* centerY= */ eq(TEST_WINDOW_CENTER_Y - 20.0f),
+                /* displayId= */ eq(Display.DEFAULT_DISPLAY),
+                /* scale= */ eq(Float.NaN),
+                /* centerX= */ eq(TEST_WINDOW_CENTER_X + 10.0f),
+                /* centerY= */ eq(TEST_WINDOW_CENTER_Y - 20.0f),
                 /* animationCallback= */ nullable(MagnificationAnimationCallback::class.java),
                 /* id= */ eq(0)
         )
