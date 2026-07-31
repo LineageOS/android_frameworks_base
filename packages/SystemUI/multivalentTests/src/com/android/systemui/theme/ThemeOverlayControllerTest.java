@@ -243,7 +243,8 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
         ArgumentCaptor<Runnable> registrationRunnable = ArgumentCaptor.forClass(Runnable.class);
         verify(mBgExecutor).execute(registrationRunnable.capture());
         registrationRunnable.getValue().run();
-        verify(mWallpaperManager).getWallpaperColors(eq(WallpaperManager.FLAG_SYSTEM));
+        verify(mWallpaperManager)
+                .getWallpaperColors(eq(WallpaperManager.FLAG_SYSTEM), eq(USER_SYSTEM));
     }
 
     @Test
@@ -257,7 +258,7 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
         ArgumentCaptor<Runnable> registrationRunnable = ArgumentCaptor.forClass(Runnable.class);
         verify(mMainExecutor).execute(registrationRunnable.capture());
         registrationRunnable.getValue().run();
-        verify(mWallpaperManager, never()).getWallpaperColors(anyInt());
+        verify(mWallpaperManager, never()).getWallpaperColors(anyInt(), anyInt());
 
         assertThat(mThemeOverlayController.mThemeStyle).isEqualTo(ThemeStyle.MONOCHROMATIC);
         assertThat(mThemeOverlayController.mCurrentColors.get(0).getMainColors().get(
@@ -275,7 +276,8 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
         ArgumentCaptor<Runnable> registrationRunnable = ArgumentCaptor.forClass(Runnable.class);
         verify(mMainExecutor).execute(registrationRunnable.capture());
         registrationRunnable.getValue().run();
-        verify(mWallpaperManager).getWallpaperColors(eq(WallpaperManager.FLAG_SYSTEM));
+        verify(mWallpaperManager)
+                .getWallpaperColors(eq(WallpaperManager.FLAG_SYSTEM), eq(USER_SYSTEM));
 
         assertThat(mThemeOverlayController.mThemeStyle).isEqualTo(ThemeStyle.VIBRANT);
     }
@@ -288,7 +290,8 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
         ArgumentCaptor<Runnable> registrationRunnable = ArgumentCaptor.forClass(Runnable.class);
         verify(mMainExecutor).execute(registrationRunnable.capture());
         registrationRunnable.getValue().run();
-        verify(mWallpaperManager).getWallpaperColors(eq(WallpaperManager.FLAG_SYSTEM));
+        verify(mWallpaperManager)
+                .getWallpaperColors(eq(WallpaperManager.FLAG_SYSTEM), eq(USER_SYSTEM));
 
         assertThat(mThemeOverlayController.mThemeStyle).isEqualTo(ThemeStyle.TONAL_SPOT);
     }
@@ -304,7 +307,7 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
         ArgumentCaptor<Runnable> registrationRunnable = ArgumentCaptor.forClass(Runnable.class);
         verify(mMainExecutor).execute(registrationRunnable.capture());
         registrationRunnable.getValue().run();
-        verify(mWallpaperManager, never()).getWallpaperColors(anyInt());
+        verify(mWallpaperManager, never()).getWallpaperColors(anyInt(), anyInt());
 
         assertThat(mThemeOverlayController.mThemeStyle).isEqualTo(ThemeStyle.MONOCHROMATIC);
         assertThat(mThemeOverlayController.mCurrentColors.get(0).getMainColors().get(
@@ -807,7 +810,7 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
         mWallpaperManager = mock(WallpaperManager.class);
 
         // Assume we have some wallpaper colors at boot.
-        when(mWallpaperManager.getWallpaperColors(anyInt()))
+        when(mWallpaperManager.getWallpaperColors(anyInt(), anyInt()))
                 .thenReturn(new WallpaperColors(Color.valueOf(Color.GRAY), null, null));
 
         Executor executor = MoreExecutors.directExecutor();
@@ -849,7 +852,7 @@ public class ThemeOverlayControllerTest extends SysuiTestCase {
         mWallpaperManager = mock(WallpaperManager.class);
 
         // Assume we have some wallpaper colors at boot.
-        when(mWallpaperManager.getWallpaperColors(anyInt()))
+        when(mWallpaperManager.getWallpaperColors(anyInt(), anyInt()))
                 .thenReturn(new WallpaperColors(Color.valueOf(Color.GRAY), null, null));
 
         Executor executor = MoreExecutors.directExecutor();
