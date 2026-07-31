@@ -49,18 +49,33 @@ import java.util.Objects;
  * influence how the system allocates memory to a process.  Budgets allow an application to monitor
  * its own resource use.
  * <p>
+ * The memory usage tracked against these budgets includes:
+ * <ul>
+ * <li>Anonymous allocations, most commonly the Java heap and native heap.</li>
+ * <li>File-backed pages (such as files mapped into memory or cached by the process).</li>
+ * </ul>
+ * In the case of memory shared between processes (e.g., shared memory segments), the usage is
+ * charged to the first process that maps or allocates it.
+ * <p>
+ * The tracked memory usage does <em>not</em> include native graphics buffers or DMA-BUFs.
+ * <p>
  * There are two sets of limits on memory, in addition to the budgets managed through this
- * interface.  There are system limits and manifest budgets.  Budgets managed through this
- * interface may not exceed the system or manifest limits.  Any attempt to exceed the system or
- * manifest limits will result in an {@link IllegalArgumentException}.  However, the budget set
- * through this interface can be changed at any time, up or down, so long as the new value does
- * not exceed the system or manifest limits.
+ * interface.  There are system limits and manifest budgets (declared via {@code <memory-budget>}
+ * in the manifest).  Budgets managed through this interface may not exceed the system or manifest
+ * limits.  Any attempt to exceed the system or manifest limits will result in an
+ * {@link IllegalArgumentException}.  However, the budget set through this interface can be
+ * changed at any time, up or down, so long as the new value does not exceed the system or
+ * manifest limits.
  * <p>
  * A budget must be positive; attempting to set a budget that is zero or negative will result in
  * an {@link IllegalArgumentException}.
  * <p>
- * A package (application) budget applies to all processes in the application, as a group.  A
- * process budget applies to a single process.  It is possible to set a large budget on a process
+ * A package (application) budget applies to all processes in the application as a group
+ * (specifically, all processes running under the application's UID). If the application
+ * shares a UID with other applications, the budget applies to the aggregate usage of all
+ * processes running under that shared UID.
+ * <p>
+ * A process budget applies to a single process.  It is possible to set a large budget on a process
  * and a small budget on the package; the package budget dominates and the large process budget is
  * irrelevant.  This is not an error.
  * <p>
@@ -188,7 +203,8 @@ public final class MemoryBudgetManager {
     }
 
     /**
-     * Removes the package budget, if any, for the caller's application.
+     * Removes the package budget, if any, for the caller's application. Any manifest budget
+     * or system limit that was masked by the package budget is resumed.
      *
      * @throws SecurityException if the caller is not allowed to set budgets, such as from an
      * isolated process
@@ -212,7 +228,8 @@ public final class MemoryBudgetManager {
     }
 
     /**
-     * Removes the process budget, if any, for the caller's process.
+     * Removes the process budget, if any, for the caller's process. Any manifest budget
+     * or system limit that was masked by the process budget is resumed.
      *
      * @throws SecurityException if the caller is not allowed to set budgets, such as from an
      * isolated process
@@ -260,15 +277,16 @@ public final class MemoryBudgetManager {
     }
 
     /**
-     * Returns the current memory usage for the caller's application.
+     * Returns the aggregate memory usage across all processes running under the caller's
+     * application UID.
      *
      * @return the current memory usage in bytes.
      *
      * @throws SecurityException             if the caller is an isolated process
      *                                       or access to the underlying memory
-     *                                       cgroup is unavailable.
+     *                                       tracking system is unavailable.
      * @throws NumberFormatException         if there is an error parsing the current usage
-     *                                       value from the underlying memory cgroup file.
+     *                                       value from the underlying memory tracking system.
      * @throws UnsupportedOperationException if memory budgets are not supported.
      */
     public long getPackageCurrentUsageBytes() {
@@ -281,9 +299,9 @@ public final class MemoryBudgetManager {
         } else {
             int errno = (int) (-1 * budgetBytes);
             if (errno == OsConstants.EINVAL) {
-                throw new NumberFormatException("Error parsing underlying memory cgroup file");
+                throw new NumberFormatException("Error parsing underlying memory tracking data");
             } else if (errno == OsConstants.EBADF) {
-                throw new SecurityException("Unable to access underlying memory cgroups.");
+                throw new SecurityException("Unable to access underlying memory tracking system.");
             } else {
                 // catches -ENOTSUP
                 throw new UnsupportedOperationException(
@@ -298,9 +316,9 @@ public final class MemoryBudgetManager {
      * @return the current memory usage in bytes.
      *
      * @throws SecurityException             if access to the underlying memory
-     *                                       cgroup is unavailable.
+     *                                       tracking system is unavailable.
      * @throws NumberFormatException         if there is an error parsing the current usage
-     *                                       value from the underlying memory cgroup file.
+     *                                       value from the underlying memory tracking system.
      * @throws UnsupportedOperationException if memory budgets are not supported.
      */
     public long getProcessCurrentUsageBytes() {
@@ -310,9 +328,9 @@ public final class MemoryBudgetManager {
         } else {
             int errno = (int) (-1 * budgetBytes);
             if (errno == OsConstants.EINVAL) {
-                throw new NumberFormatException("Error parsing underlying memory cgroup file");
+                throw new NumberFormatException("Error parsing underlying memory tracking data");
             } else if (errno == OsConstants.EBADF) {
-                throw new SecurityException("Unable to access underlying memory cgroups.");
+                throw new SecurityException("Unable to access underlying memory tracking system.");
             } else {
                 // catches -ENOTSUP
                 throw new UnsupportedOperationException(
@@ -361,7 +379,11 @@ public final class MemoryBudgetManager {
 
     /**
      * Registers to be notified if the caller's application exceeds its package
-     * budget. An OnOverBudgetListener callback can only be registered once.
+     * budget. The package budget is based on the aggregate memory usage of all processes
+     * running under the same UID. An over-budget event can be triggered by memory allocations in
+     * any of these processes.
+     * <p>
+     * An OnOverBudgetListener callback can only be registered once.
      *
      * @param looper   {@link OnOverBudgetListener} callbacks will be dispatched on
      *                 this Looper's thread. If {@code null}, the looper from
@@ -437,6 +459,9 @@ public final class MemoryBudgetManager {
 
     /**
      * Registers to be notified if the caller's process exceeds its process budget.
+     * This listener will only be notified of breaches due to memory allocations within the
+     * calling process.
+     * <p>
      * An OnOverBudgetListener callback can only be registered once.
      *
      * @param looper   {@link OnOverBudgetListener} callbacks will be dispatched on
