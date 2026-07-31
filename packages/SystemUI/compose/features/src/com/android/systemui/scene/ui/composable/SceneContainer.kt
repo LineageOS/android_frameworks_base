@@ -78,6 +78,7 @@ import com.android.systemui.scene.ui.view.SceneJankMonitor
 import com.android.systemui.scene.ui.view.SceneTransitionLatencyMonitor
 import com.android.systemui.scene.ui.viewmodel.SceneContainerSwipeDetector
 import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
+import com.android.systemui.statusbar.notification.stack.ui.viewbinder.SharedNotificationContainerBinderNotifier
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -110,6 +111,7 @@ fun SceneContainer(
     initialSceneKey: SceneKey,
     transitionsBuilder: SceneContainerTransitionsBuilder,
     dataSourceDelegator: SceneDataSourceDelegator,
+    sharedNotificationContainerBinderNotifier: SharedNotificationContainerBinderNotifier,
     sceneJankMonitorFactory: SceneJankMonitor.Factory,
     sceneTransitionLatencyMonitor: SceneTransitionLatencyMonitor,
     onTransitionStart:
@@ -119,7 +121,10 @@ fun SceneContainer(
     swipeVelocityThreshold: Dp = SceneContainerDefaults.SwipeVelocityThreshold,
     @VisibleForTesting implicitTestTags: Boolean = false,
 ) {
-    WithSceneContainerPreloadedResources {
+    WithSceneContainerPreloadedResources(
+        viewModel = viewModel.preloadedResourcesViewModel,
+        sharedNotificationContainerBinderNotifier = sharedNotificationContainerBinderNotifier,
+    ) {
         InternalSceneContainer(
             viewModel = viewModel,
             sceneByKey = sceneByKey,
@@ -163,7 +168,7 @@ private fun InternalSceneContainer(
         rememberActivated(traceName = "sceneJankMonitor") { sceneJankMonitorFactory.create() }
 
     val hapticFeedback = LocalHapticFeedback.current
-    val isFullWidthShade = LocalSceneContainerPreloadedResources.current.isFullWidthShade
+    val isFullWidthShade = ShadeDimens.IsFullWidth
     val shadeExpansionMotion = OverlayPanel.rememberPanelExpansionMotion(isFullWidthShade)
     val animateQsTilesViewModel =
         rememberViewModel(traceName = "SceneContainer.animateQsTilesViewModel") {

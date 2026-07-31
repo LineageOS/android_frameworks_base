@@ -19,6 +19,7 @@ import com.android.systemui.scene.ui.composable.Scene
 import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
 import com.android.systemui.shade.TouchLogger
 import com.android.systemui.statusbar.notification.stack.ui.view.SharedNotificationContainer
+import com.android.systemui.statusbar.notification.stack.ui.viewbinder.SharedNotificationContainerBinderNotifier
 import com.android.systemui.statusbar.phone.ui.TintedIconManager
 import com.android.tunable.TunableRegistry
 import kotlin.coroutines.CoroutineContext
@@ -44,6 +45,7 @@ class SceneWindowRootView(context: Context, attrs: AttributeSet?) : WindowRootVi
         viewModelFactory: SceneContainerViewModel.Factory,
         containerConfig: SceneContainerConfig,
         sharedNotificationContainer: SharedNotificationContainer,
+        sharedNotificationContainerBinderNotifier: SharedNotificationContainerBinderNotifier,
         scenes: Set<Scene>,
         overlays: Set<Overlay>,
         layoutInsetController: LayoutInsetsController,
@@ -69,6 +71,7 @@ class SceneWindowRootView(context: Context, attrs: AttributeSet?) : WindowRootVi
             windowInsets = windowInsets,
             containerConfig = containerConfig,
             sharedNotificationContainer = sharedNotificationContainer,
+            sharedNotificationContainerBinderNotifier = sharedNotificationContainerBinderNotifier,
             scenes = scenes,
             overlays = overlays,
             onVisibilityChangedInternal = { isVisible ->

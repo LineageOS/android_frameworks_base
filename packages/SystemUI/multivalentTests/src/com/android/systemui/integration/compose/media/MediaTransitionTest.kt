@@ -64,6 +64,7 @@ import com.android.systemui.scene.ui.view.sceneTransitionLatencyMonitor
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.shade.ui.composable.shadeScene
+import com.android.systemui.statusbar.notification.ui.viewbinder.sharedNotificationContainerBinderNotifier
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import org.junit.Before
 import org.junit.Test
@@ -347,6 +348,8 @@ class MediaTransitionTest : IntegrationTestBase() {
                         transitionsBuilder = kosmos.sceneTransitionsBuilder,
                         overlayByKey = mapOf(Overlays.Bouncer to kosmos.bouncerOverlay),
                         dataSourceDelegator = kosmos.sceneDataSourceDelegator,
+                        sharedNotificationContainerBinderNotifier =
+                            kosmos.sharedNotificationContainerBinderNotifier,
                         sceneJankMonitorFactory = kosmos.sceneJankMonitorFactory,
                         sceneTransitionLatencyMonitor = kosmos.sceneTransitionLatencyMonitor,
                         onTransitionStart = { _, _ -> },

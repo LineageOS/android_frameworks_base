@@ -57,6 +57,7 @@ import com.android.systemui.scene.ui.composable.Scene
 import com.android.systemui.scene.ui.composable.SceneContainer
 import com.android.systemui.scene.ui.view.sceneJankMonitorFactory
 import com.android.systemui.scene.ui.view.sceneTransitionLatencyMonitor
+import com.android.systemui.statusbar.notification.ui.viewbinder.sharedNotificationContainerBinderNotifier
 import com.android.systemui.testKosmos
 import kotlin.test.Ignore
 import kotlin.time.Duration.Companion.seconds
@@ -120,6 +121,8 @@ class BouncerPredictiveBackTest : SysuiTestCase() {
                                     transitionsBuilder = kosmos.sceneTransitionsBuilder,
                                     overlayByKey = mapOf(Overlays.Bouncer to bouncerOverlay),
                                     dataSourceDelegator = kosmos.sceneDataSourceDelegator,
+                                    sharedNotificationContainerBinderNotifier =
+                                        kosmos.sharedNotificationContainerBinderNotifier,
                                     sceneJankMonitorFactory = kosmos.sceneJankMonitorFactory,
                                     sceneTransitionLatencyMonitor =
                                         kosmos.sceneTransitionLatencyMonitor,

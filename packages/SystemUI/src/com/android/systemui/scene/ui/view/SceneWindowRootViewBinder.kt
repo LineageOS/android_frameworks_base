@@ -76,6 +76,7 @@ import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.ui.composable.LocalStatusIconContext
 import com.android.systemui.shade.ui.composable.rememberStatusIconContext
 import com.android.systemui.statusbar.notification.stack.ui.view.SharedNotificationContainer
+import com.android.systemui.statusbar.notification.stack.ui.viewbinder.SharedNotificationContainerBinderNotifier
 import com.android.systemui.statusbar.phone.ui.TintedIconManager
 import com.android.tunable.LocalTunableRegistry
 import com.android.tunable.TunableRegistry
@@ -93,6 +94,7 @@ object SceneWindowRootViewBinder {
         windowInsets: State<WindowInsets?>,
         containerConfig: SceneContainerConfig,
         sharedNotificationContainer: SharedNotificationContainer,
+        sharedNotificationContainerBinderNotifier: SharedNotificationContainerBinderNotifier,
         scenes: Set<Scene>,
         overlays: Set<Overlay>,
         onVisibilityChangedInternal: (isVisible: Boolean) -> Unit,
@@ -116,8 +118,9 @@ object SceneWindowRootViewBinder {
                 }
             }
 
-        val unsortedOverlayByKey: Map<OverlayKey, Overlay> =
-            overlays.associateBy { overlay -> overlay.key }
+        val unsortedOverlayByKey: Map<OverlayKey, Overlay> = overlays.associateBy { overlay ->
+            overlay.key
+        }
         val sortedOverlayByKey: Map<OverlayKey, Overlay> =
             LinkedHashMap<OverlayKey, Overlay>(containerConfig.overlayKeys.size).apply {
                 containerConfig.overlayKeys.forEach { overlayKey ->
@@ -143,8 +146,9 @@ object SceneWindowRootViewBinder {
                     )
 
                     val bouncerOverlay = unsortedOverlayByKey[Overlays.Bouncer]
-                    val bouncerSceneTransitionCoordinator =
-                        bouncerOverlay?.let { BouncerSceneTransitionCoordinator(viewModel) }
+                    val bouncerSceneTransitionCoordinator = bouncerOverlay?.let {
+                        BouncerSceneTransitionCoordinator(viewModel)
+                    }
 
                     view.addView(
                         createSceneContainerView(
@@ -155,6 +159,8 @@ object SceneWindowRootViewBinder {
                                 overlayByKey = sortedOverlayByKey,
                                 dataSourceDelegator = dataSourceDelegator,
                                 containerConfig = containerConfig,
+                                sharedNotificationContainerBinderNotifier =
+                                    sharedNotificationContainerBinderNotifier,
                                 sceneJankMonitorFactory = sceneJankMonitorFactory,
                                 sceneTransitionLatencyMonitor = sceneTransitionLatencyMonitor,
                                 tintedIconManagerFactory = tintedIconManagerFactory,
@@ -251,6 +257,7 @@ object SceneWindowRootViewBinder {
         overlayByKey: Map<OverlayKey, Overlay>,
         dataSourceDelegator: SceneDataSourceDelegator,
         containerConfig: SceneContainerConfig,
+        sharedNotificationContainerBinderNotifier: SharedNotificationContainerBinderNotifier,
         sceneJankMonitorFactory: SceneJankMonitor.Factory,
         sceneTransitionLatencyMonitor: SceneTransitionLatencyMonitor,
         tintedIconManagerFactory: TintedIconManager.Factory,
@@ -293,6 +300,8 @@ object SceneWindowRootViewBinder {
                             initialSceneKey = containerConfig.initialSceneKey,
                             transitionsBuilder = containerConfig.transitionsBuilder,
                             dataSourceDelegator = dataSourceDelegator,
+                            sharedNotificationContainerBinderNotifier =
+                                sharedNotificationContainerBinderNotifier,
                             sceneJankMonitorFactory = sceneJankMonitorFactory,
                             sceneTransitionLatencyMonitor = sceneTransitionLatencyMonitor,
                             onTransitionStart = onTransitionStart,

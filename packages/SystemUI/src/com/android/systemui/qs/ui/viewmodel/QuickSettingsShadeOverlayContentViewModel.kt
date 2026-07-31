@@ -235,6 +235,7 @@ constructor(
      */
     fun replaceOverlayIfStale() {
         if (Overlays.QuickSettingsShade in sceneInteractor.currentOverlaysAsState) {
+            @Suppress("Deprecation")
             when (shadeModeInteractor.shadeMode) {
                 is ShadeMode.Single -> Scenes.QuickSettings
                 is ShadeMode.Split -> Scenes.Shade
@@ -257,15 +258,14 @@ constructor(
 
     /** Notifies that the bounds of the shade panel have changed. */
     fun onShadeOverlayBoundsChanged(bounds: androidx.compose.ui.geometry.Rect?) {
-        val boundsRect =
-            bounds?.let {
-                Rect(
-                    it.left.roundToInt(),
-                    it.top.roundToInt(),
-                    it.right.roundToInt(),
-                    it.bottom.roundToInt(),
-                )
-            }
+        val boundsRect = bounds?.let {
+            Rect(
+                it.left.roundToInt(),
+                it.top.roundToInt(),
+                it.right.roundToInt(),
+                it.bottom.roundToInt(),
+            )
+        }
         shadeInteractor.setShadeOverlayBounds(boundsRect)
     }
 

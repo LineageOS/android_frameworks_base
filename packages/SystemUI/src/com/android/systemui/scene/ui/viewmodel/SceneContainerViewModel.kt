@@ -88,6 +88,7 @@ constructor(
     val lightRevealScrim: LightRevealScrimViewModel,
     val wallpaperViewModel: WallpaperViewModel,
     keyguardTransitionInteractor: KeyguardTransitionInteractor,
+    val preloadedResourcesViewModel: SceneContainerPreloadedResourcesViewModel,
     val dualShadeEducationalTooltipsViewModelFactory: DualShadeEducationalTooltipsViewModel.Factory,
     val animateQsTilesViewModelFactory: AnimateQsTilesViewModel.Factory,
     toBouncerTransitionViewModelFactory: ToBouncerTransitionViewModel.Factory,
