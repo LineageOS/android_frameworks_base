@@ -93,7 +93,6 @@ import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.ServiceManager;
 import android.os.UserHandle;
-import android.ravenwood.annotation.RavenwoodKeepPartialClass;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.service.voice.VisualQueryDetectedResult;
 import android.speech.tts.TextToSpeech;
@@ -130,9 +129,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
-import java.util.function.Consumer;
 
 /**
  * The Settings provider contains global system-level device preferences.
@@ -699,7 +696,9 @@ public final class Settings {
      * <p>
      * Output: Nothing.
      */
-    @FlaggedApi("com.android.media.flags.enable_privileged_routing_for_media_routing_control")
+    @FlaggedApi(
+            com.android.media.flags.Flags.FLAG_ENABLE_PRIVILEGED_ROUTING_FOR_MEDIA_ROUTING_CONTROL
+    )
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_REQUEST_MEDIA_ROUTING_CONTROL =
             "android.settings.REQUEST_MEDIA_ROUTING_CONTROL";
@@ -3153,7 +3152,7 @@ public final class Settings {
      * Output: Nothing.
      */
     @Hide
-    @FlaggedApi("android.service.personalcontext.enable_personal_context_service")
+    @FlaggedApi(android.service.personalcontext.Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_PERSONAL_CONTEXT_SETTINGS =
             "android.settings.PERSONAL_CONTEXT_SETTINGS";
@@ -11911,7 +11910,6 @@ public final class Settings {
          * Whether or not fingerprint virtual sensors are enabled.
          */
         @Hide
-        @FlaggedApi("com.android.server.biometrics.face_vhal_feature")
         public static final String BIOMETRIC_FINGERPRINT_VIRTUAL_ENABLED =
                 "biometric_fingerprint_virtual_enabled";
 
@@ -11919,7 +11917,6 @@ public final class Settings {
          * Whether or not face virtual sensors are enabled.
          */
         @Hide
-        @FlaggedApi("com.android.server.biometrics.face_vhal_feature")
         public static final String BIOMETRIC_FACE_VIRTUAL_ENABLED =
                 "biometric_face_virtual_enabled";
 

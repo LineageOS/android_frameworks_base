@@ -31,9 +31,9 @@ import java.util.Comparator;
 /**
  * A collection of energy measurements from Power Monitors.
  */
-@FlaggedApi("com.android.server.power.optimization.power_monitor_api")
+@FlaggedApi(com.android.server.power.optimization.Flags.FLAG_POWER_MONITOR_API)
 public final class PowerMonitorReadings {
-    @FlaggedApi("com.android.server.power.optimization.power_monitor_api")
+    @FlaggedApi(com.android.server.power.optimization.Flags.FLAG_POWER_MONITOR_API)
     public static final int ENERGY_UNAVAILABLE = -1;
 
     @NonNull
@@ -92,7 +92,7 @@ public final class PowerMonitorReadings {
      * Does not persist across reboots.
      * Represents total energy: both on-battery and plugged-in.
      */
-    @FlaggedApi("com.android.server.power.optimization.power_monitor_api")
+    @FlaggedApi(com.android.server.power.optimization.Flags.FLAG_POWER_MONITOR_API)
     public long getConsumedEnergy(@NonNull PowerMonitor powerMonitor) {
         int offset = Arrays.binarySearch(mPowerMonitors, powerMonitor, POWER_MONITOR_COMPARATOR);
         if (offset >= 0) {
@@ -104,7 +104,7 @@ public final class PowerMonitorReadings {
     /**
      * Elapsed realtime, in milliseconds, when the snapshot was taken.
      */
-    @FlaggedApi("com.android.server.power.optimization.power_monitor_api")
+    @FlaggedApi(com.android.server.power.optimization.Flags.FLAG_POWER_MONITOR_API)
     @ElapsedRealtimeLong
     public long getTimestampMillis(@NonNull PowerMonitor powerMonitor) {
         int offset = Arrays.binarySearch(mPowerMonitors, powerMonitor, POWER_MONITOR_COMPARATOR);
