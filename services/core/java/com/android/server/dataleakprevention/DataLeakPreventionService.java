@@ -56,6 +56,7 @@ import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.LocalServices;
 import com.android.server.LockGuard;
 import com.android.server.SystemService;
+import com.android.server.dataleakprevention.DataLeakPreventionEventReporter.MatchedRuleInfoForScreenCaptureReporting;
 import com.android.server.dataleakprevention.policymatcher.FastRule;
 import com.android.server.dataleakprevention.policymatcher.PreEvaluationKey;
 import com.android.server.pm.UserManagerInternal;
@@ -68,6 +69,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -338,7 +340,8 @@ public final class DataLeakPreventionService {
                 sourceUserIds.add(UserHandle.getUserId(sourceUid));
             }
             if (isScreenCaptureDlpEnabledInternal(sourceUserIds)) {
-                return checkScreenCaptureDlpActionInternal(sourceUids, targetUid);
+                return checkScreenCaptureDlpActionInternal(
+                        sourceUids, targetUid, /* isRecording= */ false, /* sessionState= */ null);
             }
 
             // Fallback to AE policy. Currently AE policy causes WMS to redact the
@@ -384,8 +387,8 @@ public final class DataLeakPreventionService {
                 @NonNull List<Integer> sourceUids,
                 int targetUid,
                 @ScreenRecordingSessionState int sessionState) {
-            return checkScreenCaptureAction(sourceUids, targetUid);
-            // TODO: b/522112506 - implement logging
+            return checkScreenCaptureDlpActionInternal(
+                    sourceUids, targetUid, /* isRecording= */ true, sessionState);
         }
 
         @Override
@@ -557,10 +560,16 @@ public final class DataLeakPreventionService {
      *
      * @param sourceUids List of source UIDs.
      * @param targetUid Target UID.
+     * @param isRecording Whether the screen capture is a recording.
+     * @param sessionState State of the screen recording session, if applicable.
      * @return DLP verdict.
      */
     private DataLeakPreventionVerdict checkScreenCaptureDlpActionInternal(
-            @NonNull List<Integer> sourceUids, int targetUid) {
+            @NonNull List<Integer> sourceUids,
+            int targetUid,
+            boolean isRecording,
+            @Nullable @ScreenRecordingSessionState Integer sessionState) {
+        Instant eventTime = Instant.now();
         int targetUserId = UserHandle.getUserId(targetUid);
         String[] targetPackages = mPackageManager.getPackagesForUid(targetUid);
         if (targetPackages == null || targetPackages.length != 1) {
@@ -578,7 +587,11 @@ public final class DataLeakPreventionService {
         }
         String targetPackage = targetPackages[0];
 
+        Map<String, MatchedRuleInfoForScreenCaptureReporting> matchedRulesToReport =
+                new LinkedHashMap<>();
         Set<Integer> redactedUids = new ArraySet<>();
+        boolean isBlocked = false;
+
         for (int sourceUid : sourceUids) {
             int sourceUserId = UserHandle.getUserId(sourceUid);
             if (!isScreenCaptureDlpEnabledInternal(sourceUserId)) {
@@ -587,40 +600,122 @@ public final class DataLeakPreventionService {
             }
             String[] sourcePackages = mPackageManager.getPackagesForUid(sourceUid);
 
-            DataLeakPreventionRule matchedRule = null;
             if (ArrayUtils.isEmpty(sourcePackages)) {
                 // Skips unknown source app, likely happen when the app is uninstalled in the
                 // middle of evaluation.
                 continue;
             }
 
-            for (String sourcePackage : sourcePackages) {
-                matchedRule =
-                        evaluateDataLeakPrevention(
-                                sourceUserId,
-                                sourcePackage,
-                                targetUserId,
-                                targetPackage,
-                                TransferAction.ACTION_TYPE_SCREEN_CAPTURE);
-                if (matchedRule != null) {
-                    break;
+            DataLeakPreventionRule matchedRule =
+                    evaluateDataLeakPreventionForSourcePackages(
+                            sourceUserId, sourcePackages, targetUserId, targetPackage);
+
+            if (matchedRule == null) {
+                continue;
+            }
+
+            boolean reportingEnabled = matchedRule.getEnforcementAction().isReportingEnabled();
+            MatchedRuleInfoForScreenCaptureReporting matchedRuleToReport = null;
+            if (reportingEnabled) {
+                matchedRuleToReport =
+                        matchedRulesToReport.computeIfAbsent(
+                                matchedRule.getRuleId(),
+                                id -> new MatchedRuleInfoForScreenCaptureReporting(matchedRule));
+                Collections.addAll(matchedRuleToReport.sourcePackages(), sourcePackages);
+            }
+
+            int verdict = matchedRule.getEnforcementAction().getVerdict();
+            if (verdict == EnforcementAction.VERDICT_BLOCKED) {
+                // During an ongoing screen recording session update, redact the source UID
+                // rather than blocking the overall recording session.
+                if (isRecording
+                        && sessionState != null
+                        && sessionState
+                                == ScreenRecordingSessionState.SCREEN_RECORDING_SESSION_UPDATE) {
+                    redactedUids.add(sourceUid);
+                    if (matchedRuleToReport != null) {
+                        Collections.addAll(matchedRuleToReport.redactedPackages(), sourcePackages);
+                    }
+                } else {
+                    isBlocked = true;
+                }
+            } else if (verdict == EnforcementAction.VERDICT_REDACTED) {
+                redactedUids.add(sourceUid);
+                if (matchedRuleToReport != null) {
+                    Collections.addAll(matchedRuleToReport.redactedPackages(), sourcePackages);
                 }
             }
 
-            if (matchedRule != null) {
-                int verdict = matchedRule.getEnforcementAction().getVerdict();
-                if (verdict == EnforcementAction.VERDICT_BLOCKED) {
-                    return new DataLeakPreventionVerdictBlock();
-                } else if (verdict == EnforcementAction.VERDICT_REDACTED) {
-                    redactedUids.add(sourceUid);
-                }
+            // Stop evaluating remaining source UIDs once a BLOCK verdict is encountered
+            // (outside of an ongoing recording session update), as the overall action is blocked.
+            if (isBlocked) {
+                break;
             }
+        } // end of sourceUids evaluation
+
+        final int currentUserId;
+        synchronized (getLockObject()) {
+            currentUserId = mCurrentUserId;
         }
 
+        for (MatchedRuleInfoForScreenCaptureReporting entry : matchedRulesToReport.values()) {
+            reportScreenCaptureEvent(
+                    currentUserId,
+                    targetUserId,
+                    eventTime,
+                    entry,
+                    targetPackage,
+                    isRecording,
+                    sessionState);
+        }
+
+        if (isBlocked) {
+            return new DataLeakPreventionVerdictBlock();
+        }
         if (!redactedUids.isEmpty()) {
             return new DataLeakPreventionVerdictRedact(redactedUids);
         }
         return new DataLeakPreventionVerdictAllow();
+    }
+
+    @Nullable
+    private DataLeakPreventionRule evaluateDataLeakPreventionForSourcePackages(
+            int sourceUserId,
+            @NonNull String[] sourcePackages,
+            int targetUserId,
+            @NonNull String targetPackage) {
+        for (String sourcePackage : sourcePackages) {
+            DataLeakPreventionRule matchedRule =
+                    evaluateDataLeakPrevention(
+                            sourceUserId,
+                            sourcePackage,
+                            targetUserId,
+                            targetPackage,
+                            TransferAction.ACTION_TYPE_SCREEN_CAPTURE);
+            if (matchedRule != null) {
+                return matchedRule;
+            }
+        }
+        return null;
+    }
+
+    private void reportScreenCaptureEvent(
+            int userId,
+            int destUserId,
+            Instant eventTime,
+            @NonNull MatchedRuleInfoForScreenCaptureReporting matchedRuleInfo,
+            @NonNull String targetPackage,
+            boolean isRecording,
+            @Nullable @ScreenRecordingSessionState Integer sessionState) {
+        mEventReporter.buildAndReportEvent(
+                DataLeakPreventionEventReporter.createScreenCaptureEventBuilder(
+                        userId,
+                        destUserId,
+                        eventTime,
+                        matchedRuleInfo,
+                        targetPackage,
+                        isRecording,
+                        sessionState));
     }
 
     /**
