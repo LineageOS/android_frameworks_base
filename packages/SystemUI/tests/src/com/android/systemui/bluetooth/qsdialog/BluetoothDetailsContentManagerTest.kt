@@ -25,6 +25,7 @@ import android.view.View.VISIBLE
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.Button
+import android.widget.CompoundButton
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -333,28 +334,26 @@ class BluetoothDetailsContentManagerTest : SysuiTestCase() {
     @Test
     fun testBindView_pairNewDevice_roleAsButton() {
         kosmos.runTest {
-            val job =
-                testScope.launch {
-                    mBluetoothDetailsContentManager.bind(
-                        contentView = contentView,
-                        dialog = null,
-                        coroutineScope = this,
-                        detailsUIState = detailsUIState,
-                    )
-                    mBluetoothDetailsContentManager.start()
-                    fakeSystemClock.setElapsedRealtime(Long.MAX_VALUE)
-                    mBluetoothDetailsContentManager.onDeviceItemUpdated(
-                        listOf(deviceItem),
-                        showSeeAll = false,
-                        showPairNewDevice = true,
-                    )
+            val job = testScope.launch {
+                mBluetoothDetailsContentManager.bind(
+                    contentView = contentView,
+                    dialog = null,
+                    coroutineScope = this,
+                    detailsUIState = detailsUIState,
+                )
+                mBluetoothDetailsContentManager.start()
+                fakeSystemClock.setElapsedRealtime(Long.MAX_VALUE)
+                mBluetoothDetailsContentManager.onDeviceItemUpdated(
+                    listOf(deviceItem),
+                    showSeeAll = false,
+                    showPairNewDevice = true,
+                )
 
-                    val pairNewButton =
-                        contentView.requireViewById<View>(R.id.pair_new_device_button)
-                    val nodeInfo = AccessibilityNodeInfoCompat.obtain()
-                    ViewCompat.onInitializeAccessibilityNodeInfo(pairNewButton!!, nodeInfo)
-                    assertThat(nodeInfo.className).isEqualTo(Button::class.java.name)
-                }
+                val pairNewButton = contentView.requireViewById<View>(R.id.pair_new_device_button)
+                val nodeInfo = AccessibilityNodeInfoCompat.obtain()
+                ViewCompat.onInitializeAccessibilityNodeInfo(pairNewButton!!, nodeInfo)
+                assertThat(nodeInfo.className).isEqualTo(Button::class.java.name)
+            }
             job.cancel()
         }
     }
@@ -585,6 +584,210 @@ class BluetoothDetailsContentManagerTest : SysuiTestCase() {
                     verify(uiEventLogger).log(BluetoothTileDialogUiEvent.PAIR_NEW_DEVICE_CLICKED)
                     verify(activityStarter)
                         .postStartActivityDismissingKeyguard(any(), anyInt(), anyOrNull())
+                }
+                job.cancel()
+            }
+        }
+    }
+
+    @Test
+    fun testBluetoothToggle_click_disablesClickable_notEnabled() {
+        with(kosmos) {
+            testScope.runTest {
+                val detailsContentView =
+                    LayoutInflater.from(mContext).inflate(R.layout.bluetooth_tile_details, null)
+                val contentManager =
+                    BluetoothDetailsContentManager(
+                        uiProperties,
+                        CONTENT_HEIGHT,
+                        /* isInDialog= */ false,
+                        {},
+                        testDispatcher,
+                        fakeSystemClock,
+                        uiEventLogger,
+                        logger,
+                        dialogTransitionAnimator,
+                        activityStarter,
+                    )
+                val job = launch {
+                    contentManager.bind(
+                        contentView = detailsContentView,
+                        dialog = null,
+                        coroutineScope = this,
+                        detailsUIState = detailsUIState,
+                    )
+                    contentManager.start()
+
+                    val toggle =
+                        detailsContentView.requireViewById<CompoundButton>(R.id.bluetooth_toggle)
+                    val toggleLayout =
+                        detailsContentView.requireViewById<View>(R.id.bluetooth_toggle_layout)
+
+                    assertThat(toggle.isEnabled).isTrue()
+                    assertThat(toggle.isClickable).isTrue()
+                    assertThat(toggleLayout.isClickable).isTrue()
+
+                    toggle.performClick()
+                    runCurrent()
+
+                    assertThat(toggle.isEnabled).isTrue()
+                    assertThat(toggle.isClickable).isFalse()
+                    assertThat(toggleLayout.isClickable).isFalse()
+
+                    contentManager.onBluetoothStateUpdated(true, uiProperties)
+                    runCurrent()
+
+                    assertThat(toggle.isEnabled).isTrue()
+                    assertThat(toggle.isClickable).isTrue()
+                    assertThat(toggleLayout.isClickable).isTrue()
+
+                    contentManager.releaseView()
+                }
+                job.cancel()
+            }
+        }
+    }
+
+    @Test
+    fun testOnBluetoothStateUpdated_enablesClickable() {
+        with(kosmos) {
+            testScope.runTest {
+                val detailsContentView =
+                    LayoutInflater.from(mContext).inflate(R.layout.bluetooth_tile_details, null)
+                val contentManager =
+                    BluetoothDetailsContentManager(
+                        uiProperties,
+                        CONTENT_HEIGHT,
+                        /* isInDialog= */ false,
+                        {},
+                        testDispatcher,
+                        fakeSystemClock,
+                        uiEventLogger,
+                        logger,
+                        dialogTransitionAnimator,
+                        activityStarter,
+                    )
+                val job = launch {
+                    contentManager.bind(
+                        contentView = detailsContentView,
+                        dialog = null,
+                        coroutineScope = this,
+                        detailsUIState = detailsUIState,
+                    )
+                    contentManager.start()
+
+                    val toggle =
+                        detailsContentView.requireViewById<CompoundButton>(R.id.bluetooth_toggle)
+                    val toggleLayout =
+                        detailsContentView.requireViewById<View>(R.id.bluetooth_toggle_layout)
+
+                    toggle.performClick()
+                    runCurrent()
+
+                    assertThat(toggle.isClickable).isFalse()
+                    assertThat(toggleLayout.isClickable).isFalse()
+
+                    contentManager.onBluetoothStateUpdated(false, uiProperties)
+                    runCurrent()
+
+                    assertThat(toggle.isClickable).isTrue()
+                    assertThat(toggleLayout.isClickable).isTrue()
+
+                    contentManager.releaseView()
+                }
+                job.cancel()
+            }
+        }
+    }
+
+    @Test
+    fun testDeviceList_notFocusable() {
+        with(kosmos) {
+            testScope.runTest {
+                val detailsContentView =
+                    LayoutInflater.from(mContext).inflate(R.layout.bluetooth_tile_details, null)
+                val contentManager =
+                    BluetoothDetailsContentManager(
+                        uiProperties,
+                        CONTENT_HEIGHT,
+                        /* isInDialog= */ false,
+                        {},
+                        testDispatcher,
+                        fakeSystemClock,
+                        uiEventLogger,
+                        logger,
+                        dialogTransitionAnimator,
+                        activityStarter,
+                    )
+                val job = launch {
+                    contentManager.bind(
+                        contentView = detailsContentView,
+                        dialog = null,
+                        coroutineScope = this,
+                        detailsUIState = detailsUIState,
+                    )
+                    contentManager.start()
+
+                    val deviceList =
+                        detailsContentView.requireViewById<RecyclerView>(R.id.device_list)
+                    assertThat(deviceList.isFocusable).isFalse()
+
+                    contentManager.releaseView()
+                }
+                job.cancel()
+            }
+        }
+    }
+
+    @Test
+    fun testBluetoothToggle_notFocusable_notClickable() {
+        with(kosmos) {
+            testScope.runTest {
+                val detailsContentView =
+                    LayoutInflater.from(mContext).inflate(R.layout.bluetooth_tile_details, null)
+                val toggle =
+                    detailsContentView.requireViewById<CompoundButton>(R.id.bluetooth_toggle)
+                assertThat(toggle.isFocusable).isFalse()
+                assertThat(toggle.isClickable).isFalse()
+            }
+        }
+    }
+
+    @Test
+    fun testScrollView_notFocusable_toggleLayoutFocusable() {
+        with(kosmos) {
+            testScope.runTest {
+                val detailsContentView =
+                    LayoutInflater.from(mContext).inflate(R.layout.bluetooth_tile_details, null)
+                val contentManager =
+                    BluetoothDetailsContentManager(
+                        uiProperties,
+                        CONTENT_HEIGHT,
+                        /* isInDialog= */ false,
+                        {},
+                        testDispatcher,
+                        fakeSystemClock,
+                        uiEventLogger,
+                        logger,
+                        dialogTransitionAnimator,
+                        activityStarter,
+                    )
+                val job = launch {
+                    contentManager.bind(
+                        contentView = detailsContentView,
+                        dialog = null,
+                        coroutineScope = this,
+                        detailsUIState = detailsUIState,
+                    )
+                    contentManager.start()
+
+                    val scrollView = detailsContentView.requireViewById<View>(R.id.scroll_view)
+                    val toggleLayout =
+                        detailsContentView.requireViewById<View>(R.id.bluetooth_toggle_layout)
+                    assertThat(scrollView.isFocusable).isFalse()
+                    assertThat(toggleLayout.isFocusable).isTrue()
+
+                    contentManager.releaseView()
                 }
                 job.cancel()
             }
