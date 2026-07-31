@@ -291,27 +291,33 @@ class DesktopTaskChangeListener(
         val desktopRepository: DesktopRepository =
             desktopUserRepositories.getProfile(taskInfo.userId)
         val isFreeformTask = taskInfo.isFreeform
+        val isDesktopTask = isDesktopTask(taskInfo)
         val isActiveTask = desktopRepository.isActiveTask(taskInfo.taskId)
         ProtoLog.d(
             WM_SHELL_DESKTOP_MODE,
             "onTaskMovingToBack for taskId=%d, displayId=%d userId=%d currentUserId=%d " +
-                "parentTaskId=%d isFreeform=%b isActive=%b",
+                "parentTaskId=%d isFreeform=%b isDesktop=%b isActive=%b",
             taskInfo.taskId,
             taskInfo.displayId,
             taskInfo.userId,
             shellController.currentUserId,
             taskInfo.parentTaskId,
             isFreeformTask,
+            isDesktopTask,
             isActiveTask,
         )
-        if (!isActiveTask) return
-        updateTask(
-            desktopRepository,
-            taskInfo.displayId,
-            taskInfo.taskId,
-            isVisible = false,
-            taskInfo.configuration.windowConfiguration.bounds,
-        )
+
+        if (isActiveTask) {
+            updateTask(
+                desktopRepository,
+                taskInfo.displayId,
+                taskInfo.taskId,
+                isVisible = false,
+                taskInfo.configuration.windowConfiguration.bounds,
+            )
+        } else {
+            addTask(desktopRepository, taskInfo)
+        }
     }
 
     override fun onTaskClosing(taskInfo: RunningTaskInfo) {
@@ -381,9 +387,10 @@ class DesktopTaskChangeListener(
         if (deskId == null) {
             ProtoLog.wtf(
                 WM_SHELL_DESKTOP_MODE,
-                "A seemingly 'desktop' task launched outside a desk, " +
+                "A seemingly 'desktop' task(%d) launched outside a desk, " +
                     "will not add it to the repository. " +
                     "This is illegal state, please file a bug.",
+                taskInfo.taskId,
             )
             return
         }
@@ -394,6 +401,9 @@ class DesktopTaskChangeListener(
             taskInfo.isVisible,
             taskInfo.configuration.windowConfiguration.bounds,
         )
+        if (desksOrganizer.isMinimizedInDesk(taskId, deskId)) {
+            desktopRepository.minimizeTaskInDesk(displayId, deskId, taskId)
+        }
 
         // Enables the task as a perceptible task (i.e. OOM adj is boosted)
         if (!isTaskPerceptible(taskId)) {

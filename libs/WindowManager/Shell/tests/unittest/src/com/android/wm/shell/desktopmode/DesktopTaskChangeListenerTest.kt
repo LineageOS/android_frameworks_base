@@ -477,6 +477,34 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
     }
 
     @Test
+    fun onTaskMovingToBack_nonActiveTaskInRepo_inDesk_addsTaskToRepo() {
+        val task = createFreeformTask(bounds = TASK_BOUNDS).apply { isVisible = false }
+        whenever(desktopUserRepositories.current.isActiveTask(task.taskId)).thenReturn(false)
+        whenever(desksOrganizer.getDeskIdFromTaskInfo(task)).thenReturn(ACTIVE_DESK_ID)
+        whenever(desksOrganizer.isMinimizedInDesk(task.taskId, ACTIVE_DESK_ID)).thenReturn(false)
+
+        desktopTaskChangeListener.onTaskMovingToBack(task)
+
+        verify(desktopUserRepositories.current)
+            .addTaskToDesk(task.displayId, ACTIVE_DESK_ID, task.taskId, task.isVisible, TASK_BOUNDS)
+    }
+
+    @Test
+    fun onTaskMovingToBack_nonActiveTaskInRepo_minimizedInDesk_addsAndMinimizesTaskInDesk() {
+        val task = createFreeformTask(bounds = TASK_BOUNDS).apply { isVisible = false }
+        whenever(desktopUserRepositories.current.isActiveTask(task.taskId)).thenReturn(false)
+        whenever(desksOrganizer.getDeskIdFromTaskInfo(task)).thenReturn(ACTIVE_DESK_ID)
+        whenever(desksOrganizer.isMinimizedInDesk(task.taskId, ACTIVE_DESK_ID)).thenReturn(true)
+
+        desktopTaskChangeListener.onTaskMovingToBack(task)
+
+        verify(desktopUserRepositories.current)
+            .addTaskToDesk(task.displayId, ACTIVE_DESK_ID, task.taskId, task.isVisible, TASK_BOUNDS)
+        verify(desktopUserRepositories.current)
+            .minimizeTaskInDesk(task.displayId, ACTIVE_DESK_ID, task.taskId)
+    }
+
+    @Test
     fun onTaskMovingToBack_desktopModeNotSupportedInDisplay_noOp() {
         val task = createFreeformTask(UNSUPPORTED_DISPLAY_ID)
         whenever(desktopUserRepositories.current.isActiveTask(task.taskId)).thenReturn(true)

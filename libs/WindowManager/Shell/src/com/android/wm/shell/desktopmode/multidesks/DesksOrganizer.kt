@@ -106,6 +106,8 @@ interface DesksOrganizer {
     /** Whether the task is in the given desk. */
     fun isTaskInDesk(taskId: Int, deskId: Int): Boolean
 
+    fun isMinimizedInDesk(taskId: Int, deskId: Int): Boolean
+
     /** Allows for other classes to respond to task changes this organizer receives. */
     fun addOnDesktopTaskInfoChangedListener(listener: (ActivityManager.RunningTaskInfo) -> Unit)
 

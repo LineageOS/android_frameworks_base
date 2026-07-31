@@ -19,9 +19,9 @@ package com.android.wm.shell.desktopmode
 import android.app.TaskInfo
 import android.graphics.Rect
 import android.view.WindowManager.TRANSIT_CHANGE
-import android.view.WindowManager.TRANSIT_TO_FRONT
+import android.view.WindowManager.TRANSIT_CLOSE
+import android.view.WindowManager.TRANSIT_TO_BACK
 import android.window.TransitionInfo
-import android.window.TransitionInfo.FLAG_MOVED_TO_TOP
 import android.window.WindowContainerTransaction
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.common.DisplayController
@@ -31,7 +31,6 @@ import com.android.wm.shell.desktopmode.multidesks.DesksController
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.protolog.ShellProtoLogGroup
-import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.transition.Transitions
@@ -66,7 +65,7 @@ class FreeformFallbackTransitionObserver(
 
         if (potentialOrphanFreeformChanges.isEmpty()) return
 
-        val pendingMoveToDeskTasks: MutableList<TaskInfo> = mutableListOf()
+        val pendingMoveToDeskTasks: MutableList<TransitionInfo.Change> = mutableListOf()
         for (change in potentialOrphanFreeformChanges) {
             val taskInfo = change.taskInfo ?: continue
             val repository = desktopUserRepositories.getProfile(taskInfo.userId)
@@ -77,16 +76,20 @@ class FreeformFallbackTransitionObserver(
             ) {
                 continue
             }
-            pendingMoveToDeskTasks.add(taskInfo)
+            pendingMoveToDeskTasks.add(change)
         }
 
         if (pendingMoveToDeskTasks.isEmpty()) return
 
         ProtoLog.wtf(
             ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE,
-            "FreeformFallbackTransitionObserver: A freeform task(s)=%s launched outside a desk " +
+            "FreeformFallbackTransitionObserver: A freeform task(s)=%s appeared outside a desk " +
                 "and is not pinned, forcing them into desktop.",
-            pendingMoveToDeskTasks.map { it.taskId },
+            pendingMoveToDeskTasks.map {
+                val taskInfo = it.requireTaskInfo()
+                val actionMessage = if (shouldRescueAsMinimized(it)) "minimized" else "expanded"
+                Pair(taskInfo.taskId, actionMessage)
+            },
         )
 
         transitions.runOnIdle {
@@ -96,13 +99,15 @@ class FreeformFallbackTransitionObserver(
                 val pendingDeskActivations: MutableSet<Int> = mutableSetOf()
                 // Task changes are  sorted top-to-bottom in Z-order. So, process in reverse order
                 // (bottom-to-top) to maintain relative Z-order when moving each task to front.
-                for (task in pendingMoveToDeskTasks.reversed()) {
+                for (change in pendingMoveToDeskTasks.reversed()) {
+                    val task = change.requireTaskInfo()
                     val repository = desktopUserRepositories.getProfile(task.userId)
                     // Create desk if one does not exit for display.
+                    val targetDisplayId = change.endDisplayId
                     val targetDeskId: Int? =
-                        repository.getDefaultDeskId(task.displayId)
+                        repository.getDefaultDeskId(targetDisplayId)
                             ?: desksController.createDeskSuspending(
-                                displayId = task.displayId,
+                                displayId = targetDisplayId,
                                 userId = task.userId,
                                 enforceDeskLimit = false,
                                 enterReason = EnterReason.TASK_LAUNCH,
@@ -117,17 +122,19 @@ class FreeformFallbackTransitionObserver(
                         continue
                     }
 
-                    if (
-                        !repository.isDeskActive(targetDeskId) &&
+                    // Activate desk if not already active or pending activation.
+                    val shouldActivateDesk =
+                        // Unless the task will be minimized.
+                        !shouldRescueAsMinimized(change) &&
+                            !repository.isDeskActive(targetDeskId) &&
                             !pendingDeskActivations.contains(targetDeskId)
-                    ) {
-                        // Activate desk if not already active or pending activation.
+                    if (shouldActivateDesk) {
                         deskTasksController
                             .addDeskActivationChanges(
                                 deskId = targetDeskId,
                                 wct = wct,
                                 newTask = task,
-                                displayId = task.displayId,
+                                displayId = targetDisplayId,
                                 userId = task.userId,
                                 enterReason = EnterReason.TASK_LAUNCH,
                             )
@@ -137,9 +144,14 @@ class FreeformFallbackTransitionObserver(
                             }
                     }
 
-                    desksOrganizer.moveTaskToDesk(wct, targetDeskId, task)
+                    desksOrganizer.moveTaskToDesk(
+                        wct = wct,
+                        deskId = targetDeskId,
+                        task = task,
+                        minimized = shouldRescueAsMinimized(change),
+                    )
 
-                    val displayLayout = displayController.getDisplayLayout(task.displayId)
+                    val displayLayout = displayController.getDisplayLayout(targetDisplayId)
                     if (displayLayout != null && areTaskBoundsInvalid(displayLayout, task)) {
                         wct.setBounds(
                             task.token,
@@ -147,7 +159,10 @@ class FreeformFallbackTransitionObserver(
                         )
                     }
 
-                    wct.reorder(task.token, /* onTop= */ true, /* includingParents= */ true)
+                    if (!shouldRescueAsMinimized(change)) {
+                        // Ensure task gains global focus.
+                        wct.reorder(task.token, /* onTop= */ true, /* includingParents= */ true)
+                    }
 
                     if (desktopConfig.useDesktopOverrideDensity) {
                         wct.setDensityDpi(task.token, desktopConfig.desktopDensityOverride)
@@ -174,16 +189,22 @@ class FreeformFallbackTransitionObserver(
             taskBounds.height() > stableBounds.height()
     }
 
+    /**
+     * Whether the rescued task should be brought into the desk in the minimized state. Otherwise,
+     * it will be brought back in expanded state.
+     */
+    private fun shouldRescueAsMinimized(change: TransitionInfo.Change): Boolean {
+        return change.mode == TRANSIT_TO_BACK
+    }
+
     private fun TransitionInfo.potentialOrphanFreeformTasks(): List<TransitionInfo.Change> =
         changes.filter { c ->
             c.taskInfo?.takeIf { it.isFreeform } != null &&
                 !desksOrganizer.isDeskChange(c) &&
-                c.isOpeningOrToTop()
+                // No need to rescue tasks what are about to close.
+                c.mode != TRANSIT_CLOSE
         }
 
-    private fun TransitionInfo.Change.isToTop(): Boolean =
-        (mode == TRANSIT_TO_FRONT) || hasFlags(FLAG_MOVED_TO_TOP)
-
-    private fun TransitionInfo.Change.isOpeningOrToTop(): Boolean =
-        TransitionUtil.isOpeningMode(mode) || isToTop()
+    private fun TransitionInfo.Change.requireTaskInfo(): TaskInfo =
+        taskInfo ?: error("Expected change to have TaskInfo.")
 }
