@@ -103,8 +103,6 @@ import static android.os.Process.SYSTEM_UID;
 import static android.os.Process.ZYGOTE_POLICY_FLAG_EMPTY;
 import static android.os.Process.ZYGOTE_POLICY_FLAG_NATIVE_PROCESS;
 
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.BIND_FLAGS_32;
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.BIND_FLAGS_32_TO_64;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.CALLER_PID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.CALLER_UID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.COMPONENT_NAME;
@@ -115,8 +113,8 @@ import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidSer
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.UID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.FG_SERVICE_STATE_CHANGED_EVENT;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.SERVICE_STATE_CHANGED_EVENT;
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.SERVICE_RESTART_REASON_CONNECTION;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.SERVICE_RESTART_REASON_FORCED;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.SERVICE_RESTART_REASON_CONNECTION;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.SERVICE_RESTART_REASON_PERSISTENT;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.SERVICE_RESTART_REASON_START_REQUESTED;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.SERVICE_RESTART_REASON_UNKNOWN;
@@ -698,7 +696,7 @@ public final class ActiveServices {
                 Slog.i(TAG, "  Stopping fg for service " + r);
             }
             setServiceForegroundInnerLocked(r, 0, null, 0, 0,
-                    0, 0, /* systemRequestedTransition= */ true);
+                    0,  /* systemRequestedTransition= */ true);
         }
     }
 
@@ -1259,7 +1257,7 @@ public final class ActiveServices {
 
         // XXX This is not dealing with fgRequired!
         if (!requestStartTargetPermissionsReviewIfNeededLocked(r, callingPackage, callingFeatureId,
-                callingUid, callingPid, service, callerFg, userId, false, null)) {
+                callingUid, service, callerFg, userId, false, null)) {
             return null;
         }
 
@@ -1420,7 +1418,7 @@ public final class ActiveServices {
 
     private boolean requestStartTargetPermissionsReviewIfNeededLocked(ServiceRecord r,
             String callingPackage, @Nullable String callingFeatureId, int callingUid,
-            int callingPid, Intent service, boolean callerFg, final int userId,
+            Intent service, boolean callerFg, final int userId,
             final boolean isBinding, final IServiceConnection connection) {
         if (!mAm.getPackageManagerInternal().isPermissionsReviewRequired(r.packageName, r.userId)) {
             // No need for review.
@@ -1444,7 +1442,7 @@ public final class ActiveServices {
         if (isBinding) {
             RemoteCallback callback = new RemoteCallback(
                     result -> completeBindServicePermissionReview(r, service, callerFg,
-                            connection, callingUid, callingPid));
+                            connection));
             intent.putExtra(Intent.EXTRA_REMOTE_CALLBACK, callback);
         } else { // Starting a service
             IIntentSender target = mAm.mPendingIntentController.getIntentSender(
@@ -1472,7 +1470,7 @@ public final class ActiveServices {
      * fail.
      */
     private void completeBindServicePermissionReview(ServiceRecord r, Intent service,
-            boolean callerFg, IServiceConnection connection, int callingUid, int callingPid) {
+            boolean callerFg, IServiceConnection connection) {
         synchronized (mAm) {
             final long identity = mAm.mInjector.clearCallingIdentity();
             try {
@@ -1483,7 +1481,7 @@ public final class ActiveServices {
                 if (mAm.getPackageManagerInternal().isPermissionsReviewRequired(r.packageName,
                         r.userId)) {
                     // Review requirement not cleared, unbind because the user didn't approve.
-                    unbindServiceLocked(connection, callingUid, callingPid);
+                    unbindServiceLocked(connection);
                     return;
                 }
 
@@ -1551,7 +1549,7 @@ public final class ActiveServices {
                     // binding request is still valid, so hook them up.
                     // Before doing so, check if it requires a permission review.
                     if (!requestStartTargetPermissionsReviewIfNeededLocked(s,
-                                callingPackage, callingFeatureId, callingUid, callingPid,
+                                callingPackage, callingFeatureId, callingUid,
                                 serviceIntent, callerFg, userId, isBinding, connection)) {
                         // Let's wait for the user approval.
                         return;
@@ -1694,7 +1692,6 @@ public final class ActiveServices {
                 firstLaunch,
                 0L /* TODO: stoppedDuration */);
 
-        final long combinedFlags = r.getCombinedServiceBindFlags();
         PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_start")
                 .usingProcessNamedTrack(
                         SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
@@ -1706,8 +1703,6 @@ public final class ActiveServices {
                 .addField(INTENT_ACTION, service.getAction())
                 .addField(CALLER_UID, callingUid)
                 .addField(CALLER_PID, callingPid)
-                .addField(BIND_FLAGS_32, getBindFlags32(combinedFlags))
-                .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(combinedFlags))
                 .endNested()
                 .endProto()
                 .emit();
@@ -1754,8 +1749,7 @@ public final class ActiveServices {
     }
 
     private void stopServiceLocked(ServiceRecord service, boolean enqueueOomAdj,
-            @ServiceBindingOomAdjPolicy int serviceBindingOomAdjPolicy,
-            int callingUid, int callingPid) {
+            @ServiceBindingOomAdjPolicy int serviceBindingOomAdjPolicy) {
         traceInstant("stopService(): ", service);
         try {
             Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "stopServiceLocked()");
@@ -1777,7 +1771,6 @@ public final class ActiveServices {
             final String packageName = service.name.getPackageName();
             final String serviceName = service.name.getClassName();
 
-            final long combinedFlags = service.getCombinedServiceBindFlags();
             PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_stop")
                     .usingProcessNamedTrack(
                             SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
@@ -1785,11 +1778,7 @@ public final class ActiveServices {
                     .beginNested(SERVICE_STATE_CHANGED_EVENT)
                     .addField(UID, uid)
                     .addField(PID, service.getHostPid())
-                    .addField(CALLER_UID, callingUid)
-                    .addField(CALLER_PID, callingPid)
                     .addField(COMPONENT_NAME, service.shortInstanceName)
-                    .addField(BIND_FLAGS_32, getBindFlags32(combinedFlags))
-                    .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(combinedFlags))
                     .endNested()
                     .endProto()
                     .emit();
@@ -1807,7 +1796,7 @@ public final class ActiveServices {
             service.callStart = false;
 
             bringDownServiceIfNeededLocked(service, false, false, enqueueOomAdj,
-                    serviceBindingOomAdjPolicy, "stopService", callingUid, callingPid);
+                    serviceBindingOomAdjPolicy, "stopService");
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
         }
@@ -1816,8 +1805,7 @@ public final class ActiveServices {
 
     int stopServiceLocked(IApplicationThread caller, Intent service,
             String resolvedType, @CanBeCURRENT @UserIdInt int userId, boolean isSdkSandboxService,
-            int sdkSandboxClientAppUid, String sdkSandboxClientAppPackage, String instanceName,
-            int callingUid, int callingPid) {
+            int sdkSandboxClientAppUid, String sdkSandboxClientAppPackage, String instanceName) {
         if (DEBUG_SERVICE) Slog.v(TAG_SERVICE, "stopService: " + service
                 + " type=" + resolvedType);
 
@@ -1825,21 +1813,20 @@ public final class ActiveServices {
         if (caller != null && callerApp == null) {
             throw new SecurityException(
                     "Unable to find app for caller " + caller
-                    + " (pid=" + callingPid
+                    + " (pid=" + mAm.mInjector.getCallingPid()
                     + ") when stopping service " + service);
         }
 
         // If this service is active, make sure it is stopped.
         ServiceLookupResult r = retrieveServiceLocked(service, instanceName, isSdkSandboxService,
                 sdkSandboxClientAppUid, sdkSandboxClientAppPackage, resolvedType, null,
-                callingPid, callingUid,
+                mAm.mInjector.getCallingPid(), mAm.mInjector.getCallingUid(),
                 userId, false, false, false, false, null, false, false);
         if (r != null) {
             if (r.record != null) {
                 final long origId = mAm.mInjector.clearCallingIdentity();
                 try {
-                    stopServiceLocked(r.record, false, SERVICE_BIND_OOMADJ_POLICY_LEGACY,
-                            callingUid, callingPid);
+                    stopServiceLocked(r.record, false, SERVICE_BIND_OOMADJ_POLICY_LEGACY);
                 } finally {
                     mAm.mInjector.restoreCallingIdentity(origId);
                 }
@@ -1851,7 +1838,6 @@ public final class ActiveServices {
         return 0;
     }
 
-    @GuardedBy("mAm")
     void stopInBackgroundLocked(int uid) {
         // Stop all services associated with this uid due to it going to the background
         // stopped state.
@@ -1890,8 +1876,6 @@ public final class ActiveServices {
                 }
             }
             if (stopping != null) {
-                final int callingUid = mAm.mInjector.getCallingUid();
-                final int callingPid = mAm.mInjector.getCallingPid();
                 try (var unused = mAm.mProcessStateController.startServiceBatchSession(
                         OOM_ADJ_REASON_UID_IDLE)) {
                     final int size = stopping.size();
@@ -1899,8 +1883,7 @@ public final class ActiveServices {
                         ServiceRecord service = stopping.get(i);
                         service.delayed = false;
                         services.ensureNotStartingBackgroundLocked(service);
-                        stopServiceLocked(service, true, SERVICE_BIND_OOMADJ_POLICY_LEGACY,
-                                callingUid, callingPid);
+                        stopServiceLocked(service, true, SERVICE_BIND_OOMADJ_POLICY_LEGACY);
                     }
                     if (size > 0) {
                         if (Flags.pscBatchServiceUpdates()) {
@@ -1918,20 +1901,16 @@ public final class ActiveServices {
     void killMisbehavingService(ServiceRecord r,
             int appUid, int appPid, String localPackageName, int exceptionTypeId) {
         synchronized (mAm) {
-            final int callingUid = mAm.mInjector.getCallingUid();
-            final int callingPid = mAm.mInjector.getCallingPid();
             if (!r.destroying) {
                 // This service is still alive, stop it.
-                stopServiceLocked(r, false, SERVICE_BIND_OOMADJ_POLICY_LEGACY,
-                        callingUid, callingPid);
+                stopServiceLocked(r, false, SERVICE_BIND_OOMADJ_POLICY_LEGACY);
             } else {
                 // Check if there is another instance of it being started in parallel,
                 // if so, stop that too to avoid spamming the system.
                 final ServiceMap smap = getServiceMapLocked(r.userId);
                 final ServiceRecord found = smap.mServicesByInstanceName.remove(r.instanceName);
                 if (found != null) {
-                    stopServiceLocked(found, false, SERVICE_BIND_OOMADJ_POLICY_LEGACY,
-                            callingUid, callingPid);
+                    stopServiceLocked(found, false, SERVICE_BIND_OOMADJ_POLICY_LEGACY);
                 }
             }
             mAm.crashApplicationWithType(appUid, appPid, localPackageName, -1,
@@ -1941,10 +1920,9 @@ public final class ActiveServices {
 
     IBinder peekServiceLocked(Intent service, String resolvedType, String callingPackage) {
         final int callingUid = mAm.mInjector.getCallingUid();
-        final int callingPid = mAm.mInjector.getCallingPid();
 
         ServiceLookupResult r = retrieveServiceLocked(service, null, resolvedType, callingPackage,
-                callingPid, callingUid,
+                mAm.mInjector.getCallingPid(), callingUid,
                 UserHandle.getCallingUserId(), false, false, false, false, false, false);
 
         IBinder ret = null;
@@ -1953,7 +1931,7 @@ public final class ActiveServices {
             if (r.record == null) {
                 throw new SecurityException(
                         "Permission Denial: Accessing service"
-                        + " from pid=" + callingPid
+                        + " from pid=" + mAm.mInjector.getCallingPid()
                         + ", uid=" + callingUid
                         + " requires " + r.permission);
             }
@@ -1985,7 +1963,7 @@ public final class ActiveServices {
     }
 
     boolean stopServiceTokenLocked(ComponentName className, IBinder token,
-            int startId, int callingUid, int callingPid) {
+            int startId) {
         if (DEBUG_SERVICE) Slog.v(TAG_SERVICE, "stopServiceToken: " + className
                 + " " + token + " startId=" + startId);
         ServiceRecord r = findServiceLocked(className, token, UserHandle.getCallingUserId());
@@ -2022,24 +2000,6 @@ public final class ActiveServices {
             final int uid = getServiceUid(r);
             final String packageName = r.name.getPackageName();
             final String serviceName = r.name.getClassName();
-
-            final long combinedFlags = r.getCombinedServiceBindFlags();
-            PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_stop")
-                    .usingProcessNamedTrack(
-                            SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
-                    .beginProto()
-                    .beginNested(SERVICE_STATE_CHANGED_EVENT)
-                    .addField(UID, uid)
-                    .addField(PID, r.getHostPid())
-                    .addField(CALLER_UID, callingUid)
-                    .addField(CALLER_PID, callingPid)
-                    .addField(COMPONENT_NAME, r.shortInstanceName)
-                    .addField(BIND_FLAGS_32, getBindFlags32(combinedFlags))
-                    .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(combinedFlags))
-                    .endNested()
-                    .endProto()
-                    .emit();
-
             FrameworkStatsLog.write(FrameworkStatsLog.SERVICE_STATE_CHANGED, uid, packageName,
                     serviceName, FrameworkStatsLog.SERVICE_STATE_CHANGED__STATE__STOP);
             mAm.mBatteryStatsService.noteServiceStopRunning(uid, packageName, serviceName);
@@ -2053,7 +2013,7 @@ public final class ActiveServices {
             r.callStart = false;
             final long origId = mAm.mInjector.clearCallingIdentity();
             bringDownServiceIfNeededLocked(r, false, false, false,
-                    SERVICE_BIND_OOMADJ_POLICY_LEGACY, "stopServiceToken", callingUid, callingPid);
+                    SERVICE_BIND_OOMADJ_POLICY_LEGACY, "stopServiceToken");
             mAm.mInjector.restoreCallingIdentity(origId);
             return true;
         }
@@ -2065,15 +2025,15 @@ public final class ActiveServices {
      */
     @GuardedBy("mAm")
     public void setServiceForegroundLocked(ComponentName className, IBinder token,
-            int id, Notification notification, int flags, int foregroundServiceType,
-            int callingUid, int callingPid) {
-        final int userId = UserHandle.getUserId(callingUid);
+            int id, Notification notification, int flags, int foregroundServiceType) {
+        final int userId = UserHandle.getCallingUserId();
+        final int callingUid = mAm.mInjector.getCallingUid();
         final long origId = mAm.mInjector.clearCallingIdentity();
         try {
             ServiceRecord r = findServiceLocked(className, token, userId);
             if (r != null) {
                 setServiceForegroundInnerLocked(r, id, notification, flags, foregroundServiceType,
-                        callingUid, callingPid, /* systemRequestedTransition= */ false);
+                        callingUid, /* systemRequestedTransition= */ false);
             }
         } finally {
             mAm.mInjector.restoreCallingIdentity(origId);
@@ -2388,7 +2348,7 @@ public final class ActiveServices {
     @GuardedBy("mAm")
     private void setServiceForegroundInnerLocked(final ServiceRecord r, int id,
             Notification notification, int flags, int foregroundServiceType,
-            int callingUidIfStart, int callingPidIfStart, boolean systemRequestedTransition) {
+            int callingUidIfStart, boolean systemRequestedTransition) {
         if (id != 0) {
             if (notification == null) {
                 throw new IllegalArgumentException("null notification");
@@ -2884,7 +2844,6 @@ public final class ActiveServices {
                         }
                         mAm.mProcessStateController.setIsForegroundService(r, true);
 
-                        final long combinedFlags = r.getCombinedServiceBindFlags();
                         PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "fgs_start")
                                 .usingProcessNamedTrack(FG_SERVICE_STATE_TRACK_NAME.hashCode(),
                                         FG_SERVICE_STATE_TRACK_NAME)
@@ -2892,13 +2851,8 @@ public final class ActiveServices {
                                 .beginNested(FG_SERVICE_STATE_CHANGED_EVENT)
                                 .addField(UID, getServiceUid(r))
                                 .addField(PID, r.getHostPid())
-                                .addField(CALLER_UID, callingUidIfStart)
-                                .addField(CALLER_PID, callingPidIfStart)
                                 .addField(COMPONENT_NAME, r.shortInstanceName)
                                 .addField(FOREGROUND_SERVICE_TYPE, foregroundServiceType)
-                                .addField(BIND_FLAGS_32, getBindFlags32(combinedFlags))
-                                .addField(BIND_FLAGS_32_TO_64,
-                                        getBindFlags32To64(combinedFlags))
                                 .endNested()
                                 .endProto()
                                 .emit();
@@ -3031,7 +2985,6 @@ public final class ActiveServices {
 
                 mAm.mProcessStateController.setIsForegroundService(r, false);
 
-                final long combinedFlags = r.getCombinedServiceBindFlags();
                 PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "fgs_stop")
                         .usingProcessNamedTrack(
                                 FG_SERVICE_STATE_TRACK_NAME.hashCode(), FG_SERVICE_STATE_TRACK_NAME)
@@ -3039,11 +2992,7 @@ public final class ActiveServices {
                         .beginNested(FG_SERVICE_STATE_CHANGED_EVENT)
                         .addField(UID, getServiceUid(r))
                         .addField(PID, r.getHostPid())
-                        .addField(CALLER_UID, callingUidIfStart)
-                        .addField(CALLER_PID, callingPidIfStart)
                         .addField(COMPONENT_NAME, r.shortInstanceName)
-                        .addField(BIND_FLAGS_32, getBindFlags32(combinedFlags))
-                        .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(combinedFlags))
                         .endNested()
                         .endProto()
                         .emit();
@@ -4309,7 +4258,6 @@ public final class ActiveServices {
         }
     }
 
-    @GuardedBy("mAm")
     private boolean updateServiceClientActivitiesLocked(ProcessServiceRecord psr,
             ConnectionRecord modCr, boolean updateLru) {
         if (modCr != null && modCr.binding.client != null) {
@@ -4353,12 +4301,13 @@ public final class ActiveServices {
             String resolvedType, final IServiceConnection connection, long flags,
             String instanceName, boolean isSdkSandboxService, int sdkSandboxClientAppUid,
             String sdkSandboxClientAppPackage, IApplicationThread sdkSandboxClientApplicationThread,
-            String callingPackage, @CanBeCURRENT @UserIdInt final int userId,
-            int callingUid, int callingPid)
+            String callingPackage, @CanBeCURRENT @UserIdInt final int userId)
             throws TransactionTooLargeException {
         if (DEBUG_SERVICE) Slog.v(TAG_SERVICE, "bindService: " + service
                 + " type=" + resolvedType + " conn=" + connection.asBinder()
                 + " flags=0x" + Long.toHexString(flags));
+        final int callingPid = mAm.mInjector.getCallingPid();
+        final int callingUid = mAm.mInjector.getCallingUid();
         final ProcessRecord callerApp = mAm.getRecordForAppLOSP(caller);
         if (callerApp == null) {
             throw new SecurityException(
@@ -4516,7 +4465,7 @@ public final class ActiveServices {
         // when done to start the bound service's process to completing the binding.
         boolean permissionsReviewRequired = !packageFrozen
                 && !requestStartTargetPermissionsReviewIfNeededLocked(s, callingPackage, null,
-                        callingUid, callingPid, service, callerFg, userId, true, connection);
+                        callingUid, service, callerFg, userId, true, connection);
 
         final long origId = mAm.mInjector.clearCallingIdentity();
 
@@ -4717,8 +4666,6 @@ public final class ActiveServices {
                     .addField(INTENT_ACTION, service.getAction())
                     .addField(CALLER_UID, callingUid)
                     .addField(CALLER_PID, callingPid)
-                    .addField(BIND_FLAGS_32, getBindFlags32(flags))
-                    .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(flags))
                     .endNested()
                     .endProto()
                     .emit();
@@ -4744,7 +4691,6 @@ public final class ActiveServices {
                 try {
                     IBinder serviceBinder = createPccProxyIfNeeded(c, b.intent.binder);
 
-                    traceServiceConnectionAdded(c);
                     c.conn.connected(clientSideComponentName, serviceBinder, session, false);
                 } catch (Exception e) {
                     Slog.w(TAG, "Failure sending service " + s.shortInstanceName
@@ -4804,15 +4750,13 @@ public final class ActiveServices {
                 .write();
     }
 
-    void publishServiceLocked(ServiceRecord r, IntentBindRecord b, IBinder service,
-            int callingUid, int callingPid) {
+    void publishServiceLocked(ServiceRecord r, IntentBindRecord b, IBinder service) {
         final long origId = mAm.mInjector.clearCallingIdentity();
         try {
             if (DEBUG_SERVICE) Slog.v(TAG_SERVICE, "PUBLISHING " + r
                     + " " + b.intent.getIntent() + ": " + service);
 
             if (r != null) {
-                final long combinedFlags = r.getCombinedServiceBindFlags();
                 PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_published")
                         .usingProcessNamedTrack(
                                 SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
@@ -4820,11 +4764,7 @@ public final class ActiveServices {
                         .beginNested(SERVICE_STATE_CHANGED_EVENT)
                         .addField(UID, getServiceUid(r))
                         .addField(PID, r.getHostPid())
-                        .addField(CALLER_UID, callingUid)
-                        .addField(CALLER_PID, callingPid)
                         .addField(COMPONENT_NAME, r.shortInstanceName)
-                        .addField(BIND_FLAGS_32, getBindFlags32(combinedFlags))
-                        .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(combinedFlags))
                         .endNested()
                         .endProto()
                         .emit();
@@ -4861,7 +4801,6 @@ public final class ActiveServices {
                             try {
                                 IBinder serviceBinder = createPccProxyIfNeeded(c, service);
 
-                                traceServiceConnectionAdded(c);
                                 c.conn.connected(clientSideComponentName, serviceBinder, session,
                                         false);
                             } catch (Exception e) {
@@ -4919,13 +4858,11 @@ public final class ActiveServices {
     }
 
     boolean unbindServiceConnectionsLocked(IBinder binder,
-                                           ArrayList<ConnectionRecord> clist, int callingUid,
-                                           int callingPid) {
+                                           ArrayList<ConnectionRecord> clist) {
         boolean needOomAdj = false;
         while (clist.size() > 0) {
             final ConnectionRecord r = clist.get(0);
-            final int serviceBindingOomAdjPolicy = removeConnectionLocked(r, null, null, true,
-                    callingUid, callingPid);
+            final int serviceBindingOomAdjPolicy = removeConnectionLocked(r, null, null, true);
             if (clist.size() > 0 && clist.get(0) == r) {
                 // In case it didn't get removed above, do it now.
                 Slog.wtf(TAG, "Connection " + r + " not removed for binder " + binder);
@@ -4956,7 +4893,7 @@ public final class ActiveServices {
         return needOomAdj;
     }
 
-    boolean unbindServiceLocked(IServiceConnection connection, int callingUid, int callingPid) {
+    boolean unbindServiceLocked(IServiceConnection connection) {
         IBinder binder = connection.asBinder();
         if (DEBUG_SERVICE) Slog.v(TAG_SERVICE, "unbindService: conn=" + binder);
         ArrayList<ConnectionRecord> clist = mServiceConnections.get(binder);
@@ -4965,6 +4902,9 @@ public final class ActiveServices {
                   + connection.asBinder());
             return false;
         }
+
+        final int callingPid = mAm.mInjector.getCallingPid();
+        final int callingUid = mAm.mInjector.getCallingUid();
 
         if (clist.size() > 0) {
             final ConnectionRecord r = clist.get(0);
@@ -4997,8 +4937,7 @@ public final class ActiveServices {
                 Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "unbindServiceLocked: " + info);
             }
 
-            boolean needOomAdj = unbindServiceConnectionsLocked(binder, clist, callingUid,
-                    callingPid);
+            boolean needOomAdj = unbindServiceConnectionsLocked(binder, clist);
 
             if (needOomAdj) {
                 if (Flags.pscBatchServiceUpdates()) {
@@ -5084,8 +5023,7 @@ public final class ActiveServices {
     }
 
     private boolean updateServiceBindingsSingleUnbindLocked(IBinder binder,
-                                          ArrayList<ConnectionRecord> clist, int callingUid,
-                                          int callingPid) {
+                                          ArrayList<ConnectionRecord> clist) {
         if (DEBUG_SERVICE) Slog.v(TAG_SERVICE, "updateServiceBindingsSingleUnbind: conn=" + binder);
 
         if (Trace.isTagEnabled(Trace.TRACE_TAG_ACTIVITY_MANAGER)) {
@@ -5094,7 +5032,7 @@ public final class ActiveServices {
         }
         boolean needOomAdj = false;
         try {
-            needOomAdj = unbindServiceConnectionsLocked(binder, clist, callingUid, callingPid);
+            needOomAdj = unbindServiceConnectionsLocked(binder, clist);
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
         }
@@ -5119,8 +5057,7 @@ public final class ActiveServices {
         return needOomAdj;
     }
 
-    private boolean updateServiceBindingsSingleLocked(BindUpdateInfo update, int callingUid,
-            int callingPid) {
+    private boolean updateServiceBindingsSingleLocked(BindUpdateInfo update) {
         final IBinder binder = update.connection;
         final ArrayList<ConnectionRecord> clist = mServiceConnections.get(binder);
         if (clist == null) {
@@ -5129,8 +5066,7 @@ public final class ActiveServices {
 
         boolean needOomAdj = false;
         if (update.unbind) {
-            needOomAdj = updateServiceBindingsSingleUnbindLocked(binder, clist, callingUid,
-                    callingPid);
+            needOomAdj = updateServiceBindingsSingleUnbindLocked(binder, clist);
         } else {
             needOomAdj = updateServiceBindingsSingleRebindLocked(binder, clist, update.flags);
         }
@@ -5138,8 +5074,8 @@ public final class ActiveServices {
         return needOomAdj;
     }
 
-    void updateServiceBindingsLocked(List<BindUpdateInfo> updates, int callingUid,
-            int callingPid) {
+    void updateServiceBindingsLocked(List<BindUpdateInfo> updates) {
+        final int callingPid = mAm.mInjector.getCallingPid();
         final long origId = mAm.mInjector.clearCallingIdentity();
         if (Trace.isTagEnabled(Trace.TRACE_TAG_ACTIVITY_MANAGER)) {
             Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "updateServiceBindingsLocked()");
@@ -5148,7 +5084,7 @@ public final class ActiveServices {
                 OOM_ADJ_REASON_BATCH_UPDATE_REQUEST)) {
             boolean needOomAdj = false;
             for (int i = 0, size = updates.size(); i < size; i++) {
-                if (updateServiceBindingsSingleLocked(updates.get(i), callingUid, callingPid)) {
+                if (updateServiceBindingsSingleLocked(updates.get(i))) {
                     needOomAdj = true;
                 }
             }
@@ -6034,9 +5970,6 @@ public final class ActiveServices {
 
         performScheduleRestartLocked(r, "Scheduling", reason, now);
 
-        final int callingUid = mAm.mInjector.getCallingUid();
-        final int callingPid = mAm.mInjector.getCallingPid();
-        final long combinedFlags = r.getCombinedServiceBindFlags();
         PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_restart_scheduled")
                 .usingProcessNamedTrack(
                         SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
@@ -6044,12 +5977,8 @@ public final class ActiveServices {
                 .beginNested(SERVICE_STATE_CHANGED_EVENT)
                 .addField(UID, getServiceUid(r))
                 .addField(PID, r.getHostPid())
-                .addField(CALLER_UID, callingUid)
-                .addField(CALLER_PID, callingPid)
                 .addField(COMPONENT_NAME, r.shortInstanceName)
                 .addField(REASON_ENUM, serviceRestartReasonToProtoEnum(reason))
-                .addField(BIND_FLAGS_32, getBindFlags32(combinedFlags))
-                .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(combinedFlags))
                 .endNested()
                 .endProto()
                 .emit();
@@ -6464,8 +6393,6 @@ public final class ActiveServices {
             boolean whileRestarting, boolean permissionsReviewRequired, boolean packageFrozen,
             boolean enqueueOomAdj, @ServiceBindingOomAdjPolicy int serviceBindingOomAdjPolicy)
             throws TransactionTooLargeException {
-        final int callingUid = mAm.mInjector.getCallingUid();
-        final int callingPid = mAm.mInjector.getCallingPid();
         if (r.getHostProcess() != null && r.getHostProcess().isThreadReady()) {
             r.updateOomAdjSeq();
             sendServiceArgsLocked(r, execInFg, false);
@@ -6504,8 +6431,7 @@ public final class ActiveServices {
                     + getServiceUid(r) + " for service "
                     + r.intent.getIntent() + ": user " + r.userId + " is stopped";
             Slog.w(TAG, msg);
-            bringDownServiceLocked(r, enqueueOomAdj, serviceBindingOomAdjPolicy,
-                    callingUid, callingPid);
+            bringDownServiceLocked(r, enqueueOomAdj, serviceBindingOomAdjPolicy);
             return msg;
         }
 
@@ -6660,8 +6586,7 @@ public final class ActiveServices {
                         + getServiceUid(r) + " for service "
                         + r.intent.getIntent() + ": process is bad";
                 Slog.w(TAG, msg);
-                bringDownServiceLocked(r, enqueueOomAdj, serviceBindingOomAdjPolicy,
-                        callingUid, callingPid);
+                bringDownServiceLocked(r, enqueueOomAdj, serviceBindingOomAdjPolicy);
                 return msg;
             }
             mAm.mProcessList.getAppStartInfoTracker().handleProcessServiceStart(startTimeNs, app,
@@ -6693,8 +6618,7 @@ public final class ActiveServices {
             if (r.isStartRequested()) {
                 if (DEBUG_DELAYED_STARTS) Slog.v(TAG_SERVICE,
                         "Applying delayed stop (in bring up): " + r);
-                stopServiceLocked(r, enqueueOomAdj, serviceBindingOomAdjPolicy,
-                        callingUid, callingPid);
+                stopServiceLocked(r, enqueueOomAdj, serviceBindingOomAdjPolicy);
             }
         }
 
@@ -6772,8 +6696,6 @@ public final class ActiveServices {
             IApplicationThread thread, int pid, UidRecord uidRecord, boolean execInFg,
             boolean enqueueOomAdj, @ServiceBindingOomAdjPolicy int serviceBindingOomAdjPolicy)
             throws RemoteException {
-        final int callingUid = mAm.mInjector.getCallingUid();
-        final int callingPid = mAm.mInjector.getCallingPid();
         if (thread == null) {
             throw new RemoteException();
         }
@@ -6912,8 +6834,7 @@ public final class ActiveServices {
             if (r.isStartRequested()) {
                 if (DEBUG_DELAYED_STARTS) Slog.v(TAG_SERVICE,
                         "Applying delayed stop (from start): " + r);
-                stopServiceLocked(r, enqueueOomAdj, serviceBindingOomAdjPolicy,
-                        callingUid, callingPid);
+                stopServiceLocked(r, enqueueOomAdj, serviceBindingOomAdjPolicy);
             }
         }
     }
@@ -7038,8 +6959,7 @@ public final class ActiveServices {
 
     private void bringDownServiceIfNeededLocked(ServiceRecord r, boolean knowConn,
             boolean hasConn, boolean enqueueOomAdj,
-            @ServiceBindingOomAdjPolicy int serviceBindingOomAdjPolicy, String debugReason,
-            int callingUid, int callingPid) {
+            @ServiceBindingOomAdjPolicy int serviceBindingOomAdjPolicy, String debugReason) {
         if (DEBUG_SERVICE) {
             Slog.i(TAG, "Bring down service for " + debugReason + " :" + r.toString());
         }
@@ -7053,13 +6973,11 @@ public final class ActiveServices {
             return;
         }
 
-        bringDownServiceLocked(r, enqueueOomAdj, serviceBindingOomAdjPolicy, callingUid,
-                callingPid);
+        bringDownServiceLocked(r, enqueueOomAdj, serviceBindingOomAdjPolicy);
     }
 
     private void bringDownServiceLocked(ServiceRecord r, boolean enqueueOomAdj,
-            @ServiceBindingOomAdjPolicy int serviceBindingOomAdjPolicy, int callingUid,
-            int callingPid) {
+            @ServiceBindingOomAdjPolicy int serviceBindingOomAdjPolicy) {
         try (SyncBatchSession batch = mAm.mProcessStateController.startServiceBatchSession(
                 OOM_ADJ_REASON_STOP_SERVICE)) {
             if (batch != null && (serviceBindingOomAdjPolicy
@@ -7167,7 +7085,6 @@ public final class ActiveServices {
                 }
             }
 
-            final long combinedFlags = r.getCombinedServiceBindFlags();
             PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_destroy")
                     .usingProcessNamedTrack(
                             SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
@@ -7175,11 +7092,7 @@ public final class ActiveServices {
                     .beginNested(SERVICE_STATE_CHANGED_EVENT)
                     .addField(UID, getServiceUid(r))
                     .addField(PID, r.getHostPid())
-                    .addField(CALLER_UID, callingUid)
-                    .addField(CALLER_PID, callingPid)
                     .addField(COMPONENT_NAME, r.shortInstanceName)
-                    .addField(BIND_FLAGS_32, getBindFlags32(combinedFlags))
-                    .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(combinedFlags))
                     .endNested()
                     .endProto()
                     .emit();
@@ -7398,8 +7311,7 @@ public final class ActiveServices {
      */
     @ServiceBindingOomAdjPolicy
     int removeConnectionLocked(ConnectionRecord c, ProcessRecord skipApp,
-            ActivityServiceConnectionsHolder skipAct, boolean enqueueOomAdj, int callingUid,
-            int callingPid) {
+            ActivityServiceConnectionsHolder skipAct, boolean enqueueOomAdj) {
         removePccProxyIfNeeded(c);
 
         IBinder binder = c.conn.asBinder();
@@ -7416,8 +7328,6 @@ public final class ActiveServices {
                 .addField(COMPONENT_NAME, s.shortInstanceName)
                 .addField(CALLER_UID, b.client.uid)
                 .addField(CALLER_PID, b.client.getPid())
-                .addField(BIND_FLAGS_32, getBindFlags32(c.getFlags()))
-                .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(c.getFlags()))
                 .endNested()
                 .endProto()
                 .emit();
@@ -7544,29 +7454,11 @@ public final class ActiveServices {
                         }
                     }
                     bringDownServiceIfNeededLocked(s, true, hasAutoCreate, enqueueOomAdj,
-                            serviceBindingOomAdjPolicy, "removeConnection", callingUid,
-                            callingPid);
+                            serviceBindingOomAdjPolicy, "removeConnection");
                 }
             }
         }
         return serviceBindingOomAdjPolicy;
-    }
-
-    private void traceServiceConnectionAdded(ConnectionRecord c) {
-        final ServiceRecord s = c.binding.service;
-        PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_connection_added")
-                .usingProcessNamedTrack(
-                        SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
-                .beginProto()
-                .beginNested(SERVICE_STATE_CHANGED_EVENT)
-                .addField(UID, getServiceUid(s))
-                .addField(PID, s.getHostPid())
-                .addField(COMPONENT_NAME, s.shortInstanceName)
-                .addField(BIND_FLAGS_32, getBindFlags32(c.getFlags()))
-                .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(c.getFlags()))
-                .endNested()
-                .endProto()
-                .emit();
     }
 
     void serviceDoneExecutingLocked(ServiceRecord r, int type, int startId, int res,
@@ -7791,12 +7683,9 @@ public final class ActiveServices {
         return serviceRecord.serviceInfo.getUid();
     }
 
-    @GuardedBy("mAm")
     boolean attachApplicationLocked(ProcessRecord proc, String processName)
             throws RemoteException {
         boolean didSomething = false;
-        final int callingUid = mAm.mInjector.getCallingUid();
-        final int callingPid = mAm.mInjector.getCallingPid();
 
         // Update the app background restriction of the caller
         mAm.mProcessStateController.setBackgroundRestricted(proc,
@@ -7835,8 +7724,7 @@ public final class ActiveServices {
                         // longer needed.  This could happen because bringDownServiceIfNeeded
                         // won't bring down a service that is pending...  so now the pending
                         // is done, so let's drop it.
-                        bringDownServiceLocked(sr, true, SERVICE_BIND_OOMADJ_POLICY_LEGACY,
-                                callingUid, callingPid);
+                        bringDownServiceLocked(sr, true, SERVICE_BIND_OOMADJ_POLICY_LEGACY);
                     }
                     if (Flags.pscBatchServiceUpdates()) {
                         // Do nothing. The ProcessStateController BatchSession close
@@ -7887,8 +7775,6 @@ public final class ActiveServices {
     }
 
     void processStartTimedOutLocked(ProcessRecord proc) {
-        final int callingUid = mAm.mInjector.getCallingUid();
-        final int callingPid = mAm.mInjector.getCallingPid();
         try (var unused = mAm.mProcessStateController.startServiceBatchSession(
                 OOM_ADJ_REASON_PROCESS_END)) {
             boolean needOomAdj = false;
@@ -7903,8 +7789,7 @@ public final class ActiveServices {
                     size = mPendingServices.size();
                     i--;
                     needOomAdj = true;
-                    bringDownServiceLocked(sr, true, SERVICE_BIND_OOMADJ_POLICY_LEGACY,
-                            callingUid, callingPid);
+                    bringDownServiceLocked(sr, true, SERVICE_BIND_OOMADJ_POLICY_LEGACY);
                 }
             }
             if (needOomAdj) {
@@ -7955,15 +7840,14 @@ public final class ActiveServices {
     }
 
     boolean bringDownDisabledPackageServicesLocked(String packageName, Set<String> filterByClasses,
-            int userId, boolean evenPersistent, boolean fullStop, boolean doit,
-            int callingUid, int callingPid) {
+            int userId, boolean evenPersistent, boolean fullStop, boolean doit) {
         return bringDownDisabledPackageServicesLocked(packageName, filterByClasses, userId,
-                evenPersistent, fullStop, doit, INVALID_ADJ, callingUid, callingPid);
+                evenPersistent, fullStop, doit, INVALID_ADJ);
     }
 
     boolean bringDownDisabledPackageServicesLocked(String packageName, Set<String> filterByClasses,
             int userId, boolean evenPersistent, boolean fullStop, boolean doit,
-            @OomAdjust int minOomAdj, int callingUid, int callingPid) {
+            @OomAdjust int minOomAdj) {
         boolean didSomething = false;
 
         final ArrayList<ServiceRecord> tmpCollectionResults;
@@ -8009,7 +7893,7 @@ public final class ActiveServices {
                     final int size = tmpCollectionResults.size();
                     for (int i = size - 1; i >= 0; i--) {
                         bringDownServiceLocked(tmpCollectionResults.get(i), true,
-                                SERVICE_BIND_OOMADJ_POLICY_LEGACY, callingUid, callingPid);
+                                SERVICE_BIND_OOMADJ_POLICY_LEGACY);
                     }
                     if (Flags.pscBatchServiceUpdates()) {
                         // Do nothing. The ProcessStateController BatchSession close
@@ -8110,8 +7994,6 @@ public final class ActiveServices {
     }
 
     void cleanUpServices(int userId, ComponentName component, Intent baseIntent) {
-        final int callingUid = mAm.mInjector.getCallingUid();
-        final int callingPid = mAm.mInjector.getCallingPid();
         ArrayList<ServiceRecord> services = new ArrayList<>();
         ArrayMap<ComponentName, ServiceRecord> alls = getServicesLocked(userId);
         for (int i = alls.size() - 1; i >= 0; i--) {
@@ -8131,8 +8013,7 @@ public final class ActiveServices {
                     if ((sr.serviceInfo.flags & ServiceInfo.FLAG_STOP_WITH_TASK) != 0) {
                         Slog.i(TAG, "Stopping service " + sr.shortInstanceName + ": remove task");
                         needOomAdj = true;
-                        stopServiceLocked(sr, true, SERVICE_BIND_OOMADJ_POLICY_LEGACY,
-                                callingUid, callingPid);
+                        stopServiceLocked(sr, true, SERVICE_BIND_OOMADJ_POLICY_LEGACY);
                     } else {
                         sr.pendingStarts.add(new ServiceRecord.StartItem(sr, true,
                                 sr.getLastStartId(), baseIntent, null, 0, 0, null, null,
@@ -8162,8 +8043,6 @@ public final class ActiveServices {
 
     final void killServicesLocked(ProcessRecord app, boolean allowRestart) {
         final ProcessServiceRecord psr = app.mServices;
-        final int callingUid = mAm.mInjector.getCallingUid();
-        final int callingPid = mAm.mInjector.getCallingPid();
         // Report disconnected services.
         if (false) {
             // XXX we are letting the client link to the service for
@@ -8196,8 +8075,7 @@ public final class ActiveServices {
             // Clean up any connections this application has to other services.
             for (int i = psr.numberOfConnections() - 1; i >= 0; i--) {
                 ConnectionRecord r = psr.getConnectionAt(i);
-                removeConnectionLocked(r, app, null, true,
-                        callingUid, callingPid);
+                removeConnectionLocked(r, app, null, true);
             }
             updateServiceConnectionActivitiesLocked(psr);
             mAm.mProcessStateController.removeAllConnections(psr);
@@ -8309,12 +8187,10 @@ public final class ActiveServices {
                     EventLog.writeEvent(EventLogTags.AM_SERVICE_CRASHED_TOO_MUCH,
                             sr.userId, sr.crashCount, sr.shortInstanceName,
                             sr.getHostProcess() != null ? sr.getHostProcess().getPid() : -1);
-                    bringDownServiceLocked(sr, true, SERVICE_BIND_OOMADJ_POLICY_LEGACY,
-                            callingUid, callingPid);
+                    bringDownServiceLocked(sr, true, SERVICE_BIND_OOMADJ_POLICY_LEGACY);
                 } else if (!allowRestart
                         || !mAm.mUserController.isUserRunning(sr.userId, 0)) {
-                    bringDownServiceLocked(sr, true, SERVICE_BIND_OOMADJ_POLICY_LEGACY,
-                            callingUid, callingPid);
+                    bringDownServiceLocked(sr, true, SERVICE_BIND_OOMADJ_POLICY_LEGACY);
                 } else {
                     final boolean scheduled = scheduleServiceRestartLocked(sr,
                             true /* allowCancel */);
@@ -8323,8 +8199,7 @@ public final class ActiveServices {
                     // extreme case of so many attempts to deliver a command
                     // that it failed we also will stop it here.
                     if (!scheduled) {
-                        bringDownServiceLocked(sr, true, SERVICE_BIND_OOMADJ_POLICY_LEGACY,
-                                callingUid, callingPid);
+                        bringDownServiceLocked(sr, true, SERVICE_BIND_OOMADJ_POLICY_LEGACY);
                     } else if (sr.canStopIfKilled(false /* isStartCanceled */)) {
                         // Update to stopped state because the explicit start is gone. The
                         // service is scheduled to restart for other reason (e.g. connections) so
@@ -8576,9 +8451,7 @@ public final class ActiveServices {
                 description);
 
         // New anrId could be generated if empty or collisions with other Anr IDs occurred.
-        if (timeoutRecord != null) {
-            serviceRecord.mOriginationAnrId = timeoutRecord.getOriginationId();
-        }
+        serviceRecord.mOriginationAnrId = timeoutRecord.getOriginationId();
     }
 
     /**
@@ -8597,9 +8470,7 @@ public final class ActiveServices {
                 elapsedTimeMs,
                 mAm.mConstants.mServiceStartForegroundTimeoutMs,
                 description);
-        if (timeoutRecord != null) {
-            serviceRecord.mOriginationAnrId = timeoutRecord.getOriginationId();
-        }
+        serviceRecord.mOriginationAnrId = timeoutRecord.getOriginationId();
     }
 
     /**
@@ -8650,7 +8521,7 @@ public final class ActiveServices {
                 elapsedTimeMs,
                 timeoutMs,
                 description);
-        if (serviceRecord != null && timeoutRecord != null) {
+        if (serviceRecord != null) {
             serviceRecord.mOriginationAnrId = timeoutRecord.getOriginationId();
         }
     }
@@ -8743,8 +8614,6 @@ public final class ActiveServices {
             timeoutRecord.mLatencyTracker.waitingOnAMSLockStarted();
             synchronized (mAm) {
                 timeoutRecord.mLatencyTracker.waitingOnAMSLockEnded();
-                final int callingUid = mAm.mInjector.getCallingUid();
-                final int callingPid = mAm.mInjector.getCallingPid();
                 if (!r.fgRequired || !r.fgWaiting || r.destroying) {
                     mServiceFGAnrTimer.discard(r);
                     return;
@@ -8763,8 +8632,7 @@ public final class ActiveServices {
                     Slog.i(TAG, "Service foreground-required timeout for " + r);
                 }
                 r.fgWaiting = false;
-                stopServiceLocked(r, false, SERVICE_BIND_OOMADJ_POLICY_LEGACY,
-                        callingUid, callingPid);
+                stopServiceLocked(r, false, SERVICE_BIND_OOMADJ_POLICY_LEGACY);
             }
 
             if (app != null) {
@@ -10536,8 +10404,6 @@ public final class ActiveServices {
      * @param options an ForegroundServiceDelegationOptions object.
      */
     void stopForegroundServiceDelegateLocked(@NonNull ForegroundServiceDelegationOptions options) {
-        final int callingUid = mAm.mInjector.getCallingUid();
-        final int callingPid = mAm.mInjector.getCallingPid();
         ServiceRecord r = null;
         for (int i = mFgsDelegations.size() - 1; i >= 0; i--) {
             if (mFgsDelegations.keyAt(i).mOptions.isSameDelegate(options)) {
@@ -10548,8 +10414,7 @@ public final class ActiveServices {
         }
         if (r != null) {
             r.updateOomAdjSeq();
-            bringDownServiceLocked(r, false, SERVICE_BIND_OOMADJ_POLICY_LEGACY,
-                    callingUid, callingPid);
+            bringDownServiceLocked(r, false, SERVICE_BIND_OOMADJ_POLICY_LEGACY);
         } else {
             Slog.e(TAG, "stopForegroundServiceDelegateLocked delegate does not exist "
                     + options.getDescription());
@@ -10563,8 +10428,6 @@ public final class ActiveServices {
      * @param connection an ServiceConnection object.
      */
     void stopForegroundServiceDelegateLocked(@NonNull ServiceConnection connection) {
-        final int callingUid = mAm.mInjector.getCallingUid();
-        final int callingPid = mAm.mInjector.getCallingPid();
         ServiceRecord r = null;
         for (int i = mFgsDelegations.size() - 1; i >= 0; i--) {
             final ForegroundServiceDelegation d = mFgsDelegations.keyAt(i);
@@ -10577,8 +10440,7 @@ public final class ActiveServices {
         }
         if (r != null) {
             r.updateOomAdjSeq();
-            bringDownServiceLocked(r, false, SERVICE_BIND_OOMADJ_POLICY_LEGACY,
-                    callingUid, callingPid);
+            bringDownServiceLocked(r, false, SERVICE_BIND_OOMADJ_POLICY_LEGACY);
         } else {
             Slog.e(TAG, "stopForegroundServiceDelegateLocked delegate does not exist");
         }
@@ -10620,8 +10482,7 @@ public final class ActiveServices {
                             setServiceForegroundInnerLocked(sr, sr.foregroundId,
                                     sr.foregroundNoti, /* flags */ 0,
                                     ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
-                                    /* callingUidStart */ 0, /* callingPidStart */ 0,
-                                    /* systemRequestedTransition */ true);
+                                    /* callingUidStart */ 0, /* systemRequestedTransition */ true);
                         } catch (Exception e) {
                             Slog.w(TAG,
                                     "Exception in system initiated foreground service transition "
@@ -10678,7 +10539,7 @@ public final class ActiveServices {
                             setServiceForegroundInnerLocked(sr, /* id */ 0,
                                     /* notification */ null, /* flags */ 0,
                                     /* foregroundServiceType */ 0, /* callingUidStart */ 0,
-                                    /* callingPidStart */ 0, /* systemRequestedTransition */ true);
+                                    /* systemRequestedTransition */ true);
                         } catch (Exception e) {
                             Slog.wtf(TAG,
                                     "Exception in system initiated background service transition "
@@ -10735,13 +10596,5 @@ public final class ActiveServices {
         }
         return mCachedDeviceProvisioningPackage != null
                 && mCachedDeviceProvisioningPackage.equals(packageName);
-    }
-
-    private static int getBindFlags32(@Context.BindServiceFlagsLongBits long flags) {
-        return (int) flags;
-    }
-
-    private static int getBindFlags32To64(@Context.BindServiceFlagsLongBits long flags) {
-        return (int) (flags >>> 32);
     }
 }

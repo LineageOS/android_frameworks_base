@@ -147,7 +147,7 @@ public class ContentProviderHelper {
     }
 
     ContentProviderHolder getContentProvider(IApplicationThread caller, String callingPackage,
-            String name, int userId, boolean stable, int callingUid, int callingPid) {
+            String name, int userId, boolean stable) {
         mService.enforceNotIsolatedCaller("getContentProvider");
         if (caller == null) {
             String msg = "null IApplicationThread when getting content provider " + name;
@@ -156,6 +156,8 @@ public class ContentProviderHelper {
         }
         // The incoming user check is now handled in checkContentProviderPermissionLocked() to deal
         // with cross-user grant.
+        final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         if (callingPackage != null && mService.mAppOpsService.checkPackage(
                 callingUid, callingPackage) != AppOpsManager.MODE_ALLOWED) {
             throw new SecurityException("Given calling package " + callingPackage
@@ -166,15 +168,15 @@ public class ContentProviderHelper {
     }
 
     ContentProviderHolder getContentProviderExternal(
-            String name, int userId, IBinder token, String tag, int callingUid, int callingPid) {
+            String name, int userId, IBinder token, String tag) {
         mService.enforceCallingPermission(
                 android.Manifest.permission.ACCESS_CONTENT_PROVIDERS_EXTERNALLY,
                 "Do not have permission in call getContentProviderExternal()");
-        userId = mService.mUserController.handleIncomingUser(callingPid,
-                callingUid, userId, false, ActivityManagerInternal.ALLOW_FULL_ONLY,
+        userId = mService.mUserController.handleIncomingUser(Binder.getCallingPid(),
+                Binder.getCallingUid(), userId, false, ActivityManagerInternal.ALLOW_FULL_ONLY,
                 "getContentProvider", null);
-        return getContentProviderExternalUnchecked(name, token, callingUid,
-                callingPid, tag != null ? tag : "*external*", userId);
+        return getContentProviderExternalUnchecked(name, token, Binder.getCallingUid(),
+                Binder.getCallingPid(), tag != null ? tag : "*external*", userId);
     }
 
     ContentProviderHolder getContentProviderExternalUnchecked(String name, IBinder token,
@@ -771,8 +773,7 @@ public class ContentProviderHelper {
         checkTime(startTime, "getContentProviderImpl: after checkContentProviderPermission");
     }
 
-    void publishContentProviders(IApplicationThread caller, List<ContentProviderHolder> providers,
-            int callingUid, int callingPid) {
+    void publishContentProviders(IApplicationThread caller, List<ContentProviderHolder> providers) {
         if (providers == null) {
             return;
         }
@@ -785,7 +786,7 @@ public class ContentProviderHelper {
             }
             if (r == null) {
                 throw new SecurityException("Unable to find app for caller " + caller
-                        + " (pid=" + callingPid
+                        + " (pid=" + Binder.getCallingPid()
                         + ") when publishing content providers");
             }
 
@@ -854,8 +855,6 @@ public class ContentProviderHelper {
                         .addField(UID, r.uid)
                         .addField(PID, r.getPid())
                         .addField(AUTHORITY, dst.mProviderInfo.authority)
-                        .addField(CALLER_UID, callingUid)
-                        .addField(CALLER_PID, callingPid)
                         .endNested()
                         .endProto()
                         .emit();
@@ -1951,7 +1950,7 @@ public class ContentProviderHelper {
      * @return true if the given provider is in launching
      */
     boolean removeDyingProviderLocked(ProcessRecord proc, ContentProviderRecord cpr,
-            boolean always, int callingUid, int callingPid) {
+            boolean always) {
         PerfettoTrace.instant(PROVIDER_STATE_CATEGORY, "provider_died")
                 .usingProcessNamedTrack(
                         PROVIDER_STATE_TRACK_NAME.hashCode(), PROVIDER_STATE_TRACK_NAME)
@@ -1960,8 +1959,6 @@ public class ContentProviderHelper {
                 .addField(UID, cpr.mUid)
                 .addField(PID, cpr.mProc == null ? INVALID_PID : cpr.mProc.getPid())
                 .addField(AUTHORITY, cpr.mProviderInfo.authority)
-                .addField(CALLER_UID, callingUid)
-                .addField(CALLER_PID, callingPid)
                 .endNested()
                 .endProto()
                 .emit();
@@ -2072,8 +2069,6 @@ public class ContentProviderHelper {
         // the process or kill the client waiting for it if this process has
         // gone bad.
         boolean restart = false;
-        final int callingUid = mService.mInjector.getCallingUid();
-        final int callingPid = mService.mInjector.getCallingPid();
         for (int i = mLaunchingProviders.size() - 1; i >= 0; i--) {
             ContentProviderRecord cpr = mLaunchingProviders.get(i);
             if (cpr.mLaunchingApp != app) {
@@ -2087,7 +2082,7 @@ public class ContentProviderHelper {
             if (!alwaysBad && !app.mErrorState.isBad() && cpr.hasConnectionOrHandle()) {
                 restart = true;
             } else {
-                removeDyingProviderLocked(app, cpr, true, callingUid, callingPid);
+                removeDyingProviderLocked(app, cpr, true);
             }
         }
         return restart;

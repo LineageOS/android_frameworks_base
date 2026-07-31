@@ -3336,25 +3336,6 @@ public class ActivityManagerServiceTest {
 
     @SuppressWarnings("GuardedBy")
     @Test
-    public void testForceStopPackageLocked_withCallerUidAndPid() {
-        spyOn(mAms.mProcessList);
-
-        mAms.forceStopPackageLocked(TEST_PACKAGE_NAME, TEST_APP_ID,
-                false /* callerWillRestart */,
-                false /* purgeCache */, true /* doit */, false /* evenPersistent */,
-                false /* uninstalling */, false /* clearUserData */, TEST_USER,
-                TEST_EXIT_REASON_STRING, ApplicationExitInfo.REASON_USER_REQUESTED,
-                ApplicationExitInfo.SUBREASON_FORCE_STOP, TEST_UID, 12345);
-
-        verify(mAms.mProcessList).killPackageProcessesLSP(eq(TEST_PACKAGE_NAME),
-                eq(TEST_APP_ID), eq(TEST_USER), anyInt(), anyBoolean(), anyBoolean(),
-                anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                eq(ApplicationExitInfo.REASON_USER_REQUESTED),
-                eq(ApplicationExitInfo.SUBREASON_FORCE_STOP), anyString());
-    }
-
-    @SuppressWarnings("GuardedBy")
-    @Test
     public void testOnProcessAdded() {
         mAms.mProcessList.addProcessNameLocked(mProcessRecord);
 
