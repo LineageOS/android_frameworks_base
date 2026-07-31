@@ -2702,7 +2702,7 @@ class DesktopTasksController(
         // be closed via the desktop mode decoration.
         NOT_CLOSED_DISABLED_DESKTOP_ENTRY,
         // Did not close task because the task is minimized.
-        NOT_CLOESD_MINIMIZED,
+        NOT_CLOSED_MINIMIZED,
         // Did not close task because the split screen divider is currently flinging, implying the
         // split screen is in the intermediate state.
         NOT_CLOSED_DIVIDER_FLINGING,
@@ -2756,9 +2756,9 @@ class DesktopTasksController(
                     WM_SHELL_DESKTOP_MODE,
                     "closeTask(taskId=%d): %s",
                     taskId,
-                    CloseTaskResult.NOT_CLOESD_MINIMIZED,
+                    CloseTaskResult.NOT_CLOSED_MINIMIZED,
                 )
-                return CloseTaskResult.NOT_CLOESD_MINIMIZED
+                return CloseTaskResult.NOT_CLOSED_MINIMIZED
             }
             val wct = WindowContainerTransaction()
             val runOnTransitionStart =
