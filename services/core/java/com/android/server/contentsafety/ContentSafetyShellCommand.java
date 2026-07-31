@@ -48,7 +48,7 @@ final class ContentSafetyShellCommand extends ShellCommand {
             case "set-service-enabled" -> setServiceEnabled();
             case "clear-feature-enabled-map" -> clearFeatureEnabledMap();
             case "get-feature-enabled-cached" -> getFeatureEnabledCached();
-            default-> handleDefaultCommands(cmd);
+            default -> handleDefaultCommands(cmd);
         };
     }
 
@@ -72,7 +72,8 @@ final class ContentSafetyShellCommand extends ShellCommand {
 
         pw.println("  clear-feature-enabled-map clears the cached featureEnabled map.");
 
-        pw.println("  get-feature-enabled-cached gets the cached value of the settings value of "
+        pw.println(
+                "  get-feature-enabled-cached gets the cached value of the settings value of "
                         + "featureEnabled map.");
     }
 
@@ -120,12 +121,11 @@ final class ContentSafetyShellCommand extends ShellCommand {
         final String contentSafetyPccServiceName = getNextArg();
         final String contentSafetyIsolatedServiceName = getNextArg();
 
-
         if (getRemainingArgsCount() == 0
                 && contentSafetyServiceName == null
                 && contentSafetySettingsServiceName == null
                 && (contentSafetyPccServiceName == null
-                   || contentSafetyIsolatedServiceName == null)) {
+                        || contentSafetyIsolatedServiceName == null)) {
             ContentSafetyManagerService.enforceShellOnly(
                     Binder.getCallingUid(), "resetTemporaryServices");
             mService.resetTemporaryServices();
@@ -142,13 +142,14 @@ final class ContentSafetyShellCommand extends ShellCommand {
         final int duration = Integer.parseInt(getNextArgRequired());
         mService.setTemporaryServices(
                 new ComponentName[] {
-                        ComponentName.unflattenFromString(contentSafetyServiceName),
-                        ComponentName.unflattenFromString(contentSafetySettingsServiceName),
-                        isSandboxedPccService(contentSafetyPccServiceName)
-                        ? ComponentName.unflattenFromString(contentSafetyPccServiceName) : null,
-                        isSandboxedPccService(contentSafetyPccServiceName)
-                        ? null : ComponentName.unflattenFromString(
-                                contentSafetyIsolatedServiceName),
+                    ComponentName.unflattenFromString(contentSafetyServiceName),
+                    ComponentName.unflattenFromString(contentSafetySettingsServiceName),
+                    isSandboxedPccService(contentSafetyPccServiceName)
+                            ? ComponentName.unflattenFromString(contentSafetyPccServiceName)
+                            : null,
+                    isSandboxedPccService(contentSafetyPccServiceName)
+                            ? null
+                            : ComponentName.unflattenFromString(contentSafetyIsolatedServiceName),
                 },
                 duration);
         out.println(

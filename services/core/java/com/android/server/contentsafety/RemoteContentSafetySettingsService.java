@@ -62,10 +62,11 @@ public class RemoteContentSafetySettingsService
                 userId,
                 IContentSafetySettingsService.Stub::asInterface);
 
-        PackageManagerInternal packageManagerInternal = LocalServices.getService(
-                PackageManagerInternal.class);
-        mCallingUid = packageManagerInternal.getPackageUid(serviceName.getPackageName(),
-                PackageManager.MATCH_ANY_USER, userId);
+        PackageManagerInternal packageManagerInternal =
+                LocalServices.getService(PackageManagerInternal.class);
+        mCallingUid =
+                packageManagerInternal.getPackageUid(
+                        serviceName.getPackageName(), PackageManager.MATCH_ANY_USER, userId);
         // Bind right away
         var unused = connect();
     }
@@ -75,9 +76,7 @@ public class RemoteContentSafetySettingsService
         return super.bindService(serviceConnection);
     }
 
-    /**
-     * Returns the UID of the caller that initiated the service binding.
-     */
+    /** Returns the UID of the caller that initiated the service binding. */
     public int getCallingUid() {
         return mCallingUid;
     }

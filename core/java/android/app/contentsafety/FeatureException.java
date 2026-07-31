@@ -31,8 +31,8 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Exception type to be used for errors related to the API
- * {@link android.app.contentsafety.ContentSafetyManager#isFeatureEnabled}
+ * Exception type to be used for errors related to the API {@link
+ * android.app.contentsafety.ContentSafetyManager#isFeatureEnabled}
  */
 @SystemApi
 @SystemService(Context.CONTENT_SAFETY_SERVICE)
@@ -47,27 +47,27 @@ public class FeatureException extends Exception {
     public static final int FEATURE_SETTINGS_ERROR = 1;
 
     /**
-     * Sent when the remote {@link android.service.contentsafety.ContentSafetySettingsService}
-     * is unavailable.
+     * Sent when the remote {@link android.service.contentsafety.ContentSafetySettingsService} is
+     * unavailable.
      */
     public static final int FEATURE_SETTINGS_SERVICE_UNAVAILABLE = 2;
 
     @Hide
     @IntDef(
             value = {
-                    FEATURE_SETTINGS_ERROR_UNKNOWN,
-                    FEATURE_SETTINGS_ERROR,
-                    FEATURE_SETTINGS_SERVICE_UNAVAILABLE
-
+                FEATURE_SETTINGS_ERROR_UNKNOWN,
+                FEATURE_SETTINGS_ERROR,
+                FEATURE_SETTINGS_SERVICE_UNAVAILABLE
             })
     @Target({ElementType.TYPE_USE, ElementType.METHOD, ElementType.PARAMETER, ElementType.FIELD})
     @Retention(RetentionPolicy.SOURCE)
-    @interface FeatureSettingsFailureStatus{ }
+    @interface FeatureSettingsFailureStatus {}
 
     private final int mErrorCode;
 
     /**
      * Creates a new FeatureException with the specified error code.
+     *
      * @param errorCode the error code value.
      */
     public FeatureException(@FeatureSettingsFailureStatus int errorCode) {
@@ -79,5 +79,3 @@ public class FeatureException extends Exception {
         return mErrorCode;
     }
 }
-
-

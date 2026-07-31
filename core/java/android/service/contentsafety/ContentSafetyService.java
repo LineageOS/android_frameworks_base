@@ -52,8 +52,8 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Abstract class for performing content safety checks. Basically implements
- * {@link ContentSafetyService#requestOnGetFeature} that should be called internally by the system service
+ * Abstract class for performing content safety checks. Basically implements {@link
+ * ContentSafetyService#requestOnGetFeature} that should be called internally by the system service
  * before calling the remote API {@link ContentSafetySandboxedService#onCheckContentRequest}.
  *
  * <p>The system's default ContentSafetyService implementation is configured in {@code
@@ -131,9 +131,9 @@ public abstract class ContentSafetyService extends Service {
                 @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY)
                 public List<String> getSupportedMimeTypes() {
                     List<String> types = onGetSupportedMimeTypes();
-                    return types != null ? Collections.unmodifiableList(types)
-                           : Collections.emptyList();
-
+                    return types != null
+                            ? Collections.unmodifiableList(types)
+                            : Collections.emptyList();
                 }
 
                 @Override
@@ -144,7 +144,6 @@ public abstract class ContentSafetyService extends Service {
                                     ContentSafetyService::onCancelClassification,
                                     ContentSafetyService.this,
                                     locusIds));
-
                 }
 
                 @Override
@@ -188,31 +187,30 @@ public abstract class ContentSafetyService extends Service {
 
     /**
      * Wraps the AIDL {@link IGetFeatureCallback} in an {@link OutcomeReceiver} for use by the
-     *      service implementation.
+     * service implementation.
      */
-    private OutcomeReceiver<
-            Map<String, ParcelFileDescriptor>, ContentSafetyException> wrapGetFeatureCallback(
-                    IGetFeatureCallback featureCallback) {
+    private OutcomeReceiver<Map<String, ParcelFileDescriptor>, ContentSafetyException>
+            wrapGetFeatureCallback(IGetFeatureCallback featureCallback) {
         return new OutcomeReceiver<>() {
-                    @Override
-                    public void onResult(Map<String, ParcelFileDescriptor> result) {
-                        try {
+            @Override
+            public void onResult(Map<String, ParcelFileDescriptor> result) {
+                try {
 
-                            featureCallback.onResult(packMapIntoFeatureBundle(result));
-                        } catch (RemoteException ex) {
-                            Slog.e(TAG, "Error sending getFeature result: ", ex);
-                        }
-                    }
+                    featureCallback.onResult(packMapIntoFeatureBundle(result));
+                } catch (RemoteException ex) {
+                    Slog.e(TAG, "Error sending getFeature result: ", ex);
+                }
+            }
 
-                    @Override
-                    public void onError(ContentSafetyException e) {
-                        try {
-                            featureCallback.onError(e.getErrorCode());
-                        } catch (RemoteException ex) {
-                            Slog.e(TAG, "Error sending getFeature: ", e);
-                        }
-                    }
-                };
+            @Override
+            public void onError(ContentSafetyException e) {
+                try {
+                    featureCallback.onError(e.getErrorCode());
+                } catch (RemoteException ex) {
+                    Slog.e(TAG, "Error sending getFeature: ", e);
+                }
+            }
+        };
     }
 
     /**
@@ -224,42 +222,39 @@ public abstract class ContentSafetyService extends Service {
     public void onReady() {}
 
     /**
-     * Provides feature files for a given feature type. These files are typically used by the
-     * {@link ContentSafetySandboxedService} to perform content checks.
+     * Provides feature files for a given feature type. These files are typically used by the {@link
+     * ContentSafetySandboxedService} to perform content checks.
      *
      * @param featureType enum value defined in {@link ContentSafetyManager.FeatureType}
      * @param cancellationSignal Cancellation Signal to receive cancellation events from client and
      *     configure a listener to.
      * @param callback The callback to receive the result. The result is a map where keys are
-     *     identifiers for the files (e.g., model names) and values are the file descriptors.
-     *     On error, a {@link ContentSafetyException} is provided.
+     *     identifiers for the files (e.g., model names) and values are the file descriptors. On
+     *     error, a {@link ContentSafetyException} is provided.
      */
     public abstract void onGetFeatureRequest(
             int featureType,
             @Nullable CancellationSignal cancellationSignal,
-            @NonNull OutcomeReceiver<Map<String, ParcelFileDescriptor>,
-                    ContentSafetyException> callback);
+            @NonNull
+                    OutcomeReceiver<Map<String, ParcelFileDescriptor>, ContentSafetyException>
+                            callback);
 
-    /**
-     * Provides a list of the supported MIME file types that can be provided to be checked
-     */
+    /** Provides a list of the supported MIME file types that can be provided to be checked */
     @FlaggedApi(FLAG_CONTENT_SAFETY_API_V2)
     @NonNull
     public List<String> onGetSupportedMimeTypes() {
         return Collections.emptyList();
     }
 
-    /**
-     * Called to cancel content classification for the provided content {@link LocusId}s.
-     */
+    /** Called to cancel content classification for the provided content {@link LocusId}s. */
     @FlaggedApi(FLAG_CONTENT_SAFETY_API_V2)
-    public void onCancelClassification(@NonNull List<LocusId> locusIds) {};
+    public void onCancelClassification(@NonNull List<LocusId> locusIds) {}
+    ;
 
     /**
-     * Invoked when a new instance of the remote sandboxed service is created. This method should
-     * be used as a signal to perform any initialization operations.
-     * This method should be invoked before calling the API
-     * {@link ContentSafetyManager#requestCheckContent}.
+     * Invoked when a new instance of the remote sandboxed service is created. This method should be
+     * used as a signal to perform any initialization operations. This method should be invoked
+     * before calling the API {@link ContentSafetyManager#requestCheckContent}.
      */
     public abstract void onNotifySandboxedServiceConnected();
 
@@ -267,14 +262,12 @@ public abstract class ContentSafetyService extends Service {
     public abstract void onNotifySandboxedServiceDisconnected();
 
     /**
-     * Invoked when a new instance of the remote settings service is created. This method should
-     * be used as a signal of perform initialization operations.
-     * This method should be invoked before calling the API
-     * {@link ContentSafetyManager#requestIsFeatureEnabled}.
+     * Invoked when a new instance of the remote settings service is created. This method should be
+     * used as a signal of perform initialization operations. This method should be invoked before
+     * calling the API {@link ContentSafetyManager#requestIsFeatureEnabled}.
      */
     public abstract void onNotifySettingsServiceConnected();
 
     /** Invoked when an instance of the remote settings service is disconnected. */
     public abstract void onNotifySettingsServiceDisconnected();
-
 }
