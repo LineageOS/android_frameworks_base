@@ -31,11 +31,13 @@ import android.media.audio.AudioModeSessionRequest;
 import android.media.audio.DeviceIdentity;
 import android.media.audio.IAudioModeSession;
 import android.os.RemoteException;
+import android.util.CloseGuard;
 
 import com.android.internal.util.ArrayUtils;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.lang.ref.Reference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -68,6 +70,7 @@ import java.util.Objects;
 @FlaggedApi(FLAG_FUSED_TELECOM_ROUTE_API)
 public final class AudioModeSession implements AutoCloseable {
 
+    private final CloseGuard mCloseGuard = new CloseGuard();
     private final IAudioModeSession mSession;
 
     /**
@@ -439,7 +442,8 @@ public final class AudioModeSession implements AutoCloseable {
 
     @Hide
     public AudioModeSession(@NonNull IAudioModeSession session) {
-        mSession = session;
+        mSession = Objects.requireNonNull(session);
+        mCloseGuard.open("close");
     }
 
     /**
@@ -550,11 +554,28 @@ public final class AudioModeSession implements AutoCloseable {
      * invalidated, and calls will have no effect. No subsequent callbacks will be received after
      * {@link Callback.onClosed}. This method is idempotent.
      */
+    @Override
     public void close() {
+        mCloseGuard.close();
         try {
             mSession.close();
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
+        }
+        Reference.reachabilityFence(this);
+    }
+
+    /** @hide */
+    @Hide
+    @Override
+    protected void finalize() throws Throwable {
+        try {
+            if (mCloseGuard != null) {
+                mCloseGuard.warnIfOpen();
+            }
+            close();
+        } finally {
+            super.finalize();
         }
     }
 }
