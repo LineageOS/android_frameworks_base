@@ -73,6 +73,7 @@ import android.util.Pair;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.utils.EventLogger;
 
 import java.io.PrintWriter;
@@ -81,6 +82,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 /**
@@ -709,7 +712,8 @@ public class BtHelper {
         return deviceName;
     }
 
-    BtHelper(@NonNull AudioDeviceBroker broker) {
+    @VisibleForTesting
+    public BtHelper(@NonNull AudioDeviceBroker broker) {
         mDeviceBroker = broker;
         if (!mDeviceBroker.isScoManagedByAudio()) {
             mScoHelper = new LegacyScoHelper();
@@ -1194,7 +1198,8 @@ public class BtHelper {
     MyLeAudioPeripheralCallback mLeAudioPeripheralCallback = null;
 
     @GuardedBy("mDeviceBroker.mDeviceStateLock")
-    /*package*/ synchronized void onBtProfileConnected(int profile, BluetoothProfile proxy) {
+    @VisibleForTesting
+    public synchronized void onBtProfileConnected(int profile, BluetoothProfile proxy) {
         AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
                 "BT profile " + BluetoothProfile.getProfileName(profile) + " connected to proxy "
                 + proxy).printSlog(ALOGI, TAG));
@@ -1662,7 +1667,7 @@ public class BtHelper {
         return getLeAudioDeviceGroupId(device, BluetoothProfile.LE_AUDIO);
     }
 
-    /*package*/ synchronized int getLeAudioDeviceGroupId(BluetoothDevice device, int profile) {
+    public synchronized int getLeAudioDeviceGroupId(BluetoothDevice device, int profile) {
         if (mLeAudio == null || device == null) {
             return BluetoothLeAudio.GROUP_ID_INVALID;
         }
@@ -1679,6 +1684,57 @@ public class BtHelper {
         } else {
             return mLeAudio.getBroadcastToUnicastFallbackGroup();
         }
+    }
+
+    private final Executor mBtExecutor = Executors.newSingleThreadExecutor();
+
+    /**
+     * Queries in-band ringtone policy asynchronously on the BT executor for supported
+     * communication profiles, invoking the continuation callback with the result.
+     */
+    public void getInBandRingtonePolicyAsync(@NonNull BluetoothDevice device, int profile,
+            @NonNull Consumer<Boolean> onPolicyResult) {
+        if (profile != BluetoothProfile.HEADSET && profile != BluetoothProfile.LE_AUDIO) {
+            return;
+        }
+        mBtExecutor.execute(() -> {
+            boolean enabled = true;
+            if (profile == BluetoothProfile.HEADSET) {
+                final BluetoothHeadset headset;
+                synchronized (this) {
+                    headset = mBluetoothHeadset;
+                }
+                if (headset != null) {
+                    try {
+                        enabled = headset.isInbandRingingEnabled();
+                    } catch (Exception e) {
+                        Slog.e(TAG, "Exception while checking inband ringtone for headset", e);
+                    }
+                }
+            } else if (profile == BluetoothProfile.LE_AUDIO) {
+                final BluetoothLeAudio leAudio;
+                synchronized (this) {
+                    leAudio = mLeAudio;
+                }
+                final int groupId = getLeAudioDeviceGroupId(device, BluetoothProfile.LE_AUDIO);
+                if (leAudio != null && groupId != BluetoothLeAudio.GROUP_ID_INVALID) {
+                    try {
+                        enabled = leAudio.isInbandRingtoneEnabled(groupId);
+                    } catch (Exception e) {
+                        Slog.e(TAG, "Exception while checking inband ringtone for LE audio", e);
+                    }
+                }
+            }
+            onPolicyResult.accept(enabled);
+        });
+    }
+
+    public void removeInBandRingtonePolicyAsync(@NonNull BluetoothDevice device, int profile,
+            @NonNull Runnable onRemove) {
+        if (profile != BluetoothProfile.HEADSET && profile != BluetoothProfile.LE_AUDIO) {
+            return;
+        }
+        mBtExecutor.execute(onRemove);
     }
 
     /**
@@ -1967,5 +2023,4 @@ public class BtHelper {
         }
         pw.println(prefix + "mAvrcpAbsVolSupported: " + mAvrcpAbsVolSupported);
     }
-
 }

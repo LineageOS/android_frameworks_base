@@ -122,6 +122,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -213,7 +214,8 @@ public class AudioDeviceBroker {
      * the system property bluetooth.sco.managed_by_audio are true.
      */
     private final boolean mScoManagedByAudio;
-    /*package*/ boolean isScoManagedByAudio() {
+    @VisibleForTesting
+    public boolean isScoManagedByAudio() {
         return mScoManagedByAudio;
     }
 
@@ -325,7 +327,8 @@ public class AudioDeviceBroker {
         }
     }
 
-    /*package*/ Context getContext() {
+    @VisibleForTesting
+    public Context getContext() {
         return mContext;
     }
 
@@ -1909,6 +1912,11 @@ public class AudioDeviceBroker {
                     break;
                 case MSG_L_SET_BT_ACTIVE_DEVICE: {
                     final BtDeviceInfo btInfo = (BtDeviceInfo) msg.obj;
+                    if (btInfo.mState == BluetoothProfile.STATE_CONNECTED) {
+                        checkBtInBandRingtonePolicyAsync(btInfo.mDevice, btInfo.mProfile);
+                    } else if (btInfo.mState == BluetoothProfile.STATE_DISCONNECTED) {
+                        removeBtInBandRingtonePolicy(btInfo.mDevice, btInfo.mProfile);
+                    }
                     if (btInfo.mState == BluetoothProfile.STATE_CONNECTED
                             && !mBtHelper.isProfileProxyConnected(btInfo.mProfile)) {
                         AudioService.sDeviceLogger.enqueue((new EventLogger.StringEvent(
@@ -2168,7 +2176,10 @@ public class AudioDeviceBroker {
                         Slog.e(TAG, "Malformed MSG_L_BT_ACTIVE_DEVICE_CHANGE_EXT message");
                         break;
                     }
+                    // Active device change switches on the same profile, so prev and next should be
+                    // the same type.
                     if (data.mPreviousDevice != null) {
+                        removeBtInBandRingtonePolicy(data.mPreviousDevice, data.mInfo.getProfile());
                         final BtDeviceInfo btInfo = createBtDeviceInfo(
                                 data, data.mPreviousDevice, BluetoothProfile.STATE_DISCONNECTED);
                         synchronized (mDeviceStateLock) {
@@ -2177,6 +2188,7 @@ public class AudioDeviceBroker {
                         }
                     }
                     if (data.mNewDevice != null) {
+                        checkBtInBandRingtonePolicyAsync(data.mNewDevice, data.mInfo.getProfile());
                         final BtDeviceInfo btInfo = createBtDeviceInfo(
                                 data, data.mNewDevice, BluetoothProfile.STATE_CONNECTED);
                         synchronized (mDeviceStateLock) {
@@ -2871,6 +2883,8 @@ public class AudioDeviceBroker {
     }
 
     private void onHfpAudioDisconnected(BluetoothDevice device, int reason) {
+        AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
+                "onHfpAudioDisconnected device: " + device + " reason: " + reason));
         int protoReason = switch (reason) {
             case AudioManager.HFP_AUDIO_DISCONNECT_REMOTE_INITIATED ->
                 HFP_AUDIO_DISCONNECT_REPORTED__REASON__HFP_AUDIO_DISCONNECT_REASON_REMOTE_INITIATED;
@@ -3224,6 +3238,61 @@ public class AudioDeviceBroker {
         // as other audio service updates, preventing potential race conditions.
         // Using SENDMSG_REPLACE to avoid flooding if multiple changes happen quickly.
         sendMsg(MSG_L_CONNECTED_DEVICES_CHANGED, SENDMSG_REPLACE, 0);
+    }
+
+    // In-band ringtone (IBR) state per device output identity (DeviceIdentity)
+    @VisibleForTesting
+    /*package*/ final Map<DeviceIdentity, Boolean> mBtInBandRingtonePolicyMap =
+            new ConcurrentHashMap<>();
+
+    @VisibleForTesting
+    /*package*/ @NonNull DeviceIdentity createBtOutputIdentity(
+            @NonNull BluetoothDevice device, int profile) {
+        int internalDeviceType = mBtHelper.getTypeFromProfile(
+                profile, true /* isLeOutput */, device);
+        int type = AudioDeviceInfo.convertInternalDeviceToDeviceType(internalDeviceType);
+        DeviceIdentity output = new DeviceIdentity();
+        output.role = AudioDeviceAttributes.ROLE_OUTPUT;
+        output.type = type;
+        output.address = device.getAddress();
+        return output;
+    }
+
+    private void checkBtInBandRingtonePolicyAsync(
+            @NonNull BluetoothDevice device, int profile) {
+        if (profile != BluetoothProfile.HEADSET && profile != BluetoothProfile.LE_AUDIO) {
+            return;
+        }
+        DeviceIdentity identity = createBtOutputIdentity(device, profile);
+        mBtHelper.getInBandRingtonePolicyAsync(device, profile, enabled -> {
+            Boolean prev = mBtInBandRingtonePolicyMap.put(identity, enabled);
+            if (!Objects.equals(prev, enabled)) {
+                postOnConnectedDevicesChanged();
+            }
+        });
+    }
+
+    private void removeBtInBandRingtonePolicy(@NonNull BluetoothDevice device, int profile) {
+        if (profile != BluetoothProfile.HEADSET && profile != BluetoothProfile.LE_AUDIO) {
+            return;
+        }
+        DeviceIdentity identity = createBtOutputIdentity(device, profile);
+        mBtHelper.removeInBandRingtonePolicyAsync(device, profile, () -> {
+            if (mBtInBandRingtonePolicyMap.remove(identity) != null) {
+                postOnConnectedDevicesChanged();
+            }
+        });
+    }
+
+    public boolean isRouteEligibleForMode(
+            @Nullable IAudioModeSession.Route route, int mode) {
+        if (route == null || route.output == null) {
+            return false;
+        }
+        if (mode == AudioManager.MODE_RINGTONE) {
+            return mBtInBandRingtonePolicyMap.getOrDefault(route.output, true);
+        }
+        return true;
     }
 
     private void onConnectedDevicesChanged() {
