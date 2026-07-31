@@ -65,6 +65,7 @@ import android.util.Log;
 import android.view.InputChannel;
 import android.view.InputDevice;
 import android.view.InputEventSender;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
@@ -90,9 +91,13 @@ import com.android.apps.inputmethod.simpleime.ims.InputMethodServiceWrapper;
 import com.android.apps.inputmethod.simpleime.ims.InputMethodServiceWrapper.Event;
 import com.android.apps.inputmethod.simpleime.testing.TestActivity;
 import com.android.compatibility.common.util.GestureNavSwitchHelper;
+import com.android.compatibility.common.util.PollingCheck;
 import com.android.compatibility.common.util.SystemUtil;
+import com.android.cts.input.EvdevInputEventCodes;
 import com.android.cts.input.MotionEventBuilder;
 import com.android.cts.input.PointerBuilder;
+import com.android.cts.input.UinputDeviceRule;
+import com.android.cts.input.UinputKeyboard;
 
 import org.junit.After;
 import org.junit.Before;
@@ -164,6 +169,9 @@ public class InputMethodServiceTest {
     @Rule
     public final DumpOnFailure mDumpOnFailure = new DumpOnFailure();
 
+    @Rule
+    public final UinputDeviceRule mUinputDeviceRule = new UinputDeviceRule();
+
     private Instrumentation mInstrumentation;
     private UiDevice mUiDevice;
     private InputMethodManager mImm;
@@ -215,6 +223,9 @@ public class InputMethodServiceTest {
 
     @After
     public void tearDown() throws Exception {
+        if (mInputMethodService != null) {
+            mInputMethodService.clearRemappedKeys();
+        }
         if (!mUiDevice.isNaturalOrientation()) {
             mUiDevice.setOrientationNatural();
         }
@@ -270,6 +281,60 @@ public class InputMethodServiceTest {
         verifyInputViewStatusOnMainSync(
                 () -> assertThat(mActivity.hideImeWithInputMethodManager(0 /* flags */)).isTrue(),
                 EVENT_HIDE, true /* eventExpected */, false /* shown */, "IME is not shown");
+    }
+
+    /**
+     * Verifies that hiding and re-showing the IME maintains input event dispatching
+     * capabilities to the IME across the transition.
+     */
+    @Test
+    public void testHideAndReShowIme_preservesInputDispatching() throws Exception {
+        UinputKeyboard keyboard = mUinputDeviceRule.createKeyboard(mInstrumentation);
+
+        mInstrumentation.setInTouchMode(true);
+        waitUntilActivityReadyForInputInjection(mActivity);
+
+        setShowImeWithHardKeyboard(true /* enable */);
+
+        mInputMethodService.remapKey(KeyEvent.KEYCODE_A, "x");
+        mInputMethodService.remapKey(KeyEvent.KEYCODE_B, "y");
+
+        // 1. Click on EditText to focus view and bring up IME
+        verifyInputViewStatus(
+                () -> clickOnViewCenter(mActivity.getEditText()),
+                EVENT_SHOW, true /* eventExpected */, true /* shown */, "IME is shown");
+
+        // 2. Type initial 'a', which should be remapped to 'x'
+        keyboard.injectKeyDown(EvdevInputEventCodes.KEY_A);
+        keyboard.injectKeyUp(EvdevInputEventCodes.KEY_A);
+        eventually(() -> assertThat(
+                mActivity.getEditText().getText().toString()).isEqualTo("x"));
+
+        // 3. Switch window focus to another process (launcher) by going HOME.
+        // This triggers routine unbind.
+        keyboard.injectKeyDown(EvdevInputEventCodes.KEY_HOMEPAGE);
+        keyboard.injectKeyUp(EvdevInputEventCodes.KEY_HOMEPAGE);
+        PollingCheck.waitFor(() -> !mActivity.hasWindowFocus());
+        eventually(() -> assertWithMessage("IME is hidden after Home")
+                .that(mInputMethodService.isInputViewShown()).isFalse());
+
+        // 4. Return window focus back to TestActivity
+        final Intent intent = new Intent(
+                mInstrumentation.getTargetContext(), TestActivity.class)
+                .addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+        mInstrumentation.getTargetContext().startActivity(intent);
+        mInstrumentation.waitForIdleSync();
+        waitUntilActivityReadyForInputInjection(mActivity);
+
+        // 5. Type 'b', which should be remapped to 'y'
+        keyboard.injectKeyDown(EvdevInputEventCodes.KEY_B);
+        keyboard.injectKeyUp(EvdevInputEventCodes.KEY_B);
+
+        eventually(() -> assertThat(
+                mActivity.getEditText().getText().toString()).isEqualTo("xy"));
+
     }
 
     /**
