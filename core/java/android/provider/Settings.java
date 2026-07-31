@@ -22911,6 +22911,18 @@ public final class Settings {
             "android.settings.MANAGE_ASSISTANT_AUDIO";
 
     /**
+     * Activity Action: Show screen for controlling which apps have access to manage contacts.
+     * <p>
+     * In some cases, a matching Activity may not exist, so ensure you safeguard against this.
+     * <p>
+     * Output: Nothing.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_MANAGE_CONTACTS_PERMISSION_ENABLED)
+    @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
+    public static final String ACTION_MANAGE_CONTACTS =
+            "android.settings.MANAGE_CONTACTS";
+
+    /**
      * Broadcast Action: A request to have the system feedback handler app collect and send
      * feedback. This is a protected intent that can only be sent by the system.
      * <p>
