@@ -41,6 +41,7 @@ import com.android.systemui.user.data.repository.userRepository
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.android.systemui.user.domain.interactor.userLockedInteractor
 import com.android.systemui.util.settings.fakeSettings
+import com.android.systemui.util.time.timeSource
 
 /** This must be called before [agentIconRepository] is created to take effect. */
 fun Kosmos.setAgentIconClickable(clickable: Boolean) {
@@ -92,6 +93,7 @@ val Kosmos.realAgentIconInteractor: AgentIconInteractorImpl by Kosmos.Fixture {
         backgroundScope = backgroundScope,
         mainDispatcher = testDispatcher,
         logBuffer = agentIconLogger,
+        timeSource = timeSource,
     )
 }
 

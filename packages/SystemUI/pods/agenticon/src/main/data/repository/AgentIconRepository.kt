@@ -35,6 +35,7 @@ import com.android.systemui.util.settings.SecureSettings
 import com.android.systemui.util.settings.SettingsProxyExt.observerFlow
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import javax.inject.Inject
+import kotlin.time.Duration
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -73,6 +74,16 @@ constructor(
      * and/or state was shown.
      */
     var whisperTimeoutJob: Deferred<SetAgentTaskResultModel>? = null
+
+    /**
+     * An interruptable job that tracks the time for the currently enqueued contextual event, while
+     * task events are being processed.
+     *
+     * If this is cancelled, it means that the corresponding contextual event should not be shown.
+     *
+     * If this terminates with a Duration, it indicates how long that wait was.
+     */
+    var queuedContextualEventElapsedTimeJob: Deferred<Duration>? = null
 
     /** Whether the feature supports clicks. This is not expected to change during runtime. */
     val doesAgentIconSupportClicks =
