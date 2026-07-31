@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -52,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.android.hardware.input.test.app.R
@@ -179,10 +181,14 @@ fun ActionScreen(
         }
 
         val scrollState = rememberScrollState()
+        val showActionMenu = expanded && supportedActions.isNotEmpty()
         Column(
             modifier = Modifier.padding(AppDimensions.RowPadding()).verticalScroll(scrollState)
         ) {
-            ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+            ExposedDropdownMenuBox(
+                expanded = showActionMenu,
+                onExpandedChange = { expanded = it && supportedActions.isNotEmpty() },
+            ) {
                 TextField(
                     value =
                         selectedAction?.label ?: stringResource(R.string.choose_action_placeholder),
@@ -192,10 +198,10 @@ fun ActionScreen(
                         Modifier.fillMaxWidth()
                             .menuAnchor(
                                 type = ExposedDropdownMenuAnchorType.PrimaryEditable,
-                                enabled = true,
+                                enabled = supportedActions.isNotEmpty(),
                             )
                             .inputField(),
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(showActionMenu) },
                     colors =
                         TextFieldDefaults.colors(
                             focusedTextColor = Color.White,
@@ -207,9 +213,11 @@ fun ActionScreen(
                         ),
                 )
                 ExposedDropdownMenu(
-                    expanded = expanded,
+                    expanded = showActionMenu,
                     onDismissRequest = { expanded = false },
-                    modifier = Modifier.background(colorResource(R.color.card_border)),
+                    modifier =
+                        Modifier.heightIn(max = dimensionResource(R.dimen.dropdown_max_height))
+                            .background(colorResource(R.color.card_border)),
                 ) {
                     supportedActions.forEach { action ->
                         DropdownMenuItem(
@@ -224,16 +232,17 @@ fun ActionScreen(
             }
 
             if (selectedAction is ActionOption.CustomApp) {
+                val showAppMenu = appExpanded && filteredApps.isNotEmpty()
                 Spacer(modifier = Modifier.height(AppDimensions.Spacing()))
                 ExposedDropdownMenuBox(
-                    expanded = appExpanded,
-                    onExpandedChange = { appExpanded = it },
+                    expanded = showAppMenu,
+                    onExpandedChange = { appExpanded = it && filteredApps.isNotEmpty() },
                 ) {
                     TextField(
                         value = appSearchText,
                         onValueChange = {
                             appSearchText = it
-                            appExpanded = true
+                            appExpanded = it.isNotEmpty()
                             packageName = it
                         },
                         label = { Text("Search installed apps or enter package") },
@@ -244,7 +253,7 @@ fun ActionScreen(
                                     enabled = true,
                                 )
                                 .inputField(),
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(appExpanded) },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(showAppMenu) },
                         colors =
                             TextFieldDefaults.colors(
                                 focusedTextColor = Color.White,
@@ -255,36 +264,37 @@ fun ActionScreen(
                                 unfocusedIndicatorColor = Color.Transparent,
                             ),
                     )
-                    if (filteredApps.isNotEmpty()) {
-                        ExposedDropdownMenu(
-                            expanded = appExpanded,
-                            onDismissRequest = { appExpanded = false },
-                            modifier = Modifier.background(colorResource(R.color.card_border)),
-                        ) {
-                            filteredApps.forEach { app ->
-                                DropdownMenuItem(
-                                    text = { Text("${app.label} (${app.packageName})") },
-                                    onClick = {
-                                        packageName = app.packageName
-                                        activityName = app.activityName
-                                        appSearchText = app.label
-                                        appExpanded = false
-                                    },
-                                )
-                            }
+                    ExposedDropdownMenu(
+                        expanded = showAppMenu,
+                        onDismissRequest = { appExpanded = false },
+                        modifier =
+                            Modifier.heightIn(max = dimensionResource(R.dimen.dropdown_max_height))
+                                .background(colorResource(R.color.card_border)),
+                    ) {
+                        filteredApps.forEach { app ->
+                            DropdownMenuItem(
+                                text = { Text("${app.label} (${app.packageName})") },
+                                onClick = {
+                                    packageName = app.packageName
+                                    activityName = app.activityName
+                                    appSearchText = app.label
+                                    appExpanded = false
+                                },
+                            )
                         }
                     }
                 }
+                val showActivityMenu = activityExpanded && filteredActivities.isNotEmpty()
                 Spacer(modifier = Modifier.height(AppDimensions.Spacing()))
                 ExposedDropdownMenuBox(
-                    expanded = activityExpanded,
-                    onExpandedChange = { activityExpanded = it },
+                    expanded = showActivityMenu,
+                    onExpandedChange = { activityExpanded = it && filteredActivities.isNotEmpty() },
                 ) {
                     TextField(
                         value = activityName,
                         onValueChange = {
                             activityName = it
-                            activityExpanded = true
+                            activityExpanded = it.isNotEmpty()
                         },
                         label = { Text("Search or enter activity class name") },
                         modifier =
@@ -295,7 +305,7 @@ fun ActionScreen(
                                 )
                                 .inputField(),
                         trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(activityExpanded)
+                            ExposedDropdownMenuDefaults.TrailingIcon(showActivityMenu)
                         },
                         colors =
                             TextFieldDefaults.colors(
@@ -307,28 +317,29 @@ fun ActionScreen(
                                 unfocusedIndicatorColor = Color.Transparent,
                             ),
                     )
-                    if (filteredActivities.isNotEmpty()) {
-                        ExposedDropdownMenu(
-                            expanded = activityExpanded,
-                            onDismissRequest = { activityExpanded = false },
-                            modifier = Modifier.background(colorResource(R.color.card_border)),
-                        ) {
-                            filteredActivities.forEach { activity ->
-                                DropdownMenuItem(
-                                    text = { Text(activity) },
-                                    onClick = {
-                                        activityName = activity
-                                        activityExpanded = false
-                                    },
-                                )
-                            }
+                    ExposedDropdownMenu(
+                        expanded = showActivityMenu,
+                        onDismissRequest = { activityExpanded = false },
+                        modifier =
+                            Modifier.heightIn(max = dimensionResource(R.dimen.dropdown_max_height))
+                                .background(colorResource(R.color.card_border)),
+                    ) {
+                        filteredActivities.forEach { activity ->
+                            DropdownMenuItem(
+                                text = { Text(activity) },
+                                onClick = {
+                                    activityName = activity
+                                    activityExpanded = false
+                                },
+                            )
                         }
                     }
                 }
                 Spacer(modifier = Modifier.height(AppDimensions.Spacing()))
                 val intentActions = listOf("Default", Intent.ACTION_MAIN, Intent.ACTION_VIEW)
+                val showIntentMenu = intentActionExpanded
                 ExposedDropdownMenuBox(
-                    expanded = intentActionExpanded,
+                    expanded = showIntentMenu,
                     onExpandedChange = { intentActionExpanded = it },
                 ) {
                     TextField(
@@ -343,9 +354,7 @@ fun ActionScreen(
                                     enabled = true,
                                 )
                                 .inputField(),
-                        trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(intentActionExpanded)
-                        },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(showIntentMenu) },
                         colors =
                             TextFieldDefaults.colors(
                                 focusedTextColor = Color.White,
@@ -357,9 +366,11 @@ fun ActionScreen(
                             ),
                     )
                     ExposedDropdownMenu(
-                        expanded = intentActionExpanded,
+                        expanded = showIntentMenu,
                         onDismissRequest = { intentActionExpanded = false },
-                        modifier = Modifier.background(colorResource(R.color.card_border)),
+                        modifier =
+                            Modifier.heightIn(max = dimensionResource(R.dimen.dropdown_max_height))
+                                .background(colorResource(R.color.card_border)),
                     ) {
                         intentActions.forEach { action ->
                             DropdownMenuItem(

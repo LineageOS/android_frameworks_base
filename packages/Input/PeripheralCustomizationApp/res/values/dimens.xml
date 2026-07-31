@@ -30,4 +30,5 @@
     <item name="font_size_icon_label" format="dimension" type="dimen">24.sp</item>
     <item name="font_size_small" format="dimension" type="dimen">12.sp</item>
     <item name="font_size_mapping" format="dimension" type="dimen">15.sp</item>
+    <dimen name="dropdown_max_height">280dp</dimen>
 </resources>
