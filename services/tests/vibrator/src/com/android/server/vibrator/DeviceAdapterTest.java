@@ -358,6 +358,7 @@ public class DeviceAdapterTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_FIX_CLICK_FALLBACK_AMPLITUDE_ISSUE)
     public void testPrebakedUnsupported_withFallback_replacesUnsupportedPrebaked() {
         mFallbackEffects.put(EFFECT_THUD, VibrationEffect.createWaveform(
                 new long[] { 10, 10, 10, 10 }, -1));
@@ -389,6 +390,28 @@ public class DeviceAdapterTest {
 
         assertThat(mAdapter.adaptToVibrator(BASIC_VIBRATOR_ID, effect1)).isEqualTo(adaptedEffect1);
         assertThat(mAdapter.adaptToVibrator(BASIC_VIBRATOR_ID, effect2)).isEqualTo(adaptedEffect2);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_CLICK_FALLBACK_AMPLITUDE_ISSUE)
+    public void testPrebakedUnsupported_withFallback_resolvesDefaultAmplitudeWhenFlagEnabled() {
+        mFallbackEffects.put(EFFECT_THUD, VibrationEffect.createWaveform(
+                new long[] { 10, 10, 10, 10 }, -1));
+        VibrationEffect.Composed effect1 = new VibrationEffect.Composed(Arrays.asList(
+                new PrebakedSegment(EFFECT_CLICK, true, VibrationEffect.EFFECT_STRENGTH_LIGHT),
+                new PrebakedSegment(EFFECT_THUD, true, VibrationEffect.EFFECT_STRENGTH_STRONG),
+                new PrebakedSegment(EFFECT_TICK, true, VibrationEffect.EFFECT_STRENGTH_STRONG)),
+                /* repeatIndex= */ 2);
+        VibrationEffect.Composed adaptedEffect1 = new VibrationEffect.Composed(Arrays.asList(
+                new PrebakedSegment(EFFECT_CLICK, true, VibrationEffect.EFFECT_STRENGTH_LIGHT),
+                new StepSegment(0, 10),
+                new StepSegment(1.0f, 10),
+                new StepSegment(0, 10),
+                new StepSegment(1.0f, 10),
+                new PrebakedSegment(EFFECT_TICK, true, VibrationEffect.EFFECT_STRENGTH_STRONG)),
+                /* repeatIndex= */ 5);
+
+        assertThat(mAdapter.adaptToVibrator(BASIC_VIBRATOR_ID, effect1)).isEqualTo(adaptedEffect1);
     }
 
     @Test
@@ -591,6 +614,7 @@ public class DeviceAdapterTest {
 
     @Test
     @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
+    @DisableFlags(Flags.FLAG_FIX_CLICK_FALLBACK_AMPLITUDE_ISSUE)
     public void testPrebakedUnsupported_withFallback_legacyEffect_replacesPrebaked() {
         mFallbackEffects.put(EFFECT_THUD, VibrationEffect.createWaveform(
                 new long[] { 10, 10, 10, 10 }, -1));
@@ -606,6 +630,38 @@ public class DeviceAdapterTest {
                 new StepSegment(0, 10),
                 new StepSegment(DEFAULT_AMPLITUDE, 10)),
                 /* repeatIndex= */ 1);
+
+        assertThat(mAdapter.adaptToVibrator(BASIC_VIBRATOR_ID, effect)).isEqualTo(adaptedEffect);
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_HAPTICS_FALLBACK_SUPPORT,
+        Flags.FLAG_FIX_CLICK_FALLBACK_AMPLITUDE_ISSUE
+    })
+    public void
+            testPrebakedUnsupported_withFallback_legacyEffect_resolvesDefaultAmplitude() {
+        mFallbackEffects.put(
+                EFFECT_THUD, VibrationEffect.createWaveform(new long[] {10, 10, 10, 10}, -1));
+        // Legacy effect (start time -1)
+        VibrationEffect.Composed effect =
+                new VibrationEffect.Composed(
+                        Arrays.asList(
+                                new PrebakedSegment(
+                                        EFFECT_CLICK, true, VibrationEffect.EFFECT_STRENGTH_LIGHT),
+                                new PrebakedSegment(
+                                        EFFECT_THUD, true, VibrationEffect.EFFECT_STRENGTH_STRONG)),
+                        /* repeatIndex= */ 1);
+        VibrationEffect.Composed adaptedEffect =
+                new VibrationEffect.Composed(
+                        Arrays.asList(
+                                new PrebakedSegment(
+                                        EFFECT_CLICK, true, VibrationEffect.EFFECT_STRENGTH_LIGHT),
+                                new StepSegment(0, 10),
+                                new StepSegment(1.0f, 10),
+                                new StepSegment(0, 10),
+                                new StepSegment(1.0f, 10)),
+                        /* repeatIndex= */ 1);
 
         assertThat(mAdapter.adaptToVibrator(BASIC_VIBRATOR_ID, effect)).isEqualTo(adaptedEffect);
     }

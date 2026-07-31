@@ -25,10 +25,12 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import android.hardware.vibrator.IVibrator;
 import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.os.VibratorInfo;
 import android.os.vibrator.BasicPwleSegment;
 import android.os.vibrator.Flags;
@@ -37,6 +39,7 @@ import android.os.vibrator.PresetSegment;
 import android.os.vibrator.PrimitiveSegment;
 import android.os.vibrator.PwleSegment;
 import android.os.vibrator.StepSegment;
+import android.os.vibrator.VibrationConfig;
 import android.os.vibrator.VibrationEffectSegment;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -103,6 +106,7 @@ public class VibrationFallbackAdapterTest {
         when(mSettings.getPrimitiveWaveformFallbackEffects())
                 .thenReturn(mPrimitiveWaveformFallbackEffects);
         when(mSettings.getPrimitivePwleFallbackEffects()).thenReturn(mPrimitivePwleFallbackEffects);
+        when(mSettings.getDefaultVibrationAmplitude()).thenReturn(255);
         mAdapter = new VibrationFallbackAdapter(mSettings);
     }
 
@@ -155,6 +159,66 @@ public class VibrationFallbackAdapterTest {
         assertThat(segments).hasSize(2);
         assertThat(segments.get(0)).isEqualTo(new StepSegment(100f / 255, 10, 50));
         assertThat(segments.get(1)).isEqualTo(new StepSegment(200f / 255, 20, -1));
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_HAPTICS_FALLBACK_SUPPORT,
+        Flags.FLAG_FIX_CLICK_FALLBACK_AMPLITUDE_ISSUE
+    })
+    public void testPrebakedFallback_resolvesDefaultAmplitudeWhenFlagEnabled() {
+        mFallbackEffects.put(
+                EFFECT_THUD, VibrationEffect.createOneShot(10, VibrationEffect.DEFAULT_AMPLITUDE));
+        when(mSettings.getDefaultVibrationAmplitude()).thenReturn(153);
+
+        List<VibrationEffectSegment> segments =
+                new ArrayList<>(
+                        Arrays.asList(
+                                new PrebakedSegment(
+                                        EFFECT_THUD,
+                                        true,
+                                        VibrationEffect.EFFECT_STRENGTH_MEDIUM,
+                                        50)));
+
+        mAdapter.adaptToVibrator(AMP_CTRL_VIBRATOR_INFO, segments, -1);
+
+        assertThat(segments).hasSize(1);
+        // When mVibrationConfig is null, default scale factor 1.0f is used: 153/255 = 0.6
+        assertThat(((StepSegment) segments.get(0)).getAmplitude()).isWithin(1e-5f).of(153f / 255f);
+        assertThat(segments.get(0).getStartTimeMillis()).isEqualTo(50);
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_HAPTICS_FALLBACK_SUPPORT,
+        Flags.FLAG_FIX_CLICK_FALLBACK_AMPLITUDE_ISSUE
+    })
+    public void testPrebakedFallback_resolvesDefaultAmplitudeWithVibrationConfig() {
+        mFallbackEffects.put(
+                EFFECT_THUD, VibrationEffect.createOneShot(10, VibrationEffect.DEFAULT_AMPLITUDE));
+        VibrationConfig config = mock(VibrationConfig.class);
+        when(mSettings.getDefaultVibrationAmplitude()).thenReturn(153);
+        when(mSettings.getVibrationConfig()).thenReturn(config);
+        when(config.getVibrationScaleFactor(Vibrator.VIBRATION_INTENSITY_LOW, 1.0f))
+                .thenReturn(0.5f);
+
+        List<VibrationEffectSegment> segments =
+                new ArrayList<>(
+                        Arrays.asList(
+                                new PrebakedSegment(
+                                        EFFECT_THUD,
+                                        true,
+                                        VibrationEffect.EFFECT_STRENGTH_LIGHT,
+                                        50)));
+
+        mAdapter.adaptToVibrator(AMP_CTRL_VIBRATOR_INFO, segments, -1);
+
+        assertThat(segments).hasSize(1);
+        // (153/255) * 0.5 = 0.3
+        assertThat(((StepSegment) segments.get(0)).getAmplitude())
+                .isWithin(1e-5f)
+                .of((153f / 255f) * 0.5f);
+        assertThat(segments.get(0).getStartTimeMillis()).isEqualTo(50);
     }
 
     @Test
