@@ -5059,7 +5059,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         val result = controller.closeTask(task)
 
-        assertThat(result).isEqualTo(DesktopTasksController.CloseTaskResult.NOT_CLOESD_MINIMIZED)
+        assertThat(result).isEqualTo(DesktopTasksController.CloseTaskResult.NOT_CLOSED_MINIMIZED)
         verifyWCTNotExecuted()
     }
 
