@@ -774,7 +774,8 @@ public class ClipboardService extends SystemService {
                         && !mDlpmInternal.checkClipboardReadAction(
                                 clipboard.mPrimaryClipPackage,
                                 intendingUserId,
-                                callingPackage)) {
+                                callingPackage,
+                                intendingDeviceId)) {
                     Slog.i(TAG, "Clipboard read from "
                             + callingPackage + " is blocked by Data Leak Prevention.");
                     return null;
@@ -845,7 +846,8 @@ public class ClipboardService extends SystemService {
                         && !mDlpmInternal.precheckClipboardReadAction(
                                 clipboard.mPrimaryClipPackage,
                                 intendingUserId,
-                                callingPackage)) {
+                                callingPackage,
+                                intendingDeviceId)) {
                     Slog.i(TAG, "Clip description read from "
                             + callingPackage + " is blocked by Data Leak Prevention.");
                     return null;
@@ -881,7 +883,8 @@ public class ClipboardService extends SystemService {
                         && !mDlpmInternal.precheckClipboardReadAction(
                                 clipboard.mPrimaryClipPackage,
                                 intendingUserId,
-                                callingPackage)) {
+                                callingPackage,
+                                intendingDeviceId)) {
                     return false;
                 }
                 return true;
@@ -967,7 +970,8 @@ public class ClipboardService extends SystemService {
                         && !mDlpmInternal.precheckClipboardReadAction(
                                 clipboard.mPrimaryClipPackage,
                                 intendingUserId,
-                                callingPackage)) {
+                                callingPackage,
+                                intendingDeviceId)) {
                     return false;
                 }
                 CharSequence text = clipboard.primaryClip.getItemAt(0).getText();
@@ -1321,7 +1325,7 @@ public class ClipboardService extends SystemService {
                 && android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()
                 && mDlpmInternal.isDataTransferDataLeakPreventionEnabled(clipboard.userId)
                 && mDlpmInternal.isCheckOnClipboardReadRequired(
-                        clipboard.userId, sourcePackage, clip);
+                        clipboard.userId, sourcePackage, clipboard.deviceId, clip);
         setPrimaryClipInternalNoClassifyLocked(clipboard, clip, uid, sourcePackage,
                 checkOnReadRequired);
     }
@@ -1748,9 +1752,9 @@ public class ClipboardService extends SystemService {
     }
 
     @VisibleForTesting
-    boolean isCheckOnReadRequired(int userId) {
+    boolean isCheckOnReadRequired(int userId, int deviceId) {
         synchronized (mLock) {
-            Clipboard clipboard = getClipboardLocked(userId, DEVICE_ID_DEFAULT);
+            Clipboard clipboard = getClipboardLocked(userId, deviceId);
             return clipboard != null && clipboard.mDataLeakPreventionCheckOnReadRequired;
         }
     }

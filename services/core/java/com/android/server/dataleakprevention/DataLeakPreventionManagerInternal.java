@@ -147,12 +147,16 @@ public abstract class DataLeakPreventionManagerInternal {
      *
      * @param userId the ID of the user
      * @param sourcePackage the package name of the application the data is being copied from
+     * @param deviceId the ID of the device the data is being copied from
      * @param clipData the ClipData being copied
      * @return true if read of the clipboard should be checked against Data Leak Prevention
      *     policies, false otherwise
      */
     public abstract boolean isCheckOnClipboardReadRequired(
-            @UserIdInt int userId, @NonNull String sourcePackage, @NonNull ClipData clipData);
+            @UserIdInt int userId,
+            @NonNull String sourcePackage,
+            int deviceId,
+            @NonNull ClipData clipData);
 
     /**
      * Pre-checks Data Leak Prevention policy for a clipboard read operation.
@@ -165,13 +169,15 @@ public abstract class DataLeakPreventionManagerInternal {
      * @param sourcePackage the package name of the application the data is being copied from
      * @param targetUserId the ID of the user reading the clipboard
      * @param targetPackage the package name of the application reading the clipboard
+     * @param deviceId the ID of the device the data is being read from
      * @return true if the clipboard read operation should be allowed or warned due to Data Leak
      *     Prevention policies, false otherwise
      */
     public abstract boolean precheckClipboardReadAction(
             @NonNull String sourcePackage,
             @UserIdInt int targetUserId,
-            @NonNull String targetPackage);
+            @NonNull String targetPackage,
+            int deviceId);
 
     /**
      * Checks if the clipboard read operation is allowed by Data Leak Prevention policies.
@@ -184,13 +190,15 @@ public abstract class DataLeakPreventionManagerInternal {
      * @param sourcePackage the package name of the application the data is being copied from
      * @param targetUserId the ID of the user reading the clipboard
      * @param targetPackage the package name of the application reading the clipboard
+     * @param deviceId the ID of the device the data is being read from
      * @return true if the clipboard read operation should be allowed due to Data Leak Prevention
      *     policies, false otherwise
      */
     public abstract boolean checkClipboardReadAction(
             @NonNull String sourcePackage,
             @UserIdInt int targetUserId,
-            @NonNull String targetPackage);
+            @NonNull String targetPackage,
+            int deviceId);
 
     /**
      * Evaluates whether a specific app (UID) can be granted access to the given content URI.
