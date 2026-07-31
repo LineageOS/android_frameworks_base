@@ -648,14 +648,15 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         }
     }
 
-    /** Deletes all entries inside the table and vacuums the database. */
+
+
+    /** Deletes all entries inside the table. */
     void clear() {
         synchronized (mLock) {
             try {
                 SQLiteDatabase db = mSqliteHelper.getWritableDatabase();
-                int deletedRows = db.delete(SqliteAuditLogSchema.TABLE_NAME, null, null);
+                db.delete(SqliteAuditLogSchema.TABLE_NAME, null, null);
                 db.execSQL("VACUUM;");
-                Log.i(TAG, "Cleared and vacuumed " + deletedRows + " audit log entries.");
                 mCachedDbSize = -1;
             } catch (SQLiteException e) {
                 Log.e(TAG, "SQLite error clearing audit log table in database", e);

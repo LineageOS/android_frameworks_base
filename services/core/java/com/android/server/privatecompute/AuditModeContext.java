@@ -162,9 +162,9 @@ class AuditModeContext {
     }
 
     /** Deletes all audit log files from the user's audit log directory. */
-    static void deleteAuditLogFilesFlatFiles(File dir) {
+    static void deleteAuditLogFiles(File dir) {
         if (dir.exists()) {
-            AuditLogFileManager.deleteAuditLogFilesFlatFiles(dir);
+            AuditLogFileManager.deleteAuditLogFiles(dir);
         }
     }
 
@@ -351,13 +351,6 @@ class AuditModeContext {
         }
     }
 
-    /** Clears all audit log entries from the database and calls VACUUM. */
-    void clearDatabaseAndVacuum() {
-        if (mUseSqlite) {
-            mDatabaseManager.clearAndVacuumAsync(mUserId);
-        }
-    }
-
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     File getCurrentAuditLogFile() {
         synchronized (mLock) {
@@ -410,6 +403,6 @@ class AuditModeContext {
             mBundleSerializerExecutor.execute(() -> deleteAuditLogFiles(mFolder));
             return;
         }
-        mDiskWriterExecutor.execute(() -> deleteAuditLogFilesFlatFiles(mFolder));
+        mDiskWriterExecutor.execute(() -> deleteAuditLogFiles(mFolder));
     }
 }
