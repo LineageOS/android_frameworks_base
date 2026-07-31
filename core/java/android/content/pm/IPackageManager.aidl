@@ -504,11 +504,13 @@ interface IPackageManager {
      * files need to be deleted
      * @param observer a callback used to notify when the operation is completed.
      * @param userId the user to delete application data for
+     * @param keepSystemState whether to keep system state such as permission grants
      * @param restorePregrantedPermissions whether to restore the pre-granted permissions, or leave
-     *        them untouched
+     *        them untouched. Only takes effect when keepSystemState is false.
      */
     @EnforcePermission("CLEAR_APP_USER_DATA")
-    void clearApplicationUserData(in String packageName, IPackageDataObserver observer, int userId, boolean restorePregrantedPermissions);
+    void clearApplicationUserData(in String packageName, IPackageDataObserver observer,
+            int userId, boolean keepSystemState, boolean restorePregrantedPermissions);
 
    /**
      * Get package statistics including the code, data and cache size for
