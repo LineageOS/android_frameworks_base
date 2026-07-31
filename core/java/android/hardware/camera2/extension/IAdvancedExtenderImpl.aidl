@@ -39,4 +39,5 @@ interface IAdvancedExtenderImpl
     boolean isCaptureProcessProgressAvailable();
     boolean isPostviewAvailable();
     CameraMetadataNative getAvailableCharacteristicsKeyValues(in String cameraId);
+    boolean isStillCaptureAvailable();
 }

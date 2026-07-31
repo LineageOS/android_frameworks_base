@@ -394,9 +394,10 @@ public abstract class CameraDevice implements AutoCloseable {
      * released, continuous repeating requests stopped and any pending
      * multi-frame capture requests flushed.</p>
      *
-     * <p>Note that the CameraExtensionSession currently supports at most wo
-     * multi frame capture surface formats: ImageFormat.JPEG will be supported
-     * by all extensions and ImageFormat.YUV_420_888 may or may not be supported.
+     * <p>Note that the CameraExtensionSession currently supports multi-frame capture surface
+     * formats including ImageFormat.JPEG and ImageFormat.YUV_420_888, which may or may not be
+     * supported depending on the extension. Starting from API level 37.1, if an extension does
+     * not support still capture functionality, no multi-frame capture formats will be supported.
      * Clients must query the multi-frame capture format support using
      * {@link CameraExtensionCharacteristics#getExtensionSupportedSizes(int, int)}.
      * For repeating requests CameraExtensionSession supports only
