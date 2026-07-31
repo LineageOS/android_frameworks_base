@@ -1959,8 +1959,8 @@ class MemoryLimiter implements AutoCloseable {
             }
 
             /**
-             * Override the existing limits with the new value. Use LIMIT_IS_DISABLED to set the
-             * process limits to "unlimited".  Use LIMIT_IS_IGNORED to clear the override.
+             * Override the existing limits with the new value.  Use LIMIT_IS_IGNORED to clear the
+             * override.
              */
             @Override
             public void setManualLimit(long limit) {
@@ -2261,7 +2261,7 @@ class MemoryLimiter implements AutoCloseable {
      */
     void setPackageBudget(int uid, long budget) {
         checkArgument(uid > 0, "Process uid must be positive");
-        checkArgument(budget >= 0, "Process budget must be greater than or equal to zero");
+        checkArgument(budget >= 0, "Package budget must be greater than or equal to zero");
         mController.setBudget(0, uid, budget);
     }
 
