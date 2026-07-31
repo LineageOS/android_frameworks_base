@@ -16,6 +16,8 @@
 
 package com.android.server.accessibility;
 
+import static android.accessibilityservice.BrailleDisplayController.BrailleDisplayCallback.FLAG_ERROR_BRAILLE_DISPLAY_NOT_FOUND;
+
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 
@@ -218,7 +220,7 @@ public class BrailleDisplayConnectionTest {
             try {
                 IBrailleDisplayController controller =
                         Mockito.mock(IBrailleDisplayController.class);
-                final Path path = Path.of("/dev/null");
+                final Path path = Path.of("/dev/hidraw0");
                 final String macAddress = "00:11:22:33:AA:BB";
                 final String name = "My Braille Display";
                 final byte[] descriptor = {0x05, 0x41};
@@ -240,6 +242,58 @@ public class BrailleDisplayConnectionTest {
                         macAddress, name, BrailleDisplayConnection.BUS_BLUETOOTH, controller);
 
                 verify(controller).onConnected(eq(mBrailleDisplayConnection), eq(descriptor));
+            } finally {
+                mBrailleDisplayConnection.disconnect();
+            }
+        }
+
+        @Test
+        public void connect_invalidHidrawPath_returnsNotFoundError() throws Exception {
+            try {
+                IBrailleDisplayController controller =
+                        Mockito.mock(IBrailleDisplayController.class);
+                final Path path = Path.of("/dev/null");
+                final String macAddress = "00:11:22:33:AA:BB";
+                final byte[] descriptor = {0x05, 0x41};
+                Bundle bd = new Bundle();
+                bd.putString(BrailleDisplayController.TEST_BRAILLE_DISPLAY_HIDRAW_PATH,
+                        path.toString());
+                bd.putByteArray(BrailleDisplayController.TEST_BRAILLE_DISPLAY_DESCRIPTOR,
+                        descriptor);
+                bd.putString(BrailleDisplayController.TEST_BRAILLE_DISPLAY_UNIQUE_ID, macAddress);
+                bd.putBoolean(BrailleDisplayController.TEST_BRAILLE_DISPLAY_BUS_BLUETOOTH, true);
+                mBrailleDisplayConnection.setTestData(List.of(bd));
+
+                mBrailleDisplayConnection.connectLocked(
+                        macAddress, null, BrailleDisplayConnection.BUS_BLUETOOTH, controller);
+
+                verify(controller).onConnectionFailed(FLAG_ERROR_BRAILLE_DISPLAY_NOT_FOUND);
+            } finally {
+                mBrailleDisplayConnection.disconnect();
+            }
+        }
+
+        @Test
+        public void connect_relativeFakeHidrawPath_returnsNotFoundError() throws Exception {
+            try {
+                IBrailleDisplayController controller =
+                        Mockito.mock(IBrailleDisplayController.class);
+                final Path path = Path.of("/dev/hidraw/../null");
+                final String macAddress = "00:11:22:33:AA:BB";
+                final byte[] descriptor = {0x05, 0x41};
+                Bundle bd = new Bundle();
+                bd.putString(BrailleDisplayController.TEST_BRAILLE_DISPLAY_HIDRAW_PATH,
+                        path.toString());
+                bd.putByteArray(BrailleDisplayController.TEST_BRAILLE_DISPLAY_DESCRIPTOR,
+                        descriptor);
+                bd.putString(BrailleDisplayController.TEST_BRAILLE_DISPLAY_UNIQUE_ID, macAddress);
+                bd.putBoolean(BrailleDisplayController.TEST_BRAILLE_DISPLAY_BUS_BLUETOOTH, true);
+                mBrailleDisplayConnection.setTestData(List.of(bd));
+
+                mBrailleDisplayConnection.connectLocked(
+                        macAddress, null, BrailleDisplayConnection.BUS_BLUETOOTH, controller);
+
+                verify(controller).onConnectionFailed(FLAG_ERROR_BRAILLE_DISPLAY_NOT_FOUND);
             } finally {
                 mBrailleDisplayConnection.disconnect();
             }
