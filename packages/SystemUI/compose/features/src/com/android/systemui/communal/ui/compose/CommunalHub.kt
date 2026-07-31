@@ -211,7 +211,10 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -2134,6 +2137,8 @@ private suspend fun moveNext(
     moveItem(selectedIndex, newIndex, viewModel, contentListState, gridState)
 }
 
+private const val MOVE_ITEM_LAYOUT_SETTLE_TIMEOUT_MS = 100L
+
 private suspend fun moveItem(
     selectedIndex: Int,
     newIndex: Int,
@@ -2159,6 +2164,12 @@ private suspend fun moveItem(
         // item might be outside the viewport after the swap).
         if (!newIndexVisible || willSwapWithFirstVisible || willSwapWithLastVisible) {
             gridState.animateScrollToItem(newIndex)
+        }
+
+        // Wait for the next layout pass (post-scroll or post-swap) to emit and settle
+        // so onScrollPositionUpdated completes before disabling programmatic scroll.
+        withTimeoutOrNull(MOVE_ITEM_LAYOUT_SETTLE_TIMEOUT_MS) {
+            snapshotFlow { gridState.layoutInfo }.drop(1).first()
         }
     } finally {
         viewModel.disableProgrammaticScroll()
