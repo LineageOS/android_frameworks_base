@@ -257,7 +257,7 @@ fun containerConfig(): ContainerConfig {
 
 /**
  * Determines whether the UI should be displayed in a containerized layout based on the current
- * [WindowSizeClass].
+ * [WindowSizeClass]. Containerization is typically enabled for larger screens.
  *
  * @return `ContainerLayout.HORIZONTAL` (or `ContainerLayout.VERTICAL`) if the UI should be
  *   containerized horizontally (or vertically), or `null` if the UI should not be containerized.
