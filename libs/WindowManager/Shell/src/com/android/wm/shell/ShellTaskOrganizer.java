@@ -26,6 +26,9 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.view.Display.DEFAULT_DISPLAY;
 
+import static com.android.launcher3.Flags.enableLauncherOverviewInWindow;
+import static com.android.launcher3.Flags.enableFallbackOverviewInWindow;
+import static com.android.launcher3.Flags.reparentOverviewOverlayOnHomeTaskOverlay;
 import static com.android.window.flags.Flags.unifyShellBinders;
 import static com.android.wm.shell.compatui.impl.CompatUIEventsKt.SIZE_COMPAT_RESTART_BUTTON_APPEARED;
 import static com.android.wm.shell.compatui.impl.CompatUIEventsKt.SIZE_COMPAT_RESTART_BUTTON_CLICKED;
@@ -66,7 +69,6 @@ import android.window.WindowContainerTransactionCallback;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
 import com.android.internal.util.FrameworkStatsLog;
-import com.android.launcher3.Flags;
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.compatui.CompatUIController;
 import com.android.wm.shell.compatui.api.CompatUIHandler;
@@ -333,12 +335,7 @@ public class ShellTaskOrganizer extends TaskOrganizer {
     private StartingWindowController mStartingWindow;
 
     /** Overlay surface for home root task */
-    private final SurfaceControl mHomeTaskOverlayContainer = new SurfaceControl.Builder()
-            .setName("home_task_overlay_container")
-            .setContainerLayer()
-            .setHidden(false)
-            .setCallsite("ShellTaskOrganizer.mHomeTaskOverlayContainer")
-            .build();
+    private final SparseArray<SurfaceControl> mHomeTaskOverlayLeashes = new SparseArray<>();
 
     /**
      * Overlay surface for overview. Attached to the display area per display and will be used
@@ -905,7 +902,8 @@ public class ShellTaskOrganizer extends TaskOrganizer {
      * Returns or creates a surface which can be used to attach overlays to the home root task
      */
     @Nullable
-    private SurfaceControl getOrCreateOverviewOverlayContainer(int displayId) {
+    @VisibleForTesting
+    SurfaceControl getOrCreateOverviewOverlayContainer(int displayId) {
         if (!isOverviewOverlayEnabled(displayId)) {
             return null;
         }
@@ -930,7 +928,33 @@ public class ShellTaskOrganizer extends TaskOrganizer {
      */
     @NonNull
     public SurfaceControl getHomeTaskOverlayContainer() {
-        return mHomeTaskOverlayContainer;
+        return getOrCreateHomeTaskOverlayContainer(DEFAULT_DISPLAY);
+    }
+
+    @NonNull
+    @VisibleForTesting
+    SurfaceControl getOrCreateHomeTaskOverlayContainer(int displayId) {
+        if (!mHomeTaskOverlayLeashes.contains(displayId)) {
+            SurfaceControl.Builder builder = new SurfaceControl.Builder()
+                    .setName("home_task_overlay_container")
+                    .setContainerLayer()
+                    .setHidden(false)
+                    .setCallsite("ShellTaskOrganizer.mHomeTaskOverlayContainer");
+            mHomeTaskOverlayLeashes.put(displayId, builder.build());
+        }
+        return mHomeTaskOverlayLeashes.get(displayId);
+    }
+
+    @VisibleForTesting
+    void removeHomeTaskOverlayContainer(int displayId) {
+        SurfaceControl surfaceControl = mHomeTaskOverlayLeashes.removeReturnOld(displayId);
+        if (surfaceControl == null) {
+            return;
+        }
+        ProtoLog.v(WM_SHELL_TASK_ORG, "Removing home task overlay on displayId=%d", displayId);
+        SurfaceControl.Transaction t = new SurfaceControl.Transaction();
+        t.remove(surfaceControl);
+        t.apply();
     }
 
     /**
@@ -1007,27 +1031,58 @@ public class ShellTaskOrganizer extends TaskOrganizer {
         }
 
         int displayId = info.getTaskInfo().displayId;
-        if (isOverviewOverlayEnabled(displayId)
-                && info.getTaskInfo().getActivityType() == ACTIVITY_TYPE_HOME) {
-            SurfaceControl overviewOverlay = getOrCreateOverviewOverlayContainer(displayId);
-            if (overviewOverlay == null) {
+        if (reparentOverviewOverlayOnHomeTaskOverlay()) {
+            if (info.getTaskInfo().getActivityType() == ACTIVITY_TYPE_HOME) {
                 ProtoLog.v(WM_SHELL_TASK_ORG,
-                        "Couldn't create overview overlay for displayId=%d", displayId);
-            } else {
-                ProtoLog.v(WM_SHELL_TASK_ORG,
-                        "Adding overview overlay to home task on displayId=%d", displayId);
+                        "Adding overlay to home task for displayId=%d", displayId);
+                if (displayId == DEFAULT_DISPLAY || isOverviewOverlayEnabled(displayId)) {
+                    SurfaceControl homeTaskOverlay = getOrCreateHomeTaskOverlayContainer(displayId);
+                    final SurfaceControl.Transaction t = new SurfaceControl.Transaction();
+                    t.setLayer(homeTaskOverlay, Integer.MAX_VALUE);
+                    t.reparent(homeTaskOverlay, info.getLeash());
+
+                    if (isOverviewOverlayEnabled(displayId)) {
+                        SurfaceControl overviewOverlay =
+                                getOrCreateOverviewOverlayContainer(displayId);
+                        if (overviewOverlay == null) {
+                            ProtoLog.v(WM_SHELL_TASK_ORG,
+                                    "Couldn't create overview overlay for displayId=%d", displayId);
+                        } else {
+                            ProtoLog.v(WM_SHELL_TASK_ORG,
+                                    "Adding overview overlay to home task on displayId=%d",
+                                    displayId);
+                            // Use an arbitrarily large z-order since the home task can have
+                            // multiple children
+                            t.setRelativeLayer(overviewOverlay, homeTaskOverlay, 1000);
+                        }
+                    }
+                    t.apply();
+                }
+            }
+        } else {
+            if (isOverviewOverlayEnabled(displayId)
+                    && info.getTaskInfo().getActivityType() == ACTIVITY_TYPE_HOME) {
+                SurfaceControl overviewOverlay = getOrCreateOverviewOverlayContainer(displayId);
+                if (overviewOverlay == null) {
+                    ProtoLog.v(WM_SHELL_TASK_ORG,
+                            "Couldn't create overview overlay for displayId=%d", displayId);
+                } else {
+                    ProtoLog.v(WM_SHELL_TASK_ORG,
+                            "Adding overview overlay to home task on displayId=%d", displayId);
+                    final SurfaceControl.Transaction t = new SurfaceControl.Transaction();
+                    t.setRelativeLayer(overviewOverlay, info.getLeash(), 1);
+                    t.apply();
+                }
+            }
+
+            if (isHomeTaskOnDefaultDisplay(info.getTaskInfo())) {
+                ProtoLog.v(WM_SHELL_TASK_ORG, "Adding overlay to home task");
+                SurfaceControl homeTaskOverlay = getHomeTaskOverlayContainer();
                 final SurfaceControl.Transaction t = new SurfaceControl.Transaction();
-                t.setRelativeLayer(overviewOverlay, info.getLeash(), 1);
+                t.setLayer(homeTaskOverlay, Integer.MAX_VALUE);
+                t.reparent(homeTaskOverlay, info.getLeash());
                 t.apply();
             }
-        }
-
-        if (isHomeTaskOnDefaultDisplay(info.getTaskInfo())) {
-            ProtoLog.v(WM_SHELL_TASK_ORG, "Adding overlay to home task");
-            final SurfaceControl.Transaction t = new SurfaceControl.Transaction();
-            t.setLayer(mHomeTaskOverlayContainer, Integer.MAX_VALUE);
-            t.reparent(mHomeTaskOverlayContainer, info.getLeash());
-            t.apply();
         }
 
         notifyLocusVisibilityIfNeeded(info.getTaskInfo());
@@ -1166,11 +1221,15 @@ public class ShellTaskOrganizer extends TaskOrganizer {
             int displayId = appearedInfo.getTaskInfo().displayId;
             if (taskInfo.getActivityType() == ACTIVITY_TYPE_HOME) {
                 removeOverviewOverlayLeash(displayId);
+                if (reparentOverviewOverlayOnHomeTaskOverlay()) {
+                    removeHomeTaskOverlayContainer(displayId);
+                }
             }
 
-            if (isHomeTaskOnDefaultDisplay(taskInfo)) {
+            if (!reparentOverviewOverlayOnHomeTaskOverlay()
+                    && isHomeTaskOnDefaultDisplay(taskInfo)) {
                 SurfaceControl.Transaction t = new SurfaceControl.Transaction();
-                t.reparent(mHomeTaskOverlayContainer, null);
+                t.reparent(getHomeTaskOverlayContainer(), null);
                 t.apply();
                 ProtoLog.v(WM_SHELL_TASK_ORG, "Removing overlay surface");
             }
@@ -1554,9 +1613,9 @@ public class ShellTaskOrganizer extends TaskOrganizer {
     }
 
     private boolean isOverviewOverlayEnabled(int displayId) {
-        return (Flags.enableLauncherOverviewInWindow()
-                || Flags.enableFallbackOverviewInWindow()
-                || displayId != DEFAULT_DISPLAY);
+        return enableLauncherOverviewInWindow()
+                || enableFallbackOverviewInWindow()
+                || displayId != DEFAULT_DISPLAY;
     }
 
     @Override

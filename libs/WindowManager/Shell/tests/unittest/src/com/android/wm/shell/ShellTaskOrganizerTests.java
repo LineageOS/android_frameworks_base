@@ -56,6 +56,7 @@ import android.graphics.Rect;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.platform.test.annotations.EnableFlags;
 import android.util.SparseArray;
 import android.view.SurfaceControl;
 import android.window.ITaskOrganizer;
@@ -67,6 +68,7 @@ import android.window.WindowContainerToken;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import com.android.launcher3.Flags;
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.compatui.CompatUIController;
 import com.android.wm.shell.compatui.api.CompatUIInfo;
@@ -1018,5 +1020,33 @@ public class ShellTaskOrganizerTests extends ShellTestCase {
         verify(mOrganizer, times(1)).removeOverviewOverlayLeash(eq(1));
         verify(mOrganizer, times(1)).removeOverviewOverlayLeash(eq(2));
         verify(mOrganizer, times(1)).removeOverviewOverlayLeash(eq(3));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REPARENT_OVERVIEW_OVERLAY_ON_HOME_TASK_OVERLAY)
+    public void testHomeTaskAppeared_createsHomeTaskAndOverviewOverlay() {
+        RunningTaskInfo taskInfo = createTaskInfo(
+                /* taskId= */ 1, ACTIVITY_TYPE_HOME, /* displayId= */ 2);
+        SurfaceControl taskLeash = new SurfaceControl.Builder().setName("home_task").build();
+
+        mOrganizer.onTaskAppeared(taskInfo, taskLeash);
+
+        assertNotNull(mOrganizer.getHomeTaskOverlayContainer());
+        verify(mOrganizer).getOrCreateHomeTaskOverlayContainer(2);
+        verify(mOrganizer).getOrCreateOverviewOverlayContainer(2);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REPARENT_OVERVIEW_OVERLAY_ON_HOME_TASK_OVERLAY)
+    public void testHomeTaskVanished_removesHomeTaskAndOverviewOverlay() {
+        RunningTaskInfo taskInfo = createTaskInfo(
+                /* taskId= */ 1, ACTIVITY_TYPE_HOME, /* displayId= */ 2);
+        SurfaceControl taskLeash = new SurfaceControl.Builder().setName("home_task").build();
+
+        mOrganizer.onTaskAppeared(taskInfo, taskLeash);
+        mOrganizer.onTaskVanished(taskInfo);
+
+        verify(mOrganizer).removeHomeTaskOverlayContainer(2);
+        verify(mOrganizer).removeOverviewOverlayLeash(2);
     }
 }
