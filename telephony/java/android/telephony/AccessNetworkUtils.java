@@ -498,65 +498,62 @@ public class AccessNetworkUtils {
      * Get geran bands from {@link PhysicalChannelConfig#getBand()}
      */
     public static int getFrequencyRangeGroupFromGeranBand(@GeranBand.GeranBands int band) {
-        switch (band) {
-            case GeranBand.BAND_T380:
-            case GeranBand.BAND_T410:
-            case GeranBand.BAND_450:
-            case GeranBand.BAND_480:
-            case GeranBand.BAND_710:
-            case GeranBand.BAND_750:
-            case GeranBand.BAND_T810:
-            case GeranBand.BAND_850:
-            case GeranBand.BAND_P900:
-            case GeranBand.BAND_E900:
-            case GeranBand.BAND_R900:
-            case GeranBand.BAND_ER900:
-                return ServiceState.FREQUENCY_RANGE_LOW;
-            case GeranBand.BAND_DCS1800:
-            case GeranBand.BAND_PCS1900:
-                return ServiceState.FREQUENCY_RANGE_MID;
-            default:
-                return ServiceState.FREQUENCY_RANGE_UNKNOWN;
-        }
+        return switch (band) {
+            case GeranBand.BAND_T380,
+                    GeranBand.BAND_T410,
+                    GeranBand.BAND_450,
+                    GeranBand.BAND_480,
+                    GeranBand.BAND_710,
+                    GeranBand.BAND_750,
+                    GeranBand.BAND_T810,
+                    GeranBand.BAND_850,
+                    GeranBand.BAND_P900,
+                    GeranBand.BAND_E900,
+                    GeranBand.BAND_R900,
+                    GeranBand.BAND_ER900 ->
+                ServiceState.FREQUENCY_RANGE_LOW;
+            case GeranBand.BAND_DCS1800,
+                    GeranBand.BAND_PCS1900 ->
+                ServiceState.FREQUENCY_RANGE_MID;
+            default -> ServiceState.FREQUENCY_RANGE_UNKNOWN;
+        };
     }
 
     /**
      * Get utran bands from {@link PhysicalChannelConfig#getBand()}
      */
     public static int getFrequencyRangeGroupFromUtranBand(@UtranBand.UtranBands int band) {
-        switch (band) {
-            case UtranBand.BAND_5:
-            case UtranBand.BAND_6:
-            case UtranBand.BAND_8:
-            case UtranBand.BAND_12:
-            case UtranBand.BAND_13:
-            case UtranBand.BAND_14:
-            case UtranBand.BAND_19:
-            case UtranBand.BAND_20:
-            case UtranBand.BAND_26:
-                return ServiceState.FREQUENCY_RANGE_LOW;
-            case UtranBand.BAND_1:
-            case UtranBand.BAND_2:
-            case UtranBand.BAND_3:
-            case UtranBand.BAND_4:
-            case UtranBand.BAND_7:
-            case UtranBand.BAND_9:
-            case UtranBand.BAND_10:
-            case UtranBand.BAND_11:
-            case UtranBand.BAND_21:
-            case UtranBand.BAND_25:
-            case UtranBand.BAND_A:
-            case UtranBand.BAND_B:
-            case UtranBand.BAND_C:
-            case UtranBand.BAND_D:
-            case UtranBand.BAND_E:
-            case UtranBand.BAND_F:
-                return ServiceState.FREQUENCY_RANGE_MID;
-            case UtranBand.BAND_22:
-                return ServiceState.FREQUENCY_RANGE_HIGH;
-            default:
-                return ServiceState.FREQUENCY_RANGE_UNKNOWN;
-        }
+        return switch (band) {
+            case UtranBand.BAND_5,
+                    UtranBand.BAND_6,
+                    UtranBand.BAND_8,
+                    UtranBand.BAND_12,
+                    UtranBand.BAND_13,
+                    UtranBand.BAND_14,
+                    UtranBand.BAND_19,
+                    UtranBand.BAND_20,
+                    UtranBand.BAND_26 ->
+                ServiceState.FREQUENCY_RANGE_LOW;
+            case UtranBand.BAND_1,
+                    UtranBand.BAND_2,
+                    UtranBand.BAND_3,
+                    UtranBand.BAND_4,
+                    UtranBand.BAND_7,
+                    UtranBand.BAND_9,
+                    UtranBand.BAND_10,
+                    UtranBand.BAND_11,
+                    UtranBand.BAND_21,
+                    UtranBand.BAND_25,
+                    UtranBand.BAND_A,
+                    UtranBand.BAND_B,
+                    UtranBand.BAND_C,
+                    UtranBand.BAND_D,
+                    UtranBand.BAND_E,
+                    UtranBand.BAND_F ->
+                ServiceState.FREQUENCY_RANGE_MID;
+            case UtranBand.BAND_22 -> ServiceState.FREQUENCY_RANGE_HIGH;
+            default -> ServiceState.FREQUENCY_RANGE_UNKNOWN;
+        };
     }
 
     /**
@@ -564,73 +561,72 @@ public class AccessNetworkUtils {
      * 3GPP TS 36.101 Table 5.5 EUTRA operating bands
      */
     public static int getFrequencyRangeGroupFromEutranBand(@EutranBand.EutranBands int band) {
-        switch (band) {
-            case EutranBand.BAND_5:
-            case EutranBand.BAND_6:
-            case EutranBand.BAND_8:
-            case EutranBand.BAND_12:
-            case EutranBand.BAND_13:
-            case EutranBand.BAND_14:
-            case EutranBand.BAND_17:
-            case EutranBand.BAND_18:
-            case EutranBand.BAND_19:
-            case EutranBand.BAND_20:
-            case EutranBand.BAND_26:
-            case EutranBand.BAND_27:
-            case EutranBand.BAND_28:
-            case EutranBand.BAND_31:
-            case EutranBand.BAND_44:
-            case EutranBand.BAND_50:
-            case EutranBand.BAND_51:
-            case EutranBand.BAND_68:
-            case EutranBand.BAND_71:
-            case EutranBand.BAND_72:
-            case EutranBand.BAND_73:
-            case EutranBand.BAND_85:
-            case EutranBand.BAND_87:
-            case EutranBand.BAND_88:
-                return ServiceState.FREQUENCY_RANGE_LOW;
-            case EutranBand.BAND_1:
-            case EutranBand.BAND_2:
-            case EutranBand.BAND_3:
-            case EutranBand.BAND_4:
-            case EutranBand.BAND_7:
-            case EutranBand.BAND_9:
-            case EutranBand.BAND_10:
-            case EutranBand.BAND_11:
-            case EutranBand.BAND_21:
-            case EutranBand.BAND_23:
-            case EutranBand.BAND_24:
-            case EutranBand.BAND_25:
-            case EutranBand.BAND_30:
-            case EutranBand.BAND_33:
-            case EutranBand.BAND_34:
-            case EutranBand.BAND_35:
-            case EutranBand.BAND_36:
-            case EutranBand.BAND_37:
-            case EutranBand.BAND_38:
-            case EutranBand.BAND_39:
-            case EutranBand.BAND_40:
-            case EutranBand.BAND_41:
-            case EutranBand.BAND_45:
-            case EutranBand.BAND_53:
-            case EutranBand.BAND_65:
-            case EutranBand.BAND_66:
-            case EutranBand.BAND_70:
-            case EutranBand.BAND_74:
-                return ServiceState.FREQUENCY_RANGE_MID;
-            case EutranBand.BAND_22:
-            case EutranBand.BAND_42:
-            case EutranBand.BAND_43:
-            case EutranBand.BAND_46:
-            case EutranBand.BAND_47:
-            case EutranBand.BAND_48:
-            case EutranBand.BAND_49:
-            case EutranBand.BAND_52:
-                return ServiceState.FREQUENCY_RANGE_HIGH;
-            default:
-                return ServiceState.FREQUENCY_RANGE_UNKNOWN;
-        }
+        return switch (band) {
+            case EutranBand.BAND_5,
+                    EutranBand.BAND_6,
+                    EutranBand.BAND_8,
+                    EutranBand.BAND_12,
+                    EutranBand.BAND_13,
+                    EutranBand.BAND_14,
+                    EutranBand.BAND_17,
+                    EutranBand.BAND_18,
+                    EutranBand.BAND_19,
+                    EutranBand.BAND_20,
+                    EutranBand.BAND_26,
+                    EutranBand.BAND_27,
+                    EutranBand.BAND_28,
+                    EutranBand.BAND_31,
+                    EutranBand.BAND_44,
+                    EutranBand.BAND_50,
+                    EutranBand.BAND_51,
+                    EutranBand.BAND_68,
+                    EutranBand.BAND_71,
+                    EutranBand.BAND_72,
+                    EutranBand.BAND_73,
+                    EutranBand.BAND_85,
+                    EutranBand.BAND_87,
+                    EutranBand.BAND_88 ->
+                ServiceState.FREQUENCY_RANGE_LOW;
+            case EutranBand.BAND_1,
+                    EutranBand.BAND_2,
+                    EutranBand.BAND_3,
+                    EutranBand.BAND_4,
+                    EutranBand.BAND_7,
+                    EutranBand.BAND_9,
+                    EutranBand.BAND_10,
+                    EutranBand.BAND_11,
+                    EutranBand.BAND_21,
+                    EutranBand.BAND_23,
+                    EutranBand.BAND_24,
+                    EutranBand.BAND_25,
+                    EutranBand.BAND_30,
+                    EutranBand.BAND_33,
+                    EutranBand.BAND_34,
+                    EutranBand.BAND_35,
+                    EutranBand.BAND_36,
+                    EutranBand.BAND_37,
+                    EutranBand.BAND_38,
+                    EutranBand.BAND_39,
+                    EutranBand.BAND_40,
+                    EutranBand.BAND_41,
+                    EutranBand.BAND_45,
+                    EutranBand.BAND_53,
+                    EutranBand.BAND_65,
+                    EutranBand.BAND_66,
+                    EutranBand.BAND_70,
+                    EutranBand.BAND_74 ->
+                ServiceState.FREQUENCY_RANGE_MID;
+            case EutranBand.BAND_22,
+                    EutranBand.BAND_42,
+                    EutranBand.BAND_43,
+                    EutranBand.BAND_46,
+                    EutranBand.BAND_47,
+                    EutranBand.BAND_48,
+                    EutranBand.BAND_49,
+                    EutranBand.BAND_52 ->
+                ServiceState.FREQUENCY_RANGE_HIGH;
+            default -> ServiceState.FREQUENCY_RANGE_UNKNOWN;
+        };
     }
 
     /**
@@ -639,67 +635,66 @@ public class AccessNetworkUtils {
      * 3GPP TS 38.104 Table 5.2-2 NR operating bands in FR2
      */
     public static int getFrequencyRangeGroupFromNrBand(@NgranBands.NgranBand int band) {
-        switch (band) {
-            case NgranBands.BAND_5:
-            case NgranBands.BAND_8:
-            case NgranBands.BAND_12:
-            case NgranBands.BAND_14:
-            case NgranBands.BAND_18:
-            case NgranBands.BAND_20:
-            case NgranBands.BAND_26:
-            case NgranBands.BAND_28:
-            case NgranBands.BAND_29:
-            case NgranBands.BAND_71:
-            case NgranBands.BAND_81:
-            case NgranBands.BAND_82:
-            case NgranBands.BAND_83:
-            case NgranBands.BAND_89:
-                return ServiceState.FREQUENCY_RANGE_LOW;
-            case NgranBands.BAND_1:
-            case NgranBands.BAND_2:
-            case NgranBands.BAND_3:
-            case NgranBands.BAND_7:
-            case NgranBands.BAND_25:
-            case NgranBands.BAND_30:
-            case NgranBands.BAND_34:
-            case NgranBands.BAND_38:
-            case NgranBands.BAND_39:
-            case NgranBands.BAND_40:
-            case NgranBands.BAND_41:
-            case NgranBands.BAND_50:
-            case NgranBands.BAND_51:
-            case NgranBands.BAND_53:
-            case NgranBands.BAND_65:
-            case NgranBands.BAND_66:
-            case NgranBands.BAND_70:
-            case NgranBands.BAND_74:
-            case NgranBands.BAND_75:
-            case NgranBands.BAND_76:
-            case NgranBands.BAND_80:
-            case NgranBands.BAND_84:
-            case NgranBands.BAND_86:
-            case NgranBands.BAND_90:
-            case NgranBands.BAND_91:
-            case NgranBands.BAND_92:
-            case NgranBands.BAND_93:
-            case NgranBands.BAND_94:
-            case NgranBands.BAND_95:
-                return ServiceState.FREQUENCY_RANGE_MID;
-            case NgranBands.BAND_46:
-            case NgranBands.BAND_48:
-            case NgranBands.BAND_77:
-            case NgranBands.BAND_78:
-            case NgranBands.BAND_79:
-                return ServiceState.FREQUENCY_RANGE_HIGH;
-            case NgranBands.BAND_96:
-            case NgranBands.BAND_257:
-            case NgranBands.BAND_258:
-            case NgranBands.BAND_260:
-            case NgranBands.BAND_261:
-                return ServiceState.FREQUENCY_RANGE_MMWAVE;
-            default:
-                return ServiceState.FREQUENCY_RANGE_UNKNOWN;
-        }
+        return switch (band) {
+            case NgranBands.BAND_5,
+                    NgranBands.BAND_8,
+                    NgranBands.BAND_12,
+                    NgranBands.BAND_14,
+                    NgranBands.BAND_18,
+                    NgranBands.BAND_20,
+                    NgranBands.BAND_26,
+                    NgranBands.BAND_28,
+                    NgranBands.BAND_29,
+                    NgranBands.BAND_71,
+                    NgranBands.BAND_81,
+                    NgranBands.BAND_82,
+                    NgranBands.BAND_83,
+                    NgranBands.BAND_89 ->
+                ServiceState.FREQUENCY_RANGE_LOW;
+            case NgranBands.BAND_1,
+                    NgranBands.BAND_2,
+                    NgranBands.BAND_3,
+                    NgranBands.BAND_7,
+                    NgranBands.BAND_25,
+                    NgranBands.BAND_30,
+                    NgranBands.BAND_34,
+                    NgranBands.BAND_38,
+                    NgranBands.BAND_39,
+                    NgranBands.BAND_40,
+                    NgranBands.BAND_41,
+                    NgranBands.BAND_50,
+                    NgranBands.BAND_51,
+                    NgranBands.BAND_53,
+                    NgranBands.BAND_65,
+                    NgranBands.BAND_66,
+                    NgranBands.BAND_70,
+                    NgranBands.BAND_74,
+                    NgranBands.BAND_75,
+                    NgranBands.BAND_76,
+                    NgranBands.BAND_80,
+                    NgranBands.BAND_84,
+                    NgranBands.BAND_86,
+                    NgranBands.BAND_90,
+                    NgranBands.BAND_91,
+                    NgranBands.BAND_92,
+                    NgranBands.BAND_93,
+                    NgranBands.BAND_94,
+                    NgranBands.BAND_95 ->
+                ServiceState.FREQUENCY_RANGE_MID;
+            case NgranBands.BAND_46,
+                    NgranBands.BAND_48,
+                    NgranBands.BAND_77,
+                    NgranBands.BAND_78,
+                    NgranBands.BAND_79 ->
+                ServiceState.FREQUENCY_RANGE_HIGH;
+            case NgranBands.BAND_96,
+                    NgranBands.BAND_257,
+                    NgranBands.BAND_258,
+                    NgranBands.BAND_260,
+                    NgranBands.BAND_261 ->
+                ServiceState.FREQUENCY_RANGE_MMWAVE;
+            default -> ServiceState.FREQUENCY_RANGE_UNKNOWN;
+        };
     }
 
     /**
