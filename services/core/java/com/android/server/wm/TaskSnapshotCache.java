@@ -130,7 +130,7 @@ class TaskSnapshotCache extends SnapshotCache<Task> {
             @TaskSnapshot.ReferenceFlags int usage) {
         final TaskSnapshot snapshot;
         if (!isLowResolution && mDeferRemoveCache != null) {
-            synchronized (mLoader) {
+            synchronized (mDeferRemoveCache.mLock) {
                 final TaskSnapshot cachedSnapshot = mDeferRemoveCache.getSnapshotInner(taskId);
                 if (cachedSnapshot != null) {
                     if (usage != TaskSnapshot.REFERENCE_NONE) {
@@ -140,9 +140,14 @@ class TaskSnapshotCache extends SnapshotCache<Task> {
                     mDeferRemoveCache.scheduleRemoval(taskId);
                     return cachedSnapshot;
                 }
-                snapshot = mLoader.loadTask(taskId, userId, false /* isLowResolution */);
             }
+            snapshot = mLoader.loadTask(taskId, userId, false /* isLowResolution */);
             if (snapshot != null) {
+                // This snapshot is just read from disk, add reference before put it to DeferRemove
+                // cache so it won't be released while remove from cache.
+                if (usage != TaskSnapshot.REFERENCE_NONE) {
+                    snapshot.addReference(usage);
+                }
                 synchronized (mLock) {
                     final TaskSnapshot inCacheSnapshot = getSnapshotInner(taskId);
                     if (inCacheSnapshot != null) {
@@ -152,10 +157,10 @@ class TaskSnapshotCache extends SnapshotCache<Task> {
             }
         } else {
             snapshot = mLoader.loadTask(taskId, userId, isLowResolution);
-        }
-        // Note: This can be weird if the caller didn't ask for reference.
-        if (snapshot != null && usage != TaskSnapshot.REFERENCE_NONE) {
-            snapshot.addReference(usage);
+            // Note: This can be weird if the caller didn't ask for reference.
+            if (snapshot != null && usage != TaskSnapshot.REFERENCE_NONE) {
+                snapshot.addReference(usage);
+            }
         }
         return snapshot;
     }
