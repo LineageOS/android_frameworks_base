@@ -4122,6 +4122,10 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             if (userState.isMouseKeysEnabled()) {
                 flags |= AccessibilityInputFilter.FLAG_FEATURE_MOUSE_KEYS;
             }
+            if (com.android.input.flags.Flags.enableGamepadMouse()
+                    && userState.isGamepadMouseEnabled()) {
+                flags |= AccessibilityInputFilter.FLAG_FEATURE_GAMEPAD_MOUSE;
+            }
             if (flags != 0) {
                 if (!mHasInputFilter) {
                     mHasInputFilter = true;

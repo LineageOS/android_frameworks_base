@@ -185,6 +185,8 @@ public class AccessibilityUserState {
     private final int mFocusColorDefaultValue;
     /** Whether mouse keys feature is enabled. */
     private boolean mMouseKeysEnabled = false;
+    /** Whether gamepad mouse feature is enabled. */
+    private boolean mGamepadMouseEnabled = false;
     private final Map<ComponentName, ComponentName> mA11yServiceToTileService = new ArrayMap<>();
     private final Map<ComponentName, ComponentName> mA11yActivityToTileService = new ArrayMap<>();
 
@@ -624,6 +626,8 @@ public class AccessibilityUserState {
                 .append(String.valueOf(mIsTextHighContrastEnabled));
         pw.append(", mouseKeysEnabled=")
                 .append(String.valueOf(mMouseKeysEnabled));
+        pw.append(", gamepadMouseEnabled=")
+                .append(String.valueOf(mGamepadMouseEnabled));
         pw.append(", permittedAccessibilityServices=")
                 .append(String.valueOf(mPermittedAccessibilityServices));
         pw.append("}");
@@ -761,6 +765,13 @@ public class AccessibilityUserState {
 
     public boolean isMouseKeysEnabled() {
         return mMouseKeysEnabled;
+    }
+
+    public void setGamepadMouseEnabled(boolean enabled) {
+        mGamepadMouseEnabled = enabled;
+    }
+    public boolean isGamepadMouseEnabled() {
+        return mGamepadMouseEnabled;
     }
 
     public int getInteractiveUiTimeoutLocked() {
