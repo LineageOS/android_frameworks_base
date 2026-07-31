@@ -18,6 +18,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.verify
 
 @RunWith(AndroidJUnit4::class)
 @SmallTest
@@ -57,7 +58,7 @@ class CameraAvailabilityListenerTest : SysuiTestCase() {
                 computed.left.roundToInt(),
                 computed.top.roundToInt(),
                 computed.right.roundToInt(),
-                computed.bottom.roundToInt()
+                computed.bottom.roundToInt(),
             )
         }
     }
@@ -76,26 +77,70 @@ class CameraAvailabilityListenerTest : SysuiTestCase() {
         setOuterFrontPhysicalCameraId(PHYSICAL_CAMERA_ID_OUTER_FRONT)
         overrideResource(
             R.string.config_frontBuiltInDisplayCutoutProtection,
-            PROTECTION_PATH_STRING_OUTER_FRONT
+            PROTECTION_PATH_STRING_OUTER_FRONT,
         )
         setInnerFrontCameraId(LOGICAL_CAMERA_ID_FRONT)
         setInnerFrontPhysicalCameraId(PHYSICAL_CAMERA_ID_INNER_FRONT)
         overrideResource(
             R.string.config_innerBuiltInDisplayCutoutProtection,
-            PROTECTION_PATH_STRING_INNER_FRONT
+            PROTECTION_PATH_STRING_INNER_FRONT,
         )
         context.addMockSystemService(CameraManager::class.java, cameraManager)
 
         whenever(
                 cameraManager.registerAvailabilityCallback(
                     any(Executor::class.java),
-                    any(CameraManager.AvailabilityCallback::class.java)
+                    any(CameraManager.AvailabilityCallback::class.java),
                 )
             )
             .thenAnswer {
                 cameraAvailabilityCallback = it.arguments[1] as CameraManager.AvailabilityCallback
                 return@thenAnswer Unit
             }
+    }
+
+    @Test
+    fun addTransitionCallback_calledMultipleTimes_registersCameraAvailabilityCallbackOnlyOnce() {
+        val listener =
+            CameraAvailabilityListener.build(
+                context,
+                context.mainExecutor,
+                CameraProtectionLoaderImpl(context),
+            )
+
+        listener.addTransitionCallback(cameraTransitionCallback)
+        listener.addTransitionCallback(mock())
+
+        verify(cameraManager, org.mockito.Mockito.times(1))
+            .registerAvailabilityCallback(
+                any(Executor::class.java),
+                any(CameraManager.AvailabilityCallback::class.java),
+            )
+    }
+
+    @Test
+    fun removeTransitionCallback_calledMultipleTimes_unregistersCameraAvailabilityCallbackOnlyOnce() {
+        val listener =
+            CameraAvailabilityListener.build(
+                context,
+                context.mainExecutor,
+                CameraProtectionLoaderImpl(context),
+            )
+        val secondCallback = mock<CameraAvailabilityListener.CameraTransitionCallback>()
+        listener.addTransitionCallback(cameraTransitionCallback)
+        listener.addTransitionCallback(secondCallback)
+
+        listener.removeTransitionCallback(cameraTransitionCallback)
+        verify(cameraManager, org.mockito.Mockito.never())
+            .unregisterAvailabilityCallback(any(CameraManager.AvailabilityCallback::class.java))
+
+        listener.removeTransitionCallback(secondCallback)
+        verify(cameraManager, org.mockito.Mockito.times(1))
+            .unregisterAvailabilityCallback(any(CameraManager.AvailabilityCallback::class.java))
+
+        listener.removeTransitionCallback(secondCallback)
+        verify(cameraManager, org.mockito.Mockito.times(1))
+            .unregisterAvailabilityCallback(any(CameraManager.AvailabilityCallback::class.java))
     }
 
     @Test
@@ -347,8 +392,8 @@ class CameraAvailabilityListenerTest : SysuiTestCase() {
         return CameraAvailabilityListener.build(
                 context,
                 context.mainExecutor,
-                CameraProtectionLoaderImpl((context))
-        )
+                CameraProtectionLoaderImpl((context)),
+            )
             .also {
                 it.addTransitionCallback(cameraTransitionCallback)
                 it.startListening()
