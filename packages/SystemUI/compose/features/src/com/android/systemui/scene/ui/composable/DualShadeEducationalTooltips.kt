@@ -19,6 +19,7 @@
 package com.android.systemui.scene.ui.composable
 
 import androidx.annotation.RawRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,11 +49,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -80,11 +81,7 @@ fun DualShadeEducationalTooltips(
     onImportantForAccessibilityChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val viewModel =
-        rememberViewModel("DualShadeEducationalTooltips") { viewModelFactory.create(context) }
-
-    val isFullWidthShade = LocalResources.current.getBoolean(R.bool.config_isFullWidthShade)
+    val viewModel = rememberViewModel("DualShadeEducationalTooltips") { viewModelFactory.create() }
 
     val isImportant = viewModel.isImportantForAccessibility
     LaunchedEffect(isImportant) { onImportantForAccessibilityChange(isImportant) }
@@ -106,18 +103,8 @@ fun DualShadeEducationalTooltips(
         content = {
             AnchoredTooltip(
                 isVisible = tooltipToShow != null,
-                text = visibleTooltip?.text,
-                illustrationId =
-                    visibleTooltip?.let {
-                        when {
-                            // Handheld or folded foldable, in portrait orientation.
-                            isFullWidthShade -> it.illustration.resIdHandheld
-                            // Unfolded foldable.
-                            viewModel.isFoldableDevice -> it.illustration.resIdFoldable
-                            // Tablet, or handheld device in landscape.
-                            else -> it.illustration.resIdTablet
-                        }
-                    },
+                message = visibleTooltip?.message,
+                illustrationId = visibleTooltip?.illustration,
                 onShown = visibleTooltip?.onShown,
                 onDismissed = visibleTooltip?.onDismissed,
                 actionButtonText = actionButtonText,
@@ -146,7 +133,7 @@ fun DualShadeEducationalTooltips(
 @Composable
 private fun AnchoredTooltip(
     isVisible: Boolean,
-    text: String?,
+    @StringRes message: Int?,
     @RawRes illustrationId: Int?,
     onShown: (() -> Unit)?,
     onDismissed: (() -> Unit)?,
@@ -228,7 +215,7 @@ private fun AnchoredTooltip(
                     modifier = Modifier.padding(horizontal = DefaultPadding).padding(top = 32.dp),
                 ) {
                     Text(
-                        text = text ?: "",
+                        text = message?.let { stringResource(it) } ?: "",
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.headlineSmall,
                     )
@@ -240,7 +227,11 @@ private fun AnchoredTooltip(
                                 LottieColorUtils.getDynamicProperties(
                                     includeMaterialColorProperties = true
                                 ),
-                            modifier = Modifier.fillMaxWidth().aspectRatio(2f),
+                            modifier =
+                                Modifier.fillMaxWidth().aspectRatio(2f).graphicsLayer {
+                                    // Flips the animation horizontally in RTL layouts.
+                                    scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
+                                },
                         )
                     }
                 }
