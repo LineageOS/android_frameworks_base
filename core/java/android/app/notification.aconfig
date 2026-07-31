@@ -377,7 +377,7 @@ flag {
   name: "nm_updatable_nas"
   namespace: "notifications"
   description: "Guards updating the notification assistant name to the one defined in config_defaultAssistantAccessComponent"
-  bug: "36606480"
+  bug: "532086514"
 }
 
 flag {
