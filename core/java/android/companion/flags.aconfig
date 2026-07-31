@@ -226,3 +226,10 @@ flag {
     description: "Extend trusted roles for trusted devices"
     bug: "507098288"
 }
+
+flag {
+    name: "secure_channel_protocol_negotiation"
+    namespace: "companion"
+    description: "Controls whether to have a protocol negotiation stage in SecureChannel"
+    bug: "541066113"
+}
