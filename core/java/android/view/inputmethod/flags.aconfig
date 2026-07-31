@@ -297,6 +297,16 @@ flag {
 }
 
 flag {
+  name: "remove_redundant_dic_onstartanimation_on_display_configuration_change"
+  namespace: "input_method"
+  description: "Remove redundant onStartAnimation call on display configuration change"
+  bug: "539890036"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "report_animating_insets_types"
   namespace: "input_method"
   description: "Adding animating insets types and report IME visibility at the beginning of hiding"
