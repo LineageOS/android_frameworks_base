@@ -38,6 +38,7 @@ import com.android.systemui.actioncorner.data.model.ActionType.NOTIFICATIONS
 import com.android.systemui.actioncorner.data.model.ActionType.OVERVIEW
 import com.android.systemui.actioncorner.data.model.ActionType.QUICK_SETTINGS
 import com.android.systemui.actioncorner.data.model.ActionType.TOGGLE_DESKTOP_HOME_SCREEN_PEEK
+import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import com.android.wm.shell.desktopmode.api.DesktopMode
@@ -58,6 +59,7 @@ import kotlinx.coroutines.flow.stateIn
  * Repository for action configured for each action corner.Reads corresponding settings from
  * [SecureSettingsRepository] and convert it to action type for each corner.
  */
+@SysUISingleton
 class ActionCornerSettingRepository
 @Inject
 constructor(
