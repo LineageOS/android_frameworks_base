@@ -266,13 +266,38 @@ public final class DataLeakPreventionService {
         }
 
         @Override
-        public boolean checkScreenCaptureAction(@UserIdInt int userId) {
-            // TODO: b/522112506 - Evaluate DLP policy.
-            // Fallback to AE policy.
-            synchronized (getLockObject()) {
-                return !mScreenCaptureDisallowedUsers.contains(userId)
-                        && !mScreenCaptureDisallowedUsers.contains(UserHandle.USER_ALL);
+        public boolean isScreenCaptureDisallowed(int sourceAppUid) {
+            int userId = UserHandle.getUserId(sourceAppUid);
+            if (!isScreenCaptureDlpEnabledInternal(userId)) {
+                // Fallback to AE policy.
+                synchronized (getLockObject()) {
+                    return mScreenCaptureDisallowedUsers.contains(userId)
+                            || mScreenCaptureDisallowedUsers.contains(UserHandle.USER_ALL);
+                }
             }
+
+            String[] sourcePackages = mPackageManager.getPackagesForUid(sourceAppUid);
+            if (ArrayUtils.isEmpty(sourcePackages)) {
+                return false;
+            }
+            for (String sourcePackage : sourcePackages) {
+                List<FastRule> rules =
+                        evaluateDataLeakPreventionWithSourceAndActionType(
+                                userId, sourcePackage, TransferAction.ACTION_TYPE_SCREEN_CAPTURE);
+                if (rules != null) {
+                    for (FastRule rule : rules) {
+                        int verdict = rule.getOriginalRule().getEnforcementAction().getVerdict();
+                        // Also redact the window even if the verdict is BLOCKED here,
+                        // because target app is not known, hence cannot influence target app's
+                        // screen capture UX to interrupt the capture.
+                        if (verdict == EnforcementAction.VERDICT_BLOCKED
+                                || verdict == EnforcementAction.VERDICT_REDACTED) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
         }
 
         @Override
