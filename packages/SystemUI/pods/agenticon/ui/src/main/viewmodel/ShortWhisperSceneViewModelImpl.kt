@@ -19,7 +19,9 @@ package com.android.systemui.agenticon.ui.viewmodel
 import android.app.WallpaperColors
 import android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT
 import android.content.Context
+import android.graphics.ImageDecoder
 import android.graphics.Rect
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.Color
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
@@ -85,21 +87,27 @@ constructor(
     ): WhisperBackground {
         val background = interactor.background ?: return WhisperBackground.Default
         val drawable =
-            background.loadDrawable(context, imageLoader, uiBackgroundCoroutineContext, dimensions)
-                ?: return WhisperBackground.Default
+            background.loadDrawable(
+                context,
+                imageLoader,
+                uiBackgroundCoroutineContext,
+                dimensions,
+                // Hardware bitmaps aren't supported by [WallpaperColors], so always use software
+                // bitmaps here. See b/540820485.
+                allocator = ImageDecoder.ALLOCATOR_SOFTWARE,
+            ) ?: return WhisperBackground.Default
         return withContext(uiBackgroundCoroutineContext) {
             val wallpaperColors =
-                background.icon.let { icon ->
-                    if (
-                        (icon.type == android.graphics.drawable.Icon.TYPE_BITMAP ||
-                            icon.type == android.graphics.drawable.Icon.TYPE_ADAPTIVE_BITMAP) &&
-                            icon.bitmap != null
-                    ) {
+                try {
+                    if (drawable is BitmapDrawable && drawable.bitmap != null) {
                         // Avoids extra processing if this is already a valid bitmap
-                        WallpaperColors.fromBitmap(icon.bitmap)
+                        WallpaperColors.fromBitmap(drawable.bitmap)
                     } else {
                         WallpaperColors.fromDrawable(drawable)
                     }
+                } catch (e: Exception) {
+                    logger.e({ "Could not create WallpaperColors from whisper background" }, e) {}
+                    null
                 }
 
             if (wallpaperColors != null) {

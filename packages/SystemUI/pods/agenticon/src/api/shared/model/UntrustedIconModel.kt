@@ -17,6 +17,7 @@
 package com.android.systemui.agenticon.shared.model
 
 import android.content.Context
+import android.graphics.ImageDecoder
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
 import android.util.Log
@@ -40,6 +41,7 @@ data class UntrustedIconModel(
         imageLoader: ImageLoader,
         coroutineContext: CoroutineContext,
         dimensions: ImageLoaderDimensions,
+        allocator: Int = ImageDecoder.ALLOCATOR_DEFAULT,
     ): Drawable? {
         return withContext(coroutineContext) {
             try {
@@ -53,6 +55,7 @@ data class UntrustedIconModel(
                         context.createPackageContext(appPackageName, /* flags= */ 0),
                         maxWidth = dimensions.widthPx,
                         maxHeight = dimensions.heightPx,
+                        allocator = allocator,
                     )
                 }
             } catch (e: Exception) {
