@@ -1232,6 +1232,9 @@ class TransitionController {
 
     /** Called by {@link Transition#finishTransition} if it committed invisible to any activities */
     void onCommittedInvisibles() {
+        if (com.android.window.flags.Flags.syncCommittedVisibilityToTransitions()) {
+            return;
+        }
         if (mCollectingTransition != null) {
             mCollectingTransition.mPriorVisibilityMightBeDirty = true;
         }
@@ -1297,6 +1300,25 @@ class TransitionController {
         final boolean isPlaying = !mPlayingTransitions.isEmpty();
         Slog.e(TAG, "Set visible without transition " + wc + " playing=" + isPlaying
                 + " caller=" + caller);
+    }
+
+    /**
+     * Called when an active transition commits an activity's visibility to keep the recorded start
+     * visibility of concurrent or waiting transitions synchronized.
+     */
+    void onTransitionCommitVisibility(@NonNull ActivityRecord r, @NonNull Transition source) {
+        if (!com.android.window.flags.Flags.syncCommittedVisibilityToTransitions()) {
+            return;
+        }
+        if (mCollectingTransition != null && mCollectingTransition != source) {
+            mCollectingTransition.updateVisibility(r);
+        }
+        for (int i = mWaitingTransitions.size() - 1; i >= 0; --i) {
+            final Transition waiting = mWaitingTransitions.get(i);
+            if (waiting != source) {
+                waiting.updateVisibility(r);
+            }
+        }
     }
 
     /**
