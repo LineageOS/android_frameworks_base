@@ -249,36 +249,36 @@ class ApiManifestNameRule(ModuleRule):
                 f"API manifest should be 'ApiAndroidManifest.xml', but is "
                 f"'{manifest_prop.value.value}'"))
 
-class ApiNoMainDependenciesRule(ModuleRule):
-    """Ensures that API modules do not have dependencies on main pods (modules ending
-    in '_main')."""
+class ApiNoImplDependenciesRule(ModuleRule):
+    """Ensures that API modules do not have dependencies on impl pods (modules ending
+    in '_impl')."""
     def _check_inner(self, module, parsed, lint_collector, result_factory):
         for dep_prop in ["static_libs", "libs"]:
             deps_prop = module.get(dep_prop)
             if not deps_prop:
                 continue
             for dep in deps_prop.value:
-                if isinstance(dep, bp.parser.String) and dep.value.endswith("_main"):
+                if isinstance(dep, bp.parser.String) and dep.value.endswith("_impl"):
                     lint_collector.add_error(result_factory(
-                        f"API module should not depend on main pod '{dep.value}' in "
+                        f"API module should not depend on impl pod '{dep.value}' in "
                         f"'{dep_prop}'"))
 
-class MainNameRule(ModuleNameRule):
-    def __init__(self, expected_main_name):
-        super().__init__(expected_main_name, "Main")
+class ImplNameRule(ModuleNameRule):
+    def __init__(self, expected_impl_name):
+        super().__init__(expected_impl_name, "Impl")
 
-class MainManifestNameRule(ModuleRule):
-    """Ensures that if an main module has a 'manifest' property, it points to
+class ImplManifestNameRule(ModuleRule):
+    """Ensures that if an impl module has a 'manifest' property, it points to
     'AndroidManifest.xml'."""
     def _check_inner(self, module, parsed, lint_collector, result_factory):
         manifest_prop = module.get("manifest")
         if manifest_prop and manifest_prop.value.value != "AndroidManifest.xml":
             lint_collector.add_error(result_factory(
-                f"Main manifest should be 'AndroidManifest.xml', but is "
+                f"Impl manifest should be 'AndroidManifest.xml', but is "
                 f"'{manifest_prop.value.value}'"))
 
-class MainApiDependencyRule(ModuleRule):
-    """Ensures that the main module depends on its corresponding API module in
+class ImplApiDependencyRule(ModuleRule):
+    """Ensures that the impl module depends on its corresponding API module in
     'static_libs'."""
     def __init__(self, expected_api_name):
         self.expected_api_name = expected_api_name
@@ -299,12 +299,12 @@ class MainApiDependencyRule(ModuleRule):
                     break
         if not api_dep_found:
             lint_collector.add_error(result_factory(
-                f"Main module should depend on its API module '{self.expected_api_name}' in "
+                f"Impl module should depend on its API module '{self.expected_api_name}' in "
                 f"'static_libs'"))
 
-class MainOtherMainDependencyRule(ModuleRule):
-    """Ensures that the main module does not depend on other main pods
-    (modules ending in '_main')."""
+class ImplOtherImplDependencyRule(ModuleRule):
+    """Ensures that the impl module does not depend on other impl pods
+    (modules ending in '_impl')."""
     def _check_inner(self, module, parsed, lint_collector, result_factory):
         name = module.get("name").value.value
         for dep_prop in ["static_libs", "libs"]:
@@ -312,11 +312,11 @@ class MainOtherMainDependencyRule(ModuleRule):
             if not deps_prop:
                 continue
             for dep in deps_prop.value:
-                if isinstance(dep, bp.parser.String) and dep.value.endswith("_main") and dep.value != name:
+                if isinstance(dep, bp.parser.String) and dep.value.endswith("_impl") and dep.value != name:
                     # Allow dependency if it's a dagger or test-fixtures target (heuristically)
                     if not (dep.value.endswith("_dagger") or dep.value.endswith("_test-fixtures")):
                         lint_collector.add_error(result_factory(
-                            f"Main module should not depend on other main pod '{dep.value}' in "
+                            f"Impl module should not depend on other impl pod '{dep.value}' in "
                             f"'{dep_prop}'"))
 
 class DaggerNameRule(ModuleNameRule):
@@ -430,7 +430,8 @@ class BpOrderRule(AndroidBpRule):
     ORDER = [
         "api",
         "apiRes",
-        "main",
+        "impl",
+        "main",  # TODO: remove once all mains are converted to impls
         "res",
         "dagger",
         "preview",
@@ -513,5 +514,5 @@ class BpOrderRule(AndroidBpRule):
 
 
 class TestNameRule(ModuleNameRule):
-    def __init__(self, expected_main_name):
-        super().__init__(expected_main_name, "Test")
+    def __init__(self, expected_impl_name):
+        super().__init__(expected_impl_name, "Test")
