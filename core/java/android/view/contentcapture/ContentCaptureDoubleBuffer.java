@@ -104,6 +104,10 @@ public final class ContentCaptureDoubleBuffer {
     private static final int STATE_AND_VERSION_REGION_OFFSET = LOCK_REGION_SIZE;
     /** Offset where the actual data sections start. */
     private static final int DATA_START_OFFSET = LOCK_REGION_SIZE + 4; // Starts at byte 8
+    /**
+     * Minimum valid shared memory size in bytes.
+     */
+    public static final int MIN_SHARED_MEMORY_SIZE = 48;
 
     /** The main shared memory buffer. */
     private final ByteBuffer mMainBuffer;
@@ -156,20 +160,23 @@ public final class ContentCaptureDoubleBuffer {
                 new AutofillIdOffsetMap(INITIAL_NODE_MAP_SIZE_IN_POWER_OF_TWO),
                 new SparseBooleanArray(INITIAL_TEXT_NODES_SIZE),
                 new SparseArray<>(INITIAL_CHANGED_NODES_SIZE),
-                new SparseBooleanArray(INITIAL_TEXT_NODES_SIZE),
-                true);
+                new SparseBooleanArray(INITIAL_TEXT_NODES_SIZE), true);
     }
 
     /**
-     * Attaches to an existing double buffer instance on the given {@link ByteBuffer}. Suitable for
+     * Creates a new double buffer instance from an existing shared memory buffer. Suitable for
      * consumers. The consumer should obtain the {@link ByteBuffer} by mapping the shared memory
      * file descriptor sent by the producer process.
      *
      * @param buffer The backing {@link ByteBuffer}.
      * @return A new {@link ContentCaptureDoubleBuffer} instance.
-     * @throws IllegalArgumentException if the buffer is not direct.
+     * @throws IllegalArgumentException if the buffer is not direct or smaller than minimum size.
      */
     public static ContentCaptureDoubleBuffer attach(@NonNull ByteBuffer buffer) {
+        if (buffer.capacity() < MIN_SHARED_MEMORY_SIZE) {
+            throw new IllegalArgumentException("Buffer capacity must be at least "
+                    + MIN_SHARED_MEMORY_SIZE + " bytes, got " + buffer.capacity());
+        }
         return new ContentCaptureDoubleBuffer(buffer, null, null, null, null, false);
     }
 

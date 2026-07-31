@@ -744,4 +744,11 @@ public class ContentCaptureDoubleBufferTest {
         assertThat(read).isTrue();
         assertThat(readSuccess.get()).isTrue();
     }
+
+    @Test
+    public void testAttach_bufferTooSmall_throwsIllegalArgumentException() {
+        ByteBuffer smallBuffer = ByteBuffer.allocateDirect(16).order(ByteOrder.nativeOrder());
+        assertThrows(IllegalArgumentException.class, () ->
+                ContentCaptureDoubleBuffer.attach(smallBuffer));
+    }
 }

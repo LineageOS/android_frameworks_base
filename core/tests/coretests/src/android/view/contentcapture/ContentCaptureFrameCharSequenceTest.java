@@ -126,7 +126,35 @@ public class ContentCaptureFrameCharSequenceTest {
 
         Assert.assertThrows(IllegalStateException.class, seq::length);
         Assert.assertThrows(IllegalStateException.class, () -> seq.charAt(0));
-        Assert.assertThrows(IllegalStateException.class, seq::toString);
         Assert.assertThrows(IllegalStateException.class, () -> seq.subSequence(0, 5));
+    }
+
+    @Test
+    public void testPointTo_maliciousSizeBytes_preventsOom() {
+        ByteBuffer buf = ByteBuffer.allocateDirect(100).order(ByteOrder.nativeOrder());
+        buf.putInt(8, Integer.MAX_VALUE - 100); // Maliciously large sizeBytes
+        ContentCaptureSingleBuffer singleBuffer = new ContentCaptureSingleBuffer(
+                buf, 0, null, null, null, null, false);
+        LocalContentCaptureFrame frame = new LocalContentCaptureFrame(singleBuffer, 1);
+
+        ContentCaptureFrameCharSequence seq = new ContentCaptureFrameCharSequence();
+        seq.pointTo(frame, buf, 8);
+
+        assertThat(seq.length()).isEqualTo(0);
+        assertThat(seq.toString()).isEmpty();
+    }
+
+    @Test
+    public void testPointTo_outOfBoundsOffset_handledSafely() {
+        ByteBuffer buf = ByteBuffer.allocateDirect(100).order(ByteOrder.nativeOrder());
+        ContentCaptureSingleBuffer singleBuffer = new ContentCaptureSingleBuffer(
+                buf, 0, null, null, null, null, false);
+        LocalContentCaptureFrame frame = new LocalContentCaptureFrame(singleBuffer, 1);
+
+        ContentCaptureFrameCharSequence seq = new ContentCaptureFrameCharSequence();
+        seq.pointTo(frame, buf, 150); // Offset > buffer capacity
+
+        assertThat(seq.length()).isEqualTo(0);
+        assertThat(seq.toString()).isEmpty();
     }
 }

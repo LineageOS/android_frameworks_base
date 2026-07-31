@@ -243,4 +243,21 @@ public class ContentCaptureFrameTest {
         // Validate that it throws IllegalArgumentException due to out-of-bounds offset
         Assert.assertThrows(IllegalArgumentException.class, () -> frame.getRootNodeListSize());
     }
+
+    @Test
+    public void testNodeOffsetList_maliciousCount_throwsIllegalArgumentException() {
+        AutofillId root1 = new AutofillId(1);
+        mProducer.nodeAppearedOrChanged(root1, null);
+        mProducer.commitFrame();
+
+        LocalContentCaptureFrame frame = createLocalFrame();
+        ByteBuffer buffer = frame.getSingleBuffer().getBuffer();
+        int rootHeadOffset = 16;
+        int firstChunkOffset = buffer.getInt(rootHeadOffset);
+
+        // Put a maliciously large count in the NodeOffsetList chunk
+        buffer.putInt(firstChunkOffset + 4, Integer.MAX_VALUE);
+
+        Assert.assertThrows(IllegalArgumentException.class, () -> frame.getRootNodeListSize());
+    }
 }

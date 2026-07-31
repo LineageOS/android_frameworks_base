@@ -194,6 +194,7 @@ public abstract class ContentCaptureFrame {
         int currentIndex = 0;
         while (fast != 0) {
             int count = buf.getInt(fast + 4);
+            checkNodeOffsetListCountIsValid(buf, fast, count);
             if (index < currentIndex + count) {
                 int relativeIndex = index - currentIndex;
                 int entryOffset = fast + 8 + (relativeIndex * 4);
@@ -235,6 +236,7 @@ public abstract class ContentCaptureFrame {
         int total = 0;
         while (fast != 0) {
             int count = buf.getInt(fast + 4);
+            checkNodeOffsetListCountIsValid(buf, fast, count);
             total += count;
 
             // Move fast by two steps
@@ -255,6 +257,35 @@ public abstract class ContentCaptureFrame {
             }
         }
         return total;
+    }
+
+    /**
+     * Validates that the number of node offset entries in a NodeOffsetList chunk is valid and
+     * fits within the backing shared memory buffer.
+     *
+     * <p>In shared memory, a NodeOffsetList chunk is laid out as follows:
+     * <ul>
+     *   <li>Bytes 0..3 (4 bytes): pointer to the next chunk in the linked list.</li>
+     *   <li>Bytes 4..7 (4 bytes): {@code count}, the number of node offset entries in this
+     *       chunk.</li>
+     *   <li>Bytes 8.. (4 bytes per entry): array of {@code count} node offset integers.</li>
+     * </ul>
+     *
+     * <p>Therefore:
+     * <ul>
+     *   <li>{@code chunkOffset + 8} is the start of the node offset entries array (skipping the
+     *       8-byte header consisting of the 4-byte next pointer and 4-byte count).</li>
+     *   <li>{@code (long) count * 4} is the byte length of the {@code count} entries (each entry
+     *       is a 4-byte int). A {@code long} multiplication is used to prevent integer overflow
+     *       if an untrusted buffer contains a maliciously large {@code count}.</li>
+     * </ul>
+     */
+    private static void checkNodeOffsetListCountIsValid(ByteBuffer buf, int chunkOffset,
+            int count) {
+        if (count < 0 || chunkOffset + 8 + ((long) count * 4) > buf.capacity()) {
+            throw new IllegalArgumentException("Invalid NodeOffsetList count: " + count
+                    + " at chunk offset " + chunkOffset);
+        }
     }
 
     private static void checkChunkOffsetIsValid(ByteBuffer buf, int payloadOffset) {
