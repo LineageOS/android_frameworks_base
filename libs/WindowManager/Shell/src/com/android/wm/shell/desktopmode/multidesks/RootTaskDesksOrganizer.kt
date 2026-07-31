@@ -656,7 +656,7 @@ class RootTaskDesksOrganizer(
         val parentTaskId = taskInfo.parentTaskId
         if (parentTaskId == INVALID_TASK_ID) return null
         if (parentTaskId in deskRootsByDeskId) return parentTaskId
-        return null
+        return deskMinimizationRootsByDeskId.values.find { it.rootId == parentTaskId }?.rootId
     }
 
     private fun isDeskRootChange(change: TransitionInfo.Change): Boolean =
@@ -699,6 +699,14 @@ class RootTaskDesksOrganizer(
                 "Minimization root not found for desk: $deskId"
             }
         return taskId in deskRoot.children || taskId in minimizationRoot.children
+    }
+
+    override fun isMinimizedInDesk(taskId: Int, deskId: Int): Boolean {
+        val minimizationRoot =
+            checkNotNull(deskMinimizationRootsByDeskId[deskId]) {
+                "Minimization root not found for desk: $deskId"
+            }
+        return taskId in minimizationRoot.children
     }
 
     override fun addOnDesktopTaskInfoChangedListener(listener: (RunningTaskInfo) -> Unit) {
