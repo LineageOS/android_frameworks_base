@@ -22,11 +22,11 @@ import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_AUDIO;
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_BLOCKED_ACTIVITY;
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_CALLER_INITIATED;
-import static android.companion.virtual.computercontrol.ComputerControlSession.UNSTABLE_REASON_CALLER_INTERACTION;
-import static android.companion.virtual.computercontrol.ComputerControlSession.UNSTABLE_REASON_INSETS_CHANGE;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_SESSION_EMPTY;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_SESSION_TIMED_OUT;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_USER_INITIATED;
+import static android.companion.virtual.computercontrol.ComputerControlSession.UNSTABLE_REASON_CALLER_INTERACTION;
+import static android.companion.virtual.computercontrol.ComputerControlSession.UNSTABLE_REASON_INSETS_CHANGE;
 
 import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.isTestAgent;
 
@@ -94,12 +94,10 @@ import android.os.ResultReceiver;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
-import android.text.TextUtils;
 import android.util.ArraySet;
 import android.util.Slog;
 import android.util.SparseBooleanArray;
 import android.view.Display;
-import android.view.DisplayInfo;
 import android.view.KeyEvent;
 import android.view.Surface;
 import android.view.SurfaceControl;
@@ -333,6 +331,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             ComputerControlInteractionPolicy.Callback> BYPASS_POLICY_CHECK =
                     (policy, cb) -> cb.onResult(IInteractionResultReceiver.Result.SUCCESS);
 
+    // Local system_server policy checks evaluated before waking up the display to fail fast
+    // and avoid unnecessary display wake-up latency and side effects.
     private final ComputerControlInteractionPolicy mSessionPolicy =
             new ComputerControlInteractionPolicy() {
                 @Override
@@ -373,6 +373,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     callback.onResult(IInteractionResultReceiver.Result.SUCCESS);
                 }
             };
+
+    // Remote policy checks (e.g. Safari and ABEL) evaluated after local policy checks pass and
+    // display is on, allowing screenshot evaluation while display is on.
+    private final ComputerControlInteractionPolicy mRemotePolicy;
 
     // Handle state transitions for the session lifecycle.
     private final ComputerControlSession.LifecycleCallback mStateTransitions =
@@ -616,7 +620,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             Consumer<ComputerControlSessionImpl> onClosedListener,
             @NonNull ComputerControlDisplayConfig displayConfig,
             @NonNull BiConsumer<ComputerControlSessionImpl, ArraySet<String>>
-                    targetPackagesConsumer) {
+                    targetPackagesConsumer,
+            @NonNull ComputerControlInteractionPolicy remotePolicy) {
         this(context, DisplayManagerGlobal.getInstance(), allowlistController,
                 ViewConfiguration.get(context), DEFAULT_GLOBAL_SESSION_TIMEOUT_DURATION_MS,
                 SurfaceControl.Transaction::new, request,
@@ -624,7 +629,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 onClosedListener, FgThread.getExecutor(),
                 displayConfig, Executors.newSingleThreadScheduledExecutor(),
                 DEFAULT_BINDER_DELEGATE, targetPackagesConsumer,
-                ComputerControlSessionImpl::cloneSurface);
+                ComputerControlSessionImpl::cloneSurface, remotePolicy);
     }
 
     @VisibleForTesting
@@ -641,8 +646,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             @NonNull BinderDelegate binderDelegate,
             @NonNull BiConsumer<ComputerControlSessionImpl, ArraySet<String>>
                     targetPackagesConsumer,
-            @NonNull Function<Surface, Surface> surfaceCloner) {
+            @NonNull Function<Surface, Surface> surfaceCloner,
+            @NonNull ComputerControlInteractionPolicy remotePolicy) {
         Trace.asyncTraceForTrackBegin(mTraceTrack, "Session", TRACE_COOKIE_SESSION);
+        mRemotePolicy = remotePolicy;
         mBinderDelegate = binderDelegate;
         mSurfaceCloner = surfaceCloner;
         mFgThreadExecutor = fgThreadExecutor;
@@ -2518,25 +2525,37 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     return;
                 }
 
-                // Stage 3: Commit the interaction.
-                try {
-                    AsyncInteraction interaction =
-                            Objects.requireNonNull(interactionBuilder.apply(sender));
-                    currentInteractionRef.set(interaction);
-
-                    synchronized (mInputInteractionLock) {
-                        var ongoingInteraction = mInputInteraction;
-                        mInputInteraction = interaction;
-                        if (ongoingInteraction != null) {
-                            Slog.d(TAG, "Canceling input interaction: performAsyncInteraction");
-                            ongoingInteraction.cancel(/* isRemoteCancelRequest= */false);
-                        }
-                        interaction.run();
+                // Stage 3: Check remote policy (after display is on).
+                policyCheck.accept(mRemotePolicy, (remotePolicyResult) -> {
+                    if (remotePolicyResult != IInteractionResultReceiver.Result.SUCCESS) {
+                        Slog.w(TAG,
+                                "Interaction disallowed by remote ComputerControlInteractionPolicy"
+                                        + " with result: "
+                                        + resultToString(remotePolicyResult));
+                        sender.send(remotePolicyResult);
+                        return;
                     }
-                } catch (RuntimeException e) {
-                    Slog.e(TAG, "Failed to execute async interaction", e);
-                    sender.send(IInteractionResultReceiver.Result.FAILED);
-                }
+
+                    // Stage 4: Commit the interaction.
+                    try {
+                        AsyncInteraction interaction =
+                                Objects.requireNonNull(interactionBuilder.apply(sender));
+                        currentInteractionRef.set(interaction);
+
+                        synchronized (mInputInteractionLock) {
+                            var ongoingInteraction = mInputInteraction;
+                            mInputInteraction = interaction;
+                            if (ongoingInteraction != null) {
+                                Slog.d(TAG, "Canceling input interaction: performAsyncInteraction");
+                                ongoingInteraction.cancel(/* isRemoteCancelRequest= */false);
+                            }
+                            interaction.run();
+                        }
+                    } catch (RuntimeException e) {
+                        Slog.e(TAG, "Failed to execute async interaction", e);
+                        sender.send(IInteractionResultReceiver.Result.FAILED);
+                    }
+                });
             });
         });
 

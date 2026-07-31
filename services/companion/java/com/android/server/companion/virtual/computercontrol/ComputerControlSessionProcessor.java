@@ -46,6 +46,7 @@ import android.companion.virtual.VirtualDeviceParams;
 import android.companion.virtual.computercontrol.ComputerControlConsentManager;
 import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
+import android.companion.virtual.computercontrol.IComputerControlSession.IInteractionResultReceiver;
 import android.companion.virtual.computercontrol.IComputerControlSessionCallback;
 import android.companion.virtual.computercontrol.LifecycleState;
 import android.companion.virtualdevice.flags.Flags;
@@ -72,7 +73,6 @@ import android.util.Slog;
 import android.util.SparseArray;
 import android.util.SparseIntArray;
 
-import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
@@ -765,7 +765,14 @@ public final class ComputerControlSessionProcessor {
                     (ccSession, targetPackages) ->
                             notifySessionTargetPackagesChanged(ccSession.getDeviceId(),
                                     ccSession.getOwnerPackageName(), ccSession.getOwnerUserId(),
-                                    ccSession.getOwnerUid(), targetPackages));
+                                    ccSession.getOwnerUid(), targetPackages),
+                    new ComputerControlInteractionPolicy() {
+                        @Override
+                        public void checkInteractionFallback(
+                                @NonNull String interactionName, @NonNull Callback callback) {
+                            callback.onResult(IInteractionResultReceiver.Result.SUCCESS);
+                        }
+                    });
 
             session.addLifecycleStateConsumer(
                     (state) -> notifySessionStateChanged(session.getDeviceId(), state));
