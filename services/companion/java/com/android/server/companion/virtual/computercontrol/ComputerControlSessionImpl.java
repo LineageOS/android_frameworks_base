@@ -2100,6 +2100,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             }
 
             private void performSwipeStepInternal(int step) {
+                boolean isFinished = false;
                 synchronized (this) {
                     if (mCompletedOrCancelled) {
                         // The swipe was already cancelled or completed.
@@ -2119,21 +2120,23 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     if (nextStep > stepCount) {
                         mVirtualTouchscreen.sendTouchEvent(
                                 createTouchEvent(toX, toY, VirtualTouchEvent.ACTION_UP));
-                        result.send(IInteractionResultReceiver.Result.SUCCESS);
                         mCompletedOrCancelled = true;
                         mSwipeFuture = null;
-                        return;
+                        isFinished = true;
+                    } else {
+                        mSwipeFuture = mScheduler.schedule(
+                                () -> performSwipeStepInternal(nextStep),
+                                TOUCH_EVENT_DELAY_MS, TimeUnit.MILLISECONDS);
                     }
-
-                    mSwipeFuture = mScheduler.schedule(
-                            () -> performSwipeStepInternal(nextStep),
-                            TOUCH_EVENT_DELAY_MS, TimeUnit.MILLISECONDS);
-
+                }
+                if (isFinished) {
+                    result.send(IInteractionResultReceiver.Result.SUCCESS);
                 }
             }
 
             @Override
             public void cancel(boolean isRemoteCancelRequest) {
+                boolean shouldSendResult = false;
                 synchronized (this) {
                     if (mCompletedOrCancelled) {
                         // The swipe is already complete.
@@ -2144,11 +2147,14 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     }
                     mVirtualTouchscreen.sendTouchEvent(
                             createTouchEvent(toX, toY, VirtualTouchEvent.ACTION_CANCEL));
+                    mCompletedOrCancelled = true;
+                    mSwipeFuture = null;
+                    shouldSendResult = true;
+                }
+                if (shouldSendResult) {
                     result.send(isRemoteCancelRequest
                             ? IInteractionResultReceiver.Result.CANCELLED
                             : IInteractionResultReceiver.Result.FAILED);
-                    mCompletedOrCancelled = true;
-                    mSwipeFuture = null;
                 }
             }
         };
@@ -2579,6 +2585,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     /**
      * Interface for sending the result of an asynchronous interaction.
+     *
+     * <p>Implementations should NOT invoke {@link #send(int)} while holding any object locks,
+     * to avoid deadlocks due to lock inversion with internal locks such as
+     * {@code mInputInteractionLock}.
      */
     private interface AsyncInteractionResultSender {
         /**
@@ -2599,6 +2609,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
      *
      * <p>Implementations MUST use {@link AsyncInteractionResultSender} to send the result of the
      * interaction exactly once throughout the lifecycle of the interaction.
+     *
+     * <p>Methods on this interface (or calls to {@link AsyncInteractionResultSender#send(int)})
+     * MUST NOT be called while holding any internal locks to prevent lock inversion
+     * deadlocks.
      */
     private interface AsyncInteraction {
 
