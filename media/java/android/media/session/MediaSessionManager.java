@@ -769,17 +769,16 @@ public final class MediaSessionManager {
             @NonNull RemoteSessionCallback callback) {
         Objects.requireNonNull(executor, "executor shouldn't be null");
         Objects.requireNonNull(callback, "callback shouldn't be null");
-        boolean shouldRegisterCallback;
         synchronized (mLock) {
-            shouldRegisterCallback = mRemoteSessionCallbacks.isEmpty();
+            boolean shouldRegisterCallback = mRemoteSessionCallbacks.isEmpty();
             mRemoteSessionCallbacks.removeIf(pair -> pair.first.equals(callback));
             mRemoteSessionCallbacks.add(new Pair<>(callback, executor));
-        }
-        if (shouldRegisterCallback) {
-            try {
-                mService.registerRemoteSessionCallback(mRemoteSessionCallbackStub);
-            } catch (RemoteException e) {
-                Log.e(TAG, "Failed to register remote volume controller callback", e);
+            if (shouldRegisterCallback) {
+                try {
+                    mService.registerRemoteSessionCallback(mRemoteSessionCallbackStub);
+                } catch (RemoteException e) {
+                    Log.e(TAG, "Failed to register remote volume controller callback", e);
+                }
             }
         }
     }
@@ -795,19 +794,16 @@ public final class MediaSessionManager {
     public void unregisterRemoteSessionCallback(
             @NonNull RemoteSessionCallback callback) {
         Objects.requireNonNull(callback, "callback shouldn't be null");
-        boolean shouldUnregisterCallback;
         synchronized (mLock) {
-            shouldUnregisterCallback =
-                    mRemoteSessionCallbacks.removeIf(pair -> pair.first.equals(callback))
-                            && mRemoteSessionCallbacks.isEmpty();
-        }
-        try {
-            if (shouldUnregisterCallback) {
-                mService.unregisterRemoteSessionCallback(
-                        mRemoteSessionCallbackStub);
+            if (mRemoteSessionCallbacks.removeIf(pair -> pair.first.equals(callback))
+                    && mRemoteSessionCallbacks.isEmpty()) {
+                try {
+                    mService.unregisterRemoteSessionCallback(
+                            mRemoteSessionCallbackStub);
+                } catch (RemoteException e) {
+                    Log.e(TAG, "Failed to unregister remote volume controller callback", e);
+                }
             }
-        } catch (RemoteException e) {
-            Log.e(TAG, "Failed to unregister remote volume controller callback", e);
         }
     }
 
