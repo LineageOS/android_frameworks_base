@@ -476,4 +476,60 @@ public class ParcelTest {
             p.recycle();
         }
     }
+
+    /**
+     * Verifies that Parcel can successfully read a Parcelable whose class is not public.
+     * This ensures that the CREATOR field is made accessible during reflection, preventing
+     * an IllegalAccessException on standard JVMs (like Ravenwood).
+     */
+    @Test
+    public void testReadParcelable_withNonPublicClass() {
+        Parcel p = Parcel.obtain();
+        try {
+            NonPublicParcelable original = new NonPublicParcelable(42);
+            p.writeParcelable(original, 0);
+
+            p.setDataPosition(0);
+            NonPublicParcelable read = p.readParcelable(getClass().getClassLoader());
+
+            assertEquals(original.value, read.value);
+        } finally {
+            p.recycle();
+        }
+    }
+
+    private static class NonPublicParcelable implements Parcelable {
+
+        // Suppressed because Parcel.readParcelableCreatorInternal requires the CREATOR 
+        // field to be public via Class.getField(), even though the class itself is non-public.
+        @SuppressWarnings("EffectivelyPrivate")
+        public static final Parcelable.Creator<NonPublicParcelable> CREATOR =
+            new Parcelable.Creator<NonPublicParcelable>() {
+                @Override
+                public NonPublicParcelable createFromParcel(Parcel in) {
+                    return new NonPublicParcelable(in.readInt());
+                }
+
+                @Override
+                public NonPublicParcelable[] newArray(int size) {
+                    return new NonPublicParcelable[size];
+                }
+            };
+
+        final int value;
+
+        NonPublicParcelable(int value) {
+            this.value = value;
+        }
+
+        @Override
+        public int describeContents() {
+            return 0;
+        }
+
+        @Override
+        public void writeToParcel(Parcel dest, int flags) {
+            dest.writeInt(value);
+        }
+    }
 }
