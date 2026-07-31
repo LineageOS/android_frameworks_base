@@ -22,6 +22,8 @@ import static com.android.server.companion.utils.MetricUtils.logRemoveAssociatio
 import static com.android.server.companion.utils.PermissionsUtils.checkCallerCanManageTrustedAssociations;
 import static com.android.server.companion.utils.PermissionsUtils.enforceCallerCanManageAssociationsForPackage;
 
+import static com.android.server.companion.utils.AssociationUtils.isEqualConstantTime;
+
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -55,6 +57,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.UnaryOperator;
@@ -491,19 +494,18 @@ public class AssociationStore {
     }
 
     /**
-     * Get the association by obfuscated id.
+     * Get the association by association token.
      */
     @Nullable
-    public AssociationInfo getAssociationByObfuscatedId(
-            int userId, String obfuscatedId) {
-        if (obfuscatedId == null) {
+    public AssociationInfo getAssociationByAssociationToken(
+            int userId, @Nullable UUID associationToken) {
+        if (associationToken == null) {
             return null;
         }
         final List<AssociationInfo> associationsForUser = getAssociationsByUser(userId);
 
         for (AssociationInfo ai : associationsForUser) {
-            if (MessageDigest.isEqual(obfuscatedId.getBytes(StandardCharsets.UTF_8),
-                    ai.getObfuscatedId().getBytes(StandardCharsets.UTF_8))) {
+            if (isEqualConstantTime(associationToken, ai.getAssociationToken())) {
                 return ai;
             }
         }

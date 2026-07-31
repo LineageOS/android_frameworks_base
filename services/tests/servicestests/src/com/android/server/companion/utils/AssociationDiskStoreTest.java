@@ -77,7 +77,7 @@ public class AssociationDiskStoreTest {
         assertEquals(1, association.getSystemDataSyncFlags());
         assertEquals(0, association.getTransportFlags());
         assertEquals("1234", association.getDeviceId().getCustomId());
-        assertNotNull(association.getObfuscatedId());
+        assertNotNull(association.getAssociationToken());
         assertEquals(2, association.getPackagesToNotify().size());
         assertEquals(Set.of("NEARBY_DEVICES"),
                 associationWithExtraPerms.getExtraPermissions());

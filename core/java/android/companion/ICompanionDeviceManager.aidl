@@ -35,6 +35,7 @@ import android.companion.DevicePresenceEvent;
 import android.companion.datatransfer.PermissionSyncRequest;
 import android.content.ComponentName;
 import android.os.ParcelUuid;
+import android.os.ParcelFileDescriptor;
 import android.os.PersistableBundle;
 import android.companion.DeviceId;
 import android.companion.OutOfBandPairingRequest;
@@ -174,7 +175,7 @@ interface ICompanionDeviceManager {
     AssociationInfo getAssociationByDeviceId(int userId, in DeviceId deviceId);
 
     @EnforcePermission("ACCESS_COMPANION_INFO")
-    AssociationInfo getAssociationByObfuscatedId(int userId, in String obfuscatedId);
+    AssociationInfo getAssociationByAssociationToken(int userId, in ParcelUuid associationToken);
 
     DeviceId setDeviceId(int associationId, in DeviceId deviceId);
 

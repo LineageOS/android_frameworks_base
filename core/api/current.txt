@@ -11604,6 +11604,7 @@ package android.companion {
   public final class AssociationInfo implements android.os.Parcelable {
     method public int describeContents();
     method @Nullable public android.companion.AssociatedDevice getAssociatedDevice();
+    method @FlaggedApi("android.companion.trust_pairing") @NonNull public java.util.UUID getAssociationToken();
     method @FlaggedApi("android.companion.association_device_icon") @Nullable public android.graphics.drawable.Icon getDeviceIcon();
     method @Nullable public android.companion.DeviceId getDeviceId();
     method @Nullable public android.net.MacAddress getDeviceMacAddress();
@@ -11611,7 +11612,6 @@ package android.companion {
     method @Nullable public CharSequence getDisplayName();
     method @FlaggedApi("android.companion.association_extra_permission") @NonNull public java.util.Set<String> getExtraPermissions();
     method public int getId();
-    method @FlaggedApi("android.companion.trust_pairing") @NonNull public String getObfuscatedId();
     method public int getSystemDataSyncFlags();
     method @FlaggedApi("android.companion.trust_pairing") @NonNull public int[] getTrustTypes();
     method @FlaggedApi("android.companion.support_ai_agent") public boolean isRemoteAiAgentSupported();
@@ -43498,7 +43498,7 @@ package android.security.advancedprotection {
 package android.security.authenticationpolicy {
 
   @FlaggedApi("android.security.secure_lockdown") public final class AuthenticationPolicyManager {
-    method @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public void createCrossDeviceAuthenticationRequest(@NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<byte[], android.security.authenticationpolicy.CrossDeviceAuthenticationException>);
+    method @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public void createCrossDeviceAuthenticationRequest(@NonNull java.util.UUID, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<byte[], android.security.authenticationpolicy.CrossDeviceAuthenticationException>);
     field @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final String PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES = "android.security.authenticationpolicy.CROSS_DEVICE_TRUSTED_CERTIFICATES";
     field @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final String PROPERTY_CROSS_DEVICE_TRUSTED_PACKAGES = "android.security.authenticationpolicy.CROSS_DEVICE_TRUSTED_PACKAGES";
   }

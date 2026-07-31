@@ -32,7 +32,6 @@ import static com.android.server.companion.utils.DataStoreUtils.fileToByteArray;
 import static com.android.server.companion.utils.DataStoreUtils.isEndOfTag;
 import static com.android.server.companion.utils.DataStoreUtils.isStartOfTag;
 import static com.android.server.companion.utils.DataStoreUtils.writeToFileSafely;
-import static com.android.server.companion.utils.AssociationUtils.generateObfuscatedId;
 import static com.android.server.companion.utils.Utils.generateRandom128BitKey;
 
 import android.annotation.NonNull;
@@ -73,6 +72,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
@@ -216,7 +216,7 @@ public final class AssociationDiskStore {
     private static final String XML_ATTR_CUSTOM_DEVICE_ID = "custom_device_id";
     private static final String XML_ATTR_MAC_ADDRESS_DEVICE_ID = "mac_address_device_id";
     private static final String XML_ATTR_KEY_DEVICE_ID = "key_device_id";
-    private static final String XML_ATTR_OBFUSCATED_ID = "obfuscated_id";
+    private static final String XML_ATTR_ASSOCIATION_TOKEN = "association_token";
     private static final String XML_ATTR_PACKAGE_TO_NOTIFY = "package_to_notify";
     private static final String XML_ATTR_METADATA = "metadata";
     private static final String XML_ATTR_TIME_METADATA_SENT = "time_metadata_sent";
@@ -565,9 +565,17 @@ public final class AssociationDiskStore {
         final long timeMetadataSent = readLongAttribute(parser, XML_ATTR_TIME_METADATA_SENT, 0L);
         final boolean isRemoteAiAgentSupported = readBooleanAttribute(parser,
                 XML_ATTR_AI_AGENT_SUPPORTED, false);
-        String obfuscatedId = readStringAttribute(parser, XML_ATTR_OBFUSCATED_ID);
-        if (TextUtils.isEmpty(obfuscatedId)) {
-            obfuscatedId = generateObfuscatedId();
+        final String associationTokenStr = readStringAttribute(parser, XML_ATTR_ASSOCIATION_TOKEN);
+        UUID associationToken;
+        if (TextUtils.isEmpty(associationTokenStr)) {
+            associationToken = UUID.randomUUID();
+        } else {
+            try {
+                associationToken = UUID.fromString(associationTokenStr);
+            } catch (IllegalArgumentException e) {
+                Slog.e(TAG, "Failed to parse association_token: " + associationTokenStr, e);
+                associationToken = UUID.randomUUID();
+            }
         }
 
         // Read nested tags
@@ -607,7 +615,7 @@ public final class AssociationDiskStore {
                 .setTransportFlags(transportFlags)
                 .setDeviceIcon(deviceIcon)
                 .setDeviceId(deviceId)
-                .setObfuscatedId(obfuscatedId)
+                .setAssociationToken(associationToken)
                 .setPackagesToNotify(packagesToNotify)
                 .setMetadata(metadata)
                 .setTimeMetadataSent(timeMetadataSent)
@@ -701,7 +709,9 @@ public final class AssociationDiskStore {
         }
         writeBooleanAttribute(serializer, XML_ATTR_AI_AGENT_SUPPORTED,
                 a.isRemoteAiAgentSupported());
-        writeStringAttribute(serializer, XML_ATTR_OBFUSCATED_ID, a.getObfuscatedId());
+        if (a.getAssociationToken() != null) {
+            writeStringAttribute(serializer, XML_ATTR_ASSOCIATION_TOKEN, a.getAssociationToken().toString());
+        }
 
         if (a.getDeviceId() != null) {
             writeDeviceId(serializer, a);

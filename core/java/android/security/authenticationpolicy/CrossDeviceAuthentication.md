@@ -112,7 +112,7 @@ sequenceDiagram
 
     Note over AgentR, ServiceL: Devices are associated via CDM
 
-    AgentR->>APMR: createCrossDeviceAuthenticationRequest(obfuscatedDeviceId)
+    AgentR->>APMR: createCrossDeviceAuthenticationRequest(associationToken)
 
     Note over APMR: Generates UUID & serializes device state
 
@@ -152,7 +152,7 @@ sequenceDiagram
     ```kotlin
     // Called by an agent app
     authPolicyManager.createCrossDeviceAuthenticationRequest(
-        obfuscatedDeviceId,
+        associationToken,
         Runnable::run,
         object : OutcomeReceiver<ByteArray, CrossDeviceAuthenticationException> {
             override fun onResult(result: ByteArray) {

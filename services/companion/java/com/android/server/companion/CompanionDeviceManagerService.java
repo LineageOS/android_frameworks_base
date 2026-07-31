@@ -44,7 +44,6 @@ import static com.android.server.companion.utils.PermissionsUtils.enforceCallerC
 import static com.android.server.companion.utils.PermissionsUtils.enforceCallerIsSystemOr;
 import static com.android.server.companion.utils.PermissionsUtils.enforceCallerIsSystemOrCanInteractWithUserId;
 import static com.android.server.companion.utils.PermissionsUtils.enforceMessagePermissions;
-import static com.android.server.companion.utils.AssociationUtils.generateObfuscatedId;
 import static com.android.server.companion.utils.PermissionsUtils.enforceValidServiceName;
 import static com.android.server.companion.utils.Utils.generateRandom128BitKey;
 
@@ -93,8 +92,10 @@ import android.net.MacAddress;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.OutcomeReceiver;
 import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
+import android.os.ParcelUuid;
 import android.os.PersistableBundle;
 import android.os.PowerExemptionManager;
 import android.os.PowerManagerInternal;
@@ -994,11 +995,11 @@ public class CompanionDeviceManagerService extends SystemService {
 
         @Override
         @EnforcePermission(ACCESS_COMPANION_INFO)
-        public AssociationInfo getAssociationByObfuscatedId(int userId, String obfuscatedId) {
-            getAssociationByObfuscatedId_enforcePermission();
+        public AssociationInfo getAssociationByAssociationToken(int userId, ParcelUuid associationToken) {
+            getAssociationByAssociationToken_enforcePermission();
             enforceCallerIsSystemOrCanInteractWithUserId(getContext(), userId);
 
-            return mAssociationStore.getAssociationByObfuscatedId(userId, obfuscatedId);
+            return mAssociationStore.getAssociationByAssociationToken(userId, associationToken.getUuid());
         }
 
         @Override

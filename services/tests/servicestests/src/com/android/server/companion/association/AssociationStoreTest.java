@@ -35,6 +35,7 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 
 import java.util.Collections;
+import java.util.UUID;
 
 @RunWith(AndroidJUnit4.class)
 public class AssociationStoreTest {
@@ -80,21 +81,24 @@ public class AssociationStoreTest {
     }
 
     @Test
-    public void testGetAssociationByObfuscatedId() {
+    public void testGetAssociationByAssociationToken() {
+        UUID associationToken = UUID.randomUUID();
+        UUID wrongToken = UUID.randomUUID();
+
         AssociationInfo assoc = new AssociationInfo.Builder(1, 10, "package")
                 .setDeviceMacAddress(MacAddress.fromString("00:00:00:00:00:00"))
-                .setObfuscatedId("obfuscated_id_123")
+                .setAssociationToken(associationToken)
                 .build();
 
         mAssociationStore.addAssociation(assoc);
 
-        AssociationInfo found = mAssociationStore.getAssociationByObfuscatedId(
-                10, "obfuscated_id_123");
+        AssociationInfo found = mAssociationStore.getAssociationByAssociationToken(
+                10, associationToken);
         assertEquals(assoc, found);
 
         org.junit.Assert.assertNull(
-                mAssociationStore.getAssociationByObfuscatedId(10, "wrong_id"));
+                mAssociationStore.getAssociationByAssociationToken(10, wrongToken));
         org.junit.Assert.assertNull(
-                mAssociationStore.getAssociationByObfuscatedId(99, "obfuscated_id_123"));
+                mAssociationStore.getAssociationByAssociationToken(99, associationToken));
     }
 }
