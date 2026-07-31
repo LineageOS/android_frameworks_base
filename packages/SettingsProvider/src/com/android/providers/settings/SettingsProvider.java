@@ -416,6 +416,8 @@ public class SettingsProvider extends ContentProvider {
     @GuardedBy("mLock")
     private boolean mSyncConfigDisabledUntilReboot;
 
+    private float mHighestRefreshRate = RefreshRateSettingsUtils.DEFAULT_REFRESH_RATE;
+
     @ChangeId
     @EnabledSince(targetSdkVersion=android.os.Build.VERSION_CODES.S)
     private static final long ENFORCE_READ_PERMISSION_FOR_MULTI_SIM_DATA_CALL = 172670679L;
@@ -427,6 +429,10 @@ public class SettingsProvider extends ContentProvider {
     @Override
     public boolean onCreate() {
         Settings.setInSystemServer();
+
+        // Query DisplayManagerService before acquiring mLock to prevent a deadlock.
+        mHighestRefreshRate =
+                RefreshRateSettingsUtils.findHighestRefreshRateForDefaultDisplay(getContext());
 
         Handler handler;
         synchronized (mLock) {
@@ -3198,6 +3204,11 @@ public class SettingsProvider extends ContentProvider {
     }
 
     @VisibleForTesting
+    float getStoredHighestRefreshRate() {
+        return mHighestRefreshRate;
+    }
+
+    @VisibleForTesting
     void injectServices(UserManager userManager, IPackageManager packageManager,
             SystemConfigManager sysConfigManager) {
         mUserManager = userManager;
@@ -4455,15 +4466,8 @@ public class SettingsProvider extends ContentProvider {
             private final int mUserId;
             private final int mDeviceId;
 
-            private final Injector mInjector;
-
-            UpgradeController(int userId, int deviceId) {
-                this(/* injector= */ null, userId, deviceId);
-            }
-
             @VisibleForTesting
-            UpgradeController(Injector injector, int userId, int deviceId) {
-                mInjector = injector == null ? new Injector() : injector;
+            UpgradeController(int userId, int deviceId) {
                 mUserId = userId;
                 mDeviceId = deviceId;
             }
@@ -6793,14 +6797,13 @@ public class SettingsProvider extends ContentProvider {
                             systemSettings.getSettingLocked(Settings.System.PEAK_REFRESH_RATE);
                     final Setting minRefreshRateSetting =
                             systemSettings.getSettingLocked(Settings.System.MIN_REFRESH_RATE);
-                    float highestRefreshRate =
-                            mInjector.findHighestRefreshRateForDefaultDisplay(getContext());
 
                     if (!peakRefreshRateSetting.isNull()) {
                         try {
                             float peakRefreshRate =
                                     Float.parseFloat(peakRefreshRateSetting.getValue());
-                            if (Math.round(peakRefreshRate) == Math.round(highestRefreshRate)) {
+                            if (Math.round(peakRefreshRate)
+                                    == Math.round(getStoredHighestRefreshRate())) {
                                 systemSettings.insertSettingLocked(
                                         Settings.System.PEAK_REFRESH_RATE,
                                         String.valueOf(Float.POSITIVE_INFINITY),
@@ -6817,7 +6820,8 @@ public class SettingsProvider extends ContentProvider {
                         try {
                             float minRefreshRate =
                                     Float.parseFloat(minRefreshRateSetting.getValue());
-                            if (Math.round(minRefreshRate) == Math.round(highestRefreshRate)) {
+                            if (Math.round(minRefreshRate)
+                                    == Math.round(getStoredHighestRefreshRate())) {
                                 systemSettings.insertSettingLocked(
                                         Settings.System.MIN_REFRESH_RATE,
                                         String.valueOf(Float.POSITIVE_INFINITY),
@@ -7257,14 +7261,6 @@ public class SettingsProvider extends ContentProvider {
 
             private long getBitMask(int capability) {
                 return 1 << (capability - 1);
-            }
-
-            @VisibleForTesting
-            static class Injector {
-                float findHighestRefreshRateForDefaultDisplay(Context context) {
-                    return RefreshRateSettingsUtils.findHighestRefreshRateForDefaultDisplay(
-                            context);
-                }
             }
         }
 
