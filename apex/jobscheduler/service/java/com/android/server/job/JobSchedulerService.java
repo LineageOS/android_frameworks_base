@@ -596,9 +596,7 @@ public class JobSchedulerService extends com.android.server.SystemService
                                 apiQuotaScheduleUpdated = true;
                             }
                             break;
-                        case Constants.KEY_MIN_READY_CPU_ONLY_JOBS_COUNT:
                         case Constants.KEY_MIN_READY_NON_ACTIVE_JOBS_COUNT:
-                        case Constants.KEY_MAX_CPU_ONLY_JOB_BATCH_DELAY_MS:
                         case Constants.KEY_MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS:
                         case Constants.KEY_WEAR_CHARGING_JOB_BATCH_DELAY_MS:
                             mConstants.updateBatchingConstantsLocked();
@@ -705,12 +703,8 @@ public class JobSchedulerService extends com.android.server.SystemService
      */
     public static class Constants {
         // Key names stored in the settings value.
-        private static final String KEY_MIN_READY_CPU_ONLY_JOBS_COUNT =
-                "min_ready_cpu_only_jobs_count";
         private static final String KEY_MIN_READY_NON_ACTIVE_JOBS_COUNT =
                 "min_ready_non_active_jobs_count";
-        private static final String KEY_MAX_CPU_ONLY_JOB_BATCH_DELAY_MS =
-                "max_cpu_only_job_batch_delay_ms";
         private static final String KEY_MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS =
                 "max_non_active_job_batch_delay_ms";
         private static final String KEY_WEAR_CHARGING_JOB_BATCH_DELAY_MS =
@@ -787,11 +781,8 @@ public class JobSchedulerService extends com.android.server.SystemService
         private static final String KEY_MAX_NUM_PROXIED_JOBS_PER_APP =
                 "max_num_proxied_jobs_per_app";
 
-        private static final int DEFAULT_MIN_READY_CPU_ONLY_JOBS_COUNT =
-                Math.min(3, JobConcurrencyManager.DEFAULT_CONCURRENCY_LIMIT / 3);
         private static final int DEFAULT_MIN_READY_NON_ACTIVE_JOBS_COUNT =
                 Math.min(5, JobConcurrencyManager.DEFAULT_CONCURRENCY_LIMIT / 3);
-        private static final long DEFAULT_MAX_CPU_ONLY_JOB_BATCH_DELAY_MS = 31 * MINUTE_IN_MILLIS;
         private static final long DEFAULT_MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS = 31 * MINUTE_IN_MILLIS;
         private static final long DEFAULT_WEAR_CHARGING_JOB_BATCH_DELAY_MS = 5 * MINUTE_IN_MILLIS;
         private static final float DEFAULT_HEAVY_USE_FACTOR = .9f;
@@ -852,21 +843,9 @@ public class JobSchedulerService extends com.android.server.SystemService
         static final int DEFAULT_MAX_NUM_PROXIED_JOBS_PER_APP = 150;
 
         /**
-         * Minimum # of jobs that have to be ready for JS to be happy running work.
-         * Only valid if {@link Flags#batchActiveBucketJobs()} is true.
-         */
-        int MIN_READY_CPU_ONLY_JOBS_COUNT = DEFAULT_MIN_READY_CPU_ONLY_JOBS_COUNT;
-
-        /**
          * Minimum # of non-ACTIVE jobs that have to be ready for JS to be happy running work.
          */
         int MIN_READY_NON_ACTIVE_JOBS_COUNT = DEFAULT_MIN_READY_NON_ACTIVE_JOBS_COUNT;
-
-        /**
-         * Don't batch a CPU-only job if it's been delayed due to force batching attempts for
-         * at least this amount of time.
-         */
-        long MAX_CPU_ONLY_JOB_BATCH_DELAY_MS = DEFAULT_MAX_CPU_ONLY_JOB_BATCH_DELAY_MS;
 
         /**
          * Don't batch a non-ACTIVE job if it's been delayed due to force batching attempts for
@@ -1110,24 +1089,12 @@ public class JobSchedulerService extends com.android.server.SystemService
         private void updateBatchingConstantsLocked() {
             // The threshold should be in the range
             // [0, DEFAULT_CONCURRENCY_LIMIT / 3].
-            MIN_READY_CPU_ONLY_JOBS_COUNT =
-                    Math.max(0, Math.min(JobConcurrencyManager.DEFAULT_CONCURRENCY_LIMIT / 3,
-                            DeviceConfig.getInt(
-                                    DeviceConfig.NAMESPACE_JOB_SCHEDULER,
-                                    KEY_MIN_READY_CPU_ONLY_JOBS_COUNT,
-                                    DEFAULT_MIN_READY_CPU_ONLY_JOBS_COUNT)));
-            // The threshold should be in the range
-            // [0, DEFAULT_CONCURRENCY_LIMIT / 3].
             MIN_READY_NON_ACTIVE_JOBS_COUNT =
                     Math.max(0, Math.min(JobConcurrencyManager.DEFAULT_CONCURRENCY_LIMIT / 3,
                             DeviceConfig.getInt(
                                     DeviceConfig.NAMESPACE_JOB_SCHEDULER,
                                     KEY_MIN_READY_NON_ACTIVE_JOBS_COUNT,
                                     DEFAULT_MIN_READY_NON_ACTIVE_JOBS_COUNT)));
-            MAX_CPU_ONLY_JOB_BATCH_DELAY_MS = DeviceConfig.getLong(
-                    DeviceConfig.NAMESPACE_JOB_SCHEDULER,
-                    KEY_MAX_CPU_ONLY_JOB_BATCH_DELAY_MS,
-                    DEFAULT_MAX_CPU_ONLY_JOB_BATCH_DELAY_MS);
             MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS = DeviceConfig.getLong(
                     DeviceConfig.NAMESPACE_JOB_SCHEDULER,
                     KEY_MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS,
@@ -1364,11 +1331,8 @@ public class JobSchedulerService extends com.android.server.SystemService
         void dump(IndentingPrintWriter pw) {
             pw.println("Settings:");
             pw.increaseIndent();
-            pw.print(KEY_MIN_READY_CPU_ONLY_JOBS_COUNT, MIN_READY_CPU_ONLY_JOBS_COUNT).println();
             pw.print(KEY_MIN_READY_NON_ACTIVE_JOBS_COUNT,
                     MIN_READY_NON_ACTIVE_JOBS_COUNT).println();
-            pw.print(KEY_MAX_CPU_ONLY_JOB_BATCH_DELAY_MS,
-                    MAX_CPU_ONLY_JOB_BATCH_DELAY_MS).println();
             pw.print(KEY_MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS,
                     MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS).println();
             pw.print(KEY_WEAR_CHARGING_JOB_BATCH_DELAY_MS,
@@ -3963,9 +3927,6 @@ public class JobSchedulerService extends com.android.server.SystemService
             if (Flags.batchConnectivityJobsPerNetwork() && job.hasConnectivityConstraint()) {
                 return mConstants.CONN_MAX_CONNECTIVITY_JOB_BATCH_DELAY_MS;
             }
-            if (Flags.batchActiveBucketJobs()) {
-                return mConstants.MAX_CPU_ONLY_JOB_BATCH_DELAY_MS;
-            }
             return mConstants.MAX_NON_ACTIVE_JOB_BATCH_DELAY_MS;
         }
 
@@ -4031,26 +3992,12 @@ public class JobSchedulerService extends com.android.server.SystemService
                                 && timeUntilDeadlineMs > maxDelayMs / 2
                                 && !mConnectivityController.isNetworkInStateForJobRunLocked(job);
                     } else {
-                        final boolean batchDelayExpired;
-                        final boolean batchingEnabled;
-                        if (Flags.batchActiveBucketJobs()) {
-                            batchingEnabled = mConstants.MIN_READY_CPU_ONLY_JOBS_COUNT > 1
-                                    && timeUntilDeadlineMs > maxDelayMs / 2
-                                    // Active UIDs' jobs were by default treated as in the ACTIVE
-                                    // bucket, so we must explicitly exclude them when batching
-                                    // ACTIVE jobs.
-                                    && !job.uidActive
-                                    && !job.getJob().isExemptedFromAppStandby();
-                            batchDelayExpired = job.getFirstForceBatchedTimeElapsed() > 0
-                                    && nowElapsed - job.getFirstForceBatchedTimeElapsed()
-                                            >= maxDelayMs;
-                        } else {
-                            batchingEnabled = mConstants.MIN_READY_NON_ACTIVE_JOBS_COUNT > 1
-                                    && job.getEffectiveStandbyBucket() != ACTIVE_INDEX;
-                            batchDelayExpired = job.getFirstForceBatchedTimeElapsed() > 0
-                                    && nowElapsed - job.getFirstForceBatchedTimeElapsed()
-                                            >= maxDelayMs;
-                        }
+                        final boolean batchingEnabled =
+                                mConstants.MIN_READY_NON_ACTIVE_JOBS_COUNT > 1
+                                        && job.getEffectiveStandbyBucket() != ACTIVE_INDEX;
+                        final boolean batchDelayExpired = job.getFirstForceBatchedTimeElapsed() > 0
+                                && nowElapsed - job.getFirstForceBatchedTimeElapsed()
+                                        >= maxDelayMs;
                         shouldForceBatchJob = batchingEnabled
                                 && job.getEffectiveStandbyBucket() != EXEMPTED_INDEX
                                 && !batchDelayExpired;
@@ -4186,9 +4133,6 @@ public class JobSchedulerService extends com.android.server.SystemService
 
             final ArraySet<JobStatus> batchedNonNetworkedJobs = mBatches.get(null);
             if (batchedNonNetworkedJobs != null) {
-                final int minReadyCount = Flags.batchActiveBucketJobs()
-                        ? mConstants.MIN_READY_CPU_ONLY_JOBS_COUNT
-                        : mConstants.MIN_READY_NON_ACTIVE_JOBS_COUNT;
                 if (jobsToRun.size() > 0) {
                     // Some job is going to use the CPU anyway. Might as well run all the other
                     // CPU-only jobs.
@@ -4201,7 +4145,8 @@ public class JobSchedulerService extends com.android.server.SystemService
                                 + " non-network jobs");
                     }
                     jobsToRun.addAll(batchedNonNetworkedJobs);
-                } else if (batchedNonNetworkedJobs.size() >= minReadyCount) {
+                } else if (batchedNonNetworkedJobs.size()
+                        >= mConstants.MIN_READY_NON_ACTIVE_JOBS_COUNT) {
                     if (DEBUG) {
                         Slog.d(TAG, "maybeQueueReadyJobsForExecutionLocked: adding "
                                 + batchedNonNetworkedJobs.size() + " batched non-network jobs.");
@@ -6364,8 +6309,6 @@ public class JobSchedulerService extends com.android.server.SystemService
 
             pw.println("Aconfig flags:");
             pw.increaseIndent();
-            pw.print(Flags.FLAG_BATCH_ACTIVE_BUCKET_JOBS, Flags.batchActiveBucketJobs());
-            pw.println();
             pw.print(Flags.FLAG_BATCH_CONNECTIVITY_JOBS_PER_NETWORK,
                     Flags.batchConnectivityJobsPerNetwork());
             pw.println();
