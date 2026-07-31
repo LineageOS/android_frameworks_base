@@ -8453,12 +8453,17 @@ final class ActivityRecord extends WindowToken {
     public Rect getBounds() {
         // For translucent activities, the configuration (including bounds) is inherited from the
         // first opaque activity below. See b/268458693 for context.
-        final Rect superBounds = super.getBounds();
-        final AppCompatSizeCompatModePolicy scmPolicy =
-                mAppCompatController.getSizeCompatModePolicy();
-        return mAppCompatController.getTransparentPolicy().findOpaqueNotFinishingActivityBelow()
-                .map(ActivityRecord::getBounds)
-                .orElseGet(() -> scmPolicy.getAppSizeCompatBoundsIfAvailable(superBounds));
+        final ActivityRecord opaqueActivity = mAppCompatController
+                .getTransparentPolicy().getOpaqueNotFinishingActivityBelow();
+        if (opaqueActivity != null) {
+            return opaqueActivity.getBounds();
+        }
+        final Rect sizeCompatBounds = mAppCompatController
+                .getSizeCompatModePolicy().getSizeCompatBounds();
+        if (sizeCompatBounds != null) {
+            return sizeCompatBounds;
+        }
+        return super.getBounds();
     }
 
     @Override

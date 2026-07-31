@@ -188,8 +188,9 @@ class TransparentPolicy {
      * @return The first not finishing opaque activity beneath the current translucent activity
      * if it exists and the strategy is enabled.
      */
-    Optional<ActivityRecord> findOpaqueNotFinishingActivityBelow() {
-        return mTransparentPolicyState.findOpaqueNotFinishingActivityBelow();
+    @Nullable
+    ActivityRecord getOpaqueNotFinishingActivityBelow() {
+        return mTransparentPolicyState.getOpaqueNotFinishingActivityBelow();
     }
 
     void dump(@NonNull PrintWriter pw, @NonNull String prefix) {
@@ -360,11 +361,12 @@ class TransparentPolicy {
          * @return The first not finishing opaque activity beneath the current translucent activity
          * if it exists and the strategy is enabled.
          */
-        private Optional<ActivityRecord> findOpaqueNotFinishingActivityBelow() {
+        @Nullable
+        private ActivityRecord getOpaqueNotFinishingActivityBelow() {
             if (!isRunning() || mActivityRecord.getTask() == null) {
-                return Optional.empty();
+                return null;
             }
-            return Optional.ofNullable(mFirstOpaqueActivity);
+            return mFirstOpaqueActivity;
         }
 
         /**
@@ -372,11 +374,12 @@ class TransparentPolicy {
          * opaque activity beneath using the given consumer and returns {@code true}.
          */
         private boolean applyOnOpaqueActivityBelow(@NonNull Consumer<ActivityRecord> consumer) {
-            return findOpaqueNotFinishingActivityBelow()
-                    .map(activityRecord -> {
-                        consumer.accept(activityRecord);
-                        return true;
-                    }).orElse(false);
+            final ActivityRecord activityRecord = getOpaqueNotFinishingActivityBelow();
+            if (activityRecord == null) {
+                return false;
+            }
+            consumer.accept(activityRecord);
+            return true;
         }
     }
 
