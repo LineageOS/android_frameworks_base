@@ -54,7 +54,6 @@ import com.android.server.privatecompute.AuditModeContext.Injector;
 
 import com.google.common.collect.ImmutableList;
 
-import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -83,8 +82,6 @@ public class AuditModeContextTest {
 
     private Context mContext;
     private AuditModeContext mAuditModeContext;
-    private AuditLogDatabaseManager mTestDatabaseManager;
-    private long mMaxDatabaseSize = 100 * 1024 * 1024L; // Default 100 MB
 
     @Rule(order = 0)
     public MockitoRule mMockitoRule = MockitoJUnit.rule();
@@ -105,7 +102,7 @@ public class AuditModeContextTest {
         mContext = ApplicationProvider.getApplicationContext();
         when(mInjector.auditModeLogFileMaxSizeKb()).thenReturn(MAX_SIZE_KILOBYTES);
         when(mInjector.auditModeMaxLogFiles()).thenReturn(MAX_FILES);
-        mTestDatabaseManager = createTestDatabaseManager(mTemporaryFolder.getRoot());
+        when(mInjector.auditModeDatabaseMaxSize()).thenReturn(100 * 1024 * 1024L);
         mAuditModeContext =
                 new AuditModeContext(
                         mContext,
@@ -113,15 +110,7 @@ public class AuditModeContextTest {
                         newDirectExecutorService(),
                         newDirectExecutorService(),
                         mTemporaryFolder.getRoot(),
-                        mInjector,
-                        mTestDatabaseManager);
-    }
-
-    @After
-    public void tearDown() {
-        if (mTestDatabaseManager != null) {
-            mTestDatabaseManager.close();
-        }
+                        mInjector);
     }
 
     @Test
@@ -189,8 +178,7 @@ public class AuditModeContextTest {
                         newDirectExecutorService(),
                         newDirectExecutorService(),
                         mTemporaryFolder.getRoot(),
-                        mInjector,
-                        mTestDatabaseManager);
+                        mInjector);
         assertThrows(
                 SecurityException.class,
                 () ->
@@ -208,8 +196,7 @@ public class AuditModeContextTest {
                         newDirectExecutorService(),
                         newDirectExecutorService(),
                         mTemporaryFolder.getRoot(),
-                        mInjector,
-                        mTestDatabaseManager);
+                        mInjector);
 
         auditModeContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, Process.SYSTEM_UID);
         auditModeContext.stopAuditing();
@@ -227,8 +214,7 @@ public class AuditModeContextTest {
                         newDirectExecutorService(),
                         newDirectExecutorService(),
                         newFolder,
-                        mInjector,
-                        mTestDatabaseManager);
+                        mInjector);
         PersistableBundle testBundle = getTestBundle();
         File file0 = auditModeContext.getCurrentAuditLogFile();
         // This creates MAX_FILES files.
@@ -351,8 +337,7 @@ public class AuditModeContextTest {
                         serializerExecutor,
                         writerExecutor,
                         mTemporaryFolder.getRoot(),
-                        mInjector,
-                        mTestDatabaseManager);
+                        mInjector);
         mAuditModeContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
         serializerExecutor.awaitTermination(10, TimeUnit.SECONDS); // Wait for the pending tasks.
         writerExecutor.awaitTermination(10, TimeUnit.SECONDS); // Wait for the pending write.
@@ -383,8 +368,7 @@ public class AuditModeContextTest {
                         serializerExecutor,
                         writerExecutor,
                         mTemporaryFolder.getRoot(),
-                        mInjector,
-                        mTestDatabaseManager);
+                        mInjector);
         CountDownLatch slowTaskStarted = new CountDownLatch(1);
         CountDownLatch allowSlowTaskToFinish = new CountDownLatch(1);
         // Add a slow task to the serializerExecutor
@@ -684,14 +668,14 @@ public class AuditModeContextTest {
                         newDirectExecutorService(),
                         newDirectExecutorService(),
                         mTemporaryFolder.getRoot(),
-                        mInjector,
-                        mTestDatabaseManager);
+                        mInjector);
 
         sqliteContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
         sqliteContext.stopAuditing();
 
         List<AuditLogEntry> entries =
-                mTestDatabaseManager.readLogs(UserHandle.getUserId(TEST_UID));
+                AuditModeContext.readAuditLogs(
+                        mContext, mTemporaryFolder.getRoot(), UserHandle.getUserId(TEST_UID));
         assertThat(entries).hasSize(1);
         assertEquals(entries.get(0).mCallingPackage, TEST_PACKAGE_NAME);
         assertEquals(entries.get(0).mCallingUid, TEST_UID);
@@ -712,14 +696,14 @@ public class AuditModeContextTest {
                         newDirectExecutorService(),
                         newDirectExecutorService(),
                         mTemporaryFolder.getRoot(),
-                        mInjector,
-                        mTestDatabaseManager);
+                        mInjector);
 
         sqliteContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
 
         // Read logs back WITHOUT calling stopAuditing() first.
         List<AuditLogEntry> entries =
-                mTestDatabaseManager.readLogs(UserHandle.getUserId(TEST_UID));
+                AuditModeContext.readAuditLogs(
+                        mContext, mTemporaryFolder.getRoot(), UserHandle.getUserId(TEST_UID));
         assertThat(entries).hasSize(1);
         assertEquals(entries.get(0).mCallingPackage, TEST_PACKAGE_NAME);
         assertEquals(entries.get(0).mCallingUid, TEST_UID);
@@ -739,8 +723,7 @@ public class AuditModeContextTest {
                         newDirectExecutorService(),
                         newDirectExecutorService(),
                         mTemporaryFolder.getRoot(),
-                        mInjector,
-                        mTestDatabaseManager);
+                        mInjector);
 
         sqliteContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
 
@@ -751,7 +734,8 @@ public class AuditModeContextTest {
         sqliteContext.stopAuditing();
 
         List<AuditLogEntry> entries =
-                mTestDatabaseManager.readLogs(UserHandle.getUserId(TEST_UID));
+                AuditModeContext.readAuditLogs(
+                        mContext, mTemporaryFolder.getRoot(), UserHandle.getUserId(TEST_UID));
         assertThat(entries).hasSize(2);
         assertThat(entries.get(0).mCallingPackage).isEqualTo(TEST_PACKAGE_NAME);
         assertThat(entries.get(1).mCallingPackage).isEqualTo("pkg2");
@@ -761,6 +745,7 @@ public class AuditModeContextTest {
     @Test
     @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testSqlite_clearLogStorage_emptiesDatabase() throws Exception {
+
         AuditModeContext sqliteContext =
                 new AuditModeContext(
                         mContext,
@@ -768,15 +753,15 @@ public class AuditModeContextTest {
                         newDirectExecutorService(),
                         newDirectExecutorService(),
                         mTemporaryFolder.getRoot(),
-                        mInjector,
-                        mTestDatabaseManager);
+                        mInjector);
 
         sqliteContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
 
         sqliteContext.clearLogStorage();
 
         List<AuditLogEntry> entries =
-                mTestDatabaseManager.readLogs(UserHandle.getUserId(TEST_UID));
+                AuditModeContext.readAuditLogs(
+                        mContext, mTemporaryFolder.getRoot(), UserHandle.getUserId(TEST_UID));
         assertThat(entries).isEmpty();
 
         File dbFile = new File(mTemporaryFolder.getRoot(), "audit_logs.db");
@@ -796,8 +781,7 @@ public class AuditModeContextTest {
                         newDirectExecutorService(),
                         newDirectExecutorService(),
                         mTemporaryFolder.getRoot(),
-                        mInjector,
-                        mTestDatabaseManager);
+                        mInjector);
 
         sqliteContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
         sqliteContext.stopAuditing();
@@ -805,7 +789,8 @@ public class AuditModeContextTest {
         AuditModeContext.deleteAuditLogFiles(mTemporaryFolder.getRoot());
 
         List<AuditLogEntry> entries =
-                mTestDatabaseManager.readLogs(UserHandle.getUserId(TEST_UID));
+                AuditModeContext.readAuditLogs(
+                        mContext, mTemporaryFolder.getRoot(), UserHandle.getUserId(TEST_UID));
         assertThat(entries).hasSize(1);
 
         File dbFile = new File(mTemporaryFolder.getRoot(), "audit_logs.db");
@@ -823,12 +808,10 @@ public class AuditModeContextTest {
                         newDirectExecutorService(),
                         newDirectExecutorService(),
                         mTemporaryFolder.getRoot(),
-                        mInjector,
-                        mTestDatabaseManager);
+                        mInjector);
 
         sqliteContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
         sqliteContext.stopAuditing();
-        mTestDatabaseManager.close();
 
         File dbFile = new File(mTemporaryFolder.getRoot(), "audit_logs.db");
         assertThat(dbFile.exists()).isTrue();
@@ -836,16 +819,11 @@ public class AuditModeContextTest {
             fos.write("This is garbage corruption content".getBytes());
         }
 
-        // Create a new database manager to read from the corrupt database
-        AuditLogDatabaseManager corruptDatabaseManager =
-                createTestDatabaseManager(mTemporaryFolder.getRoot());
         List<AuditLogEntry> entries =
-                corruptDatabaseManager.readLogs(UserHandle.getUserId(TEST_UID));
+                AuditModeContext.readAuditLogs(
+                        mContext, mTemporaryFolder.getRoot(), UserHandle.getUserId(TEST_UID));
         assertThat(entries).isEmpty();
-        corruptDatabaseManager.close();
 
-        // Recreate mTestDatabaseManager for the new context
-        mTestDatabaseManager = createTestDatabaseManager(mTemporaryFolder.getRoot());
         sqliteContext =
                 new AuditModeContext(
                         mContext,
@@ -853,12 +831,13 @@ public class AuditModeContextTest {
                         newDirectExecutorService(),
                         newDirectExecutorService(),
                         mTemporaryFolder.getRoot(),
-                        mInjector,
-                        mTestDatabaseManager);
+                        mInjector);
         sqliteContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
         sqliteContext.stopAuditing();
 
-        entries = mTestDatabaseManager.readLogs(UserHandle.getUserId(TEST_UID));
+        entries =
+                AuditModeContext.readAuditLogs(
+                        mContext, mTemporaryFolder.getRoot(), UserHandle.getUserId(TEST_UID));
         assertThat(entries).hasSize(1);
     }
 
@@ -866,7 +845,7 @@ public class AuditModeContextTest {
     @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testSqlite_databaseSizeCap_triggersBatchEviction() throws Exception {
         // Configure a strict database size cap of 24 KB (6 pages)
-        mMaxDatabaseSize = 24 * 1024L;
+        when(mInjector.auditModeDatabaseMaxSize()).thenReturn(24 * 1024L);
 
         AuditModeContext sqliteContext =
                 new AuditModeContext(
@@ -875,8 +854,7 @@ public class AuditModeContextTest {
                         newDirectExecutorService(),
                         newDirectExecutorService(),
                         mTemporaryFolder.getRoot(),
-                        mInjector,
-                        mTestDatabaseManager);
+                        mInjector);
 
         // 1. Insert 5 large logs (4 KB string payload each)
         PersistableBundle payload = createPayloadHelper(4 * 1024);
@@ -893,7 +871,8 @@ public class AuditModeContextTest {
 
         // 2. Read the final rows remaining in the database
         List<AuditLogEntry> entries =
-                mTestDatabaseManager.readLogs(UserHandle.getUserId(TEST_UID));
+                AuditModeContext.readAuditLogs(
+                        mContext, mTemporaryFolder.getRoot(), UserHandle.getUserId(TEST_UID));
 
         // Since each row is ~4.5KB, a 24KB cap forces rolling drops.
         // With shouldTrim checking current state, only Row 5 remains.
@@ -925,25 +904,5 @@ public class AuditModeContextTest {
                 }
             }
         }
-    }
-
-    private AuditLogDatabaseManager createTestDatabaseManager(File testFolder) {
-        AuditLogDatabaseManager.Injector injector = new AuditLogDatabaseManager.Injector() {
-            @Override
-            File getAuditLogFilesDirectory(int userId) {
-                return testFolder;
-            }
-
-            @Override
-            ExecutorService createExecutor() {
-                return newDirectExecutorService();
-            }
-
-            @Override
-            int auditModeLogFileMaxSizeKb() {
-                return (int) (mMaxDatabaseSize / 1024L);
-            }
-        };
-        return new AuditLogDatabaseManager(mContext, injector);
     }
 }
