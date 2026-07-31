@@ -1729,9 +1729,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
     }
 
     private static boolean needsSetup(PrinterInfo printer) {
-        return android.print.flags.Flags.enableSetupActivity()
-                && printer != null
-                && printer.getSetupIntent() != null;
+        return printer != null && printer.getSetupIntent() != null;
     }
 
     /**
