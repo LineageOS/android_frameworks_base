@@ -376,17 +376,11 @@ static const JNINativeMethod gMethods[] = {
         {"nativeGetBitFlag", "(JI)Z", (void*)nativeGetBitFlag},
 };
 
-static const char kApplicationSharedMemoryClassName[] =
-        "com/android/internal/os/ApplicationSharedMemory";
-static jclass gApplicationSharedMemoryClass;
-
 } // anonymous namespace
 
 namespace android {
 
 int register_com_android_internal_os_ApplicationSharedMemory(JNIEnv* env) {
-    gApplicationSharedMemoryClass =
-            MakeGlobalRefOrDie(env, FindClassOrDie(env, kApplicationSharedMemoryClassName));
     RegisterMethodsOrDie(env, "com/android/internal/os/ApplicationSharedMemory", gMethods,
                          NELEM(gMethods));
     return JNI_OK;
