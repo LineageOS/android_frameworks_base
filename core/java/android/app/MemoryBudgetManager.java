@@ -141,8 +141,8 @@ public final class MemoryBudgetManager {
         if (status != IMemoryBudgetService.STATUS_SUCCESS) {
             switch (status) {
                 case IMemoryBudgetService.STATUS_ERROR_EXCEEDS_LIMIT:
-                    // TODO: This isn't necessarily an error.
-                    break;
+                    throw new IllegalArgumentException(
+                            "budgetBytes " + budgetBytes + " exceeds system or manifest limits");
                 case IMemoryBudgetService.STATUS_ERROR_INVALID_ARGUMENT:
                     throw new IllegalArgumentException(
                             "invalid setPackageBudgetBytes argument: " + budgetBytes);
@@ -173,8 +173,8 @@ public final class MemoryBudgetManager {
         if (status != IMemoryBudgetService.STATUS_SUCCESS) {
             switch (status) {
                 case IMemoryBudgetService.STATUS_ERROR_EXCEEDS_LIMIT:
-                    // TODO: This isn't necessarily an error.
-                    break;
+                    throw new IllegalArgumentException(
+                            "budgetBytes " + budgetBytes + " exceeds system or manifest limits");
                 case IMemoryBudgetService.STATUS_ERROR_INVALID_ARGUMENT:
                     throw new IllegalArgumentException(
                             "invalid setProcessBudgetBytes argument: " + budgetBytes);

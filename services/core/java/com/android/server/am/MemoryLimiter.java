@@ -421,6 +421,11 @@ class MemoryLimiter implements AutoCloseable {
                     : new Limits(memHigh, this.swapHigh, this.anonSwap);
         }
 
+        final Limits withBudget(long memHigh) {
+            checkArgument(memHigh >= 0, "Invalid memHigh %d", memHigh);
+            return new Limits(memHigh, this.swapHigh, this.anonSwap);
+        }
+
         // Return true if the single limit value A contains the limit value B.  A contains B if A
         // is greater than or equal to B.  For containment purposes, LIMIT_IS_IGNORED and
         // LIMIT_IS_DISABLED are treated as containing everything.
@@ -525,17 +530,11 @@ class MemoryLimiter implements AutoCloseable {
             this.background = background;
         }
 
-        // Return a new ProcessLimits that applies the new, lower memory limit.  If the new memory
-        // limit is actually higher than all of the current limits, "this" is returned.  The check
-        // is reference equality, not value equality for this special case.
-        @SuppressWarnings("ReferenceEquality")
-        final ProcessLimits asBudget(long memHigh) {
-            Limits fg = foreground.asBudget(memHigh);
-            Limits pe = perceptible.asBudget(memHigh);
-            Limits bg = background.asBudget(memHigh);
-            if (fg == foreground && pe == perceptible && bg == background) {
-                return this;
-            }
+
+        final ProcessLimits withBudget(long memHigh) {
+            Limits fg = foreground.withBudget(memHigh);
+            Limits pe = perceptible.withBudget(memHigh);
+            Limits bg = background.withBudget(memHigh);
             return new ProcessLimits(fg, pe, bg);
         }
 
@@ -1987,7 +1986,7 @@ class MemoryLimiter implements AutoCloseable {
                         setDynamicLimits(null);
                     } else {
                         ProcessLimits reference = baseLimits(LIMIT_SOURCE_DYNAMIC);
-                        setDynamicLimits(reference.asBudget(budget));
+                        setDynamicLimits(reference.withBudget(budget));
                     }
                     refreshLimitsLocked();
                 }
