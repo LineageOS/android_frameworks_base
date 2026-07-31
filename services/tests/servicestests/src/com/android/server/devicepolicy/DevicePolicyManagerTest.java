@@ -124,6 +124,15 @@ import android.app.admin.PreferentialNetworkServiceConfig;
 import android.app.admin.SystemUpdatePolicy;
 import android.app.admin.UnsupportedHardwareException;
 import android.app.admin.WifiSsidPolicy;
+import android.app.admin.dataleakprevention.AppDestinationMatcher;
+import android.app.admin.dataleakprevention.AppMatcher;
+import android.app.admin.dataleakprevention.AppSourceMatcher;
+import android.app.admin.dataleakprevention.DataLeakPreventionRule;
+import android.app.admin.dataleakprevention.DataLeakPreventionRules;
+import android.app.admin.dataleakprevention.DestinationMatcher;
+import android.app.admin.dataleakprevention.EnforcementAction;
+import android.app.admin.dataleakprevention.TransferAction;
+import android.app.admin.dataleakprevention.TransferActionMatcher;
 import android.app.admin.flags.Flags;
 import android.app.admin.metadata.GeneratedPolicyMetadata;
 import android.app.admin.metadata.PolicyMetadata;
@@ -11239,6 +11248,141 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         } finally {
             LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
         }
+    }
+
+    @Test
+    @EnableFlags(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testSetDataLeakPreventionRules_flagEnabled() throws Exception {
+        DataLeakPreventionManagerInternal dlpManager =
+                mock(DataLeakPreventionManagerInternal.class);
+        LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+        LocalServices.addService(DataLeakPreventionManagerInternal.class, dlpManager);
+
+        try {
+            setupProfileOwner();
+            mContext.permissions.add(permission.MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION);
+
+            DataLeakPreventionRules rules = createComplexDataLeakPreventionRules();
+
+            dpm.setDataLeakPreventionRules(rules);
+
+            verify(dlpManager)
+                    .onDataLeakPreventionRulesPolicyChanged(
+                            eq(DpmMockContext.CALLER_USER_HANDLE), eq(rules));
+        } finally {
+            LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+        }
+    }
+
+    @Test
+    @DisableFlags(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testSetDataLeakPreventionRules_flagDisabled() throws Exception {
+        DataLeakPreventionManagerInternal dlpManager =
+                mock(DataLeakPreventionManagerInternal.class);
+        LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+        LocalServices.addService(DataLeakPreventionManagerInternal.class, dlpManager);
+
+        try {
+            setupProfileOwner();
+            mContext.permissions.add(permission.MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION);
+
+            DataLeakPreventionRules rules = createComplexDataLeakPreventionRules();
+
+            dpm.setDataLeakPreventionRules(rules);
+
+            verify(dlpManager, never()).onDataLeakPreventionRulesPolicyChanged(anyInt(), any());
+        } finally {
+            LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+        }
+    }
+
+    @Test
+    @EnableFlags(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testSetDataLeakPreventionRules_removePolicy_notifiesNullPolicy() throws Exception {
+        DataLeakPreventionManagerInternal dlpManager =
+                mock(DataLeakPreventionManagerInternal.class);
+        LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+        LocalServices.addService(DataLeakPreventionManagerInternal.class, dlpManager);
+
+        try {
+            setupProfileOwner();
+            mContext.permissions.add(permission.MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION);
+
+            DataLeakPreventionRules rules = createComplexDataLeakPreventionRules();
+            dpm.setDataLeakPreventionRules(rules);
+
+            verify(dlpManager)
+                    .onDataLeakPreventionRulesPolicyChanged(
+                            eq(DpmMockContext.CALLER_USER_HANDLE), eq(rules));
+
+            // Remove policy by passing null
+            dpm.setDataLeakPreventionRules(null);
+
+            verify(dlpManager)
+                    .onDataLeakPreventionRulesPolicyChanged(
+                            eq(DpmMockContext.CALLER_USER_HANDLE),
+                            eq((DataLeakPreventionRules) null));
+
+            assertThat(dpm.getDataLeakPreventionRules()).isNull();
+        } finally {
+            LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+        }
+    }
+
+    @Test
+    @EnableFlags(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testSetDataLeakPreventionRules_serviceNull_doesNotThrow() throws Exception {
+        LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+
+        try {
+            setupProfileOwner();
+            mContext.permissions.add(permission.MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION);
+
+            DataLeakPreventionRules rules = createComplexDataLeakPreventionRules();
+            dpm.setDataLeakPreventionRules(rules);
+
+            assertThat(dpm.getDataLeakPreventionRules()).isNotNull();
+        } finally {
+            LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+        }
+    }
+
+    private static DataLeakPreventionRules createComplexDataLeakPreventionRules() {
+        DataLeakPreventionRule rule1 =
+                new DataLeakPreventionRule.Builder(
+                                "block-sensitive-apps",
+                                new EnforcementAction(
+                                        EnforcementAction.VERDICT_BLOCKED,
+                                        /* reportingEnabled= */ true))
+                        .setSourceMatcher(
+                                new AppSourceMatcher(
+                                        new AppMatcher(List.of("com.example.confidential"))))
+                        .setDestinationMatcher(
+                                new AppDestinationMatcher(
+                                        new int[] {DestinationMatcher.USER_AFFILIATED_STATE_OTHER},
+                                        new AppMatcher(List.of("com.example.external"))))
+                        .setTransferActionMatcher(
+                                new TransferActionMatcher(
+                                        List.of(
+                                                new TransferAction(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER),
+                                                new TransferAction(
+                                                        TransferAction
+                                                                .ACTION_TYPE_SCREEN_CAPTURE))))
+                        .build();
+
+        DataLeakPreventionRule rule2 =
+                new DataLeakPreventionRule.Builder(
+                                "allow-internal-apps",
+                                new EnforcementAction(
+                                        EnforcementAction.VERDICT_ALLOWED,
+                                        /* reportingEnabled= */ false))
+                        .setSourceMatcher(
+                                new AppSourceMatcher(
+                                        new AppMatcher(List.of("com.example.internal"))))
+                        .build();
+
+        return new DataLeakPreventionRules(List.of(rule1, rule2));
     }
 
     @Test

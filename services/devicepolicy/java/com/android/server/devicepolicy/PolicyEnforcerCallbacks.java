@@ -34,6 +34,7 @@ import android.app.admin.PackagePermissionPolicyKey;
 import android.app.admin.PackagePolicyKey;
 import android.app.admin.PolicyKey;
 import android.app.admin.UserRestrictionPolicyKey;
+import android.app.admin.dataleakprevention.DataLeakPreventionRules;
 import android.app.admin.flags.Flags;
 import android.app.admin.policy.DateTime;
 import android.app.admin.policy.DeviceConnectivityManagement.MobileNetworks;
@@ -523,6 +524,26 @@ public final class PolicyEnforcerCallbacks {
                     }
                 });
         return AndroidFuture.completedFuture(true);
+    }
+
+    /** Sets the Data Leak Prevention rules. */
+    public static CompletableFuture<Boolean> setDataLeakPreventionRules(
+            @Nullable DataLeakPreventionRules policy,
+            @NonNull Context context,
+            int userId,
+            @NonNull PolicyKey policyKey) {
+        if (!android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()) {
+            return AndroidFuture.completedFuture(true);
+        }
+        return Binder.withCleanCallingIdentity(
+                () -> {
+                    DataLeakPreventionManagerInternal dlp =
+                            LocalServices.getService(DataLeakPreventionManagerInternal.class);
+                    if (dlp != null) {
+                        dlp.onDataLeakPreventionRulesPolicyChanged(userId, policy);
+                    }
+                    return AndroidFuture.completedFuture(true);
+                });
     }
 
     /** Sets the content protection policy in the device policy cache. */

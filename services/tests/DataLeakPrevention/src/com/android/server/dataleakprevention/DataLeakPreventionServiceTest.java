@@ -200,6 +200,41 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
+    public void testPolicyChanged_nullPolicy_clearsRules() {
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher("pkg.source"),
+                        null,
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionRule matchBefore =
+                mService.evaluateDataLeakPrevention(
+                        USER_ID_1,
+                        "pkg.source",
+                        USER_ID_1,
+                        "pkg.dest",
+                        TransferAction.ACTION_TYPE_DATA_TRANSFER);
+        assertThat(matchBefore).isNotNull();
+
+        // Clear policy by passing null
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, null);
+
+        DataLeakPreventionRule matchAfter =
+                mService.evaluateDataLeakPrevention(
+                        USER_ID_1,
+                        "pkg.source",
+                        USER_ID_1,
+                        "pkg.dest",
+                        TransferAction.ACTION_TYPE_DATA_TRANSFER);
+        assertThat(matchAfter).isNull();
+    }
+
+    @Test
     public void testEvaluate_ruleMatchesExactSource_returnsRuleEnforcement() {
         EnforcementAction blockAction =
                 new EnforcementAction(
