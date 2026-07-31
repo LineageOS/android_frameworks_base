@@ -308,8 +308,7 @@ private:
 public:
 #if HAS_OOPR_INCLUDE
     OoprNodeHandle getOoprNodeHandle() const {
-        return OoprNodeHandle{.id = static_cast<uint64_t>(mUniqueId),
-                              .kind = kOoprNodeKind_RenderNode};
+        return OoprNodeHandle{.id = static_cast<uint64_t>(mUniqueId)};
     }
 #endif
 
