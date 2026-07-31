@@ -1557,13 +1557,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         mCaptionTouchStatusListener = l;
     }
 
-    /**
-     * Closes a task based on the task ID (desktop or pinned task).
-     *
-     * @param taskId Task to be closed.
-     * @param forceKeepDesktop Whether to force keep the desktop task.
-     */
-    public void closeTask(int taskId, Boolean forceKeepDesktop) {
+    private void closeTask(int taskId, Boolean forceKeepDesktop) {
         final RunningTaskInfo taskInfo = mTaskOrganizer.getRunningTaskInfo(taskId);
         if (taskInfo == null) {
             ProtoLog.d(WM_SHELL_WINDOW_DECORATION, "closeTask: Task=%d not found", taskId);
@@ -1572,14 +1566,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         closeTask(taskInfo, forceKeepDesktop);
     }
 
-    /**
-     * Closes a task (desktop or pinned).
-     *
-     * @param task Task to be closed.
-     *
-     * TODO(b/448484440): Make the method private.
-     */
-    public void closeTask(RunningTaskInfo task) {
+    private void closeTask(RunningTaskInfo task) {
         closeTask(task, /* forceKeepDesktop= */ false);
     }
 

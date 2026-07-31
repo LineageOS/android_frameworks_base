@@ -1109,33 +1109,37 @@ class DesktopTasksController(
                 )
                 hasPendingMerge = true
             } else {
-                if (handleReparentDesk(
-                    deskId,
-                    destinationDisplayId,
-                    destDisplayLayout,
-                    deskTasks,
-                    userId,
-                    wct,
-                    desktopRepository,
-                    runOnTransitStartList,
-                )) {
+                if (
+                    handleReparentDesk(
+                        deskId,
+                        destinationDisplayId,
+                        destDisplayLayout,
+                        deskTasks,
+                        userId,
+                        wct,
+                        desktopRepository,
+                        runOnTransitStartList,
+                    )
+                ) {
                     newActiveDesk = deskId
                 }
             }
         }
-        val destinationDeskActiveAndEmpty = newActiveDesk != null &&
-            desktopRepository.getActiveTaskIdsInDesk(newActiveDesk).isEmpty()
-        val isDesktopFirst = rootTaskDisplayAreaOrganizer
-            .isDisplayDesktopFirst(destinationDisplayId)
+        val destinationDeskActiveAndEmpty =
+            newActiveDesk != null &&
+                desktopRepository.getActiveTaskIdsInDesk(newActiveDesk).isEmpty()
+        val isDesktopFirst =
+            rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(destinationDisplayId)
 
         if (!isDesktopFirst && destinationDeskActiveAndEmpty && !hasPendingMerge) {
             addDeskDeactivationChanges(
-                wct = wct,
-                deskId = newActiveDesk,
-                userId = userId,
-                displayId = destinationDisplayId,
-                exitReason = ExitReason.DISPLAY_DISCONNECTED,
-            )?.let { runOnTransitStartList.add(it) }
+                    wct = wct,
+                    deskId = newActiveDesk,
+                    userId = userId,
+                    displayId = destinationDisplayId,
+                    exitReason = ExitReason.DISPLAY_DISCONNECTED,
+                )
+                ?.let { runOnTransitStartList.add(it) }
         }
     }
 
@@ -1280,8 +1284,8 @@ class DesktopTasksController(
     }
 
     /**
-     * Reparents desk from disconnected display to destination display; return whether the desk
-     * was reparented to the top of the destination display.
+     * Reparents desk from disconnected display to destination display; return whether the desk was
+     * reparented to the top of the destination display.
      */
     private fun handleReparentDesk(
         deskId: Int,
@@ -2750,7 +2754,22 @@ class DesktopTasksController(
         // Closed task in fullscreen
         CLOSED_FULLSCREEN,
         // Closed task in desktop mode
-        CLOSED_DESKTOP,
+        CLOSED_DESKTOP;
+
+        /** Returns whether the task was closed or requested to close in splitscreen. */
+        val isClosed: Boolean
+            get() =
+                when (this) {
+                    CLOSED_DESKTOP,
+                    CLOSED_FULLSCREEN,
+                    CLOSE_REQUESTED_SPLIT_SCREEN -> true
+                    NOT_CLOSED_TASK_LOCKED,
+                    NOT_CLOSED_DISABLED_DESKTOP_ENTRY,
+                    NOT_CLOSED_MINIMIZED,
+                    NOT_CLOSED_DIVIDER_FLINGING,
+                    NOT_CLOSED_NO_OTHER_TASK,
+                    NOT_CLOSED_UNKNOWN_TASK -> false
+                }
     }
 
     /**
