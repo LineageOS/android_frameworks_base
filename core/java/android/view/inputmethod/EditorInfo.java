@@ -1244,8 +1244,8 @@ public class EditorInfo implements InputType, Parcelable {
      *
      * Note: For virtual view(e.g. Compose or Webview), default behavior is the autofillId is the id
      * of the container view, unless the virtual view provider sets the virtual id when the
-     * InputMethodManager calls {@link android.view.View#onCreateInputConnection()} on the container
-     * view.
+     * InputMethodManager calls {@link android.view.View#onCreateInputConnection(EditorInfo)} on the
+     * container view.
      */
     @FlaggedApi(FLAG_PUBLIC_AUTOFILL_ID_IN_EDITORINFO)
     @Nullable
