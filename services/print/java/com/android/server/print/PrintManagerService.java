@@ -1050,26 +1050,34 @@ public final class PrintManagerService extends SystemService {
             return userState;
         }
 
+        @SuppressWarnings(
+                "AndroidFrameworkRequiresPermission") // Runs in system_server (SYSTEM_UID)
         private void handleUserUnlocked(final int userId) {
             // This code will touch the remote print spooler which
             // must be called off the main thread, so post the work.
-            BackgroundThread.getHandler().post(new Runnable() {
-                @Override
-                public void run() {
-                    if (!mUserManager.isUserUnlockingOrUnlocked(userId)) return;
+            BackgroundThread.getHandler()
+                    .post(
+                            new Runnable() {
+                                @Override
+                                @SuppressWarnings("AndroidFrameworkRequiresPermission")
+                                public void run() {
+                                    if (!mUserManager.isUserUnlockingOrUnlocked(userId)) return;
 
-                    UserState userState;
-                    synchronized (mLock) {
-                        userState = getOrCreateUserStateLocked(userId, /* lowPriority */ true,
-                                /* enforceUserUnlockingOrUnlocked */ false,
-                                /* shouldUpdateState */ true);
-                    }
-                    // This is the first time we switch to this user after boot, so
-                    // now is the time to remove obsolete print jobs since they
-                    // are from the last boot and no application would query them.
-                    userState.removeObsoletePrintJobs();
-                }
-            });
+                                    UserState userState;
+                                    synchronized (mLock) {
+                                        userState =
+                                                getOrCreateUserStateLocked(
+                                                        userId,
+                                                        /* lowPriority */ true,
+                                                        /* enforceUserUnlockingOrUnlocked */ false,
+                                                        /* shouldUpdateState */ true);
+                                    }
+                                    // This is the first time we switch to this user after boot, so
+                                    // now is the time to remove obsolete print jobs since they
+                                    // are from the last boot and no application would query them.
+                                    userState.removeObsoletePrintJobs();
+                                }
+                            });
         }
 
         private void handleUserStopped(final int userId) {
