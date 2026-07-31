@@ -241,6 +241,7 @@ public class Transitions implements RemoteCallable<Transitions>,
     private final Context mContext;
     private final ShellExecutor mMainExecutor;
     private final ShellExecutor mAnimExecutor;
+    private final Handler mAnimHandler;
     private final TransitionLeashManager mTransitionLeashManager;
     private final TransitionPlayerImpl mPlayerImpl;
     private final DefaultTransitionHandler mDefaultTransitionHandler;
@@ -376,12 +377,13 @@ public class Transitions implements RemoteCallable<Transitions>,
             @NonNull ShellExecutor mainExecutor,
             @NonNull Handler mainHandler,
             @NonNull ShellExecutor animExecutor,
+            @NonNull Handler animHandler,
             @NonNull TransitionLeashManager transitionLeashManager,
             @NonNull HomeTransitionObserver homeTransitionObserver,
             @NonNull FocusTransitionObserver focusTransitionObserver) {
         this(context, shellInit, new ShellCommandHandler(), shellController, organizer, pool,
                 displayController, displayInsetsController, mainExecutor, mainHandler, animExecutor,
-                transitionLeashManager,
+                animHandler, transitionLeashManager,
                 new RootTaskDisplayAreaOrganizer(mainExecutor, context, shellInit),
                 homeTransitionObserver, focusTransitionObserver, () -> Optional.empty());
     }
@@ -397,6 +399,7 @@ public class Transitions implements RemoteCallable<Transitions>,
             @NonNull ShellExecutor mainExecutor,
             @NonNull Handler mainHandler,
             @NonNull ShellExecutor animExecutor,
+            @NonNull Handler animHandler,
             @NonNull TransitionLeashManager transitionLeashManager,
             @NonNull RootTaskDisplayAreaOrganizer rootTDAOrganizer,
             @NonNull HomeTransitionObserver homeTransitionObserver,
@@ -406,12 +409,13 @@ public class Transitions implements RemoteCallable<Transitions>,
         mContext = context;
         mMainExecutor = mainExecutor;
         mAnimExecutor = animExecutor;
+        mAnimHandler = animHandler;
         mTransitionLeashManager = transitionLeashManager;
         mDisplayController = displayController;
         mPlayerImpl = new TransitionPlayerImpl();
         mDefaultTransitionHandler = new DefaultTransitionHandler(context, shellInit,
                 displayController, displayInsetsController, pool, mainExecutor, mainHandler,
-                animExecutor, rootTDAOrganizer, InteractionJankMonitor.getInstance(),
+                animExecutor, animHandler, rootTDAOrganizer, InteractionJankMonitor.getInstance(),
                 desktopTasksController);
         mSharedSurfaceTransitionHandler = new SharedSurfaceTransitionHandler(mainExecutor,
                 animExecutor, pool, mDefaultTransitionHandler);

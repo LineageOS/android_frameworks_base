@@ -157,6 +157,7 @@ public class ShellTransitionTests extends ShellTestCase {
     private final TestTransitionHandler mDefaultHandler = new TestTransitionHandler();
     private FocusTransitionObserver mFocusTransitionObserver;
     private final Handler mMainHandler = new Handler(Looper.getMainLooper());
+    private final Handler mAnimHandler = mock(Handler.class);
     private final DisplayInsetsController mDisplayInsets =
             mock(DisplayInsetsController.class);
 
@@ -172,7 +173,7 @@ public class ShellTransitionTests extends ShellTestCase {
         ShellInit shellInit = mock(ShellInit.class);
         final Transitions t = new Transitions(mContext, shellInit, mock(ShellController.class),
                 mOrganizer, mTransactionPool, createTestDisplayController(), mDisplayInsets,
-                mMainExecutor, mMainHandler, mAnimExecutor,
+                mMainExecutor, mMainHandler, mAnimExecutor, mAnimHandler,
                 mock(TransitionLeashManager.class),
                 mock(HomeTransitionObserver.class), mFocusTransitionObserver);
         // One from Transitions, one from RootTaskDisplayAreaOrganizer
@@ -186,7 +187,7 @@ public class ShellTransitionTests extends ShellTestCase {
         ShellController shellController = mock(ShellController.class);
         final Transitions t = new Transitions(mContext, shellInit, shellController,
                 mOrganizer, mTransactionPool, createTestDisplayController(), mDisplayInsets,
-                mMainExecutor, mMainHandler, mAnimExecutor,
+                mMainExecutor, mMainHandler, mAnimExecutor, mAnimHandler,
                 mock(TransitionLeashManager.class),
                 mock(HomeTransitionObserver.class), mFocusTransitionObserver);
         shellInit.init();
@@ -1326,7 +1327,7 @@ public class ShellTransitionTests extends ShellTestCase {
         final Transitions transitions =
                 new Transitions(mContext, shellInit, mock(ShellController.class), mOrganizer,
                         mTransactionPool, createTestDisplayController(), mDisplayInsets,
-                        mMainExecutor, mMainHandler, mAnimExecutor,
+                        mMainExecutor, mMainHandler, mAnimExecutor, mAnimHandler,
                         mock(TransitionLeashManager.class), mock(HomeTransitionObserver.class),
                         mFocusTransitionObserver);
         final RecentTasksController mockRecentsTaskController = mock(RecentTasksController.class);
@@ -2122,8 +2123,9 @@ public class ShellTransitionTests extends ShellTestCase {
         ShellInit shellInit = new ShellInit(executor);
         final Transitions t = new Transitions(mContext, shellInit, mock(ShellController.class),
                 mOrganizer, mTransactionPool, createTestDisplayController(), mDisplayInsets,
-                executor, mMainHandler, mAnimExecutor, mock(TransitionLeashManager.class),
-                mock(HomeTransitionObserver.class), mFocusTransitionObserver);
+                executor, mMainHandler, mAnimExecutor, mAnimHandler,
+                mock(TransitionLeashManager.class), mock(HomeTransitionObserver.class),
+                mFocusTransitionObserver);
         shellInit.init();
         return t;
     }

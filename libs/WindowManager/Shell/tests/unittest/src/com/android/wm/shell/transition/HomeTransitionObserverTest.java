@@ -103,6 +103,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
     private final ShellExecutor mAnimExecutor = new TestShellExecutor();
     private final TestShellExecutor mMainExecutor = new TestShellExecutor();
     private final Handler mMainHandler = new Handler(Looper.getMainLooper());
+    private final Handler mAnimHandler = mock(Handler.class);
 
     private final ShellController mShellController = mock(ShellController.class);
     private final DisplayController mDisplayController = mock(DisplayController.class);
@@ -133,8 +134,9 @@ public class HomeTransitionObserverTest extends ShellTestCase {
                 desktopState, Optional.of(mDesksOrganizer));
         mTransition = new Transitions(mContext, mock(ShellInit.class), mShellController,
                 mOrganizer, mTransactionPool, mDisplayController, mDisplayInsetsController,
-                mMainExecutor, mMainHandler, mAnimExecutor, mock(TransitionLeashManager.class),
-                mHomeTransitionObserver, mock(FocusTransitionObserver.class));
+                mMainExecutor, mMainHandler, mAnimExecutor, mAnimHandler,
+                mock(TransitionLeashManager.class), mHomeTransitionObserver,
+                mock(FocusTransitionObserver.class));
         mHomeTransitionObserver.setHomeTransitionListener(mTransition, mListener, TEST_USER);
     }
 
