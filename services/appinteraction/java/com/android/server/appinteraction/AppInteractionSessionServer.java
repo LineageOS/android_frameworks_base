@@ -27,11 +27,15 @@ import android.app.AppInteractionSession;
 import android.app.IAppInteractionSession;
 import android.app.IAppInteractionSessionUpdateCallback;
 import android.app.IAppInteractionLifecycleListener;
+import android.content.Context;
+import android.content.pm.PackageManager;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.Process;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
+import android.os.UserHandle;
 import android.util.Slog;
 import com.android.server.FgThread;
 import java.lang.ref.WeakReference;
@@ -46,6 +50,7 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
 
     private static final int CLOSED_REASON_UNSET = -1;
 
+    private final Context mContext;
     private final int mTargetUserId;
     private final int mCallingUid;
     private final ArrayList<String> mAllowThisTimePackageNames;
@@ -68,12 +73,14 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
             () -> closeSessionInternal(AppInteractionSession.CLOSE_REASON_TIMEOUT);
 
     private AppInteractionSessionServer(
+            @NonNull Context context,
             int targetUserId,
             int callingUid,
             @NonNull ArrayList<String> allowThisTimePackageNames,
             @NonNull IBinder callerBinder,
             @NonNull ServiceConfig serviceConfig,
             @NonNull AppInteractionManagerInternal appInteractionManagerInternal) {
+        mContext = Objects.requireNonNull(context);
         mTargetUserId = targetUserId;
         mCallingUid = callingUid;
         mAllowThisTimePackageNames = Objects.requireNonNull(allowThisTimePackageNames);
@@ -190,6 +197,7 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
     public boolean checkAccess(
             @NonNull String interactorPackageName, @NonNull String targetPackageName, int userId) {
         checkAccess_enforcePermission();
+        validateInteractorPackage(interactorPackageName);
         int accessState =
                 mAppInteractionManagerInternal.checkAccess(
                         interactorPackageName, targetPackageName, userId);
@@ -213,6 +221,32 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
         }
     }
 
+    private void validateInteractorPackage(@NonNull String interactorPackageName) {
+        final long token = Binder.clearCallingIdentity();
+        try {
+            UserHandle selfUserHandle = UserHandle.getUserHandleForUid(mCallingUid);
+            Context selfUserContext =
+                    mContext.createContextAsUser(selfUserHandle, /* flags= */ 0);
+            int interactorUid = getPackageUid(selfUserContext, interactorPackageName);
+            if (interactorUid != mCallingUid) {
+                throw new SecurityException(
+                        "Interactor package [" + interactorPackageName + "] does not match the"
+                                + " session owner uid "
+                                + mCallingUid);
+            }
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    private int getPackageUid(@NonNull Context context, @NonNull String packageName) {
+        try {
+            return context.getPackageManager().getPackageUid(packageName, /* flags= */ 0);
+        } catch (PackageManager.NameNotFoundException e) {
+            return Process.INVALID_UID;
+        }
+    }
+
     /**
      * Starts an app interaction session server.
      *
@@ -226,6 +260,7 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
      */
     @Nullable
     public static AppInteractionSessionServer startSession(
+            @NonNull Context context,
             int targetUserId,
             int callingUid,
             @NonNull ArrayList<String> allowThisTimePackageNames,
@@ -234,6 +269,7 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
             @NonNull AppInteractionManagerInternal appInteractionManagerInternal) {
         AppInteractionSessionServer session =
                 new AppInteractionSessionServer(
+                        context,
                         targetUserId,
                         callingUid,
                         allowThisTimePackageNames,
