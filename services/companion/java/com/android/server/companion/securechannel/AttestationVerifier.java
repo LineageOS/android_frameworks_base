@@ -147,7 +147,9 @@ public class AttestationVerifier {
         TrustToken token = new TrustToken(tokenBytes);
         try {
             int result =
-                    trustTokenManager.verifyTrustToken(token, responseBytes, expectedChallenge);
+                    trustTokenManager
+                            .verifyTrustToken(token, responseBytes, expectedChallenge)
+                            .getResultCode();
             if (result != 0) {
                 Slog.e(TAG, "TrustToken verification failed with error code: " + result);
                 return false;

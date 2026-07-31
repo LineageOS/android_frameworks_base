@@ -16,10 +16,10 @@
 
 package com.android.server.security.trusttoken;
 
-import static android.security.trusttoken.TrustTokenManager.VERIFICATION_FAILURE_CHALLENGE_INCORRECT;
-import static android.security.trusttoken.TrustTokenManager.VERIFICATION_FAILURE_SIGNATURE_INVALID;
-import static android.security.trusttoken.TrustTokenManager.VERIFICATION_FAILURE_UNKNOWN;
-import static android.security.trusttoken.TrustTokenManager.VERIFICATION_SUCCESS;
+import static android.security.trusttoken.TrustTokenVerificationResult.FAILURE_CHALLENGE_INCORRECT;
+import static android.security.trusttoken.TrustTokenVerificationResult.FAILURE_SIGNATURE_INVALID;
+import static android.security.trusttoken.TrustTokenVerificationResult.FAILURE_UNKNOWN;
+import static android.security.trusttoken.TrustTokenVerificationResult.SUCCESS;
 
 import android.annotation.EnforcePermission;
 import android.annotation.NonNull;
@@ -46,6 +46,7 @@ import android.security.trusttoken.TrustConfiguration;
 import android.security.trusttoken.TrustToken;
 import android.security.trusttoken.TrustTokenIdentitySet;
 import android.security.trusttoken.TrustTokenUnavailableException;
+import android.security.trusttoken.TrustTokenVerificationResult;
 import android.security.trusttoken.TrustTokenWithChallenge;
 import android.util.Base64;
 import android.util.IndentingPrintWriter;
@@ -370,7 +371,7 @@ public class TrustTokenManagerService extends SystemService {
             }
         }
 
-        int verifyTrustTokenAndChallenge(
+        TrustTokenVerificationResult verifyTrustTokenAndChallenge(
                 TrustToken token, byte[] remoteResponse, byte[] expectedChallenge) {
             // TODO(b/418280383): Replace with correct permissions.
             Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "verifyTrustTokenAndChallenge");
@@ -396,24 +397,32 @@ public class TrustTokenManagerService extends SystemService {
                         if (parsedToken.verifyChallenge(expectedChallenge, remoteResponse)) {
                             logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_SUCCESS)
                                     .log();
-                            return VERIFICATION_SUCCESS;
+                            return new TrustTokenVerificationResult.Builder()
+                                    .setResultCode(SUCCESS)
+                                    .build();
                         } else {
                             logger.setOutcome(
                                             MetricsLogger.VerifyTokenCalled
                                                     .OUTCOME_CHALLENGE_INCORRECT)
                                     .log();
-                            return VERIFICATION_FAILURE_CHALLENGE_INCORRECT;
+                            return new TrustTokenVerificationResult.Builder()
+                                    .setResultCode(FAILURE_CHALLENGE_INCORRECT)
+                                    .build();
                         }
                     } catch (TrustTokenInvalidSignatureException e) {
                         logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_SIGNATURE_INVALID)
                                 .log();
                         Slog.e(TAG, "Trust token signature error: " + e.toString());
-                        return VERIFICATION_FAILURE_SIGNATURE_INVALID;
+                        return new TrustTokenVerificationResult.Builder()
+                                .setResultCode(FAILURE_SIGNATURE_INVALID)
+                                .build();
                     } catch (IllegalArgumentException e) {
                         logger.setOutcome(MetricsLogger.VerifyTokenCalled.OUTCOME_FAILURE_UNKNOWN)
                                 .log();
                         Slog.e(TAG, "Failed to verify the trust token: " + e.toString());
-                        return VERIFICATION_FAILURE_UNKNOWN;
+                        return new TrustTokenVerificationResult.Builder()
+                                .setResultCode(FAILURE_UNKNOWN)
+                                .build();
                     } catch (TrustTokenUnavailableException e) {
                         if (e.getErrorCode()
                                 == TrustTokenUnavailableException.ERROR_NO_VALID_ANCHOR) {
@@ -845,7 +854,7 @@ public class TrustTokenManagerService extends SystemService {
 
         @Override
         @EnforcePermission(android.Manifest.permission.ACQUIRE_VERIFIED_DEVICE_TOKEN)
-        public int verifyTrustTokenAndChallenge(
+        public TrustTokenVerificationResult verifyTrustTokenAndChallenge(
                 TrustToken token, byte[] remoteResponse, byte[] expectedChallenge) {
             // TODO(b/418280383): Replace with correct permissions.
             verifyTrustTokenAndChallenge_enforcePermission();
@@ -857,13 +866,18 @@ public class TrustTokenManagerService extends SystemService {
 
         @RequiresNoPermission
         @Override
-        public int[] verifyIdentityTokens(
+        public TrustTokenVerificationResult[] verifyIdentityTokens(
                 TrustToken verifiedDeviceToken, TrustToken[] identityTokens) {
             // TODO(b/472383812): Implement this method.
             // TODO(b/472383812): Protect with permissions
             Slog.w(TAG, "verifyIdentityTokens is not yet implemented.");
-            int[] results = new int[identityTokens.length];
-            Arrays.fill(results, VERIFICATION_FAILURE_UNKNOWN);
+            TrustTokenVerificationResult[] results =
+                    new TrustTokenVerificationResult[identityTokens.length];
+            Arrays.fill(
+                    results,
+                    new TrustTokenVerificationResult.Builder()
+                            .setResultCode(FAILURE_UNKNOWN)
+                            .build());
             return results;
         }
 

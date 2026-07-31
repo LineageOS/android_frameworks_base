@@ -19,6 +19,7 @@ package com.android.server.security.trusttoken
 import android.annotation.RequiresNoPermission
 import android.os.Bundle
 import android.security.trusttoken.TrustTokenManager
+import android.security.trusttoken.TrustTokenVerificationResult
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
@@ -165,27 +166,27 @@ fun TrustTokenStatsScreen() {
                                                             status += "\nPolicy: ${token.policy}"
                                                             status += "\n\nVerifying..."
                                                             val result =
-                                                                manager.verifyTrustToken(
-                                                                    tokenWithChallenge.token,
-                                                                    tokenWithChallenge
-                                                                        .challengeResponse,
-                                                                    challenge,
-                                                                )
+                                                                manager
+                                                                    .verifyTrustToken(
+                                                                        tokenWithChallenge.token,
+                                                                        tokenWithChallenge
+                                                                            .challengeResponse,
+                                                                        challenge,
+                                                                    )
                                                             status +=
                                                                 "\n" +
-                                                                    when (result) {
-                                                                        TrustTokenManager
-                                                                            .VERIFICATION_SUCCESS ->
-                                                                            "VERIFICATION_SUCCESS"
-                                                                        TrustTokenManager
-                                                                            .VERIFICATION_FAILURE_SIGNATURE_INVALID ->
-                                                                            "VERIFICATION_FAILURE_SIGNATURE_INVALID"
-                                                                        TrustTokenManager
-                                                                            .VERIFICATION_FAILURE_CHALLENGE_INCORRECT ->
-                                                                            "VERIFICATION_FAILURE_CHALLENGE_INCORRECT"
-                                                                        TrustTokenManager
-                                                                            .VERIFICATION_FAILURE_UNKNOWN ->
-                                                                            "VERIFICATION_FAILURE_UNKNOWN"
+                                                                    when (result.resultCode) {
+                                                                        TrustTokenVerificationResult
+                                                                            .SUCCESS -> "SUCCESS"
+                                                                        TrustTokenVerificationResult
+                                                                            .FAILURE_SIGNATURE_INVALID ->
+                                                                            "FAILURE_SIGNATURE_INVALID"
+                                                                        TrustTokenVerificationResult
+                                                                            .FAILURE_CHALLENGE_INCORRECT ->
+                                                                            "FAILURE_CHALLENGE_INCORRECT"
+                                                                        TrustTokenVerificationResult
+                                                                            .FAILURE_UNKNOWN ->
+                                                                            "FAILURE_UNKNOWN"
                                                                         else -> "invalid status"
                                                                     }
 
@@ -201,15 +202,16 @@ fun TrustTokenStatsScreen() {
                                                                             twc.token.encoded(),
                                                                         )
                                                                 val result =
-                                                                    manager.verifyTrustToken(
-                                                                        twc.token,
-                                                                        twc.challengeResponse,
-                                                                        challenge,
-                                                                    )
+                                                                    manager
+                                                                        .verifyTrustToken(
+                                                                            twc.token,
+                                                                            twc.challengeResponse,
+                                                                            challenge,
+                                                                        )
                                                                 if (
-                                                                    result ==
-                                                                        TrustTokenManager
-                                                                            .VERIFICATION_SUCCESS
+                                                                    result.resultCode ==
+                                                                        TrustTokenVerificationResult
+                                                                            .SUCCESS
                                                                 ) {
                                                                     verifiedCount++
                                                                 }
