@@ -342,6 +342,22 @@ public final class GnssStatus implements Parcelable {
      * Reports whether the satellite at the specified index was used in the calculation of the most
      * recent position fix.
      *
+     * <p>This flag must be set to true only if both of the following conditions are met:
+     *
+     * <ol>
+     *   <li>Fresh data from the respective satellite arrives at the Position Engine (PE).</li>
+     *   <li>The PE uses this fresh data.</li>
+     * </ol>
+     *
+     * <p>Data is considered fresh as long as it arrives from the Measurement Engine (ME) less than
+     * 1 second ago.
+     *
+     * <p>If this flag is true, then there must be a corresponding GnssMeasurement reported less
+     * than 1 second ago. However, raw measurements reporting must not be affected by this flag.
+     *
+     * <p>Note that the PE might use an older measurement for an extended time, but this flag must
+     * be set to false in that case.
+     *
      * @param satelliteIndex An index from zero to {@link #getSatelliteCount()} - 1
      */
     public boolean usedInFix(@IntRange(from = 0) int satelliteIndex) {
