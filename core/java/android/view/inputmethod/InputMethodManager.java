@@ -2073,9 +2073,9 @@ public final class InputMethodManager {
 
 
     /**
-     * @deprecated Use {@link InputMethodService#showStatusIcon(int)} instead. This method was
-     * intended for IME developers who should be accessing APIs through the service. APIs in this
-     * class are intended for app developers interacting with the IME.
+     * @deprecated Use {@link android.inputmethodservice.InputMethodService#showStatusIcon(int)}
+     * instead. This method was intended for IME developers who should be accessing APIs through the
+     * service. APIs in this class are intended for app developers interacting with the IME.
      */
     @Deprecated
     public void showStatusIcon(IBinder imeToken, String packageName, @DrawableRes int iconId) {
@@ -2084,9 +2084,9 @@ public final class InputMethodManager {
     }
 
     /**
-     * @deprecated Use {@link InputMethodService#hideStatusIcon()} instead. This method was
-     * intended for IME developers who should be accessing APIs through the service. APIs in
-     * this class are intended for app developers interacting with the IME.
+     * @deprecated Use {@link android.inputmethodservice.InputMethodService#hideStatusIcon()}
+     * instead. This method was intended for IME developers who should be accessing APIs through the
+     * service. APIs in this class are intended for app developers interacting with the IME.
      */
     @Deprecated
     public void hideStatusIcon(IBinder imeToken) {
@@ -2557,9 +2557,9 @@ public final class InputMethodManager {
     public @interface HideFlags {}
 
     /**
-     * Flag for {@link #hideSoftInputFromWindow} and {@link InputMethodService#requestHideSelf(int)}
-     * to indicate that the soft input window should only be hidden if it was not explicitly shown
-     * by the user.
+     * Flag for {@link #hideSoftInputFromWindow} and
+     * {@link android.inputmethodservice.InputMethodService#requestHideSelf(int)} to indicate that
+     * the soft input window should only be hidden if it was not explicitly shown by the user.
      *
      * @deprecated Starting in {@link Build.VERSION_CODES#BAKLAVA Android B}, this flag has no
      * effect anymore.
@@ -2569,9 +2569,10 @@ public final class InputMethodManager {
     public static final int HIDE_IMPLICIT_ONLY = 0x0001;
 
     /**
-     * Flag for {@link #hideSoftInputFromWindow} and {@link InputMethodService#requestShowSelf(int)}
-     * to indicate that the soft input window should normally be hidden, unless it was originally
-     * shown with {@link #SHOW_FORCED}.
+     * Flag for {@link #hideSoftInputFromWindow} and
+     * {@link android.inputmethodservice.InputMethodService#requestShowSelf(int)} to indicate that
+     * the soft input window should normally be hidden, unless it was originally shown with
+     * {@link #SHOW_FORCED}.
      *
      * @deprecated Starting in {@link Build.VERSION_CODES#BAKLAVA Android B}, this flag has no
      * effect anymore.
@@ -2636,7 +2637,7 @@ public final class InputMethodManager {
      * {@link android.view.WindowInsetsController#hide} instead and set a
      * {@link View.OnApplyWindowInsetsListener} and verify the provided {@link WindowInsets} for
      * the visibility of IME. If result is not needed, use
-     * {@link #hideSoftInputFromView(View, int)} instead.
+     * {@link #hideSoftInputFromWindow(IBinder, int)} instead.
      */
     public boolean hideSoftInputFromWindow(IBinder windowToken, @HideFlags int flags,
             ResultReceiver resultReceiver) {
@@ -4065,7 +4066,7 @@ public final class InputMethodManager {
      * Notify the event when the user tapped or clicked the text view.
      *
      * @param view {@link View} which is being clicked.
-     * @see InputMethodService#onViewClicked(boolean)
+     * @see android.inputmethodservice.InputMethodService#onViewClicked(boolean)
      * @deprecated The semantics of this method can never be defined well for composite {@link View}
      *             that works as a giant "Canvas", which can host its own UI hierarchy and sub focus
      *             state. {@link android.webkit.WebView} is a good example. Application / IME
@@ -4227,9 +4228,10 @@ public final class InputMethodManager {
      * @param id The unique identifier for the new input method to be switched to.
      * @throws IllegalArgumentException if the input method is unknown or filtered by the rules of
      * <a href="/training/basics/intents/package-visibility">package visibility</a>.
-     * @deprecated Use {@link InputMethodService#switchInputMethod(String)}
-     * instead. This method was intended for IME developers who should be accessing APIs through
-     * the service. APIs in this class are intended for app developers interacting with the IME.
+     * @deprecated Use
+     * {@link android.inputmethodservice.InputMethodService#switchInputMethod(String)} instead. This
+     * method was intended for IME developers who should be accessing APIs through the service. APIs
+     * in this class are intended for app developers interacting with the IME.
      */
     @Deprecated
     public void setInputMethod(IBinder token, String id) {
@@ -4303,7 +4305,7 @@ public final class InputMethodManager {
      * @throws IllegalArgumentException if the input method is unknown or filtered by the rules of
      * <a href="/training/basics/intents/package-visibility">package visibility</a>.
      * @deprecated Use
-     * {@link InputMethodService#switchInputMethod(String, InputMethodSubtype)}
+     * {@link android.inputmethodservice.InputMethodService#switchInputMethod(String, InputMethodSubtype)}
      * instead. This method was intended for IME developers who should be accessing APIs through
      * the service. APIs in this class are intended for app developers interacting with the IME.
      */
@@ -4326,9 +4328,9 @@ public final class InputMethodManager {
      * @param token Supplies the identifying token given to an input method
      * when it was started, which allows it to perform this operation on
      * itself.
-     * @deprecated Use {@link InputMethodService#requestHideSelf(int)} instead. This method was
-     * intended for IME developers who should be accessing APIs through the service. APIs in this
-     * class are intended for app developers interacting with the IME.
+     * @deprecated Use {@link android.inputmethodservice.InputMethodService#requestHideSelf(int)}
+     * instead. This method was intended for IME developers who should be accessing APIs through the
+     * service. APIs in this class are intended for app developers interacting with the IME.
      */
     @Deprecated
     public void hideSoftInputFromInputMethod(IBinder token, @HideFlags int flags) {
@@ -4349,9 +4351,9 @@ public final class InputMethodManager {
      * @param token Supplies the identifying token given to an input method
      * when it was started, which allows it to perform this operation on
      * itself.
-     * @deprecated Use {@link InputMethodService#requestShowSelf(int)} instead. This method was
-     * intended for IME developers who should be accessing APIs through the service. APIs in this
-     * class are intended for app developers interacting with the IME.
+     * @deprecated Use {@link android.inputmethodservice.InputMethodService#requestShowSelf(int)}
+     * instead. This method was intended for IME developers who should be accessing APIs through the
+     * service. APIs in this class are intended for app developers interacting with the IME.
      */
     @Deprecated
     public void showSoftInputFromInputMethod(IBinder token, @ShowFlags int flags) {
@@ -4779,11 +4781,11 @@ public final class InputMethodManager {
      * @return true if the current subtype was successfully switched. When the specified subtype is
      * null, this method returns false.
      * @deprecated If the calling process is an IME, use
-     *             {@link InputMethodService#switchInputMethod(String, InputMethodSubtype)}, which
-     *             does not require any permission as long as the caller is the current IME.
-     *             If the calling process is some privileged app that already has
-     *             {@link Manifest.permission#WRITE_SECURE_SETTINGS} permission, just
-     *             directly update {@link Settings.Secure#SELECTED_INPUT_METHOD_SUBTYPE}.
+     * {@link android.inputmethodservice.InputMethodService#switchInputMethod(String,
+     * InputMethodSubtype)}, which does not require any permission as long as the caller is the
+     * current IME. If the calling process is some privileged app that already has
+     * {@link Manifest.permission#WRITE_SECURE_SETTINGS} permission, just directly update
+     * {@link Settings.Secure#SELECTED_INPUT_METHOD_SUBTYPE}.
      */
     @Deprecated
     @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
@@ -4862,9 +4864,10 @@ public final class InputMethodManager {
      * which allows it to perform this operation on itself.
      * @return true if the current input method and subtype was successfully switched to the last
      * used input method and subtype.
-     * @deprecated Use {@link InputMethodService#switchToPreviousInputMethod()} instead. This method
-     * was intended for IME developers who should be accessing APIs through the service. APIs in
-     * this class are intended for app developers interacting with the IME.
+     * @deprecated Use
+     * {@link android.inputmethodservice.InputMethodService#switchToPreviousInputMethod()} instead.
+     * This method was intended for IME developers who should be accessing APIs through the service.
+     * APIs in this class are intended for app developers interacting with the IME.
      */
     @Deprecated
     public boolean switchToLastInputMethod(IBinder imeToken) {
@@ -4880,9 +4883,10 @@ public final class InputMethodManager {
      * belongs to the current IME
      * @return true if the current input method and subtype was successfully switched to the next
      * input method and subtype.
-     * @deprecated Use {@link InputMethodService#switchToNextInputMethod(boolean)} instead. This
-     * method was intended for IME developers who should be accessing APIs through the service.
-     * APIs in this class are intended for app developers interacting with the IME.
+     * @deprecated Use
+     * {@link android.inputmethodservice.InputMethodService#switchToNextInputMethod(boolean)}
+     * instead. This method was intended for IME developers who should be accessing APIs through the
+     * service. APIs in this class are intended for app developers interacting with the IME.
      */
     @Deprecated
     public boolean switchToNextInputMethod(IBinder imeToken, boolean onlyCurrentIme) {
@@ -4900,7 +4904,8 @@ public final class InputMethodManager {
      * between IMEs and subtypes.
      * @param imeToken Supplies the identifying token given to an input method when it was started,
      * which allows it to perform this operation on itself.
-     * @deprecated Use {@link InputMethodService#shouldOfferSwitchingToNextInputMethod()}
+     * @deprecated Use
+     * {@link android.inputmethodservice.InputMethodService#shouldOfferSwitchingToNextInputMethod()}
      * instead. This method was intended for IME developers who should be accessing APIs through
      * the service. APIs in this class are intended for app developers interacting with the IME.
      */
