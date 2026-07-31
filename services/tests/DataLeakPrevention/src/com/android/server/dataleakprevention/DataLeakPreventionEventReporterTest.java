@@ -54,6 +54,7 @@ import org.junit.runner.RunWith;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 import org.mockito.MockitoSession;
+import org.mockito.quality.Strictness;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -64,6 +65,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @RunWith(AndroidJUnit4.class)
 public class DataLeakPreventionEventReporterTest {
@@ -71,15 +73,25 @@ public class DataLeakPreventionEventReporterTest {
     private DataLeakPreventionEventReporter mReporter;
     private ExecutorService mExecutor;
     private MockitoSession mMockitoSession;
+    private AtomicInteger mEventReportedCount;
 
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
         mMockitoSession =
                 ExtendedMockito.mockitoSession()
+                        .strictness(Strictness.LENIENT)
                         .mockStatic(SecurityLog.class)
                         .spyStatic(DataLeakPreventionEventReporter.class)
                         .startMocking();
+
+        mEventReportedCount = new AtomicInteger(0);
+        ExtendedMockito.doAnswer(
+                        invocation -> {
+                            mEventReportedCount.incrementAndGet();
+                            return 0; // return required int for writeEvent
+                        })
+                .when(() -> SecurityLog.writeDataLeakPreventionEvent(Mockito.any()));
 
         mExecutor = Executors.newSingleThreadExecutor();
         mReporter = new DataLeakPreventionEventReporter(mExecutor);
@@ -157,8 +169,7 @@ public class DataLeakPreventionEventReporterTest {
         boolean completed = latch.await(100, TimeUnit.MILLISECONDS);
         assertThat(completed).isFalse();
         assertThat(executed[0]).isFalse();
-        ExtendedMockito.verify(
-                () -> SecurityLog.writeDataLeakPreventionEvent(Mockito.any()), Mockito.never());
+        assertThat(mEventReportedCount.get()).isEqualTo(0);
     }
 
     @Test
