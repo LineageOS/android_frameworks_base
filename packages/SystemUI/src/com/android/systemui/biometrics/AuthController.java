@@ -28,6 +28,7 @@ import android.app.ActivityTaskManager;
 import android.app.KeyguardManager;
 import android.app.TaskStackListener;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -263,6 +264,14 @@ public class AuthController
                 mHandler.post(AuthController.this::cancelIfOwnerIsNotInForeground);
             }
         }
+
+        // Add listener to handle spatial/multi-resume environments.
+        @Override
+        public void onTaskFocusChanged(int taskId, boolean focused) {
+            if (isOwnerInBackground()) {
+                mHandler.post(AuthController.this::cancelIfOwnerIsNotInForeground);
+            }
+        }
     };
 
     @VisibleForTesting
@@ -308,12 +317,53 @@ public class AuthController
     private boolean isOwnerInBackground() {
         final AuthControllerUi authControllerUi = getCurrentDialog();
         if (authControllerUi != null) {
+            // Retrieve the package name of the application that requested authentication.
             final String clientPackage = authControllerUi.getOpPackageName();
             final String clientClassNameIfItIsConfirmDeviceCredentialActivity =
                     authControllerUi.getClassNameIfItIsConfirmDeviceCredentialActivity();
-            final boolean isInBackground = Utils.isSystemAppOrInBackground(mActivityTaskManager,
-                    mContext, clientPackage,
-                    clientClassNameIfItIsConfirmDeviceCredentialActivity);
+
+            // Spatial/Multi-resume environment check.
+            try {
+                // Query the system for the root task that currently holds spatial/window focus.
+                // This is critical for devices with multiple visible, resumed activities.
+                final ActivityTaskManager.RootTaskInfo focusedTask =
+                        ActivityTaskManager.getService().getFocusedRootTaskInfo();
+
+                // Fetch the current top activity.
+                if (focusedTask != null && focusedTask.topActivity != null) {
+                    final ComponentName topActivity = focusedTask.topActivity;
+
+                    // If 'ConfirmDeviceCredentialActivity' was requested but the active top class
+                    // is NOT the credential confirmation UI (e.g., the user switched to Settings
+                    // Homepage), we flag a package-level class mismatch.
+                    final boolean isClientCDCA =
+                            clientClassNameIfItIsConfirmDeviceCredentialActivity != null;
+                    final boolean isCDCAWithWrongTopClass =
+                            isClientCDCA
+                                    && !clientClassNameIfItIsConfirmDeviceCredentialActivity.equals(
+                                            topActivity.getClassName());
+
+                    // If the focused task shifted to Settings (wrong class) in multi-resume,
+                    // evict immediately.
+                    if (isCDCAWithWrongTopClass) {
+                        Log.w(
+                                TAG,
+                                "Evicting client due to spatial focus shift away from CDCA: "
+                                        + clientPackage);
+                        return true;
+                    }
+                }
+            } catch (RemoteException e) {
+                Log.w(TAG, "Failed to get focused task info", e);
+            }
+
+            // Fallback for non-spatial environments or missing focus info.
+            final boolean isInBackground =
+                    Utils.isSystemAppOrInBackground(
+                            mActivityTaskManager,
+                            mContext,
+                            clientPackage,
+                            clientClassNameIfItIsConfirmDeviceCredentialActivity);
             if (isInBackground) {
                 Log.w(TAG, "Evicting client due to top activity is not : " + clientPackage);
             }
