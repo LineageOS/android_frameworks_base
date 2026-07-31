@@ -280,6 +280,8 @@ cc_defaults {
 cc_library_host_shared {
     name: "libravenwood_initializer",
     defaults: ["ravenwood_jni_defaults"],
+    header_libs: ["libcutils_headers"],
+    generated_headers: ["generated_android_ids"],
     srcs: ["runtime/ravenwood-runtime-jni/ravenwood_initializer.cpp"],
 }
 

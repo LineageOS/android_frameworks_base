@@ -50,4 +50,9 @@ public class ProcessTest {
         Process.setThreadPriority(THREAD_PRIORITY_BACKGROUND);
         assertEquals(THREAD_PRIORITY_BACKGROUND, Process.getThreadPriority(Process.myTid()));
     }
+
+    @Test
+    public void testGetUidForName() {
+        assertEquals(1096 /* AID_UPDATE_ENGINE_LOG */, Process.getUidForName("update_engine_log"));
+    }
 }
