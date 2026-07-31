@@ -161,6 +161,12 @@ public class LegacyPersonalContextManagerServiceTest {
                 1,
                 USER_ID_1);
 
+        // Set default per-app setting from resources to disabled.
+        mContext.getOrCreateTestableResources()
+                .addOverride(
+                        com.android.internal.R.bool.config_personalContextPerAppSettingDefault,
+                        false);
+
         // By Default, allow all behavior through
         when(mAccessController.isPackageAllowed(any(), anyInt())).thenReturn(true);
         when(mAccessController.isServiceAllowed(any(), anyInt())).thenReturn(true);
