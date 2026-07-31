@@ -66,8 +66,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executor;
 
@@ -90,6 +92,11 @@ public final class DataLeakPreventionService {
      * read.
      */
     private static final long SYNTHETIC_READ_THRESHOLD_MS = 200;
+
+    /**
+     * The threshold in milliseconds after which pre-evaluated clipboard write events are evicted.
+     */
+    private static final long CLIPBOARD_WRITE_EVENT_CACHING_THRESHOLD_MS = 60 * 60 * 1000;
 
     private final Context mContext;
     private final PackageManager mPackageManager;
@@ -116,6 +123,11 @@ public final class DataLeakPreventionService {
     private final ActivityInterceptorCallback mActivityInterceptorCallback =
             new DataLeakPreventionActivityInterceptorCallback(mLocalService);
 
+    /** The clipboard write events keyed by device ID that have been pre-evaluated. */
+    @GuardedBy("getLockObject()")
+    private final Map<Integer, ClipboardWriteEvent> mPreEvaluatedClipboardWriteEvents =
+            new HashMap<>();
+
     // No user is managed by default.
     @GuardedBy("getLockObject()")
     private int mCurrentUserId = -1000;
@@ -125,11 +137,6 @@ public final class DataLeakPreventionService {
 
     @GuardedBy("getLockObject()")
     private int mPolicySizeBytes;
-
-    /** The clipboard write event that has been pre-evaluated. */
-    @GuardedBy("getLockObject()")
-    @VisibleForTesting
-    ClipboardWriteEvent mPreEvaluatedClipboardWriteEvent;
 
     public DataLeakPreventionService(@NonNull Context context) {
         this(context, BackgroundThread.getExecutor());
@@ -371,7 +378,10 @@ public final class DataLeakPreventionService {
 
         @Override
         public boolean isCheckOnClipboardReadRequired(
-                @UserIdInt int userId, @NonNull String sourcePackage, @NonNull ClipData clipData) {
+                @UserIdInt int userId,
+                @NonNull String sourcePackage,
+                int deviceId,
+                @NonNull ClipData clipData) {
             Instant eventTime = Instant.now();
             if (isClipDataExemptedFromDataLeakPrevention(clipData)) {
                 return false;
@@ -382,11 +392,18 @@ public final class DataLeakPreventionService {
                             userId, sourcePackage, TransferAction.ACTION_TYPE_DATA_TRANSFER);
             synchronized (getLockObject()) {
                 if (userId == mCurrentUserId) {
-                    mPreEvaluatedClipboardWriteEvent =
+                    mPreEvaluatedClipboardWriteEvents.put(
+                            deviceId,
                             rules != null
                                     ? new ClipboardWriteEvent(
                                             userId, eventTime, sourcePackage, rules, clipData)
-                                    : null;
+                                    : null);
+                    Instant threshold =
+                            eventTime.minusMillis(CLIPBOARD_WRITE_EVENT_CACHING_THRESHOLD_MS);
+                    mPreEvaluatedClipboardWriteEvents
+                            .values()
+                            .removeIf(
+                                    event -> event == null || event.mEventTime.isBefore(threshold));
                 } else {
                     rules = null;
                 }
@@ -398,18 +415,20 @@ public final class DataLeakPreventionService {
         public boolean precheckClipboardReadAction(
                 @NonNull String sourcePackage,
                 @UserIdInt int targetUserId,
-                @NonNull String targetPackage) {
+                @NonNull String targetPackage,
+                int deviceId) {
             return checkClipboardReadInternal(
-                    sourcePackage, targetUserId, targetPackage, /* isPreCheck= */ true);
+                    sourcePackage, targetUserId, targetPackage, deviceId, /* isPreCheck= */ true);
         }
 
         @Override
         public boolean checkClipboardReadAction(
                 @NonNull String sourcePackage,
                 @UserIdInt int targetUserId,
-                @NonNull String targetPackage) {
+                @NonNull String targetPackage,
+                int deviceId) {
             return checkClipboardReadInternal(
-                    sourcePackage, targetUserId, targetPackage, /* isPreCheck= */ false);
+                    sourcePackage, targetUserId, targetPackage, deviceId, /* isPreCheck= */ false);
         }
 
         @Override
@@ -442,12 +461,13 @@ public final class DataLeakPreventionService {
             @NonNull String sourcePackage,
             @UserIdInt int targetUserId,
             @NonNull String targetPackage,
+            int deviceId,
             boolean isPreCheck) {
         Instant eventTime = Instant.now();
         ClipboardWriteEvent writeEvent;
         int currentUserId;
         synchronized (getLockObject()) {
-            writeEvent = mPreEvaluatedClipboardWriteEvent;
+            writeEvent = mPreEvaluatedClipboardWriteEvents.get(deviceId);
             currentUserId = mCurrentUserId;
         }
         if (writeEvent == null) {
@@ -812,6 +832,14 @@ public final class DataLeakPreventionService {
             LockGuard.guard(LockGuard.INDEX_DATA_LEAK_PREVENTION);
         }
         return mLock;
+    }
+
+    @VisibleForTesting
+    @Nullable
+    ClipboardWriteEvent getPreEvaluatedClipboardWriteEvent(int deviceId) {
+        synchronized (getLockObject()) {
+            return mPreEvaluatedClipboardWriteEvents.get(deviceId);
+        }
     }
 
     private int getUserAffiliatedState(int userId, int destUserId) {
