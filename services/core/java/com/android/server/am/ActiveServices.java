@@ -2015,20 +2015,6 @@ public final class ActiveServices {
             final String packageName = r.name.getPackageName();
             final String serviceName = r.name.getClassName();
 
-            PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_stop")
-                    .usingProcessNamedTrack(
-                            SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
-                    .beginProto()
-                    .beginNested(SERVICE_STATE_CHANGED_EVENT)
-                    .addField(UID, uid)
-                    .addField(PID, r.getHostPid())
-                    .addField(CALLER_UID, callingUid)
-                    .addField(CALLER_PID, callingPid)
-                    .addField(COMPONENT_NAME, r.shortInstanceName)
-                    .endNested()
-                    .endProto()
-                    .emit();
-
             FrameworkStatsLog.write(FrameworkStatsLog.SERVICE_STATE_CHANGED, uid, packageName,
                     serviceName, FrameworkStatsLog.SERVICE_STATE_CHANGED__STATE__STOP);
             mAm.mBatteryStatsService.noteServiceStopRunning(uid, packageName, serviceName);
@@ -4724,7 +4710,6 @@ public final class ActiveServices {
                 try {
                     IBinder serviceBinder = createPccProxyIfNeeded(c, b.intent.binder);
 
-                    traceServiceConnectionAdded(c);
                     c.conn.connected(clientSideComponentName, serviceBinder, session, false);
                 } catch (Exception e) {
                     Slog.w(TAG, "Failure sending service " + s.shortInstanceName
@@ -4838,7 +4823,6 @@ public final class ActiveServices {
                             try {
                                 IBinder serviceBinder = createPccProxyIfNeeded(c, service);
 
-                                traceServiceConnectionAdded(c);
                                 c.conn.connected(clientSideComponentName, serviceBinder, session,
                                         false);
                             } catch (Exception e) {
@@ -7519,21 +7503,6 @@ public final class ActiveServices {
             }
         }
         return serviceBindingOomAdjPolicy;
-    }
-
-    private void traceServiceConnectionAdded(ConnectionRecord c) {
-        final ServiceRecord s = c.binding.service;
-        PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_connection_added")
-                .usingProcessNamedTrack(
-                        SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
-                .beginProto()
-                .beginNested(SERVICE_STATE_CHANGED_EVENT)
-                .addField(UID, getServiceUid(s))
-                .addField(PID, s.getHostPid())
-                .addField(COMPONENT_NAME, s.shortInstanceName)
-                .endNested()
-                .endProto()
-                .emit();
     }
 
     void serviceDoneExecutingLocked(ServiceRecord r, int type, int startId, int res,
