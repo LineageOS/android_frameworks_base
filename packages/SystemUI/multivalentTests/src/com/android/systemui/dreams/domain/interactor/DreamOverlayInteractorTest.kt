@@ -18,16 +18,25 @@ package com.android.systemui.dreams.domain.interactor
 
 import android.app.WindowConfiguration
 import android.content.ComponentName
+import android.os.PowerManager
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.testing.TestableLooper.RunWithLooper
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
+import com.android.systemui.Flags.FLAG_DREAM_OCCLUSION_REFACTOR
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.broadcast.broadcastSender
 import com.android.systemui.communal.domain.interactor.communalSceneInteractor
+import com.android.systemui.communal.shared.model.CommunalScenes
 import com.android.systemui.complication.Complication.COMPLICATION_TYPE_TIME
 import com.android.systemui.dreams.data.repository.dreamRepository
 import com.android.systemui.dreams.dreamOverlayStateController
 import com.android.systemui.dreams.shared.model.OcclusionReason
+import com.android.systemui.flags.DisableSceneContainer
+import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.Flags
 import com.android.systemui.flags.fake
 import com.android.systemui.flags.featureFlagsClassic
@@ -40,6 +49,9 @@ import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.navigationbar.gestural.data.gestureRepository
 import com.android.systemui.navigationbar.gestural.domain.TaskInfo
+import com.android.systemui.plugins.statusbar.statusBarStateController
+import com.android.systemui.power.data.repository.fakePowerRepository
+import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
@@ -51,10 +63,12 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
 @RunWith(AndroidJUnit4::class)
+@RunWithLooper(setAsMainLooper = true)
 class DreamOverlayInteractorTest : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
 
@@ -201,5 +215,68 @@ class DreamOverlayInteractorTest : SysuiTestCase() {
 
         // Gestures should NOT be blocked because it is in preview mode
         assertThat(kosmos.gestureRepository.gestureBlockedMatchers.value).isEmpty()
+    }
+
+    @Test
+    fun testOnPickupDetected() = kosmos.runTest {
+        kosmos.statusBarStateController.setIsDreaming(true)
+        underTest.onPickupDetected()
+        assertThat(kosmos.fakePowerRepository.lastWakeWhy).isEqualTo("pickupGesture")
+        assertThat(kosmos.fakePowerRepository.lastWakeReason)
+            .isEqualTo(PowerManager.WAKE_REASON_LIFT)
+    }
+
+    @Test
+    @DisableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
+    @DisableSceneContainer
+    fun testOnComeToFront_closesDialogs_sceneContainerDisabled() = kosmos.runTest {
+        val currentScene by collectLastValue(kosmos.communalSceneInteractor.currentScene)
+        underTest.onComeToFront()
+
+        verify(kosmos.systemDialogsCloser).closeSystemDialogs()
+        assertThat(currentScene).isEqualTo(CommunalScenes.Blank)
+    }
+
+    @Test
+    @DisableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
+    @EnableSceneContainer
+    fun testOnComeToFront_closesDialogs_sceneContainerEnabled() = kosmos.runTest {
+        val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
+        underTest.onComeToFront()
+
+        verify(kosmos.systemDialogsCloser).closeSystemDialogs()
+        assertThat(currentScene).isEqualTo(Scenes.Dream)
+    }
+
+    @Test
+    @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
+    @EnableSceneContainer
+    fun testOnComeToFront_withOcclusionRefactor_unoccludes() = kosmos.runTest {
+        kosmos.broadcastSender = mock()
+
+        val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
+        underTest.onComeToFront()
+        verify(kosmos.broadcastSender).closeSystemDialogs()
+        assertThat(currentScene).isEqualTo(Scenes.Dream)
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun testOnWakeRequested_sceneContainerEnabled() = kosmos.runTest {
+        // SceneContainer uses legacySceneInteractor to change scene
+        val currentScene by collectLastValue(kosmos.sceneInteractor.currentScene)
+        underTest.onWakeRequested()
+
+        assertThat(currentScene).isEqualTo(Scenes.Communal)
+    }
+
+    @Test
+    @DisableSceneContainer
+    fun testOnWakeRequested_sceneContainerDisabled() = kosmos.runTest {
+        // Without SceneContainer, it uses communalInteractor
+        val currentScene by collectLastValue(kosmos.communalSceneInteractor.currentScene)
+        underTest.onWakeRequested()
+
+        assertThat(currentScene).isEqualTo(CommunalScenes.Communal)
     }
 }

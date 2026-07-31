@@ -16,7 +16,11 @@
 
 package com.android.systemui.dreams.domain.interactor
 
+import com.android.internal.logging.uiEventLogger
+import com.android.systemui.communal.domain.interactor.communalInteractor
 import com.android.systemui.communal.domain.interactor.communalSceneInteractor
+import com.android.systemui.communal.domain.interactor.communalSettingsInteractor
+import com.android.systemui.dreams.SystemDialogsCloser
 import com.android.systemui.dreams.dreamOverlayStateController
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.keyguard.gesture.domain.gestureInteractor
@@ -24,6 +28,11 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.power.domain.interactor.powerInteractor
+import com.android.systemui.scene.domain.interactor.sceneInteractor
+import org.mockito.kotlin.mock
+
+val Kosmos.systemDialogsCloser by Fixture { mock<SystemDialogsCloser>() }
 
 val Kosmos.dreamOverlayInteractor by Fixture {
     DreamOverlayInteractor(
@@ -32,6 +41,12 @@ val Kosmos.dreamOverlayInteractor by Fixture {
         dreamOcclusionInteractor = dreamOcclusionInteractor,
         keyguardInteractor = keyguardInteractor,
         gestureInteractor = gestureInteractor,
+        uiEventLogger = uiEventLogger,
+        legacySceneInteractor = sceneInteractor,
+        communalInteractor = communalInteractor,
+        communalSettingsInteractor = communalSettingsInteractor,
+        systemDialogsCloser = systemDialogsCloser,
+        powerInteractor = powerInteractor,
         backgroundScope = applicationCoroutineScope,
         bgDispatcher = testDispatcher,
     )
