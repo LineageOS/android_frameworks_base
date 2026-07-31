@@ -27,6 +27,7 @@ import android.content.Intent;
 import android.graphics.Point;
 import android.graphics.Region;
 import android.util.Pair;
+import android.view.KeyEvent;
 import android.view.MagnificationSpec;
 import android.view.MotionEvent;
 import android.view.SurfaceControl;
@@ -64,6 +65,11 @@ public interface AccessibilitySystemSupport {
      */
     @NonNull
     MagnificationProcessor getMagnificationProcessor();
+
+    /**
+     * @return The accessibility trace manager.
+     */
+    AccessibilityTraceManager getTraceManager();
 
     /**
      * Called back to notify system that the client has changed
@@ -254,6 +260,11 @@ public interface AccessibilitySystemSupport {
      * Notifies services that the touch state on a given display has changed.
      */
     boolean onTouchStateChanged(int displayId, int state);
+
+    /**
+     * @see AccessibilityManagerService#notifyKeyEvent(KeyEvent, int)
+     */
+    boolean notifyKeyEvent(KeyEvent event, int policyFlags);
 
     /**
      * @see AccessibilityManagerService#moveNonProxyTopFocusedDisplayToTopIfNeeded()
