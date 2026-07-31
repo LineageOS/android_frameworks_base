@@ -63,6 +63,27 @@ class DisplayLaunchPermissionChecker {
 
     private boolean canPlaceEntityOnDisplay(int displayId, int callingPid, int callingUid,
             int initiatorUid, @Nullable Task task, @Nullable ActivityInfo activityInfo) {
+        final DisplayContent displayContent =
+                mService.mRootWindowContainer.getDisplayContentOrCreate(displayId);
+        if (displayContent == null) {
+            return false;
+        }
+
+        // Checks with the DWPC of the Display to ensure the activities are allowed.
+        final ArrayList<ActivityInfo> activities = new ArrayList<>();
+        if (activityInfo != null) {
+            activities.add(activityInfo);
+        }
+        if (task != null) {
+            task.forAllActivities((r) -> {
+                activities.add(r.info);
+            });
+        }
+        if (!displayContent.mDwpcHelper.canContainActivities(activities,
+                displayContent.getWindowingMode())) {
+            return false;
+        }
+
         if (displayId == DEFAULT_DISPLAY) {
             // No restrictions for the default display.
             return true;
@@ -78,22 +99,6 @@ class DisplayLaunchPermissionChecker {
             // In this case the request should be made by explicitly adding target display id and
             // by caller with corresponding permissions. See #isCallerAllowedToLaunchOnDisplay().
             return false;
-        }
-
-        final DisplayContent displayContent =
-                mService.mRootWindowContainer.getDisplayContentOrCreate(displayId);
-        if (displayContent != null) {
-            final ArrayList<ActivityInfo> activities = new ArrayList<>();
-            if (activityInfo != null) {
-                activities.add(activityInfo);
-            }
-            if (task != null) {
-                task.forAllActivities((r) -> {
-                    activities.add(r.info);
-                });
-            }
-            return displayContent.mDwpcHelper.canContainActivities(activities,
-                        displayContent.getWindowingMode());
         }
 
         return true;
