@@ -2036,6 +2036,12 @@ private fun BoxScope.CommunalFloatingBottomToolbar(
             index to model
         }
 
+    val context = LocalContext.current
+    val selectedWidgetName =
+        remember(selectedModel, context) {
+            selectedModel?.providerInfo?.loadLabel(context.packageManager)?.toString()?.trim()
+        }
+
     val scope = rememberCoroutineScope()
 
     val reorderingWidgets by viewModel.reorderingWidgets.collectAsStateWithLifecycle()
@@ -2083,6 +2089,7 @@ private fun BoxScope.CommunalFloatingBottomToolbar(
             showPrev = selectedIndex != null && selectedIndex > 0,
             showNext = selectedIndex != null && selectedIndex < contentListState.list.size - 1,
             showSettings = selectedModel?.reconfigurable == true,
+            widgetName = selectedWidgetName,
         )
     }
 }
