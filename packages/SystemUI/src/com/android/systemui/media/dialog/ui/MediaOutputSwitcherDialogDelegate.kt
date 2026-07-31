@@ -133,6 +133,13 @@ constructor(
             window.attributes = lp
         }
 
+        val title =
+            when (mediaSwitchingType) {
+                MediaSwitchingType.INPUT -> R.string.media_input_dialog_accessibility_title
+                MediaSwitchingType.ALL -> R.string.media_output_and_input_dialog_accessibility_title
+                else -> R.string.media_output_dialog_accessibility_title
+            }
+        dialog.setTitle(title)
         onDialogEventListener?.onCreate(dialog)
     }
 
