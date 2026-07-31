@@ -109,6 +109,7 @@ import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 
 @RunWith(AndroidJUnit4.class)
 @MediumTest
@@ -120,7 +121,8 @@ public class InputMethodServiceTest {
             "android:id/input_method_nav_back";
     private static final String INPUT_METHOD_NAV_IME_SWITCHER_ID =
             "android:id/input_method_nav_ime_switcher";
-    private static final String IME_SWITCHER_MENU_CONTAINER_ID = "container";
+    private static final Pattern IME_SWITCHER_MENU_CONTAINER_ID =
+            Pattern.compile(".*ime_switcher_menu_delegate");
     private static final String IME_SWITCHER_MENU_SETTINGS_BUTTON_ID = "settings_button";
 
     /** Timeout until the uiObject should be found. */

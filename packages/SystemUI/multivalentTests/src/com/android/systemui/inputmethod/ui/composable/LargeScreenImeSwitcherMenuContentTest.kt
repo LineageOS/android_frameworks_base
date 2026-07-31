@@ -43,41 +43,37 @@ class LargeScreenImeSwitcherMenuContentTest : SysuiTestCase() {
 
     /** Verifies that the settings icon is shown when a settings action is provided. */
     @Test
-    fun withSettingsAction_hasSettingsIcon() =
-        kosmos.runTest {
-            val viewModel = kosmos.imeSwitcherMenuViewModel
-            viewModel.settingsButtonAction.value = {}
+    fun withSettingsAction_hasSettingsIcon() = kosmos.runTest {
+        val viewModel = kosmos.imeSwitcherMenuViewModel
+        viewModel.settingsButtonAction.value = {}
 
-            composeTestRule.setContent {
-                LargeScreenImeSwitcherMenuContent(
-                    viewModelFactory = { viewModel },
-                    dismissAction = {},
-                )
-            }
-
-            val settingsButtonDescription =
-                context.getString(R.string.input_method_language_settings)
-            composeTestRule.onNodeWithContentDescription(settingsButtonDescription).assertExists()
+        composeTestRule.setContent {
+            LargeScreenImeSwitcherMenuContent(
+                viewModelFactory = { viewModel },
+                testTag = "",
+                dismissAction = {},
+            )
         }
+
+        val settingsButtonDescription = context.getString(R.string.input_method_language_settings)
+        composeTestRule.onNodeWithContentDescription(settingsButtonDescription).assertExists()
+    }
 
     /** Verifies that the settings icon is not shown when no settings action is provided. */
     @Test
-    fun withoutSettingsAction_noSettingsIcon() =
-        kosmos.runTest {
-            val viewModel = kosmos.imeSwitcherMenuViewModel
-            viewModel.settingsButtonAction.value = null
+    fun withoutSettingsAction_noSettingsIcon() = kosmos.runTest {
+        val viewModel = kosmos.imeSwitcherMenuViewModel
+        viewModel.settingsButtonAction.value = null
 
-            composeTestRule.setContent {
-                LargeScreenImeSwitcherMenuContent(
-                    viewModelFactory = { viewModel },
-                    dismissAction = {},
-                )
-            }
-
-            val settingsButtonDescription =
-                context.getString(R.string.input_method_language_settings)
-            composeTestRule
-                .onNodeWithContentDescription(settingsButtonDescription)
-                .assertDoesNotExist()
+        composeTestRule.setContent {
+            LargeScreenImeSwitcherMenuContent(
+                viewModelFactory = { viewModel },
+                testTag = "",
+                dismissAction = {},
+            )
         }
+
+        val settingsButtonDescription = context.getString(R.string.input_method_language_settings)
+        composeTestRule.onNodeWithContentDescription(settingsButtonDescription).assertDoesNotExist()
+    }
 }

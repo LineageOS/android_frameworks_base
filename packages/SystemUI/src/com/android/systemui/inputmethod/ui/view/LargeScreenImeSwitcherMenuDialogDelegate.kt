@@ -75,11 +75,21 @@ constructor(
                     theme = R.style.Theme_SystemUI_Dialog_ImeSwitcher,
                     dialogDelegate = this,
                 ) {
-                    LargeScreenImeSwitcherMenuContent(viewModelFactory) { it.dismiss() }
+                    LargeScreenImeSwitcherMenuContent(
+                        viewModelFactory = viewModelFactory,
+                        testTag = UI_TEST_TAG,
+                    ) {
+                        it.dismiss()
+                    }
                 }
             } else {
                 sysuiDialogFactory.create(context = context, dialogDelegate = this) {
-                    ImeSwitcherMenuContent(viewModelFactory) { it.dismiss() }
+                    ImeSwitcherMenuContent(
+                        viewModelFactory = viewModelFactory,
+                        testTag = UI_TEST_TAG,
+                    ) {
+                        it.dismiss()
+                    }
                 }
             }
 
@@ -285,6 +295,8 @@ constructor(
     companion object {
 
         private const val TAG: String = "LargeScreenImeSwitcherMenuDialog"
+
+        private const val UI_TEST_TAG: String = "large_screen_ime_switcher_menu_delegate"
 
         /**
          * The horizontal offset from the menu to the edge of the screen corresponding to
