@@ -997,7 +997,7 @@ flag {
   name: "policy_streamlining_short_support_message"
   namespace: "enterprise"
   description: "Redirect set/getShortSupportMessage to the generic set/getPolicy APIs."
-  bug: "434919316"
+  bug: "491048428"
   is_exported: true
 }
 
