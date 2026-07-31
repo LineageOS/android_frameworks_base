@@ -120,6 +120,8 @@ public final class DataLeakPreventionService {
     final DataLeakPreventionManagerInternal mLocalService =
             new DataLeakPreventionManagerInternalImpl();
 
+    private static final int NON_DLP_MANAGED_USER = -1000;
+
     private final ActivityInterceptorCallback mActivityInterceptorCallback =
             new DataLeakPreventionActivityInterceptorCallback(mLocalService);
 
@@ -128,9 +130,11 @@ public final class DataLeakPreventionService {
     private final Map<Integer, ClipboardWriteEvent> mPreEvaluatedClipboardWriteEvents =
             new HashMap<>();
 
-    // No user is managed by default.
+    // No user is managed by default. This represents the currently active managed user that has
+    // DataLeakPrevention rules enabled. At the moment, there should only be one active user
+    // (including profile) at the foreground.
     @GuardedBy("getLockObject()")
-    private int mCurrentUserId = -1000;
+    private int mCurrentUserId = NON_DLP_MANAGED_USER;
 
     @GuardedBy("getLockObject()")
     private List<FastRule> mCachedPolicy = Collections.emptyList();
@@ -153,12 +157,27 @@ public final class DataLeakPreventionService {
             extends DataLeakPreventionManagerInternal {
         @Override
         public void onDataLeakPreventionRulesPolicyChanged(
-                @UserIdInt int userId, @NonNull DataLeakPreventionRules policy) {
+                @UserIdInt int userId, @Nullable DataLeakPreventionRules policy) {
             UserManagerInternal userManagerInternal =
                     LocalServices.getService(UserManagerInternal.class);
             if (userManagerInternal != null && !userManagerInternal.isUserRunning(userId)) {
+                Slog.e(
+                        TAG,
+                        userId
+                                + " is not the currently running user, cannot set Data Leak"
+                                + " Prevention policies."
+                                + policy);
                 throw new UnsupportedOperationException(
                         "Policy cannot be set for a non-active user.");
+            }
+
+            if (policy == null) {
+                synchronized (getLockObject()) {
+                    // NOTE: Omit passing a user ID here because this function should only be called
+                    // by current active managed user.
+                    clearDataLeakPreventionPolicies();
+                }
+                return;
             }
 
             List<DataLeakPreventionRule> originalRules = policy.getRules();
@@ -965,5 +984,13 @@ public final class DataLeakPreventionService {
                 rulesEvaluatedCount,
                 enforcementProto,
                 matchedRuleId);
+    }
+
+    @GuardedBy("getLockObject()")
+    private void clearDataLeakPreventionPolicies() {
+        mCurrentUserId = NON_DLP_MANAGED_USER;
+        mCachedPolicy = Collections.emptyList();
+        mPolicySizeBytes = 0;
+        mPreEvaluationCache.evictAll();
     }
 }

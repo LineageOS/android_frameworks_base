@@ -414,7 +414,7 @@ public final class PolicyDefinition<V> {
                     new NoArgsPolicyKey(DevicePolicyIdentifiers.DATA_LEAK_PREVENTION_RULES_POLICY),
                     new LeastRecent<>(),
                     POLICY_FLAG_LOCAL_ONLY_POLICY,
-                    PolicyEnforcerCallbacks::noOp, // TODO(b/526482849): Add enforcer callback
+                    PolicyEnforcerCallbacks::setDataLeakPreventionRules,
                     new DataLeakPreventionRulesPolicySerializer());
 
     private final PolicyKey mPolicyKey;

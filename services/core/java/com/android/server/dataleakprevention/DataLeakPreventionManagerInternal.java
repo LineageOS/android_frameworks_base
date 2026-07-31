@@ -43,10 +43,10 @@ public abstract class DataLeakPreventionManagerInternal {
      * Called when the Data Leak Prevention policy changes for a user.
      *
      * @param userId the ID of the user whose policy changed
-     * @param policy the new Data Leak Prevention policy
+     * @param policy the new Data Leak Prevention policy, or {@code null} to clear the rules
      */
     public abstract void onDataLeakPreventionRulesPolicyChanged(
-            @UserIdInt int userId, @NonNull DataLeakPreventionRules policy);
+            @UserIdInt int userId, @Nullable DataLeakPreventionRules policy);
 
     /**
      * Checks drag and drop action against Data Leak Prevention policies. Returns true if the action
