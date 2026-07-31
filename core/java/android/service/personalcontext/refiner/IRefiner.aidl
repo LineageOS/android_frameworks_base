@@ -1,5 +1,5 @@
 /**
- * Copyright (c) 2025, The Android Open Source Project
+ * Copyright (c) 2026, The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,14 +16,14 @@
 
 package android.service.personalcontext.refiner;
 
-import android.os.Bundle;
-import android.os.ParcelUuid;
 import android.app.personalcontext.IOpCallback;
-import android.service.personalcontext.hint.ContextHintWrapper;
-import android.service.personalcontext.insight.PublishedContextInsightWrapper;
-import android.service.personalcontext.insight.interaction.InsightEvent;
+import android.app.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.refiner.IGetFilterCallback;
 import android.service.personalcontext.refiner.IRefineCallback;
+import android.os.Bundle;
+import android.os.ParcelUuid;
+import android.service.personalcontext.insight.PublishedContextInsightWrapper;
+import android.service.personalcontext.insight.interaction.InsightEvent;
 
 /**
  * Interface for refiner services.

@@ -30,6 +30,7 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
+import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.PublishedContextInsight;
@@ -100,8 +101,8 @@ public class ServiceClientRefiner extends BaseServiceClientComponent<IRefiner> i
                 binder.getFilter(getParcelComponentId(), new IGetFilterCallback.Stub() {
                     @PermissionManuallyEnforced
                     @Override
-                    public void updateFilter(HintFilter filter) {
-                        mFilter = filter;
+                    public void updateFilter(android.app.personalcontext.hint.HintFilter filter) {
+                        mFilter = HintConversionUtils.toService(filter);
                     }
                 }, opCallback);
             } catch (RemoteException e) {
@@ -140,11 +141,15 @@ public class ServiceClientRefiner extends BaseServiceClientComponent<IRefiner> i
                     @SuppressWarnings("MissingEnforcePermissionHelper")
                     @EnforcePermission(android.Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS)
                     @Override
-                    public void onHintsRefined(List<ContextHintWrapper> hints) {
+                    public void onHintsRefined(
+                            List<android.app.personalcontext.hint.ContextHintWrapper> hints) {
                         enforcePermissions(getCallingPid(), getCallingUid(),
                                 AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
 
-                        callback.accept(ContextHintWrapper.unwrapInto(hints, new HashSet<>()));
+                        callback.accept(
+                                ContextHintWrapper.unwrapInto(
+                                        HintConversionUtils.toServiceList(hints),
+                                        new HashSet<>()));
                     }
                 };
 
@@ -152,7 +157,11 @@ public class ServiceClientRefiner extends BaseServiceClientComponent<IRefiner> i
 
         runWithScopedBinder((binder, opCallback) -> {
             try {
-                binder.refine(getParcelComponentId(), hints, refinerCallback, opCallback);
+                binder.refine(
+                        getParcelComponentId(),
+                        HintConversionUtils.toAppList(hints),
+                        refinerCallback,
+                        opCallback);
             } catch (RemoteException e) {
                 Slog.w(TAG, this + " refine() failed", e);
                 callback.accept(Collections.emptySet());
@@ -187,11 +196,15 @@ public class ServiceClientRefiner extends BaseServiceClientComponent<IRefiner> i
                     @SuppressWarnings("MissingEnforcePermissionHelper")
                     @EnforcePermission(android.Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS)
                     @Override
-                    public void onHintsRefined(List<ContextHintWrapper> hints) {
+                    public void onHintsRefined(
+                            List<android.app.personalcontext.hint.ContextHintWrapper> hints) {
                         enforcePermissions(getCallingPid(), getCallingUid(),
                                 AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
 
-                        callback.accept(ContextHintWrapper.unwrapInto(hints, new HashSet<>()));
+                        callback.accept(
+                                ContextHintWrapper.unwrapInto(
+                                        HintConversionUtils.toServiceList(hints),
+                                        new HashSet<>()));
                     }
                 };
 
@@ -200,7 +213,11 @@ public class ServiceClientRefiner extends BaseServiceClientComponent<IRefiner> i
 
         runWithScopedBinder((binder, opCallback) -> {
             try {
-                binder.refine(getParcelComponentId(), hints, refinerCallback, opCallback);
+                binder.refine(
+                        getParcelComponentId(),
+                        HintConversionUtils.toAppList(hints),
+                        refinerCallback,
+                        opCallback);
             } catch (RemoteException e) {
                 Slog.w(TAG, this + " refine() failed", e);
                 callback.accept(Collections.emptySet());

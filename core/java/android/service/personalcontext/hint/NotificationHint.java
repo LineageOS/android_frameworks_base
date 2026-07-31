@@ -76,6 +76,16 @@ public final class NotificationHint extends ContextHint {
         return mNotificationEvent.toBundle();
     }
 
+    /**
+     * Creates a compatibility bundle containing data members that are present in the
+     * service-side class but not the app-side class.
+     */
+    @Hide
+    @NonNull
+    public Bundle createCompatBundle() {
+        return mNotificationEvent.createCompatBundle();
+    }
+
     @Hide
     @Override
     public void writeToSignatureParcel(@NonNull Parcel dest) {

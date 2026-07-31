@@ -155,6 +155,17 @@ public final class PublishedContextHint {
         return mOriginatingPackageName;
     }
 
+    /**
+     * Returns the package that originated this hint without fallback to "android".
+     */
+    @Nullable
+    public String getRawOriginatingPackage() {
+        if (Flags.surfaceBasedWorkflows()) {
+            return mHint.getPublishingPackage();
+        }
+        return mOriginatingPackageName;
+    }
+
     /** Returns the {@link RenderToken}s that are associated with this hint. */
     @NonNull
     public Set<RenderToken> getRenderTokens() {
@@ -228,6 +239,13 @@ public final class PublishedContextHint {
                 + '}';
     }
 
+    /**
+     * Used by {@link PublishedContextHintWrapper#writeToParcel(Parcel, int)}.
+     */
+    @Nullable
+    public byte[] getSignature() {
+        return mHash;
+    }
 
     /** Used by {@link PublishedContextHintWrapper#writeToParcel(Parcel, int)}. */
     public void writeToParcel(@NonNull Parcel dest, int flags) {

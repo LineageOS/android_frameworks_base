@@ -24,7 +24,6 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SystemApi;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
@@ -50,7 +49,7 @@ import java.util.Objects;
  * <p>When the conversation is exited, a single {@link ConversationExitEvent} will be sent,
  * after which no other events will be sent for that conversation.
  */
-@SystemApi
+@Hide
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public abstract class ConversationEvent {
     private static final String TAG = "ConversationEvent";

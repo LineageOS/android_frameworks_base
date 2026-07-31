@@ -50,6 +50,7 @@ import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.embedded.InsightVisualizerSession;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
+import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
@@ -837,9 +838,9 @@ public final class PersonalContextManager {
         try {
             mService.publishTriggeringHint(
                     mMetadata,
-                    ContextHintWrapper.wrapList(hints),
+                    HintConversionUtils.toAppList(ContextHintWrapper.wrapList(hints)),
                     appRenderTokens,
-                    ContextHintWrapper.wrapList(attributionHints));
+                    HintConversionUtils.toAppList(ContextHintWrapper.wrapList(attributionHints)));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -874,7 +875,7 @@ public final class PersonalContextManager {
         try {
             mService.publishRemoteAutofillHint(
                     mMetadata,
-                    new ContextHintWrapper(hint),
+                    HintConversionUtils.toApp(new ContextHintWrapper(hint)),
                     autofillId,
                     activityId.getToken(),
                     activityId.getTaskId());
@@ -975,11 +976,13 @@ public final class PersonalContextManager {
     public PublishedContextHint preparePublishedHint(
             @NonNull ContextHint hint, @Nullable List<ContextHint> attributionHints) {
         try {
-            return mService.signHint(
+            android.app.personalcontext.hint.PublishedContextHintWrapper signed =
+                    mService.signHint(
                             mMetadata,
-                            new ContextHintWrapper(hint),
-                            ContextHintWrapper.wrapList(attributionHints))
-                    .getPublishedContextHint();
+                            HintConversionUtils.toApp(new ContextHintWrapper(hint)),
+                            HintConversionUtils.toAppList(
+                                    ContextHintWrapper.wrapList(attributionHints)));
+            return HintConversionUtils.toService(signed.getPublishedContextHint());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1047,7 +1050,7 @@ public final class PersonalContextManager {
         try {
             mService.publishInsightSurfaceHints(
                     mMetadata,
-                    ContextHintWrapper.wrapList(hints),
+                    HintConversionUtils.toAppList(ContextHintWrapper.wrapList(hints)),
                     clientInfo);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();

@@ -34,6 +34,7 @@ import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
+import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.hint.PublishedContextHintWrapper;
@@ -174,6 +175,29 @@ public abstract class HintRefinerService extends Service {
     @NonNull
     public abstract List<ContextHint> onRefine(@NonNull List<ContextHint> inputHints);
 
+    /**
+     * Called when there are hints to be generated or refined.
+     *
+     * @param request the request containing input hints.
+     * @return the response containing output hints.
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @NonNull
+    public RefineResult onRefine(@NonNull RefineRequest request) {
+        List<android.app.personalcontext.hint.ContextHint> appInputs = request.getInputHints();
+        List<ContextHint> serviceInputs =
+                ContextHintWrapper.unwrapList(
+                        HintConversionUtils.toServiceList(
+                                android.app.personalcontext.hint.ContextHintWrapper.wrapList(
+                                        appInputs)));
+        List<ContextHint> serviceOutputs = onRefine(serviceInputs);
+        List<android.app.personalcontext.hint.ContextHint> appOutputs =
+                android.app.personalcontext.hint.ContextHintWrapper.unwrapList(
+                        HintConversionUtils.toAppList(
+                                ContextHintWrapper.wrapList(serviceOutputs)));
+        return new RefineResult(appOutputs);
+    }
+
     private static final class Binder extends IRefiner.Stub {
 
         private final BinderRequestProcessor<HintRefinerService> mRequestProcessor;
@@ -187,28 +211,44 @@ public abstract class HintRefinerService extends Service {
         @Override
         public void refine(
                 ParcelUuid componentId,
-                List<ContextHintWrapper> inputHints, IRefineCallback callback,
+                List<android.app.personalcontext.hint.ContextHintWrapper> inputHints,
+                IRefineCallback callback,
                 IOpCallback opCallback) {
             mRequestProcessor.execute(
                     new BinderRequestProcessor.ExecutionParams.Builder<HintRefinerService>(
-                            opCallback, serviceInstance -> {
-                        callback.onHintsRefined(ContextHintWrapper.wrapList(
-                                serviceInstance.onRefine(
-                                        ContextHintWrapper.unwrapList(inputHints))));
-                    }).setComponentId(componentId)
+                                    opCallback,
+                                    serviceInstance -> {
+                                        List<android.app.personalcontext.hint.ContextHint>
+                                                appInputs =
+                                                android.app.personalcontext.hint
+                                                        .ContextHintWrapper.unwrapList(inputHints);
+                                        RefineRequest request = new RefineRequest(appInputs);
+                                        RefineResult response = serviceInstance.onRefine(request);
+                                        List<android.app.personalcontext.hint.ContextHintWrapper>
+                                                appOutputs =
+                                                android.app.personalcontext.hint
+                                                        .ContextHintWrapper.wrapList(
+                                                                response.getOutputHints());
+                                        callback.onHintsRefined(appOutputs);
+                                    })
+                            .setComponentId(componentId)
                             .build());
 
         }
 
         @Override
-        public void getFilter(ParcelUuid componentId, IGetFilterCallback callback,
+        public void getFilter(
+                ParcelUuid componentId,
+                IGetFilterCallback callback,
                 IOpCallback opCallback) {
             mRequestProcessor.execute(
                     new BinderRequestProcessor.ExecutionParams.Builder<HintRefinerService>(
-                            opCallback,
-                            serviceInstance -> callback.updateFilter(
-                                    serviceInstance.onInitializeFilter())
-                    ).setComponentId(componentId)
+                                    opCallback,
+                                    serviceInstance ->
+                                            callback.updateFilter(
+                                                    HintConversionUtils.toApp(
+                                                            serviceInstance.onInitializeFilter())))
+                            .setComponentId(componentId)
                             .build());
         }
     }
@@ -223,27 +263,46 @@ public abstract class HintRefinerService extends Service {
         }
 
         @Override
-        public void refine(ParcelUuid componentId, List<PublishedContextHintWrapper> inputHints,
-                IRefineCallbackLegacy callback, IOpCallback opCallback) throws RemoteException {
+        public void refine(
+                ParcelUuid componentId,
+                List<android.app.personalcontext.hint.PublishedContextHintWrapper> inputHints,
+                IRefineCallbackLegacy callback,
+                IOpCallback opCallback)
+                throws RemoteException {
             mRequestProcessor.execute(
                     new BinderRequestProcessor.ExecutionParams.Builder<HintRefinerService>(
-                            opCallback, serviceInstance -> {
-                        callback.onHintsRefined(ContextHintWrapper.wrapList(
-                                serviceInstance.onRefine(PublishedContextHint.unwrapList(
-                                        PublishedContextHintWrapper.unwrapList(inputHints)))));
-                    }).setComponentId(componentId)
+                                    opCallback,
+                                    serviceInstance -> {
+                                        List<PublishedContextHint> serviceInputs =
+                                                PublishedContextHintWrapper.unwrapList(
+                                                        HintConversionUtils.toServicePublishedList(
+                                                                inputHints));
+                                        List<ContextHint> serviceOutputs =
+                                                serviceInstance.onRefine(
+                                                        PublishedContextHint.unwrapList(
+                                                                serviceInputs));
+                                        callback.onHintsRefined(
+                                                HintConversionUtils.toAppList(
+                                                        ContextHintWrapper.wrapList(
+                                                                serviceOutputs)));
+                                    })
+                            .setComponentId(componentId)
                             .build());
         }
 
         @Override
-        public void getFilter(ParcelUuid componentId, IGetFilterCallback callback,
+        public void getFilter(
+                ParcelUuid componentId,
+                IGetFilterCallback callback,
                 IOpCallback opCallback) {
             mRequestProcessor.execute(
                     new BinderRequestProcessor.ExecutionParams.Builder<HintRefinerService>(
-                            opCallback,
-                            serviceInstance -> callback.updateFilter(
-                                    serviceInstance.onInitializeFilter())
-                    ).setComponentId(componentId)
+                                    opCallback,
+                                    serviceInstance ->
+                                            callback.updateFilter(
+                                                    HintConversionUtils.toApp(
+                                                            serviceInstance.onInitializeFilter())))
+                            .setComponentId(componentId)
                             .build());
         }
 

@@ -82,8 +82,12 @@ public class AutofillInlineRequestHint extends ContextHint {
 
     @Nullable private final FillEventHistory mFillEventHistory;
 
-    /** Internal constructor only for use by {@link Builder}. */
-    private AutofillInlineRequestHint(
+    /**
+     * Internal constructor only for use by {@link Builder}. Public to aid in conversions between
+     * service and app package types.
+     */
+    @Hide
+    public AutofillInlineRequestHint(
             @NonNull ConstructorParams baseParams,
             int sessionId,
             int taskId,
@@ -244,6 +248,18 @@ public class AutofillInlineRequestHint extends ContextHint {
     }
 
     /**
+     * Creates an instance of {@link AugmentedAutofillProxy} wrapping the provided binder.
+     *
+     * @param binder the IBinder to interface with the augmented autofill service
+     * @return a new {@link AugmentedAutofillProxy} instance
+     */
+    @Hide
+    @NonNull
+    public static AugmentedAutofillProxy createAugmentedAutofillProxy(@NonNull IBinder binder) {
+        return new AugmentedAutofillProxyImpl(requireNonNull(binder));
+    }
+
+    /**
      * Returns the {@link FillEventHistory} for the most recent fill request that personal context
      * was used to fulfill, if any.
      *
@@ -255,6 +271,25 @@ public class AutofillInlineRequestHint extends ContextHint {
     @Deprecated
     public FillEventHistory getFillEventHistory() {
         return mFillEventHistory;
+    }
+
+    /**
+     * Creates a compatibility bundle containing data members that are present in the
+     * service-side class but not the app-side class.
+     */
+    @Hide
+    @NonNull
+    public Bundle createCompatBundle() {
+        Bundle bundle = new Bundle();
+        bundle.putParcelable(KEY_FILL_EVENT_HISTORY, mFillEventHistory);
+        return bundle;
+    }
+
+    /** Extracts the {@link FillEventHistory} from the compatibility bundle. */
+    @Hide
+    @Nullable
+    public static FillEventHistory getFillEventHistoryFromCompatBundle(@NonNull Bundle bundle) {
+        return bundle.getParcelable(KEY_FILL_EVENT_HISTORY, FillEventHistory.class);
     }
 
     @Hide

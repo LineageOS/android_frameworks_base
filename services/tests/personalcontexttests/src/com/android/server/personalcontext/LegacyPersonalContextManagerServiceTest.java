@@ -40,6 +40,7 @@ import static org.mockito.Mockito.when;
 
 import android.Manifest;
 import android.app.role.RoleManager;
+import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
@@ -64,6 +65,8 @@ import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
+import android.service.personalcontext.hint.HintConversionUtils;
+import android.service.personalcontext.hint.RecentViewHint;
 import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.testing.TestableContext;
@@ -479,7 +482,10 @@ public class LegacyPersonalContextManagerServiceTest {
         assertThrows(
                 SecurityException.class,
                 () -> mBinderService.publishTriggeringHint(
-                        mMetadataUser1, hints, List.of(), List.of()));
+                        mMetadataUser1,
+                        HintConversionUtils.toAppList(hints),
+                        List.of(),
+                        List.of()));
     }
 
     // Re-enable or fix test when we fix up error handling
@@ -499,7 +505,10 @@ public class LegacyPersonalContextManagerServiceTest {
         assertThrows(
                 IllegalStateException.class,
                 () -> mBinderService.publishTriggeringHint(
-                        mMetadataUser1, hints, List.of(), List.of()));
+                        mMetadataUser1,
+                        HintConversionUtils.toAppList(hints),
+                        List.of(),
+                        List.of()));
     }
 
     @Test
@@ -518,23 +527,29 @@ public class LegacyPersonalContextManagerServiceTest {
                 .thenReturn(PackageManager.PERSONAL_CONTEXT_MODE_USER_OFF);
 
         // Source package has per-app setting enabled, publishing hint succeeds.
-        ContextHint enabledHint = mock(ContextHint.class);
-        when(enabledHint.getSourcePackageName()).thenReturn(enabledPackageName);
+        ContextHint enabledHint = new RecentViewHint.Builder()
+                .setSourceAppActivityComponentName(
+                        new ComponentName(enabledPackageName, "ActivityClass"))
+                .build();
         mBinderService.publishTriggeringHint(
                 mMetadataUser1,
-                List.of(new ContextHintWrapper(enabledHint)),
+                HintConversionUtils.toAppList(
+                        List.of(new ContextHintWrapper(enabledHint))),
                 List.of(),
                 List.of());
 
         // Source package has per-app setting disabled, publishing hint throws an exception.
-        ContextHint disabledHint = mock(ContextHint.class);
-        when(disabledHint.getSourcePackageName()).thenReturn(disabledPackageName);
+        ContextHint disabledHint = new RecentViewHint.Builder()
+                .setSourceAppActivityComponentName(
+                        new ComponentName(disabledPackageName, "ActivityClass"))
+                .build();
         assertThrows(
                 IllegalStateException.class,
                 () ->
                         mBinderService.publishTriggeringHint(
                                 mMetadataUser1,
-                                List.of(new ContextHintWrapper(disabledHint)),
+                                HintConversionUtils.toAppList(
+                                        List.of(new ContextHintWrapper(disabledHint))),
                                 List.of(),
                                 List.of()));
     }
@@ -552,7 +567,10 @@ public class LegacyPersonalContextManagerServiceTest {
         assertThrows(
                 SecurityException.class,
                 () -> mBinderService.publishTriggeringHint(
-                        mMetadataUser1, hints, List.of(), List.of()));
+                        mMetadataUser1,
+                        HintConversionUtils.toAppList(hints),
+                        List.of(),
+                        List.of()));
     }
 
     @Test
@@ -655,7 +673,9 @@ public class LegacyPersonalContextManagerServiceTest {
         assertThrows(
                 SecurityException.class,
                 () -> mBinderService.publishInsightSurfaceHints(
-                        mMetadataUser1, hints, mock(InsightSurfaceClientInfo.class)));
+                        mMetadataUser1,
+                        HintConversionUtils.toAppList(hints),
+                        mock(InsightSurfaceClientInfo.class)));
     }
 
     @Test
@@ -666,7 +686,9 @@ public class LegacyPersonalContextManagerServiceTest {
         List<ContextHintWrapper> hints = List.of(hintWrapper);
 
         mBinderService.publishInsightSurfaceHints(
-                mMetadataUser1, hints, mock(InsightSurfaceClientInfo.class));
+                mMetadataUser1,
+                HintConversionUtils.toAppList(hints),
+                mock(InsightSurfaceClientInfo.class));
 
         verify(mService).publishInsightSurfaceHints(
                 eq(USER_ID_1),
@@ -699,7 +721,9 @@ public class LegacyPersonalContextManagerServiceTest {
                 SecurityException.class,
                 () ->
                         mBinderService.publishInsightSurfaceHints(
-                                mMetadataUser1, hints, mock(InsightSurfaceClientInfo.class)));
+                                mMetadataUser1,
+                                HintConversionUtils.toAppList(hints),
+                                mock(InsightSurfaceClientInfo.class)));
     }
 
     // TODO(b/495521356): remove test when permission is removed entirely.
@@ -830,7 +854,11 @@ public class LegacyPersonalContextManagerServiceTest {
         BundleHint hint = new BundleHint.Builder().build();
         ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
         List<ContextHintWrapper> hints = List.of(hintWrapper);
-        mBinderService.publishTriggeringHint(mMetadataUser1, hints, List.of(), List.of());
+        mBinderService.publishTriggeringHint(
+                mMetadataUser1,
+                HintConversionUtils.toAppList(hints),
+                List.of(),
+                List.of());
 
         verify(mService).startLegacyRefinerWorkflow(
                 eq(USER_ID_1),
@@ -847,7 +875,11 @@ public class LegacyPersonalContextManagerServiceTest {
         BundleHint hint = new BundleHint.Builder().build();
         ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
         List<ContextHintWrapper> hints = List.of(hintWrapper);
-        mBinderService.publishTriggeringHint(mMetadataUser1, hints, List.of(), List.of());
+        mBinderService.publishTriggeringHint(
+                mMetadataUser1,
+                HintConversionUtils.toAppList(hints),
+                List.of(),
+                List.of());
 
         verify(mService).startLegacyRefinerWorkflow(
                 eq(USER_ID_1),

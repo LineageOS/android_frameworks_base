@@ -79,6 +79,8 @@ import android.service.personalcontext.hint.AutofillInlineRequestHint;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
+import android.service.personalcontext.hint.HintConversionUtils;
+import android.service.personalcontext.hint.RecentViewHint;
 import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.understander.RegistrationRequest;
@@ -703,7 +705,10 @@ public class PersonalContextManagerServiceTest {
         assertThrows(
                 SecurityException.class,
                 () -> mBinderService.publishTriggeringHint(
-                        mMetadataUser1, hints, List.of(), List.of()));
+                        mMetadataUser1,
+                        HintConversionUtils.toAppList(hints),
+                        List.of(),
+                        List.of()));
     }
 
     // Re-enable or fix test when we fix up error handling
@@ -722,7 +727,10 @@ public class PersonalContextManagerServiceTest {
         assertThrows(
                 IllegalStateException.class,
                 () -> mBinderService.publishTriggeringHint(
-                        mMetadataUser1, hints, List.of(), List.of()));
+                        mMetadataUser1,
+                        HintConversionUtils.toAppList(hints),
+                        List.of(),
+                        List.of()));
     }
 
     @Test
@@ -741,25 +749,29 @@ public class PersonalContextManagerServiceTest {
                 .thenReturn(PackageManager.PERSONAL_CONTEXT_MODE_USER_OFF);
 
         // Source package has per-app setting enabled, publishing hint succeeds.
-        ContextHint enabledHint = mock(ContextHint.class);
-        when(enabledHint.getSourcePackageName()).thenReturn(enabledPackageName);
-        when(enabledHint.attachPublisherInfo(any(), any(), any())).thenReturn(enabledHint);
+        ContextHint enabledHint = new RecentViewHint.Builder()
+                .setSourceAppActivityComponentName(
+                        new ComponentName(enabledPackageName, "ActivityClass"))
+                .build();
         mBinderService.publishTriggeringHint(
                 mMetadataUser1,
-                List.of(new ContextHintWrapper(enabledHint)),
+                HintConversionUtils.toAppList(
+                        List.of(new ContextHintWrapper(enabledHint))),
                 List.of(),
                 List.of());
 
         // Source package has per-app setting disabled, publishing hint throws an exception.
-        ContextHint disabledHint = mock(ContextHint.class);
-        when(disabledHint.getSourcePackageName()).thenReturn(disabledPackageName);
-        when(disabledHint.attachPublisherInfo(any(), any(), any())).thenReturn(disabledHint);
+        ContextHint disabledHint = new RecentViewHint.Builder()
+                .setSourceAppActivityComponentName(
+                        new ComponentName(disabledPackageName, "ActivityClass"))
+                .build();
         assertThrows(
                 IllegalStateException.class,
                 () ->
                         mBinderService.publishTriggeringHint(
                                 mMetadataUser1,
-                                List.of(new ContextHintWrapper(disabledHint)),
+                                HintConversionUtils.toAppList(
+                                        List.of(new ContextHintWrapper(disabledHint))),
                                 List.of(),
                                 List.of()));
     }
@@ -777,7 +789,10 @@ public class PersonalContextManagerServiceTest {
         assertThrows(
                 SecurityException.class,
                 () -> mBinderService.publishTriggeringHint(
-                        mMetadataUser1, hints, List.of(), List.of()));
+                        mMetadataUser1,
+                        HintConversionUtils.toAppList(hints),
+                        List.of(),
+                        List.of()));
     }
 
     @Test
@@ -880,7 +895,9 @@ public class PersonalContextManagerServiceTest {
         assertThrows(
                 SecurityException.class,
                 () -> mBinderService.publishInsightSurfaceHints(
-                        mMetadataUser1, hints, mock(InsightSurfaceClientInfo.class)));
+                        mMetadataUser1,
+                        HintConversionUtils.toAppList(hints),
+                        mock(InsightSurfaceClientInfo.class)));
     }
 
     @Test
@@ -891,7 +908,9 @@ public class PersonalContextManagerServiceTest {
         final List<ContextHintWrapper> hints = List.of(hintWrapper);
 
         mBinderService.publishInsightSurfaceHints(
-                mMetadataUser1, hints, mock(InsightSurfaceClientInfo.class));
+                mMetadataUser1,
+                HintConversionUtils.toAppList(hints),
+                mock(InsightSurfaceClientInfo.class));
 
         verify(mService).publishInsightSurfaceHints(
                 eq(USER_ID_1),
@@ -918,7 +937,8 @@ public class PersonalContextManagerServiceTest {
                         eq(clientId), eq(Set.of(hint))))
                 .thenReturn(true);
 
-        mBinderService.publishInsightSurfaceHints(mMetadataUser1, hints, mockClientInfo);
+        mBinderService.publishInsightSurfaceHints(
+                mMetadataUser1, HintConversionUtils.toAppList(hints), mockClientInfo);
 
         verify(mSurfaceEmbeddedInsightRenderer)
                 .routeHintsToVisualizerSession(eq(clientId), eq(Set.of(hint)));
@@ -942,7 +962,8 @@ public class PersonalContextManagerServiceTest {
                         eq(clientId), eq(Set.of(hint))))
                 .thenReturn(false);
 
-        mBinderService.publishInsightSurfaceHints(mMetadataUser1, hints, mockClientInfo);
+        mBinderService.publishInsightSurfaceHints(
+                mMetadataUser1, HintConversionUtils.toAppList(hints), mockClientInfo);
 
         verify(mService)
                 .startHintProcessingWorkflow(
@@ -977,7 +998,9 @@ public class PersonalContextManagerServiceTest {
                 SecurityException.class,
                 () ->
                         mBinderService.publishInsightSurfaceHints(
-                                mMetadataUser1, hints, mock(InsightSurfaceClientInfo.class)));
+                                mMetadataUser1,
+                                HintConversionUtils.toAppList(hints),
+                                mock(InsightSurfaceClientInfo.class)));
     }
 
     // TODO(b/495521356): remove test when permission is removed entirely.
@@ -1108,7 +1131,11 @@ public class PersonalContextManagerServiceTest {
         final BundleHint hint = new BundleHint.Builder().build();
         final ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
         final List<ContextHintWrapper> hints = List.of(hintWrapper);
-        mBinderService.publishTriggeringHint(mMetadataUser1, hints, List.of(), List.of());
+        mBinderService.publishTriggeringHint(
+                mMetadataUser1,
+                HintConversionUtils.toAppList(hints),
+                List.of(),
+                List.of());
 
         verify(mService).startHintProcessingWorkflow(
                 eq(USER_ID_1),
@@ -1126,7 +1153,11 @@ public class PersonalContextManagerServiceTest {
         final BundleHint hint = new BundleHint.Builder().build();
         final ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
         final List<ContextHintWrapper> hints = List.of(hintWrapper);
-        mBinderService.publishTriggeringHint(mMetadataUser1, hints, List.of(), List.of());
+        mBinderService.publishTriggeringHint(
+                mMetadataUser1,
+                HintConversionUtils.toAppList(hints),
+                List.of(),
+                List.of());
 
         verify(mService).startHintProcessingWorkflow(
                 eq(USER_ID_1),

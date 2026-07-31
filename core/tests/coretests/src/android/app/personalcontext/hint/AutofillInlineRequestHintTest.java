@@ -30,6 +30,7 @@ import android.app.assist.AssistStructure;
 import android.content.ComponentName;
 import android.graphics.Rect;
 import android.os.Binder;
+import android.os.Bundle;
 import android.os.IBinder;
 import android.os.IInterface;
 import android.os.RemoteException;
@@ -118,6 +119,8 @@ public class AutofillInlineRequestHintTest {
         final AutofillValue autofillValue = AutofillValue.forText("test");
         final InlineSuggestionsRequest inlineSuggestionsRequest =
                 new InlineSuggestionsRequest.Builder(List.of(INLINE_PRESENTATION_SPEC)).build();
+        final Bundle serviceCompat = new Bundle();
+        serviceCompat.putString("test_key", "test_value");
         final AutofillInlineRequestHint hint =
                 new AutofillInlineRequestHint.Builder(
                                 sessionId,
@@ -128,6 +131,7 @@ public class AutofillInlineRequestHintTest {
                                 autofillValue,
                                 inlineSuggestionsRequest,
                                 mFakeBinder)
+                        .setServiceCompat(serviceCompat)
                         .build();
 
         final ContextHint outputHint = assertParcelUnparcel(hint);
@@ -145,6 +149,8 @@ public class AutofillInlineRequestHintTest {
                 .isEqualTo(inlineSuggestionsRequest);
         assertThat(outputAutofillHint.getAugmentedAutofillProxy().asBinder())
                 .isEqualTo(mFakeBinder);
+        assertThat(outputAutofillHint.getServiceCompat().getString("test_key"))
+                .isEqualTo("test_value");
 
         assertThat(outputAutofillHint).isEqualTo(hint);
         assertThat(outputAutofillHint.hashCode()).isEqualTo(hint.hashCode());
@@ -176,6 +182,7 @@ public class AutofillInlineRequestHintTest {
         assertThat(outputHint).isInstanceOf(AutofillInlineRequestHint.class);
 
         final AutofillInlineRequestHint outputAutofillHint = (AutofillInlineRequestHint) outputHint;
+        assertThat(outputAutofillHint.getServiceCompat().isEmpty()).isTrue();
 
         // Proxy method calls route to the proper calls.
         AssistStructure.ViewNode viewNode =

@@ -28,6 +28,7 @@ import android.app.personalcontext.destination.EmbeddedDestinationSpec;
 import android.app.personalcontext.destination.LegacyRenderTokenDestinationSpec;
 import android.app.personalcontext.destination.NotificationDestinationSpec;
 import android.app.personalcontext.destination.UnknownDestinationSpec;
+import android.app.personalcontext.hint.ContextHintWrapper;
 import android.content.Intent;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
@@ -39,7 +40,7 @@ import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.embedded.InsightVisualizerBinder;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
-import android.service.personalcontext.hint.ContextHintWrapper;
+import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.BundleInsight;
@@ -119,7 +120,7 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 egressSessionId,
-                ContextHintWrapper.wrapList(List.of(hint1, hint2)),
+                toAppWrappers(List.of(hint1, hint2)),
                 List.of(destination),
                 mIUnderstandCallback,
                 opCallback);
@@ -184,7 +185,7 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 egressSessionId,
-                ContextHintWrapper.wrapList(List.of(hint1, hint2)),
+                toAppWrappers(List.of(hint1, hint2)),
                 List.of(dest1, dest2),
                 mIUnderstandCallback,
                 opCallback);
@@ -240,7 +241,7 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 sessionId,
-                ContextHintWrapper.wrapList(List.of(hint1)),
+                toAppWrappers(List.of(hint1)),
                 List.of(dest1, dest2),
                 mIUnderstandCallback,
                 opCallback);
@@ -291,7 +292,7 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 egressSessionId,
-                ContextHintWrapper.wrapList(List.of(new BundleHint.Builder().build())),
+                toAppWrappers(List.of(new BundleHint.Builder().build())),
                 List.of(new ContextDestination(UnknownDestinationSpec.INSTANCE)),
                 mIUnderstandCallback,
                 opCallback);
@@ -338,7 +339,7 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 sessionId,
-                ContextHintWrapper.wrapList(List.of(hint1)),
+                toAppWrappers(List.of(hint1)),
                 List.of(dest1),
                 mIUnderstandCallback,
                 opCallback);
@@ -395,7 +396,7 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 sessionId,
-                ContextHintWrapper.wrapList(List.of(hint1)),
+                toAppWrappers(List.of(hint1)),
                 List.of(dest1),
                 mIUnderstandCallback,
                 opCallback);
@@ -451,7 +452,7 @@ public class ContextUnderstanderServiceTest {
         understander.understand(
                 new ParcelUuid(componentId),
                 "sessionId",
-                ContextHintWrapper.wrapList(List.of(new BundleHint.Builder().build())),
+                toAppWrappers(List.of(new BundleHint.Builder().build())),
                 List.of(dest, embeddedDest),
                 mIUnderstandCallback,
                 opCallback);
@@ -464,5 +465,13 @@ public class ContextUnderstanderServiceTest {
 
         assertThat(response.getVisualizerBinder()).isNotNull();
         assertThat(response.getVisualizerBinder()).isInstanceOf(InsightVisualizerBinder.class);
+    }
+
+    private List<ContextHintWrapper> toAppWrappers(List<ContextHint> hints) {
+        List<ContextHintWrapper> list = new ArrayList<>();
+        for (ContextHint h : hints) {
+            list.add(new ContextHintWrapper(HintConversionUtils.toApp(h)));
+        }
+        return list;
     }
 }

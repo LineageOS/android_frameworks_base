@@ -102,6 +102,16 @@ public final class HintCreator {
     }
 
     /**
+     * Creates a {@link ConversationHint}.
+     */
+    @NonNull
+    public static ConversationHint createConversationHint(
+            @NonNull ContextHint.ConstructorParams baseParams,
+            @NonNull ConversationEvent conversationEvent) {
+        return new ConversationHint(baseParams, conversationEvent);
+    }
+
+    /**
      * Creates a {@link HintInvalidationHint}.
      */
     @NonNull

@@ -21,6 +21,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import android.app.personalcontext.IOpCallback;
+import android.app.personalcontext.hint.PublishedContextHintWrapper;
 import android.app.personalcontext.testutil.FakeExecutor;
 import android.content.Context;
 import android.os.ParcelUuid;
@@ -30,9 +31,9 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHintTestUtils;
+import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
-import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
@@ -123,7 +124,7 @@ public class LegacyContextUnderstanderServiceTest {
 
         refiner.refine(
                 new ParcelUuid(componentId),
-                PublishedContextHintWrapper.wrapList(hints),
+                toAppPublishedWrappers(hints),
                 mIRefineCallback,
                 opCallback);
 
@@ -143,5 +144,14 @@ public class LegacyContextUnderstanderServiceTest {
         final List<ContextInsight> capturedInsights = ContextInsightWrapper.unwrapList(
                 captor.getValue());
         assertThat(capturedInsights).containsExactly(generatedInsight);
+    }
+
+    private List<PublishedContextHintWrapper> toAppPublishedWrappers(
+            List<PublishedContextHint> hints) {
+        List<PublishedContextHintWrapper> list = new ArrayList<>();
+        for (PublishedContextHint h : hints) {
+            list.add(new PublishedContextHintWrapper(HintConversionUtils.toApp(h)));
+        }
+        return list;
     }
 }

@@ -17,7 +17,7 @@
 package android.service.personalcontext.understander;
 
 import android.app.personalcontext.destination.ContextDestination;
-import android.service.personalcontext.hint.ContextHintWrapper;
+import android.app.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.understander.UnderstandCallbackResponse;
 

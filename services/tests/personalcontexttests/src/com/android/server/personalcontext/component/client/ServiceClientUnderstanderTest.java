@@ -30,6 +30,7 @@ import android.Manifest;
 import android.app.personalcontext.IOpCallback;
 import android.app.personalcontext.destination.ContextDestination;
 import android.app.personalcontext.destination.UnknownDestinationSpec;
+import android.app.personalcontext.hint.ContextHintWrapper;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
@@ -44,7 +45,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.hint.BundleHint;
-import android.service.personalcontext.hint.ContextHintWrapper;
+import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
@@ -171,7 +172,8 @@ public class ServiceClientUnderstanderTest {
 
         assertThat(mIUnderstander.mEgressSessionId).isEqualTo("test-session-id");
         assertThat(mIUnderstander.mInputHints).hasSize(1);
-        assertThat(mIUnderstander.mInputHints.get(0).getContextHint()).isEqualTo(hint);
+        assertThat(HintConversionUtils.toService(
+                mIUnderstander.mInputHints.get(0).getContextHint())).isEqualTo(hint);
 
         // Complete callback
         assertThat(mIUnderstander.mCallback).isNotNull();

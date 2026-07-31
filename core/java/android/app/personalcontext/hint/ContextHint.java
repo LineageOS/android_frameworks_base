@@ -466,6 +466,46 @@ public abstract class ContextHint {
             return ERROR_HINT;
         }
     }
+
+    /**
+     * Returns the {@link HintType} integer for the given {@link ContextHint} subclass.
+     */
+    @Hide
+    public static int getHintTypeForClass(@NonNull Class<? extends ContextHint> cls) {
+        if (cls.equals(BundleHint.class)) return HINT_TYPE_BUNDLE;
+        if (cls.equals(NotificationHint.class)) return HINT_TYPE_NOTIFICATION;
+        if (cls.equals(TextClassificationHint.class)) return HINT_TYPE_TEXT_CLASSIFICATION;
+        if (cls.equals(ContentCaptureConversationHint.class)) return HINT_TYPE_CONVERSATION;
+        if (cls.equals(RecentViewHint.class)) return HINT_TYPE_RECENT_VIEW;
+        if (cls.equals(UserInputHint.class)) return HINT_TYPE_USER_INPUT;
+        if (cls.equals(AutofillInlineRequestHint.class)) return HINT_TYPE_AUTOFILL_INLINE_REQUEST;
+        if (cls.equals(CallHint.class)) return HINT_TYPE_CALL;
+        if (cls.equals(HintInvalidationHint.class)) return HINT_TYPE_HINT_INVALIDATION;
+        if (cls.equals(MessagesHint.class)) return HINT_TYPE_MESSAGE;
+        return HINT_TYPE_ERROR;
+    }
+
+    /**
+     * Returns the {@link ContextHint} subclass for the given {@link HintType} integer.
+     */
+    @Hide
+    @Nullable
+    public static Class<? extends ContextHint> getClassForHintType(int type) {
+        return switch (type) {
+            case HINT_TYPE_BUNDLE -> BundleHint.class;
+            case HINT_TYPE_NOTIFICATION -> NotificationHint.class;
+            case HINT_TYPE_TEXT_CLASSIFICATION -> TextClassificationHint.class;
+            case HINT_TYPE_CONVERSATION -> ContentCaptureConversationHint.class;
+            case HINT_TYPE_RECENT_VIEW -> RecentViewHint.class;
+            case HINT_TYPE_USER_INPUT -> UserInputHint.class;
+            case HINT_TYPE_AUTOFILL_INLINE_REQUEST -> AutofillInlineRequestHint.class;
+            case HINT_TYPE_CALL -> CallHint.class;
+            case HINT_TYPE_HINT_INVALIDATION -> HintInvalidationHint.class;
+            case HINT_TYPE_MESSAGE -> MessagesHint.class;
+            default -> null;
+        };
+    }
+
     /**
      * Unbundles a hint into the correct subclass of hint based on the hint type.
      */
@@ -536,7 +576,7 @@ public abstract class ContextHint {
      * Parameters used to create a new {@link ContextHint}.
      */
     @Hide
-    static class ConstructorParams {
+    public static class ConstructorParams {
         private final UUID mId;
         private final Collection<Token> mTokens;
         private final Instant mCreationTime;

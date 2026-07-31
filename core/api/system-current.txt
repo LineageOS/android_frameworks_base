@@ -16309,42 +16309,6 @@ package android.service.personalcontext.hint {
     method @NonNull public android.service.personalcontext.hint.ConversationData.Builder setProcessingStartTimestamp(@NonNull java.time.Instant);
   }
 
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public abstract class ConversationEvent {
-    method @Deprecated @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public java.time.Instant getClientEventTimestamp();
-    method @FlaggedApi("android.service.personalcontext.public_apis") public long getClientEventTimestampMillis();
-    method @NonNull public String getConversationSessionId();
-    method @Deprecated @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public java.time.Instant getTimestamp();
-    method @FlaggedApi("android.service.personalcontext.public_apis") public long getTimestampMillis();
-  }
-
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final class ConversationEvent.ConversationEnterEvent extends android.service.personalcontext.hint.ConversationEvent {
-    ctor public ConversationEvent.ConversationEnterEvent(@NonNull String, @NonNull java.time.Instant, @NonNull java.time.Instant);
-  }
-
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final class ConversationEvent.ConversationExitEvent extends android.service.personalcontext.hint.ConversationEvent {
-    ctor public ConversationEvent.ConversationExitEvent(@NonNull String, @NonNull java.time.Instant, @NonNull java.time.Instant);
-  }
-
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final class ConversationEvent.ConversationProcessingEvent extends android.service.personalcontext.hint.ConversationEvent {
-    ctor public ConversationEvent.ConversationProcessingEvent(@NonNull String, @NonNull java.time.Instant, @NonNull java.time.Instant, @NonNull android.view.autofill.AutofillId);
-    method @NonNull public android.view.autofill.AutofillId getMessageAutofillId();
-  }
-
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final class ConversationEvent.ConversationUpdateEvent extends android.service.personalcontext.hint.ConversationEvent {
-    ctor public ConversationEvent.ConversationUpdateEvent(@NonNull String, @NonNull java.time.Instant, @NonNull java.time.Instant, @NonNull android.service.personalcontext.hint.ConversationData);
-    method @NonNull public android.service.personalcontext.hint.ConversationData getConversationData();
-  }
-
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class ConversationHint extends android.service.personalcontext.hint.ContextHint {
-    method @NonNull public android.service.personalcontext.hint.ConversationEvent getConversationEvent();
-  }
-
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final class ConversationHint.Builder {
-    ctor public ConversationHint.Builder(@NonNull android.service.personalcontext.hint.ConversationEvent);
-    method @Deprecated @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.hint.ConversationHint.Builder addToken(@NonNull android.service.personalcontext.Token);
-    method @NonNull public android.service.personalcontext.hint.ConversationHint build();
-  }
-
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class HintFilter implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public java.util.Set<String> getBundleHintTypeNames();
@@ -16829,8 +16793,23 @@ package android.service.personalcontext.refiner {
     method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
     method public void onConnected();
     method @NonNull public abstract android.service.personalcontext.hint.HintFilter onInitializeFilter();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.refiner.RefineResult onRefine(@NonNull android.service.personalcontext.refiner.RefineRequest);
     method @NonNull public abstract java.util.List<android.service.personalcontext.hint.ContextHint> onRefine(@NonNull java.util.List<android.service.personalcontext.hint.ContextHint>);
     method public final void setExecutor(@NonNull java.util.concurrent.Executor);
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class RefineRequest {
+    method @NonNull public java.util.List<android.app.personalcontext.hint.ContextHint> getInputHints();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class RefineResult {
+    method @NonNull public java.util.List<android.app.personalcontext.hint.ContextHint> getOutputHints();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class RefineResult.Builder {
+    ctor public RefineResult.Builder();
+    method @NonNull public android.service.personalcontext.refiner.RefineResult.Builder addOutputHint(@NonNull android.app.personalcontext.hint.ContextHint);
+    method @NonNull public android.service.personalcontext.refiner.RefineResult build();
   }
 
 }

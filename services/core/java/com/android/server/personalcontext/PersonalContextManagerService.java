@@ -63,6 +63,7 @@ import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.hint.AutofillInlineRequestHint;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
+import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.NotificationEvent;
 import android.service.personalcontext.hint.NotificationHint;
 import android.service.personalcontext.hint.PublishedContextHint;
@@ -115,6 +116,7 @@ import java.io.PrintWriter;
 import java.lang.ref.WeakReference;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -1733,9 +1735,9 @@ public class PersonalContextManagerService extends SystemService {
         @Override
         public void publishTriggeringHint(
                 PersonalContextManagerMetadata metadata,
-                List<ContextHintWrapper> hints,
+                List<android.app.personalcontext.hint.ContextHintWrapper> hints,
                 List<android.app.personalcontext.RenderToken> renderTokens,
-                List<ContextHintWrapper> attributionHints) {
+                List<android.app.personalcontext.hint.ContextHintWrapper> attributionHints) {
             final List<android.service.personalcontext.RenderToken> serviceRenderTokens =
                     renderTokens == null
                             ? List.of()
@@ -1754,19 +1756,25 @@ public class PersonalContextManagerService extends SystemService {
                                         metadata.getUserId(),
                                         callingUid,
                                         metadata.getPackageName(),
-                                        ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
+                                        ContextHintWrapper.unwrapInto(
+                                                HintConversionUtils.toServiceList(hints),
+                                                new HashSet<>()),
                                         new HashSet<>(serviceRenderTokens),
                                         Collections.emptySet(),
-                                        ContextHintWrapper.unwrapInto(attributionHints,
+                                        ContextHintWrapper.unwrapInto(
+                                                HintConversionUtils.toServiceList(attributionHints),
                                                 new HashSet<>()));
                             } else {
                                 service.startLegacyRefinerWorkflow(
                                         metadata.getUserId(),
                                         callingUid,
                                         metadata.getPackageName(),
-                                        ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
+                                        ContextHintWrapper.unwrapInto(
+                                                HintConversionUtils.toServiceList(hints),
+                                                new HashSet<>()),
                                         new HashSet<>(serviceRenderTokens),
-                                        ContextHintWrapper.unwrapInto(attributionHints,
+                                        ContextHintWrapper.unwrapInto(
+                                                HintConversionUtils.toServiceList(attributionHints),
                                                 new HashSet<>()));
                             }
                         });
@@ -1784,24 +1792,34 @@ public class PersonalContextManagerService extends SystemService {
                 Binder.withCleanCallingIdentity(
                         () -> {
                             if (Flags.surfaceBasedWorkflows()) {
-                                getService().startHintProcessingWorkflow(
-                                        metadata.getUserId(),
-                                        callingUid,
-                                        metadata.getPackageName(),
-                                        ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
-                                        new HashSet<>(serviceRenderTokens),
-                                        Collections.emptySet(),
-                                        ContextHintWrapper.unwrapInto(attributionHints,
-                                                new HashSet<>()));
+                                getService()
+                                        .startHintProcessingWorkflow(
+                                                metadata.getUserId(),
+                                                callingUid,
+                                                metadata.getPackageName(),
+                                                ContextHintWrapper.unwrapInto(
+                                                        HintConversionUtils.toServiceList(hints),
+                                                        new HashSet<>()),
+                                                new HashSet<>(serviceRenderTokens),
+                                                Collections.emptySet(),
+                                                ContextHintWrapper.unwrapInto(
+                                                        HintConversionUtils.toServiceList(
+                                                                attributionHints),
+                                                        new HashSet<>()));
                             } else {
-                                getService().startLegacyRefinerWorkflow(
-                                        metadata.getUserId(),
-                                        callingUid,
-                                        metadata.getPackageName(),
-                                        ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
-                                        new HashSet<>(serviceRenderTokens),
-                                        ContextHintWrapper.unwrapInto(attributionHints,
-                                                new HashSet<>()));
+                                getService()
+                                        .startLegacyRefinerWorkflow(
+                                                metadata.getUserId(),
+                                                callingUid,
+                                                metadata.getPackageName(),
+                                                ContextHintWrapper.unwrapInto(
+                                                        HintConversionUtils.toServiceList(hints),
+                                                        new HashSet<>()),
+                                                new HashSet<>(serviceRenderTokens),
+                                                ContextHintWrapper.unwrapInto(
+                                                        HintConversionUtils.toServiceList(
+                                                                attributionHints),
+                                                        new HashSet<>()));
                             }
                         });
             }
@@ -1812,7 +1830,7 @@ public class PersonalContextManagerService extends SystemService {
         @Override
         public void publishRemoteAutofillHint(
                 PersonalContextManagerMetadata metadata,
-                ContextHintWrapper hintWrapper,
+                android.app.personalcontext.hint.ContextHintWrapper hintWrapper,
                 AutofillId autofillId,
                 IBinder activityToken,
                 int taskId) {
@@ -1843,7 +1861,7 @@ public class PersonalContextManagerService extends SystemService {
                                 metadata.getUserId(),
                                 callingUid,
                                 metadata.getPackageName(),
-                                Set.of(hintWrapper.getContextHint()),
+                                Set.of(HintConversionUtils.toService(hintWrapper.getContextHint())),
                                 Collections.emptySet(),
                                 Set.of(autofillSurface),
                                 Collections.emptySet());
@@ -1890,10 +1908,10 @@ public class PersonalContextManagerService extends SystemService {
 
         @RequiresNoPermission
         @Override
-        public PublishedContextHintWrapper signHint(
+        public android.app.personalcontext.hint.PublishedContextHintWrapper signHint(
                 PersonalContextManagerMetadata metadata,
-                ContextHintWrapper hint,
-                List<ContextHintWrapper> attributionHints) {
+                android.app.personalcontext.hint.ContextHintWrapper hint,
+                List<android.app.personalcontext.hint.ContextHintWrapper> attributionHints) {
             verifyMetadata(metadata);
 
             return Binder.withCleanCallingIdentity(
@@ -1901,20 +1919,28 @@ public class PersonalContextManagerService extends SystemService {
                         final Set<PublishedContextHint> signedAttributionHints =
                                 new HashSet<>();
                         if (attributionHints != null) {
-                            for (ContextHintWrapper attributionHint : attributionHints) {
-                                signedAttributionHints.add(getService().signHint(
-                                        attributionHint.getContextHint(),
-                                        metadata.getPackageName(),
-                                        emptySet(),
-                                        emptySet()));
+                            for (android.service.personalcontext.hint.ContextHintWrapper
+                                    attributionHint :
+                                            HintConversionUtils.toServiceList(attributionHints)) {
+                                signedAttributionHints.add(
+                                        getService()
+                                                .signHint(
+                                                        attributionHint.getContextHint(),
+                                                        metadata.getPackageName(),
+                                                        emptySet(),
+                                                        emptySet()));
                             }
                         }
 
-                        return new PublishedContextHintWrapper(getService().signHint(
-                                hint.getContextHint(),
-                                metadata.getPackageName(),
-                                emptySet(),
-                                signedAttributionHints));
+                        return HintConversionUtils.toApp(
+                                new PublishedContextHintWrapper(
+                                        getService()
+                                                .signHint(
+                                                        HintConversionUtils.toService(hint)
+                                                                .getContextHint(),
+                                                        metadata.getPackageName(),
+                                                        emptySet(),
+                                                        signedAttributionHints)));
                     });
         }
 
@@ -1955,7 +1981,7 @@ public class PersonalContextManagerService extends SystemService {
         @PermissionManuallyEnforced
         @Override
         public android.app.personalcontext.Token mintToken() {
-            return android.service.personalcontext.Token.toApp(new Token());
+            return Token.toApp(new Token());
         }
 
         @PermissionManuallyEnforced
@@ -1994,7 +2020,7 @@ public class PersonalContextManagerService extends SystemService {
         @Override
         public void publishInsightSurfaceHints(
                 PersonalContextManagerMetadata metadata,
-                List<ContextHintWrapper> hints,
+                List<android.app.personalcontext.hint.ContextHintWrapper> hints,
                 InsightSurfaceClientInfo clientInfo) {
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
@@ -2002,33 +2028,40 @@ public class PersonalContextManagerService extends SystemService {
                         /* permissionCheck= */ null,
                         AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
                                 | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION,
-                        (callingUid, service) -> service.publishInsightSurfaceHints(
-                                metadata.getUserId(),
-                                callingUid,
-                                metadata.getPackageName(),
-                                ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
-                                clientInfo));
+                        (callingUid, service) ->
+                                service.publishInsightSurfaceHints(
+                                        metadata.getUserId(),
+                                        callingUid,
+                                        metadata.getPackageName(),
+                                        ContextHintWrapper.unwrapInto(
+                                                HintConversionUtils.toServiceList(hints),
+                                                new HashSet<>()),
+                                        clientInfo));
             } else {
-                getService().enforceAccess(
-                        getCallingPid(),
-                        getCallingUid(),
-                        metadata.getUserId(),
-                        metadata.getPackageName(),
-                        AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
-                                | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
+                getService()
+                        .enforceAccess(
+                                getCallingPid(),
+                                getCallingUid(),
+                                metadata.getUserId(),
+                                metadata.getPackageName(),
+                                AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
+                                        | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
 
                 verifyMetadata(metadata);
 
                 final int callingUid = Binder.getCallingUid();
 
                 Binder.withCleanCallingIdentity(
-                        () -> getService().publishInsightSurfaceHints(
-                                metadata.getUserId(),
-                                callingUid,
-                                metadata.getPackageName(),
-                                ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
-                                clientInfo)
-                );
+                        () ->
+                                getService()
+                                        .publishInsightSurfaceHints(
+                                                metadata.getUserId(),
+                                                callingUid,
+                                                metadata.getPackageName(),
+                                                ContextHintWrapper.unwrapInto(
+                                                        HintConversionUtils.toServiceList(hints),
+                                                        new HashSet<>()),
+                                                clientInfo));
             }
         }
 
@@ -2093,6 +2126,7 @@ public class PersonalContextManagerService extends SystemService {
                         () -> getService().updateOperatingMode(mode));
             }
         }
+
 
         @PermissionManuallyEnforced
         @Override
@@ -2369,6 +2403,16 @@ public class PersonalContextManagerService extends SystemService {
                     pw.println("    Clears all previously enabled understanders");
                 }
             }
+        }
+
+        private static List<RenderToken> toServiceRenderTokenList(
+                List<android.app.personalcontext.RenderToken> tokens) {
+            if (tokens == null) return null;
+            List<RenderToken> list = new ArrayList<>();
+            for (android.app.personalcontext.RenderToken t : tokens) {
+                list.add(RenderToken.toService(t));
+            }
+            return list;
         }
     }
 

@@ -32,6 +32,7 @@ import android.service.personalcontext.PersonalContextManager.UnderstanderType;
 import android.service.personalcontext.embedded.IInsightVisualizer;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
+import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.interaction.InsightEvent;
@@ -113,8 +114,8 @@ public class ServiceClientUnderstander
                 binder.getFilter(getParcelComponentId(), new IGetFilterCallback.Stub() {
                     @PermissionManuallyEnforced
                     @Override
-                    public void updateFilter(HintFilter filter) {
-                        mFilter = filter;
+                    public void updateFilter(android.app.personalcontext.hint.HintFilter filter) {
+                        mFilter = HintConversionUtils.toService(filter);
                     }
                 }, opCallback);
             } catch (RemoteException e) {
@@ -214,7 +215,7 @@ public class ServiceClientUnderstander
                 binder.understand(
                         getParcelComponentId(),
                         egressSessionId,
-                        ContextHintWrapper.wrapList(inputHints),
+                        HintConversionUtils.toAppList(ContextHintWrapper.wrapList(inputHints)),
                         new ArrayList<>(destinations),
                         understandCallback,
                         opCallback);

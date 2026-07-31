@@ -41,6 +41,7 @@ import android.service.personalcontext.embedded.InsightVisualizerBinder;
 import android.service.personalcontext.embedded.InsightVisualizerSession;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
+import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.hint.PublishedContextHintWrapper;
@@ -52,7 +53,6 @@ import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
-import android.service.personalcontext.refiner.IRefineCallbackLegacy;
 import android.service.personalcontext.refiner.IRefinerLegacy;
 import android.util.SparseArray;
 
@@ -341,7 +341,7 @@ public abstract class ContextUnderstanderService extends Service {
         public void understand(
                 ParcelUuid componentId,
                 String egressSessionId,
-                List<ContextHintWrapper> inputHints,
+                List<android.app.personalcontext.hint.ContextHintWrapper> inputHints,
                 List<ContextDestination> destinations,
                 IUnderstandCallback callback,
                 IOpCallback opCallback) {
@@ -353,12 +353,17 @@ public abstract class ContextUnderstanderService extends Service {
                             destinationTypes |= destination.getDestinationType();
                         }
 
+                        List<ContextHint> serviceInputs =
+                                ContextHintWrapper.unwrapList(
+                                        HintConversionUtils.toServiceList(
+                                                inputHints));
+
                         final UnderstandResult result =
-                                serviceInstance.onUnderstand(new UnderstandRequest(
-                                        ContextHintWrapper.unwrapInto(
-                                                inputHints, new HashSet<>()),
-                                        destinationTypes,
-                                        egressSessionId));
+                                serviceInstance.onUnderstand(
+                                        new UnderstandRequest(
+                                                new HashSet<>(serviceInputs),
+                                                destinationTypes,
+                                                egressSessionId));
 
                         Map<ContextDestination, ContextInsight> insights = new HashMap<>();
                         for (ContextDestination destination : destinations) {
@@ -390,9 +395,14 @@ public abstract class ContextUnderstanderService extends Service {
                 ParcelUuid componentId, IGetFilterCallback callback, IOpCallback opCallback) {
             mRequestProcessor.execute(
                     new BinderRequestProcessor.ExecutionParams.Builder<ContextUnderstanderService>(
-                            opCallback, serviceInstance -> {
-                        callback.updateFilter(serviceInstance.onInitializeFilter());
-                    }).setComponentId(componentId).build());
+                                    opCallback,
+                                    serviceInstance -> {
+                                        callback.updateFilter(
+                                                HintConversionUtils.toApp(
+                                                        serviceInstance.onInitializeFilter()));
+                                    })
+                            .setComponentId(componentId)
+                            .build());
         }
 
         @Override
@@ -418,26 +428,42 @@ public abstract class ContextUnderstanderService extends Service {
         @Override
         public void refine(
                 ParcelUuid componentId,
-                List<PublishedContextHintWrapper> inputHints, IRefineCallbackLegacy callback,
+                List<android.app.personalcontext.hint.PublishedContextHintWrapper> inputHints,
+                android.service.personalcontext.refiner.IRefineCallbackLegacy callback,
                 IOpCallback opCallback) {
             mRequestProcessor.execute(
                     new BinderRequestProcessor.ExecutionParams.Builder<ContextUnderstanderService>(
-                            opCallback, serviceInstance -> {
-                        callback.onHintsRefined(Collections.emptyList());
-                        final List<ContextInsight> insights = serviceInstance.onUnderstand(
-                                PublishedContextHintWrapper.unwrapList(inputHints));
-                        callback.onUnderstood(ContextInsightWrapper.wrapList(insights));
-                    }).setComponentId(componentId).build());
+                                    opCallback,
+                                    serviceInstance -> {
+                                        callback.onHintsRefined(Collections.emptyList());
+                                        List<PublishedContextHint> serviceInputs =
+                                                PublishedContextHintWrapper.unwrapList(
+                                                        HintConversionUtils.toServicePublishedList(
+                                                                inputHints));
+                                        final List<ContextInsight> insights =
+                                                serviceInstance.onUnderstand(serviceInputs);
+                                        callback.onUnderstood(
+                                                ContextInsightWrapper.wrapList(insights));
+                                    })
+                            .setComponentId(componentId)
+                            .build());
         }
 
         @Override
         public void getFilter(
-                ParcelUuid componentId, IGetFilterCallback callback, IOpCallback opCallback) {
+                ParcelUuid componentId,
+                android.service.personalcontext.refiner.IGetFilterCallback callback,
+                IOpCallback opCallback) {
             mRequestProcessor.execute(
                     new BinderRequestProcessor.ExecutionParams.Builder<ContextUnderstanderService>(
-                            opCallback, serviceInstance -> {
-                        callback.updateFilter(serviceInstance.onInitializeFilter());
-                    }).setComponentId(componentId).build());
+                                    opCallback,
+                                    serviceInstance -> {
+                                        callback.updateFilter(
+                                                HintConversionUtils.toApp(
+                                                        serviceInstance.onInitializeFilter()));
+                                    })
+                            .setComponentId(componentId)
+                            .build());
         }
 
         @Override
