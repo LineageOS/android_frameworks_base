@@ -218,7 +218,7 @@ class ContainerConfig(
         with(density) {
             return when (layout) {
                 ContainerLayout.VERTICAL -> {
-                    // When VERTICAL: width is constrained to short edge, height to long edge
+                    // When VERTICAL: width is constrained to short edge, height to long edge.
                     Constraints(
                         minWidth = minShortEdge.roundToPx(),
                         minHeight = minLongEdge.roundToPx(),
@@ -227,7 +227,7 @@ class ContainerConfig(
                     )
                 }
                 ContainerLayout.HORIZONTAL -> {
-                    // When HORIZONTAL: width is constrained to long edge, height to short edge
+                    // When HORIZONTAL: width is constrained to long edge, height to short edge.
                     Constraints(
                         minWidth = minLongEdge.roundToPx(),
                         minHeight = minShortEdge.roundToPx(),
@@ -244,6 +244,14 @@ class ContainerConfig(
     }
 }
 
+/**
+ * Provides the configuration parameters for the container UI.
+ *
+ * This function retrieves size configuration (fraction, min, max) to define how the container
+ * should be dimensioned.
+ *
+ * @return A [ContainerConfig] object with the defined size parameters.
+ */
 @Composable
 fun containerConfig(): ContainerConfig {
     val sizeFraction =
