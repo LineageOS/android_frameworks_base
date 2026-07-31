@@ -194,14 +194,6 @@ flag {
 }
 
 flag {
-    name: "release_ringtone_as_api"
-    namespace: "telecom"
-    description: "Flag for unhiding ringtone APIs"
-    bug: "450092456"
-    is_exported: true
-}
-
-flag {
     name: "enable_android_package_name_for_system_provider"
     namespace: "media_better_together"
     description: "Use the 'android' package name to secure the component names of the default system media route providers against spoofing."

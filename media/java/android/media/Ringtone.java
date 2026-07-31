@@ -18,7 +18,6 @@ package android.media;
 
 import static android.media.Utils.parseVibrationEffect;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -261,7 +260,6 @@ public class Ringtone {
      * If the ringtone has not been created, it will load based on URI provided
      * and if not URI has been set, it will assume no haptic channels are present.
      */
-    @FlaggedApi(com.android.media.flags.Flags.FLAG_RELEASE_RINGTONE_AS_API)
     @SystemApi
     public boolean hasHapticChannels() {
         // FIXME: support remote player, or internalize haptic channels support and remove entirely.
