@@ -50,6 +50,8 @@ import android.metrics.LogMaker;
 import android.os.BatteryManager;
 import android.os.BatteryManagerInternal;
 import android.os.BatteryProperty;
+import android.os.BatteryState;
+import android.os.BatteryStateFlags;
 import android.os.BatteryStats;
 import android.os.Binder;
 import android.os.Build;
@@ -58,6 +60,7 @@ import android.os.ConditionVariable;
 import android.os.DropBoxManager;
 import android.os.FileUtils;
 import android.os.Handler;
+import android.os.HandlerExecutor;
 import android.os.IBatteryPropertiesRegistrar;
 import android.os.IBatteryStateListener;
 import android.os.IBinder;
@@ -65,6 +68,7 @@ import android.os.Looper;
 import android.os.OsProtoEnums;
 import android.os.PowerManager;
 import android.os.Process;
+import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.ServiceManager;
@@ -336,6 +340,8 @@ public final class BatteryService extends SystemService {
 
     private HealthServiceWrapper mHealthServiceWrapper;
     BatteryPropertiesRegistrar mBatteryPropertiesRegistrar;
+    private final RemoteCallbackList<IBatteryStateListener> mBatteryStateListeners;
+    private int mLastNotifiedBatteryLevel = -1;
     private ArrayDeque<Bundle> mBatteryLevelsEventQueue;
     private long mLastBatteryLevelChangedSentMs;
 
@@ -365,6 +371,8 @@ public final class BatteryService extends SystemService {
     private static final int MSG_BROADCAST_BATTERY_CHANGED = 1;
     private static final int MSG_BROADCAST_POWER_CONNECTION_CHANGED = 2;
     private static final int MSG_BROADCAST_BATTERY_LOW_OKAY = 3;
+    private static final int MSG_CHECK_AND_NOTIFY_BATTERY_STATE_CHANGES = 4;
+    private static final int UNKNOWN_BATTERY_LEVEL = -1;
 
     /**
      * This value is used to rate limit the {@link Intent#ACTION_BATTERY_CHANGED} broadcast. We
@@ -434,6 +442,19 @@ public final class BatteryService extends SystemService {
                 sendBroadcastToAllUsers(context, intent, BATTERY_OPTIONS);
                 return true;
             }
+            case MSG_CHECK_AND_NOTIFY_BATTERY_STATE_CHANGES: {
+                final SomeArgs args = (SomeArgs) msg.obj;
+                final int flags;
+                final int batteryLevel;
+                try {
+                    flags = args.argi1;
+                    batteryLevel = args.argi2;
+                } finally {
+                    args.recycle();
+                }
+                checkAndNotifyBatteryStateChanges(flags, batteryLevel);
+                return true;
+            }
         }
         return false;
     };
@@ -490,6 +511,36 @@ public final class BatteryService extends SystemService {
         }
 
         mBatteryInputSuspended = PowerProperties.battery_input_suspended().orElse(false);
+
+        if (android.os.Flags.batteryStateChangeListener()) {
+            mBatteryStateListeners = new RemoteCallbackList.Builder<IBatteryStateListener>(
+                            RemoteCallbackList.FROZEN_CALLEE_POLICY_DROP)
+                    .setExecutor(new HandlerExecutor(mHandler))
+                    .setInterfaceUnfrozenCallback((rcl, listener, cookie) -> {
+                        int propertiesFilter = (Integer) cookie;
+                        synchronized (mLock) {
+                            final int batteryLevel = mHealthInfo != null
+                                    ? mHealthInfo.batteryLevel : UNKNOWN_BATTERY_LEVEL;
+                            BatteryState fullState = new BatteryState.Builder()
+                                    .setBatteryLevel(batteryLevel)
+                                    .build();
+                            try {
+                                ((IBatteryStateListener) listener).onStateChanged(
+                                        propertiesFilter,
+                                        filterBatteryState(propertiesFilter, fullState));
+                            } catch (RemoteException e) {
+                                Slog.e(TAG, "Failed to notify listener onStateChanged on "
+                                        + "unfreeze: " + listener, e);
+                                // We do not rethrow the RemoteException because the
+                                // listener process may have died. RemoteCallbackList will
+                                // automatically handle unlinking and removing dead listeners.
+                            }
+                        }
+                    })
+                    .build();
+        } else {
+            mBatteryStateListeners = null;
+        }
     }
 
     @Override
@@ -1008,6 +1059,21 @@ public final class BatteryService extends SystemService {
                 mLastBroadcastBatteryCycleCount = mHealthInfo.batteryCycleCount;
                 mLastBroadcastChargingState = mHealthInfo.chargingState;
                 mLastBroadcastBatteryCapacityLevel = mHealthInfo.batteryCapacityLevel;
+            }
+
+            int changedFlags = 0;
+            if (android.os.Flags.batteryStateChangeListener()
+                    && mHealthInfo.batteryLevel != mLastNotifiedBatteryLevel) {
+                changedFlags |= BatteryStateFlags.FLAG_BATTERY_LEVEL;
+            }
+            if (changedFlags != 0) {
+                mLastNotifiedBatteryLevel = mHealthInfo.batteryLevel;
+
+                final SomeArgs args = SomeArgs.obtain();
+                args.argi1 = changedFlags;
+                args.argi2 = mHealthInfo.batteryLevel;
+                mHandler.obtainMessage(MSG_CHECK_AND_NOTIFY_BATTERY_STATE_CHANGES, args)
+                        .sendToTarget();
             }
         }
     }
@@ -1720,6 +1786,14 @@ public final class BatteryService extends SystemService {
         return mHandler;
     }
 
+    @VisibleForTesting
+    IBatteryPropertiesRegistrar getBatteryPropertiesRegistrarForTest() {
+        if (mBatteryPropertiesRegistrar == null) {
+            mBatteryPropertiesRegistrar = new BatteryPropertiesRegistrar();
+        }
+        return mBatteryPropertiesRegistrar;
+    }
+
     @SuppressLint("AndroidFrameworkRequiresPermission")
     private static void sendBroadcastToAllUsers(Context context, Intent intent,
             Bundle options) {
@@ -1877,14 +1951,14 @@ public final class BatteryService extends SystemService {
                             && android.hardware.usb.flags.Flags.enableInputPowerLimitedWarning()) {
                         switch (complianceWarningType) {
                             case UsbPortStatus.COMPLIANCE_WARNING_INPUT_POWER_LIMITED,
-                                    UsbPortStatus.COMPLIANCE_WARNING_DEBUG_ACCESSORY -> {
+                                     UsbPortStatus.COMPLIANCE_WARNING_DEBUG_ACCESSORY -> {
                                 return true;
                             }
                         }
                     } else {
                         switch (complianceWarningType) {
                             case UsbPortStatus.COMPLIANCE_WARNING_OTHER,
-                                    UsbPortStatus.COMPLIANCE_WARNING_DEBUG_ACCESSORY -> {
+                                     UsbPortStatus.COMPLIANCE_WARNING_DEBUG_ACCESSORY -> {
                                 return true;
                             }
                         }
@@ -1895,6 +1969,36 @@ public final class BatteryService extends SystemService {
             Binder.restoreCallingIdentity(ident);
         }
         return false;
+    }
+
+    private static BatteryState filterBatteryState(int propertiesFilter, BatteryState fullState) {
+        BatteryState.Builder builder = new BatteryState.Builder();
+        if ((propertiesFilter & BatteryStateFlags.FLAG_BATTERY_LEVEL) != 0) {
+            builder.setBatteryLevel(fullState.getBatteryLevel());
+        }
+        return builder.build();
+    }
+
+    private void checkAndNotifyBatteryStateChanges(int flags, int batteryLevel) {
+        if (mBatteryStateListeners.getRegisteredCallbackCount() == 0) {
+            return;
+        }
+        final BatteryState fullState = new BatteryState.Builder()
+                .setBatteryLevel(batteryLevel)
+                .build();
+        mBatteryStateListeners.broadcast((listener, cookie) -> {
+            int propertiesFilter = (Integer) cookie;
+            int matchedFlags = flags & propertiesFilter;
+            if (matchedFlags != 0) {
+                try {
+                    listener.onStateChanged(matchedFlags,
+                            filterBatteryState(matchedFlags, fullState));
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to notify listener onStateChanged: "
+                            + listener, e);
+                }
+            }
+        });
     }
 
     // Reduced IBatteryPropertiesRegistrar that implements getProperty for usage
@@ -2022,17 +2126,51 @@ public final class BatteryService extends SystemService {
         }
 
         @Override
+        @RequiresPermission(android.Manifest.permission.BATTERY_STATS)
         public boolean registerBatteryStateChangedListener(
                 int propertiesFilter, IBatteryStateListener listener) throws RemoteException {
-            // TODO(b/527397608): Implement registerBatteryStateChangedListener
-            return false;
+            if (!android.os.Flags.batteryStateChangeListener()) {
+                return false;
+            }
+            mContext.enforceCallingPermission(
+                    android.Manifest.permission.BATTERY_STATS, null);
+            Objects.requireNonNull(listener, "listener cannot be null");
+            final boolean registered = mBatteryStateListeners.register(listener, propertiesFilter);
+            if (registered) {
+                synchronized (mLock) {
+                    final int batteryLevel = mHealthInfo != null
+                            ? mHealthInfo.batteryLevel : UNKNOWN_BATTERY_LEVEL;
+                    mHandler.post(() -> {
+                        BatteryState fullState = new BatteryState.Builder()
+                                .setBatteryLevel(batteryLevel)
+                                .build();
+                        try {
+                            listener.onStateChanged(propertiesFilter,
+                                    filterBatteryState(propertiesFilter, fullState));
+                        } catch (RemoteException e) {
+                            Slog.e(TAG, "Failed to notify listener onStateChanged"
+                                    + " on registration: " + listener, e);
+                            // We do not rethrow the RemoteException because the listener process
+                            // may have died. RemoteCallbackList will automatically handle unlinking
+                            // and removing dead listeners.
+                        }
+                    });
+                }
+            }
+            return registered;
         }
 
         @Override
+        @RequiresPermission(android.Manifest.permission.BATTERY_STATS)
         public boolean unregisterBatteryStateChangedListener(
                 IBatteryStateListener listener) throws RemoteException {
-            // TODO(b/527397608): Implement unregisterBatteryStateChangedListener
-            return false;
+            if (!android.os.Flags.batteryStateChangeListener()) {
+                return false;
+            }
+            mContext.enforceCallingPermission(
+                    android.Manifest.permission.BATTERY_STATS, null);
+            Objects.requireNonNull(listener, "listener cannot be null");
+            return mBatteryStateListeners.unregister(listener);
         }
     }
 
