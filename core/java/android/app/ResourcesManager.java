@@ -168,6 +168,11 @@ public class ResourcesManager {
         final var currentAppInfo = application != null ? application.getApplicationInfo() : null;
         final var sharedLibAssets = new SharedLibraryAssets(appInfo, currentAppInfo);
         synchronized (mLock) {
+            // TODO(b/40830414): Consolidate applyAllPendingAppInfoUpdates and appendLibAssetsLocked
+            // into a single update pass to avoid recreating ResourcesImpl objects twice.
+            // We need to make sure all queued path updates are applied here; otherwise, they can be
+            // delayed for too long.
+            applyAllPendingAppInfoUpdates();
             if (mSharedLibAssetsMap.containsKey(uniqueId)) {
                 Slog.v(TAG, "Package resources' paths for uniqueId: " + uniqueId
                         + " has already been registered, this is a no-op.");
@@ -631,7 +636,21 @@ public class ResourcesManager {
         if (mApplicationOwnedApks.contains(key.path)) {
             flags |= ApkAssets.PROPERTY_DISABLE_INCREMENTAL_HARDENING;
         }
-        apkAssets = loadApkAssetsRaw(key, flags);
+        try {
+            apkAssets = loadApkAssetsRaw(key, flags);
+        } catch (IOException e) {
+            // Fallback: If loading from disk fails because the file was deleted/unlinked during
+            // a package update, reuse the open in-memory ApkAssets from cache if available.
+            if (apkAssetsRef != null) {
+                final ApkAssets cached = apkAssetsRef.get();
+                if (cached != null) {
+                    Slog.w(TAG, "Failed to load ApkAssets from disk for path: " + key.path
+                            + ", reusing cached in-memory instance", e);
+                    return cached;
+                }
+            }
+            throw e;
+        }
 
         synchronized (mCachedApkAssets) {
             if (Flags.resourcesManagerCacheLeakCleanup()) {
@@ -1785,11 +1804,7 @@ public class ResourcesManager {
                 Slog.w(TAG, "Found a null ResourcesImpl, skipped.");
                 continue;
             }
-            if (!impl.getAssets().isUpToDate()) {
-                Slog.w(TAG, "Assets are not up to date, skipped.");
-                continue;
-            }
-
+            // Update the ResourcesImpl if we need to append the new library path (newKey != null).
             final var newKey = createNewResourceKeyIfNeeded(key, libAssets.getResourcesKey());
             if (newKey != null) {
                 updatedResourceKeys.put(impl, newKey);
@@ -1940,6 +1955,16 @@ public class ResourcesManager {
             @NonNull final ArrayMap<ResourcesImpl, ResourcesKey> updatedResourceKeys) {
         cleanupReferences(mAllResourceReferences, mAllResourceReferencesQueue);
 
+        final ArraySet<ResourcesImpl> managedImpls = new ArraySet<>();
+        final int implCount = mResourceImpls.size();
+        for (int i = 0; i < implCount; i++) {
+            final WeakReference<ResourcesImpl> weakImplRef = mResourceImpls.valueAt(i);
+            final ResourcesImpl impl = weakImplRef != null ? weakImplRef.get() : null;
+            if (impl != null) {
+                managedImpls.add(impl);
+            }
+        }
+
         // Update any references to ResourcesImpl that require reloading.
         final int resourcesCount = mAllResourceReferences.size();
         for (int i = 0; i < resourcesCount; i++) {
@@ -1958,21 +1983,30 @@ public class ResourcesManager {
                             + key);
                 }
             } else {
-                // ResourcesKey is null which means the ResourcesImpl could belong to a
-                // Resources created by application through Resources constructor and was not
-                // managed by ResourcesManager, so the ResourcesImpl needs to be recreated to
-                // have shared library asset paths appended if there are any.
+                // ResourcesKey is null which means the ResourcesImpl could belong to:
+                // 1. A managed Resources object that did not require updates.
+                // 2. An unmanaged Resources object created via the Resources constructor.
+                //
+                // For case 1, we skip recreation to avoid performance bottlenecks
+                // (discarding caches).
+                // For case 2, we must recreate the ResourcesImpl to ensure shared
+                // library paths are appended.
                 final ResourcesImpl oldImpl = r.getImpl();
                 if (oldImpl != null) {
                     final AssetManager oldAssets = oldImpl.getAssets();
-                    // ResourcesImpl constructor will help to append shared library asset paths.
-                    if (oldAssets != AssetManager.getSystem()) {
-                        if (oldAssets.isUpToDate()) {
+                    final boolean isSystem = oldAssets == AssetManager.getSystem();
+                    final boolean isManaged = !isSystem && managedImpls.contains(oldImpl);
+                    if (!isSystem && !isManaged) {
+                        try {
+                            // Defensive try-catch: Custom-constructed or unmanaged
+                            // Resources objects could be in a stale/closed state where
+                            // accessing assets or native peers throws NullPointerException
+                            // or IllegalStateException. Wrapping in a try-catch ensures
+                            // we safely skip redirection instead of crashing the thread.
                             final ResourcesImpl newImpl = new ResourcesImpl(oldImpl);
                             r.setImpl(newImpl);
-                        } else {
-                            Slog.w(TAG, "Skip appending shared library asset paths for "
-                                    + "the Resources as its assets are not up to date.");
+                        } catch (Exception e) {
+                            Slog.w(TAG, "Failed to redirect unmanaged resources", e);
                         }
                     }
                 }

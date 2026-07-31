@@ -17,6 +17,7 @@
 package android.content.res;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
@@ -36,6 +37,7 @@ import android.platform.test.annotations.Postsubmit;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.util.ArrayMap;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Display;
@@ -56,8 +58,14 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
 
 @Postsubmit
 @RunWith(AndroidJUnit4.class)
@@ -712,6 +720,424 @@ public class ResourcesManagerTest {
         final var hash3 = System.identityHashCode(resourcesManager.loadApkAssets(
                 new ResourcesManager.ApkKey(APP_ONE_RES_DIR, false, false)));
         assertNotEquals(hash1, hash3);
+    }
+
+    @Test
+    @SmallTest
+    @DisabledOnRavenwood(blockedBy = PackageManager.class)
+    public void testRegisterResourcePathsWithPendingAppInfoUpdate() {
+        final ArrayList<ResourcesKey> createdKeys = new ArrayList<>();
+        final ResourcesManager resourcesManager = new ResourcesManager() {
+            @Override
+            protected AssetManager createAssetManager(@NonNull ResourcesKey key) {
+                createdKeys.add(key);
+                return new AssetManager();
+            }
+
+            @Override
+            protected AssetManager createAssetManager(@NonNull final ResourcesKey key,
+                    ResourcesManager.ApkAssetsSupplier apkSupplier) {
+                return createAssetManager(key);
+            }
+
+            @Override
+            public DisplayMetrics getDisplayMetrics(int displayId, DisplayAdjustments daj) {
+                return mDisplayMetricsMap.get(displayId);
+            }
+        };
+        ResourcesManager.setInstance(resourcesManager);
+
+        try {
+            Resources tmpResources = resourcesManager.getResources(null, APP_ONE_RES_DIR,
+                    null, null, null, null, null, null,
+                    CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null);
+            assertNotNull(tmpResources);
+
+            ApplicationInfo appInfo = new ApplicationInfo();
+            appInfo.packageName = "com.android.frameworks.coretests";
+            appInfo.uid = android.os.Process.myUid();
+            appInfo.sourceDir = APP_ONE_RES_DIR;
+            appInfo.splitSourceDirs = new String[] { APP_ONE_RES_SPLIT_DIR };
+            resourcesManager.appendPendingAppInfoUpdate(new String[] { APP_ONE_RES_DIR }, appInfo);
+
+            ApplicationInfo libInfo = new ApplicationInfo();
+            libInfo.packageName = TEST_LIB;
+            libInfo.sourceDir = "/path/to/library.apk";
+            resourcesManager.registerResourcePaths(TEST_LIB, libInfo);
+
+            boolean foundBoth = false;
+            for (ResourcesKey key : createdKeys) {
+                final var splits = key.mSplitResDirs;
+                final var libs = key.mLibDirs;
+                final boolean hasSplit = splits != null
+                        && Arrays.asList(splits).contains(APP_ONE_RES_SPLIT_DIR);
+                final boolean hasLib = libs != null
+                        && Arrays.asList(libs).contains("/path/to/library.apk");
+                if (hasSplit && hasLib) {
+                    foundBoth = true;
+                    break;
+                }
+            }
+            assertTrue("Recreated ResourcesKey did not contain both "
+                    + "split path and library path", foundBoth);
+        } finally {
+            ResourcesManager.setInstance(mOldResourcesManager);
+        }
+    }
+
+    @Test
+    @SmallTest
+    @DisabledOnRavenwood(blockedBy = PackageManager.class)
+    public void testRegisterResourcePathsReverseOrder() {
+        final ArrayList<ResourcesKey> createdKeys = new ArrayList<>();
+        final ResourcesManager resourcesManager = new ResourcesManager() {
+            @Override
+            protected AssetManager createAssetManager(@NonNull ResourcesKey key) {
+                createdKeys.add(key);
+                return new AssetManager();
+            }
+
+            @Override
+            protected AssetManager createAssetManager(@NonNull final ResourcesKey key,
+                    ResourcesManager.ApkAssetsSupplier apkSupplier) {
+                return createAssetManager(key);
+            }
+
+            @Override
+            public DisplayMetrics getDisplayMetrics(int displayId, DisplayAdjustments daj) {
+                return mDisplayMetricsMap.get(displayId);
+            }
+        };
+        ResourcesManager.setInstance(resourcesManager);
+
+        try {
+            // 1. Initial resource creation
+            Resources tmpResources = resourcesManager.getResources(null, APP_ONE_RES_DIR,
+                    null, null, null, null, null, null,
+                    CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null);
+            assertNotNull(tmpResources);
+
+            // 2. Register library paths first (WebView init simulation)
+            ApplicationInfo libInfo = new ApplicationInfo();
+            libInfo.packageName = TEST_LIB;
+            libInfo.sourceDir = "/path/to/library.apk";
+            resourcesManager.registerResourcePaths(TEST_LIB, libInfo);
+
+            // Verify library path is applied
+            boolean foundLib = false;
+            for (ResourcesKey key : createdKeys) {
+                final var libs = key.mLibDirs;
+                if (libs != null && Arrays.asList(libs).contains("/path/to/library.apk")) {
+                    foundLib = true;
+                    break;
+                }
+            }
+            assertTrue("Recreated ResourcesKey did not contain library path", foundLib);
+
+            // 3. Queue split update (APK update simulation)
+            ApplicationInfo appInfo = new ApplicationInfo();
+            appInfo.packageName = "com.android.frameworks.coretests";
+            appInfo.uid = android.os.Process.myUid();
+            appInfo.sourceDir = APP_ONE_RES_DIR;
+            appInfo.splitSourceDirs = new String[] { APP_ONE_RES_SPLIT_DIR };
+            resourcesManager.appendPendingAppInfoUpdate(
+                    new String[] { APP_ONE_RES_DIR }, appInfo);
+
+            // 4. Trigger flush (simulate next resource lookup or configuration change
+            // applying updates)
+            resourcesManager.applyAllPendingAppInfoUpdates();
+
+            // Verify that the active resources key now contains BOTH the library path and
+            // the split path
+            boolean foundBoth = false;
+            for (ResourcesKey key : createdKeys) {
+                final var splits = key.mSplitResDirs;
+                final var libs = key.mLibDirs;
+                final boolean hasSplit = splits != null
+                        && Arrays.asList(splits).contains(APP_ONE_RES_SPLIT_DIR);
+                final boolean hasLib = libs != null
+                        && Arrays.asList(libs).contains("/path/to/library.apk");
+                if (hasSplit && hasLib) {
+                    foundBoth = true;
+                    break;
+                }
+            }
+            assertTrue("Final ResourcesKey did not contain both split path and library path",
+                    foundBoth);
+        } finally {
+            ResourcesManager.setInstance(mOldResourcesManager);
+        }
+    }
+
+    @Test
+    @SmallTest
+    @DisabledOnRavenwood(blockedBy = PackageManager.class)
+    public void testRegisterPathWithExistingResourcesNotUpToDate()
+            throws PackageManager.NameNotFoundException, IOException, InterruptedException {
+        File filesDir = getContext().getFilesDir();
+        File tmpName = new File(filesDir, "tmp_not_uptodate.apk");
+        ApplicationInfo appInfo = getPackageManager().getApplicationInfo(TEST_LIB, 0);
+        try {
+            Files.copy(Path.of(appInfo.sourceDir), tmpName.toPath());
+
+            ResourcesManager.setInstance(mOldResourcesManager);
+            Resources tmpResources = ResourcesManager.getInstance().getResources(null,
+                    tmpName.toString(),
+                    null, null, null, null, null, null,
+                    CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null);
+            assertNotNull(tmpResources);
+            ResourcesImpl oriResImpl = tmpResources.getImpl();
+            assertTrue(tmpResources.getAssets().isUpToDate());
+
+            // Create an unmanaged Resources object pointing to the same APK.
+            final DisplayMetrics metrics = new DisplayMetrics();
+            metrics.setToDefaults();
+            final Configuration config = new Configuration();
+            config.setToDefaults();
+            final AssetManager unmanagedAssets = new AssetManager();
+            unmanagedAssets.addApkKeys(
+                    Collections.singletonList(new ResourcesManager.ApkKey(
+                            tmpName.toString(), false, false)), false);
+            Resources unmanagedResources = new Resources(unmanagedAssets, metrics, config);
+            ResourcesImpl oriUnmanagedResImpl = unmanagedResources.getImpl();
+            assertTrue(unmanagedResources.getAssets().isUpToDate());
+
+            // Simulate an APK update / dynamic feature split installation by modifying timestamp.
+            Files.copy(Path.of(appInfo.sourceDir), tmpName.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING);
+            tmpName.setLastModified(System.currentTimeMillis() + 5000);
+            assertFalse(tmpResources.getAssets().isUpToDate());
+            assertFalse(unmanagedResources.getAssets().isUpToDate());
+
+            ResourcesManager.getInstance().registerResourcePaths("test_not_uptodate_lib", appInfo);
+
+            assertNotSame(oriResImpl, tmpResources.getImpl());
+            assertTrue(containsPath(TEST_LIB, tmpResources.getAssets().getApkAssets()));
+
+            assertNotSame(oriUnmanagedResImpl, unmanagedResources.getImpl());
+            assertTrue(containsPath(TEST_LIB, unmanagedResources.getAssets().getApkAssets()));
+        } finally {
+            Files.deleteIfExists(tmpName.toPath());
+        }
+    }
+
+    @Test
+    @SmallTest
+    @DisabledOnRavenwood(blockedBy = PackageManager.class)
+    @SuppressWarnings("AssertionFailureIgnored")
+    public void testRegisterPathWithExistingResourcesConcurrent() throws Exception {
+        final Map<AssetManager, ResourcesKey> assetToKeyMap =
+                Collections.synchronizedMap(new HashMap<>());
+        final ResourcesManager resourcesManager = new ResourcesManager() {
+            @Override
+            protected AssetManager createAssetManager(@NonNull ResourcesKey key) {
+                AssetManager assets = new AssetManager();
+                assetToKeyMap.put(assets, key);
+                return assets;
+            }
+
+            @Override
+            protected AssetManager createAssetManager(@NonNull final ResourcesKey key,
+                    ResourcesManager.ApkAssetsSupplier apkSupplier) {
+                return createAssetManager(key);
+            }
+
+            @Override
+            public DisplayMetrics getDisplayMetrics(int displayId, DisplayAdjustments daj) {
+                return mDisplayMetricsMap.get(displayId);
+            }
+        };
+        ResourcesManager.setInstance(resourcesManager);
+
+        try {
+            Resources tmpResources = resourcesManager.getResources(null, APP_ONE_RES_DIR,
+                    null, null, null, null, null, null,
+                    CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null);
+            assertNotNull(tmpResources);
+
+            final int iterations = 20;
+            final Throwable[] threadExceptions = new Throwable[2];
+            final CountDownLatch latch = new CountDownLatch(1);
+            final java.util.concurrent.Semaphore splitSem = new java.util.concurrent.Semaphore(0);
+            final java.util.concurrent.Semaphore libSem = new java.util.concurrent.Semaphore(0);
+
+            final Thread[] threads = new Thread[2];
+
+            threads[0] = new Thread(() -> {
+                try {
+                    latch.await();
+                    for (int i = 0; i < iterations; i++) {
+                        splitSem.acquire(); // Wait for apkUpdateThread to queue split i
+
+                        ApplicationInfo info = new ApplicationInfo();
+                        info.packageName = TEST_LIB + "_concurrent_" + i;
+                        info.sourceDir = "/path/to/library_" + i + ".apk";
+                        resourcesManager.registerResourcePaths(TEST_LIB + "_concurrent_" + i, info);
+
+                        // Verify that immediately after registration, the active resources key
+                        // contains the current split that was queued by the other thread.
+                        AssetManager activeAssets = tmpResources.getAssets();
+                        ResourcesKey activeKey = assetToKeyMap.get(activeAssets);
+                        assertNotNull("Active ResourcesKey not found in mock mapping", activeKey);
+                        final var splits = activeKey.mSplitResDirs;
+                        String expectedSplit = APP_ONE_RES_SPLIT_DIR + "_" + i;
+                        if (splits == null || !Arrays.asList(splits).contains(expectedSplit)) {
+                            StringBuilder sb = new StringBuilder();
+                            sb.append("Missing active split path: ")
+                                    .append(expectedSplit)
+                                    .append("\nActive splits:\n");
+                            if (splits != null) {
+                                for (String split : splits) {
+                                    sb.append("  ").append(split).append("\n");
+                                }
+                            }
+                            Assert.fail(sb.toString());
+                        }
+
+                        libSem.release(); // Signal apkUpdateThread to proceed to next iteration
+                        Thread.sleep(2);
+                    }
+                } catch (Throwable t) {
+                    threadExceptions[0] = t;
+                    if (threads[1] != null) {
+                        threads[1].interrupt(); // Interrupt apkUpdateThread
+                    }
+                    libSem.release(); // Avoid blocking the other thread on failure
+                }
+            });
+
+            threads[1] = new Thread(() -> {
+                try {
+                    latch.await();
+                    for (int i = 0; i < iterations; i++) {
+                        ApplicationInfo appInfo = new ApplicationInfo();
+                        appInfo.packageName = "com.android.frameworks.coretests";
+                        appInfo.uid = android.os.Process.myUid();
+                        appInfo.sourceDir = APP_ONE_RES_DIR;
+
+                        // Simulate accumulating splits
+                        String[] splits = new String[i + 1];
+                        for (int j = 0; j <= i; j++) {
+                            splits[j] = APP_ONE_RES_SPLIT_DIR + "_" + j;
+                        }
+                        appInfo.splitSourceDirs = splits;
+
+                        // Queue the split update
+                        resourcesManager.appendPendingAppInfoUpdate(
+                                new String[] { APP_ONE_RES_DIR }, appInfo);
+
+                        splitSem.release(); // Signal webViewThread that split i is queued
+                        libSem.acquire(); // Wait for webViewThread to finish verifying iteration i
+
+                        Thread.sleep(2);
+                    }
+                } catch (Throwable t) {
+                    threadExceptions[1] = t;
+                    if (threads[0] != null) {
+                        threads[0].interrupt(); // Interrupt webViewThread
+                    }
+                    splitSem.release(); // Avoid blocking the other thread on failure
+                }
+            });
+
+            Thread webViewThread = threads[0];
+            Thread apkUpdateThread = threads[1];
+
+            webViewThread.start();
+            apkUpdateThread.start();
+
+            latch.countDown();
+
+            webViewThread.join(10000);
+            apkUpdateThread.join(10000);
+
+            if (threadExceptions[0] != null) {
+                if (apkUpdateThread.isAlive()) {
+                    apkUpdateThread.interrupt();
+                }
+                Assert.fail("WebView thread failed: " + threadExceptions[0]);
+            }
+            if (threadExceptions[1] != null) {
+                if (webViewThread.isAlive()) {
+                    webViewThread.interrupt();
+                }
+                Assert.fail("APK Update thread failed: " + threadExceptions[1]);
+            }
+
+            if (webViewThread.isAlive()) {
+                webViewThread.interrupt();
+                Assert.fail("WebView thread timed out");
+            }
+            if (apkUpdateThread.isAlive()) {
+                apkUpdateThread.interrupt();
+                Assert.fail("APK Update thread timed out");
+            }
+        } finally {
+            ResourcesManager.setInstance(mOldResourcesManager);
+        }
+    }
+
+    @Test
+    @SmallTest
+    @DisabledOnRavenwood(blockedBy = PackageManager.class)
+    public void testRedirectResourcesWithClosedAssetManagerDoesNotCrash()
+            throws PackageManager.NameNotFoundException {
+        final DisplayMetrics metrics = new DisplayMetrics();
+        metrics.setToDefaults();
+        final Configuration config = new Configuration();
+        config.setToDefaults();
+        // Create an AssetManager with at least one key to match test design.
+        String apkPath = getContext().getApplicationInfo().sourceDir;
+        final var assets = new AssetManager();
+        assets.addApkKeys(Collections.singletonList(
+                new ResourcesManager.ApkKey(apkPath, false, false)), false);
+        Resources resources = new Resources(assets, metrics, config);
+
+        mResourcesManager.registerAllResourcesReference(resources);
+
+        assets.close();
+
+        // Trigger redirect. We need to register a new library path to trigger it.
+        // We need a valid ApplicationInfo.
+        ApplicationInfo appInfo = getPackageManager().getApplicationInfo(TEST_LIB, 0);
+
+        // This should not crash.
+        Resources.registerResourcePaths(TEST_LIB, appInfo);
+    }
+
+    @Test
+    @SmallTest
+    @DisabledOnRavenwood(blockedBy = PackageManager.class)
+    public void testRegisterResourcePathsWithDeletedApkFile()
+            throws PackageManager.NameNotFoundException, IOException {
+        File filesDir = getContext().getFilesDir();
+        File tmpName = new File(filesDir, "tmp_deleted.apk");
+        ApplicationInfo appInfo = getPackageManager().getApplicationInfo(TEST_LIB, 0);
+        try {
+            Files.copy(Path.of(appInfo.sourceDir), tmpName.toPath());
+
+            ResourcesManager.setInstance(mOldResourcesManager);
+            Resources tmpResources = ResourcesManager.getInstance().getResources(null,
+                    tmpName.toString(),
+                    null, null, null, null, null, null,
+                    CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null);
+            assertNotNull(tmpResources);
+            assertTrue(tmpResources.getAssets().isUpToDate());
+
+            // Delete the APK file on disk so that isUpToDate() becomes false.
+            assertTrue(tmpName.delete());
+            assertFalse(tmpResources.getAssets().isUpToDate());
+
+            // Registering a library path should NOT attempt to reload the deleted base APK
+            // from disk and should NOT throw a FileNotFoundException or crash.
+            ResourcesManager.getInstance().registerResourcePaths("test_deleted_lib", appInfo);
+            assertTrue(containsPath(TEST_LIB, tmpResources.getAssets().getApkAssets()));
+        } finally {
+            if (tmpName.exists()) {
+                tmpName.delete();
+            }
+            ResourcesManager.setInstance(mOldResourcesManager);
+        }
     }
 
     private static boolean containsPath(String substring, ApkAssets[] assets) {
