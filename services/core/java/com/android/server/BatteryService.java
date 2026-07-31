@@ -342,6 +342,16 @@ public final class BatteryService extends SystemService {
     BatteryPropertiesRegistrar mBatteryPropertiesRegistrar;
     private final RemoteCallbackList<IBatteryStateListener> mBatteryStateListeners;
     private int mLastNotifiedBatteryLevel = -1;
+    private int mLastNotifiedBatteryStatus = -1;
+    private boolean mLastNotifiedPluggedIn = false;
+    private int mLastNotifiedPluggedType = -1;
+    private boolean mLastNotifiedBatteryDefenderActive = false;
+    private boolean mLastNotifiedIncompatibleCharging = false;
+    private boolean mLastNotifiedPowerSave = false;
+    private boolean mLastNotifiedExtremePowerSave = false;
+    private boolean mLastNotifiedStateUnknown = false;
+    private boolean mLastNotifiedShowBatteryPercentSetting = false;
+    private long mLastNotifiedBatteryTimeRemainingEstimate = -1;
     private ArrayDeque<Bundle> mBatteryLevelsEventQueue;
     private long mLastBatteryLevelChangedSentMs;
 
@@ -444,15 +454,22 @@ public final class BatteryService extends SystemService {
             }
             case MSG_CHECK_AND_NOTIFY_BATTERY_STATE_CHANGES: {
                 final SomeArgs args = (SomeArgs) msg.obj;
-                final int flags;
                 final int batteryLevel;
+                final int batteryStatus;
+                final boolean batteryPresent;
+                final int chargingState;
+                final int plugType;
                 try {
-                    flags = args.argi1;
-                    batteryLevel = args.argi2;
+                    batteryLevel = args.argi1;
+                    batteryStatus = args.argi2;
+                    batteryPresent = args.argi3 != 0;
+                    chargingState = args.argi4;
+                    plugType = args.argi5;
                 } finally {
                     args.recycle();
                 }
-                checkAndNotifyBatteryStateChanges(flags, batteryLevel);
+                checkAndNotifyBatteryStateChanges(batteryLevel, batteryStatus, batteryPresent,
+                        chargingState, plugType);
                 return true;
             }
         }
@@ -517,25 +534,8 @@ public final class BatteryService extends SystemService {
                             RemoteCallbackList.FROZEN_CALLEE_POLICY_DROP)
                     .setExecutor(new HandlerExecutor(mHandler))
                     .setInterfaceUnfrozenCallback((rcl, listener, cookie) -> {
-                        int propertiesFilter = (Integer) cookie;
-                        synchronized (mLock) {
-                            final int batteryLevel = mHealthInfo != null
-                                    ? mHealthInfo.batteryLevel : UNKNOWN_BATTERY_LEVEL;
-                            BatteryState fullState = new BatteryState.Builder()
-                                    .setBatteryLevel(batteryLevel)
-                                    .build();
-                            try {
-                                ((IBatteryStateListener) listener).onStateChanged(
-                                        propertiesFilter,
-                                        filterBatteryState(propertiesFilter, fullState));
-                            } catch (RemoteException e) {
-                                Slog.e(TAG, "Failed to notify listener onStateChanged on "
-                                        + "unfreeze: " + listener, e);
-                                // We do not rethrow the RemoteException because the
-                                // listener process may have died. RemoteCallbackList will
-                                // automatically handle unlinking and removing dead listeners.
-                            }
-                        }
+                        notifyListenerWithLatestState(
+                                (IBatteryStateListener) listener, (Integer) cookie);
                     })
                     .build();
         } else {
@@ -814,6 +814,9 @@ public final class BatteryService extends SystemService {
     }
 
     private void processValuesLocked(boolean force) {
+        if (mHealthInfo == null) {
+            return;
+        }
         boolean logOutlier = false;
         long dischargeDuration = 0;
         @BatteryManager.BatteryChargingPolicy int translatedChargingPolicy;
@@ -1061,17 +1064,13 @@ public final class BatteryService extends SystemService {
                 mLastBroadcastBatteryCapacityLevel = mHealthInfo.batteryCapacityLevel;
             }
 
-            int changedFlags = 0;
-            if (android.os.Flags.batteryStateChangeListener()
-                    && mHealthInfo.batteryLevel != mLastNotifiedBatteryLevel) {
-                changedFlags |= BatteryStateFlags.FLAG_BATTERY_LEVEL;
-            }
-            if (changedFlags != 0) {
-                mLastNotifiedBatteryLevel = mHealthInfo.batteryLevel;
-
+            if (android.os.Flags.batteryStateChangeListener()) {
                 final SomeArgs args = SomeArgs.obtain();
-                args.argi1 = changedFlags;
-                args.argi2 = mHealthInfo.batteryLevel;
+                args.argi1 = mHealthInfo.batteryLevel;
+                args.argi2 = mHealthInfo.batteryStatus;
+                args.argi3 = mHealthInfo.batteryPresent ? 1 : 0;
+                args.argi4 = mHealthInfo.chargingState;
+                args.argi5 = mPlugType;
                 mHandler.obtainMessage(MSG_CHECK_AND_NOTIFY_BATTERY_STATE_CHANGES, args)
                         .sendToTarget();
             }
@@ -1976,29 +1975,297 @@ public final class BatteryService extends SystemService {
         if ((propertiesFilter & BatteryStateFlags.FLAG_BATTERY_LEVEL) != 0) {
             builder.setBatteryLevel(fullState.getBatteryLevel());
         }
+        if ((propertiesFilter & BatteryStateFlags.FLAG_BATTERY_STATUS) != 0) {
+            builder.setBatteryStatus(fullState.getBatteryStatus());
+        }
+        if ((propertiesFilter & BatteryStateFlags.FLAG_PLUGGED_IN) != 0) {
+            builder.setPluggedIn(fullState.isPluggedIn());
+        }
+        if ((propertiesFilter & BatteryStateFlags.FLAG_BATTERY_DEFENDER_ACTIVE) != 0) {
+            builder.setBatteryDefenderActive(fullState.isBatteryDefenderActive());
+        }
+        if ((propertiesFilter & BatteryStateFlags.FLAG_INCOMPATIBLE_CHARGING) != 0) {
+            builder.setIncompatibleCharging(fullState.isIncompatibleCharging());
+        }
+        if ((propertiesFilter & BatteryStateFlags.FLAG_POWER_SAVE) != 0) {
+            builder.setPowerSaveEnabled(fullState.isPowerSaveEnabled());
+        }
+        if ((propertiesFilter & BatteryStateFlags.FLAG_EXTREME_POWER_SAVE) != 0) {
+            builder.setExtremePowerSaveEnabled(fullState.isExtremePowerSaveEnabled());
+        }
+        if ((propertiesFilter & BatteryStateFlags.FLAG_STATE_UNKNOWN) != 0) {
+            builder.setStateUnknown(fullState.isStateUnknown());
+        }
+        if ((propertiesFilter & BatteryStateFlags.FLAG_SHOW_BATTERY_PERCENT_SETTING) != 0) {
+            builder.setShowBatteryPercentSettingEnabled(
+                    fullState.isShowBatteryPercentSettingEnabled());
+        }
+        if ((propertiesFilter & BatteryStateFlags.FLAG_BATTERY_TIME_REMAINING_ESTIMATE) != 0) {
+            builder.setBatteryTimeRemainingEstimateMillis(
+                    fullState.getBatteryTimeRemainingEstimateMillis());
+        }
+        if ((propertiesFilter & BatteryStateFlags.FLAG_PLUGGED_TYPE) != 0) {
+            builder.setPluggedType(fullState.getPluggedType());
+        }
         return builder.build();
     }
 
-    private void checkAndNotifyBatteryStateChanges(int flags, int batteryLevel) {
+    private void notifyListenerWithLatestState(
+            IBatteryStateListener listener, int propertiesFilter) {
+        final PowerManager powerManager = mContext.getSystemService(PowerManager.class);
+        final boolean powerSave = ((propertiesFilter & BatteryStateFlags.FLAG_POWER_SAVE) != 0)
+                ? (powerManager != null && powerManager.isPowerSaveMode())
+                : false;
+        final boolean showPercent =
+                ((propertiesFilter & BatteryStateFlags.FLAG_SHOW_BATTERY_PERCENT_SETTING) != 0)
+                ? (Settings.System.getIntForUser(
+                        mContext.getContentResolver(),
+                        Settings.System.SHOW_BATTERY_PERCENT,
+                        0,
+                        UserHandle.USER_CURRENT) != 0)
+                : false;
+        final long timeRemaining =
+                ((propertiesFilter & BatteryStateFlags.FLAG_BATTERY_TIME_REMAINING_ESTIMATE) != 0)
+                ? getBatteryTimeRemaining()
+                : 0;
+        final boolean incompatibleCharging =
+                ((propertiesFilter & BatteryStateFlags.FLAG_INCOMPATIBLE_CHARGING) != 0)
+                ? isIncompatibleCharging()
+                : false;
+
+        final int batteryLevel;
+        final int batteryStatus;
+        final boolean pluggedIn;
+        final boolean batteryDefenderActive;
+        final boolean stateUnknown;
+        final int pluggedType;
+
+        synchronized (mLock) {
+            if (mHealthInfo != null) {
+                batteryLevel = mHealthInfo.batteryLevel;
+                batteryStatus = mHealthInfo.batteryStatus;
+                pluggedIn = mPlugType != BATTERY_PLUGGED_NONE;
+                batteryDefenderActive = mHealthInfo.chargingState
+                        == BatteryManager.CHARGING_POLICY_ADAPTIVE_LONGLIFE;
+                stateUnknown = !mHealthInfo.batteryPresent;
+                pluggedType = mPlugType;
+            } else {
+                batteryLevel = UNKNOWN_BATTERY_LEVEL;
+                batteryStatus = BatteryManager.BATTERY_STATUS_UNKNOWN;
+                pluggedIn = false;
+                batteryDefenderActive = false;
+                stateUnknown = true;
+                pluggedType = 0;
+            }
+        }
+
+        BatteryState fullState = buildBatteryState(batteryLevel, batteryStatus, pluggedIn,
+                pluggedType, batteryDefenderActive, incompatibleCharging, stateUnknown,
+                powerSave, false, showPercent, timeRemaining);
+        try {
+            listener.onStateChanged(propertiesFilter,
+                    filterBatteryState(propertiesFilter, fullState));
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Failed to notify listener onStateChanged: " + listener, e);
+            // We do not rethrow the RemoteException because the listener process
+            // may have died. RemoteCallbackList will automatically handle unlinking
+            // and removing dead listeners.
+        }
+    }
+
+    private BatteryState buildBatteryState(
+            int batteryLevel,
+            int batteryStatus,
+            boolean pluggedIn,
+            int pluggedType,
+            boolean batteryDefenderActive,
+            boolean incompatibleCharging,
+            boolean stateUnknown,
+            boolean powerSave,
+            boolean extremePowerSave,
+            boolean showPercent,
+            long timeRemaining) {
+        return new BatteryState.Builder()
+                .setBatteryLevel(batteryLevel)
+                .setBatteryStatus(batteryStatus)
+                .setPluggedIn(pluggedIn)
+                .setPluggedType(pluggedType)
+                .setBatteryDefenderActive(batteryDefenderActive)
+                .setIncompatibleCharging(incompatibleCharging)
+                .setStateUnknown(stateUnknown)
+                .setPowerSaveEnabled(powerSave)
+                .setExtremePowerSaveEnabled(extremePowerSave)
+                .setShowBatteryPercentSettingEnabled(showPercent)
+                .setBatteryTimeRemainingEstimateMillis(timeRemaining)
+                .build();
+    }
+
+    private long getBatteryTimeRemaining() {
+        try {
+            return mBatteryStats != null ? mBatteryStats.computeBatteryTimeRemaining() : -1;
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Failed to compute battery time remaining estimate", e);
+            return -1;
+        }
+    }
+
+    private void checkAndNotifyBatteryStateChanges(
+            int batteryLevel,
+            int batteryStatus,
+            boolean batteryPresent,
+            int chargingState,
+            int plugType) {
+        if (!android.os.Flags.batteryStateChangeListener()) {
+            return;
+        }
+
         if (mBatteryStateListeners.getRegisteredCallbackCount() == 0) {
             return;
         }
-        final BatteryState fullState = new BatteryState.Builder()
-                .setBatteryLevel(batteryLevel)
-                .build();
-        mBatteryStateListeners.broadcast((listener, cookie) -> {
-            int propertiesFilter = (Integer) cookie;
-            int matchedFlags = flags & propertiesFilter;
-            if (matchedFlags != 0) {
-                try {
-                    listener.onStateChanged(matchedFlags,
-                            filterBatteryState(matchedFlags, fullState));
-                } catch (RemoteException e) {
-                    Slog.e(TAG, "Failed to notify listener onStateChanged: "
-                            + listener, e);
-                }
-            }
+
+        final int[] combinedFilterHolder = new int[1];
+        mBatteryStateListeners.broadcastForEachCookie(cookie -> {
+            combinedFilterHolder[0] |= (Integer) cookie;
         });
+
+        int combinedFilter = combinedFilterHolder[0];
+        if (combinedFilter == 0) {
+            return;
+        }
+
+        PowerManager powerManager = mContext.getSystemService(PowerManager.class);
+        boolean powerSave = ((combinedFilter & BatteryStateFlags.FLAG_POWER_SAVE) != 0)
+                ? (powerManager != null && powerManager.isPowerSaveMode())
+                : false;
+        boolean showPercent =
+                ((combinedFilter & BatteryStateFlags.FLAG_SHOW_BATTERY_PERCENT_SETTING) != 0)
+                ? (Settings.System.getIntForUser(
+                        mContext.getContentResolver(),
+                        Settings.System.SHOW_BATTERY_PERCENT,
+                        0,
+                        UserHandle.USER_CURRENT) != 0)
+                : false;
+        long timeRemaining =
+                ((combinedFilter & BatteryStateFlags.FLAG_BATTERY_TIME_REMAINING_ESTIMATE) != 0)
+                ? getBatteryTimeRemaining()
+                : 0;
+        boolean incompatibleCharging =
+                ((combinedFilter & BatteryStateFlags.FLAG_INCOMPATIBLE_CHARGING) != 0)
+                ? isIncompatibleCharging()
+                : false;
+
+        int changedFlags = 0;
+        synchronized (mLock) {
+            int targetBatteryLevel = ((combinedFilter & BatteryStateFlags.FLAG_BATTERY_LEVEL) != 0)
+                    ? batteryLevel : mLastNotifiedBatteryLevel;
+            if (targetBatteryLevel != mLastNotifiedBatteryLevel) {
+                changedFlags |= BatteryStateFlags.FLAG_BATTERY_LEVEL;
+            }
+
+            int targetBatteryStatus =
+                    ((combinedFilter & BatteryStateFlags.FLAG_BATTERY_STATUS) != 0)
+                    ? batteryStatus : mLastNotifiedBatteryStatus;
+            if (targetBatteryStatus != mLastNotifiedBatteryStatus) {
+                changedFlags |= BatteryStateFlags.FLAG_BATTERY_STATUS;
+            }
+
+            boolean targetPluggedIn = ((combinedFilter & BatteryStateFlags.FLAG_PLUGGED_IN) != 0)
+                    ? (plugType != BATTERY_PLUGGED_NONE) : mLastNotifiedPluggedIn;
+            if (targetPluggedIn != mLastNotifiedPluggedIn) {
+                changedFlags |= BatteryStateFlags.FLAG_PLUGGED_IN;
+            }
+
+            boolean targetBatteryDefenderActive =
+                    ((combinedFilter & BatteryStateFlags.FLAG_BATTERY_DEFENDER_ACTIVE) != 0)
+                    ? (chargingState == BatteryManager.CHARGING_POLICY_ADAPTIVE_LONGLIFE)
+                    : mLastNotifiedBatteryDefenderActive;
+            if (targetBatteryDefenderActive != mLastNotifiedBatteryDefenderActive) {
+                changedFlags |= BatteryStateFlags.FLAG_BATTERY_DEFENDER_ACTIVE;
+            }
+
+            if ((combinedFilter & BatteryStateFlags.FLAG_INCOMPATIBLE_CHARGING) != 0
+                    && incompatibleCharging != mLastNotifiedIncompatibleCharging) {
+                changedFlags |= BatteryStateFlags.FLAG_INCOMPATIBLE_CHARGING;
+            }
+
+            if ((combinedFilter & BatteryStateFlags.FLAG_POWER_SAVE) != 0
+                    && powerSave != mLastNotifiedPowerSave) {
+                changedFlags |= BatteryStateFlags.FLAG_POWER_SAVE;
+            }
+
+            // Extreme power save is not supported in the AOSP system server yet.
+            // Hardcode to false for now, matching getProperty().
+            boolean extremePowerSave =
+                    ((combinedFilter & BatteryStateFlags.FLAG_EXTREME_POWER_SAVE) != 0)
+                    ? false : mLastNotifiedExtremePowerSave;
+            if (extremePowerSave != mLastNotifiedExtremePowerSave) {
+                changedFlags |= BatteryStateFlags.FLAG_EXTREME_POWER_SAVE;
+            }
+
+            boolean targetStateUnknown =
+                    ((combinedFilter & BatteryStateFlags.FLAG_STATE_UNKNOWN) != 0)
+                    ? !batteryPresent : mLastNotifiedStateUnknown;
+            if (targetStateUnknown != mLastNotifiedStateUnknown) {
+                changedFlags |= BatteryStateFlags.FLAG_STATE_UNKNOWN;
+            }
+
+            if ((combinedFilter & BatteryStateFlags.FLAG_SHOW_BATTERY_PERCENT_SETTING) != 0
+                    && showPercent != mLastNotifiedShowBatteryPercentSetting) {
+                changedFlags |= BatteryStateFlags.FLAG_SHOW_BATTERY_PERCENT_SETTING;
+            }
+
+            if ((combinedFilter & BatteryStateFlags.FLAG_BATTERY_TIME_REMAINING_ESTIMATE) != 0
+                    && timeRemaining != mLastNotifiedBatteryTimeRemainingEstimate) {
+                changedFlags |= BatteryStateFlags.FLAG_BATTERY_TIME_REMAINING_ESTIMATE;
+            }
+
+            int targetPluggedType = ((combinedFilter & BatteryStateFlags.FLAG_PLUGGED_TYPE) != 0)
+                    ? plugType : mLastNotifiedPluggedType;
+            if (targetPluggedType != mLastNotifiedPluggedType) {
+                changedFlags |= BatteryStateFlags.FLAG_PLUGGED_TYPE;
+            }
+
+            if (changedFlags != 0) {
+                mLastNotifiedBatteryLevel = batteryLevel;
+                mLastNotifiedBatteryStatus = batteryStatus;
+                mLastNotifiedPluggedIn = plugType != BATTERY_PLUGGED_NONE;
+                mLastNotifiedPluggedType = plugType;
+                mLastNotifiedBatteryDefenderActive = chargingState
+                        == BatteryManager.CHARGING_POLICY_ADAPTIVE_LONGLIFE;
+                mLastNotifiedIncompatibleCharging = incompatibleCharging;
+                mLastNotifiedPowerSave = powerSave;
+                mLastNotifiedExtremePowerSave = extremePowerSave;
+                mLastNotifiedStateUnknown = !batteryPresent;
+                mLastNotifiedShowBatteryPercentSetting = showPercent;
+                mLastNotifiedBatteryTimeRemainingEstimate = timeRemaining;
+            }
+        }
+
+        if (changedFlags != 0) {
+            final int flags = changedFlags;
+            final BatteryState fullState = buildBatteryState(batteryLevel, batteryStatus,
+                    plugType != BATTERY_PLUGGED_NONE, plugType,
+                    chargingState == BatteryManager.CHARGING_POLICY_ADAPTIVE_LONGLIFE,
+                    incompatibleCharging, !batteryPresent, powerSave,
+                    false, showPercent, timeRemaining);
+
+            mBatteryStateListeners.broadcast((listener, cookie) -> {
+                int filter = (Integer) cookie;
+                int matchedFlags = flags & filter;
+                if (matchedFlags != 0) {
+                    try {
+                        listener.onStateChanged(matchedFlags,
+                                filterBatteryState(matchedFlags, fullState));
+                    } catch (RemoteException e) {
+                        Slog.e(TAG, "Failed to notify listener onStateChanged: "
+                                + listener, e);
+                        // We do not rethrow the RemoteException because the listener
+                        // process may have died. RemoteCallbackList will automatically
+                        // handle unlinking and removing dead listeners.
+                    }
+                }
+            });
+        }
     }
 
     // Reduced IBatteryPropertiesRegistrar that implements getProperty for usage
@@ -2137,24 +2404,11 @@ public final class BatteryService extends SystemService {
             Objects.requireNonNull(listener, "listener cannot be null");
             final boolean registered = mBatteryStateListeners.register(listener, propertiesFilter);
             if (registered) {
+                // Synchronize on mLock to ensure that the initial state notification is enqueued
+                // before any subsequent battery state updates (which also post messages to the
+                // handler under mLock).
                 synchronized (mLock) {
-                    final int batteryLevel = mHealthInfo != null
-                            ? mHealthInfo.batteryLevel : UNKNOWN_BATTERY_LEVEL;
-                    mHandler.post(() -> {
-                        BatteryState fullState = new BatteryState.Builder()
-                                .setBatteryLevel(batteryLevel)
-                                .build();
-                        try {
-                            listener.onStateChanged(propertiesFilter,
-                                    filterBatteryState(propertiesFilter, fullState));
-                        } catch (RemoteException e) {
-                            Slog.e(TAG, "Failed to notify listener onStateChanged"
-                                    + " on registration: " + listener, e);
-                            // We do not rethrow the RemoteException because the listener process
-                            // may have died. RemoteCallbackList will automatically handle unlinking
-                            // and removing dead listeners.
-                        }
-                    });
+                    mHandler.post(() -> notifyListenerWithLatestState(listener, propertiesFilter));
                 }
             }
             return registered;
