@@ -35,6 +35,7 @@ import android.app.PropertyInvalidatedCache;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.Signature;
@@ -1803,8 +1804,9 @@ public class AppsFilterImplTest {
             boolean isInitiatingPackageUninstalled) {
         final InstallSource installSource = InstallSource.create(initiatingPackageName,
                 originatingPackageName, installerPackageName, installerPackageUid,
-                installerPackageUid /* originalInstallerUid */,
-                updateOwnerPackageName, installerAttributionTag, /* isOrphaned= */ false,
+                installerPackageUid /* originalInstallerUid */, installerPackageName,
+                updateOwnerPackageName, installerAttributionTag,
+                PackageInstaller.PACKAGE_SOURCE_UNSPECIFIED, /* isOrphaned= */ false,
                 isInitiatingPackageUninstalled);
         return setting -> setting.setInstallSource(installSource);
     }

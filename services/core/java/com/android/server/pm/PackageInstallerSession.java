@@ -299,6 +299,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     private static final String ATTR_INSTALLER_ATTRIBUTION_TAG = "installerAttributionTag";
     private static final String ATTR_INSTALLER_UID = "installerUid";
     private static final String ATTR_ORIGINAL_INSTALLER_UID = "originalInstallerUid";
+    private static final String ATTR_ORIGINAL_INSTALLER_PACKAGE_NAME =
+            "originalInstallerPackageName";
     private static final String ATTR_INITIATING_PACKAGE_NAME =
             "installInitiatingPackageName";
     private static final String ATTR_ORIGINATING_PACKAGE_NAME =
@@ -3095,6 +3097,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             mInstallerUid = newOwnerAppInfo.uid;
             mInstallSource = InstallSource.create(packageName, null /* originatingPackageName */,
                     packageName, mInstallerUid, mInstallSource.mOriginalInstallerUid,
+                    mInstallSource.mOriginalInstallerPackageName,
                     packageName, null /* installerAttributionTag */,
                     params.packageSource);
         } finally {
@@ -7169,6 +7172,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             out.attributeInt(null, ATTR_INSTALLER_UID, mInstallerUid);
             out.attributeInt(null, ATTR_ORIGINAL_INSTALLER_UID,
                     mInstallSource.mOriginalInstallerUid);
+            writeStringAttribute(out, ATTR_ORIGINAL_INSTALLER_PACKAGE_NAME,
+                    mInstallSource.mOriginalInstallerPackageName);
             writeStringAttribute(out, ATTR_INITIATING_PACKAGE_NAME,
                     mInstallSource.mInitiatingPackageName);
             writeStringAttribute(out, ATTR_ORIGINATING_PACKAGE_NAME,
@@ -7371,6 +7376,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                         userId));
         final int originalInstallerUid = in.getAttributeInt(null, ATTR_ORIGINAL_INSTALLER_UID,
                 installerUid);
+        final String originalInstallerPackageName = readStringAttribute(in,
+                ATTR_ORIGINAL_INSTALLER_PACKAGE_NAME);
         final String installInitiatingPackageName =
                 readStringAttribute(in, ATTR_INITIATING_PACKAGE_NAME);
         final String installOriginatingPackageName =
@@ -7559,7 +7566,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
 
         InstallSource installSource = InstallSource.create(installInitiatingPackageName,
                 installOriginatingPackageName, installerPackageName, installPackageUid,
-                originalInstallerUid,
+                originalInstallerUid, originalInstallerPackageName,
                 updateOwnerPackageName, installerAttributionTag, params.packageSource);
         return new PackageInstallerSession(callback, context, pm, sessionProvider,
                 silentUpdatePolicy, installerThread, stagingManager, sessionId, userId,

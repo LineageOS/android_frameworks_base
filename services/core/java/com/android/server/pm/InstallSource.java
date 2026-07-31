@@ -88,6 +88,12 @@ public final class InstallSource {
     final int mOriginalInstallerUid;
 
     /**
+     * Package name of the app that originally created the installation session, if known.
+     */
+    @Nullable
+    final String mOriginalInstallerPackageName;
+
+    /**
      * {@link android.content.Context#getAttributionTag()} of installing context.
      */
     @Nullable
@@ -107,29 +113,19 @@ public final class InstallSource {
     static InstallSource create(@Nullable String initiatingPackageName,
             @Nullable String originatingPackageName, @Nullable String installerPackageName,
             int installerPackageUid, int originalInstallerUid,
-            @Nullable String updateOwnerPackageName,
-            @Nullable String installerAttributionTag, boolean isOrphaned,
-            boolean isInitiatingPackageUninstalled) {
-        return create(initiatingPackageName, originatingPackageName, installerPackageName,
-                installerPackageUid, originalInstallerUid, updateOwnerPackageName,
-                installerAttributionTag, PackageInstaller.PACKAGE_SOURCE_UNSPECIFIED, isOrphaned,
-                isInitiatingPackageUninstalled);
-    }
-
-    static InstallSource create(@Nullable String initiatingPackageName,
-            @Nullable String originatingPackageName, @Nullable String installerPackageName,
-            int installerPackageUid, int originalInstallerUid,
+            @Nullable String originalInstallerPackageName,
             @Nullable String updateOwnerPackageName,
             @Nullable String installerAttributionTag, int packageSource) {
         return create(initiatingPackageName, originatingPackageName, installerPackageName,
-                installerPackageUid, originalInstallerUid, updateOwnerPackageName,
-                installerAttributionTag, packageSource, false /* isOrphaned */,
-                false /* isInitiatingPackageUninstalled */);
+                installerPackageUid, originalInstallerUid, originalInstallerPackageName,
+                updateOwnerPackageName, installerAttributionTag, packageSource,
+                false /* isOrphaned */, false /* isInitiatingPackageUninstalled */);
     }
 
     static InstallSource create(@Nullable String initiatingPackageName,
             @Nullable String originatingPackageName, @Nullable String installerPackageName,
             int installerPackageUid, int originalInstallerUid,
+            @Nullable String originalInstallerPackageName,
             @Nullable String updateOwnerPackageName,
             @Nullable String installerAttributionTag, int packageSource, boolean isOrphaned,
             boolean isInitiatingPackageUninstalled) {
@@ -139,6 +135,7 @@ public final class InstallSource {
                 .setInstallerPackageName(installerPackageName)
                 .setInstallerPackageUid(installerPackageUid)
                 .setOriginalInstallerUid(originalInstallerUid)
+                .setOriginalInstallerPackageName(originalInstallerPackageName)
                 .setUpdateOwnerPackageName(updateOwnerPackageName)
                 .setInstallerAttributionTag(installerAttributionTag)
                 .setPackageSource(packageSource)
@@ -150,6 +147,7 @@ public final class InstallSource {
     private InstallSource(@Nullable String initiatingPackageName,
             @Nullable String originatingPackageName, @Nullable String installerPackageName,
             int installerPackageUid, int originalInstallerUid,
+            @Nullable String originalInstallerPackageName,
             @Nullable String updateOwnerPackageName,
             @Nullable String installerAttributionTag, boolean isOrphaned,
             boolean isInitiatingPackageUninstalled,
@@ -164,6 +162,7 @@ public final class InstallSource {
         mInstallerPackageName = installerPackageName;
         mInstallerPackageUid = installerPackageUid;
         mOriginalInstallerUid = originalInstallerUid;
+        mOriginalInstallerPackageName = originalInstallerPackageName;
         mUpdateOwnerPackageName = updateOwnerPackageName;
         mInstallerAttributionTag = installerAttributionTag;
         mIsOrphaned = isOrphaned;
@@ -197,6 +196,19 @@ public final class InstallSource {
         }
         return new Builder(this)
                 .setUpdateOwnerPackageName(updateOwnerPackageName)
+                .build();
+    }
+
+    /**
+     * Return an InstallSource the same as this one except with the specified
+     * {@link #mOriginalInstallerPackageName}.
+     */
+    InstallSource setOriginalInstallerPackageName(@Nullable String originalInstallerPackageName) {
+        if (Objects.equals(originalInstallerPackageName, mOriginalInstallerPackageName)) {
+            return this;
+        }
+        return new Builder(this)
+                .setOriginalInstallerPackageName(originalInstallerPackageName)
                 .build();
     }
 
@@ -297,6 +309,7 @@ public final class InstallSource {
         @Nullable private String mInstallerPackageName;
         private int mInstallerPackageUid = INVALID_UID;
         private int mOriginalInstallerUid = INVALID_UID;
+        @Nullable private String mOriginalInstallerPackageName;
         @Nullable private String mUpdateOwnerPackageName;
         @Nullable private String mInstallerAttributionTag;
         private boolean mIsOrphaned;
@@ -313,6 +326,7 @@ public final class InstallSource {
             mInstallerPackageName = source.mInstallerPackageName;
             mInstallerPackageUid = source.mInstallerPackageUid;
             mOriginalInstallerUid = source.mOriginalInstallerUid;
+            mOriginalInstallerPackageName = source.mOriginalInstallerPackageName;
             mUpdateOwnerPackageName = source.mUpdateOwnerPackageName;
             mInstallerAttributionTag = source.mInstallerAttributionTag;
             mIsOrphaned = source.mIsOrphaned;
@@ -356,6 +370,13 @@ public final class InstallSource {
             return this;
         }
 
+        /** Sets original installer package name. */
+        public Builder setOriginalInstallerPackageName(
+                @Nullable String originalInstallerPackageName) {
+            mOriginalInstallerPackageName = originalInstallerPackageName;
+            return this;
+        }
+
         /** Sets update owner package name. */
         public Builder setUpdateOwnerPackageName(@Nullable String updateOwnerPackageName) {
             mUpdateOwnerPackageName = updateOwnerPackageName;
@@ -391,10 +412,12 @@ public final class InstallSource {
             final String initiatingPackageName = intern(mInitiatingPackageName);
             final String originatingPackageName = intern(mOriginatingPackageName);
             final String installerPackageName = intern(mInstallerPackageName);
+            final String originalInstallerPackageName = intern(mOriginalInstallerPackageName);
             final String updateOwnerPackageName = intern(mUpdateOwnerPackageName);
 
             if (initiatingPackageName == null && originatingPackageName == null
-                    && installerPackageName == null && updateOwnerPackageName == null
+                    && installerPackageName == null && originalInstallerPackageName == null
+                    && updateOwnerPackageName == null
                     && mInitiatingPackageSignatures == null
                     && !mIsInitiatingPackageUninstalled
                     && mPackageSource == PackageInstaller.PACKAGE_SOURCE_UNSPECIFIED
@@ -405,9 +428,9 @@ public final class InstallSource {
             }
             return new InstallSource(initiatingPackageName, originatingPackageName,
                     installerPackageName, mInstallerPackageUid, mOriginalInstallerUid,
-                    updateOwnerPackageName, mInstallerAttributionTag, mIsOrphaned,
-                    mIsInitiatingPackageUninstalled, mInitiatingPackageSignatures,
-                    mPackageSource);
+                    originalInstallerPackageName, updateOwnerPackageName,
+                    mInstallerAttributionTag, mIsOrphaned, mIsInitiatingPackageUninstalled,
+                    mInitiatingPackageSignatures, mPackageSource);
         }
     }
 }

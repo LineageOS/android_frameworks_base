@@ -5306,6 +5306,7 @@ public class ComputerEngine implements Computer {
         String initiatingPackageName;
         String originatingPackageName;
         String updateOwnerPackageName;
+        String originalInstallerPackageName;
 
         final InstallSource installSource = getInstallSource(packageName, callingUid, userId);
         if (installSource == null) {
@@ -5392,10 +5393,19 @@ public class ComputerEngine implements Computer {
             initiatingPackageSigningInfo = null;
         }
 
-        // TODO(b/485810863): Pass originalInstallerPackageName here
+        if (Flags.getInstallSourceInfoForSession()
+                && checkUidPermission(Manifest.permission.INSTALL_PACKAGES, callingUid)
+                                == PackageManager.PERMISSION_GRANTED
+                && checkUidPermission(Manifest.permission.DEVELOPER_VERIFICATION_AGENT, callingUid)
+                        == PackageManager.PERMISSION_GRANTED) {
+            originalInstallerPackageName = installSource.mOriginalInstallerPackageName;
+        } else {
+            originalInstallerPackageName = null;
+        }
+
         return new InstallSourceInfo(initiatingPackageName, initiatingPackageSigningInfo,
                 originatingPackageName, installerPackageName, updateOwnerPackageName,
-                installSource.mPackageSource);
+                installSource.mPackageSource, originalInstallerPackageName);
     }
 
     @PackageManager.EnabledState

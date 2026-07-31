@@ -1216,8 +1216,9 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
 
         InstallSource installSource = InstallSource.create(installerPackageName,
                 originatingPackageName, requestedInstallerPackageName, requestedInstallerPackageUid,
-                /* originalInstallerUid= */ callingUid, requestedInstallerPackageName,
-                installerAttributionTag, params.packageSource);
+                /* originalInstallerUid= */ callingUid,
+                /* originalInstallerPackageName= */ installerPackageName,
+                requestedInstallerPackageName, installerAttributionTag, params.packageSource);
         final int verificationPolicy;
         synchronized (mDeveloperVerificationPolicyPerUser) {
             verificationPolicy = mDeveloperVerificationPolicyPerUser.get(

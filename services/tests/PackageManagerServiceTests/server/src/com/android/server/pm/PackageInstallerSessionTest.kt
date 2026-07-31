@@ -424,7 +424,8 @@ class PackageInstallerSessionTest {
 
         val installSource = InstallSource.create(
             "testInstallInitiator",
-            "testInstallOriginator", installerPackageName, -1, -1, "testUpdateOwner",
+            "testInstallOriginator", installerPackageName, -1, -1,
+            "testOriginalInstallerPackageName", "testUpdateOwner",
             "testAttributionTag", PackageInstaller.PACKAGE_SOURCE_UNSPECIFIED
         )
 
@@ -624,5 +625,6 @@ class PackageInstallerSessionTest {
         assertThat(expected.mInstallerPackageName).isEqualTo(actual.mInstallerPackageName)
         assertThat(expected.mInitiatingPackageName).isEqualTo(actual.mInitiatingPackageName)
         assertThat(expected.mOriginatingPackageName).isEqualTo(actual.mOriginatingPackageName)
+        assertThat(expected.mOriginalInstallerPackageName).isEqualTo(actual.mOriginalInstallerPackageName)
     }
 }
