@@ -76,6 +76,7 @@ android_test {
         "service-crashrecovery-pre-jarjar",
         "services.devicepolicy",
         "services.net",
+        "services.profcollect",
         "services.supervision",
         "services.usage",
         "services.wallpapereffectsgeneration",
