@@ -1,4 +1,5 @@
 === SCENARIO: Sequential Run (Sharding 1) ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 #RAVENRUNNER-UNSTABLE-START
@@ -79,6 +80,7 @@ RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testFai
 Exit status: 1
 
 === SCENARIO: Parallel Run (Sharding 4) ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 #RAVENRUNNER-UNSTABLE-START
@@ -143,6 +145,8 @@ RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testPas
 RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testPass2 [1;32mPASSED[0m
 RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testPass2 [36mSTARTED[0m
 #RAVENRUNNER-UNSTABLE-END
+Running: [ANDROID_BUILD_TOP]/frameworks/base/ravenwood/scripts/collect-stat-files [STAT_MARKER] RavenRunnerRavenTest1 RavenRunnerRavenTest2 RavenRunnerRavenTest3
+Mocked collect-stat-files: [STAT_MARKER] RavenRunnerRavenTest1 RavenRunnerRavenTest2 RavenRunnerRavenTest3
 
 [1;36mAll tests finished!![0m
 RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32mPASSED[0m: 3 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
@@ -159,6 +163,7 @@ RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testFai
 Exit status: 1
 
 === SCENARIO: Class Filtering (Passing) with Log Path ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 #RAVENRUNNER-UNSTABLE-START
@@ -184,6 +189,7 @@ RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A [1;32
 Exit status: 0
 
 === SCENARIO: Package Filtering ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 #RAVENRUNNER-UNSTABLE-START
@@ -231,6 +237,7 @@ RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B#testFa
 Exit status: 1
 
 === SCENARIO: Hide Disabled Tests with Filter Regex ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 #RAVENRUNNER-UNSTABLE-START
@@ -254,6 +261,7 @@ RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2A [1;32
 Exit status: 0
 
 === SCENARIO: Method Filtering ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 #RAVENRUNNER-UNSTABLE-START
@@ -275,6 +283,7 @@ RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3 [1;32m
 Exit status: 0
 
 === SCENARIO: Process Crash Detection (Should Fail) ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 #RAVENRUNNER-UNSTABLE-START
@@ -298,6 +307,7 @@ RavenRunnerRavenTest4:com.android.ravenwoodtest.ravenrunner.manual.RavenRunnerRa
 Exit status: 1
 
 === SCENARIO: Process Reuse Sequential Run (Sharding 1) ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 #RAVENRUNNER-UNSTABLE-START
@@ -378,6 +388,7 @@ RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testFai
 Exit status: 1
 
 === SCENARIO: Process Reuse Parallel Run (Sharding 4) ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 #RAVENRUNNER-UNSTABLE-START
@@ -442,6 +453,8 @@ RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testPas
 RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testPass2 [1;32mPASSED[0m
 RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testPass2 [36mSTARTED[0m
 #RAVENRUNNER-UNSTABLE-END
+Running: [ANDROID_BUILD_TOP]/frameworks/base/ravenwood/scripts/collect-stat-files [STAT_MARKER] RavenRunnerRavenTest1 RavenRunnerRavenTest2 RavenRunnerRavenTest3
+Mocked collect-stat-files: [STAT_MARKER] RavenRunnerRavenTest1 RavenRunnerRavenTest2 RavenRunnerRavenTest3
 
 [1;36mAll tests finished!![0m
 RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32mPASSED[0m: 3 [90mFAILED[0m: 0 [90mSKIPPED[0m: 0
@@ -458,6 +471,7 @@ RavenRunnerRavenTest3:com.android.ravenwoodtest.ravenrunner.manual.Test3#testFai
 Exit status: 1
 
 === SCENARIO: Process Reuse Crash Detection (Should Fail) ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 #RAVENRUNNER-UNSTABLE-START
@@ -481,6 +495,7 @@ RavenRunnerRavenTest4:com.android.ravenwoodtest.ravenrunner.manual.RavenRunnerRa
 Exit status: 1
 
 === SCENARIO: Build Only ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 Running build command: m ravenwood-runtime ravenrunner RavenRunnerRavenTest1
@@ -488,19 +503,25 @@ Build successful. Skipping tests as requested.
 Exit status: 0
 
 === SCENARIO: Missing Target with -t (Should Fail) ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 Error: Ravenwood runtime directory not found: [ANDROID_BUILD_TOP]/out/host/linux-x86/testcases/ravenwood-runtime
 Exit status: 1
 
 === SCENARIO: Missing Runtime with --no-build-ravenwood-runtime (Should Fail) ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 Running build command: m ravenrunner RavenRunnerRavenTest1
+Ravenrunner update detected. Restarting...
+Progress bar enabled: false
+[1;36mRavenrunner log dir (from $RAVENRUNNER_LOG_DIR): file://[LOG_DIR][0m
 Error: Ravenwood runtime directory not found: [ANDROID_BUILD_TOP]/out/host/linux-x86/testcases/ravenwood-runtime
 Exit status: 1
 
 === SCENARIO: Duplicate Modules (Should Fail) ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Error: Duplicate test module: RavenRunnerRavenTest1
 
 Ravenrunner - A fast, parallel runner for Ravenwood tests.
@@ -527,6 +548,7 @@ Options:
 Exit status: 1
 
 === SCENARIO: Progress Bar Enabled ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: true
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 
@@ -559,6 +581,7 @@ RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32m
 Exit status: 0
 
 === SCENARIO: Progress Bar Disabled by AI Agent (GEMINI_CLI) ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 #RAVENRUNNER-UNSTABLE-START
@@ -584,6 +607,7 @@ RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32m
 Exit status: 0
 
 === SCENARIO: Progress Bar Disabled by AI Agent (ANTIGRAVITY_AGENT) ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 #RAVENRUNNER-UNSTABLE-START
@@ -609,6 +633,7 @@ RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32m
 Exit status: 0
 
 === SCENARIO: Progress Bar Disabled by AI Agent (AI_AGENT) ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: false
 [1;36mRavenrunner log dir: file://[LOG_DIR][0m
 #RAVENRUNNER-UNSTABLE-START
@@ -634,6 +659,7 @@ RavenRunnerRavenTest1:com.android.ravenwoodtest.ravenrunner.manual.Test1 [1;32m
 Exit status: 0
 
 === SCENARIO: Summary Only Mode ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 #RAVENRUNNER-UNSTABLE-START
 #RAVENRUNNER-UNSTABLE-END
 #RAVENRUNNER-UNSTABLE-START
@@ -644,6 +670,7 @@ RavenRunnerRavenTest2:com.android.ravenwoodtest.ravenrunner.manual.Test2B PASSED
 Exit status: 1
 
 === SCENARIO: Self-Update and Restart Mode ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: false
 Ravenrunner log dir: file://[LOG_DIR]
 Running build command: m ravenwood-runtime ravenrunner RavenRunnerRavenTest1
@@ -673,6 +700,7 @@ Ravenrunner log dir: file://[LOG_DIR]
 Exit status: 0
 
 === SCENARIO: Self-Update with Build Only Mode (-b) ===
+RUNNER_PATH: [ANDROID_BUILD_TOP]/out/host/linux-x86/bin/ravenrunner
 Progress bar enabled: false
 Ravenrunner log dir: file://[LOG_DIR]
 Running build command: m ravenwood-runtime ravenrunner RavenRunnerRavenTest1
