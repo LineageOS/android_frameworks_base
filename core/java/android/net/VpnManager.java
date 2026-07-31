@@ -21,7 +21,6 @@ import static android.annotation.SystemApi.Client.MODULE_LIBRARIES;
 
 import static com.android.internal.util.Preconditions.checkNotNull;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -646,7 +645,6 @@ public class VpnManager {
             NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
             android.Manifest.permission.NETWORK_STACK})
     @SystemApi(client = MODULE_LIBRARIES)
-    @FlaggedApi(android.provider.Flags.FLAG_EXPOSE_VPN_APP_EXCLUSION_SETTINGS)
     // SuppressLint("UserHandle"): Context user can be different from UserHandle user.
     // SuppressLint("RequiresPermission"): Additional permission is required to call this API
     // when the caller is not {@code user}.
@@ -674,7 +672,6 @@ public class VpnManager {
             NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
             android.Manifest.permission.NETWORK_STACK})
     @SystemApi(client = MODULE_LIBRARIES)
-    @FlaggedApi(android.provider.Flags.FLAG_EXPOSE_VPN_APP_EXCLUSION_SETTINGS)
     // SuppressLint("UserHandle"): Context user can be different from UserHandle user.
     // SuppressLint("NullableCollection"): Distinguish empty exclusion list from corresponding VPN
     // not configured.
