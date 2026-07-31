@@ -559,6 +559,7 @@ public class AppStandbyControllerTests {
         MyContextWrapper myContext = new MyContextWrapper(InstrumentationRegistry.getContext());
         mInjector = new MyInjector(myContext, Looper.getMainLooper());
         mController = setupController();
+        flushHandler(mController);
         setupInitialUsageHistory();
         flushHandler(mController);
     }
@@ -2133,7 +2134,6 @@ public class AppStandbyControllerTests {
     }
 
     @Test
-    @Ignore("b/540076838")
     public void testBatteryStatsNoteEvent() throws Exception {
         mInjector.mExpectedNoteEventPackage = PACKAGE_1;
         reportEvent(mController, USER_INTERACTION, 0, PACKAGE_1);
