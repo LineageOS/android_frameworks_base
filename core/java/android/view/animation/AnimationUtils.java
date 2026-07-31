@@ -16,7 +16,7 @@
 
 package android.view.animation;
 
-import static android.view.flags.Flags.FLAG_NO_MORE_RESYNC;
+import static android.view.flags.Flags.FLAG_ANIMATION_TIME_API;
 
 import android.annotation.AnimRes;
 import android.annotation.FlaggedApi;
@@ -170,7 +170,7 @@ public class AnimationUtils {
      * @see android.os.SystemClock
      * @deprecated use {@link #getAnimationTimeNanos()} instead.
      */
-    @FlaggedApi(FLAG_NO_MORE_RESYNC)
+    @FlaggedApi(FLAG_ANIMATION_TIME_API)
     @Deprecated
     public static long currentAnimationTimeMillis() {
         AnimationState state = sAnimationState.get();
@@ -202,7 +202,7 @@ public class AnimationUtils {
      *
      * @see android.view.Choreographer.FrameData#getAnimationTimeNanos()
      */
-    @FlaggedApi(FLAG_NO_MORE_RESYNC)
+    @FlaggedApi(FLAG_ANIMATION_TIME_API)
     public static long getAnimationTimeNanos() {
         return sAnimationTime.get().getCurrentNanos();
     }
