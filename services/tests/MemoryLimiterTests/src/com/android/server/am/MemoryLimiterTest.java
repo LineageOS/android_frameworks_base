@@ -685,6 +685,47 @@ public class MemoryLimiterTest {
         }
     }
 
+    /**
+     * Verifies that ignoring a UID while it is in the red zone correctly cleans up its
+     * triggered state. This prevents memory limiter state leaks where a target is permanently
+     * considered to be in the red zone and polled continuously after it is unwatched.
+     */
+    @Test
+    public void testIgnoreDoesNotLeakUid() throws Exception {
+        try (TestController controller = new TestController(0);
+             MemoryLimiter service = new MemoryLimiter(controller)) {
+            service.onSystemReady();
+
+            TestApp helper = TestApp.createApp();
+            TestGroup group = helper.mGroup;
+            helper.attach(controller);
+
+            // Start in FG
+            helper.stateUpdated(PROCESS_STATE_FG);
+            helper.expectLimits(MEM_FG, SWAP_FG);
+            group.expectLimits(MEM_FG, MEM_MAX);
+
+            // Grow to enter red zone
+            helper.resize(MEM_OVER_HIGH);
+            helper.expectLimits(MEM_FG + MEM_MARGIN, SWAP_FG);
+            group.expectLimits(MEM_FG + MEM_MARGIN, MEM_MAX);
+
+            // Wait for both PID and UID limiters to go red
+            expectThat(() -> controller.stat("red-limiter"), 2);
+            expectAtLeast(() -> controller.stat("red-poll"), 3);
+
+            // Ignore the UID (calls configureLimiter with watch=false for UID)
+            service.ignoreUid(helper.mUid, true);
+
+            // If fixed, the UID limiter is no longer red, so count drops to 1
+            // (only PID remains). If leaked, it remains red (count = 2) and
+            // this will time out.
+            expectThat(() -> controller.stat("red-limiter"), 1);
+
+            helper.exit();
+        }
+    }
+
     @Test
     public void testUidLimits() throws Exception {
         try (TestController controller = new TestController(1)) {

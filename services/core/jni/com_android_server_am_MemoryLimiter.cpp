@@ -421,9 +421,12 @@ public:
 
     // Stop watching all limits.  This does not change the initialized flag but it does remove
     // the watch descriptors from the inotify.  To resume watching, clear the initialized flag.
+    // Note: Must be called under MemoryLimiter::mLock to prevent data races with the poller thread.
     void unwatch(int inotify_fd, wdmap_t& wdmap) {
         unwatch(inotify_fd, wdmap, MonitoredLimit::kMemoryHigh);
         unwatch(inotify_fd, wdmap, MonitoredLimit::kSwapMax);
+        mMemWatcher.mTriggered = false;
+        mAnonSwapTriggered = false;
     }
 
     // Return a string that identifies this Limiter.
