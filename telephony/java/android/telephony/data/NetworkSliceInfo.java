@@ -272,37 +272,37 @@ public final class NetworkSliceInfo implements Parcelable {
     }
 
     private static String sliceServiceTypeToString(@SliceServiceType int sliceServiceType) {
-        switch(sliceServiceType) {
-            case SLICE_SERVICE_TYPE_NONE:
-                return "NONE";
-            case SLICE_SERVICE_TYPE_EMBB:
-                return "EMBB";
-            case SLICE_SERVICE_TYPE_URLLC:
-                return "URLLC";
-            case SLICE_SERVICE_TYPE_MIOT:
-                return "MIOT";
-            default:
-                return Integer.toString(sliceServiceType);
-        }
+        return switch (sliceServiceType) {
+            case SLICE_SERVICE_TYPE_NONE ->
+                "NONE";
+            case SLICE_SERVICE_TYPE_EMBB ->
+                "EMBB";
+            case SLICE_SERVICE_TYPE_URLLC ->
+                "URLLC";
+            case SLICE_SERVICE_TYPE_MIOT ->
+                "MIOT";
+            default ->
+                Integer.toString(sliceServiceType);
+        };
     }
 
     private static String sliceStatusToString(@SliceStatus int sliceStatus) {
-        switch(sliceStatus) {
-            case SLICE_STATUS_UNKNOWN:
-                return "UNKNOWN";
-            case SLICE_STATUS_CONFIGURED:
-                return "CONFIGURED";
-            case SLICE_STATUS_ALLOWED:
-                return "ALLOWED";
-            case SLICE_STATUS_REJECTED_NOT_AVAILABLE_IN_PLMN:
-                return "REJECTED_NOT_AVAILABLE_IN_PLMN";
-            case SLICE_STATUS_REJECTED_NOT_AVAILABLE_IN_REGISTERED_AREA:
-                return "REJECTED_NOT_AVAILABLE_IN_REGISTERED_AREA";
-            case SLICE_STATUS_DEFAULT_CONFIGURED:
-                return "DEFAULT_CONFIGURED";
-            default:
-                return Integer.toString(sliceStatus);
-        }
+        return switch (sliceStatus) {
+            case SLICE_STATUS_UNKNOWN ->
+                "UNKNOWN";
+            case SLICE_STATUS_CONFIGURED ->
+                "CONFIGURED";
+            case SLICE_STATUS_ALLOWED ->
+                "ALLOWED";
+            case SLICE_STATUS_REJECTED_NOT_AVAILABLE_IN_PLMN ->
+                "REJECTED_NOT_AVAILABLE_IN_PLMN";
+            case SLICE_STATUS_REJECTED_NOT_AVAILABLE_IN_REGISTERED_AREA ->
+                "REJECTED_NOT_AVAILABLE_IN_REGISTERED_AREA";
+            case SLICE_STATUS_DEFAULT_CONFIGURED ->
+                "DEFAULT_CONFIGURED";
+            default ->
+                Integer.toString(sliceStatus);
+        };
     }
 
     @Override
