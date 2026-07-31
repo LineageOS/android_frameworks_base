@@ -19,8 +19,6 @@ import static java.util.Collections.emptySet;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.annotation.Nullable;
-import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.service.personalcontext.destination.ContextDestination;
 import android.service.personalcontext.hint.ContextHint;
@@ -32,6 +30,7 @@ import android.util.Slog;
 import com.android.server.personalcontext.component.Component;
 import com.android.server.personalcontext.component.Refiner;
 import com.android.server.personalcontext.component.Understander;
+import com.android.server.personalcontext.component.UnderstanderOutputParams;
 import com.android.server.personalcontext.util.FragileReference;
 
 import java.util.Collection;
@@ -342,43 +341,46 @@ public final class HintProcessingWorkflow {
             understander.understand(
                     interestedHints,
                     mSurfaces.keySet(),
-                    (componentId, insights, feedbackActivity) -> {
-                        forwardInsightsToSurfaces(componentId, insights, feedbackActivity);
+                    params -> {
+                        forwardInsightsToSurfaces(params);
                         callback.accept(Set.of());
                     });
         }
     }
 
-    private void forwardInsightsToSurfaces(
-            UUID componentId,
-            Map<ContextDestination, ContextInsight> insights,
-            @Nullable PendingIntent feedbackActivity) {
+    private void forwardInsightsToSurfaces(@NonNull UnderstanderOutputParams params) {
         final Map<ContextSurface, InsightRenderParams> surfaceToParams = new HashMap<>();
-        for (Map.Entry<ContextDestination, ContextInsight> entry : insights.entrySet()) {
+        for (Map.Entry<ContextDestination, ContextInsight> entry :
+                params.getInsights().entrySet()) {
             final ContextDestination destination = entry.getKey();
             final ContextInsight insight = entry.getValue();
             final ContextSurface surface = mSurfaces.get(destination);
 
             if (surface == null) {
-                Log.e(TAG, TextUtils.formatSimple(
-                        "Destination %s could not be found", destination));
+                Log.e(
+                        TAG,
+                        TextUtils.formatSimple("Destination %s could not be found", destination));
 
             } else if (!destination.getDestinationSpec().validate(insight)) {
-                final String message = TextUtils.formatSimple(
-                        "Insight %s does not conform to %s spec, ignored",
-                        insight.getInsightId(),
-                        destination.getDestinationSpec());
+                final String message =
+                        TextUtils.formatSimple(
+                                "Insight %s does not conform to %s spec, ignored",
+                                insight.getInsightId(), destination.getDestinationSpec());
 
                 Log.e(TAG, message);
                 mEventListener.onHintProcessingWorkflowError(
                         mFlowId, new RuntimeException(message));
 
             } else {
-                surfaceToParams.put(surface, new InsightRenderParams(insight, feedbackActivity));
+                surfaceToParams.put(
+                            surface,
+                            new InsightRenderParams.Builder(insight)
+                                    .setFeedbackActivity(params.getFeedbackActivity())
+                                    .build());
             }
         }
 
-        mInsightConsumer.accept(componentId, surfaceToParams);
+        mInsightConsumer.accept(params.getComponentId(), surfaceToParams);
     }
 
     /**

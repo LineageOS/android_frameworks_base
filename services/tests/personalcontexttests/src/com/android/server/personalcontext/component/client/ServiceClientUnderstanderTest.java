@@ -161,8 +161,7 @@ public class ServiceClientUnderstanderTest {
         mServiceClientUnderstander.understand(
                 Set.of(hint),
                 Set.of(destination),
-                (componentId, insights, feedbackActivity) ->
-                        resultCallback.put(componentId, insights));
+                params -> resultCallback.put(params.getComponentId(), params.getInsights()));
 
         mFakeExecutor.runAll();
         mServiceClientUnderstander.onStarted(mIUnderstander);
@@ -199,8 +198,7 @@ public class ServiceClientUnderstanderTest {
         mServiceClientUnderstander.understand(
                 Set.of(hint),
                 Set.of(destination),
-                (componentId, insights, feedbackActivity) ->
-                        resultCallback.put(componentId, insights));
+                params -> resultCallback.put(params.getComponentId(), params.getInsights()));
 
         mFakeExecutor.runAll();
         mServiceClientUnderstander.onStarted(mIUnderstander);
@@ -252,8 +250,7 @@ public class ServiceClientUnderstanderTest {
         mServiceClientUnderstander.understand(
                 Set.of(hint),
                 Set.of(destination),
-                (componentId, insights, feedbackActivity) ->
-                        resultCallback.put(componentId, insights));
+                params -> resultCallback.put(params.getComponentId(), params.getInsights()));
 
         mFakeExecutor.runAll();
         mServiceClientUnderstander.onStarted(mIUnderstander);

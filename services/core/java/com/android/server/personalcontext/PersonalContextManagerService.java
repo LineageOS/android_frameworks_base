@@ -798,7 +798,7 @@ public class PersonalContextManagerService extends SystemService {
 
             RendererWorkflow.start(
                     componentManager,
-                    new InsightRenderParams(publishedInsight, params.getFeedbackActivity()),
+                    params.withInsight(publishedInsight),
                     entry.getKey(),
                     mLogger,
                     mExecutor);
@@ -821,8 +821,9 @@ public class PersonalContextManagerService extends SystemService {
         if (Flags.surfaceBasedWorkflows()) {
             final Set<InsightRenderParams> publishedInsights = new HashSet<>();
             for (ContextInsight insight : insights) {
-                publishedInsights.add(new InsightRenderParams(
-                        insight.attachPublisherInfo(componentId), null));
+                publishedInsights.add(
+                        new InsightRenderParams.Builder(insight.attachPublisherInfo(componentId))
+                                .build());
             }
             RendererWorkflow.start(componentManager, publishedInsights, mLogger, mExecutor);
         } else {

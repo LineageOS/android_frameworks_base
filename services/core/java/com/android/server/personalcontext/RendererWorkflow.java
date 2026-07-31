@@ -115,8 +115,7 @@ public final class RendererWorkflow {
                     } else {
                         mEventListener.onInsightSentToRenderer(
                                 mFlowId, mParams.getInsight(), renderer);
-                        renderer.render(
-                                mParams.getInsight(), mSurface, mParams.getFeedbackActivity());
+                        renderer.render(mParams, mSurface);
                     }
 
                 } else {
@@ -124,14 +123,14 @@ public final class RendererWorkflow {
                     // TODO: Figure out what to do when we have multiple catch-all renderers.
                     for (Renderer renderer : mProvider.getRenderers()) {
                         // ... but only if the renderer actually wants it.
-                        if (renderer.isInterestedInInsight(mParams.getInsight())) {
+                        if (mParams.getInsight() != null
+                                && renderer.isInterestedInInsight(mParams.getInsight())) {
                             mEventListener.onInsightSentToRenderer(mFlowId,
                                     mParams.getInsight(), renderer);
                             renderer.render(
-                                    mParams.getInsight(),
+                                    mParams,
                                     new ContextSurface.RenderTokenContextSurface(
-                                            renderer.mintRenderToken()),
-                                    mParams.getFeedbackActivity());
+                                            renderer.mintRenderToken()));
                         }
                     }
                 }

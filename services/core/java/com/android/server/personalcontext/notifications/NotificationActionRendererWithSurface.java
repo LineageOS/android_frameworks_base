@@ -31,6 +31,7 @@ import android.util.Slog;
 
 import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.personalcontext.ContextSurface;
+import com.android.server.personalcontext.InsightRenderParams;
 import com.android.server.personalcontext.component.Renderer;
 
 import java.util.ArrayList;
@@ -74,8 +75,9 @@ public class NotificationActionRendererWithSurface implements Renderer {
 
     @Override
     public void render(
-            @NonNull ContextInsight insight,
+            @NonNull InsightRenderParams params,
             @NonNull ContextSurface contextSurface) {
+        final ContextInsight insight = params.getInsight();
         if (mNotificationManagerInternal == null) {
             Slog.e(TAG, "NotificationManagerInternal not found.");
             return;

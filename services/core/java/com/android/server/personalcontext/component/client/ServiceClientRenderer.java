@@ -37,10 +37,10 @@ import android.service.personalcontext.renderer.IInsightRenderer;
 import android.util.Slog;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.ContextSurface;
+import com.android.server.personalcontext.InsightRenderParams;
 import com.android.server.personalcontext.OperatingModeProvider;
 import com.android.server.personalcontext.component.Renderer;
 
@@ -130,16 +130,10 @@ public class ServiceClientRenderer
 
     @Override
     public void render(
-            @NonNull ContextInsight insight,
+            @NonNull InsightRenderParams params,
             @NonNull ContextSurface contextSurface) {
-        render(insight, contextSurface, null);
-    }
-
-    @Override
-    public void render(
-            @NonNull ContextInsight insight,
-            @NonNull ContextSurface contextSurface,
-            @Nullable PendingIntent feedbackActivity) {
+        final ContextInsight insight = params.getInsight();
+        final PendingIntent feedbackActivity = params.getFeedbackActivity();
         if (!isAllowed(
                 AccessController.ACCESS_PCC_OR_AUTO_COMPANION_ROLE
                 | AccessController.ACCESS_RECEIVE_INSIGHTS_PERMISSION
