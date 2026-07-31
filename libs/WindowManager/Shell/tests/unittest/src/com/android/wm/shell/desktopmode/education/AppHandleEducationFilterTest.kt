@@ -20,6 +20,7 @@ import android.app.usage.UsageStats
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.os.SystemProperties
+import android.provider.Settings.Secure
 import android.testing.AndroidTestingRunner
 import android.testing.TestableContext
 import android.testing.TestableResources
@@ -67,6 +68,7 @@ class AppHandleEducationFilterTest : ShellTestCase() {
     fun setup() {
         MockitoAnnotations.initMocks(this)
         testableContext = TestableContext(mContext)
+        Secure.putInt(testableContext.contentResolver, Secure.USER_SETUP_COMPLETE, 1)
         testableResources =
             testableContext.orCreateTestableResources.apply {
                 addOverride(
@@ -209,6 +211,36 @@ class AppHandleEducationFilterTest : ShellTestCase() {
         `when`(datastoreRepository.windowingEducationProto()).thenReturn(windowingEducationProto)
 
         val result = educationFilter.shouldShowDesktopModeEducation(createAppHandleState())
+
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    fun shouldShowAppHandleEducation_userSetupComplete_returnsTrue() = runTest {
+        Secure.putInt(testableContext.contentResolver, Secure.USER_SETUP_COMPLETE, 1)
+
+        val result = educationFilter.shouldShowAppHandleEducation()
+
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    fun shouldShowAppHandleEducation_userSetupNotComplete_returnsFalse() = runTest {
+        Secure.putInt(testableContext.contentResolver, Secure.USER_SETUP_COMPLETE, 0)
+
+        val result = educationFilter.shouldShowAppHandleEducation()
+
+        assertThat(result).isFalse()
+    }
+
+    @Test
+    fun shouldShowAppHandleEducation_overridePrerequisite_returnsTrue() = runTest {
+        Secure.putInt(testableContext.contentResolver, Secure.USER_SETUP_COMPLETE, 0)
+        val systemPropertiesKey = "persist.windowing_force_show_desktop_mode_education"
+        whenever(SystemProperties.getBoolean(eq(systemPropertiesKey), anyBoolean()))
+            .thenReturn(true)
+
+        val result = educationFilter.shouldShowAppHandleEducation()
 
         assertThat(result).isTrue()
     }

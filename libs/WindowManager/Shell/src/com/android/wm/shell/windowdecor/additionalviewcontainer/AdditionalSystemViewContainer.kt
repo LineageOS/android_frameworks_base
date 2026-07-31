@@ -150,6 +150,7 @@ class AdditionalSystemViewContainer(
     }
 
     class Factory {
+        @JvmOverloads
         fun create(
             windowManagerWrapper: WindowManagerWrapper,
             taskId: Int,
@@ -159,6 +160,7 @@ class AdditionalSystemViewContainer(
             height: Int,
             flags: Int,
             view: View,
+            ignoreCutouts: Boolean = false,
         ): AdditionalSystemViewContainer =
             AdditionalSystemViewContainer(
                 windowManagerWrapper = windowManagerWrapper,
@@ -169,6 +171,7 @@ class AdditionalSystemViewContainer(
                 height = height,
                 flags = flags,
                 view = view,
+                ignoreCutouts = ignoreCutouts,
             )
     }
 }

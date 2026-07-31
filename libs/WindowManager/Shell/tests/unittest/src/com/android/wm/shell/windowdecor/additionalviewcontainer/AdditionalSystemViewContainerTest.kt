@@ -118,6 +118,36 @@ class AdditionalSystemViewContainerTest : ShellTestCase() {
             )
     }
 
+    @Test
+    fun testCreate_ignoreCutoutsTrue_setsCutoutFlags() {
+        val flags =
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+        viewContainer =
+            AdditionalSystemViewContainer(
+                mockContext,
+                WindowManagerWrapper(mockWindowManager),
+                TASK_ID,
+                X,
+                Y,
+                WIDTH,
+                HEIGHT,
+                flags,
+                R.layout.desktop_mode_window_decor_handle_menu,
+                ignoreCutouts = true,
+            )
+        verify(mockWindowManager)
+            .addView(
+                eq(mockView),
+                argThat { lp ->
+                    val wmlp = lp as WindowManager.LayoutParams
+                    return@argThat wmlp.fitInsetsTypes == 0 &&
+                        wmlp.layoutInDisplayCutoutMode ==
+                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                },
+            )
+    }
+
     companion object {
         private const val X = 500
         private const val Y = 50
