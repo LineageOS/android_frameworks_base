@@ -64,10 +64,12 @@ public class RouteSelectionStack implements IBinder.DeathRecipient {
             mLogger.enqueueAndSlog("client replacement: " + client, ALOGI);
         }
         mClients.add(client);
-        try {
-            client.getToken().linkToDeath(this, 0);
-        } catch (RemoteException e) {
-            mDeathCb.accept(client);
+        if (!client.isForModeSession()) {
+            try {
+                client.getToken().linkToDeath(this, 0);
+            } catch (RemoteException e) {
+                mDeathCb.accept(client);
+            }
         }
         mLogger.enqueueAndSlog("addClient: " + client + " -> " + getStackStateString(), ALOGI);
     }
@@ -90,7 +92,9 @@ public class RouteSelectionStack implements IBinder.DeathRecipient {
         // really Java..
         for (int i = mClients.size() - 1; i >= 0; i--) {
             if (mClients.get(i).getToken().equals(token)) {
-                token.unlinkToDeath(this, 0);
+                if (!mClients.get(i).isForModeSession()) {
+                    token.unlinkToDeath(this, 0);
+                }
                 client = mClients.remove(i);
                 break;
             }
@@ -127,6 +131,7 @@ public class RouteSelectionStack implements IBinder.DeathRecipient {
     public synchronized Optional<RouteClient> topClient() {
         Optional<RouteClient> modeOwner = Optional.empty();
         Optional<RouteClient> topPrivilegedWithDevice = Optional.empty();
+        Optional<RouteClient> topModeSession = Optional.empty();
         Optional<RouteClient> topClient = Optional.empty();
 
         for (var client : mClients) {
@@ -135,16 +140,24 @@ public class RouteSelectionStack implements IBinder.DeathRecipient {
             }
             if (client.isActive()) {
                 topClient = Optional.of(client);
+                if (client.isForModeSession() && !client.isDisabled()) {
+                    topModeSession = Optional.of(client);
+                }
             }
             if (client.isPrivileged() && client.getDevice().isPresent()) {
                 topPrivilegedWithDevice = Optional.of(client);
             }
         }
 
+        if (topModeSession.isPresent()) {
+            return topModeSession;
+        }
+
         if (mModeOwnerToken != null) {
             boolean isModeOwnerValid =
                     modeOwner
-                            .filter(o -> o.isPrivileged() || o.getDevice().isPresent())
+                            .filter(o -> !o.isClientPaused()
+                                    && (o.isPrivileged() || o.getDevice().isPresent()))
                             .isPresent();
 
             topClient =
@@ -259,7 +272,35 @@ public class RouteSelectionStack implements IBinder.DeathRecipient {
         }
     }
 
-    static final class RouteClient {
+    public interface RouteClient {
+        IBinder getToken();
+        AttributionSource getAttributionSource();
+        default int getUid() {
+            return getAttributionSource().getUid();
+        }
+        boolean isPrivileged();
+        default boolean isForModeSession() {
+            return false;
+        }
+        default Optional<AudioModeSession> getAudioModeSession() {
+            return Optional.empty();
+        }
+        default boolean isClientPaused() {
+            return false;
+        }
+        default boolean isDisabled() {
+            return false;
+        }
+        default void setClientPaused(boolean paused) {}
+        Optional<AudioDeviceAttributes> getDevice();
+        boolean isActive();
+        void setDevice(Optional<AudioDeviceAttributes> device);
+        default void setStreamActive(boolean active) {}
+        default void setDisabled(boolean disabled) {}
+        String toShortString();
+    }
+
+    public static class CommunicationRouteClient implements RouteClient {
         private final IBinder mToken;
         private final AttributionSource mAttributionSource;
         private final boolean mIsPrivileged;
@@ -268,77 +309,72 @@ public class RouteSelectionStack implements IBinder.DeathRecipient {
 
         // Route selection should not be considered due to device invalidation
         private boolean mDisabled;
-        private boolean mForModeSession;
 
-        RouteClient(IBinder cb, @NonNull AttributionSource attributionSource,
+        CommunicationRouteClient(IBinder cb, @NonNull AttributionSource attributionSource,
                 AudioDeviceAttributes device, boolean isPrivileged) {
-            this(cb, attributionSource, device, isPrivileged, false);
-        }
-
-        RouteClient(IBinder cb, @NonNull AttributionSource attributionSource,
-                AudioDeviceAttributes device, boolean isPrivileged, boolean forModeSession) {
             mToken = cb;
             mAttributionSource = attributionSource;
             mDevice = Optional.ofNullable(device);
             mIsPrivileged = isPrivileged;
             mStreamActive = true;
             mDisabled = false;
-            mForModeSession = forModeSession;
         }
 
-        IBinder getToken() {
+        @Override
+        public IBinder getToken() {
             return mToken;
         }
 
+        @Override
         @NonNull
-        AttributionSource getAttributionSource() {
+        public AttributionSource getAttributionSource() {
             return mAttributionSource;
         }
 
-        int getUid() {
-            return mAttributionSource.getUid();
-        }
-
-        boolean isPrivileged() {
+        @Override
+        public boolean isPrivileged() {
             return mIsPrivileged;
         }
 
-        boolean isForModeSession() {
-            return mForModeSession;
-        }
-
-        Optional<AudioDeviceAttributes> getDevice() {
+        @Override
+        public Optional<AudioDeviceAttributes> getDevice() {
             return mDevice;
         }
 
+        @Override
         public boolean isActive() {
             return mIsPrivileged || mStreamActive;
         }
 
+        @Override
         public boolean isDisabled() {
             return mDisabled;
         }
 
-        private void setDevice(Optional<AudioDeviceAttributes> device) {
+        @Override
+        public void setDevice(Optional<AudioDeviceAttributes> device) {
             mDevice = device;
         }
 
-        private void setStreamActive(boolean active) {
+        @Override
+        public void setStreamActive(boolean active) {
             mStreamActive = active;
         }
 
-        private void setDisabled(boolean disabled) {
+        @Override
+        public void setDisabled(boolean disabled) {
             mDisabled = disabled;
         }
 
         @Override
         public String toString() {
-            return "[RouteClient: " + mAttributionSource.getUid() + "("
-                    + mAttributionSource.getPackageName() + ")"
+            return "[CommunicationRouteClient: " + getUid() + "("
+                    + getAttributionSource().getPackageName() + ")"
                     + " mDevice: " + mDevice + " mIsPrivileged: " + mIsPrivileged
                     + " mStreamActive: " + mStreamActive + " mDisabled: " + mDisabled + "]";
         }
 
+        @Override
         public String toShortString() {
             var abbrevDev = mDevice.map(x -> AudioSystem.getDeviceName(x.getType()))
                                     .map(x -> clampedSubstr(x, 0, 3))
@@ -347,6 +383,99 @@ public class RouteSelectionStack implements IBinder.DeathRecipient {
                     + abbrevPackage(getAttributionSource().getPackageName()) + ")"
                     + "|" + abbrevDev + "_" + anonymizeBluetoothAddress(mDevice.orElse(null))
                     + "|" + (isActive() ? "a" : "i") + "|" + (isDisabled() ? "d" : "e");
+        }
+    }
+
+    public static class SessionRouteClient implements RouteClient {
+        private final AudioModeSession mSession;
+        private final IBinder mToken;
+        private final AttributionSource mAttributionSource;
+        private Optional<AudioDeviceAttributes> mDevice;
+        private boolean mIsClientPaused;
+
+        SessionRouteClient(AudioModeSession session) {
+            mSession = session;
+            mToken = session.getCallbackBinder();
+            mAttributionSource = session.getAttributionSource();
+            mDevice = Optional.empty();
+            mIsClientPaused = false;
+        }
+
+        @Override
+        public Optional<AudioModeSession> getAudioModeSession() {
+            return Optional.of(mSession);
+        }
+
+        @Override
+        public void setClientPaused(boolean paused) {
+            mIsClientPaused = paused;
+        }
+
+        @Override
+        public IBinder getToken() {
+            return mToken;
+        }
+
+        @Override
+        @NonNull
+        public AttributionSource getAttributionSource() {
+            return mAttributionSource;
+        }
+
+        @Override
+        public boolean isPrivileged() {
+            return true;
+        }
+
+        @Override
+        public boolean isForModeSession() {
+            return true;
+        }
+
+        @Override
+        public Optional<AudioDeviceAttributes> getDevice() {
+            return mDevice;
+        }
+
+        @Override
+        public boolean isActive() {
+            return !mIsClientPaused;
+        }
+
+        @Override
+        public void setDevice(Optional<AudioDeviceAttributes> device) {
+            mDevice = device;
+        }
+
+        @Override
+        public boolean isClientPaused() {
+            return mIsClientPaused;
+        }
+
+        @Override
+        public boolean isDisabled() {
+            return false;
+        }
+
+        @Override
+        public String toString() {
+            return "[SessionRouteClient: " + getUid() + "("
+                    + getAttributionSource().getPackageName() + ")"
+                    + " mDevice: " + mDevice + " mIsPrivileged: " + isPrivileged()
+                    + " mStreamActive: " + isActive() + " mDisabled: " + isDisabled()
+                    + " clientPaused: " + isClientPaused() + "]";
+        }
+
+        @Override
+        public String toShortString() {
+            var abbrevDev = mDevice.map(x -> AudioSystem.getDeviceName(x.getType()))
+                                    .map(x -> clampedSubstr(x, 0, 3))
+                                    .orElse(null);
+            return String.valueOf(getUid()) + "("
+                    + abbrevPackage(getAttributionSource().getPackageName()) + ")"
+                    + "|" + abbrevDev + "_" + anonymizeBluetoothAddress(mDevice.orElse(null))
+                    + "|" + (isActive() ? "a" : "i") + "|" + (isDisabled() ? "d" : "e")
+                    + "|s";
         }
     }
 

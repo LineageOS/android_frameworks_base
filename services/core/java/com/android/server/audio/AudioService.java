@@ -7729,18 +7729,28 @@ public class AudioService extends IAudioService.Stub
         return 0;
     }
 
+    public void setModeForSession(int mode, IBinder cb, AttributionSource attributionSource) {
+        setModeInt(mode, cb, attributionSource.getPackageName(),
+                attributionSource.getPid(), attributionSource.getUid(), true /* isForSession */);
+    }
+
     /** @see AudioManager#setMode(int) */
     public void setMode(int mode, IBinder cb, String callingPackage) {
         int pid = getCallingPidForTest();
         int uid = getCallingUidForTest();
         logDiscouragedApiUsage(AUDIO_DISCOURAGED_API_USAGE_REPORTED__API_CATEGORY__AUDIO_API_MODE,
                 uid, mode, false);
+        setModeInt(mode, cb, callingPackage, pid, uid, false /* isForSession */);
+    }
+
+    private void setModeInt(int mode, IBinder cb, String callingPackage, int pid, int uid,
+            boolean isForSession) {
         if (DEBUG_MODE) {
             Slog.v(TAG, "setMode(mode=" + mode + ", pid=" + pid
                     + ", uid=" + uid + ", caller=" + callingPackage + ")");
         }
 
-        if (!checkAudioSettingsPermission("setMode()")) {
+        if (!isForSession && !checkAudioSettingsPermission("setMode()")) {
             Slog.w(TAG, "Missing permission for setMode()");
             return;
         }
@@ -7751,7 +7761,7 @@ public class AudioService extends IAudioService.Stub
                 Slog.w(TAG,
                         "Missing Permission MANAGE_ASSISTANT_AUDIO for "
                                 + "MODE_ASSISTANT_CONVERSATION: setMode() from pid="
-                                + Binder.getCallingPid() + ", uid=" + Binder.getCallingUid());
+                                + pid + ", uid=" + uid);
                 return;
             }
         }
@@ -7775,23 +7785,23 @@ public class AudioService extends IAudioService.Stub
             return;
         }
 
-        final boolean hasModifyPhoneStatePermission = mContext.checkCallingOrSelfPermission(
-                MODIFY_PHONE_STATE)
-                == PackageManager.PERMISSION_GRANTED;
+        final boolean hasModifyPhoneStatePermission = isForSession
+                || mContext.checkPermission(MODIFY_PHONE_STATE, pid, uid)
+                        == PackageManager.PERMISSION_GRANTED;
         if ((mode == AudioSystem.MODE_IN_CALL
                 || mode == AudioSystem.MODE_CALL_REDIRECT
                 || mode == AudioSystem.MODE_COMMUNICATION_REDIRECT)
                 && !hasModifyPhoneStatePermission) {
             Slog.w(TAG, "MODIFY_PHONE_STATE Permission Denial: setMode("
                     + AudioSystem.modeToString(mode) + ") from pid=" + pid
-                    + ", uid=" + Binder.getCallingUid());
+                    + ", uid=" + uid);
             return;
         }
 
         SetModeDeathHandler currentModeHandler = null;
         synchronized (mDeviceBroker.mSetModeLock) {
             for (SetModeDeathHandler h : mSetModeDeathHandlers) {
-                if (Objects.equals(h.getBinder(), cb)) {
+                if (h.getBinder().equals(cb)) {
                     currentModeHandler = h;
                     break;
                 }

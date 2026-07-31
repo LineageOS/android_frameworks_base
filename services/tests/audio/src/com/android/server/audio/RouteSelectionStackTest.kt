@@ -23,8 +23,12 @@ import android.os.IBinder
 import android.platform.test.annotations.Presubmit
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.server.audio.RouteSelectionStack.CommunicationRouteClient
 import com.android.server.audio.RouteSelectionStack.RouteClient
-import com.android.server.testutils.mock
+import com.android.server.audio.RouteSelectionStack.SessionRouteClient
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import com.android.server.utils.EventLogger
 import com.google.common.truth.Truth.assertThat
 import java.util.Optional
@@ -62,7 +66,7 @@ class RouteSelectionStackTest {
         token: IBinder,
         attr: AttributionSource,
         device: AudioDeviceAttributes,
-    ) = RouteClient(token, attr, device, false)
+    ) = CommunicationRouteClient(token, attr, device, false)
 
     @Test
     fun testSelectedDevice_oneClient() {
@@ -302,7 +306,7 @@ class RouteSelectionStackTest {
     @Test
     fun testPrivilegedClient_alwaysActive() {
         // Create privileged client
-        mStack.addClient(RouteClient(mToken1, mAttributionSource1, mDevice1, true))
+        mStack.addClient(CommunicationRouteClient(mToken1, mAttributionSource1, mDevice1, true))
         assertThat(mStack.selectedDevice()).isEqualTo(Optional.of(mDevice1))
 
         // Try to deactivate
@@ -325,7 +329,7 @@ class RouteSelectionStackTest {
     fun testSelectedDevice_topClientInactivePrivileged() {
         mStack.addClient(createClient(mToken1, mAttributionSource1, mDevice1))
         // client2 is privileged
-        mStack.addClient(RouteClient(mToken2, mAttributionSource2, mDevice2, true))
+        mStack.addClient(CommunicationRouteClient(mToken2, mAttributionSource2, mDevice2, true))
 
         mStack.updateActiveForUid(mAttributionSource2.getUid(), false)
 
@@ -362,10 +366,10 @@ class RouteSelectionStackTest {
 
     @Test
     fun testTopClient_unprivilegedModeOwnerWithoutDevice_fallbackToPrivilegedClient() {
-        val privClient = RouteClient(mToken1, mAttributionSource1, mDevice1, true)
+        val privClient = CommunicationRouteClient(mToken1, mAttributionSource1, mDevice1, true)
         mStack.addClient(privClient)
 
-        val unprivModeOwner = RouteClient(mToken2, mAttributionSource2, null, false)
+        val unprivModeOwner = CommunicationRouteClient(mToken2, mAttributionSource2, null, false)
         mStack.addClient(unprivModeOwner)
         mStack.setModeOwnerToken(mToken2)
 
@@ -374,11 +378,11 @@ class RouteSelectionStackTest {
 
     @Test
     fun testTopClient_unprivilegedModeOwnerWithDevice_noFallback() {
-        val unprivModeOwner = RouteClient(mToken1, mAttributionSource1, mDevice1, false)
+        val unprivModeOwner = CommunicationRouteClient(mToken1, mAttributionSource1, mDevice1, false)
         mStack.addClient(unprivModeOwner)
         mStack.setModeOwnerToken(mToken1)
 
-        val privClient = RouteClient(mToken2, mAttributionSource2, mDevice2, true)
+        val privClient = CommunicationRouteClient(mToken2, mAttributionSource2, mDevice2, true)
         mStack.addClient(privClient)
 
         assertThat(mStack.topClient()).isEqualTo(Optional.of(unprivModeOwner))
@@ -386,11 +390,11 @@ class RouteSelectionStackTest {
 
     @Test
     fun testTopClient_privilegedModeOwnerWithoutDevice_noFallback() {
-        val privModeOwner = RouteClient(mToken1, mAttributionSource1, null, true)
+        val privModeOwner = CommunicationRouteClient(mToken1, mAttributionSource1, null, true)
         mStack.addClient(privModeOwner)
         mStack.setModeOwnerToken(mToken1)
 
-        val privClient = RouteClient(mToken2, mAttributionSource2, mDevice2, true)
+        val privClient = CommunicationRouteClient(mToken2, mAttributionSource2, mDevice2, true)
         mStack.addClient(privClient)
 
         assertThat(mStack.topClient()).isEqualTo(Optional.of(privModeOwner))
@@ -398,10 +402,10 @@ class RouteSelectionStackTest {
 
     @Test
     fun testTopClient_unprivilegedModeOwnerWithoutDevice_noPrivilegedClient_noFallback() {
-        val unprivModeOwner = RouteClient(mToken1, mAttributionSource1, null, false)
+        val unprivModeOwner = CommunicationRouteClient(mToken1, mAttributionSource1, null, false)
         mStack.addClient(unprivModeOwner)
 
-        val unprivClient = RouteClient(mToken2, mAttributionSource2, mDevice2, false)
+        val unprivClient = CommunicationRouteClient(mToken2, mAttributionSource2, mDevice2, false)
         mStack.addClient(unprivClient)
         mStack.setModeOwnerToken(mToken1)
 
@@ -410,10 +414,10 @@ class RouteSelectionStackTest {
 
     @Test
     fun testTopClient_modeOwnerNotInStack_fallbackToPrivilegedClient() {
-        val privClient = RouteClient(mToken1, mAttributionSource1, mDevice1, true)
+        val privClient = CommunicationRouteClient(mToken1, mAttributionSource1, mDevice1, true)
         mStack.addClient(privClient)
 
-        val unprivClient = RouteClient(mToken2, mAttributionSource2, mDevice2, false)
+        val unprivClient = CommunicationRouteClient(mToken2, mAttributionSource2, mDevice2, false)
         mStack.addClient(unprivClient)
 
         // Set mode owner to a token that is not in the stack
@@ -425,7 +429,12 @@ class RouteSelectionStackTest {
 
     @Test
     fun testRemoveClientPreference_skipsModeSessionClient() {
-        val modeSessionClient = RouteClient(mToken1, mAttributionSource1, mDevice1, false, true)
+        val session = mock<AudioModeSession> {
+            whenever(it.callbackBinder).thenReturn(mToken1)
+            whenever(it.attributionSource).thenReturn(mAttributionSource1)
+        }
+        val modeSessionClient = SessionRouteClient(session)
+        modeSessionClient.setDevice(Optional.of(mDevice1))
         mStack.addClient(modeSessionClient)
         mStack.addClient(createClient(mToken2, mAttributionSource2, mDevice2))
 
