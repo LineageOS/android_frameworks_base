@@ -4926,6 +4926,9 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         if (mAnimatedNotificationBackground != null) {
             mAnimatedNotificationBackground.setRadii(topRoundness, bottomRoundness);
         }
+        if (mGuts != null) {
+            mGuts.setRadius(topRoundness, bottomRoundness);
+        }
     }
 
     @Override

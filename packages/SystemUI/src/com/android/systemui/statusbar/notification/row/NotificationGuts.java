@@ -21,6 +21,8 @@ import android.animation.AnimatorListenerAdapter;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableWrapper;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.util.AttributeSet;
@@ -37,6 +39,8 @@ import com.android.app.animation.Interpolators;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.stack.StackStateAnimator;
+
+import com.google.android.material.focus.FocusRingDrawable;
 
 /**
  * The guts of a notification revealed when performing a long press.
@@ -210,7 +214,7 @@ public class NotificationGuts extends FrameLayout {
     @Override
     protected void onFinishInflate() {
         super.onFinishInflate();
-        mBackground = mContext.getDrawable(R.drawable.notification_guts_bg);
+        mBackground = mContext.getDrawable(R.drawable.notification_guts_bg).mutate();
         if (mBackground != null) {
             mBackground.setCallback(this);
         }
@@ -441,6 +445,73 @@ public class NotificationGuts extends FrameLayout {
 
     public boolean willBeRemoved() {
         return mGutsContent != null ? mGutsContent.willBeRemoved() : false;
+    }
+
+    /**
+     * Sets the top and bottom corner radii for the guts container and its content.
+     * This updates both the background and the foreground (Focus Ring) drawables to ensure
+     * the focus highlight aligns with the dynamic shape of the container.
+     *
+     * @param topRadius    The radius for the top corners.
+     * @param bottomRadius The radius for the bottom corners.
+     */
+    public void setRadius(float topRadius, float bottomRadius) {
+        // 1. Update background radii
+        if (mBackground instanceof GradientDrawable gradient) {
+            float[] radii = new float[8];
+            radii[0] = topRadius;
+            radii[1] = topRadius;
+            radii[2] = topRadius;
+            radii[3] = topRadius;
+            radii[4] = bottomRadius;
+            radii[5] = bottomRadius;
+            radii[6] = bottomRadius;
+            radii[7] = bottomRadius;
+            gradient.setCornerRadii(radii);
+        }
+
+        // 2. Update foreground radii (Focus Ring) for self
+        updateViewForegroundRadii(this, topRadius, bottomRadius);
+
+        // 3. Update foreground radii for content view
+        if (mGutsContent != null) {
+            updateViewForegroundRadii(mGutsContent.getContentView(), topRadius, bottomRadius);
+        }
+
+        invalidate();
+    }
+
+    /**
+     * Updates the foreground drawable radii for the given view.
+     * Extracts the GradientDrawable (potentially from a wrapper) and applies the dynamic radii.
+     * Also triggers an update on FocusRingDrawable to refresh the focus ring shape.
+     */
+    private void updateViewForegroundRadii(View view, float topRadius, float bottomRadius) {
+        if (view == null) return;
+        Drawable foreground = view.getForeground();
+        if (foreground != null) {
+            Drawable drawable = foreground;
+            if (foreground instanceof DrawableWrapper wrapper) {
+                drawable = wrapper.getDrawable();
+            }
+
+            if (drawable instanceof GradientDrawable gradient) {
+                float[] radii = new float[8];
+                radii[0] = topRadius;
+                radii[1] = topRadius;
+                radii[2] = topRadius;
+                radii[3] = topRadius;
+                radii[4] = bottomRadius;
+                radii[5] = bottomRadius;
+                radii[6] = bottomRadius;
+                radii[7] = bottomRadius;
+                gradient.setCornerRadii(radii);
+
+                if (foreground instanceof FocusRingDrawable focusRing) {
+                    focusRing.updateFocusRingShapeAppearanceFromWrappedDrawable();
+                }
+            }
+        }
     }
 
     public boolean isExposed() {

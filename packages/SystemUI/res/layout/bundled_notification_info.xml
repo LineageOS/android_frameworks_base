@@ -25,7 +25,9 @@
     android:clipChildren="false"
     android:clipToPadding="true"
     android:orientation="vertical"
-    android:paddingStart="@*android:dimen/notification_margin">
+    android:paddingStart="@*android:dimen/notification_margin"
+    android:foreground="@drawable/notification_guts_fg"
+    android:defaultFocusHighlightEnabled="false">
 
     <!-- Package Info -->
     <LinearLayout
@@ -96,7 +98,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:visibility="gone"
-            android:background="@drawable/ripple_drawable"
+            android:background="?android:attr/selectableItemBackground"
             android:contentDescription="@string/notification_guts_bundle_feedback"
             android:src="@*android:drawable/ic_feedback"
             android:padding="@*android:dimen/notification_margin"
@@ -109,7 +111,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:visibility="gone"
-            android:background="@drawable/ripple_drawable"
+            android:background="?android:attr/selectableItemBackground"
             android:contentDescription="@string/notification_app_settings"
             android:src="@drawable/ic_info"
             android:padding="@*android:dimen/notification_margin"
@@ -121,7 +123,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:contentDescription="@string/notification_more_settings"
-            android:background="@drawable/ripple_drawable"
+            android:background="?android:attr/selectableItemBackground"
             android:src="@drawable/ic_settings"
             android:padding="@*android:dimen/notification_margin"
             android:tint="@color/materialColorPrimary" />

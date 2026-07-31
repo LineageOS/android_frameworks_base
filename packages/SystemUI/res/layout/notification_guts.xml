@@ -22,4 +22,6 @@
     android:focusable="true"
     android:id="@+id/notification_guts"
     android:visibility="gone"
-    android:gravity="top|start"/>
+    android:gravity="top|start"
+    android:foreground="@drawable/notification_guts_fg"
+    android:defaultFocusHighlightEnabled="false"/>
