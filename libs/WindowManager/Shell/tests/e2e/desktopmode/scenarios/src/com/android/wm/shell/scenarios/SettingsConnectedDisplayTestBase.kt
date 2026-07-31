@@ -31,6 +31,7 @@ import android.platform.uiautomatorhelpers.PRECISE_GESTURE_INTERPOLATOR
 import android.tools.NavBar
 import android.tools.Rotation
 import android.tools.device.apphelpers.SettingsHelper
+import android.tools.helpers.DesktopUtils
 import android.tools.traces.parsers.WindowManagerStateHelper
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.Display.INVALID_DISPLAY
@@ -91,11 +92,6 @@ abstract class SettingsConnectedDisplayTestBase(
         val desktopState = DesktopState.fromContext(instrumentation.context)
         assumeTrue(desktopState.isDesktopModeSupportedOnDisplay(DEFAULT_DISPLAY))
 
-        // Start with fullscreen to ensure all components are visible
-        val options = ActivityOptions.makeBasic()
-        options.setLaunchWindowingMode(WINDOWING_MODE_FULLSCREEN)
-        settingsApp.launchViaIntent(wmHelper, options = options)
-
         val response = peripheralDeviceRule.requestPeripherals(peripheralRequest)
 
         val displayDevice =
@@ -103,7 +99,14 @@ abstract class SettingsConnectedDisplayTestBase(
                 ?: error("Failed to connect simulated display peripheral")
         addedDisplayId = displayDevice.displayId
 
+        DesktopUtils.clearAllDesks(instrumentation)
         wmHelper.StateSyncBuilder().withDesktopModeOnDisplay(addedDisplayId).waitForAndVerify()
+
+        // Start with fullscreen to ensure all components are visible
+        val options = ActivityOptions.makeBasic()
+        options.setLaunchDisplayId(DEFAULT_DISPLAY)
+        options.setLaunchWindowingMode(WINDOWING_MODE_FULLSCREEN)
+        settingsApp.launchViaIntent(wmHelper, options = options)
         openExternalDisplayPage(addedDisplayId)
     }
 
