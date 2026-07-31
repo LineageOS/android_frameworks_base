@@ -3430,6 +3430,10 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
             serializer.attributeInt(null, "originalInstallerUid",
                     installSource.mOriginalInstallerUid);
         }
+        if (installSource.mOriginalInstallerPackageName != null) {
+            serializer.attribute(null, "originalInstallerPackageName",
+                    installSource.mOriginalInstallerPackageName);
+        }
         if (installSource.mUpdateOwnerPackageName != null) {
             serializer.attribute(null, "updateOwner", installSource.mUpdateOwnerPackageName);
         }
@@ -4309,6 +4313,7 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
         String installerPackageName = null;
         int installerPackageUid = INVALID_UID;
         int originalInstallerUid = INVALID_UID;
+        String originalInstallerPackageName = null;
         String updateOwnerPackageName = null;
         String installerAttributionTag = null;
         int packageSource = PackageInstaller.PACKAGE_SOURCE_UNSPECIFIED;
@@ -4375,6 +4380,8 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
             installerPackageUid = parser.getAttributeInt(null, "installerUid", INVALID_UID);
             originalInstallerUid = parser.getAttributeInt(null, "originalInstallerUid",
                     INVALID_UID);
+            originalInstallerPackageName = parser.getAttributeValue(null,
+                    "originalInstallerPackageName");
             updateOwnerPackageName = parser.getAttributeValue(null, "updateOwner");
             installerAttributionTag = parser.getAttributeValue(null, "installerAttributionTag");
             packageSource = parser.getAttributeInt(null, "packageSource",
@@ -4544,7 +4551,8 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
             InstallSource installSource = InstallSource.create(
                     installInitiatingPackageName, installOriginatingPackageName,
                     installerPackageName, installerPackageUid, originalInstallerUid,
-                    updateOwnerPackageName, installerAttributionTag, packageSource, isOrphaned,
+                    originalInstallerPackageName, updateOwnerPackageName,
+                    installerAttributionTag, packageSource, isOrphaned,
                     installInitiatorUninstalled);
             packageSetting.setInstallSource(installSource)
                     .setPccId(pccId)

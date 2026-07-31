@@ -132,6 +132,7 @@ public class PackageArchiverTest {
                     Binder.getCallingUid(),
                     Binder.getCallingUid(),
                     INSTALLER_PACKAGE,
+                    INSTALLER_PACKAGE,
                     /* installerAttributionTag= */ null,
                     /* packageSource= */ 0);
 
@@ -290,6 +291,7 @@ public class PackageArchiverTest {
                         /* installerPackageName= */ null,
                         Binder.getCallingUid(),
                         Binder.getCallingUid(),
+                        /* originalInstallerPackageName= */ null,
                         /* updateOwnerPackageName= */ null,
                         /* installerAttributionTag= */ null,
                         /* packageSource= */ 0);
@@ -512,6 +514,7 @@ public class PackageArchiverTest {
                         /* installerPackageName= */ null,
                         Binder.getCallingUid(),
                         Binder.getCallingUid(),
+                        /* originalInstallerPackageName= */ null,
                         /* updateOwnerPackageName= */ null,
                         /* installerAttributionTag= */ null,
                         /* packageSource= */ 0);
