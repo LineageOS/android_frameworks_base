@@ -21,6 +21,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.graphics.Rect
 import android.os.Binder
 import android.testing.AndroidTestingRunner
 import android.testing.TestableContext
@@ -42,6 +43,7 @@ import com.android.wm.shell.desktopmode.DesktopTestHelpers.createSystemModalTask
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.DesktopWallpaperActivity
 import com.android.wm.shell.desktopmode.data.DesktopRepository
+import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.DesktopModeWindowDecorViewModelTestsBase.Companion.HOME_LAUNCHER_PACKAGE_NAME
@@ -70,6 +72,7 @@ class SystemModalsTransitionHandlerTest : ShellTestCase() {
     private val shellInit = mock<ShellInit>()
     private val transitions = mock<Transitions>()
     private val desktopUserRepositories = mock<DesktopUserRepositories>()
+    private val desksOrganizer = mock<DesksOrganizer>()
     private val desktopRepository = mock<DesktopRepository>()
     private val startT = mock<SurfaceControl.Transaction>()
     private val finishT = mock<SurfaceControl.Transaction>()
@@ -95,6 +98,9 @@ class SystemModalsTransitionHandlerTest : ShellTestCase() {
         allowOverlayPermissionForAllUsers(arrayOf(SYSTEM_ALERT_WINDOW))
     }
 
+    private val desktopModeWindowDecorViewModel =
+        mock<com.android.wm.shell.windowdecor.DesktopModeWindowDecorViewModel>()
+
     private fun createTransitionHandler() =
         SystemModalsTransitionHandler(
             context,
@@ -103,6 +109,7 @@ class SystemModalsTransitionHandlerTest : ShellTestCase() {
             shellInit,
             transitions,
             desktopUserRepositories,
+            desksOrganizer,
             desktopModeCompatPolicy,
         )
 
@@ -200,6 +207,42 @@ class SystemModalsTransitionHandlerTest : ShellTestCase() {
 
         assertThat(transitionHandler.startAnimation(Binder(), closeInfo, startT, finishT) {})
             .isTrue()
+    }
+
+    @Test
+    fun animateChangingTopTransparentTask_withTaskLeash_appliesCropAndPositionToLeash() {
+        val leash = mock<SurfaceControl>()
+        val targetBounds = Rect(10, 20, 110, 220)
+
+        transitionHandler.animateChangingTopTransparentTask(
+            taskId = 1,
+            taskLeash = leash,
+            targetBounds = targetBounds,
+            startTransaction = startT,
+            finishTransaction = finishT,
+            finishCallback = {},
+        )
+
+        verify(startT).setPosition(leash, 10f, 20f)
+        verify(startT).setWindowCrop(leash, 100, 200)
+        verify(finishT).setPosition(leash, 10f, 20f)
+        verify(finishT).setWindowCrop(leash, 100, 200)
+    }
+
+    @Test
+    fun animateChangingTopTransparentTask_nullTaskLeash_delegatesToDesksOrganizer() {
+        val targetBounds = Rect(10, 20, 110, 220)
+
+        transitionHandler.animateChangingTopTransparentTask(
+            taskId = 1,
+            taskLeash = null,
+            targetBounds = targetBounds,
+            startTransaction = startT,
+            finishTransaction = finishT,
+            finishCallback = {},
+        )
+
+        verify(desksOrganizer).findLeashAndApplyCropAndPosition(1, targetBounds, startT, finishT)
     }
 
     fun allowOverlayPermissionForAllUsers(permissions: Array<String>) {

@@ -17,7 +17,7 @@
 package com.android.server.wm;
 
 import static com.android.window.flags.Flags.FLAG_DIFFERENT_DISPLAY_LAUNCH_FOCUS_RESTRICTION;
-import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_ALLOWLISTED_COMPONENT;
+import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_COMPANION_APP;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_PCC_DEFINING_APP_HAS_VISIBLE_WINDOW;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_PERMISSION;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_SDK_SANDBOX;
@@ -127,6 +127,8 @@ public class BackgroundActivityStartControllerTests {
     @Mock
     ActivityTaskSupervisor mSupervisor;
     @Mock
+    ActivityLaunchStrictModeController mActivityLaunchStrictModeController;
+    @Mock
     RecentTasks /* mSupervisor. */ mRecentTasks;
 
     @Mock
@@ -227,6 +229,8 @@ public class BackgroundActivityStartControllerTests {
 
         //Mockito.when(mSupervisor.getBackgroundActivityLaunchController()).thenReturn(mController);
         setViaReflection(mSupervisor, "mRecentTasks", mRecentTasks);
+        Mockito.when(mSupervisor.getActivityLaunchStrictModeController())
+                .thenReturn(mActivityLaunchStrictModeController);
 
         mController = new TestableBackgroundActivityStartController(mService, mSupervisor);
 
@@ -968,9 +972,9 @@ public class BackgroundActivityStartControllerTests {
                 checkedOptions);
 
         // assertions
-        assertThat(verdict.getCode()).isEqualTo(BAL_ALLOW_ALLOWLISTED_COMPONENT);
+        assertThat(verdict.getCode()).isEqualTo(BAL_ALLOW_COMPANION_APP);
         assertThat(mBalAllowedLogs).containsExactly(
-                new BalAllowedLog("package.app3/someClass", BAL_ALLOW_ALLOWLISTED_COMPONENT));
+                new BalAllowedLog("package.app3/someClass", BAL_ALLOW_COMPANION_APP));
     }
 
     @Test
@@ -1000,9 +1004,9 @@ public class BackgroundActivityStartControllerTests {
                 checkedOptions);
 
         // assertions
-        assertThat(verdict.getCode()).isEqualTo(BAL_ALLOW_ALLOWLISTED_COMPONENT);
+        assertThat(verdict.getCode()).isEqualTo(BAL_ALLOW_COMPANION_APP);
         assertThat(verdict.isBasedOnRealCaller()).isTrue();
         assertThat(mBalAllowedLogs).containsExactly(
-                new BalAllowedLog("package.app3/someClass", BAL_ALLOW_ALLOWLISTED_COMPONENT));
+                new BalAllowedLog("package.app3/someClass", BAL_ALLOW_COMPANION_APP));
     }
 }

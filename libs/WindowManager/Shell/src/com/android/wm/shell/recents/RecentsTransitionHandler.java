@@ -378,7 +378,7 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                     "RecentsTransitionHandler.startAnimation: failed to start animation");
             return false;
         }
-        Transitions.setRunningRemoteTransitionDelegate(transition);
+        Transitions.setRunningRemoteTransitionDelegate(transition, animApp);
         return true;
     }
 

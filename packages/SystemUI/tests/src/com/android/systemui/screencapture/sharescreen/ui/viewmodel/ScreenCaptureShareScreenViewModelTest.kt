@@ -164,6 +164,50 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
     }
 
     @Test
+    fun label_isSanitized() {
+        kosmos.runTest {
+            val testCases =
+                listOf(
+                    "Normal Label" to "Normal Label",
+                    "Label with\nNewline" to "Label with Newline",
+                    "Label with\r\nNewline" to "Label with Newline",
+                    "Label with  Multiple  Spaces" to "Label with Multiple Spaces",
+                    "Label with \u0000 Control Char" to "Label with Control Char",
+                    "A".repeat(120) to "A".repeat(97) + "…",
+                )
+
+            // Activate once at the start
+            viewModel.activateIn(kosmos.testScope)
+
+            for ((input, expected) in testCases) {
+                val config =
+                    mock<MediaProjectionConfig> {
+                        on { requesterHint } doReturn input
+                        on { initiallySelectedSource } doReturn PROJECTION_SOURCE_APP_CONTENT
+                        on { isSourceEnabled(any()) } doReturn true
+                    }
+
+                // Update the interactor directly without calling setupViewModel (which
+                // re-activates)
+                kosmos.shareScreenUiInteractor.initialize(
+                    projection = null,
+                    reviewGrantedConsentRequired = true,
+                    hostUserHandle = UserHandle.CURRENT,
+                    uid = 100,
+                    packageName = context.packageName,
+                    hostTaskId = -1,
+                    initialDisplayId = 0,
+                    config = config,
+                )
+
+                // Note: BidiFormatter might add directional marks (\u200E or \u200F)
+                // depending on locale, so we check if it contains the expected sanitized text.
+                assertThat(viewModel.requesterHint).contains(expected)
+            }
+        }
+    }
+
+    @Test
     fun initialState_initialSourceIsAppContent_showsAppContentsViewModel() {
         kosmos.runTest {
             setupViewModel(config = createConfig(initialSource = PROJECTION_SOURCE_APP_CONTENT))

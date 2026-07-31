@@ -446,6 +446,8 @@ public abstract class UsageStatsManagerInternal {
      *     entity is an authority representing a system-level component or concept, ensuring
      *     uniqueness when coexisting with other limit authorities. Must not be empty.
      * @param listener the listener to be notified of app usage limit events.
+     * @throws IllegalArgumentException if {@code systemEntity} is empty.
+     * @throws NullPointerException if {@code systemEntity} or {@code listener} is null.
      */
     public abstract void registerAppUsageLimitListener(
             @NonNull String systemEntity, @NonNull AppUsageLimitListener listener);
@@ -456,6 +458,8 @@ public abstract class UsageStatsManagerInternal {
      * @param systemEntity the identifier for the system entity that is setting the limit. A system
      *     entity is an authority representing a system-level component or concept, ensuring
      *     uniqueness when coexisting with other limit authorities. Must not be empty.
+     * @throws IllegalArgumentException if {@code systemEntity} is empty.
+     * @throws NullPointerException if {@code systemEntity} is null.
      */
     public abstract void unregisterAppUsageLimitListener(@NonNull String systemEntity);
 
@@ -478,22 +482,26 @@ public abstract class UsageStatsManagerInternal {
      * the app has 5 minutes remaining and again when the app has 0 minutes remaining.
      *
      * <p>The callback is triggered only once per threshold, and it will consider the newer
-     * thresholds that has not surpassed the remaining usage. Any threshold greater than the time
-     * limit will be ignored. Furthermore, if the app's usage has already surpassed a given
-     * threshold when the limit is set, the callback for that threshold will not be triggered. If no
-     * listener is registered for the given {@code systemEntity}, the callback will not be invoked.
+     * thresholds that have not surpassed the remaining usage. If the app's usage has already
+     * surpassed a given threshold when the limit is set, the callback for that threshold will
+     * not be triggered. If no listener is registered for the given {@code systemEntity}, the
+     * callback will not be invoked.
      *
      * @param userId the ID of the user
      * @param packageName the name of the package. Must not be empty. If the package is not
      *     installed, the limit will be ignored.
-     * @param timeLimitMillis the daily app usage limit in milliseconds. Must be positive or zero.
+     * @param timeLimitMillis the daily app usage limit in milliseconds. Must be strictly positive.
      * @param systemEntity the identifier for the system entity that is setting the limit. A system
      *     entity is an authority representing a system-level component or concept, ensuring
      *     uniqueness when coexisting with other limit authorities. Must not be empty.
      * @param remainingUsageThresholdMillis the thresholds in milliseconds at which the callback
-     *     will be invoked. It can be provided in any order. Must not be empty and all elements must
-     *     be positive or zero.
-     * @throws IllegalArgumentException if the parameters do not meet the requirements.
+     *     will be invoked. It can be provided in any order. Must not be empty, must not contain
+     *     duplicates, and all elements must be non-negative and strictly less than
+     *     {@code timeLimitMillis}.
+     * @throws IllegalArgumentException if any parameter fails validation checks (e.g. empty
+     *     package/systemEntity, non-positive {@code timeLimitMillis}, empty/duplicate thresholds,
+     *     or threshold &gt;= {@code timeLimitMillis}).
+     * @throws NullPointerException if any required object parameter is null.
      */
     public abstract void addAppUsageLimit(
             @UserIdInt int userId,
@@ -513,7 +521,8 @@ public abstract class UsageStatsManagerInternal {
      * @param systemEntity the identifier for the system entity that is setting the limit. A system
      *     entity is an authority representing a system-level component or concept, ensuring
      *     uniqueness when coexisting with other limit authorities. Must not be empty.
-     * @throws IllegalArgumentException if the parameters do not meet the requirements.
+     * @throws IllegalArgumentException if {@code packageName} or {@code systemEntity} is empty.
+     * @throws NullPointerException if {@code packageName} or {@code systemEntity} is null.
      */
     public abstract void removeAppUsageLimit(
             @UserIdInt int userId, @NonNull String packageName, @NonNull String systemEntity);
@@ -522,8 +531,10 @@ public abstract class UsageStatsManagerInternal {
      * Returns the usage for the given package and user for the current day.
      *
      * @param userId the ID of the user
-     * @param packageName the name of the package
+     * @param packageName the name of the package. Must not be empty.
      * @return the usage for the given package and user for the current day in milliseconds
+     * @throws IllegalArgumentException if {@code packageName} is empty.
+     * @throws NullPointerException if {@code packageName} is null.
      */
     public abstract long getDailyUsageMillis(@UserIdInt int userId, @NonNull String packageName);
 

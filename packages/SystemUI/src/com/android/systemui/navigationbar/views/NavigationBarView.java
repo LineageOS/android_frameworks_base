@@ -226,6 +226,7 @@ public class NavigationBarView extends FrameLayout {
         }
     }
 
+    private final Rect mBackgroundFrameRect = new Rect();
     private final AccessibilityDelegate mQuickStepAccessibilityDelegate =
             new AccessibilityDelegate() {
                 private AccessibilityAction mToggleOverviewAction;
@@ -1001,7 +1002,8 @@ public class NavigationBarView extends FrameLayout {
                             com.android.internal.R.dimen.navigation_bar_height);
             int frameHeight = getResources().getDimensionPixelSize(
                     com.android.internal.R.dimen.navigation_bar_frame_height);
-            mBarTransitions.setBackgroundFrame(new Rect(0, frameHeight - height, w, h));
+            mBackgroundFrameRect.set(0, frameHeight - height, w, h);
+            mBarTransitions.setBackgroundFrame(mBackgroundFrameRect);
         } else {
             mBarTransitions.setBackgroundFrame(null);
         }

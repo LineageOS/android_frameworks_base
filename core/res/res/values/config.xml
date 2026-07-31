@@ -8190,8 +8190,8 @@
     <!-- location button service components -->
     <string name="config_locationButtonRenderService" translatable="false">com.android.systemui/.locationbutton.LocationButtonRenderService</string>
 
-    <!-- The component name for the Halo Bridge Service. -->
-    <string name="config_haloBridgeComponent" translatable="false">com.android.systemui/com.android.systemui.personalcontext.HaloBridgeService</string>
+    <!-- The component name for the Screen Whisper Bridge Service. -->
+    <string name="config_screenWhisperBridgeComponent" translatable="false">com.android.systemui/com.android.systemui.personalcontext.ScreenWhisperBridgeService</string>
 
     <!-- The component name for the Autofill Insight Converter Service. -->
     <string name="config_autofillInsightConverterComponent" translatable="false">com.android.systemui/com.android.systemui.personalcontext.AutofillInsightConverterService</string>

@@ -84,10 +84,13 @@ import org.mockito.MockitoAnnotations;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executor;
 
 /** Tests for {@link DataLeakPreventionService}. */
@@ -102,6 +105,7 @@ public class DataLeakPreventionServiceTest {
     private static final String SOURCE_PACKAGE = "com.example.source";
     private static final String TARGET_PACKAGE = "com.example.target";
     private static final String RULE_ID = "data transfer rule";
+    private static final int DEVICE_ID_1 = Context.DEVICE_ID_DEFAULT;
 
     private DataLeakPreventionService mService;
     private DataLeakPreventionManagerInternal mInternalService;
@@ -193,6 +197,41 @@ public class DataLeakPreventionServiceTest {
                         TransferAction.ACTION_TYPE_DATA_TRANSFER);
 
         assertThat(match).isNull();
+    }
+
+    @Test
+    public void testPolicyChanged_nullPolicy_clearsRules() {
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher("pkg.source"),
+                        null,
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionRule matchBefore =
+                mService.evaluateDataLeakPrevention(
+                        USER_ID_1,
+                        "pkg.source",
+                        USER_ID_1,
+                        "pkg.dest",
+                        TransferAction.ACTION_TYPE_DATA_TRANSFER);
+        assertThat(matchBefore).isNotNull();
+
+        // Clear policy by passing null
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, null);
+
+        DataLeakPreventionRule matchAfter =
+                mService.evaluateDataLeakPrevention(
+                        USER_ID_1,
+                        "pkg.source",
+                        USER_ID_1,
+                        "pkg.dest",
+                        TransferAction.ACTION_TYPE_DATA_TRANSFER);
+        assertThat(matchAfter).isNull();
     }
 
     @Test
@@ -457,21 +496,69 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
-    public void testCheckScreenCaptureAction_singleArg_defaultTrue() {
-        assertThat(mInternalService.checkScreenCaptureAction(USER_ID_1)).isTrue();
+    public void testIsScreenCaptureDisallowed_defaultFalse() {
+        assertThat(mInternalService.isScreenCaptureDisallowed(SOURCE_UID)).isFalse();
     }
 
     @Test
-    public void testCheckScreenCaptureAction_singleArg_devicePolicy_disallowed_returnsFalse() {
+    public void testIsScreenCaptureDisallowed_devicePolicy_disallowed_returnsTrue() {
         mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
-        assertThat(mInternalService.checkScreenCaptureAction(USER_ID_1)).isFalse();
+        assertThat(mInternalService.isScreenCaptureDisallowed(SOURCE_UID)).isTrue();
     }
 
     @Test
-    public void testCheckScreenCaptureAction_singleArg_devicePolicy_allowed_returnsTrue() {
+    public void testIsScreenCaptureDisallowed_devicePolicy_allowed_returnsFalse() {
         mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
         mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, false);
-        assertThat(mInternalService.checkScreenCaptureAction(USER_ID_1)).isTrue();
+        assertThat(mInternalService.isScreenCaptureDisallowed(SOURCE_UID)).isFalse();
+    }
+
+    @Test
+    public void testIsScreenCaptureDisallowed_dlpPolicy_block_returnsTrue() {
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        assertThat(mInternalService.isScreenCaptureDisallowed(SOURCE_UID)).isTrue();
+    }
+
+    @Test
+    public void testIsScreenCaptureDisallowed_dlpPolicy_redact_returnsTrue() {
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_REDACTED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        assertThat(mInternalService.isScreenCaptureDisallowed(SOURCE_UID)).isTrue();
+    }
+
+    @Test
+    public void testIsScreenCaptureDisallowed_dlpPolicyMatched_devicePolicyIgnored() {
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_ALLOWED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        assertThat(mInternalService.isScreenCaptureDisallowed(SOURCE_UID)).isFalse();
+
+        mInternalService.setScreenCaptureDisallowedUser(USER_ID_1, true);
+        assertThat(mInternalService.isScreenCaptureDisallowed(SOURCE_UID)).isFalse();
     }
 
     @Test
@@ -1167,7 +1254,7 @@ public class DataLeakPreventionServiceTest {
         // Exempted because it's small text
         boolean required =
                 mInternalService.isCheckOnClipboardReadRequired(
-                        USER_ID_1, SOURCE_PACKAGE, createClipData(100));
+                        USER_ID_1, SOURCE_PACKAGE, DEVICE_ID_1, createClipData(100));
 
         assertThat(required).isFalse();
     }
@@ -1187,7 +1274,7 @@ public class DataLeakPreventionServiceTest {
 
         boolean required =
                 mInternalService.isCheckOnClipboardReadRequired(
-                        USER_ID_1, "pkg.source", createClipData(201));
+                        USER_ID_1, "pkg.source", DEVICE_ID_1, createClipData(201));
 
         assertThat(required).isFalse();
     }
@@ -1207,10 +1294,12 @@ public class DataLeakPreventionServiceTest {
 
         ClipData clipData = createClipData(201);
         boolean required =
-                mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, "pkg.source", clipData);
+                mInternalService.isCheckOnClipboardReadRequired(
+                        USER_ID_1, "pkg.source", DEVICE_ID_1, clipData);
 
         assertThat(required).isTrue();
-        assertThat(mService.mPreEvaluatedClipboardWriteEvent.mClipData).isEqualTo(clipData);
+        assertThat(mService.getPreEvaluatedClipboardWriteEvent(DEVICE_ID_1).mClipData)
+                .isEqualTo(clipData);
     }
 
     @Test
@@ -1229,7 +1318,7 @@ public class DataLeakPreventionServiceTest {
         // Call for a different user
         boolean required =
                 mInternalService.isCheckOnClipboardReadRequired(
-                        USER_ID_UNTRUSTED, "pkg.source", createClipData(201));
+                        USER_ID_UNTRUSTED, "pkg.source", DEVICE_ID_1, createClipData(201));
 
         assertThat(required).isFalse();
     }
@@ -1238,11 +1327,11 @@ public class DataLeakPreventionServiceTest {
     public void testCheckClipboardReadAction_samePackage_returnsTrue() {
         setupDataTransferPolicy(true, true);
         mInternalService.isCheckOnClipboardReadRequired(
-                USER_ID_1, SOURCE_PACKAGE, createClipData(201));
+                USER_ID_1, SOURCE_PACKAGE, DEVICE_ID_1, createClipData(201));
 
         boolean allowed =
                 mInternalService.checkClipboardReadAction(
-                        SOURCE_PACKAGE, USER_ID_1, SOURCE_PACKAGE);
+                        SOURCE_PACKAGE, USER_ID_1, SOURCE_PACKAGE, DEVICE_ID_1);
 
         assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(0);
@@ -1252,11 +1341,11 @@ public class DataLeakPreventionServiceTest {
     public void testCheckClipboardReadAction_matchesPrecachedBlockingRules_blocked() {
         setupDataTransferPolicy(true, true);
         mInternalService.isCheckOnClipboardReadRequired(
-                USER_ID_1, SOURCE_PACKAGE, createClipData(201));
+                USER_ID_1, SOURCE_PACKAGE, DEVICE_ID_1, createClipData(201));
 
         boolean allowed =
                 mInternalService.checkClipboardReadAction(
-                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, DEVICE_ID_1);
 
         assertThat(allowed).isFalse();
         assertThat(mExecutor.executeCount).isEqualTo(1);
@@ -1266,11 +1355,11 @@ public class DataLeakPreventionServiceTest {
     public void testCheckClipboardReadAction_matchesPrecachedAllowingRules_allowed() {
         setupDataTransferPolicy(false, true);
         mInternalService.isCheckOnClipboardReadRequired(
-                USER_ID_1, SOURCE_PACKAGE, createClipData(201));
+                USER_ID_1, SOURCE_PACKAGE, DEVICE_ID_1, createClipData(201));
 
         boolean allowed =
                 mInternalService.checkClipboardReadAction(
-                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, DEVICE_ID_1);
 
         assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(1);
@@ -1280,11 +1369,11 @@ public class DataLeakPreventionServiceTest {
     public void testCheckClipboardReadAction_noMatchingPrecachedRules_fallsBack_allowed() {
         setupDataTransferPolicy(false, true);
         mInternalService.isCheckOnClipboardReadRequired(
-                USER_ID_1, "some.other.package", createClipData(201));
+                USER_ID_1, "some.other.package", DEVICE_ID_1, createClipData(201));
 
         boolean allowed =
                 mInternalService.checkClipboardReadAction(
-                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, DEVICE_ID_1);
 
         assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(0);
@@ -1294,11 +1383,11 @@ public class DataLeakPreventionServiceTest {
     public void testPrecheckClipboardReadAction_matchesPrecachedBlockingRules_blocked() {
         setupDataTransferPolicy(true, true);
         mInternalService.isCheckOnClipboardReadRequired(
-                USER_ID_1, SOURCE_PACKAGE, createClipData(201));
+                USER_ID_1, SOURCE_PACKAGE, DEVICE_ID_1, createClipData(201));
 
         boolean allowed =
                 mInternalService.precheckClipboardReadAction(
-                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, DEVICE_ID_1);
 
         assertThat(allowed).isFalse();
         assertThat(mExecutor.executeCount).isEqualTo(0);
@@ -1308,11 +1397,11 @@ public class DataLeakPreventionServiceTest {
     public void testPrecheckClipboardReadAction_matchesPrecachedAllowingRules_allowed() {
         setupDataTransferPolicy(false, true);
         mInternalService.isCheckOnClipboardReadRequired(
-                USER_ID_1, SOURCE_PACKAGE, createClipData(201));
+                USER_ID_1, SOURCE_PACKAGE, DEVICE_ID_1, createClipData(201));
 
         boolean allowed =
                 mInternalService.precheckClipboardReadAction(
-                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, DEVICE_ID_1);
 
         assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(0);
@@ -1322,32 +1411,173 @@ public class DataLeakPreventionServiceTest {
     public void testCheckClipboardRead_calledTwice_firstComputesPayloadSecondSkips() {
         setupDataTransferPolicy(true, /* shouldReport= */ true);
         ClipData clipData = createClipData(201);
-        mInternalService.isCheckOnClipboardReadRequired(USER_ID_1, SOURCE_PACKAGE, clipData);
+        mInternalService.isCheckOnClipboardReadRequired(
+                USER_ID_1, SOURCE_PACKAGE, DEVICE_ID_1, clipData);
 
         // Initially, the cached write event's payload is null
-        assertThat(mService.mPreEvaluatedClipboardWriteEvent).isNotNull();
-        assertThat(mService.mPreEvaluatedClipboardWriteEvent.getPayloadForReporting()).isNull();
+        assertThat(mService.getPreEvaluatedClipboardWriteEvent(DEVICE_ID_1)).isNotNull();
+        assertThat(
+                        mService.getPreEvaluatedClipboardWriteEvent(DEVICE_ID_1)
+                                .getPayloadForReporting())
+                .isNull();
 
         // First read computes payload
         boolean firstAllowed =
                 mInternalService.checkClipboardReadAction(
-                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, DEVICE_ID_1);
 
         assertThat(firstAllowed).isFalse();
         assertThat(mExecutor.executeCount).isEqualTo(1);
         DataTransferPayload firstCachedPayload =
-                mService.mPreEvaluatedClipboardWriteEvent.getPayloadForReporting();
+                mService.getPreEvaluatedClipboardWriteEvent(DEVICE_ID_1).getPayloadForReporting();
         assertThat(firstCachedPayload).isNotNull();
 
         // Second read skips computation and uses the same cached payload instance
         boolean secondAllowed =
                 mInternalService.checkClipboardReadAction(
-                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE);
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, DEVICE_ID_1);
 
         assertThat(secondAllowed).isFalse();
         assertThat(mExecutor.executeCount).isEqualTo(2);
-        assertThat(mService.mPreEvaluatedClipboardWriteEvent.getPayloadForReporting())
+        assertThat(
+                        mService.getPreEvaluatedClipboardWriteEvent(DEVICE_ID_1)
+                                .getPayloadForReporting())
                 .isSameInstanceAs(firstCachedPayload);
+    }
+
+    @Test
+    public void testIsCheckOnClipboardReadRequired_multipleDevices_storesSeparateEvents() {
+        setupDataTransferPolicy(true, true);
+        ClipData clipData1 = createClipData(201);
+        ClipData clipData2 = createClipData(202);
+        int deviceId1 = 1;
+        int deviceId2 = 2;
+
+        mInternalService.isCheckOnClipboardReadRequired(
+                USER_ID_1, SOURCE_PACKAGE, deviceId1, clipData1);
+        mInternalService.isCheckOnClipboardReadRequired(
+                USER_ID_1, SOURCE_PACKAGE, deviceId2, clipData2);
+
+        // Check device 1
+        assertThat(mService.getPreEvaluatedClipboardWriteEvent(deviceId1)).isNotNull();
+        assertThat(mService.getPreEvaluatedClipboardWriteEvent(deviceId1).mClipData)
+                .isEqualTo(clipData1);
+
+        // Check device 2
+        assertThat(mService.getPreEvaluatedClipboardWriteEvent(deviceId2)).isNotNull();
+        assertThat(mService.getPreEvaluatedClipboardWriteEvent(deviceId2).mClipData)
+                .isEqualTo(clipData2);
+
+        // First device read does not affect second device
+        boolean firstAllowed =
+                mInternalService.checkClipboardReadAction(
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, deviceId1);
+        assertThat(firstAllowed).isFalse();
+
+        // Second device read still works and retrieves its own event
+        boolean secondAllowed =
+                mInternalService.checkClipboardReadAction(
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, deviceId2);
+        assertThat(secondAllowed).isFalse();
+    }
+
+    @Test
+    public void testStaleItemEviction_evictsStaleAndNullPreservesFresh() throws Exception {
+        java.lang.reflect.Field field =
+                DataLeakPreventionService.class.getDeclaredField(
+                        "mPreEvaluatedClipboardWriteEvents");
+        field.setAccessible(true);
+        Map<Integer, ClipboardWriteEvent> map =
+                (Map<Integer, ClipboardWriteEvent>) field.get(mService);
+
+        Instant now = Instant.now();
+        Instant staleTime = now.minus(2, ChronoUnit.HOURS);
+        Instant freshTime = now.minus(30, ChronoUnit.MINUTES);
+
+        ClipboardWriteEvent staleEvent =
+                new ClipboardWriteEvent(
+                        USER_ID_1,
+                        staleTime,
+                        SOURCE_PACKAGE,
+                        Collections.emptyList(),
+                        createClipData(201));
+
+        ClipboardWriteEvent freshEvent =
+                new ClipboardWriteEvent(
+                        USER_ID_1,
+                        freshTime,
+                        SOURCE_PACKAGE,
+                        Collections.emptyList(),
+                        createClipData(201));
+
+        synchronized (map) {
+            map.put(DEVICE_ID_1, staleEvent);
+            map.put(DEVICE_ID_1 + 1, freshEvent);
+            map.put(DEVICE_ID_1 + 2, null); // Add a null entry
+        }
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(
+                USER_ID_1,
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher("pkg.other"),
+                        null,
+                        null,
+                        new EnforcementAction(EnforcementAction.VERDICT_BLOCKED, false)));
+
+        // Adding a new entry triggers evictStaleClipboardWriteEvents()
+        mInternalService.isCheckOnClipboardReadRequired(
+                USER_ID_1, "pkg.other", DEVICE_ID_1 + 3, createClipData(201));
+
+        assertThat(mService.getPreEvaluatedClipboardWriteEvent(DEVICE_ID_1))
+                .isNull(); // stale is evicted
+        assertThat(mService.getPreEvaluatedClipboardWriteEvent(DEVICE_ID_1 + 2))
+                .isNull(); // null is evicted
+
+        ClipboardWriteEvent retrievedFresh =
+                mService.getPreEvaluatedClipboardWriteEvent(DEVICE_ID_1 + 1);
+        assertThat(retrievedFresh).isNotNull(); // fresh is preserved
+        assertThat(retrievedFresh.mEventTime).isEqualTo(freshTime);
+    }
+
+    @Test
+    public void testStaleItemEviction_expiredEventAllowsClipboardRead_uponSubsequentAddition()
+            throws Exception {
+        java.lang.reflect.Field field =
+                DataLeakPreventionService.class.getDeclaredField(
+                        "mPreEvaluatedClipboardWriteEvents");
+        field.setAccessible(true);
+        Map<Integer, ClipboardWriteEvent> map =
+                (Map<Integer, ClipboardWriteEvent>) field.get(mService);
+
+        setupDataTransferPolicy(/* shouldBlock= */ true);
+
+        Instant staleTime = Instant.now().minus(75, ChronoUnit.MINUTES);
+        ClipboardWriteEvent staleEvent =
+                new ClipboardWriteEvent(
+                        USER_ID_1,
+                        staleTime,
+                        SOURCE_PACKAGE,
+                        mService.evaluateDataLeakPreventionWithSourceAndActionType(
+                                USER_ID_1,
+                                SOURCE_PACKAGE,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER),
+                        createClipData(201));
+
+        synchronized (map) {
+            map.put(DEVICE_ID_1, staleEvent);
+        }
+
+        // Add a new entry to trigger eviction of DEVICE_ID_1's stale event
+        mInternalService.isCheckOnClipboardReadRequired(
+                USER_ID_1, SOURCE_PACKAGE, DEVICE_ID_1 + 1, createClipData(201));
+
+        boolean allowed =
+                mInternalService.checkClipboardReadAction(
+                        SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, DEVICE_ID_1);
+
+        assertThat(allowed).isTrue();
+        assertThat(mService.getPreEvaluatedClipboardWriteEvent(DEVICE_ID_1)).isNull();
     }
 
     @Test
@@ -1529,7 +1759,7 @@ public class DataLeakPreventionServiceTest {
                 .when(() -> StatsLog.write(any(StatsEvent.class)));
 
         mInternalService.isCheckOnClipboardReadRequired(
-                USER_ID_1, SOURCE_PACKAGE, createClipData(201));
+                USER_ID_1, SOURCE_PACKAGE, DEVICE_ID_1, createClipData(201));
 
         assertThat(capturedEvents).isNotEmpty();
         StatsEvent capturedEvent = capturedEvents.get(0);

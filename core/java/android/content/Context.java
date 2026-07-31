@@ -16,6 +16,7 @@
 
 package android.content;
 
+import static android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED;
 import static android.app.lskfreset.flags.Flags.FLAG_ENABLE_LSKF_RESET_MANAGER;
 import static android.app.ondeviceintelligence.flags.Flags.FLAG_ENABLE_ON_DEVICE_INTELLIGENCE_MODULE;
 import static android.content.flags.Flags.FLAG_ENABLE_BIND_PACKAGE_ISOLATED_PROCESS;
@@ -1113,6 +1114,7 @@ public abstract class Context {
      * @return A ID that is unique in the process
      */
     @Hide
+    @RavenwoodKeep
     public int getNextAutofillId() {
         if (sLastAutofillId == View.LAST_APP_AUTOFILL_ID - 1) {
             sLastAutofillId = View.NO_ID;
@@ -4712,6 +4714,7 @@ public abstract class Context {
                 WEB_APP_SERVICE,
                 HID_SERVICE,
                 D2D_CONNECTIVITY_SERVICE,
+                MEMORY_BUDGET_SERVICE,
                 // @hide: CLOCK_SERVICE,
                 // @hide: APP_LOCK_SERVICE,
             })
@@ -7313,7 +7316,6 @@ public abstract class Context {
      * @see #getSystemService(String)
      * @see android.service.chooser.ChooserManager
      */
-    @FlaggedApi(android.service.chooser.Flags.FLAG_INTERACTIVE_CHOOSER)
     public static final String CHOOSER_SERVICE = "chooser";
 
     /**
@@ -7371,6 +7373,16 @@ public abstract class Context {
     @Hide
     @FlaggedApi(android.app.Flags.FLAG_CLOCK_MANAGER_SERVICE)
     public static final String CLOCK_MANAGER_SERVICE = "clock_manager";
+
+    /**
+     * Use with {@link #getSystemService(String)} to retrieve a
+     * {@link android.app.MemoryBudgetManager} for monitoring memory budgets.
+     *
+     * @see #getSystemService(String)
+     * @see android.app.MemoryBudgetManager
+     */
+    @FlaggedApi(FLAG_MEMORY_BUDGETS_ENABLED)
+    public static final String MEMORY_BUDGET_SERVICE = "memory_budget";
 
     /**
      * Determine whether the given permission is allowed for a particular
@@ -8780,11 +8792,13 @@ public abstract class Context {
     }
 
     @Hide
+    @RavenwoodKeep
     public AutofillClient getAutofillClient() {
         return null;
     }
 
     @Hide
+    @RavenwoodKeep
     public void setAutofillClient(@SuppressWarnings("unused") AutofillClient client) {
     }
 
@@ -8795,6 +8809,7 @@ public abstract class Context {
     }
 
     @Hide
+    @RavenwoodKeep
     public final boolean isAutofillCompatibilityEnabled() {
         final AutofillOptions options = getAutofillOptions();
         return options != null && options.compatModeEnabled;
@@ -8802,11 +8817,13 @@ public abstract class Context {
 
     @Hide
     @Nullable
+    @RavenwoodKeep
     public AutofillOptions getAutofillOptions() {
         return null;
     }
 
     @TestApi
+    @RavenwoodKeep
     public void setAutofillOptions(@SuppressWarnings("unused") @Nullable AutofillOptions options) {
     }
 

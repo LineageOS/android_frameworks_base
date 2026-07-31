@@ -808,7 +808,7 @@ public abstract class AccessibilityService extends Service {
      */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
-    @FlaggedApi("android.view.accessibility.a11y_overlay_callbacks")
+    @FlaggedApi(Flags.FLAG_A11Y_OVERLAY_CALLBACKS)
     @IntDef(
             prefix = {"OVERLAY_RESULT_"},
             value = {
@@ -819,7 +819,7 @@ public abstract class AccessibilityService extends Service {
     public @interface AttachOverlayResult {}
 
     /** Result code indicating the overlay was successfully attached. */
-    @FlaggedApi("android.view.accessibility.a11y_overlay_callbacks")
+    @FlaggedApi(Flags.FLAG_A11Y_OVERLAY_CALLBACKS)
     public static final int OVERLAY_RESULT_SUCCESS = 0;
 
     /**
@@ -827,7 +827,7 @@ public abstract class AccessibilityService extends Service {
      * error and not
      * because of problems with the input.
      */
-    @FlaggedApi("android.view.accessibility.a11y_overlay_callbacks")
+    @FlaggedApi(Flags.FLAG_A11Y_OVERLAY_CALLBACKS)
     public static final int OVERLAY_RESULT_INTERNAL_ERROR = 1;
 
     /**
@@ -835,7 +835,7 @@ public abstract class AccessibilityService extends Service {
      * specified display or
      * window id was invalid.
      */
-    @FlaggedApi("android.view.accessibility.a11y_overlay_callbacks")
+    @FlaggedApi(Flags.FLAG_A11Y_OVERLAY_CALLBACKS)
     public static final int OVERLAY_RESULT_INVALID = 2;
 
     private int mConnectionId = AccessibilityInteractionClient.NO_ID;

@@ -103,3 +103,7 @@ per-file res/values/locale_config.xml = file:/platform/external/icu:/OWNERS
 
 # Carrier-preset SIM PIN database
 per-file res/xml/carrier_pins.xml = eranm@google.com,simonjw@google.com,jtomljanovic@google.com,fferracioli@google.com
+
+# SDK / API finalization
+per-file res/values/public-final.xml = file:platform/frameworks/base:/SDK_OWNERS
+per-file res/values/public-staging.xml = file:platform/frameworks/base:/SDK_OWNERS

@@ -334,9 +334,38 @@ public final class ComputerControlSession implements AutoCloseable {
      *                display will be overridden by the session.
      *
      * @throws IllegalArgumentException if the intent does not have a package or component set.
+     * @deprecated Instead, use
+     * {@link #startActivity(Intent, Bundle, CancellationSignal, Executor, OutcomeReceiver)}
      */
+    @Deprecated
     public void startActivity(@NonNull Intent intent, @Nullable Bundle options) {
-        mSession.startActivity(intent, options);
+        mSession.startActivity(intent, options, null, null, null);
+    }
+
+    /**
+     * Starts an activity using the provided intent in the computer control
+     * session.
+     *
+     * @param intent             the intent to launch. Must have a package or component set.
+     * @param options            additional options for launching the activity,
+     *                           typically constructed using {@link android.app.ActivityOptions}
+     *                           (e.g., via {@link android.app.ActivityOptions#toBundle()}).
+     *                           Note that the launch display will be overridden by the session.
+     * @param cancellationSignal a {@link CancellationSignal} to cancel the ongoing interaction.
+     * @param executor           the {@link Executor} to run the receiver on.
+     * @param receiver           the {@link OutcomeReceiver} to receive the result of the
+     *                           interaction.
+     *
+     * @throws IllegalArgumentException if the intent does not have a package or component set.
+     */
+    public void startActivity(@NonNull Intent intent, @Nullable Bundle options,
+            @Nullable CancellationSignal cancellationSignal,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<Void, InteractionException> receiver) {
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(receiver);
+        mSession.startActivity(intent, options, cancellationSignal, executor,
+                wrapOutcomeReceiver(receiver));
     }
 
     /**
@@ -348,10 +377,38 @@ public final class ComputerControlSession implements AutoCloseable {
      *                using {@link android.app.ActivityOptions} (e.g., via
      *                {@link android.app.ActivityOptions#toBundle()}). Note that the launch
      *                display will be overridden by the session.
+     * @deprecated Instead, use
+     * {@link #startShortcut(String, String, Bundle, CancellationSignal, Executor, OutcomeReceiver)}
      */
+    @Deprecated
     public void startShortcut(@NonNull String packageName, @NonNull String shortcutId,
             @Nullable Bundle options) {
-        mSession.startShortcut(packageName, shortcutId, options);
+        mSession.startShortcut(packageName, shortcutId, options, null, null, null);
+    }
+
+    /**
+     * Starts a shortcut in the computer control session.
+     *
+     * @param packageName        the package name of the shortcut publisher.
+     * @param shortcutId         the ID of the shortcut to launch.
+     * @param options            additional options for launching the activity,
+     *                           typically constructed using {@link android.app.ActivityOptions}
+     *                           (e.g., via {@link android.app.ActivityOptions#toBundle()}).
+     *                           Note that the launch display will be overridden by the session.
+     * @param cancellationSignal a {@link CancellationSignal} to cancel the ongoing interaction.
+     * @param executor           the {@link Executor} to run the receiver on.
+     * @param receiver           the {@link OutcomeReceiver} to receive the result of the
+     *                           interaction.
+     */
+    public void startShortcut(@NonNull String packageName, @NonNull String shortcutId,
+            @Nullable Bundle options,
+            @Nullable CancellationSignal cancellationSignal,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<Void, InteractionException> receiver) {
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(receiver);
+        mSession.startShortcut(packageName, shortcutId, options, cancellationSignal, executor,
+                wrapOutcomeReceiver(receiver));
     }
 
     /**
@@ -361,9 +418,35 @@ public final class ComputerControlSession implements AutoCloseable {
      * display to the user's default display. No further automation is possible on these tasks,
      * although the session remains active and new applications may be launched via
      * {@link #startActivity(Intent, Bundle)}</p>
+     * @deprecated Instead, use
+     * {@link #handOverApplications(CancellationSignal, Executor, OutcomeReceiver)}
      */
+    @Deprecated
     public void handOverApplications() {
-        mSession.handOverApplications();
+        mSession.handOverApplications(null, null, null);
+    }
+
+    /**
+     * Hand over full control of the automation session to the user.
+     *
+     * <p>All of the applications currently automated in the session are moved from the session's
+     * display to the user's default display. No further automation is possible on these tasks,
+     * although the session remains active and new applications may be launched via
+     * {@link #startActivity(Intent, Bundle, CancellationSignal, Executor, OutcomeReceiver)}</p>
+     *
+     * @param cancellationSignal a {@link CancellationSignal} to cancel the ongoing interaction.
+     * @param executor           the {@link Executor} to run the receiver on.
+     * @param receiver           the {@link OutcomeReceiver} to receive the result of the
+     *                           interaction.
+     */
+    public void handOverApplications(
+            @Nullable CancellationSignal cancellationSignal,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<Void, InteractionException> receiver) {
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(receiver);
+        mSession.handOverApplications(cancellationSignal, executor,
+                wrapOutcomeReceiver(receiver));
     }
 
     /**

@@ -141,6 +141,8 @@ public class GestureRecorder {
     private int mLastSaveLen = -1;
     private String mLogfile;
 
+    // TODO(b/539669861): Refactor Handler to avoid memory leak.
+    @SuppressWarnings("HandlerLeak")
     private Handler mHandler = new Handler() {
         @Override
         public void handleMessage(Message msg) {

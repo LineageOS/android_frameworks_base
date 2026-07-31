@@ -773,7 +773,19 @@ private constructor(
             "advanced_power_usage_detail",
             "app_bubble_notification_settings",
             "app_notifications",
-            "power_background_usage_detail"
+            "power_background_usage_detail",
+            "power_background_usage_detail",
+            "nfc_tag_apps_settings_app_detail",
+            "turn_screen_on_apps_detail",
+            "media_management_apps_detail",
+            "zen_access_detail",
+            "special_access_manage_write_settings_app_detail",
+            "special_access_write_system_preferences_app_detail",
+            "special_access_full_screen_notifications_app_detail",
+            "special_access_install_unknown_apps_app_detail",
+            "special_access_draw_overlay_app_detail",
+            "special_access_all_files_access_app_detail",
+            "special_access_interact_across_profiles_app_detail"
         )
 
         // Default timeout for screen resolution (10 seconds)

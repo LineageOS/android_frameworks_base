@@ -127,14 +127,14 @@ public final class RavenwoodAppDriver {
     private RavenwoodAppDriver() {
         var timings = new RavenwoodTimingLogger("RavenwoodAppDriver Init");
         Log.i(TAG, "RavenwoodAppDriver initializing...");
-        var env = RavenwoodEnvironment.getInstance();
+        var state = RavenwoodVmState.getInstance();
 
         // This must happen on the main thread.
         mActivityThread = ActivityThread_ravenwood.createInstance();
         logInitStep("Done: ActivityThread");
 
-        mTargetLoadedApk = makeLoadedApk(mActivityThread, env.getTargetPackageName());
-        mInstLoadedApk = makeLoadedApk(mActivityThread, env.getInstPackageName());
+        mTargetLoadedApk = makeLoadedApk(mActivityThread, state.getTargetPackageName());
+        mInstLoadedApk = makeLoadedApk(mActivityThread, state.getInstPackageName());
         logInitStep("Done: loadedApk");
 
         // Create the system context.
@@ -167,7 +167,7 @@ public final class RavenwoodAppDriver {
         logInitStep("Done: UiAutomation");
 
         try {
-            var clazz = Class.forName(env.getInstrumentationClass());
+            var clazz = Class.forName(state.getInstrumentationClass());
             mInstrumentation = (Instrumentation) clazz.getConstructor().newInstance();
         } catch (ReflectiveOperationException e) {
             SneakyThrow.sneakyThrow(e);
@@ -257,9 +257,9 @@ public final class RavenwoodAppDriver {
      * User-id is assumed to be 0.
      */
     private static ApplicationInfo makeApplicationInfo(@NonNull String packageName) {
-        var env = RavenwoodEnvironment.getInstance();
-        if (!packageName.equals(env.getTargetPackageName())
-                && !packageName.equals(env.getInstPackageName())) {
+        var state = RavenwoodVmState.getInstance();
+        if (!packageName.equals(state.getTargetPackageName())
+                && !packageName.equals(state.getInstPackageName())) {
             throw RavenwoodEnvironment.makeUnknownPackageException(packageName);
         }
 
@@ -272,6 +272,7 @@ public final class RavenwoodAppDriver {
         ai.packageName = packageName;
         ai.flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
 
+        var env = RavenwoodEnvironment.getInstance();
         ai.dataDir = env.getAppDataDir(packageName).getAbsolutePath();
         ai.credentialProtectedDataDir = ai.dataDir;
         // ai.deviceProtectedDataDir // On device, it's: /data/user_de/0/com.xxx./.

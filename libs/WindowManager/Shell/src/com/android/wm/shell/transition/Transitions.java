@@ -51,6 +51,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityTaskManager;
+import android.app.IApplicationThread;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.database.ContentObserver;
@@ -696,10 +697,12 @@ public class Transitions implements RemoteCallable<Transitions>,
     }
 
     /** Boosts the process priority of remote animation player. */
-    public static void setRunningRemoteTransitionDelegate(IBinder transitionToken) {
+    public static void setRunningRemoteTransitionDelegate(IBinder transitionToken,
+            IApplicationThread delegate) {
         if (transitionToken == null) return;
         try {
-            ActivityTaskManager.getService().setRunningRemoteTransitionDelegate(transitionToken);
+            ActivityTaskManager.getService().setRunningRemoteTransitionDelegate(transitionToken,
+                    delegate);
         } catch (SecurityException e) {
             Log.e(TAG, "Unable to boost animation process. This should only happen"
                     + " during unit tests");
@@ -1207,11 +1210,14 @@ public class Transitions implements RemoteCallable<Transitions>,
             playing.mMerged = new ArrayList<>();
         }
         playing.mMerged.add(merged);
+        // Notify the observers before consuming the merging transition (which can trigger finish)
+        // to ensure consistent observer callback order (onTransitionMerged(merge) before
+        // onTransitionFinished(playing))
+        mObserverNotifier.onTransitionMerged(merged.mToken, playing.mToken);
         // if it was aborted, then onConsumed has already been reported.
         if (merged.mHandler != null && !merged.mAborted) {
             merged.mHandler.onTransitionConsumed(merged.mToken, false /* abort */, merged.mFinishT);
         }
-        mObserverNotifier.onTransitionMerged(merged.mToken, playing.mToken);
         mTransitionTracer.logMerged(merged.mInfo.getDebugId(), playing.mInfo.getDebugId());
         // See if we should merge another transition.
         processReadyQueue(track);
@@ -2325,6 +2331,8 @@ public class Transitions implements RemoteCallable<Transitions>,
                 throws RemoteException {
             ProtoLog.v(WM_SHELL_TRANSITIONS, "onTransitionReady(transaction=%d)",
                     t.getId());
+            t.setDebugTag("startT_#" + transitionInfo.getDebugId());
+            finishT.setDebugTag("finishT_#" + transitionInfo.getDebugId());
             mMainExecutor.execute(() -> Transitions.this.onTransitionReady(
                     iBinder, transitionInfo, t, finishT));
         }

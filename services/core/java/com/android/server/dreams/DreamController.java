@@ -16,6 +16,7 @@
 
 package com.android.server.dreams;
 
+import static android.app.DreamManager.DREAM_START_REASON_UNKNOWN;
 import static android.app.DreamManager.DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED;
 import static android.app.DreamManager.DREAM_STOP_REASON_BINDER_DIED;
 import static android.app.DreamManager.DREAM_STOP_REASON_BIND_TO_SERVICE_FAILED;
@@ -34,6 +35,7 @@ import static android.os.PowerManager.USER_ACTIVITY_FLAG_NO_CHANGE_LIGHTS;
 
 import android.app.ActivityTaskManager;
 import android.app.BroadcastOptions;
+import android.app.DreamManager;
 import android.app.DreamManager.DreamStartReason;
 import android.app.DreamManager.DreamStopReason;
 import android.app.IAppTask;
@@ -213,7 +215,8 @@ final class DreamController {
                     + ", userId=" + userId + ", reason='" + dreamStartReasonToString(reason) + "'");
 
             final DreamRecord oldDream = mCurrentDream;
-            mCurrentDream = new DreamRecord(token, name, isPreviewMode, canDoze, userId, wakeLock);
+            mCurrentDream =
+                    new DreamRecord(token, name, isPreviewMode, canDoze, userId, wakeLock, reason);
             if (oldDream != null) {
                 if (Objects.equals(oldDream.mName, mCurrentDream.mName)) {
                     // We are attempting to start a dream that is currently waking up gently.
@@ -225,8 +228,13 @@ final class DreamController {
                 } else {
                     mPreviousDreams.add(oldDream);
                 }
-                mDreamHistory.append(new DreamDumpRecord(oldDream.mDreamDebugStartTime,
-                        oldDream.mDreamDebugStopTime, oldDream.mStopReason, oldDream.mCanDoze));
+                mDreamHistory.append(
+                        new DreamDumpRecord(
+                                oldDream.mDreamDebugStartTime,
+                                oldDream.mDreamDebugStopTime,
+                                oldDream.mStartReason,
+                                oldDream.mStopReason,
+                                oldDream.mCanDoze));
             }
 
             mCurrentDream.mDreamStartTime = SystemClock.elapsedRealtime();
@@ -412,9 +420,13 @@ final class DreamController {
                     Slog.e(TAG, "Dream activity is null.");
                 }
 
-                mDreamHistory.append(new DreamDumpRecord(mCurrentDream.mDreamDebugStartTime,
-                        mCurrentDream.mDreamDebugStopTime, mCurrentDream.mStopReason,
-                        mCurrentDream.mCanDoze));
+                mDreamHistory.append(
+                        new DreamDumpRecord(
+                                mCurrentDream.mDreamDebugStartTime,
+                                mCurrentDream.mDreamDebugStopTime,
+                                mCurrentDream.mStartReason,
+                                mCurrentDream.mStopReason,
+                                mCurrentDream.mCanDoze));
                 mCurrentDream = null;
 
                 if (mSentStartBroadcast) {
@@ -463,7 +475,7 @@ final class DreamController {
         if (!mCurrentDream.mIsPreviewMode && !mSentStartBroadcast) {
             mContext.sendBroadcastAsUser(mDreamingStartedIntent, UserHandle.ALL,
                     null /* receiverPermission */, mDreamingStartedStoppedOptions);
-            mListener.onDreamStarted(mCurrentDream.mToken);
+            mListener.onDreamStarted(mCurrentDream.mToken, mCurrentDream.mStartReason);
             mSentStartBroadcast = true;
         }
     }
@@ -472,7 +484,8 @@ final class DreamController {
      * Callback interface to be implemented by the {@link DreamManagerService}.
      */
     public interface Listener {
-        void onDreamStarted(Binder token);
+        void onDreamStarted(Binder token, @DreamStartReason int reason);
+
         void onDreamStopped(Binder token, @DreamStopReason int stopReason);
     }
 
@@ -488,6 +501,8 @@ final class DreamController {
         public boolean mBound;
         public boolean mConnected;
         public IDreamService mService;
+        @DreamStartReason
+        private final int mStartReason;
         private int mStopReason;
         private long mDreamStartTime;
         private long mDreamDebugStartTime;
@@ -537,14 +552,21 @@ final class DreamController {
             }
         };
 
-        DreamRecord(Binder token, ComponentName name, boolean isPreviewMode,
-                boolean canDoze, int userId, PowerManager.WakeLock wakeLock) {
+        DreamRecord(
+                Binder token,
+                ComponentName name,
+                boolean isPreviewMode,
+                boolean canDoze,
+                int userId,
+                PowerManager.WakeLock wakeLock,
+                @DreamStartReason int reason) {
             mToken = token;
             mName = name;
             mIsPreviewMode = isPreviewMode;
             mCanDoze = canDoze;
             mUserId  = userId;
             mWakeLock = wakeLock;
+            mStartReason = reason;
             // Hold the lock while we're waiting for the service to connect and start dreaming.
             // Released after the service has started dreaming, we stop dreaming, or it timed out.
             if (mWakeLock != null) {
@@ -618,17 +640,20 @@ final class DreamController {
     private record DreamDumpRecord(
             long startTimestamp,
             long stopTimestamp,
+            @DreamStartReason int startReason,
             @DreamStopReason int stopReason,
             boolean canDoze) {
         DreamDumpRecord() {
-            this(0, 0, DREAM_STOP_REASON_UNKNOWN, false);
+            this(0, 0, DREAM_START_REASON_UNKNOWN, DREAM_STOP_REASON_UNKNOWN, false);
         }
 
         /** Returns a short single-line string with stable formatting for debugging. */
         String toShortString(String indentation) {
-            return TextUtils.formatSimple("%s%s stopReason=%s (doze=%b), started at %s (%s)",
+            return TextUtils.formatSimple(
+                    "%s%s startReason=%s stopReason=%s (doze=%b), started at %s (%s)",
                     indentation,
                     TimeUtils.sDumpDateFormat.format(new Date(stopTimestamp)),
+                    dreamStartReasonToString(startReason),
                     dreamStopReasonToString(stopReason),
                     canDoze,
                     TimeUtils.sDumpDateFormat.format(new Date(startTimestamp)),

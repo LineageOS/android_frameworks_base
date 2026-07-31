@@ -52,6 +52,8 @@ import android.appwidget.AppWidgetManager.ServiceCollectionCache;
 import android.appwidget.flags.Flags;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.pm.ApplicationInfo;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -2525,5 +2527,48 @@ public class RemoteViewsTest {
         RemoteViews restored = RemoteViews.createPreviewFromProto(mContext, in);
 
         assertNotNull(restored);
+    }
+
+    @Test
+    public void canRecycleView_differentSourceDir_returnsFalse() {
+        // Construct the initial app info (Version N) using the real host APK path
+        ApplicationInfo appInfo1 = new ApplicationInfo();
+        appInfo1.packageName = mPackage;
+        appInfo1.sourceDir = mContext.getApplicationInfo().sourceDir;
+
+        // Create RemoteViews using public constructor and set mApplication directly to run
+        // inflation
+        RemoteViews rv1 = new RemoteViews(mPackage, R.layout.remote_views_test);
+        rv1.mApplication = appInfo1;
+        View view = rv1.apply(mContext, mContainer);
+
+        // Same app version (same sourceDir): can recycle
+        RemoteViews rvSame = new RemoteViews(mPackage, R.layout.remote_views_test);
+        rvSame.mApplication = appInfo1;
+        assertTrue(rvSame.canRecycleView(view));
+
+        // Different app version (different sourceDir): cannot recycle
+        ApplicationInfo appInfo2 = new ApplicationInfo();
+        appInfo2.packageName = mPackage;
+        appInfo2.sourceDir = mContext.getApplicationInfo().sourceDir + "_different";
+        RemoteViews rvDiff = new RemoteViews(mPackage, R.layout.remote_views_test);
+        rvDiff.mApplication = appInfo2;
+        assertFalse(rvDiff.canRecycleView(view));
+    }
+
+    @Test
+    public void canRecycleView_missingApplicationInfoTag_returnsFalse() {
+        // Construct the initial app info
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = mPackage;
+        appInfo.sourceDir = "/path/to/apk_1.apk";
+
+        // Create a plain view with only the widget_frame tag (simulating missing tag)
+        View view = new View(mContext);
+        view.setTagInternal(com.android.internal.R.id.widget_frame, R.layout.remote_views_test);
+
+        RemoteViews rv = new RemoteViews(mPackage, R.layout.remote_views_test);
+        rv.mApplication = appInfo;
+        assertFalse(rv.canRecycleView(view));
     }
 }

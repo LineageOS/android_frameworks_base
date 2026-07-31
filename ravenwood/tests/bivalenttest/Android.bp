@@ -128,7 +128,6 @@ android_test {
 
 android_ravenwood_test {
     name: "RavenwoodBivalentTest",
-    target_sdk_version: "34", // For compat-framework tests
     import: {
         name: "RavenwoodBivalentTest_device",
     },
@@ -139,7 +138,6 @@ android_ravenwood_test {
     jni_libs: [
         "libravenwoodbivalenttest_jni",
     ],
-    package_name: "com.android.ravenwoodtest.bivalenttest",
 }
 
 aidl_interface {

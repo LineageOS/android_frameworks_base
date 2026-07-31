@@ -50,7 +50,6 @@ import java.util.function.Consumer;
  *
  * @see ChooserManager
  */
-@FlaggedApi(Flags.FLAG_INTERACTIVE_CHOOSER)
 public final class ChooserSession {
 
     @Hide
@@ -243,7 +242,6 @@ public final class ChooserSession {
      * after a target intent update) and the updated value should be available to the clients at
      * the time of {@link ChooserSession.StateListener#onBoundsChanged(Rect)} invocation.</p>
      */
-    @FlaggedApi(Flags.FLAG_INTERACTIVE_CHOOSER_DEFAULT_BOUNDS)
     @Nullable
     public Rect getInitialRestingBounds() {
         BoundsInfo boundsInfo = mChooserSession.mBoundsInfo.get();

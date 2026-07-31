@@ -4063,30 +4063,65 @@ public class ComputerEngine implements Computer {
         return !isInstallDisabledForPackage(packageName, uid, userId);
     }
 
+
     /**
-     * Returns true if the system or user is explicitly preventing an otherwise valid installer to
-     * complete an install. This includes checks like unknown sources and user restrictions.
+     * Returns true if the user restriction prevents an otherwise valid installer to complete the
+     * installation.
      */
-    @Override
-    public final boolean isInstallDisabledForPackage(@NonNull String packageName, int uid,
-            @UserIdInt int userId) {
-        if (mUserManager.hasUserRestriction(
-                UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_INCLUDING_REGISTERED_APP_STORES,
-                userId)) {
-            return true;
+    public boolean isInstallDisabledByUserRestriction(@UserIdInt int userId, int uid) {
+        if (android.permission.flags.Flags.registeredAppStore()) {
+            // 1. Strict restriction: blocks ALL installers, including registered app stores.
+            if (mUserManager.hasUserRestriction(
+                    UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_INCLUDING_REGISTERED_APP_STORES,
+                    userId)) {
+                return true;
+            }
+            // 2. Registered app stores are exempt from standard unknown-sources restrictions
+            // and external source policy checks.
+            if (checkUidPermission(Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE,
+                    uid) == PERMISSION_GRANTED) {
+                return false;
+            }
         }
+        // 3. Standard unknown-sources user restrictions apply to non-registered installers.
         if ((mUserManager.hasUserRestriction(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES, userId)
                 || mUserManager.hasUserRestriction(
-                UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY, userId))
-                && checkUidPermission(Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE,
-                        uid) != PERMISSION_GRANTED) {
+                        UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY, userId))) {
             return true;
         }
+        return false;
+    }
+
+    /**
+     * Returns true if the external sources policy prevents an installer to complete the
+     * installation.
+     */
+    public boolean isInstallDisabledByExternalSourcesPolicy(
+            @NonNull String packageName, int uid) {
+        if (android.permission.flags.Flags.registeredAppStore()) {
+            // Registered app stores are exempt from external source policy checks.
+            if (checkUidPermission(Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE,
+                    uid) == PERMISSION_GRANTED) {
+                return false;
+            }
+        }
+
         if (mExternalSourcesPolicy != null) {
             int isTrusted = mExternalSourcesPolicy.getPackageTrustedToInstallApps(packageName, uid);
             return isTrusted != PackageManagerInternal.ExternalSourcesPolicy.USER_TRUSTED;
         }
         return false;
+    }
+
+    /**
+     * Returns true if the system or user is explicitly preventing an otherwise valid installer to
+     * complete the installation. This includes checks like unknown sources and user restrictions.
+     */
+    @Override
+    public final boolean isInstallDisabledForPackage(@NonNull String packageName, int uid,
+            @UserIdInt int userId) {
+        return isInstallDisabledByUserRestriction(userId, uid) ||
+                isInstallDisabledByExternalSourcesPolicy(packageName, uid);
     }
 
 

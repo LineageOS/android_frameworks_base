@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.window.core.layout.WindowSizeClass
+import com.android.compose.windowsizeclass.AdditionalHeightBreakpoints
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,7 +50,7 @@ class ContainerConfigTest {
             )
     }
 
-    // Use a density of 1.0f to make Dp to Px conversion straightforward (1.dp = 1px)
+    // Use a density of 1.0f to make Dp to Px conversion straightforward (1.dp = 1px).
     val testDensity = Density(density = 1.0f)
 
     // --- Tests for ContainerLayout.HORIZONTAL ---
@@ -221,7 +223,7 @@ class ContainerConfigTest {
                 topInset = 0,
             )
         // Expected width: 1000 (2000 * 0.5)
-        // Expected height: 600 (coerced to maxHeight - inset: 1600 - 1000))
+        // Expected height: 600 (coerced to maxHeight - inset: 1600 - 1000)
         // Expected offset: Point(500, 0) (height + inset = maxHeight)
         assertThat(result.size).isEqualTo(IntSize(1000, 600))
         assertThat(result.offset).isEqualTo(Point(500, 0))
@@ -301,5 +303,69 @@ class ContainerConfigTest {
         // Expected offset: Point(500, 400) (Centered)
         assertThat(result.size).isEqualTo(IntSize(1000, 800))
         assertThat(result.offset).isEqualTo(Point(500, 400))
+    }
+
+    // --- Tests for ContainerLayout Calculation for a given WindowSizeClass ---
+
+    @Test
+    fun calculateContainerLayout_largeWidthMediumHeight_returnsNull() {
+        val laptopScreenSize =
+            WindowSizeClass(
+                WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND,
+                WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND,
+            )
+        assertThat(calculateContainerLayout(laptopScreenSize)).isNull()
+    }
+
+    @Test
+    fun calculateContainerLayout_extraLargeWidthExpandedHeight_returnsHorizontal() {
+        val externalScreenSize =
+            WindowSizeClass(
+                WindowSizeClass.WIDTH_DP_EXTRA_LARGE_LOWER_BOUND,
+                WindowSizeClass.HEIGHT_DP_EXPANDED_LOWER_BOUND,
+            )
+        assertThat(calculateContainerLayout(externalScreenSize))
+            .isEqualTo(ContainerLayout.HORIZONTAL)
+    }
+
+    @Test
+    fun calculateContainerLayout_expandedWidthExtraLargeHeight_returnsVertical() {
+        val verticalScreenSize =
+            WindowSizeClass(
+                WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND,
+                AdditionalHeightBreakpoints.HEIGHT_DP_EXTRA_LARGE_LOWER_BOUND,
+            )
+        assertThat(calculateContainerLayout(verticalScreenSize)).isEqualTo(ContainerLayout.VERTICAL)
+    }
+
+    @Test
+    fun calculateContainerLayout_bothDimensionsExtraLarge_returnsHorizontal() {
+        val bothExtraLargeScreenSize =
+            WindowSizeClass(
+                WindowSizeClass.WIDTH_DP_EXTRA_LARGE_LOWER_BOUND,
+                AdditionalHeightBreakpoints.HEIGHT_DP_EXTRA_LARGE_LOWER_BOUND,
+            )
+        assertThat(calculateContainerLayout(bothExtraLargeScreenSize))
+            .isEqualTo(ContainerLayout.HORIZONTAL)
+    }
+
+    @Test
+    fun calculateContainerLayout_extraLargeWidthMediumHeight_returnsNull() {
+        val lowHeightScreenSize =
+            WindowSizeClass(
+                WindowSizeClass.WIDTH_DP_EXTRA_LARGE_LOWER_BOUND,
+                WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND - 1,
+            )
+        assertThat(calculateContainerLayout(lowHeightScreenSize)).isNull()
+    }
+
+    @Test
+    fun calculateContainerLayout_expandedWidthMediumHeight_returnsNull() {
+        val tabletLandscapeScreenSize =
+            WindowSizeClass(
+                WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND,
+                WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND,
+            )
+        assertThat(calculateContainerLayout(tabletLandscapeScreenSize)).isNull()
     }
 }

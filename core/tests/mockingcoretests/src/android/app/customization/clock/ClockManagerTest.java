@@ -179,6 +179,35 @@ public class ClockManagerTest {
     }
 
     @Test
+    public void testGetClockDescription_success() throws Exception {
+        when(mMockService.getClockDescription(USER_ID)).thenReturn(mClockDescription);
+
+        ClockDescription result = mClockManager.getClockDescription();
+
+        assertEquals(mClockDescription, result);
+        verify(mMockService).getClockDescription(USER_ID);
+    }
+
+    @Test
+    public void testGetClockDescription_serviceNotRunning() throws Exception {
+        clearGlobals();
+        ClockManager manager = mClockManagerConstructor.newInstance(null, mContext);
+
+        RuntimeException ex =
+                assertThrows(RuntimeException.class, manager::getClockDescription);
+
+        assertTrue(ex.getCause() instanceof DeadSystemException);
+    }
+
+    @Test
+    public void testGetClockDescription_remoteException() throws Exception {
+        RemoteException remoteException = new RemoteException("Test Exception");
+        when(mMockService.getClockDescription(USER_ID)).thenThrow(remoteException);
+
+        assertThrows(RuntimeException.class, () -> mClockManager.getClockDescription());
+    }
+
+    @Test
     public void testSetClock_noAssets_success() throws Exception {
         when(mMockService.setClockWithAssets(
                         eq(mClockDescription), any(Bundle.class), eq(mCallback), eq(USER_ID)))

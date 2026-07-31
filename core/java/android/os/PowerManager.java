@@ -38,6 +38,7 @@ import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.annotation.TestApi;
+import android.app.DreamManager;
 import android.app.PropertyInvalidatedCache;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceParams;
@@ -1797,14 +1798,15 @@ public final class PowerManager {
      * {@link SystemClock#uptimeMillis()} time base.  This timestamp is used to correctly
      * order the nap request with other power management functions.  It should be set
      * to the timestamp of the input event that caused the request to nap.
+     * @param reason The reason for napping.
      *
      * @see #wakeUp
      * @see #goToSleep
      */
     @Hide
-    public void nap(long time) {
+    public void nap(long time, @DreamManager.DreamStartReason int reason) {
         try {
-            mService.nap(time);
+            mService.nap(time, reason);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

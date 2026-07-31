@@ -479,4 +479,20 @@ public class SupervisionManager {
             }
         }
     }
+
+    /**
+     * Sets a user restriction for the given user.
+     */
+    @Hide
+    @RequiresPermission(MANAGE_USERS)
+    public void setUserRestrictionForUser(@UserIdInt int userId, @NonNull String restriction,
+            boolean enabled) {
+        if (mService != null) {
+            try {
+                mService.setUserRestrictionForUser(userId, restriction, enabled);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+    }
 }

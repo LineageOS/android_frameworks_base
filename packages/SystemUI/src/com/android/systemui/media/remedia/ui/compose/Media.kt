@@ -229,7 +229,7 @@ fun ContentScope.Media(
     expansion: () -> Float = { 0F },
     carouselExpansion: () -> Float = { 1f },
     canShowMediaSettings: () -> Boolean = { true },
-    cornerShape: RoundedCornerShape = RoundedCornerShape(26.dp),
+    cornerShape: RoundedCornerShape = RoundedCornerShape(Media.DEFAULT_CORNER_RADIUS),
 ) {
     Media(
         viewModelFactory = viewModelFactory,
@@ -269,7 +269,7 @@ fun Media(
     carouselExpansion: () -> Float = { 1f },
     canShowMediaSettings: () -> Boolean = { true },
     contentScope: ContentScope? = null,
-    cornerShape: RoundedCornerShape = RoundedCornerShape(26.dp),
+    cornerShape: RoundedCornerShape = RoundedCornerShape(Media.DEFAULT_CORNER_RADIUS),
 ) {
     val context = LocalContext.current
     val viewModel: MediaViewModel =
@@ -651,6 +651,7 @@ private fun Card(
                                 colorScheme = colorScheme,
                                 threeRows = true,
                                 fillHeight = false,
+                                cornerShape = cornerShape,
                             )
                         }
 
@@ -662,6 +663,7 @@ private fun Card(
                                 colorScheme = colorScheme,
                                 threeRows = true,
                                 fillHeight = true,
+                                cornerShape = cornerShape,
                             )
                         }
 
@@ -673,11 +675,16 @@ private fun Card(
                                 colorScheme = colorScheme,
                                 threeRows = false,
                                 fillHeight = false,
+                                cornerShape = cornerShape,
                             )
                         }
 
                         scene(Media.Scenes.Compact) {
-                            CompactCardForeground(expandable = it, viewModel = viewModel)
+                            CompactCardForeground(
+                                expandable = it,
+                                viewModel = viewModel,
+                                cornerShape = cornerShape,
+                            )
                         }
 
                         scene(Media.Scenes.Thumbnail) {
@@ -778,6 +785,7 @@ private fun ContentScope.CardForeground(
     threeRows: Boolean,
     fillHeight: Boolean,
     modifier: Modifier = Modifier,
+    cornerShape: RoundedCornerShape,
 ) {
     val viewModel = mediaViewModel.cards[cardIndex]
     // Can't use a Crossfade composable because of the custom layout logic below. Animate the alpha
@@ -803,6 +811,7 @@ private fun ContentScope.CardForeground(
                         compositingStrategy = CompositingStrategy.ModulateAlpha
                         alpha = 1f - gutsAlphaAnimatable.value
                     },
+                cornerShape = cornerShape,
             )
 
             CardGuts(
@@ -847,6 +856,7 @@ private fun ContentScope.CardForegroundContent(
     fillHeight: Boolean,
     colorScheme: AnimatedColorScheme,
     modifier: Modifier = Modifier,
+    cornerShape: RoundedCornerShape,
 ) {
     val viewModel = mediaViewModel.cards[cardIndex]
     Column(
@@ -854,7 +864,12 @@ private fun ContentScope.CardForegroundContent(
             modifier
                 .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() },
-                    indication = ripple(color = Color.Black),
+                    indication =
+                        ripple(
+                            color = Color.Black,
+                            focusRingShape = cornerShape,
+                            enableFocusIndication = true,
+                        ),
                     onClick = { viewModel.onClick(expandable) },
                     onLongClick = viewModel.onLongClick,
                 )
@@ -1083,13 +1098,23 @@ private fun ContentScope.CompactCardForeground(
     expandable: Expandable,
     viewModel: MediaCardViewModel,
     modifier: Modifier = Modifier,
+    cornerShape: RoundedCornerShape,
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             modifier
-                .clickable(onClick = { viewModel.onClick(expandable) })
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication =
+                        ripple(
+                            color = Color.Black,
+                            focusRingShape = cornerShape,
+                            enableFocusIndication = true,
+                        ),
+                    onClick = { viewModel.onClick(expandable) },
+                )
                 .semantics { contentDescription = viewModel.contentDescription }
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .padding(16.dp),
@@ -1793,7 +1818,7 @@ private fun DeviceChip(
                             interactionSource = clickInteractionSource,
                             indication =
                                 ripple(
-                                    focusRingShape = RoundedCornerShape(20.dp),
+                                    focusRingShape = RoundedCornerShape(12.dp),
                                     enableFocusIndication = true,
                                 ),
                         )
@@ -2256,6 +2281,7 @@ object Media {
     val DEFAULT_HEIGHT = 176.dp
     val COMPRESSED_HEIGHT = 128.dp
     val COMPACT_HEIGHT = 80.dp
+    val DEFAULT_CORNER_RADIUS = 26.dp
 }
 
 private fun MediaPresentationStyle.toScene(): SceneKey {

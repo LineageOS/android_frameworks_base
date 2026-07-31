@@ -64,6 +64,7 @@ android_test {
         "androidx.test.ext.junit",
         "androidx.test.ext.junit-nodeps",
         "androidx.test.runner",
+        "androidx.window_window-core",
         "com_android_systemui_flags_lib",
         "flag-junit-base",
         "junit",

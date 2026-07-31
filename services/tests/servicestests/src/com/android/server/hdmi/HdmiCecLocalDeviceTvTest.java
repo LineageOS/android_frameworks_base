@@ -15,6 +15,7 @@
  */
 package com.android.server.hdmi;
 
+import static android.app.DreamManager.DREAM_START_REASON_HDMI_STANDBY;
 import static android.content.pm.PackageManager.FEATURE_HDMI_CEC;
 
 import static com.android.server.SystemService.PHASE_SYSTEM_SERVICES_READY;
@@ -61,10 +62,15 @@ import android.media.AudioManager;
 import android.os.Looper;
 import android.os.test.TestLooper;
 import android.platform.test.annotations.Presubmit;
+import android.service.dreams.DreamManagerInternal;
 
 import androidx.test.InstrumentationRegistry;
 import androidx.test.filters.SmallTest;
 
+import com.android.server.LocalServices;
+import com.android.server.dreams.FakeDreamManagerInternal;
+
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -109,6 +115,7 @@ public class HdmiCecLocalDeviceTvTest {
     private HdmiEarcController mHdmiEarcController;
     private FakeEarcNativeWrapper mEarcNativeWrapper;
     private FakePowerManagerWrapper mPowerManager;
+    private FakeDreamManagerInternal mFakeDreamManagerInternal;
     private Looper mMyLooper;
     private TestLooper mTestLooper = new TestLooper();
     private ArrayList<HdmiCecLocalDevice> mLocalDevices = new ArrayList<>();
@@ -312,6 +319,14 @@ public class HdmiCecLocalDeviceTvTest {
         mUseHdmiCecPowerStatusController = false;
         mUserEnabledCecInOfflineMode = false;
         mNativeWrapper.clearResultMessages();
+        LocalServices.removeServiceForTest(DreamManagerInternal.class);
+        mFakeDreamManagerInternal = new FakeDreamManagerInternal();
+        LocalServices.addService(DreamManagerInternal.class, mFakeDreamManagerInternal);
+    }
+
+    @After
+    public void tearDown() {
+        LocalServices.removeServiceForTest(DreamManagerInternal.class);
     }
 
     private static class TestCallback extends IHdmiControlCallback.Stub {
@@ -2150,6 +2165,8 @@ public class HdmiCecLocalDeviceTvTest {
 
         assertThat(mPowerManager.isInteractive()).isTrue();
         assertThat(mNativeWrapper.getResultMessages()).contains(standbyMessageFromTv);
+        assertThat(mFakeDreamManagerInternal.getDreamStartReasons())
+                .containsExactly(DREAM_START_REASON_HDMI_STANDBY);
     }
 
     @Test
@@ -2166,7 +2183,6 @@ public class HdmiCecLocalDeviceTvTest {
                 ADDR_TV, ADDR_BROADCAST);
         mPowerManager.setInteractive(true);
         mTestLooper.dispatchAll();
-        mTestLooper.dispatchAll();
 
         assertThat(mHdmiCecLocalDeviceTv.dispatchMessage(standbyMessageFromPlayback))
                 .isEqualTo(Constants.HANDLED);
@@ -2174,6 +2190,45 @@ public class HdmiCecLocalDeviceTvTest {
 
         assertThat(mPowerManager.isInteractive()).isTrue();
         assertThat(mNativeWrapper.getResultMessages()).doesNotContain(standbyMessageFromTv);
+        assertThat(mFakeDreamManagerInternal.getDreamStartReasons())
+                .containsExactly(DREAM_START_REASON_HDMI_STANDBY);
+    }
+
+    @Test
+    public void handleStandby_cannotStartDreaming_doesNotRequestDream() {
+        mHdmiCecLocalDeviceTv.mService.getHdmiCecConfig().setIntValue(
+                HdmiControlManager.CEC_SETTING_NAME_TV_BEHAVIOR_ON_STANDBY_MESSAGE,
+                HdmiControlManager.TV_BEHAVIOR_ON_STANDBY_MESSAGE_GO_TO_DREAM);
+        mFakeDreamManagerInternal.setCanStartDreaming(false);
+        HdmiCecMessage standbyMessageFromPlayback = HdmiCecMessageBuilder.buildStandby(
+                ADDR_PLAYBACK_1, ADDR_TV);
+        mPowerManager.setInteractive(true);
+        mTestLooper.dispatchAll();
+
+        assertThat(mHdmiCecLocalDeviceTv.dispatchMessage(standbyMessageFromPlayback))
+                .isEqualTo(Constants.HANDLED);
+        mTestLooper.dispatchAll();
+
+        assertThat(mPowerManager.isInteractive()).isTrue();
+        assertThat(mFakeDreamManagerInternal.getDreamStartReasons()).isEmpty();
+    }
+
+    @Test
+    public void handleStandby_behaviorIsSleep_doesNotStartDreaming() {
+        mHdmiCecLocalDeviceTv.mService.getHdmiCecConfig().setIntValue(
+                HdmiControlManager.CEC_SETTING_NAME_TV_BEHAVIOR_ON_STANDBY_MESSAGE,
+                HdmiControlManager.TV_BEHAVIOR_ON_STANDBY_MESSAGE_GO_TO_SLEEP);
+        HdmiCecMessage standbyMessageFromPlayback = HdmiCecMessageBuilder.buildStandby(
+                ADDR_PLAYBACK_1, ADDR_TV);
+        mPowerManager.setInteractive(true);
+        mTestLooper.dispatchAll();
+
+        assertThat(mHdmiCecLocalDeviceTv.dispatchMessage(standbyMessageFromPlayback))
+                .isEqualTo(Constants.HANDLED);
+        mTestLooper.dispatchAll();
+
+        assertThat(mPowerManager.isInteractive()).isFalse();
+        assertThat(mFakeDreamManagerInternal.getDreamStartReasons()).isEmpty();
     }
 
     @Test

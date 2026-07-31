@@ -51,6 +51,9 @@ constructor(
     override val isEgressShowing: Boolean
         get() = resolveShowEgress(egressInteractor.egress, interactor.icon)
 
+    override val hasClickAction: Boolean
+        get() = interactor.clickIntent != null
+
     override fun launchAgentClickAction(bounds: Rect?) {
         val clickIntent = interactor.clickIntent ?: return
         agentIconViewModelHelper.launchAgentIntent(clickIntent, bounds)

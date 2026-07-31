@@ -2057,12 +2057,20 @@ public class DisplayPolicy {
                         displayId);
             }
 
+            final boolean isHomeSupported = mDisplayContent.isHomeSupported();
             mHandler.post(() -> {
                 if (!DesktopExperienceFlags.ENABLE_SYS_DECORS_CALLBACKS_VIA_WM.isTrue()
                         && isSystemDecorationsSupported) {
                     StatusBarManagerInternal statusBar = getStatusBarManagerInternal();
                     if (statusBar != null) {
                         statusBar.onDisplayAddSystemDecorations(displayId);
+                    }
+                }
+                if (isHomeSupported) {
+                    final WallpaperManagerInternal wpMgr =
+                            LocalServices.getService(WallpaperManagerInternal.class);
+                    if (wpMgr != null) {
+                        wpMgr.onDisplayAddSystemDecorations(displayId);
                     }
                 }
             });
@@ -2073,19 +2081,13 @@ public class DisplayPolicy {
                 if (statusBar != null) {
                     statusBar.onDisplayAddSystemDecorations(displayId);
                 }
+                final WallpaperManagerInternal wpMgr = LocalServices
+                        .getService(WallpaperManagerInternal.class);
+                if (wpMgr != null) {
+                    wpMgr.onDisplayAddSystemDecorations(displayId);
+                }
             });
         }
-    }
-
-    void notifyDisplayStartHome() {
-        mHandler.post(() -> {
-            final int displayId = getDisplayId();
-            final WallpaperManagerInternal wpMgr =
-                    LocalServices.getService(WallpaperManagerInternal.class);
-            if (wpMgr != null) {
-                wpMgr.onDisplayAddSystemDecorations(displayId);
-            }
-        });
     }
 
     void notifyDisplayRemoveSystemDecorations() {
@@ -2103,23 +2105,17 @@ public class DisplayPolicy {
                             statusBar.onDisplayRemoveSystemDecorations(displayId);
                         }
                     }
+                    final WallpaperManagerInternal wpMgr =
+                            LocalServices.getService(WallpaperManagerInternal.class);
+                    if (wpMgr != null) {
+                        wpMgr.onDisplayRemoveSystemDecorations(displayId);
+                    }
                     final NotificationManagerInternal notificationManager =
                             LocalServices.getService(NotificationManagerInternal.class);
                     if (notificationManager != null) {
                         notificationManager.onDisplayRemoveSystemDecorations(displayId);
                     }
                 });
-    }
-
-    void notifyDisplayRemoveWallpaper() {
-        mHandler.post(() -> {
-            final int displayId = getDisplayId();
-            final WallpaperManagerInternal wpMgr =
-                    LocalServices.getService(WallpaperManagerInternal.class);
-            if (wpMgr != null) {
-                wpMgr.onDisplayRemoveSystemDecorations(displayId);
-            }
-        });
     }
 
     boolean isShowingDreamLw() {

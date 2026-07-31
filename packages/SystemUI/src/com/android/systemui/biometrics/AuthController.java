@@ -74,6 +74,8 @@ import android.view.SurfaceControlViewHost;
 import android.view.WindowManager;
 import android.widget.Toast;
 
+import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BIOMETRIC_PROMPT_SHOWING;
+
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.SomeArgs;
@@ -91,7 +93,9 @@ import com.android.systemui.display.data.repository.FocusedDisplayRepository;
 import com.android.systemui.doze.DozeReceiver;
 import com.android.systemui.keyguard.data.repository.BiometricType;
 import com.android.systemui.log.core.LogLevel;
+import com.android.systemui.model.SysUiState;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
+import com.android.systemui.shared.Flags;
 import com.android.systemui.statusbar.CommandQueue;
 import com.android.systemui.statusbar.policy.ConfigurationController;
 import com.android.systemui.util.concurrency.Execution;
@@ -252,6 +256,7 @@ public class AuthController
     private final WindowManagerProvider mWindowManagerProvider;
     private final FocusedDisplayRepository mFocusedDisplayRepository;
     private final AuthControllerUiManager mAuthControllerUiManager;
+    private final SysUiState mSysUiState;
 
     private Toast mSecondaryDisplayToast;
 
@@ -291,6 +296,8 @@ public class AuthController
                 cb.onBiometricPromptDismissed(reason,
                         getCredentialType());
             }
+
+            updateSysUiStateShowingFlags(false);
 
             try {
                 if (mReceiver != null) {
@@ -812,7 +819,8 @@ public class AuthController
             @NonNull KeyguardManager keyguardManager,
             WindowManagerProvider windowManagerProvider,
             @NonNull FocusedDisplayRepository focusedDisplayRepository,
-            @NonNull AuthControllerUiManager authControllerUiManager) {
+            @NonNull AuthControllerUiManager authControllerUiManager,
+            SysUiState sysUiState) {
         mAuthControllerUiManager = authControllerUiManager;
         mContext = context;
         mExecution = execution;
@@ -828,6 +836,7 @@ public class AuthController
         mUdfpsLogger = udfpsLogger;
         mDisplayManager = displayManager;
         mWindowManager = windowManager;
+        mSysUiState = sysUiState;
         mUdfpsEnrolledForUser = new SparseBooleanArray();
         mSfpsEnrolledForUser = new SparseBooleanArray();
         mFaceEnrolledForUser = new SparseBooleanArray();
@@ -1291,10 +1300,10 @@ public class AuthController
                     BiometricPrompt.DISMISSED_REASON_SERVER_REQUESTED, getCredentialType());
         }
 
-        // BiometricService will have already sent the callback to the client in this
-        // case.
-        // This avoids a round trip to SystemUI. So, just dismiss the dialog and we're
-        // done.
+        updateSysUiStateShowingFlags(false);
+
+        // BiometricService will have already sent the callback to the client in this case.
+        // This avoids a round trip to SystemUI. So, just dismiss the dialog and we're done.
         mAuthControllerUiManager.reset();
     }
 
@@ -1469,6 +1478,8 @@ public class AuthController
             cb.onBiometricPromptShown(promptInfo);
         }
 
+        updateSysUiStateShowingFlags(true);
+
         // TODO(b/353597496): We should check whether |allowBackgroundAuthentication| should be
         //  removed.
         if (!promptInfo.isAllowBackgroundAuthentication() && isOwnerInBackground()) {
@@ -1482,6 +1493,17 @@ public class AuthController
                 closeDialog(BiometricPrompt.DISMISSED_REASON_ERROR_NO_WM,
                         "unable to get WM instance for user");
             }
+        }
+    }
+
+    private void updateSysUiStateShowingFlags(boolean showing) {
+        if (!Flags.disableCtsOnBiometricPrompt()) {
+            return;
+        }
+        if (mSysUiState != null) {
+            mSysUiState
+                    .setFlag(SYSUI_STATE_BIOMETRIC_PROMPT_SHOWING, showing)
+                    .commitUpdate();
         }
     }
 
@@ -1574,6 +1596,8 @@ public class AuthController
             cb.onBiometricPromptDismissed(reason,
                     getCredentialType());
         }
+
+        updateSysUiStateShowingFlags(false);
 
         mReceiver = null;
         mAuthControllerUiManager.reset();

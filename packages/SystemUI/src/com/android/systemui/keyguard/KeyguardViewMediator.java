@@ -18,6 +18,7 @@ package com.android.systemui.keyguard;
 
 import static android.app.ActivityManager.LOCK_TASK_MODE_PINNED;
 import static android.app.KeyguardManager.LOCK_ON_USER_SWITCH_CALLBACK;
+import static android.app.KeyguardManager.LOCK_ON_USER_SWITCH_USER_ID;
 import static android.app.StatusBarManager.SESSION_KEYGUARD;
 import static android.provider.Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT;
 import static android.provider.Settings.System.LOCKSCREEN_SOUNDS_ENABLED;
@@ -200,6 +201,7 @@ import kotlinx.coroutines.Job;
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -315,6 +317,12 @@ public class KeyguardViewMediator implements CoreStartable,
      * the screen back on without having to face the keyguard).
      */
     public static final int KEYGUARD_LOCK_AFTER_DELAY_DEFAULT = 5000;
+
+    /**
+     * The delay interval between retries when waiting for the active user to match the user
+     * requested for lock-on-user-switch.
+     */
+    public static final Duration USER_SWITCH_RETRY_INTERVAL = Duration.ofMillis(50);
 
     /**
      * How long we'll wait for the {@link ViewMediatorCallback#keyguardDoneDrawing()}
@@ -2594,6 +2602,19 @@ public class KeyguardViewMediator implements CoreStartable,
      * Enable the keyguard if the settings are appropriate.
      */
     private void doKeyguardLocked(Bundle options, boolean resetState) {
+        if (options != null) {
+            final int userId = options.getInt(LOCK_ON_USER_SWITCH_USER_ID, UserHandle.USER_NULL);
+            final int currentUserId = mSelectedUserInteractor.getSelectedUserId();
+            if (userId != UserHandle.USER_NULL && userId != currentUserId) {
+                Log.w(TAG, "LOCK_ON_USER_SWITCH_USER_ID=" + userId
+                        + " is different from mSelectedUserInteractor.getSelectedUserId()="
+                        + currentUserId + ". We will try again after "
+                        + USER_SWITCH_RETRY_INTERVAL + ".");
+                mHandler.postDelayed(() -> doKeyguardLocked(options, resetState),
+                        USER_SWITCH_RETRY_INTERVAL.toMillis());
+                return;
+            }
+        }
         if (!SceneContainerFlag.isEnabled()) {
             int currentUserId = mSelectedUserInteractor.getSelectedUserId();
             if (options != null && options.getBinder(LOCK_ON_USER_SWITCH_CALLBACK) != null) {
@@ -2771,10 +2792,12 @@ public class KeyguardViewMediator implements CoreStartable,
      * Send message to keyguard telling it to show itself.
      * @see #handleShow
      */
+    @SuppressWarnings("WakelockTimeout")
     private void showKeyguard(Bundle options) {
         Trace.beginSection("KeyguardViewMediator#showKeyguard acquiring mShowKeyguardWakeLock");
         if (DEBUG) Log.d(TAG, "showKeyguard");
         // ensure we stay awake until we are finished displaying the keyguard
+        // TODO(b/539669861): Provide a safe fallback timeout when acquiring mShowKeyguardWakeLock.
         mShowKeyguardWakeLock.acquire();
         mLastShowRequest++;
         Message msg = mHandler.obtainMessage(SHOW, options);

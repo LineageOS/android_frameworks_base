@@ -297,4 +297,7 @@
 
   <!-- View tag associating a view with its id for widget metrics. -->
   <item type="id" name="remoteViewsMetricsId" />
+
+  <!-- View tag associating a view with the creator's/target application info. -->
+  <item type="id" name="remote_views_application_info" />
 </resources>

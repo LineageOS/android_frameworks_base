@@ -41,8 +41,6 @@ import static com.android.internal.app.procstats.ProcessStats.ADJ_MEM_FACTOR_CRI
 import static com.android.internal.app.procstats.ProcessStats.ADJ_MEM_FACTOR_LOW;
 import static com.android.internal.app.procstats.ProcessStats.ADJ_MEM_FACTOR_MODERATE;
 import static com.android.internal.app.procstats.ProcessStats.ADJ_MEM_FACTOR_NORMAL;
-import static com.android.media.flags.Flags.FLAG_ENABLE_NOTIFYING_ACTIVITY_MANAGER_WITH_MEDIA_SESSION_STATUS_CHANGE;
-import static com.android.media.flags.Flags.enableNotifyingActivityManagerWithMediaSessionStatusChange;
 import static com.android.server.am.ActivityManagerDebugConfig.LOG_WRITER_INFO;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_AM;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_WITH_CLASS_NAME;
@@ -486,12 +484,6 @@ final class ActivityManagerShellCommand extends ShellCommand {
                 android.Manifest.permission.CHANGE_COMPONENT_ENABLED_STATE,
                 "runSetMediaForegroundService()");
         final PrintWriter err = getErrPrintWriter();
-        if (!enableNotifyingActivityManagerWithMediaSessionStatusChange()) {
-            err.println("Error: flag "
-                    + FLAG_ENABLE_NOTIFYING_ACTIVITY_MANAGER_WITH_MEDIA_SESSION_STATUS_CHANGE
-                    + " not enabled");
-            return -1;
-        }
         int userId = UserHandle.USER_CURRENT;
         final String cmd = getNextArgRequired();
         if ("inactive".equals(cmd) || "active".equals(cmd)) {

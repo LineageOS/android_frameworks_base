@@ -427,6 +427,8 @@ public class KeyboardUI implements CoreStartable, InputManager.OnTabletModeChang
         }
     }
 
+    // TODO(b/539669861): Make Handler static or use WeakReference to avoid HandlerLeak.
+    @SuppressWarnings("HandlerLeak")
     private final class KeyboardUIHandler extends Handler {
         public KeyboardUIHandler() {
             super(Looper.getMainLooper(), null, true /*async*/);

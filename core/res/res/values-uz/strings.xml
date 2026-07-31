@@ -419,6 +419,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"Ekrandan skrinshot olishi mumkin."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"Razm solish, <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"yopish"</string>
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"kirish ekranida harakatlarni ishga tushirish"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"Ilovaga kirish ekranida (maxsus kirish menyusi joylashgan neytral maydon; bu ekran qulfi yoki foydalanuvchini almashtirish rejimidan farq qiladi) harakatlarni ishga tushirishga ruxsat beradi."</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"holat panelini o‘zgartirish yoki o‘chirish"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"Ilova holat panelini o‘chirib qo‘yishi hamda tizim ikonkalarini qo‘shishi yoki olib tashlashi mumkin."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"holat qatorida ko‘rinishi"</string>
@@ -2190,8 +2192,10 @@
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Ekran qulfi PIN kod, grafik kalit yoki parol boʻlishi mumkin. Bundan qurilmani qulfdan chiqarish va qulflangan ilovalarga kirish uchun foydalanasiz."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Avval ekran qulfini sozlang"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> ilovasiga ruxsat yopildi"</string>
-    <string name="enable_app_lock_failure_toast_message" msgid="1055838896510445566">"<xliff:g id="APP_NAME">%1$s</xliff:g> ilovasiga ruxsat yopilmadi"</string>
-    <string name="disable_app_lock_success_toast_message" msgid="360172251656799346">"Ilova qulfi olib tashlandi"</string>
+    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
+    <skip />
+    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
+    <skip />
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"<xliff:g id="APP_NAME">%1$s</xliff:g> uchun ilova qulfi yoqiladi"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Ilova qulfi <xliff:g id="APP_NAME">%1$s</xliff:g> qurilmasidan olib tashlanadi"</string>
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Bu ilova qulf bilan himoyalangan"</string>
@@ -2222,10 +2226,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"Xabarlaringizga ruxsati bor ilovalar"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Hammasi"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Davom etish"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (1734484532709325836) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (5765163155407037532) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"Endi bir vaqtda bir nechta ilovaga qulf kiritish mumkin"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"<xliff:g id="APP_NAME">%1$s</xliff:g> qulflandi. Ilova qulfini istalgan payt Sozlamalar orqali tezda boshqaring. Xavfsizlikni yanada kuchaytirish uchun ilovalarga kirishda faqat biometrik maʼlumotlaringizdan foydalanishni sozlash mumkin."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Ishga oid ilovalar qaytarilsinmi?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Davom ettirish"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Favqulodda holat"</string>
@@ -2773,33 +2775,38 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Bezovta qilinmasin rejimi sinxronlanmasin"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Bezovta qilinmasin"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Atrofdagi qurilma orqali sinxronlangan"</string>
+    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Sinxronlangan qurilmalarga nusxalandi"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> qurilmasidan joylandi"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> ilovasi <xliff:g id="DEVICE_NAME">%2$s</xliff:g> qurilmasidan joylandi"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Doʻkon holati oʻzgardi"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Ushbu ilovalar doʻkoni endi Android tizimida qayd qilinmagan. "<a href="https://support.google.com/android">"Batafsil"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Yodda tuting"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Bu ilovaga qurilmangizda boshqa ilovalarni oʻrnatish va boshqarish ruxsati berilgan."</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Ishonchsiz manbalardan ilova oʻrnatish qurilmangiz va maʼlumotlaringiz xavfsizligiga tahdid solishi mumkin. Tanlovingizni "<annotation id="settings_link">"sozlamalar"</annotation>" orqali oʻzgartirishingiz mumkin"</string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"Yopish"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Bu ilovalar doʻkoni endi qayd qilindi"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Bu ilovalar doʻkoni Android tizimida qayd qilingan va qurilmangizda ilovalarni oʻrnatish va boshqarish imkoniga ega"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Ilova sharhlari, yuklanmalari va yangilanishlari dastur ishlab chiquvchi (%1$s) tomonidan boshqariladi."</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Ilova sharhlari, yuklanmalari va yangilanishlari dastur ishlab chiquvchi tomonidan boshqariladi."</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"Qayd qilingan ilovalar doʻkonlari haqida "<a href="https://support.google.com/android">"batafsil"</a></string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"Doʻkon shartlari, qoidalari va yordam xizmati"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
+    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
     <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
+    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
     <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
+    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
     <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
+    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
     <skip />
 </resources>

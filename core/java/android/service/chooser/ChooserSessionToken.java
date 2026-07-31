@@ -16,7 +16,7 @@
 
 package android.service.chooser;
 
-import android.annotation.FlaggedApi;
+
 import android.annotation.NonNull;
 import android.os.IBinder;
 import android.os.Parcel;
@@ -31,7 +31,6 @@ import android.os.Parcelable;
  * @see ChooserSession#getToken()
  * @see ChooserManager
  */
-@FlaggedApi(Flags.FLAG_INTERACTIVE_CHOOSER)
 public final class ChooserSessionToken implements Parcelable {
     private final IBinder mBinder;
 

@@ -6824,6 +6824,19 @@ package android.app {
     method public void showDialog();
   }
 
+  @FlaggedApi("android.app.memory_budgets_enabled") public final class MemoryBudgetManager {
+    method public long getPackageCurrentUsageBytes();
+    method public long getProcessCurrentUsageBytes();
+    method public void registerPackageOverBudgetListener(@Nullable android.os.Looper, @NonNull android.app.MemoryBudgetManager.OnOverBudgetListener);
+    method public void registerProcessOverBudgetListener(@Nullable android.os.Looper, @NonNull android.app.MemoryBudgetManager.OnOverBudgetListener);
+    method public void unregisterPackageOverBudgetListener(@NonNull android.app.MemoryBudgetManager.OnOverBudgetListener);
+    method public void unregisterProcessOverBudgetListener(@NonNull android.app.MemoryBudgetManager.OnOverBudgetListener);
+  }
+
+  @FlaggedApi("android.app.memory_budgets_enabled") public static interface MemoryBudgetManager.OnOverBudgetListener {
+    method public void onOverBudget(long);
+  }
+
   public final class MissingForegroundServiceTypeException extends android.app.ForegroundServiceTypeException implements android.os.Parcelable {
     ctor public MissingForegroundServiceTypeException(@NonNull String);
     method public int describeContents();
@@ -12673,7 +12686,7 @@ package android.content {
     field public static final String CAMERA_SERVICE = "camera";
     field public static final String CAPTIONING_SERVICE = "captioning";
     field public static final String CARRIER_CONFIG_SERVICE = "carrier_config";
-    field @FlaggedApi("android.service.chooser.interactive_chooser") public static final String CHOOSER_SERVICE = "chooser";
+    field public static final String CHOOSER_SERVICE = "chooser";
     field public static final String CLIPBOARD_SERVICE = "clipboard";
     field public static final String COMPANION_DEVICE_SERVICE = "companiondevice";
     field public static final String CONNECTIVITY_DIAGNOSTICS_SERVICE = "connectivity_diagnostics";
@@ -12720,6 +12733,7 @@ package android.content {
     field @FlaggedApi("android.media.tv.flags.media_quality_fw") public static final String MEDIA_QUALITY_SERVICE = "media_quality";
     field public static final String MEDIA_ROUTER_SERVICE = "media_router";
     field public static final String MEDIA_SESSION_SERVICE = "media_session";
+    field @FlaggedApi("android.app.memory_budgets_enabled") public static final String MEMORY_BUDGET_SERVICE = "memory_budget";
     field public static final String MIDI_SERVICE = "midi";
     field public static final int MODE_APPEND = 32768; // 0x8000
     field public static final int MODE_ENABLE_WRITE_AHEAD_LOGGING = 8; // 0x8
@@ -30190,20 +30204,20 @@ package android.media.session {
     method @FlaggedApi("com.android.media.mediasession.flags.fetch_media_controllers_for_app") @RequiresPermission(value=android.Manifest.permission.MEDIA_CONTENT_CONTROL, conditional=true) public void addOnActiveSessionsForPackageChangedListener(@NonNull String, @NonNull java.util.concurrent.Executor, @Nullable android.content.ComponentName, @NonNull android.media.session.MediaSessionManager.OnActiveSessionsChangedListener);
     method @FlaggedApi("com.android.media.mediasession.flags.fetch_media_controllers_for_app") @RequiresPermission(value=android.Manifest.permission.MEDIA_CONTENT_CONTROL, conditional=true) public void addOnActiveSessionsForPackageChangedListener(@NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.media.session.MediaSessionManager.OnActiveSessionsChangedListener);
     method public void addOnMediaKeyEventSessionChangedListener(@NonNull java.util.concurrent.Executor, @NonNull android.media.session.MediaSessionManager.OnMediaKeyEventSessionChangedListener);
-    method @Deprecated @FlaggedApi("com.android.media.mediasession.flags.deprecate_platform_mediasession2_apis") public void addOnSession2TokensChangedListener(@NonNull android.media.session.MediaSessionManager.OnSession2TokensChangedListener);
-    method @Deprecated @FlaggedApi("com.android.media.mediasession.flags.deprecate_platform_mediasession2_apis") public void addOnSession2TokensChangedListener(@NonNull android.media.session.MediaSessionManager.OnSession2TokensChangedListener, @NonNull android.os.Handler);
+    method @Deprecated public void addOnSession2TokensChangedListener(@NonNull android.media.session.MediaSessionManager.OnSession2TokensChangedListener);
+    method @Deprecated public void addOnSession2TokensChangedListener(@NonNull android.media.session.MediaSessionManager.OnSession2TokensChangedListener, @NonNull android.os.Handler);
     method @NonNull public java.util.List<android.media.session.MediaController> getActiveSessions(@Nullable android.content.ComponentName);
     method @FlaggedApi("com.android.media.mediasession.flags.fetch_media_controllers_for_app") @NonNull @RequiresPermission(value=android.Manifest.permission.MEDIA_CONTENT_CONTROL, conditional=true) public java.util.List<android.media.session.MediaSession.Token> getActiveSessionsForPackage(@NonNull String);
     method @FlaggedApi("com.android.media.mediasession.flags.fetch_media_controllers_for_app") @NonNull @RequiresPermission(value=android.Manifest.permission.MEDIA_CONTENT_CONTROL, conditional=true) public java.util.List<android.media.session.MediaSession.Token> getActiveSessionsForPackage(@NonNull String, @Nullable android.content.ComponentName);
     method @Nullable public android.media.session.MediaSession.Token getMediaKeyEventSession();
     method @NonNull public String getMediaKeyEventSessionPackageName();
-    method @Deprecated @FlaggedApi("com.android.media.mediasession.flags.deprecate_platform_mediasession2_apis") @NonNull public java.util.List<android.media.Session2Token> getSession2Tokens();
+    method @Deprecated @NonNull public java.util.List<android.media.Session2Token> getSession2Tokens();
     method public boolean isTrustedForMediaControl(@NonNull android.media.session.MediaSessionManager.RemoteUserInfo);
     method @Deprecated public void notifySession2Created(@NonNull android.media.Session2Token);
     method public void removeOnActiveSessionsChangedListener(@NonNull android.media.session.MediaSessionManager.OnActiveSessionsChangedListener);
     method @FlaggedApi("com.android.media.mediasession.flags.fetch_media_controllers_for_app") public void removeOnActiveSessionsForPackageChangedListener(@NonNull android.media.session.MediaSessionManager.OnActiveSessionsChangedListener);
     method public void removeOnMediaKeyEventSessionChangedListener(@NonNull android.media.session.MediaSessionManager.OnMediaKeyEventSessionChangedListener);
-    method @Deprecated @FlaggedApi("com.android.media.mediasession.flags.deprecate_platform_mediasession2_apis") public void removeOnSession2TokensChangedListener(@NonNull android.media.session.MediaSessionManager.OnSession2TokensChangedListener);
+    method @Deprecated public void removeOnSession2TokensChangedListener(@NonNull android.media.session.MediaSessionManager.OnSession2TokensChangedListener);
   }
 
   public static interface MediaSessionManager.OnActiveSessionsChangedListener {
@@ -30214,7 +30228,7 @@ package android.media.session {
     method public void onMediaKeyEventSessionChanged(@NonNull String, @Nullable android.media.session.MediaSession.Token);
   }
 
-  @Deprecated @FlaggedApi("com.android.media.mediasession.flags.deprecate_platform_mediasession2_apis") public static interface MediaSessionManager.OnSession2TokensChangedListener {
+  @Deprecated public static interface MediaSessionManager.OnSession2TokensChangedListener {
     method @Deprecated public void onSession2TokensChanged(@NonNull java.util.List<android.media.Session2Token>);
   }
 
@@ -39038,7 +39052,7 @@ package android.print {
     method @NonNull public android.print.PrinterInfo.Builder setIconResourceId(@DrawableRes int);
     method @NonNull public android.print.PrinterInfo.Builder setInfoIntent(@NonNull android.app.PendingIntent);
     method @NonNull public android.print.PrinterInfo.Builder setName(@NonNull String);
-    method @FlaggedApi("android.print.flags.enable_setup_activity") @NonNull public android.print.PrinterInfo.Builder setSetupIntent(@NonNull android.app.PendingIntent);
+    method @NonNull public android.print.PrinterInfo.Builder setSetupIntent(@NonNull android.app.PendingIntent);
     method @NonNull public android.print.PrinterInfo.Builder setStatus(int);
   }
 
@@ -41247,6 +41261,7 @@ package android.provider {
     field public static final String ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION = "android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION";
     field public static final String ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT = "android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT";
     field @FlaggedApi("android.media.audio.manage_assistant_audio_permission_special") public static final String ACTION_MANAGE_ASSISTANT_AUDIO = "android.settings.MANAGE_ASSISTANT_AUDIO";
+    field @FlaggedApi("android.permission.flags.manage_contacts_permission_enabled") public static final String ACTION_MANAGE_CONTACTS = "android.settings.MANAGE_CONTACTS";
     field public static final String ACTION_MANAGE_DEFAULT_APPS_SETTINGS = "android.settings.MANAGE_DEFAULT_APPS_SETTINGS";
     field public static final String ACTION_MANAGE_OVERLAY_PERMISSION = "android.settings.action.MANAGE_OVERLAY_PERMISSION";
     field @FlaggedApi("com.android.hardware.input.enable_poem_input_customization_api_v2") public static final String ACTION_MANAGE_PERIPHERAL_CUSTOMIZATION = "android.settings.MANAGE_PERIPHERAL_CUSTOMIZATION";
@@ -44560,7 +44575,7 @@ package android.service.chooser {
     method @NonNull public android.service.chooser.ChooserAction build();
   }
 
-  @FlaggedApi("android.service.chooser.interactive_chooser") public class ChooserManager {
+  public class ChooserManager {
     method @Nullable public android.service.chooser.ChooserSession getSession(@NonNull android.service.chooser.ChooserSessionToken);
     method @NonNull public android.service.chooser.ChooserSession startSession(@NonNull android.content.Context, @NonNull android.content.Intent);
   }
@@ -44578,11 +44593,11 @@ package android.service.chooser {
     field @NonNull public static final android.os.Parcelable.Creator<android.service.chooser.ChooserResult> CREATOR;
   }
 
-  @FlaggedApi("android.service.chooser.interactive_chooser") public final class ChooserSession {
+  public final class ChooserSession {
     method public void addStateListener(@NonNull java.util.concurrent.Executor, @NonNull android.service.chooser.ChooserSession.StateListener);
     method public void endSession();
     method @Nullable public android.graphics.Rect getBounds();
-    method @FlaggedApi("android.service.chooser.interactive_chooser_default_bounds") @Nullable public android.graphics.Rect getInitialRestingBounds();
+    method @Nullable public android.graphics.Rect getInitialRestingBounds();
     method public int getState();
     method @NonNull public android.service.chooser.ChooserSessionToken getToken();
     method public void removeStateListener(@NonNull android.service.chooser.ChooserSession.StateListener);
@@ -44593,12 +44608,12 @@ package android.service.chooser {
     field public static final int STATE_STARTED = 1; // 0x1
   }
 
-  @FlaggedApi("android.service.chooser.interactive_chooser") public static interface ChooserSession.StateListener {
+  public static interface ChooserSession.StateListener {
     method public void onBoundsChanged(@NonNull android.graphics.Rect);
     method public void onStateChanged(int);
   }
 
-  @FlaggedApi("android.service.chooser.interactive_chooser") public final class ChooserSessionToken implements android.os.Parcelable {
+  public final class ChooserSessionToken implements android.os.Parcelable {
     method public int describeContents();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.service.chooser.ChooserSessionToken> CREATOR;
@@ -53054,7 +53069,6 @@ package android.util {
     ctor public ArrayMap(android.util.ArrayMap<K, V>);
     ctor public ArrayMap(int);
     method public void clear();
-    method @Nullable public V compute(@Nullable K, @NonNull java.util.function.BiFunction<? super K, ? super V, ? extends V>);
     method public boolean containsAll(java.util.Collection<?>);
     method public boolean containsKey(Object);
     method public boolean containsValue(Object);

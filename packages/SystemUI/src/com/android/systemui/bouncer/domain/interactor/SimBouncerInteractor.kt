@@ -69,6 +69,8 @@ constructor(
     mobileConnectionsRepository: MobileConnectionsRepository,
 ) {
     val subId: StateFlow<Int> = repository.subscriptionId
+    val activeSubscriptionInfo: StateFlow<SubscriptionInfo?> = repository.activeSubscriptionInfo
+
     val isAnySimSecure: StateFlow<Boolean> =
         mobileConnectionsRepository.isAnySimSecure.stateIn(
             scope = applicationScope,

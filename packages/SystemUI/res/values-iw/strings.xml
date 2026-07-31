@@ -109,18 +109,15 @@
     <string name="screenshot_failed_to_save_text" msgid="7232739948999195960">"לא ניתן לשמור את צילום המסך"</string>
     <string name="screenshot_failed_to_capture_text" msgid="7818288545874407451">"האפליקציה או הארגון שלך אינם מתירים ליצור צילומי מסך"</string>
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"‏יצירת צילומי המסך נחסמה על ידי מנהל ה-IT"</string>
-    <string name="screenshot_copy_label" msgid="3551237076438128722">"העתקה"</string>
     <string name="screenshot_copy_description" msgid="2857172429942249976">"העתקת צילום המסך ללוח"</string>
     <string name="screenshot_copied_label" msgid="8377141745994076903">"צילום המסך הועתק"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"עריכה"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"עריכת צילום מסך"</string>
     <string name="screenshot_window_title" msgid="6928680903770799009">"תצוגה מקדימה של צילום מסך"</string>
-    <string name="screenshot_share_label" msgid="1653061117238861559">"שיתוף"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"שיתוף של צילום מסך"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"צילום תוכן נוסף"</string>
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"סגירת צילום מסך"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"סגירת ההודעה של פרופיל העבודה"</string>
-    <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"צפייה"</string>
     <string name="screenshot_open_in_folder_description" msgid="6414208224523034449">"‏צפייה בצילום המסך ב-Files"</string>
     <string name="screenshot_preview_description" msgid="7606510140714080474">"תצוגה מקדימה של צילום מסך"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"<xliff:g id="PERCENT">%1$d</xliff:g> אחוז מהשוליים העליונים"</string>
@@ -143,10 +140,8 @@
     <string name="screenrecord_permission_dialog_option_text_single_app" msgid="1996450687814647583">"הקלטה של אפליקציה אחת"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen" msgid="4882406311415082016">"הקלטת המסך שמוצג עכשיו"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"‏הקלטה של %s"</string>
-    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app (5148175832511031492) -->
-    <skip />
-    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app (7847961218812063009) -->
-    <skip />
+    <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"האפליקציה <xliff:g id="APPNAME">%1$s</xliff:g> מבקשת להקליט את המסך. כשמקליטים את כל המסך, כל מה שמופיע במסך מוקלט. מומלץ להיזהר עם סיסמאות, פרטי תשלום, הודעות, תמונות, אודיו וסרטונים."</string>
+    <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"האפליקציה <xliff:g id="APPNAME">%1$s</xliff:g> מבקשת הרשאה להקליט את המסך. כשמקליטים אפליקציה, כל מה שרואים או מפעילים בה מוקלט. מומלץ להיזהר עם סיסמאות, פרטי תשלום, הודעות, תמונות, אודיו וסרטונים."</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"כשמקליטים את כל המסך, כל מה שמופיע במסך מוקלט. מומלץ להיזהר עם דברים כמו סיסמאות, פרטי תשלום, הודעות, תמונות, אודיו וסרטונים."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"כשמקליטים אפליקציה, כל מה שרואים או מפעילים בה מוקלט. מומלץ להיזהר ולא לחשוף פרטים אישיים כמו סיסמאות, פרטי תשלום, הודעות, תמונות, אודיו וסרטונים."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"הקלטת המסך"</string>
@@ -201,10 +196,10 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"ביטול ההשתקה"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"‫<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> מתוך <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"אפשר לגרור את הסלפי במסך, להגדיל/להקטין אותו בשתי אצבעות וללחוץ עליו לעוד אפשרויות"</string>
-    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"כדי לכוונן, גוררים ופותחים או סוגרים אצבעות"</string>
-    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"גוררים כדי לשנות את המיקום של תמונת הסלפי, ופותחים או סוגרים אצבעות כדי לשנות את הגודל שלה."</string>
-    <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"לוחצים כדי לשנות את הצורה"</string>
-    <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"לוחצים על תמונת הסלפי כדי לשנות את צורת הרקע שלה."</string>
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"להתאמה צריך לגרור ולפתוח או לסגור אצבעות"</string>
+    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"צריך לגרור את תמונת הסלפי כדי לשנות את המיקום שלה. כדי לשנות את הגודל שלה אפשר לפתוח או לסגור אצבעות."</string>
+    <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"צריך ללחוץ כדי לשנות את הצורה"</string>
+    <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"כדי לשנות את צורת הרקע צריך ללחוץ על תמונת הסלפי."</string>
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"‏צילום המסך חסום על ידי האדמין ממחלקת IT"</string>
     <string name="screen_capture_fullscreen_screenshot_button" msgid="3173749413928507877">"צילום מסך של כל המסך"</string>
     <string name="screen_capture_fullscreen_record_button" msgid="5697594296042198690">"הקלטה של כל המסך"</string>
@@ -1112,8 +1107,7 @@
     <string name="keyboard_key_move_home" msgid="3496502501803911971">"דף הבית"</string>
     <string name="keyboard_key_move_end" msgid="99190401463834854">"סיום"</string>
     <string name="keyboard_key_insert" msgid="4621692715704410493">"הוספה"</string>
-    <!-- no translation found for keyboard_key_quick_insert (5154869362046553868) -->
-    <skip />
+    <string name="keyboard_key_quick_insert" msgid="5154869362046553868">"הוספה מהירה"</string>
     <string name="keyboard_key_num_lock" msgid="7209960042043090548">"‏מקש Num Lock"</string>
     <string name="keyboard_key_numpad_template" msgid="7316338238459991821">"מקלדת נומרית <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="notif_inline_reply_remove_attachment_description" msgid="7954075334095405429">"הסרת הקובץ המצורף"</string>
@@ -1156,8 +1150,7 @@
     <string name="group_system_access_contextual_cursor" msgid="1326407815108422772">"סמן הקסם"</string>
     <string name="group_system_lock_screen" msgid="7391191300363416543">"נעילת המסך"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"כתיבת הערה"</string>
-    <!-- no translation found for group_system_access_help (664792259883782368) -->
-    <skip />
+    <string name="group_system_access_help" msgid="664792259883782368">"פתיחת העזרה"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"ריבוי משימות"</string>
     <string name="system_multitasking_rhs" msgid="8779289852395243004">"שימוש במסך מפוצל כשהאפליקציה בצד ימין"</string>
     <string name="system_multitasking_lhs" msgid="7348595296208696452">"שימוש במסך מפוצל כשהאפליקציה בצד שמאל"</string>
@@ -1180,8 +1173,7 @@
     <string name="group_input_dim_keyboard" msgid="3401082821962057718">"עמעום המקלדת"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"מעבר לשפה הבאה"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"מעבר לשפה הקודמת"</string>
-    <!-- no translation found for input_toggle_caps_lock (6151823895808463168) -->
-    <skip />
+    <string name="input_toggle_caps_lock" msgid="6151823895808463168">"‏הפעלה או השבתה של Caps Lock"</string>
     <string name="input_access_emoji" msgid="8105642858900406351">"גישה לאמוג\'י"</string>
     <string name="input_access_voice_typing" msgid="7291201476395326141">"גישה להכתבה בקול"</string>
     <string name="keyboard_shortcut_group_applications" msgid="7386239431100651266">"אפליקציות"</string>
@@ -1333,7 +1325,7 @@
     <string name="accessibility_nav_bar_more_options_title" msgid="2549386798738178479">"בחירת תכונה"</string>
     <string name="accessibility_nav_bar_more_options_subtitle" msgid="4336832036115080533">"התכונה הזו תיפתח בלחיצה הבאה על כפתור הנגישות"</string>
     <string name="accessibility_quick_access_dialog_title" msgid="8792322423145117379">"נגישות"</string>
-    <string name="tuner_lock_screen" msgid="2267383813241144544">"מסך נעילה"</string>
+    <string name="tuner_lock_screen" msgid="2267383813241144544">"מסך הנעילה"</string>
     <string name="shutdown_progress" msgid="5464239146561542178">"בתהליך כיבוי…"</string>
     <string name="thermal_shutdown_dialog_help_text" msgid="6413474593462902901">"לצפייה בשלבי הטיפול"</string>
     <string name="high_temp_dialog_help_text" msgid="7380171287943345858">"לצפייה בשלבי הטיפול"</string>
@@ -1712,6 +1704,12 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"‏אפשר ליצור עד %1$d קיצורי דרך להפעלת אפליקציות. אפשר ליצור עוד %2$d קיצורי דרך.\nכדי להגדיר או להסיר קיצור דרך קיים להפעלת אפליקציה, צריך ללחוץ עליו לחיצה ארוכה."</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"‏הגעת למספר המקסימלי של קיצורי דרך להפעלת אפליקציות (%1$d). קודם צריך למחוק קיצור דרך קיים.\nכדי להגדיר או להסיר קיצור דרך קיים להפעלת אפליקציה, צריך ללחוץ עליו לחיצה ארוכה."</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"בחירת אפליקציה"</string>
+    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
+    <skip />
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"אם התקנת אפליקציות פתקים, יכול להיות שתהיה לך גישה לפתקים ממסך הנעילה"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"אישור"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"פתקים במסך הנעילה"</string>
@@ -2004,12 +2002,8 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"כפתור הגדרות"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"כפתור למשוב \"אהבתי\""</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"כפתור למשוב \"לא אהבתי\""</string>
-    <!-- no translation found for personal_context_consent_title (8970718877140355770) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (2537076923044575960) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (5923711628944515820) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_dont_allow (4810117582403661286) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8970718877140355770">"‏לתת לאפליקציה &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; הרשאת גישה לנתונים מהמסך ומההתראות?"</string>
+    <string name="personal_context_consent_message" msgid="2537076923044575960">"לאפליקציה <xliff:g id="APP_NAME_0">%1$s</xliff:g> תהיה גישה לתוכן מהאפליקציות שבמסך, מההתראות ומהמיקום שלך כדי לתת הצעות.\n\nהנתונים שלך ישותפו עם <xliff:g id="APP_NAME_1">%1$s</xliff:g>."</string>
+    <string name="personal_context_consent_allow_all" msgid="5923711628944515820">"אישור לכל האפליקציות"</string>
+    <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"אין אישור"</string>
 </resources>

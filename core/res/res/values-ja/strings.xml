@@ -419,6 +419,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"ディスプレイのスクリーンショットを撮影できます。"</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"プレビュー - <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"閉じる"</string>
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"ログイン画面でのアクティビティの起動"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"ログイン画面でのアクティビティの起動をアプリに許可します（ログイン画面は、専用のログイン メニューを備えたニュートラルなスペースです。ロック画面やユーザー スイッチャーとは異なります）。"</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"ステータスバーの無効化や変更"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"ステータスバーの無効化、システムアイコンの追加や削除をアプリに許可します。"</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"ステータスバーへの表示"</string>
@@ -2190,8 +2192,10 @@
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"画面ロックには、PIN、パターン、またはパスワードを使用できます。デバイスのロック解除やロックされたアプリへのアクセスに使用されます。"</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"画面ロックを最初に追加してください"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> はロックされています"</string>
-    <string name="enable_app_lock_failure_toast_message" msgid="1055838896510445566">"<xliff:g id="APP_NAME">%1$s</xliff:g> をロックできません"</string>
-    <string name="disable_app_lock_success_toast_message" msgid="360172251656799346">"アプリのロックを削除しました"</string>
+    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
+    <skip />
+    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
+    <skip />
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"<xliff:g id="APP_NAME">%1$s</xliff:g> にアプリのロックを追加します"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"<xliff:g id="APP_NAME">%1$s</xliff:g> からアプリのロックを削除します"</string>
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"このアプリは、アプリのロックで保護されています"</string>
@@ -2222,10 +2226,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"メッセージにアクセスできるアプリ"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"すべて表示"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"続行"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (1734484532709325836) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (5765163155407037532) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"アプリのロックを複数のアプリにまとめて追加できるようになりました"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"<xliff:g id="APP_NAME">%1$s</xliff:g> はロックされています。アプリのロックは [設定] でいつでもすぐに管理できます。セキュリティを強化するため、生体認証のみを必須にしてアプリへのアクセスを制限することもできます。"</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"仕事用アプリの停止解除"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"停止解除"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"緊急通報"</string>
@@ -2773,33 +2775,38 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"サイレント モードの同期"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"サイレント モード"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"付近のデバイスから同期しました"</string>
+    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
+    <skip />
+    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
+    <skip />
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"同期されたデバイスにコピーしました"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> から貼り付けました"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> から <xliff:g id="APP_NAME">%1$s</xliff:g> に貼り付けました"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"ストアのステータスが変更されました"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"このアプリストアは Android の登録済みアプリストアではなくなりました。"<a href="https://support.google.com/android">"詳細"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"留意点"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"このアプリには、デバイスにアプリをインストールして管理する権限があります。"</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"信頼できない提供元のアプリをインストールすると、デバイスやデータが危険にさらされる恐れがあります。この設定は、"<annotation id="settings_link">"設定"</annotation>"で変更できます"</string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"閉じる"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"このアプリは登録済みアプリストアになりました"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"このアプリストアは Android に登録されており、デバイスにアプリをインストールして管理できます"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"アプリのレビュー、ダウンロード、更新はデベロッパー（%1$s）が管理します。"</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"アプリのレビュー、ダウンロード、更新はデベロッパーが管理します。"</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"登録済みアプリストアの"<a href="https://support.google.com/android">"詳細"</a></string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"ストアの利用規約、ポリシー、サポート"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
+    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
     <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
+    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
     <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
+    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
     <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
+    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
     <skip />
 </resources>

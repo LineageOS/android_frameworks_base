@@ -105,15 +105,12 @@
     <string name="device_type" product="tv" msgid="5355611506659405636">"televizori"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"pajisja"</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Të konfirmohet kodi PIN për të çiftuar aplikacionin &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; me &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
-    <skip />
+    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Çiftimi lejon përdorimin e veçorive nëpër pajisje, edhe kur telefoni është i kyçur."</string>
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Të konfirmohet kodi PIN për ta çiftuar me &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Automatizimi i ekranit"</string>
-    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
-    <skip />
+    <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Asistenti yt me IA të ndihmon të përfundosh detyrat në telefonin tënd, edhe kur ai është i kyçur."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Ndihma proaktive"</string>
-    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
-    <skip />
+    <string name="trust_type_proactive_assistance_summary" msgid="5398871081350575110">"Asistenti yt me IA i përdor gjërat në ekranin tënd, njoftimet e tua dhe informacionet nga aplikacionet që ti zgjedh, që të mund të marrësh sugjerime."</string>
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"Vërtetimi nëpër pajisjet e ndërlidhura"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"Lejo që një pajisje e besuar të vërtetojë dhe të shkyçë këtë pajisje."</string>
 </resources>

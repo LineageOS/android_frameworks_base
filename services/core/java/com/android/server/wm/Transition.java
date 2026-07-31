@@ -1667,9 +1667,13 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                                         task.mTaskId);
                             }
                         }
+                        final boolean wasVisible = ar.isVisible();
                         ar.commitVisibility(false /* visible */, false /* performLayout */,
                                 true /* fromTransition */);
                         committedSomeInvisible = true;
+                        if (wasVisible) {
+                            mController.onTransitionCommitVisibility(ar, this);
+                        }
                     }
                 }
 
@@ -2918,9 +2922,13 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                 continue;
             }
             if (ar.isVisibleRequested()) {
+                final boolean wasInvisible = !ar.isVisible();
                 ar.commitVisibility(true /* visible */, false /* performLayout */,
                         true /* fromTransition */);
                 ar.commitFinishDrawing(transaction);
+                if (wasInvisible) {
+                    mController.onTransitionCommitVisibility(ar, this);
+                }
             }
             ar.getTask().setDeferTaskAppear(false);
         }
@@ -3226,7 +3234,43 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
         return taskFragment.forOtherAdjacentTaskFragments(TaskFragment::isTranslucentForTransition);
     }
 
+    /**
+     * Updates the start visibility of the given activity and its animatable parents if they are
+     * currently collected in this transition.
+     * <p>
+     * This is called when an activity's visibility is committed while this transition is waiting
+     * or collecting (e.g., when a parallel transition starts playing and commits an activity to
+     * visible, or an earlier transition finishes and commits an activity to invisible). Syncing
+     * the start visibility ensures that transition modes are calculated against the latest state,
+     * avoiding stale comparisons that could trigger redundant animations.
+     */
+    void updateVisibility(@NonNull ActivityRecord r) {
+        final ChangeInfo ci = mChanges.get(r);
+        if (ci == null) return;
+        final boolean currentVisible = r.isVisibleRequested();
+        if (ci.mVisible == currentVisible) return;
+        ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS_MIN,
+                "Transition #%d: Update start visibility=%b for %s",
+                mSyncId, currentVisible, r);
+        ci.mVisible = currentVisible;
+        for (WindowContainer<?> p = getAnimatableParent(r); p != null;
+                p = getAnimatableParent(p)) {
+            final ChangeInfo parentChange = mChanges.get(p);
+            if (parentChange == null) break;
+            final boolean parentVisible = parentChange.mContainer.isVisibleRequested();
+            if (parentChange.mVisible == parentVisible) continue;
+            ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS_MIN,
+                    "Transition #%d: Update start visibility=%b for %s",
+                    mSyncId, parentVisible, parentChange.mContainer);
+            parentChange.mVisible = parentVisible;
+        }
+    }
+
     private void updatePriorVisibility() {
+        if (com.android.window.flags.Flags.syncCommittedVisibilityToTransitions()) {
+            // TODO(b/538468701): Remove mPriorVisibilityMightBeDirty and onCommittedInvisibles.
+            return;
+        }
         for (int i = 0; i < mChanges.size(); ++i) {
             final ChangeInfo chg = mChanges.valueAt(i);
             // For task/activity, recalculate the current "real" visibility.

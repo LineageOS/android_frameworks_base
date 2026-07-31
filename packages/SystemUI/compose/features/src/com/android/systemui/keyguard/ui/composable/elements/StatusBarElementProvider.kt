@@ -22,7 +22,6 @@ import android.graphics.Rect
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -244,17 +243,7 @@ private fun setUpAgentIcon(
                                 viewModel = agentIconSceneViewModel,
                                 iconColor = tint,
                                 modifier =
-                                    Modifier.combinedClickable(
-                                            onClick = {},
-                                            onLongClick = {
-                                                agentIconSceneViewModel.launchAgentClickAction()
-                                            },
-                                            // TODO: b/515407627 - Provide onLongClickLabel once we
-                                            // determine how much information can be shared on
-                                            // lockscreen.
-                                        )
-                                        .padding(end = 12.dp)
-                                        .align(Alignment.CenterStart),
+                                    Modifier.padding(end = 12.dp).align(Alignment.CenterStart),
                             )
                         }
                     }

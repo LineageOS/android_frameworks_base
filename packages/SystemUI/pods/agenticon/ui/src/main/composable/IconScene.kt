@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
+import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
@@ -84,21 +85,12 @@ fun ContentScope.IconScene(
     onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var modifiableBounds by remember { mutableStateOf<Rect?>(null) }
-    val bounds by rememberUpdatedState(modifiableBounds)
-
     AgentIconContent(
         viewModel = viewModel,
         iconColor = iconColor,
         insetStart = insetStart,
-        onAgentIconBoundsChangedForExternalApp = {
-            onAgentIconBoundsChangedForExternalApp.invoke(it)
-            modifiableBounds = it
-        },
-        modifier =
-            modifier.element(AgentIconStl.Elements.Icon).clickable {
-                viewModel.launchAgentClickAction(bounds)
-            },
+        onAgentIconBoundsChangedForExternalApp = onAgentIconBoundsChangedForExternalApp,
+        modifier = modifier.element(AgentIconStl.Elements.Icon),
     )
 }
 
@@ -120,7 +112,18 @@ fun AgentIconContent(
     val icon = viewModel.icon
     // TODO(b/514310130): Don't transition to scene when icon is null?
     if (icon != null) {
-        Box(modifier = modifier.fillMaxHeight().padding(start = insetStart)) {
+        var modifiableBounds by remember { mutableStateOf<Rect?>(null) }
+        val bounds by rememberUpdatedState(modifiableBounds)
+
+        Box(
+            modifier =
+                modifier
+                    .thenIf(viewModel.hasClickAction) {
+                        Modifier.clickable { viewModel.launchAgentClickAction(bounds) }
+                    }
+                    .fillMaxHeight()
+                    .padding(start = insetStart)
+        ) {
             Image(
                 painter = rememberIconDrawablePainter(viewModel = viewModel),
                 contentDescription = icon.contentDescription,
@@ -132,9 +135,9 @@ fun AgentIconContent(
                         // it's the correct size. (`IconScene` is made much larger for clickability,
                         // so it can't be invoked there.)
                         .onLayoutRectChanged { bounds ->
-                            onAgentIconBoundsChangedForExternalApp(
-                                bounds.boundsInScreen.toAndroidRect()
-                            )
+                            val androidRectBounds = bounds.boundsInScreen.toAndroidRect()
+                            modifiableBounds = androidRectBounds
+                            onAgentIconBoundsChangedForExternalApp(androidRectBounds)
                         },
             )
 
@@ -199,6 +202,8 @@ private fun rememberIconDrawablePainter(viewModel: IconSceneViewModel): Painter 
                             timeoutMs = (ICON_ANIMATION_DURATION * 2).inWholeMilliseconds,
                             tag = tag,
                         ) {
+                            // Only trace the first loop of the animation for the CUJ, even if the
+                            // animation will end up repeating numerous times.
                             delay(ICON_ANIMATION_DURATION)
                         }
 

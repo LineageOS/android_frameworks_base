@@ -19,21 +19,34 @@ rust_bindgen {
     crate_name: "memorybudgetmanager_bindgen",
     wrapper_src: "wrapper.h",
     source_stem: "bindings",
-    header_libs: ["native_headers"],
+    header_libs: [
+        "native_headers",
+        "libmemorybudgetmanager_headers_private",
+    ],
     bindgen_flags: [
-        "--allowlist-type=AMemoryBudgetWatcherEventMask",
-        "--allowlist-type=AMemoryBudgetEvent",
-        "--allowlist-type=AMemoryBudgetResult",
+        "--allowlist-type=MemoryBudgetWatcherEventMask",
+        "--allowlist-type=MemoryBudgetEvent",
+        "--allowlist-type=MemoryBudgetResult",
         "--default-enum-style rust",
-        "--bitfield-enum=AMemoryBudgetWatcherEventMask",
+        "--bitfield-enum=MemoryBudgetWatcherEventMask",
     ],
 }
 
-rust_ffi_static {
-    name: "libmemorybudgetmanager_rust",
+cc_library_static {
+    name: "libmemorybudgetmanager_looper_wrapper",
+    srcs: ["looper_wrapper.cpp"],
+    shared_libs: [
+        "libutils",
+    ],
+}
+
+rust_ffi_shared {
+    name: "libmemorybudgetmanager",
     crate_name: "memorybudgetmanager",
     srcs: ["src/lib.rs"],
     edition: "2024",
+    export_header_lib_headers: ["libmemorybudgetmanager_headers_private"],
+    prefer_rlib: true,
     rustlibs: [
         "liblibc",
         "libprocessgroup_rust",
@@ -41,9 +54,13 @@ rust_ffi_static {
         "memory_budget_service_aidl-rust",
         "libmemorybudgetmanager_bindgen",
     ],
-    // We don't link libandroid here to avoid circular dependency,
-    // as this static library will be linked into libandroid.so which
-    // provides the ALooper symbols.
+    static_libs: [
+        "libmemorybudgetmanager_looper_wrapper",
+    ],
+    shared_libs: [
+        // We link libutils directly for Looper without needing libandroid.so.
+        "libutils",
+    ],
 }
 
 rust_test {
@@ -59,8 +76,11 @@ rust_test {
         "memory_budget_service_aidl-rust",
         "libmemorybudgetmanager_bindgen",
     ],
+    static_libs: [
+        "libmemorybudgetmanager_looper_wrapper",
+    ],
     shared_libs: [
-        "libandroid",
+        "libutils",
     ],
     test_suites: ["general-tests"],
 }

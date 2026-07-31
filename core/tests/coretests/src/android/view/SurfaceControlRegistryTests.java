@@ -24,6 +24,7 @@ import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentat
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.eq;
@@ -169,6 +170,21 @@ public class SurfaceControlRegistryTests {
         assertFalse(registry.matchesForCallStackDebugging("com.android.app1", "setLayer"));
         assertFalse(registry.matchesForCallStackDebugging("com.android.app2", "setAlpha"));
         assertTrue(registry.matchesForCallStackDebugging("com.android.app1", "setAlpha"));
+    }
+
+    @Test
+    public void testSetDebugTag_noOpWhenCallStackDebuggingDisabled() {
+        SurfaceControlRegistry registry = SurfaceControlRegistry.getProcessInstance();
+
+        registry.setCallStackDebuggingParams("", "");
+
+        SurfaceControl.Transaction transaction = new SurfaceControl.Transaction();
+        transaction.setDebugTag("testTag");
+        assertNull(transaction.getDebugTag());
+
+        registry.setCallStackDebuggingParams("test", "");
+        transaction.setDebugTag("testTag");
+        assertEquals("testTag", transaction.getDebugTag());
     }
 
     private SurfaceControl buildTestSurface() {

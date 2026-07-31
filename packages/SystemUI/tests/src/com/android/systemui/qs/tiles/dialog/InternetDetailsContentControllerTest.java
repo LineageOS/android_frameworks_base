@@ -662,6 +662,33 @@ public class InternetDetailsContentControllerTest extends SysuiTestCase {
     }
 
     @Test
+    public void isHsuCommercial_hsu_commercialNetworkingOn_returnsTrue() {
+        mSetFlagsRule.enableFlags(com.android.systemui.Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING);
+        InternetDetailsContentController spyController = spy(mInternetDetailsContentController);
+        doReturn(true).when(spyController).isHeadlessSystemUser();
+
+        assertThat(spyController.isHsuCommercial()).isTrue();
+    }
+
+    @Test
+    public void isHsuCommercial_hsu_commercialNetworkingOff_returnsFalse() {
+        mSetFlagsRule.disableFlags(com.android.systemui.Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING);
+        InternetDetailsContentController spyController = spy(mInternetDetailsContentController);
+        doReturn(true).when(spyController).isHeadlessSystemUser();
+
+        assertThat(spyController.isHsuCommercial()).isFalse();
+    }
+
+    @Test
+    public void isHsuCommercial_notHsu_returnsFalse() {
+        mSetFlagsRule.enableFlags(com.android.systemui.Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING);
+        InternetDetailsContentController spyController = spy(mInternetDetailsContentController);
+        doReturn(false).when(spyController).isHeadlessSystemUser();
+
+        assertThat(spyController.isHsuCommercial()).isFalse();
+    }
+
+    @Test
     public void onAccessPointsChanged_canNotConfigWifi_doNothing() {
         reset(mInternetDialogCallback);
         mInternetDetailsContentController.mCanConfigWifi = false;

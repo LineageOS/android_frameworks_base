@@ -1774,11 +1774,18 @@ public class InternetDetailsContentController implements AccessPointController.A
     }
 
     /** @return  true if the current user is at the login screen. */
-    @VisibleForTesting
     boolean isHeadlessSystemUser() {
-        int userId = mUserRepository.getSelectedUserInfo().id;
-        return UserManager.isHeadlessSystemUserMode()
-                && userId == UserHandle.USER_SYSTEM;
+        UserInfo userInfo = mUserRepository.getSelectedUserInfo();
+        return UserManager.isHeadlessSystemUserMode() && userInfo != null
+                && userInfo.id == UserHandle.USER_SYSTEM;
+    }
+
+    /** @return true if the commercial networking flag is enabled and the
+     * current user is at the login screen.
+    */
+    public boolean isHsuCommercial() {
+        return com.android.systemui.Flags.qsWifiCommercialNetworking()
+                && isHeadlessSystemUser();
     }
 
     /** @return  true if the current user is a guest. */

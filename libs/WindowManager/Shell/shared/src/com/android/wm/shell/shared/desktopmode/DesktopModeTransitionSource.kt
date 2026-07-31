@@ -39,6 +39,8 @@ enum class DesktopModeTransitionSource : Parcelable {
     LAYER_SWITCH,
     /** Transitions that originate from fullscreen header. */
     FULLSCREEN_HEADER,
+    /** Transitions that originate from a task being exempt to fullscreen. */
+    FULLSCREEN_EXEMPTION,
     /** Transitions with source unknown. */
     UNKNOWN;
 

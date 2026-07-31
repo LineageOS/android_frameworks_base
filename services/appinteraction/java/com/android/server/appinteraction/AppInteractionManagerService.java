@@ -251,6 +251,7 @@ public class AppInteractionManagerService extends SystemService {
                 if (requestablePackageNames.isEmpty()) {
                     AppInteractionSessionServer session =
                             AppInteractionSessionServer.startSession(
+                                    getContext(),
                                     targetUserId,
                                     callingUid,
                                     new ArrayList<>(),
@@ -349,6 +350,7 @@ public class AppInteractionManagerService extends SystemService {
 
             AppInteractionSessionServer session =
                     AppInteractionSessionServer.startSession(
+                            getContext(),
                             targetUserId,
                             callingUid,
                             allowThisTimePackageNames,

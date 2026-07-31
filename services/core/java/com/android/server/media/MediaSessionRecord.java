@@ -78,7 +78,6 @@ import android.util.Slog;
 import android.view.KeyEvent;
 
 import com.android.internal.annotations.GuardedBy;
-import com.android.media.flags.Flags;
 import com.android.server.LocalServices;
 import com.android.server.uri.UriGrantsManagerInternal;
 
@@ -1617,9 +1616,6 @@ public class MediaSessionRecord extends MediaSessionRecordImpl implements IBinde
     @GuardedBy("mLock")
     private void updateUserEngagedStateIfNeededLocked(
             boolean isTimeoutExpired, boolean isGlobalPrioritySessionActive) {
-        if (!Flags.enableNotifyingActivityManagerWithMediaSessionStatusChange()) {
-            return;
-        }
         int oldUserEngagedState = mUserEngagementState;
         int newUserEngagedState;
         if (mPlaybackState != null && mPlaybackState.isActive()) {

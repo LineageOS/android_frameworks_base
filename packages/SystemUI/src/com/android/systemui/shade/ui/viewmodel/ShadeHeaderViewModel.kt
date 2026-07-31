@@ -17,22 +17,26 @@
 package com.android.systemui.shade.ui.viewmodel
 
 import android.app.ActivityManager
+import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.IntRect
+import com.android.app.displaylib.PerDisplayRepository
 import com.android.systemui.agenticon.ui.composable.AgentIcon
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.clock.domain.interactor.ClockInteractor
 import com.android.systemui.clock.ui.viewmodel.AmPmStyle
 import com.android.systemui.clock.ui.viewmodel.ClockViewModel
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.kairos.KairosNetwork
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.privacy.AbstractOngoingPrivacyChip
 import com.android.systemui.privacy.PrivacyItem
+import com.android.systemui.privacy.PrivacyType
 import com.android.systemui.scene.domain.interactor.DualShadeEducationInteractor
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.domain.model.DualShadeEducationModel
@@ -51,6 +55,8 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.CarrierT
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIconsInteractor
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconsViewModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconsViewModelKairos
+import com.android.systemui.statusbar.quickactions.av.shared.model.AvControlsChipModel
+import com.android.systemui.statusbar.quickactions.av.shared.model.SensorActivityModel
 import com.android.systemui.statusbar.systemstatusicons.domain.interactor.EmptySystemStatusIconBlockListInteractor
 import com.android.systemui.statusbar.systemstatusicons.domain.interactor.ShadeHeaderStatusIconBlocklistInteractor
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconsViewModel
@@ -60,6 +66,8 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -80,6 +88,8 @@ constructor(
         ShadeHeaderStatusIconBlocklistInteractor.Expanded,
     val emptySystemStatusIconBlocklistInteractor: EmptySystemStatusIconBlockListInteractor,
     private val privacyChipInteractor: PrivacyChipInteractor,
+    private val perDisplaySubcomponentRepo: PerDisplayRepository<SystemUIDisplaySubcomponent>,
+    @ShadeDisplayAware private val context: Context,
     private val clockInteractor: ClockInteractor,
     clockViewModelFactory: ClockViewModel.Factory,
     val statusBarIconController: StatusBarIconController,
@@ -114,9 +124,6 @@ constructor(
 
     val carrierText: CharSequence? by carrierTextInteractor.carrierText.hydratedStateOf()
 
-    /** The list of PrivacyItems to be displayed by the privacy chip. */
-    val privacyItems: List<PrivacyItem> by privacyChipInteractor.privacyItems.hydratedStateOf()
-
     /** Whether mic & camera indicators are enabled in the device privacy config. */
     val isMicCameraIndicationEnabled: Boolean by
         privacyChipInteractor.isMicCameraIndicationEnabled.hydratedStateOf()
@@ -125,7 +132,40 @@ constructor(
     val isLocationIndicationEnabled: Boolean by
         privacyChipInteractor.isLocationIndicationEnabled.hydratedStateOf()
 
-    /** Whether the privacy chip should be visible. */
+    private val isShowingAvChipFlow =
+        (perDisplaySubcomponentRepo.getOrDefault(context.displayId)?.avControlsChipInteractor?.model
+                ?: flowOf(AvControlsChipModel(sensorActivityModel = SensorActivityModel.Inactive)))
+            .map { it.sensorActivityModel is SensorActivityModel.Active || it.isScreenSharing }
+
+    /**
+     * Whether the new AV controls chip (VC panel) is currently active. On large screens / laptops,
+     * when the AV controls chip is showing, camera and microphone indicators in the shade header
+     * are suppressed to prevent redundant privacy indicators with the status bar AV controls chip.
+     */
+    val isShowingAvChip: Boolean by isShowingAvChipFlow.hydratedStateOf(initialValue = false)
+
+    /**
+     * The list of PrivacyItems to be displayed by the privacy chip in the shade header.
+     *
+     * On desktop / large screens when the AV controls chip is active (isShowingAvChip = true),
+     * camera and microphone privacy items are filtered out to avoid redundancy with the status bar
+     * AV controls chip. Non-AV indicators such as location are retained since they are not covered
+     * by the status bar AV chip.
+     */
+    val privacyItems: List<PrivacyItem> by
+        combine(privacyChipInteractor.privacyItems, isShowingAvChipFlow) { list, isAvActive ->
+                if (isAvActive) {
+                    list.filter {
+                        it.privacyType != PrivacyType.TYPE_CAMERA &&
+                            it.privacyType != PrivacyType.TYPE_MICROPHONE
+                    }
+                } else {
+                    list
+                }
+            }
+            .hydratedStateOf(initialValue = emptyList())
+
+    /** Whether or not the privacy chip should be visible. */
     val isPrivacyChipVisible: Boolean by derivedStateOf { privacyItems.isNotEmpty() }
 
     /** Whether the privacy chip is enabled in the device privacy config. */

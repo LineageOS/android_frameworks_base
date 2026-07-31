@@ -24,6 +24,8 @@ import android.hardware.fingerprint.FingerprintManager
 import android.platform.test.annotations.EnableFlags
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS
+import android.telephony.SubscriptionInfo
+import android.telephony.telephonyManager
 import androidx.test.filters.SmallTest
 import com.android.internal.widget.LockPatternUtils
 import com.android.internal.widget.LockPatternUtils.StrongAuthTracker.PRIMARY_AUTH_REQUIRED_FOR_SECURE_LOCK_DEVICE
@@ -49,6 +51,7 @@ import com.android.systemui.biometrics.data.repository.fakeFingerprintPropertyRe
 import com.android.systemui.biometrics.shared.model.FaceSensorInfo
 import com.android.systemui.biometrics.shared.model.SensorStrength
 import com.android.systemui.biometrics.ui.viewmodel.PromptAuthState
+import com.android.systemui.bouncer.data.repository.fakeSimBouncerRepository
 import com.android.systemui.bouncer.domain.interactor.bouncerInteractor
 import com.android.systemui.bouncer.ui.viewmodel.BouncerMessageViewModel.Companion.DEFAULT_MESSAGE_DURATION
 import com.android.systemui.coroutines.collectLastValue
@@ -77,6 +80,7 @@ import com.android.systemui.securelockdevice.domain.interactor.secureLockDeviceI
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.user.data.repository.userSwitcherRepository
+import com.android.systemui.util.mockito.whenever
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import kotlin.time.Duration
@@ -269,89 +273,82 @@ class BouncerMessageViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun message_initialDefaultMessage_isValid() =
-        testScope.runTest {
-            val message by collectLastValue(underTest.message)
-            assertThat(message!!.text).isEqualTo(enterCredString)
-        }
+    fun message_initialDefaultMessage_isValid() = testScope.runTest {
+        val message by collectLastValue(underTest.message)
+        assertThat(message!!.text).isEqualTo(enterCredString)
+    }
 
     @Test
-    fun message_defaultMessage() =
-        testScope.runTest {
-            val message by collectLastValue(underTest.message)
+    fun message_defaultMessage() = testScope.runTest {
+        val message by collectLastValue(underTest.message)
 
-            kosmos.fakeFingerprintPropertyRepository.supportsSideFps()
-            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
-            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
-            runCurrent()
+        kosmos.fakeFingerprintPropertyRepository.supportsSideFps()
+        kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
+        kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+        runCurrent()
 
-            assertThat(message!!.text).isEqualTo(fpOrCredString)
-        }
-
-    @Test
-    fun message() =
-        testScope.runTest {
-            val message by collectLastValue(underTest.message)
-            assertThat(message?.isUpdateAnimated).isTrue()
-
-            repeat(FakeAuthenticationRepository.MAX_FAILED_AUTH_TRIES_BEFORE_LOCKOUT) {
-                bouncerInteractor.authenticate(wrongCred)
-            }
-
-            val lockoutEndTime = authenticationInteractor.lockoutEndTime ?: 0.seconds
-            advanceTimeBy(lockoutEndTime - testScope.currentTime.milliseconds)
-            assertThat(message?.isUpdateAnimated).isTrue()
-        }
+        assertThat(message!!.text).isEqualTo(fpOrCredString)
+    }
 
     @Test
-    fun lockoutMessage() =
-        testScope.runTest {
-            val message by collectLastValue(underTest.message)
-            val lockoutSeconds = FakeAuthenticationRepository.LOCKOUT_DURATION_SECONDS
-            assertThat(kosmos.fakeAuthenticationRepository.lockoutEndTime).isNull()
-            runCurrent()
+    fun message() = testScope.runTest {
+        val message by collectLastValue(underTest.message)
+        assertThat(message?.isUpdateAnimated).isTrue()
 
-            repeat(FakeAuthenticationRepository.MAX_FAILED_AUTH_TRIES_BEFORE_LOCKOUT) { times ->
-                bouncerInteractor.authenticate(generateWrongCred(times))
-                runCurrent()
-                if (
-                    times == FakeAuthenticationRepository.MAX_FAILED_AUTH_TRIES_BEFORE_LOCKOUT - 1
-                ) {
-                    assertTryAgainMessage(message?.text, lockoutSeconds)
-                    assertLockedOutMessage(message?.secondaryText)
-                    assertThat(message?.isUpdateAnimated).isFalse()
-                } else {
-                    assertThat(message?.text).isEqualTo(wrongCredString)
-                    assertThat(message?.isUpdateAnimated).isTrue()
-                }
-            }
-
-            repeat(FakeAuthenticationRepository.LOCKOUT_DURATION_SECONDS) { time ->
-                advanceTimeBy(1.seconds)
-                val remainingSeconds = lockoutSeconds - time - 1
-                if (remainingSeconds > 0) {
-                    assertTryAgainMessage(message?.text, remainingSeconds)
-                }
-            }
-            assertThat(message?.text).isEqualTo(enterCredString)
-            assertThat(message?.isUpdateAnimated).isTrue()
-        }
-
-    @Test
-    fun duplicateCredential_showsDuplicateCredentialMessage() =
-        testScope.runTest {
-            val message by collectLastValue(underTest.message)
-            runCurrent()
+        repeat(FakeAuthenticationRepository.MAX_FAILED_AUTH_TRIES_BEFORE_LOCKOUT) {
             bouncerInteractor.authenticate(wrongCred)
-            runCurrent()
-            assertThat(message?.text).isEqualTo(wrongCredString)
-
-            bouncerInteractor.authenticate(wrongCred)
-            runCurrent()
-
-            assertThat(message?.text).isEqualTo(enterCredString)
-            assertThat(message?.secondaryText).isEqualTo(duplicateCredString)
         }
+
+        val lockoutEndTime = authenticationInteractor.lockoutEndTime ?: 0.seconds
+        advanceTimeBy(lockoutEndTime - testScope.currentTime.milliseconds)
+        assertThat(message?.isUpdateAnimated).isTrue()
+    }
+
+    @Test
+    fun lockoutMessage() = testScope.runTest {
+        val message by collectLastValue(underTest.message)
+        val lockoutSeconds = FakeAuthenticationRepository.LOCKOUT_DURATION_SECONDS
+        assertThat(kosmos.fakeAuthenticationRepository.lockoutEndTime).isNull()
+        runCurrent()
+
+        repeat(FakeAuthenticationRepository.MAX_FAILED_AUTH_TRIES_BEFORE_LOCKOUT) { times ->
+            bouncerInteractor.authenticate(generateWrongCred(times))
+            runCurrent()
+            if (times == FakeAuthenticationRepository.MAX_FAILED_AUTH_TRIES_BEFORE_LOCKOUT - 1) {
+                assertTryAgainMessage(message?.text, lockoutSeconds)
+                assertLockedOutMessage(message?.secondaryText)
+                assertThat(message?.isUpdateAnimated).isFalse()
+            } else {
+                assertThat(message?.text).isEqualTo(wrongCredString)
+                assertThat(message?.isUpdateAnimated).isTrue()
+            }
+        }
+
+        repeat(FakeAuthenticationRepository.LOCKOUT_DURATION_SECONDS) { time ->
+            advanceTimeBy(1.seconds)
+            val remainingSeconds = lockoutSeconds - time - 1
+            if (remainingSeconds > 0) {
+                assertTryAgainMessage(message?.text, remainingSeconds)
+            }
+        }
+        assertThat(message?.text).isEqualTo(enterCredString)
+        assertThat(message?.isUpdateAnimated).isTrue()
+    }
+
+    @Test
+    fun duplicateCredential_showsDuplicateCredentialMessage() = testScope.runTest {
+        val message by collectLastValue(underTest.message)
+        runCurrent()
+        bouncerInteractor.authenticate(wrongCred)
+        runCurrent()
+        assertThat(message?.text).isEqualTo(wrongCredString)
+
+        bouncerInteractor.authenticate(wrongCred)
+        runCurrent()
+
+        assertThat(message?.text).isEqualTo(enterCredString)
+        assertThat(message?.secondaryText).isEqualTo(duplicateCredString)
+    }
 
     @Test
     fun defaultMessage_mapsToDeviceEntryRestrictionReason_whenTrustAgentIsEnabled() =
@@ -547,533 +544,539 @@ class BouncerMessageViewModelTest : SysuiTestCase() {
 
     @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
     @Test
-    fun secureLockDeviceMessages() =
-        testScope.runTest {
-            val testCases =
-                listOf(
-                    SecureLockDeviceTestCase(
-                        testName = "first-factor primary auth",
-                        faceAuthEnrolledAndEnabled = true,
-                        fingerprintAuthEnrolledAndEnabled = true,
-                        secureLockDeviceEnabled = true,
-                        secureLockDeviceBiometricAuthActive = false,
-                        expectedTitle =
-                            resString(R.string.kg_prompt_title_after_secure_lock_device),
-                        expectedSubtitle = enterCredString,
-                    ),
-                    SecureLockDeviceTestCase(
-                        testName = "second-factor strong biometric auth, fingerprint-only",
-                        fingerprintAuthCurrentlyAllowed = true,
-                        fingerprintAuthEnrolledAndEnabled = true,
-                        secureLockDeviceEnabled = true,
-                        secureLockDeviceBiometricAuthActive = true,
-                        expectedTitle =
-                            resString(R.string.kg_prompt_title_after_secure_lock_device),
-                        expectedSubtitle =
-                            resString(
-                                R.string
-                                    .kg_prompt_subtitle_for_secure_lock_device_biometric_auth_fingerprint
-                            ),
-                    ),
-                    SecureLockDeviceTestCase(
-                        testName = "second-factor strong biometric auth, face-only",
-                        faceAuthCurrentlyAllowed = true,
-                        faceAuthEnrolledAndEnabled = true,
-                        secureLockDeviceEnabled = true,
-                        secureLockDeviceBiometricAuthActive = true,
-                        expectedTitle =
-                            resString(R.string.kg_prompt_title_after_secure_lock_device),
-                        expectedSubtitle =
-                            resString(
-                                R.string
-                                    .kg_prompt_subtitle_for_secure_lock_device_biometric_auth_face
-                            ),
-                    ),
-                    SecureLockDeviceTestCase(
-                        testName = "second-factor strong biometric auth, co-ex",
-                        faceAuthCurrentlyAllowed = true,
-                        faceAuthEnrolledAndEnabled = true,
-                        fingerprintAuthCurrentlyAllowed = true,
-                        fingerprintAuthEnrolledAndEnabled = true,
-                        secureLockDeviceEnabled = true,
-                        secureLockDeviceBiometricAuthActive = true,
-                        expectedTitle =
-                            resString(R.string.kg_prompt_title_after_secure_lock_device),
-                        expectedSubtitle =
-                            resString(
-                                R.string
-                                    .kg_prompt_subtitle_for_secure_lock_device_biometric_auth_coex
-                            ),
-                    ),
-                    SecureLockDeviceTestCase(
-                        testName =
-                            "second-factor strong biometric auth, fingerprint-only, show help msg",
-                        faceAuthCurrentlyAllowed = false,
-                        faceAuthEnrolledAndEnabled = false,
-                        fingerprintAuthCurrentlyAllowed = true,
-                        fingerprintAuthEnrolledAndEnabled = true,
-                        secureLockDeviceEnabled = true,
-                        secureLockDeviceBiometricAuthActive = true,
-                        expectedTitle =
-                            resString(R.string.kg_prompt_title_after_secure_lock_device),
-                        expectedSubtitle = defaultHelpMsg,
-                        fingerprintAuthenticationStatus =
-                            HelpFingerprintAuthenticationStatus(1, defaultHelpMsg),
-                    ),
-                    SecureLockDeviceTestCase(
-                        testName =
-                            "second-factor strong biometric auth, fingerprint-only, show fail msg",
-                        faceAuthCurrentlyAllowed = false,
-                        faceAuthEnrolledAndEnabled = false,
-                        fingerprintAuthCurrentlyAllowed = true,
-                        fingerprintAuthEnrolledAndEnabled = true,
-                        secureLockDeviceEnabled = true,
-                        secureLockDeviceBiometricAuthActive = true,
-                        expectedTitle =
-                            resString(R.string.kg_prompt_title_after_secure_lock_device),
-                        expectedSubtitle = resString(R.string.kg_fp_not_recognized),
-                        fingerprintAuthenticationStatus = FailFingerprintAuthenticationStatus,
-                    ),
-                    SecureLockDeviceTestCase(
-                        testName =
-                            "second-factor strong biometric auth, fingerprint-only, show lockout msg",
-                        faceAuthCurrentlyAllowed = false,
-                        faceAuthEnrolledAndEnabled = false,
-                        fingerprintAuthCurrentlyAllowed = true,
-                        fingerprintAuthEnrolledAndEnabled = true,
-                        secureLockDeviceEnabled = true,
-                        secureLockDeviceBiometricAuthActive = false,
-                        expectedTitle =
-                            resString(R.string.kg_prompt_title_after_secure_lock_device),
-                        expectedSubtitle = tooManyAttemptsString,
-                        fingerprintAuthenticationStatus =
-                            ErrorFingerprintAuthenticationStatus(
-                                FINGERPRINT_ERROR_LOCKOUT,
-                                tooManyAttemptsString,
-                            ),
-                    ),
-                    SecureLockDeviceTestCase(
-                        testName = "second-factor strong biometric auth, face-only, show help msg",
-                        faceAuthCurrentlyAllowed = true,
-                        faceAuthEnrolledAndEnabled = true,
-                        fingerprintAuthCurrentlyAllowed = false,
-                        fingerprintAuthEnrolledAndEnabled = false,
-                        secureLockDeviceEnabled = true,
-                        secureLockDeviceBiometricAuthActive = true,
-                        expectedTitle =
-                            resString(R.string.kg_prompt_title_after_secure_lock_device),
-                        expectedSubtitle = defaultHelpMsg,
-                        faceAuthenticationStatus =
-                            HelpFaceAuthenticationStatus(0, defaultHelpMsg, 0),
-                    ),
-                    SecureLockDeviceTestCase(
-                        testName = "second-factor strong biometric auth, face-only, show fail msg",
-                        faceAuthCurrentlyAllowed = true,
-                        faceAuthEnrolledAndEnabled = true,
-                        fingerprintAuthCurrentlyAllowed = false,
-                        fingerprintAuthEnrolledAndEnabled = false,
-                        secureLockDeviceEnabled = true,
-                        secureLockDeviceBiometricAuthActive = true,
-                        expectedTitle =
-                            resString(R.string.kg_prompt_title_after_secure_lock_device),
-                        expectedSubtitle = resString(R.string.keyguard_face_failed),
-                        faceAuthenticationStatus = FailedFaceAuthenticationStatus(),
-                    ),
-                    SecureLockDeviceTestCase(
-                        testName =
-                            "second-factor strong biometric auth, face-only, show lockout msg",
-                        faceAuthCurrentlyAllowed = true,
-                        faceAuthEnrolledAndEnabled = true,
-                        fingerprintAuthCurrentlyAllowed = false,
-                        fingerprintAuthEnrolledAndEnabled = false,
-                        secureLockDeviceEnabled = true,
-                        secureLockDeviceBiometricAuthActive = true,
-                        expectedTitle =
-                            resString(R.string.kg_prompt_title_after_secure_lock_device),
-                        expectedSubtitle = tooManyAttemptsString,
-                        faceAuthenticationStatus =
-                            ErrorFaceAuthenticationStatus(FACE_ERROR_LOCKOUT, tooManyAttemptsString),
-                    ),
-                )
+    fun secureLockDeviceMessages() = testScope.runTest {
+        val testCases =
+            listOf(
+                SecureLockDeviceTestCase(
+                    testName = "first-factor primary auth",
+                    faceAuthEnrolledAndEnabled = true,
+                    fingerprintAuthEnrolledAndEnabled = true,
+                    secureLockDeviceEnabled = true,
+                    secureLockDeviceBiometricAuthActive = false,
+                    expectedTitle = resString(R.string.kg_prompt_title_after_secure_lock_device),
+                    expectedSubtitle = enterCredString,
+                ),
+                SecureLockDeviceTestCase(
+                    testName = "second-factor strong biometric auth, fingerprint-only",
+                    fingerprintAuthCurrentlyAllowed = true,
+                    fingerprintAuthEnrolledAndEnabled = true,
+                    secureLockDeviceEnabled = true,
+                    secureLockDeviceBiometricAuthActive = true,
+                    expectedTitle = resString(R.string.kg_prompt_title_after_secure_lock_device),
+                    expectedSubtitle =
+                        resString(
+                            R.string
+                                .kg_prompt_subtitle_for_secure_lock_device_biometric_auth_fingerprint
+                        ),
+                ),
+                SecureLockDeviceTestCase(
+                    testName = "second-factor strong biometric auth, face-only",
+                    faceAuthCurrentlyAllowed = true,
+                    faceAuthEnrolledAndEnabled = true,
+                    secureLockDeviceEnabled = true,
+                    secureLockDeviceBiometricAuthActive = true,
+                    expectedTitle = resString(R.string.kg_prompt_title_after_secure_lock_device),
+                    expectedSubtitle =
+                        resString(
+                            R.string.kg_prompt_subtitle_for_secure_lock_device_biometric_auth_face
+                        ),
+                ),
+                SecureLockDeviceTestCase(
+                    testName = "second-factor strong biometric auth, co-ex",
+                    faceAuthCurrentlyAllowed = true,
+                    faceAuthEnrolledAndEnabled = true,
+                    fingerprintAuthCurrentlyAllowed = true,
+                    fingerprintAuthEnrolledAndEnabled = true,
+                    secureLockDeviceEnabled = true,
+                    secureLockDeviceBiometricAuthActive = true,
+                    expectedTitle = resString(R.string.kg_prompt_title_after_secure_lock_device),
+                    expectedSubtitle =
+                        resString(
+                            R.string.kg_prompt_subtitle_for_secure_lock_device_biometric_auth_coex
+                        ),
+                ),
+                SecureLockDeviceTestCase(
+                    testName =
+                        "second-factor strong biometric auth, fingerprint-only, show help msg",
+                    faceAuthCurrentlyAllowed = false,
+                    faceAuthEnrolledAndEnabled = false,
+                    fingerprintAuthCurrentlyAllowed = true,
+                    fingerprintAuthEnrolledAndEnabled = true,
+                    secureLockDeviceEnabled = true,
+                    secureLockDeviceBiometricAuthActive = true,
+                    expectedTitle = resString(R.string.kg_prompt_title_after_secure_lock_device),
+                    expectedSubtitle = defaultHelpMsg,
+                    fingerprintAuthenticationStatus =
+                        HelpFingerprintAuthenticationStatus(1, defaultHelpMsg),
+                ),
+                SecureLockDeviceTestCase(
+                    testName =
+                        "second-factor strong biometric auth, fingerprint-only, show fail msg",
+                    faceAuthCurrentlyAllowed = false,
+                    faceAuthEnrolledAndEnabled = false,
+                    fingerprintAuthCurrentlyAllowed = true,
+                    fingerprintAuthEnrolledAndEnabled = true,
+                    secureLockDeviceEnabled = true,
+                    secureLockDeviceBiometricAuthActive = true,
+                    expectedTitle = resString(R.string.kg_prompt_title_after_secure_lock_device),
+                    expectedSubtitle = resString(R.string.kg_fp_not_recognized),
+                    fingerprintAuthenticationStatus = FailFingerprintAuthenticationStatus,
+                ),
+                SecureLockDeviceTestCase(
+                    testName =
+                        "second-factor strong biometric auth, fingerprint-only, show lockout msg",
+                    faceAuthCurrentlyAllowed = false,
+                    faceAuthEnrolledAndEnabled = false,
+                    fingerprintAuthCurrentlyAllowed = true,
+                    fingerprintAuthEnrolledAndEnabled = true,
+                    secureLockDeviceEnabled = true,
+                    secureLockDeviceBiometricAuthActive = false,
+                    expectedTitle = resString(R.string.kg_prompt_title_after_secure_lock_device),
+                    expectedSubtitle = tooManyAttemptsString,
+                    fingerprintAuthenticationStatus =
+                        ErrorFingerprintAuthenticationStatus(
+                            FINGERPRINT_ERROR_LOCKOUT,
+                            tooManyAttemptsString,
+                        ),
+                ),
+                SecureLockDeviceTestCase(
+                    testName = "second-factor strong biometric auth, face-only, show help msg",
+                    faceAuthCurrentlyAllowed = true,
+                    faceAuthEnrolledAndEnabled = true,
+                    fingerprintAuthCurrentlyAllowed = false,
+                    fingerprintAuthEnrolledAndEnabled = false,
+                    secureLockDeviceEnabled = true,
+                    secureLockDeviceBiometricAuthActive = true,
+                    expectedTitle = resString(R.string.kg_prompt_title_after_secure_lock_device),
+                    expectedSubtitle = defaultHelpMsg,
+                    faceAuthenticationStatus = HelpFaceAuthenticationStatus(0, defaultHelpMsg, 0),
+                ),
+                SecureLockDeviceTestCase(
+                    testName = "second-factor strong biometric auth, face-only, show fail msg",
+                    faceAuthCurrentlyAllowed = true,
+                    faceAuthEnrolledAndEnabled = true,
+                    fingerprintAuthCurrentlyAllowed = false,
+                    fingerprintAuthEnrolledAndEnabled = false,
+                    secureLockDeviceEnabled = true,
+                    secureLockDeviceBiometricAuthActive = true,
+                    expectedTitle = resString(R.string.kg_prompt_title_after_secure_lock_device),
+                    expectedSubtitle = resString(R.string.keyguard_face_failed),
+                    faceAuthenticationStatus = FailedFaceAuthenticationStatus(),
+                ),
+                SecureLockDeviceTestCase(
+                    testName = "second-factor strong biometric auth, face-only, show lockout msg",
+                    faceAuthCurrentlyAllowed = true,
+                    faceAuthEnrolledAndEnabled = true,
+                    fingerprintAuthCurrentlyAllowed = false,
+                    fingerprintAuthEnrolledAndEnabled = false,
+                    secureLockDeviceEnabled = true,
+                    secureLockDeviceBiometricAuthActive = true,
+                    expectedTitle = resString(R.string.kg_prompt_title_after_secure_lock_device),
+                    expectedSubtitle = tooManyAttemptsString,
+                    faceAuthenticationStatus =
+                        ErrorFaceAuthenticationStatus(FACE_ERROR_LOCKOUT, tooManyAttemptsString),
+                ),
+            )
 
-            val bouncerMessage by collectLastValue(underTest.message)
+        val bouncerMessage by collectLastValue(underTest.message)
 
-            testCases.forEach { case ->
-                setupSecureLockDeviceState(
-                    faceAuthCurrentlyAllowed = case.faceAuthCurrentlyAllowed,
-                    faceAuthEnrolledAndEnabled = case.faceAuthEnrolledAndEnabled,
-                    fingerprintAuthCurrentlyAllowed = case.fingerprintAuthCurrentlyAllowed,
-                    fingerprintAuthEnrolledAndEnabled = case.fingerprintAuthEnrolledAndEnabled,
-                    secureLockDeviceEnabled = case.secureLockDeviceEnabled,
-                    secureLockDeviceBiometricAuthActive = case.secureLockDeviceBiometricAuthActive,
-                )
+        testCases.forEach { case ->
+            setupSecureLockDeviceState(
+                faceAuthCurrentlyAllowed = case.faceAuthCurrentlyAllowed,
+                faceAuthEnrolledAndEnabled = case.faceAuthEnrolledAndEnabled,
+                fingerprintAuthCurrentlyAllowed = case.fingerprintAuthCurrentlyAllowed,
+                fingerprintAuthEnrolledAndEnabled = case.fingerprintAuthEnrolledAndEnabled,
+                secureLockDeviceEnabled = case.secureLockDeviceEnabled,
+                secureLockDeviceBiometricAuthActive = case.secureLockDeviceBiometricAuthActive,
+            )
+            runCurrent()
+
+            case.fingerprintAuthenticationStatus?.let {
+                kosmos.deviceEntryFingerprintAuthRepository.setAuthenticationStatus(it)
                 runCurrent()
-
-                case.fingerprintAuthenticationStatus?.let {
-                    kosmos.deviceEntryFingerprintAuthRepository.setAuthenticationStatus(it)
-                    runCurrent()
-                }
-
-                case.faceAuthenticationStatus?.let {
-                    kosmos.fakeDeviceEntryFaceAuthRepository.setAuthenticationStatus(it)
-                    if (it is HelpFaceAuthenticationStatus) {
-                        runCurrent()
-                        kosmos.fakeDeviceEntryFaceAuthRepository.setAuthenticationStatus(
-                            HelpFaceAuthenticationStatus(
-                                it.msgId,
-                                it.msg,
-                                FaceHelpMessageDebouncer.DEFAULT_WINDOW_MS,
-                            )
-                        )
-                    }
-                }
-
-                if (
-                    (case.fingerprintAuthenticationStatus is ErrorFingerprintAuthenticationStatus &&
-                        case.fingerprintAuthenticationStatus.msgId == FINGERPRINT_ERROR_LOCKOUT) ||
-                        (case.faceAuthenticationStatus is ErrorFaceAuthenticationStatus &&
-                            case.faceAuthenticationStatus.msgId == FACE_ERROR_LOCKOUT)
-                ) {
-                    kosmos.fakeSecureLockDeviceRepository.onBiometricLockout()
-                    kosmos.fakeAuthenticationRepository.setAuthenticationMethod(authMethod)
-                    runCurrent()
-                }
-
-                assertWithMessage("Title for case: ${case.testName}")
-                    .that(bouncerMessage?.text)
-                    .isEqualTo(case.expectedTitle)
-                assertWithMessage("Subtitle for case: ${case.testName}")
-                    .that(bouncerMessage?.secondaryText)
-                    .isEqualTo(case.expectedSubtitle)
             }
+
+            case.faceAuthenticationStatus?.let {
+                kosmos.fakeDeviceEntryFaceAuthRepository.setAuthenticationStatus(it)
+                if (it is HelpFaceAuthenticationStatus) {
+                    runCurrent()
+                    kosmos.fakeDeviceEntryFaceAuthRepository.setAuthenticationStatus(
+                        HelpFaceAuthenticationStatus(
+                            it.msgId,
+                            it.msg,
+                            FaceHelpMessageDebouncer.DEFAULT_WINDOW_MS,
+                        )
+                    )
+                }
+            }
+
+            if (
+                (case.fingerprintAuthenticationStatus is ErrorFingerprintAuthenticationStatus &&
+                    case.fingerprintAuthenticationStatus.msgId == FINGERPRINT_ERROR_LOCKOUT) ||
+                    (case.faceAuthenticationStatus is ErrorFaceAuthenticationStatus &&
+                        case.faceAuthenticationStatus.msgId == FACE_ERROR_LOCKOUT)
+            ) {
+                kosmos.fakeSecureLockDeviceRepository.onBiometricLockout()
+                kosmos.fakeAuthenticationRepository.setAuthenticationMethod(authMethod)
+                runCurrent()
+            }
+
+            assertWithMessage("Title for case: ${case.testName}")
+                .that(bouncerMessage?.text)
+                .isEqualTo(case.expectedTitle)
+            assertWithMessage("Subtitle for case: ${case.testName}")
+                .that(bouncerMessage?.secondaryText)
+                .isEqualTo(case.expectedSubtitle)
         }
+    }
 
     @EnableFlags(FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS)
     @Test
-    fun message_showConfirmButton_showsPendingConfirmationMessage() =
-        testScope.runTest {
-            val bouncerMessage by collectLastValue(underTest.message)
+    fun message_showConfirmButton_showsPendingConfirmationMessage() = testScope.runTest {
+        val bouncerMessage by collectLastValue(underTest.message)
 
-            setupSecureLockDeviceState(
-                secureLockDeviceEnabled = true,
-                secureLockDeviceBiometricAuthActive = true,
-            )
-            runCurrent()
+        setupSecureLockDeviceState(
+            secureLockDeviceEnabled = true,
+            secureLockDeviceBiometricAuthActive = true,
+        )
+        runCurrent()
 
-            kosmos.secureLockDeviceInteractor.onBiometricAuthenticatedStateUpdated(
-                PromptAuthState(isAuthenticated = true, needsUserConfirmation = true)
-            )
-            runCurrent()
+        kosmos.secureLockDeviceInteractor.onBiometricAuthenticatedStateUpdated(
+            PromptAuthState(isAuthenticated = true, needsUserConfirmation = true)
+        )
+        runCurrent()
 
-            assertThat(bouncerMessage?.text)
-                .isEqualTo(resString(R.string.kg_prompt_title_after_secure_lock_device))
-            assertThat(bouncerMessage?.secondaryText)
-                .isEqualTo(resString(R.string.keyguard_face_successful_unlock_confirm_button))
-        }
+        assertThat(bouncerMessage?.text)
+            .isEqualTo(resString(R.string.kg_prompt_title_after_secure_lock_device))
+        assertThat(bouncerMessage?.secondaryText)
+            .isEqualTo(resString(R.string.keyguard_face_successful_unlock_confirm_button))
+    }
 
     private fun resString(msgResId: Int): String = context.resources.getString(msgResId)
 
-    @Test
-    fun onFingerprintLockout_messageUpdated() =
-        testScope.runTest {
-            kosmos.fakeUserRepository.setSelectedUserInfo(PRIMARY_USER)
-            kosmos.fakeFingerprintPropertyRepository.supportsSideFps()
-            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
-            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
-
-            val lockedOutMessage by collectLastValue(underTest.message)
-
-            kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(true)
-            runCurrent()
-
-            assertThat(lockedOutMessage?.text).isEqualTo(enterCredString)
-            assertThat(lockedOutMessage?.secondaryText).isEqualTo(tooManyAttemptsString)
-            kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
-            runCurrent()
-
-            assertThat(lockedOutMessage?.text).isEqualTo(fpOrCredString)
-            assertThat(lockedOutMessage?.secondaryText.isNullOrBlank()).isTrue()
-        }
+    private fun resString(msgResId: Int, vararg formatArgs: Any): String =
+        context.resources.getString(msgResId, *formatArgs)
 
     @Test
-    fun onUdfpsFingerprint_DoesNotShowFingerprintMessage() =
-        testScope.runTest {
-            kosmos.fakeUserRepository.setSelectedUserInfo(PRIMARY_USER)
-            kosmos.fakeFingerprintPropertyRepository.supportsUdfps()
-            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
-            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
-            kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
-            val message by collectLastValue(underTest.message)
+    fun onFingerprintLockout_messageUpdated() = testScope.runTest {
+        kosmos.fakeUserRepository.setSelectedUserInfo(PRIMARY_USER)
+        kosmos.fakeFingerprintPropertyRepository.supportsSideFps()
+        kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
+        kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
 
-            runCurrent()
+        val lockedOutMessage by collectLastValue(underTest.message)
 
-            assertThat(message?.text).isEqualTo(enterCredString)
-        }
+        kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(true)
+        runCurrent()
 
-    @Test
-    fun onRestartForMainlineUpdate_shouldProvideRelevantMessage() =
-        testScope.runTest {
-            kosmos.fakeUserRepository.setSelectedUserInfo(PRIMARY_USER)
-            kosmos.fakeSystemPropertiesHelper.set("sys.boot.reason.last", "reboot,mainline_update")
-            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
-            runCurrent()
+        assertThat(lockedOutMessage?.text).isEqualTo(enterCredString)
+        assertThat(lockedOutMessage?.secondaryText).isEqualTo(tooManyAttemptsString)
+        kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
+        runCurrent()
 
-            verifyMessagesForAuthFlags(
-                LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_AFTER_BOOT to
-                    Pair(enterCredString, deviceUpdatedString)
-            )
-        }
+        assertThat(lockedOutMessage?.text).isEqualTo(fpOrCredString)
+        assertThat(lockedOutMessage?.secondaryText.isNullOrBlank()).isTrue()
+    }
 
     @Test
-    fun onFaceLockout_whenItIsClass3_shouldProvideRelevantMessage() =
-        testScope.runTest {
-            kosmos.fakeUserRepository.setSelectedUserInfo(PRIMARY_USER)
-            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
-            val lockoutMessage by collectLastValue(underTest.message)
-            kosmos.fakeFacePropertyRepository.setSensorInfo(
-                FaceSensorInfo(1, SensorStrength.STRONG)
-            )
-            kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(true)
-            runCurrent()
+    fun onUdfpsFingerprint_DoesNotShowFingerprintMessage() = testScope.runTest {
+        kosmos.fakeUserRepository.setSelectedUserInfo(PRIMARY_USER)
+        kosmos.fakeFingerprintPropertyRepository.supportsUdfps()
+        kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
+        kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+        kosmos.fakeDeviceEntryFingerprintAuthRepository.setLockedOut(false)
+        val message by collectLastValue(underTest.message)
 
-            assertThat(lockoutMessage?.text).isEqualTo(enterCredString)
-            assertThat(lockoutMessage?.secondaryText).isEqualTo(tooManyAttemptsString)
+        runCurrent()
 
-            kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(false)
-            runCurrent()
-
-            assertThat(lockoutMessage?.text).isEqualTo(enterCredString)
-            assertThat(lockoutMessage?.secondaryText.isNullOrBlank()).isTrue()
-        }
+        assertThat(message?.text).isEqualTo(enterCredString)
+    }
 
     @Test
-    fun onFaceLockout_whenItIsNotStrong_shouldProvideRelevantMessage() =
-        testScope.runTest {
-            kosmos.fakeUserRepository.setSelectedUserInfo(PRIMARY_USER)
-            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
-            val lockoutMessage by collectLastValue(underTest.message)
-            kosmos.fakeFacePropertyRepository.setSensorInfo(FaceSensorInfo(1, SensorStrength.WEAK))
-            kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(true)
-            runCurrent()
+    fun onRestartForMainlineUpdate_shouldProvideRelevantMessage() = testScope.runTest {
+        kosmos.fakeUserRepository.setSelectedUserInfo(PRIMARY_USER)
+        kosmos.fakeSystemPropertiesHelper.set("sys.boot.reason.last", "reboot,mainline_update")
+        kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
+        runCurrent()
 
-            assertThat(lockoutMessage?.text).isEqualTo(enterCredString)
-            assertThat(lockoutMessage?.secondaryText)
-                .isEqualTo("Can’t unlock with face. Too many attempts.")
+        verifyMessagesForAuthFlags(
+            LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_AFTER_BOOT to
+                Pair(enterCredString, deviceUpdatedString)
+        )
+    }
 
-            kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(false)
-            runCurrent()
+    @Test
+    fun onFaceLockout_whenItIsClass3_shouldProvideRelevantMessage() = testScope.runTest {
+        kosmos.fakeUserRepository.setSelectedUserInfo(PRIMARY_USER)
+        kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+        val lockoutMessage by collectLastValue(underTest.message)
+        kosmos.fakeFacePropertyRepository.setSensorInfo(FaceSensorInfo(1, SensorStrength.STRONG))
+        kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(true)
+        runCurrent()
 
-            assertThat(lockoutMessage?.text).isEqualTo(enterCredString)
-            assertThat(lockoutMessage?.secondaryText.isNullOrBlank()).isTrue()
-        }
+        assertThat(lockoutMessage?.text).isEqualTo(enterCredString)
+        assertThat(lockoutMessage?.secondaryText).isEqualTo(tooManyAttemptsString)
+
+        kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(false)
+        runCurrent()
+
+        assertThat(lockoutMessage?.text).isEqualTo(enterCredString)
+        assertThat(lockoutMessage?.secondaryText.isNullOrBlank()).isTrue()
+    }
+
+    @Test
+    fun onFaceLockout_whenItIsNotStrong_shouldProvideRelevantMessage() = testScope.runTest {
+        kosmos.fakeUserRepository.setSelectedUserInfo(PRIMARY_USER)
+        kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+        val lockoutMessage by collectLastValue(underTest.message)
+        kosmos.fakeFacePropertyRepository.setSensorInfo(FaceSensorInfo(1, SensorStrength.WEAK))
+        kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(true)
+        runCurrent()
+
+        assertThat(lockoutMessage?.text).isEqualTo(enterCredString)
+        assertThat(lockoutMessage?.secondaryText)
+            .isEqualTo("Can’t unlock with face. Too many attempts.")
+
+        kosmos.fakeDeviceEntryFaceAuthRepository.setLockedOut(false)
+        runCurrent()
+
+        assertThat(lockoutMessage?.text).isEqualTo(enterCredString)
+        assertThat(lockoutMessage?.secondaryText.isNullOrBlank()).isTrue()
+    }
 
     @EnableFlags(FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS)
     @Test
-    fun defaultMessage_doesNotChange_whenSuppressBouncerMessageUpdatesIsTrue() =
-        testScope.runTest {
-            val message by collectLastValue(underTest.message)
+    fun defaultMessage_doesNotChange_whenSuppressBouncerMessageUpdatesIsTrue() = testScope.runTest {
+        val message by collectLastValue(underTest.message)
 
-            setupSecureLockDeviceState(
-                faceAuthCurrentlyAllowed = true,
-                faceAuthEnrolledAndEnabled = true,
-                fingerprintAuthCurrentlyAllowed = true,
-                fingerprintAuthEnrolledAndEnabled = true,
-                secureLockDeviceEnabled = true,
-                secureLockDeviceBiometricAuthActive = true,
-            )
-            runCurrent()
+        setupSecureLockDeviceState(
+            faceAuthCurrentlyAllowed = true,
+            faceAuthEnrolledAndEnabled = true,
+            fingerprintAuthCurrentlyAllowed = true,
+            fingerprintAuthEnrolledAndEnabled = true,
+            secureLockDeviceEnabled = true,
+            secureLockDeviceBiometricAuthActive = true,
+        )
+        runCurrent()
 
-            val initialMessage = message?.text
-            val initialSecondaryMessage = message?.secondaryText
+        val initialMessage = message?.text
+        val initialSecondaryMessage = message?.secondaryText
 
-            kosmos.fakeSecureLockDeviceRepository.suppressBouncerMessageUpdates.value = true
-            runCurrent()
+        kosmos.fakeSecureLockDeviceRepository.suppressBouncerMessageUpdates.value = true
+        runCurrent()
 
-            setupSecureLockDeviceState(
-                secureLockDeviceEnabled = false,
-                secureLockDeviceBiometricAuthActive = false,
-            )
-            runCurrent()
+        setupSecureLockDeviceState(
+            secureLockDeviceEnabled = false,
+            secureLockDeviceBiometricAuthActive = false,
+        )
+        runCurrent()
 
-            assertThat(message?.text).isEqualTo(initialMessage)
-            assertThat(message?.secondaryText).isEqualTo(initialSecondaryMessage)
-        }
-
-    @Test
-    fun setFingerprintMessage_propagateValue() =
-        testScope.runTest {
-            val bouncerMessage by collectLastValue(underTest.message)
-
-            kosmos.fakeUserRepository.setSelectedUserInfo(PRIMARY_USER)
-            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
-            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
-            kosmos.fakeFingerprintPropertyRepository.supportsSideFps()
-            runCurrent()
-
-            kosmos.deviceEntryFingerprintAuthRepository.setAuthenticationStatus(
-                HelpFingerprintAuthenticationStatus(1, "some helpful message")
-            )
-            runCurrent()
-            assertThat(bouncerMessage?.text).isEqualTo(fpOrCredString)
-            assertThat(bouncerMessage?.secondaryText).isEqualTo("some helpful message")
-
-            kosmos.deviceEntryFingerprintAuthRepository.setAuthenticationStatus(
-                FailFingerprintAuthenticationStatus
-            )
-            runCurrent()
-            assertThat(bouncerMessage?.text).isEqualTo("Fingerprint not recognized")
-            assertThat(bouncerMessage?.secondaryText).isEqualTo(tryAgainOrCredString)
-
-            kosmos.deviceEntryFingerprintAuthRepository.setAuthenticationStatus(
-                ErrorFingerprintAuthenticationStatus(
-                    FingerprintManager.FINGERPRINT_ERROR_LOCKOUT,
-                    "locked out",
-                )
-            )
-            runCurrent()
-            assertThat(bouncerMessage?.text).isEqualTo(enterCredString)
-            assertThat(bouncerMessage?.secondaryText).isEqualTo(tooManyAttemptsString)
-        }
+        assertThat(message?.text).isEqualTo(initialMessage)
+        assertThat(message?.secondaryText).isEqualTo(initialSecondaryMessage)
+    }
 
     @Test
-    fun setFaceMessage_propagateValue() =
-        testScope.runTest {
-            val bouncerMessage by collectLastValue(underTest.message)
+    fun setFingerprintMessage_propagateValue() = testScope.runTest {
+        val bouncerMessage by collectLastValue(underTest.message)
 
-            kosmos.fakeUserRepository.setSelectedUserInfo(PRIMARY_USER)
-            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
-            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
-            runCurrent()
+        kosmos.fakeUserRepository.setSelectedUserInfo(PRIMARY_USER)
+        kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
+        kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthCurrentlyAllowed(true)
+        kosmos.fakeFingerprintPropertyRepository.supportsSideFps()
+        runCurrent()
 
-            kosmos.fakeDeviceEntryFaceAuthRepository.setAuthenticationStatus(
-                HelpFaceAuthenticationStatus(0, "some helpful message", 0)
-            )
-            runCurrent()
-            kosmos.fakeDeviceEntryFaceAuthRepository.setAuthenticationStatus(
-                HelpFaceAuthenticationStatus(
-                    0,
-                    "some helpful message",
-                    FaceHelpMessageDebouncer.DEFAULT_WINDOW_MS,
-                )
-            )
-            runCurrent()
-            assertThat(bouncerMessage?.text).isEqualTo(enterCredString)
-            assertThat(bouncerMessage?.secondaryText).isEqualTo("some helpful message")
+        kosmos.deviceEntryFingerprintAuthRepository.setAuthenticationStatus(
+            HelpFingerprintAuthenticationStatus(1, "some helpful message")
+        )
+        runCurrent()
+        assertThat(bouncerMessage?.text).isEqualTo(fpOrCredString)
+        assertThat(bouncerMessage?.secondaryText).isEqualTo("some helpful message")
 
-            kosmos.fakeDeviceEntryFaceAuthRepository.setAuthenticationStatus(
-                ErrorFaceAuthenticationStatus(
-                    BiometricFaceConstants.FACE_ERROR_TIMEOUT,
-                    "Try again",
-                )
-            )
-            runCurrent()
-            assertThat(bouncerMessage?.text).isEqualTo(enterCredString)
-            assertThat(bouncerMessage?.secondaryText).isEqualTo("Try again")
+        kosmos.deviceEntryFingerprintAuthRepository.setAuthenticationStatus(
+            FailFingerprintAuthenticationStatus
+        )
+        runCurrent()
+        assertThat(bouncerMessage?.text).isEqualTo("Fingerprint not recognized")
+        assertThat(bouncerMessage?.secondaryText).isEqualTo(tryAgainOrCredString)
 
-            kosmos.fakeDeviceEntryFaceAuthRepository.setAuthenticationStatus(
-                FailedFaceAuthenticationStatus()
+        kosmos.deviceEntryFingerprintAuthRepository.setAuthenticationStatus(
+            ErrorFingerprintAuthenticationStatus(
+                FingerprintManager.FINGERPRINT_ERROR_LOCKOUT,
+                "locked out",
             )
-            runCurrent()
-            assertThat(bouncerMessage?.text).isEqualTo("Face not recognized")
-            assertThat(bouncerMessage?.secondaryText).isEqualTo(tryAgainOrCredString)
-
-            kosmos.fakeDeviceEntryFaceAuthRepository.setAuthenticationStatus(
-                ErrorFaceAuthenticationStatus(
-                    BiometricFaceConstants.FACE_ERROR_LOCKOUT,
-                    "locked out",
-                )
-            )
-            runCurrent()
-            assertThat(bouncerMessage?.text).isEqualTo(enterCredString)
-            assertThat(bouncerMessage?.secondaryText)
-                .isEqualTo("Can’t unlock with face. Too many attempts.")
-        }
+        )
+        runCurrent()
+        assertThat(bouncerMessage?.text).isEqualTo(enterCredString)
+        assertThat(bouncerMessage?.secondaryText).isEqualTo(tooManyAttemptsString)
+    }
 
     @Test
-    fun startLockdownCountdown_onActivatedShowsLargerUnits() =
-        testScope.runTest {
-            val bouncerMessage by collectLastValue(underTest.message)
-            val lockout = 200.seconds
-            kosmos.fakeAuthenticationRepository.overrideLockout(lockout)
-            bouncerInteractor.authenticate(wrongCred)
-            runCurrent()
+    fun setFaceMessage_propagateValue() = testScope.runTest {
+        val bouncerMessage by collectLastValue(underTest.message)
 
-            assertThat(bouncerMessage?.text).isEqualTo("Try again in 4 minutes")
-            advanceTimeBy(100.seconds)
-            assertThat(bouncerMessage?.text).isEqualTo("Try again in 2 minutes")
-            advanceTimeBy(101.seconds)
-            assertThat(bouncerMessage?.text).isEqualTo(enterCredString)
-        }
+        kosmos.fakeUserRepository.setSelectedUserInfo(PRIMARY_USER)
+        kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+        kosmos.fakeBiometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
+        runCurrent()
+
+        kosmos.fakeDeviceEntryFaceAuthRepository.setAuthenticationStatus(
+            HelpFaceAuthenticationStatus(0, "some helpful message", 0)
+        )
+        runCurrent()
+        kosmos.fakeDeviceEntryFaceAuthRepository.setAuthenticationStatus(
+            HelpFaceAuthenticationStatus(
+                0,
+                "some helpful message",
+                FaceHelpMessageDebouncer.DEFAULT_WINDOW_MS,
+            )
+        )
+        runCurrent()
+        assertThat(bouncerMessage?.text).isEqualTo(enterCredString)
+        assertThat(bouncerMessage?.secondaryText).isEqualTo("some helpful message")
+
+        kosmos.fakeDeviceEntryFaceAuthRepository.setAuthenticationStatus(
+            ErrorFaceAuthenticationStatus(BiometricFaceConstants.FACE_ERROR_TIMEOUT, "Try again")
+        )
+        runCurrent()
+        assertThat(bouncerMessage?.text).isEqualTo(enterCredString)
+        assertThat(bouncerMessage?.secondaryText).isEqualTo("Try again")
+
+        kosmos.fakeDeviceEntryFaceAuthRepository.setAuthenticationStatus(
+            FailedFaceAuthenticationStatus()
+        )
+        runCurrent()
+        assertThat(bouncerMessage?.text).isEqualTo("Face not recognized")
+        assertThat(bouncerMessage?.secondaryText).isEqualTo(tryAgainOrCredString)
+
+        kosmos.fakeDeviceEntryFaceAuthRepository.setAuthenticationStatus(
+            ErrorFaceAuthenticationStatus(BiometricFaceConstants.FACE_ERROR_LOCKOUT, "locked out")
+        )
+        runCurrent()
+        assertThat(bouncerMessage?.text).isEqualTo(enterCredString)
+        assertThat(bouncerMessage?.secondaryText)
+            .isEqualTo("Can’t unlock with face. Too many attempts.")
+    }
+
+    @Test
+    fun startLockdownCountdown_onActivatedShowsLargerUnits() = testScope.runTest {
+        val bouncerMessage by collectLastValue(underTest.message)
+        val lockout = 200.seconds
+        kosmos.fakeAuthenticationRepository.overrideLockout(lockout)
+        bouncerInteractor.authenticate(wrongCred)
+        runCurrent()
+
+        assertThat(bouncerMessage?.text).isEqualTo("Try again in 4 minutes")
+        advanceTimeBy(100.seconds)
+        assertThat(bouncerMessage?.text).isEqualTo("Try again in 2 minutes")
+        advanceTimeBy(101.seconds)
+        assertThat(bouncerMessage?.text).isEqualTo(enterCredString)
+    }
 
     private val Int.years: Duration
         get() = 365.days * this
 
     @Test
-    fun startLockdownCountdown_onActivatedShowsAllLargerUnits() =
-        testScope.runTest {
-            var attemptNumber = 0
-            activationJob.cancelAndJoin()
-            advanceUntilIdle()
+    fun startLockdownCountdown_onActivatedShowsAllLargerUnits() = testScope.runTest {
+        var attemptNumber = 0
+        activationJob.cancelAndJoin()
+        advanceUntilIdle()
 
-            /** Set up the viewModel fresh for each assert */
-            suspend fun assertTextFor(lockout: Duration, text: String) {
-                coroutineScope {
-                    val job = launch { underTest.activate() }
-                    val bouncerMessage by collectLastValue(underTest.message)
-                    runCurrent()
+        /** Set up the viewModel fresh for each assert */
+        suspend fun assertTextFor(lockout: Duration, text: String) {
+            coroutineScope {
+                val job = launch { underTest.activate() }
+                val bouncerMessage by collectLastValue(underTest.message)
+                runCurrent()
 
-                    kosmos.fakeAuthenticationRepository.overrideLockout(lockout)
-                    bouncerInteractor.authenticate(generateWrongCred(attemptNumber++))
-                    runCurrent()
+                kosmos.fakeAuthenticationRepository.overrideLockout(lockout)
+                bouncerInteractor.authenticate(generateWrongCred(attemptNumber++))
+                runCurrent()
 
-                    assertThat(bouncerMessage?.text).isEqualTo(text)
+                assertThat(bouncerMessage?.text).isEqualTo(text)
 
-                    kosmos.fakeAuthenticationRepository.reportAuthenticationAttempt(
-                        AuthenticationResult.SUCCEEDED,
-                        PRIMARY_USER_ID,
-                    )
+                kosmos.fakeAuthenticationRepository.reportAuthenticationAttempt(
+                    AuthenticationResult.SUCCEEDED,
+                    PRIMARY_USER_ID,
+                )
 
-                    job.cancelAndJoin()
-                }
+                job.cancelAndJoin()
             }
-
-            // Round up to the year above 364 days
-            assertTextFor(9.years, "Try again in 9 years")
-            assertTextFor(9.years - 1.days, "Try again in 9 years")
-            assertTextFor(8.years + 1.days, "Try again in 9 years")
-            assertTextFor(1.years + 1.days, "Try again in 2 years")
-            assertTextFor(1.years, "Try again in 1 year")
-            assertTextFor(364.days + 1.hours, "Try again in 1 year")
-
-            // Round up to the day above 36 hours
-            assertTextFor(364.days, "Try again in 364 days")
-            assertTextFor(364.days - 1.hours, "Try again in 364 days")
-            assertTextFor(363.days + 1.hours, "Try again in 364 days")
-            assertTextFor(363.days, "Try again in 363 days")
-            assertTextFor(2.days, "Try again in 2 days")
-            assertTextFor(47.hours, "Try again in 2 days")
-            assertTextFor(37.hours, "Try again in 2 days")
-
-            // Round up to the hour above 90 minutes
-            assertTextFor(36.hours, "Try again in 36 hours")
-            assertTextFor(36.hours - 1.minutes, "Try again in 36 hours")
-            assertTextFor(35.hours + 1.minutes, "Try again in 36 hours")
-            assertTextFor(35.hours, "Try again in 35 hours")
-            assertTextFor(2.hours, "Try again in 2 hours")
-            assertTextFor(90.minutes + 1.seconds, "Try again in 2 hours")
-
-            // Round up to the minute above 59 seconds
-            assertTextFor(90.minutes, "Try again in 90 minutes")
-            assertTextFor(90.minutes - 1.seconds, "Try again in 90 minutes")
-            assertTextFor(89.minutes + 1.seconds, "Try again in 90 minutes")
-            assertTextFor(89.minutes, "Try again in 89 minutes")
-            assertTextFor(1.minutes + 1.seconds, "Try again in 2 minutes")
-            assertTextFor(1.minutes, "Try again in 1 minute")
-
-            // Show seconds simply as seconds
-            assertTextFor(59.seconds, "Try again in 59 seconds")
-            assertTextFor(1.seconds, "Try again in 1 second")
         }
+
+        // Round up to the year above 364 days
+        assertTextFor(9.years, "Try again in 9 years")
+        assertTextFor(9.years - 1.days, "Try again in 9 years")
+        assertTextFor(8.years + 1.days, "Try again in 9 years")
+        assertTextFor(1.years + 1.days, "Try again in 2 years")
+        assertTextFor(1.years, "Try again in 1 year")
+        assertTextFor(364.days + 1.hours, "Try again in 1 year")
+
+        // Round up to the day above 36 hours
+        assertTextFor(364.days, "Try again in 364 days")
+        assertTextFor(364.days - 1.hours, "Try again in 364 days")
+        assertTextFor(363.days + 1.hours, "Try again in 364 days")
+        assertTextFor(363.days, "Try again in 363 days")
+        assertTextFor(2.days, "Try again in 2 days")
+        assertTextFor(47.hours, "Try again in 2 days")
+        assertTextFor(37.hours, "Try again in 2 days")
+
+        // Round up to the hour above 90 minutes
+        assertTextFor(36.hours, "Try again in 36 hours")
+        assertTextFor(36.hours - 1.minutes, "Try again in 36 hours")
+        assertTextFor(35.hours + 1.minutes, "Try again in 36 hours")
+        assertTextFor(35.hours, "Try again in 35 hours")
+        assertTextFor(2.hours, "Try again in 2 hours")
+        assertTextFor(90.minutes + 1.seconds, "Try again in 2 hours")
+
+        // Round up to the minute above 59 seconds
+        assertTextFor(90.minutes, "Try again in 90 minutes")
+        assertTextFor(90.minutes - 1.seconds, "Try again in 90 minutes")
+        assertTextFor(89.minutes + 1.seconds, "Try again in 90 minutes")
+        assertTextFor(89.minutes, "Try again in 89 minutes")
+        assertTextFor(1.minutes + 1.seconds, "Try again in 2 minutes")
+        assertTextFor(1.minutes, "Try again in 1 minute")
+
+        // Show seconds simply as seconds
+        assertTextFor(59.seconds, "Try again in 59 seconds")
+        assertTextFor(1.seconds, "Try again in 1 second")
+    }
+
+    @Test
+    fun onSimSubscriptionInfoChanged_updatesMessage() = testScope.runTest {
+        kosmos.fakeSimBouncerRepository.setSubscriptionId(1)
+        kosmos.fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Sim)
+        val message by collectLastValue(underTest.message)
+        runCurrent()
+        assertThat(message?.text).isEqualTo(resString(R.string.kg_sim_pin_instructions))
+
+        whenever(kosmos.telephonyManager.activeModemCount).thenReturn(2)
+        kosmos.fakeSimBouncerRepository.setActiveSubscriptionInfo(
+            SubscriptionInfo.Builder().setDisplayName("fake sim").build()
+        )
+        runCurrent()
+
+        assertThat(message?.text)
+            .isEqualTo(resString(R.string.kg_sim_pin_instructions_multi, "fake sim"))
+    }
+
+    @Test
+    fun onSimSubscriptionInfoChanged_isPuk_updatesMessage() = testScope.runTest {
+        kosmos.fakeSimBouncerRepository.setSubscriptionId(1)
+        kosmos.fakeSimBouncerRepository.setSimPukLocked(true)
+        kosmos.fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Sim)
+        val message by collectLastValue(underTest.message)
+        runCurrent()
+        assertThat(message?.text).isEqualTo(resString(R.string.kg_puk_enter_puk_hint))
+
+        whenever(kosmos.telephonyManager.activeModemCount).thenReturn(2)
+        kosmos.fakeSimBouncerRepository.setActiveSubscriptionInfo(
+            SubscriptionInfo.Builder().setDisplayName("fake sim").build()
+        )
+        runCurrent()
+
+        assertThat(message?.text)
+            .isEqualTo(resString(R.string.kg_puk_enter_puk_hint_multi, "fake sim"))
+    }
 
     private fun TestScope.verifyMessagesForAuthFlags(
         vararg authFlagToMessagePair: Pair<Int, Pair<String, String?>>

@@ -168,6 +168,7 @@ import android.app.HandoffActivityData;
 import android.app.HandoffActivityParams;
 import android.app.IActivityClientController;
 import android.app.IActivityController;
+import android.app.IActivityLaunchStrictModeCallback;
 import android.app.IActivityTaskManager;
 import android.app.IAppTask;
 import android.app.IApplicationThread;
@@ -6521,13 +6522,24 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
     }
 
     @Override
-    public void setRunningRemoteTransitionDelegate(IBinder transitionToken) {
+    public void setRunningRemoteTransitionDelegate(IBinder transitionToken,
+            @Nullable IApplicationThread delegate) {
         final Transition transition = Transition.fromBinder(transitionToken);
-        if (transition == null) return;
-        final IApplicationThread delegate = transition.mRemoteDelegate;
+        if (transition == null) {
+            Slog.w(TAG, "setRunningRemoteTransitionDelegate: transition not found for token: "
+                    + transitionToken);
+            return;
+        }
+        final IApplicationThread actualDelegate = delegate != null
+                ? delegate : transition.mRemoteDelegate;
+        if (actualDelegate == null) {
+            Slog.w(TAG, "setRunningRemoteTransitionDelegate: "
+                    + "no delegate provided or found in transition: " + transitionToken);
+            return;
+        }
         final TransitionController controller = getTransitionController();
         // A quick path without entering WM lock.
-        if (delegate != null && controller.mRemotePlayer.reportRunning(delegate)) {
+        if (controller.mRemotePlayer.reportRunning(actualDelegate)) {
             // The delegate was known as running remote transition.
             return;
         }
@@ -6547,9 +6559,9 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                 Slog.e(TAG, msg);
                 throw new SecurityException(msg);
             }
-            final WindowProcessController wpc = getProcessController(delegate);
+            final WindowProcessController wpc = getProcessController(actualDelegate);
             if (wpc == null) {
-                Slog.w(TAG, "setRunningRemoteTransition: no process for " + delegate);
+                Slog.w(TAG, "setRunningRemoteTransition: no process for " + actualDelegate);
                 return;
             }
             controller.mRemotePlayer.update(wpc, true /* running */, false /* predict */);
@@ -6609,26 +6621,28 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
     }
 
     /**
-     * Registers an app that uses the Strict Mode for detecting BAL.
+     * Registers a callback to be invoked for activity launch strict mode violations.
      *
-     * @param callback the callback to register
+     * @param callback the callback to register.
      * @return {@code true} if the callback was registered successfully.
      */
     @Override
-    public boolean registerBackgroundActivityStartCallback(IBinder callback) {
-        return mTaskSupervisor.getBackgroundActivityLaunchController()
-                .addStrictModeCallback(Binder.getCallingUid(), callback);
+    public boolean registerActivityLaunchStrictModeCallback(
+            IActivityLaunchStrictModeCallback callback) {
+        return mTaskSupervisor.getActivityLaunchStrictModeController()
+                .registerCallback(Binder.getCallingUid(), callback);
     }
 
     /**
-     * Unregisters an app that uses the Strict Mode for detecting BAL.
+     * Unregisters a callback for activity launch strict mode violations.
      *
-     * @param callback the callback to unregister
+     * @param callback the callback to unregister.
      */
     @Override
-    public void unregisterBackgroundActivityStartCallback(IBinder callback) {
-        mTaskSupervisor.getBackgroundActivityLaunchController()
-                .removeStrictModeCallback(Binder.getCallingUid(), callback);
+    public void unregisterActivityLaunchStrictModeCallback(
+            IActivityLaunchStrictModeCallback callback) {
+        mTaskSupervisor.getActivityLaunchStrictModeController()
+                .unregisterCallback(Binder.getCallingUid(), callback);
     }
 
     /**

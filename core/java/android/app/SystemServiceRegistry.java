@@ -429,6 +429,21 @@ public final class SystemServiceRegistry {
                 return ActivityTaskManager.getInstance();
             }});
 
+        if (android.app.Flags.memoryBudgetsEnabled()) {
+            registerService(Context.MEMORY_BUDGET_SERVICE, MemoryBudgetManager.class,
+                    new CachedServiceFetcher<MemoryBudgetManager>() {
+                        @Override
+                        public MemoryBudgetManager createService(ContextImpl ctx)
+                                throws ServiceNotFoundException {
+                            IBinder b = ServiceManager.getServiceOrThrow(
+                                    Context.MEMORY_BUDGET_SERVICE);
+                            IMemoryBudgetService service =
+                                    IMemoryBudgetService.Stub.asInterface(b);
+                            return new MemoryBudgetManager(service);
+                        }
+                    });
+        }
+
         registerService(Context.URI_GRANTS_SERVICE, UriGrantsManager.class,
                 new CachedServiceFetcher<UriGrantsManager>() {
             @Override

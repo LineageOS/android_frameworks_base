@@ -27,10 +27,12 @@ import com.android.settingslib.metadata.preferencesapi.types.ApiType
 import com.android.settingslib.metadata.preferencesapi.types.AnyBoolean
 import com.android.settingslib.metadata.preferencesapi.types.AnyString
 import com.android.settingslib.metadata.preferencesapi.types.AnyInt
+import android.os.Binder
 import com.android.settingslib.metadata.preferencesapi.GetConfig
 import com.android.settingslib.metadata.preferencesapi.SetConfig
 import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.KeyParametersSchema
+import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.datastore.Permissions
 import com.android.settingslib.metadata.IntRangeValuePreference
 import com.android.settingslib.metadata.preferencesapi.PreconditionConfig
@@ -40,6 +42,8 @@ import com.android.settingslib.metadata.preferencesapi.preconditions.Preconditio
 import com.android.settingslib.metadata.PreferenceSetWarningProvider
 import com.android.settingslib.metadata.preferencesapi.WarningConfig
 import com.android.settingslib.metadata.PreferenceRestrictionProvider
+import com.android.settingslib.metadata.ReadWritePermit
+import com.android.settingslib.metadata.preferencesapi.ValuePreconditionConfig
 import com.android.settingslib.metadata.preferencesapi.preconditions.EnterpriseRestriction
 import com.android.settingslib.metadata.preferencesapi.types.IntInRange
 
@@ -158,11 +162,44 @@ class ApiPreferenceAdapter<InternalType : Any, ExternalType : Any>(
                 } ?: emptyList()
             )
         }
-        return SetConfig(warning = warningConfig) { value ->
+
+        val valuePreconditions = listOf(
+            ValuePreconditionConfig<ExternalType>(
+                description = "Legacy getWritePermit check",
+            ) { value ->
+                val permit = v1Pref.getWritePermit(
+                    this@ApiPreferenceAdapter.context,
+                    value,
+                    Binder.getCallingPid(),
+                    Binder.getCallingUid()
+                )
+                if (permit == ReadWritePermit.ALLOW) {
+                    Allowed
+                } else {
+                    val description = v1Pref.getEnabledDescription()
+                    val reason = if (description.isNullOrEmpty()) "Write disallowed" else description
+                    Custom(reason, PreconditionStability.UNSTABLE)
+                }
+            }
+        )
+
+        return SetConfig(
+            valuePreconditions = valuePreconditions,
+            warning = warningConfig
+        ) { value ->
             v1Pref
                 .storage(this@ApiPreferenceAdapter.context)
                 .setValue(v1Pref.storageKey, v1Pref.valueType, value)
         }
+    }
+
+    override fun getWritePermit(context: Context, apiContext: ApiContext): Int {
+        val basePermit = super.getWritePermit(context, apiContext)
+        if (basePermit != ReadWritePermit.ALLOW) {
+            return basePermit
+        }
+        return v1Pref.getWritePermit(context, Binder.getCallingPid(), Binder.getCallingUid())
+            ?: ReadWritePermit.ALLOW
     }
 
     companion object {

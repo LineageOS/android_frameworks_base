@@ -36,3 +36,5 @@ per-file thermal.cpp = file:/ADPF_OWNERS
 # MemoryBudgetManager
 per-file rust/* = file:/MEMORY_BUDGET_OWNERS
 per-file rust/src/* = file:/MEMORY_BUDGET_OWNERS
+per-file memory_budget_manager.cpp = file:/MEMORY_BUDGET_OWNERS
+per-file include_private/android/memory_budget_manager_private.h = file:/MEMORY_BUDGET_OWNERS

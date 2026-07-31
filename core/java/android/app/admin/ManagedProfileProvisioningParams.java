@@ -31,8 +31,8 @@ import android.os.PersistableBundle;
 import android.stats.devicepolicy.DevicePolicyEnums;
 
 /**
- * Params required to provision a managed profile, see
- * {@link DevicePolicyManager#createAndProvisionManagedProfile}.
+ * Params required to provision a managed profile, see {@link
+ * DevicePolicyManager#createAndProvisionManagedProfile}.
  */
 @SystemApi
 public final class ManagedProfileProvisioningParams implements Parcelable {
@@ -71,25 +71,19 @@ public final class ManagedProfileProvisioningParams implements Parcelable {
         this.mAdminExtras = adminExtras;
     }
 
-    /**
-     * Returns the profile owner's {@link ComponentName}.
-     */
+    /** Returns the profile owner's {@link ComponentName}. */
     @NonNull
     public ComponentName getProfileAdminComponentName() {
         return mProfileAdminComponentName;
     }
 
-    /**
-     * Returns the profile owner's name.
-     */
+    /** Returns the profile owner's name. */
     @NonNull
     public String getOwnerName() {
         return mOwnerName;
     }
 
-    /**
-     * Returns the profile's name if set, otherwise returns {@code null}.
-     */
+    /** Returns the profile's name if set, otherwise returns {@code null}. */
     @Nullable
     public String getProfileName() {
         return mProfileName;
@@ -104,16 +98,12 @@ public final class ManagedProfileProvisioningParams implements Parcelable {
         return mAccountToMigrate;
     }
 
-    /**
-     * Returns {@code true} if system apps should be left enabled after provisioning.
-     */
+    /** Returns {@code true} if system apps should be left enabled after provisioning. */
     public boolean isLeaveAllSystemAppsEnabled() {
         return mLeaveAllSystemAppsEnabled;
     }
 
-    /**
-     * Returns {@code true} if this is an org owned device.
-     */
+    /** Returns {@code true} if this is an org owned device. */
     public boolean isOrganizationOwnedProvisioning() {
         return mOrganizationOwnedProvisioning;
     }
@@ -135,24 +125,25 @@ public final class ManagedProfileProvisioningParams implements Parcelable {
         return new PersistableBundle(mAdminExtras);
     }
 
-    /**
-     * Logs the provisioning params using {@link DevicePolicyEventLogger}.
-     */
+    /** Logs the provisioning params using {@link DevicePolicyEventLogger}. */
     @Hide
     public void logParams(@NonNull String callerPackage) {
         requireNonNull(callerPackage);
 
         logParam(callerPackage, LEAVE_ALL_SYSTEM_APPS_ENABLED_PARAM, mLeaveAllSystemAppsEnabled);
-        logParam(callerPackage, ORGANIZATION_OWNED_PROVISIONING_PARAM,
+        logParam(
+                callerPackage,
+                ORGANIZATION_OWNED_PROVISIONING_PARAM,
                 mOrganizationOwnedProvisioning);
         logParam(callerPackage, KEEP_MIGRATED_ACCOUNT_PARAM, mKeepAccountOnMigration);
-        logParam(callerPackage, ACCOUNT_TO_MIGRATE_PROVIDED_PARAM,
+        logParam(
+                callerPackage,
+                ACCOUNT_TO_MIGRATE_PROVIDED_PARAM,
                 /* value= */ mAccountToMigrate != null);
     }
 
     private void logParam(String callerPackage, String param, boolean value) {
-        DevicePolicyEventLogger
-                .createEvent(DevicePolicyEnums.PLATFORM_PROVISIONING_PARAM)
+        DevicePolicyEventLogger.createEvent(DevicePolicyEnums.PLATFORM_PROVISIONING_PARAM)
                 .setStrings(callerPackage)
                 .setAdmin(mProfileAdminComponentName)
                 .setStrings(param)
@@ -160,9 +151,7 @@ public final class ManagedProfileProvisioningParams implements Parcelable {
                 .write();
     }
 
-    /**
-     * Builder class for {@link ManagedProfileProvisioningParams} objects.
-     */
+    /** Builder class for {@link ManagedProfileProvisioningParams} objects. */
     public static final class Builder {
         @NonNull private final ComponentName mProfileAdminComponentName;
         @NonNull private final String mOwnerName;
@@ -175,15 +164,14 @@ public final class ManagedProfileProvisioningParams implements Parcelable {
 
         /**
          * Initialize a new {@link Builder} to construct a {@link ManagedProfileProvisioningParams}.
-         * <p>
-         * See {@link DevicePolicyManager#createAndProvisionManagedProfile}
+         *
+         * <p>See {@link DevicePolicyManager#createAndProvisionManagedProfile}
          *
          * @param profileAdminComponentName The admin {@link ComponentName} to be set as the profile
-         * owner.
+         *     owner.
          * @param ownerName The name of the profile owner.
-         *
-         * @throws NullPointerException if {@code profileAdminComponentName} or
-         * {@code ownerName} are null.
+         * @throws NullPointerException if {@code profileAdminComponentName} or {@code ownerName}
+         *     are null.
          */
         public Builder(
                 @NonNull ComponentName profileAdminComponentName, @NonNull String ownerName) {
@@ -194,9 +182,9 @@ public final class ManagedProfileProvisioningParams implements Parcelable {
         }
 
         /**
-         * Sets the profile name of the created profile when
-         * {@link DevicePolicyManager#createAndProvisionManagedProfile} is called. Defaults to
-         * {@code null} if not set.
+         * Sets the profile name of the created profile when {@link
+         * DevicePolicyManager#createAndProvisionManagedProfile} is called. Defaults to {@code null}
+         * if not set.
          */
         @NonNull
         public Builder setProfileName(@Nullable String profileName) {
@@ -216,9 +204,9 @@ public final class ManagedProfileProvisioningParams implements Parcelable {
         }
 
         /**
-         * Sets whether non-required system apps should be installed on
-         * the created profile when {@link DevicePolicyManager#createAndProvisionManagedProfile}
-         * is called. Defaults to {@code false} if not set.
+         * Sets whether non-required system apps should be installed on the created profile when
+         * {@link DevicePolicyManager#createAndProvisionManagedProfile} is called. Defaults to
+         * {@code false} if not set.
          */
         @NonNull
         public Builder setLeaveAllSystemAppsEnabled(boolean leaveAllSystemAppsEnabled) {
@@ -227,8 +215,7 @@ public final class ManagedProfileProvisioningParams implements Parcelable {
         }
 
         /**
-         * Sets if this device is owned by an organization. Defaults to {@code false}
-         * if not set.
+         * Sets if this device is owned by an organization. Defaults to {@code false} if not set.
          */
         @NonNull
         public Builder setOrganizationOwnedProvisioning(boolean organizationOwnedProvisioning) {
@@ -237,8 +224,8 @@ public final class ManagedProfileProvisioningParams implements Parcelable {
         }
 
         /**
-         * Sets whether to keep the account on the parent profile during account migration.
-         * Defaults to {@code false}.
+         * Sets whether to keep the account on the parent profile during account migration. Defaults
+         * to {@code false}.
          */
         @NonNull
         public Builder setKeepingAccountOnMigration(boolean keepingAccountOnMigration) {
@@ -246,15 +233,14 @@ public final class ManagedProfileProvisioningParams implements Parcelable {
             return this;
         }
 
-        /**
-         * Sets a {@link Bundle} that contains admin-specific extras.
-         */
+        /** Sets a {@link Bundle} that contains admin-specific extras. */
         @NonNull
-        //TODO(b/235783053) The adminExtras parameter is actually @Nullable.
+        // TODO(b/235783053) The adminExtras parameter is actually @Nullable.
         public Builder setAdminExtras(@NonNull PersistableBundle adminExtras) {
-            mAdminExtras = adminExtras != null
-                    ? new PersistableBundle(adminExtras)
-                    : new PersistableBundle();
+            mAdminExtras =
+                    adminExtras != null
+                            ? new PersistableBundle(adminExtras)
+                            : new PersistableBundle();
             return this;
         }
 
@@ -285,14 +271,22 @@ public final class ManagedProfileProvisioningParams implements Parcelable {
     @Override
     public String toString() {
         return "ManagedProfileProvisioningParams{"
-                + "mProfileAdminComponentName=" + mProfileAdminComponentName
-                + ", mOwnerName=" + mOwnerName
-                + ", mProfileName=" + (mProfileName == null ? "null" : mProfileName)
-                + ", mAccountToMigrate=" + (mAccountToMigrate == null ? "null" : mAccountToMigrate)
-                + ", mLeaveAllSystemAppsEnabled=" + mLeaveAllSystemAppsEnabled
-                + ", mOrganizationOwnedProvisioning=" + mOrganizationOwnedProvisioning
-                + ", mKeepAccountOnMigration=" + mKeepAccountOnMigration
-                + ", mAdminExtras=" + mAdminExtras
+                + "mProfileAdminComponentName="
+                + mProfileAdminComponentName
+                + ", mOwnerName="
+                + mOwnerName
+                + ", mProfileName="
+                + (mProfileName == null ? "null" : mProfileName)
+                + ", mAccountToMigrate="
+                + (mAccountToMigrate == null ? "null" : mAccountToMigrate)
+                + ", mLeaveAllSystemAppsEnabled="
+                + mLeaveAllSystemAppsEnabled
+                + ", mOrganizationOwnedProvisioning="
+                + mOrganizationOwnedProvisioning
+                + ", mKeepAccountOnMigration="
+                + mKeepAccountOnMigration
+                + ", mAdminExtras="
+                + mAdminExtras
                 + '}';
     }
 

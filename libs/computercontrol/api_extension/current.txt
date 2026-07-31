@@ -22,7 +22,8 @@ package com.android.extensions.computercontrol {
     method public void clearStabilityListener();
     method public void close();
     method @NonNull public android.util.Size getDisplaySize();
-    method public void handOverApplications();
+    method @Deprecated public void handOverApplications();
+    method public void handOverApplications(@Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, com.android.extensions.computercontrol.ComputerControlSession.InteractionException>);
     method public void insertText(@NonNull String, boolean, boolean, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, com.android.extensions.computercontrol.ComputerControlSession.InteractionException>);
     method public void longPress(@IntRange(from=0) int, @IntRange(from=0) int, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, com.android.extensions.computercontrol.ComputerControlSession.InteractionException>);
     method public void notifyBlocked();
@@ -36,8 +37,10 @@ package com.android.extensions.computercontrol {
     method public void setStabilityListener(@NonNull java.time.Duration, @NonNull java.util.concurrent.Executor, @NonNull com.android.extensions.computercontrol.ComputerControlSession.StabilityListener);
     method public void setStabilityListener(@NonNull java.util.concurrent.Executor, @NonNull com.android.extensions.computercontrol.ComputerControlSession.StabilityListener);
     method public void setStabilityListener(long, @NonNull java.util.concurrent.Executor, @NonNull com.android.extensions.computercontrol.ComputerControlSession.StabilityListener);
-    method public void startActivity(@NonNull android.content.Intent, @Nullable android.os.Bundle);
-    method public void startShortcut(@NonNull String, @NonNull String, @Nullable android.os.Bundle);
+    method @Deprecated public void startActivity(@NonNull android.content.Intent, @Nullable android.os.Bundle);
+    method public void startActivity(@NonNull android.content.Intent, @Nullable android.os.Bundle, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, com.android.extensions.computercontrol.ComputerControlSession.InteractionException>);
+    method @Deprecated public void startShortcut(@NonNull String, @NonNull String, @Nullable android.os.Bundle);
+    method public void startShortcut(@NonNull String, @NonNull String, @Nullable android.os.Bundle, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, com.android.extensions.computercontrol.ComputerControlSession.InteractionException>);
     method public void swipe(@IntRange(from=0) int, @IntRange(from=0) int, @IntRange(from=0) int, @IntRange(from=0) int, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, com.android.extensions.computercontrol.ComputerControlSession.InteractionException>);
     method public void tap(@IntRange(from=0) int, @IntRange(from=0) int, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, com.android.extensions.computercontrol.ComputerControlSession.InteractionException>);
     field public static final int ACTION_GO_BACK = 1; // 0x1

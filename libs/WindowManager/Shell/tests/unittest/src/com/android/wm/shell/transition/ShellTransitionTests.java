@@ -1323,6 +1323,79 @@ public class ShellTransitionTests extends ShellTestCase {
     }
 
     @Test
+    public void testObserverLifecycle_mergingOnTransitionConsumedFinishesPlaying() {
+        // Note: Normally this would not be implemented as the same handler -- it's only written
+        // as one to simplify the test. The test will start two transitions, the first will be the
+        // active playing one, and the second will be merged into the first and finish the original
+        // transition when the second is consumed to simulate a bookend transition.
+        final Transitions.TransitionHandler handler = new Transitions.TransitionHandler() {
+            private Transitions.TransitionFinishCallback mFinishCb;
+
+            @Nullable
+            @Override
+            public Transitions.RequestResult handleRequestOnly(@NonNull IBinder transition,
+                    @NonNull TransitionRequestInfo request) {
+                // Always handle the request (for the to-be-merged transition)
+                return new Transitions.RequestResult(new WindowContainerTransaction(), this);
+            }
+
+            @Override
+            public boolean startAnimation(@NonNull IBinder transition, @NonNull TransitionInfo info,
+                    @NonNull SurfaceControl.Transaction startTransaction,
+                    @NonNull SurfaceControl.Transaction finishTransaction,
+                    @NonNull Transitions.TransitionFinishCallback finishCallback) {
+                mFinishCb = finishCallback;
+                // Always handle the transition
+                return true;
+            }
+
+            @Override
+            public void mergeAnimation(@NonNull IBinder transition, @NonNull TransitionInfo info,
+                    @NonNull SurfaceControl.Transaction startTransaction,
+                    @NonNull SurfaceControl.Transaction finishTransaction,
+                    @NonNull IBinder mergeTarget,
+                    @NonNull Transitions.TransitionFinishCallback finishCallback) {
+                // Always merge the incoming transition
+                finishCallback.onTransitionFinished(null);
+            }
+
+            @Override
+            public void onTransitionConsumed(@NonNull IBinder transition, boolean aborted,
+                    @Nullable SurfaceControl.Transaction finishTransaction) {
+                // Just for testing, this would normally be in another one-off handler for bookends
+                mFinishCb.onTransitionFinished(null);
+            }
+        };
+
+        final Transitions transitions = createTestTransitions();
+        final Transitions.TransitionObserver observer = mock(Transitions.TransitionObserver.class);
+        transitions.registerObserver(observer);
+        transitions.addHandler(handler);
+
+        // Start a new transition that the playing handler can play
+        IBinder playingToken = new Binder();
+        transitions.requestStartTransition(playingToken,
+                new TransitionRequestInfo(TRANSIT_OPEN, null /* trigger */, null /* remote */));
+        TransitionInfo playingInfo = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(TRANSIT_OPEN).build();
+        transitions.onTransitionReady(playingToken, playingInfo, new StubTransaction(),
+                new StubTransaction());
+
+        // Start a new transition that will be merged into the playing one
+        IBinder mergingToken = new Binder();
+        transitions.requestStartTransition(mergingToken,
+                new TransitionRequestInfo(TRANSIT_CLOSE, null /* trigger */, null /* remote */));
+        TransitionInfo mergingInfo = new TransitionInfoBuilder(TRANSIT_CLOSE)
+                .addChange(TRANSIT_CLOSE).build();
+        transitions.onTransitionReady(mergingToken, mergingInfo, new StubTransaction(),
+                new StubTransaction());
+
+        InOrder observerOrder = inOrder(observer);
+        observerOrder.verify(observer).onTransitionMerged(mergingToken, playingToken);
+        observerOrder.verify(observer).onTransitionFinished(playingToken, false);
+    }
+
+    @Test
     public void testTransitSleep_squashesRecents() {
         ShellInit shellInit = new ShellInit(mMainExecutor);
         final Transitions transitions =

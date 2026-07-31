@@ -512,43 +512,61 @@ public final class ComputerControlSession implements AutoCloseable {
      * Starts an activity using the provided intent in the computer control
      * session.
      *
-     * @param intent the intent to launch. Must have a package or component set.
-     * @param options additional options for launching the activity, typically constructed
-     *                using {@link android.app.ActivityOptions} (e.g., via
-     *                {@link android.app.ActivityOptions#toBundle()}). Note that the launch
-     *                display will be overridden by the session.
+     * @param intent             the intent to launch. Must have a package or component set.
+     * @param options            additional options for launching the activity, typically
+     *                           constructed using {@link android.app.ActivityOptions} (e.g., via
+     *                           {@link android.app.ActivityOptions#toBundle()}). Note that the
+     *                           launch display will be overridden by the session.
+     * @param cancellationSignal a {@link CancellationSignal} to cancel the ongoing interaction.
+     * @param executor           the {@link Executor} to run the receiver on.
+     * @param receiver           the {@link OutcomeReceiver} to receive the result of the
+     *                           interaction.
      * @throws IllegalArgumentException if the intent does not have a package or component set.
      */
-    public void startActivity(@NonNull Intent intent, @Nullable Bundle options) {
+    public void startActivity(@NonNull Intent intent, @Nullable Bundle options,
+            @Nullable CancellationSignal cancellationSignal,
+            @Nullable @CallbackExecutor Executor executor,
+            @Nullable OutcomeReceiver<Void, InteractionException> receiver) {
+        ICancellationSignal syncSignal;
         try {
-            mSession.startActivity(intent, options);
+            syncSignal = mSession.startActivity(intent, options,
+                    createInteractionResultReceiver(executor, receiver));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
-        if (mAccessibilityProxy != null) {
-            mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+        if (cancellationSignal != null) {
+            cancellationSignal.setRemote(syncSignal);
         }
     }
 
     /**
      * Starts a shortcut in the computer control session.
      *
-     * @param packageName the package name of the shortcut publisher.
-     * @param shortcutId the ID of the shortcut to launch.
-     * @param options additional options for launching the activity, typically constructed
-     *                using {@link android.app.ActivityOptions} (e.g., via
-     *                {@link android.app.ActivityOptions#toBundle()}). Note that the launch
-     *                display will be overridden by the session.
+     * @param packageName        the package name of the shortcut publisher.
+     * @param shortcutId         the ID of the shortcut to launch.
+     * @param options            additional options for launching the activity, typically
+     *                           constructed using {@link android.app.ActivityOptions} (e.g., via
+     *                           {@link android.app.ActivityOptions#toBundle()}). Note that the
+     *                           launch display will be overridden by the session.
+     * @param cancellationSignal a {@link CancellationSignal} to cancel the ongoing interaction.
+     * @param executor           the {@link Executor} to run the receiver on.
+     * @param receiver           the {@link OutcomeReceiver} to receive the result of the
+     *                           interaction.
      */
     public void startShortcut(@NonNull String packageName, @NonNull String shortcutId,
-            @Nullable Bundle options) {
+            @Nullable Bundle options,
+            @Nullable CancellationSignal cancellationSignal,
+            @Nullable @CallbackExecutor Executor executor,
+            @Nullable OutcomeReceiver<Void, InteractionException> receiver) {
+        ICancellationSignal syncSignal;
         try {
-            mSession.startShortcut(packageName, shortcutId, options);
+            syncSignal = mSession.startShortcut(packageName, shortcutId, options,
+                    createInteractionResultReceiver(executor, receiver));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
-        if (mAccessibilityProxy != null) {
-            mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+        if (cancellationSignal != null) {
+            cancellationSignal.setRemote(syncSignal);
         }
     }
 
@@ -558,13 +576,26 @@ public final class ComputerControlSession implements AutoCloseable {
      * <p>All of the applications currently automated in the session are moved from the session's
      * display to the user's default display. No further automation is possible on these tasks,
      * although the session remains active and new applications may be launched via
-     * {@link #startActivity(Intent, Bundle)}</p>
+     * {@link #startActivity(Intent, Bundle, CancellationSignal, Executor, OutcomeReceiver)}</p>
+     *
+     * @param cancellationSignal a {@link CancellationSignal} to cancel the ongoing interaction.
+     * @param executor           the {@link Executor} to run the receiver on.
+     * @param receiver           the {@link OutcomeReceiver} to receive the result of the
+     *                           interaction.
      */
-    public void handOverApplications() {
+    public void handOverApplications(
+            @Nullable CancellationSignal cancellationSignal,
+            @Nullable @CallbackExecutor Executor executor,
+            @Nullable OutcomeReceiver<Void, InteractionException> receiver) {
+        ICancellationSignal syncSignal;
         try {
-            mSession.handOverApplications();
+            syncSignal = mSession.handOverApplications(
+                    createInteractionResultReceiver(executor, receiver));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
+        }
+        if (cancellationSignal != null) {
+            cancellationSignal.setRemote(syncSignal);
         }
     }
 

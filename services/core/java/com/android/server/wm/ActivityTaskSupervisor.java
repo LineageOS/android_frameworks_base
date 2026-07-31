@@ -274,6 +274,9 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
     /** Helper class for checking if an activity transition meets security rules */
     BackgroundActivityStartController mBalController;
 
+    /** Helper class for managing activity launch strict mode callbacks */
+    ActivityLaunchStrictModeController mActivityLaunchStrictModeController;
+
     /** The historial list of recent tasks including inactive tasks */
     RecentTasks mRecentTasks;
 
@@ -446,6 +449,8 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
         mLaunchParamsController.registerDefaultModifiers();
 
         mBalController = new BackgroundActivityStartController(mService, this);
+        mActivityLaunchStrictModeController = new ActivityLaunchStrictModeController(mService,
+                this);
     }
 
     void onSystemReady() {
@@ -1373,6 +1378,10 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
 
     BackgroundActivityStartController getBackgroundActivityLaunchController() {
         return mBalController;
+    }
+
+    ActivityLaunchStrictModeController getActivityLaunchStrictModeController() {
+        return mActivityLaunchStrictModeController;
     }
 
     private int getComponentRestrictionForCallingPackage(ActivityInfo activityInfo,

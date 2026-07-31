@@ -428,6 +428,8 @@ public abstract class RavenwoodEnablementChecker {
             this.mRunMode = runMode;
             var chain = new PolicyCheckerChain();
 
+            chain.add(new SuppressAnnotationPolicyChecker());
+
             if (dumpTestOnly) {
                 chain.add(new SkipAllMethodsPolicyChecker());
             }
@@ -592,7 +594,7 @@ class AnnotationPolicyChecker implements PolicyChecker {
         mExcludeLargeTests = excludeLargeTests;
     }
 
-    private static boolean hasAnnotationByNames(Class<?> clazz, String... names) {
+    static boolean hasAnnotationByNames(Class<?> clazz, String... names) {
         for (var anno : clazz.getAnnotations()) {
             String annoName = anno.annotationType().getName();
             for (String name : names) {
@@ -604,7 +606,7 @@ class AnnotationPolicyChecker implements PolicyChecker {
         return false;
     }
 
-    private static boolean hasAnnotationByNames(Description description, String... names) {
+    static boolean hasAnnotationByNames(Description description, String... names) {
         for (var anno : description.getAnnotations()) {
             String annoName = anno.annotationType().getName();
             for (String name : names) {

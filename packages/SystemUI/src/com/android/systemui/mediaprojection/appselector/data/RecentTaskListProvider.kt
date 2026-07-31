@@ -20,7 +20,7 @@ import android.app.ActivityManager.RECENT_IGNORE_UNAVAILABLE
 import android.content.pm.UserInfo
 import android.os.UserManager
 import com.android.systemui.dagger.qualifiers.Background
-import com.android.systemui.screencapture.sharescreen.domain.interactor.ScreenCaptureShareScreenFeaturesInteractor
+import com.android.systemui.screencapture.data.repository.ScreenCaptureDeviceStateRepository
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.util.kotlin.getOrNull
 import com.android.users.UserType
@@ -47,7 +47,7 @@ constructor(
     private val recentTasks: Optional<RecentTasks>,
     private val userTracker: UserTracker,
     private val userManager: UserManager,
-    private val screenShareFeatureInteractor: ScreenCaptureShareScreenFeaturesInteractor,
+    private val deviceStateRepository: ScreenCaptureDeviceStateRepository,
 ) : RecentTaskListProvider {
 
     private val recents by lazy { recentTasks.getOrNull() }
@@ -55,14 +55,14 @@ constructor(
     override suspend fun loadRecentTasks(): List<RecentTask> =
         withContext(coroutineDispatcher) {
             val groupedTasks: List<GroupedTaskInfo> = recents?.getTasks() ?: emptyList()
-            val isLargeScreen = screenShareFeatureInteractor.isLargeScreenSharingEnabled
+            val isLargeScreen = deviceStateRepository.isLargeScreen.value
             // Note: the returned task list is from the most-recent to least-recent order.
             // When opening the app selector in full screen, index 0 will be just the app selector
             // activity and a null second task, so the foreground task will be index 1, but when
             // opening the app selector in split screen mode, the foreground task will be the second
             // task in index 0.
             // Note that the app selector does not exist in the task list when
-            // isLargeScreenSharingEnabled is true.
+            // deviceStateRepository.isLargeScreen.value is true.
             // TODO(346588978): This needs to be updated for mixed groups
             val foregroundGroup =
                 if (groupedTasks.firstOrNull()?.splitBounds != null || isLargeScreen)

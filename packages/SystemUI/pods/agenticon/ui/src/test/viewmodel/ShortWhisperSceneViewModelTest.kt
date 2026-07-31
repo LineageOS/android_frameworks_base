@@ -216,6 +216,18 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
         assertThat(custom.textColor).isEqualTo(Color.White)
     }
 
+    @Test
+    fun hasClickAction_correctValue() = kosmos.runTest {
+        fakeShortWhisperSceneInteractor.clickAction = EventClickAction.Callback({})
+        assertThat(underTest.hasClickAction).isTrue()
+
+        fakeShortWhisperSceneInteractor.clickAction = EventClickAction.PendingIntent(clickIntent)
+        assertThat(underTest.hasClickAction).isTrue()
+
+        fakeShortWhisperSceneInteractor.clickAction = null
+        assertThat(underTest.hasClickAction).isFalse()
+    }
+
     private fun createSolidBitmap(color: Int): Bitmap {
         val bitmap = createBitmap(100, 100)
         bitmap.eraseColor(color)

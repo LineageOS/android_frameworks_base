@@ -230,21 +230,35 @@ public class ComputerControlSessionTest {
     public void startActivity_startsActivityWithIntent()
             throws RemoteException {
         Intent intent = new Intent(Intent.ACTION_MAIN).setPackage(TARGET_PACKAGE);
-        mSession.startActivity(intent, null);
-        verify(mMockSession).startActivity(intent, null);
+        mSession.startActivity(intent, null, null, mExecutor, mOutcomeReceiver);
+        verify(mMockSession).startActivity(eq(intent), eq(null), mResultReceiverCaptor.capture());
+
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
+        verify(mOutcomeReceiver).onResult(null);
     }
 
     @Test
     public void startShortcut_startsShortcut() throws RemoteException {
         Bundle options = new Bundle();
-        mSession.startShortcut(TARGET_PACKAGE, "shortcut_id", options);
-        verify(mMockSession).startShortcut(TARGET_PACKAGE, "shortcut_id", options);
+        mSession.startShortcut(TARGET_PACKAGE, "shortcut_id", options, null, mExecutor,
+                mOutcomeReceiver);
+        verify(mMockSession).startShortcut(eq(TARGET_PACKAGE), eq("shortcut_id"), eq(options),
+                mResultReceiverCaptor.capture());
+
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
+        verify(mOutcomeReceiver).onResult(null);
     }
 
     @Test
     public void handOverApplications_handsOverApplications() throws RemoteException {
-        mSession.handOverApplications();
-        verify(mMockSession).handOverApplications();
+        mSession.handOverApplications(null, mExecutor, mOutcomeReceiver);
+        verify(mMockSession).handOverApplications(mResultReceiverCaptor.capture());
+
+        mResultReceiverCaptor.getValue().onInteractionResult(
+                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
+        verify(mOutcomeReceiver).onResult(null);
     }
 
     @Test

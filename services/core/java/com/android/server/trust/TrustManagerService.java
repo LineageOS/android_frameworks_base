@@ -1157,7 +1157,7 @@ public class TrustManagerService extends SystemService {
             // Also update the user's profiles who have unified challenge, since they
             // share the same unlocked state (see {@link #isDeviceLocked(int)})
             for (int profileHandle : mUserManager.getEnabledProfileIds(userId)) {
-                if (mLockPatternUtils.isManagedProfileWithUnifiedChallenge(profileHandle)) {
+                if (mLockPatternUtils.isProfileWithUnifiedChallenge(profileHandle)) {
                     notifyKeystoreOfDeviceLockState(profileHandle, locked);
                 }
             }

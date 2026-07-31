@@ -137,6 +137,7 @@ import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.desktopmode.clientfullscreenrequest.DesktopFullscreenRequestHandler
 import com.android.wm.shell.desktopmode.common.ToggleTaskSizeInteraction
 import com.android.wm.shell.desktopmode.common.formatted
+import com.android.wm.shell.desktopmode.compatui.DesktopTaskExemptionChangeHandler
 import com.android.wm.shell.desktopmode.data.DesktopDisplay
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.data.DesktopRepository.Companion.INVALID_DESK_ID
@@ -175,6 +176,7 @@ import com.android.wm.shell.shared.annotations.ShellDesktopThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
 import com.android.wm.shell.shared.bubbles.logging.BubbleLog
+import com.android.wm.shell.shared.bubbles.logging.EntryPoint
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.shared.desktopmode.DesktopTaskToFrontReason
@@ -297,6 +299,8 @@ class DesktopTasksController(
     private val desktopScrimController: DesktopScrimController,
     private val indicatorController: MultiDisplayDragMoveIndicatorController,
     private val pinnedLayerController: Optional<PinnedLayerController>,
+    private val desktopTaskExemptionChangeHandler: Optional<DesktopTaskExemptionChangeHandler> =
+        Optional.empty(),
 ) :
     RemoteCallable<DesktopTasksController>,
     DragAndDropController.DragAndDropListener,
@@ -2731,7 +2735,7 @@ class DesktopTasksController(
         // be closed via the desktop mode decoration.
         NOT_CLOSED_DISABLED_DESKTOP_ENTRY,
         // Did not close task because the task is minimized.
-        NOT_CLOESD_MINIMIZED,
+        NOT_CLOSED_MINIMIZED,
         // Did not close task because the split screen divider is currently flinging, implying the
         // split screen is in the intermediate state.
         NOT_CLOSED_DIVIDER_FLINGING,
@@ -2785,9 +2789,9 @@ class DesktopTasksController(
                     WM_SHELL_DESKTOP_MODE,
                     "closeTask(taskId=%d): %s",
                     taskId,
-                    CloseTaskResult.NOT_CLOESD_MINIMIZED,
+                    CloseTaskResult.NOT_CLOSED_MINIMIZED,
                 )
-                return CloseTaskResult.NOT_CLOESD_MINIMIZED
+                return CloseTaskResult.NOT_CLOSED_MINIMIZED
             }
             val wct = WindowContainerTransaction()
             val runOnTransitionStart =
@@ -2991,18 +2995,27 @@ class DesktopTasksController(
                     .toBundle(),
             )
         }
+        // Don't force exit desktop if the moving task is transparent and exempt as these tasks are
+        // allowed to open on top of an active desk. This task will become the top transparent task
+        // in desk, see
+        // {@link com.android.wm.shell.desktopmode.data.TopTransparentFullscreenTaskData}.
+        val isTransparentExemptTask =
+            desktopModeCompatPolicy.isTransparentTask(task) &&
+                desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(task)
         val exitAction =
             getDeskExitAction(
                 triggerTaskId = task.taskId,
                 displayId = displayId,
                 userId = task.userId,
                 triggerSite = "moveToFullscreenWithAnimation",
-                forceExitDesktop = true,
+                forceExitDesktop = !isTransparentExemptTask,
             )
         val deactivationRunnable = addMoveToFullscreenChanges(wct, task, exitAction, displayId)
 
-        // We are moving a freeform task to fullscreen, put the home task under the fullscreen task.
-        if (!isDesktopFirstLegacy(displayId)) {
+        // If we are moving a freeform task to fullscreen and exiting desktop, put the home task
+        // under the fullscreen task. A top transparent exempt task will not exit desktop so don't
+        // move home task underneath to keep active desk visible.
+        if (!isDesktopFirstLegacy(displayId) && !isTransparentExemptTask) {
             moveHomeTaskToTop(displayId, wct)
             wct.reorder(task.token, /* onTop= */ true)
         }
@@ -5367,6 +5380,14 @@ class DesktopTasksController(
                 // because WM Core brings to front the DesktopWallpaperActivity or Home task.
                 desksOrganizer.activateDesk(wct, targetDeskId)
             }
+            val runOnTransitStart =
+                addDeskTransitionWithMovingTaskChanges(
+                    deskId = targetDeskId,
+                    wct = wct,
+                    task = task,
+                    taskBounds = bounds,
+                )
+            runOnTransitStart.invoke(transition)
         }
 
         if (desktopConfig.useDesktopOverrideDensity) {
@@ -5411,6 +5432,24 @@ class DesktopTasksController(
                         reason = DesktopImmersiveController.ExitReason.TASK_LAUNCH,
                     )
             }
+            val changingTopTransparentTaskId =
+                task.taskId.takeIf {
+                    it == repository.getTopTransparentFullscreenTaskData(targetDeskId)?.taskId
+                }
+
+            if (changingTopTransparentTaskId != null) {
+                // If the top transparent task is changing to freeform, apply independent position
+                // and crop and new surface to sync with bounds change. This prevents a flicker when
+                // transition from fullscreen to freeform bounds.
+                // TODO(b/539408172): Consider alternative approach following deeper investigation.
+                shellTaskOrganizer.setCropAndPositionedBoundsChangeTransaction(
+                    wct,
+                    task.token,
+                    task.taskId,
+                    bounds,
+                )
+            }
+
             val closingTopTransparentTaskId =
                 closeTopTransparentFullscreenTask(
                     wct,
@@ -5429,6 +5468,7 @@ class DesktopTasksController(
                     transition = transition,
                     launchTaskId = task.taskId,
                     closingTopTransparentTaskId = closingTopTransparentTaskId,
+                    changingTopTransparentTaskId = changingTopTransparentTaskId,
                 )
             }
             addPendingTaskLimitTransition(transition, targetDeskId, task.taskId)
@@ -5913,7 +5953,7 @@ class DesktopTasksController(
         wct: WindowContainerTransaction,
         task: TaskInfo,
         taskBounds: Rect?,
-        taskIdToMinimize: Int?,
+        taskIdToMinimize: Int? = null,
     ): RunOnTransitStart {
         val repository = userRepositories.getProfile(task.userId)
         val displayId = repository.getDisplayForDesk(deskId)
@@ -6374,14 +6414,16 @@ class DesktopTasksController(
         transition: IBinder,
         launchTaskId: Int,
         closingTopTransparentTaskId: Int?,
+        changingTopTransparentTaskId: Int? = null,
     ) {
         // TODO: b/446995362 - pass immersive task here?
         desktopMixedTransitionHandler.addPendingMixedTransition(
             DesktopMixedTransitionHandler.PendingMixedTransition.Launch(
-                transition,
-                launchTaskId,
-                closingTopTransparentTaskId,
-                /* exitingImmersiveTask= */ null,
+                transition = transition,
+                launchingTask = launchTaskId,
+                closingTopTransparentTask = closingTopTransparentTaskId,
+                exitingImmersiveTask = null,
+                changingTopTransparentTask = changingTopTransparentTaskId,
             )
         )
     }
@@ -7400,8 +7442,12 @@ class DesktopTasksController(
             dragToDesktopTransitionHandler.cancelDragToDesktopTransition(cancelState)
         } else {
             bubbleController.ifPresent {
-                BubbleLog.d("DesktopTaskController.requestFloat() DROP taskInfo=%s", taskInfo)
-                it.expandStackAndSelectBubble(taskInfo, /* dragData= */ null)
+                BubbleLog.d("DesktopTaskController.requestFloat() via menu taskInfo=%s", taskInfo)
+                it.expandStackAndSelectBubble(
+                    taskInfo,
+                    /* dragData= */ null,
+                    EntryPoint.APP_HANDLE_MENU,
+                )
             }
         }
     }
@@ -7904,9 +7950,10 @@ class DesktopTasksController(
      * Notifies the controller that a transition for a drag resize operation has started.
      *
      * @param transition the transition of a drag resize operation.
+     * @param taskId the ID of the task being resized.
      */
-    fun onDragResizeTransitionStarted(transition: IBinder) {
-        desktopTasksTransitionObserver.addPendingUserBoundsChangeTransition(transition)
+    fun onDragResizeTransitionStarted(transition: IBinder, taskId: Int) {
+        desktopTasksTransitionObserver.addPendingUserBoundsChangeTransition(transition, taskId)
     }
 
     /** Update the exclusion region for a specified task */

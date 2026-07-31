@@ -22,6 +22,7 @@ import android.app.ApplicationErrorReport;
 import android.app.ContentProviderHolder;
 import android.app.GrantedUriPermission;
 import android.app.HandoffActivityData;
+import android.app.IActivityLaunchStrictModeCallback;
 import android.app.IApplicationThread;
 import android.app.IActivityClientController;
 import android.app.IActivityController;
@@ -338,7 +339,7 @@ interface IActivityTaskManager {
      * Delegates are cleaned-up automatically at the end of the transition.
      * @param transition is the token representing the transition being animated.
      */
-    void setRunningRemoteTransitionDelegate(in IBinder transition);
+    void setRunningRemoteTransitionDelegate(in IBinder transition, in @nullable IApplicationThread delegate);
 
     /**
      * Simulate inject touch event to trigger potential focus change in the server.
@@ -368,21 +369,21 @@ interface IActivityTaskManager {
     boolean startPredictiveBackAnimation();
 
     /**
-     * registers a callback to be invoked when a background activity launch is aborted.
+     * registers a callback to be invoked when an activity launch strict mode violation occurs.
      *
-     * @param observer callback to be registered.
+     * @param callback callback to be registered.
      * @return true if the callback was successfully registered, false otherwise.
      * @hide
      */
-    boolean registerBackgroundActivityStartCallback(in IBinder binder);
+    boolean registerActivityLaunchStrictModeCallback(in IActivityLaunchStrictModeCallback callback);
 
     /**
-     * unregisters a callback to be invoked when a background activity launch is aborted.
+     * unregisters a callback to be invoked when an activity launch strict mode violation occurs.
      *
-     * @param observer callback to be registered.
+     * @param callback callback to be unregistered.
      * @hide
      */
-    void unregisterBackgroundActivityStartCallback(in IBinder binder);
+    void unregisterActivityLaunchStrictModeCallback(in IActivityLaunchStrictModeCallback callback);
 
     /**
      * registers a callback to be invoked when the screen is captured.

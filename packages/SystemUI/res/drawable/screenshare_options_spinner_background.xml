@@ -13,30 +13,45 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License.
   -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
-    android:paddingMode="stack">
-    <item>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:color="?android:attr/colorControlHighlight">
+    <item android:id="@android:id/mask">
         <shape android:shape="rectangle">
             <corners android:radius="@dimen/screenrecord_spinner_background_radius" />
-            <stroke
-                android:width="1dp"
-                android:color="@color/materialColorOutline" />
-            <solid android:color="@color/screenshare_options_spinner_background"/>
+            <solid android:color="@android:color/white"/>
         </shape>
     </item>
-    <item
-        android:end="20dp"
-        android:gravity="end|center_vertical">
-        <vector
-            android:width="@dimen/screenrecord_spinner_arrow_size"
-            android:height="@dimen/screenrecord_spinner_arrow_size"
-            android:viewportWidth="24"
-            android:viewportHeight="24"
-            android:tint="?androidprv:attr/colorControlNormal">
-            <path
-                android:fillColor="#FF000000"
-                android:pathData="M7.41 7.84L12 12.42l4.59-4.58L18 9.25l-6 6-6-6z" />
-        </vector>
+    <item>
+        <com.google.android.material.focus.FocusRingDrawable
+            app:focusRingsEnabled="true"
+            app:focusRingsRadius="@dimen/screenrecord_spinner_background_radius">
+            <layer-list xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
+                android:paddingMode="stack">
+                <item>
+                    <shape android:shape="rectangle">
+                        <corners android:radius="@dimen/screenrecord_spinner_background_radius" />
+                        <stroke
+                            android:width="1dp"
+                            android:color="@color/materialColorOutline" />
+                        <solid android:color="@color/screenshare_options_spinner_background"/>
+                    </shape>
+                </item>
+                <item
+                    android:end="20dp"
+                    android:gravity="end|center_vertical">
+                    <vector
+                        android:width="@dimen/screenrecord_spinner_arrow_size"
+                        android:height="@dimen/screenrecord_spinner_arrow_size"
+                        android:viewportWidth="24"
+                        android:viewportHeight="24"
+                        android:tint="?androidprv:attr/colorControlNormal">
+                        <path
+                            android:fillColor="#FF000000"
+                            android:pathData="M7.41 7.84L12 12.42l4.59-4.58L18 9.25l-6 6-6-6z" />
+                    </vector>
+                </item>
+            </layer-list>
+        </com.google.android.material.focus.FocusRingDrawable>
     </item>
-</layer-list>
+</ripple>

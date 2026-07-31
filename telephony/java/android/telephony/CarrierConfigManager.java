@@ -2208,6 +2208,53 @@ public class CarrierConfigManager {
             "ratchet_nr_advanced_bandwidth_if_rrc_idle_bool";
 
     /**
+     * Controls whether the "5G+" ({@link TelephonyDisplayInfo#OVERRIDE_NETWORK_TYPE_NR_ADVANCED})
+     * icon is displayed on 5G Standalone (SA) networks based on its SA status. This configuration
+     * is purely for the UI icon display.
+     *
+     * <p>If {@code true}, the device will display the 5G+ icon on 5G SA networks. If the carrier
+     * wants to configure a minimum bandwidth alongside the SA check to show the 5G+ icon, they must
+     * explicitly set the bandwidth threshold ({@link #KEY_NR_ADVANCED_THRESHOLD_BANDWIDTH_KHZ_INT})
+     * to a non-zero value. Otherwise, any 5G SA connection will be shown as 5G+.
+     *
+     * <p>If {@code false}, the UI will not automatically grant the 5G+ icon just because the
+     * network is 5G SA. Instead, it will fall back to evaluating standard advanced network checks
+     * (such as general bandwidth thresholds, mmWave frequency ranges, or carrier-designated
+     * advanced bands).
+     */
+    @Hide
+    public static final String KEY_NR_ADVANCED_SA_ICON_SUPPORTED_BOOL =
+            "nr_advanced_sa_icon_supported_bool";
+
+    /**
+     * Grace period (in seconds) to hold the "5G+"
+     * ({@link TelephonyDisplayInfo#OVERRIDE_NETWORK_TYPE_NR_ADVANCED}) icon when transitioning from
+     * a 5G Standalone (SA) network to a 5G Non-Standalone (NSA) network.
+     *
+     * <p>During this grace period, the UI will delay downgrading the 5G+ icon to prevent frequent
+     * icon flickering during inter-RAT handovers between SA and NSA.
+     *
+     * <p>The default value is 0 (no grace period).
+     *
+     */
+    @Hide
+    public static final String KEY_SA_TO_NSA_GRACE_TIME_SEC_INT = "sa_to_nsa_grace_time_sec_int";
+
+    /**
+     * Grace period (in seconds) to hold the "5G+"
+     * ({@link TelephonyDisplayInfo#OVERRIDE_NETWORK_TYPE_NR_ADVANCED}) icon when transitioning from
+     * a 5G Non-Standalone (NSA) network to a 5G Standalone (SA) network.
+     *
+     * <p>During this grace period, the UI will delay downgrading the 5G+ icon to prevent frequent
+     * icon flickering during inter-RAT handovers between NSA and SA.
+     *
+     * <p>The default value is 0 (no grace period).
+     *
+     */
+    @Hide
+    public static final String KEY_NSA_TO_SA_GRACE_TIME_SEC_INT = "nsa_to_sa_grace_time_sec_int";
+
+    /**
      * Controls whether the framework applies modem provided display network type for icon display.
      *
      * <p>If {@code true}, the system uses the display network type
@@ -12453,6 +12500,9 @@ public class CarrierConfigManager {
                 KEY_NR_ADVANCED_REQUIRES_SINGLE_CC_ABOVE_BANDWIDTH_THRESHOLD_BOOL, false);
         sDefaults.putBoolean(KEY_INCLUDE_LTE_FOR_NR_ADVANCED_THRESHOLD_BANDWIDTH_BOOL, false);
         sDefaults.putBoolean(KEY_RATCHET_NR_ADVANCED_BANDWIDTH_IF_RRC_IDLE_BOOL, false);
+        sDefaults.putBoolean(KEY_NR_ADVANCED_SA_ICON_SUPPORTED_BOOL, false);
+        sDefaults.putInt(KEY_SA_TO_NSA_GRACE_TIME_SEC_INT, 0);
+        sDefaults.putInt(KEY_NSA_TO_SA_GRACE_TIME_SEC_INT, 0);
         sDefaults.putBoolean(KEY_USE_MODEM_DISPLAY_NETWORK_TYPE_BOOL, false);
         sDefaults.putIntArray(KEY_CARRIER_NR_AVAILABILITIES_INT_ARRAY,
                 new int[]{CARRIER_NR_AVAILABILITY_NSA, CARRIER_NR_AVAILABILITY_SA});

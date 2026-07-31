@@ -266,6 +266,16 @@ constructor(
     }
 
     /**
+     * Notifies that the background of the bouncer was tapped. If the tap is determined not to be a
+     * false tap, registers intentional user input.
+     */
+    fun onBackgroundTap() {
+        if (!isFalseBackgroundTap()) {
+            onIntentionalUserInput()
+        }
+    }
+
+    /**
      * Notifies of "intentional" (i.e. non-false) user interaction with the UI which is very likely
      * to be real user interaction with the bouncer and not the result of a false touch in the
      * user's pocket or by the user's face while holding their device up to their ear.

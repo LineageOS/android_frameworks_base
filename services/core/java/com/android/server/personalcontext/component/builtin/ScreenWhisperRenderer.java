@@ -27,8 +27,8 @@ import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.service.personalcontext.IOpCallback;
-import android.service.personalcontext.builtin.IHaloBridge;
-import android.service.personalcontext.destination.HaloWhisperDestinationSpec;
+import android.service.personalcontext.builtin.IScreenWhisperBridge;
+import android.service.personalcontext.destination.ScreenWhisperDestinationSpec;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.text.TextUtils;
@@ -49,39 +49,42 @@ import com.android.server.personalcontext.component.client.BaseServiceClientComp
 import java.util.UUID;
 import java.util.concurrent.Executors;
 
-/** Renderer that forwards to an external Halo bridge in SystemUI. */
+/** Renderer that forwards to an external Screen Whisper bridge in SystemUI. */
 @Hide
-public final class HaloRenderer
-        extends BaseServiceClientComponent<IHaloBridge>
+public final class ScreenWhisperRenderer
+        extends BaseServiceClientComponent<IScreenWhisperBridge>
         implements Renderer {
-    private static final String TAG = "HaloRenderer";
+    private static final String TAG = "ScreenWhisperRenderer";
 
     /**
-     * Returns a {@link ServiceInfo} for the Halo bridge service, or null if none was found.
+     * Returns a {@link ServiceInfo} for the Screen Whisper bridge service,
+     * or null if none was found.
      */
     @Nullable
-    public static ServiceInfo findHaloBridgeService(Context context, UserHandle user) {
+    public static ServiceInfo findScreenWhisperBridgeService(Context context, UserHandle user) {
         final String componentNameString = context.getString(
-                com.android.internal.R.string.config_haloBridgeComponent);
+                com.android.internal.R.string.config_screenWhisperBridgeComponent);
         if (TextUtils.isEmpty(componentNameString)) {
-            Slog.e(TAG, "No configuration found for HaloBridgeService");
+            Slog.e(TAG, "No configuration found for ScreenWhisperBridgeService");
             return null;
         }
         final ComponentName componentName = ComponentName.unflattenFromString(componentNameString);
         if (componentName == null) {
-            Slog.e(TAG, "Invalid configuration for HaloBridgeService: " + componentNameString);
+            Slog.e(TAG, "Invalid configuration for ScreenWhisperBridgeService: "
+                    + componentNameString);
             return null;
         }
         try {
             return context.getPackageManager().getServiceInfo(
                     componentName, PackageManager.GET_META_DATA);
         } catch (PackageManager.NameNotFoundException e) {
-            Slog.e(TAG, "No service found for HaloBridgeService: " + componentNameString, e);
+            Slog.e(TAG, "No service found for ScreenWhisperBridgeService: "
+                    + componentNameString, e);
             return null;
         }
     }
 
-    public HaloRenderer(
+    public ScreenWhisperRenderer(
             Context context,
             AccessController accessController,
             UUID componentId,
@@ -101,17 +104,17 @@ public final class HaloRenderer
 
     /** Mints a surface that supports displaying a whisper. */
     public ContextSurface mintWhisperSurface() {
-        return new ContextSurface(getComponentId(), HaloWhisperDestinationSpec.INSTANCE);
+        return new ContextSurface(getComponentId(), ScreenWhisperDestinationSpec.INSTANCE);
     }
 
-    /** Mints a surface for Halo Autofill. */
+    /** Mints a surface for Screen Whisper Autofill. */
     public ContextSurface mintAutofillSurface(AutofillId autofillId, ActivityId activityId) {
         return new RemoteAutofillSurface(getComponentId(), autofillId, activityId);
     }
 
     @Override
-    protected IHaloBridge getServiceWrapper(IBinder binder) {
-        return IHaloBridge.Stub.asInterface(binder);
+    protected IScreenWhisperBridge getServiceWrapper(IBinder binder) {
+        return IScreenWhisperBridge.Stub.asInterface(binder);
     }
 
     @Override
@@ -123,7 +126,7 @@ public final class HaloRenderer
     @Override
     public void render(@NonNull ContextInsight insight, @NonNull ContextSurface contextSurface) {
         if (contextSurface.getDestination().getDestinationSpec().getClass()
-                .equals(HaloWhisperDestinationSpec.class)) {
+                .equals(ScreenWhisperDestinationSpec.class)) {
             runWithScopedBinder(
                     (binder, opCallback) -> {
                         try {
@@ -151,7 +154,7 @@ public final class HaloRenderer
                         }
                     });
         } else {
-            Log.e(TAG, "Unrecognized Halo Surface");
+            Log.e(TAG, "Unrecognized Screen Whisper Surface");
         }
     }
 

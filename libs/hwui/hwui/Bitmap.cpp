@@ -127,7 +127,7 @@ bool Bitmap::computeAllocationSize(size_t rowBytes, int height, size_t* size) {
 void Bitmap::initOoprNode() {
 #ifdef __ANDROID__
     if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
-        oopr->createNode(getOoprNodeHandle());
+        oopr->createBitmap(getOoprBitmapHandle());
     }
 #endif
 }
@@ -418,9 +418,9 @@ Bitmap::Bitmap(AHardwareBuffer* buffer, const SkImageInfo& info, size_t rowBytes
     initOoprNode();
 
     if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
-        OoprNodeHandle handle = getOoprNodeHandle();
-        oopr->setNodeGraphicBuffer(handle, GraphicBuffer::fromAHardwareBuffer(buffer));
-        oopr->bindSkImage(mImage, {handle, kOoprNodeImageIndex_Raw});
+        OoprBitmapHandle bmp = getOoprBitmapHandle();
+        oopr->setBitmapGraphicBuffer(bmp, GraphicBuffer::fromAHardwareBuffer(buffer));
+        oopr->bindSkImage(mImage, bmp);
     }
 }
 #endif
@@ -428,7 +428,7 @@ Bitmap::Bitmap(AHardwareBuffer* buffer, const SkImageInfo& info, size_t rowBytes
 Bitmap::~Bitmap() {
 #ifdef __ANDROID__
     if (OoprClient::getInstance()->isEnabled()) {
-        OoprClient::getInstance()->destroyNode(getOoprNodeHandle());
+        OoprClient::getInstance()->destroyBitmap(getOoprBitmapHandle());
     }
 #endif
 
@@ -544,9 +544,9 @@ sk_sp<SkImage> Bitmap::makeImage() {
 
         if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
             image = SkImages::RasterFromBitmapNoCopy(skiaBitmap);
-            OoprNodeHandle handle = getOoprNodeHandle();
-            oopr->setNodeHeapBitmap(handle, skiaBitmap);
-            oopr->bindSkImage(image, {handle, kOoprNodeImageIndex_Raw});
+            OoprBitmapHandle bmp = getOoprBitmapHandle();
+            oopr->setBitmapHeapBitmap(bmp, skiaBitmap);
+            oopr->bindSkImage(image, bmp);
         } else {
             // pinnable images are only supported with the Ganesh GPU backend compiled in.
             image = SkImages::PinnableRasterFromBitmap(skiaBitmap);

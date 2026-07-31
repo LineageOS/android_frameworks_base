@@ -32,6 +32,16 @@ flag {
 }
 
 flag {
+  name: "sync_committed_visibility_to_transitions"
+  namespace: "windowing_frontend"
+  description: "Sync committed visibility to waiting and collecting transitions"
+  bug: "538468701"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "sync_invisible_to_client_if_no_window"
   namespace: "windowing_frontend"
   description: "Sync invisible state to client immediately if the activity has no windows yet"

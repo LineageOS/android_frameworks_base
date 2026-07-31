@@ -50,10 +50,12 @@ public abstract class DreamManagerInternal {
     public abstract boolean isDreaming();
 
     /**
-     * Ask the power manager to nap.  It will eventually call back into startDream() if/when it is
+     * Ask the power manager to nap. It will eventually call back into startDream() if/when it is
      * appropriate to start dreaming.
+     *
+     * @param reason The reason to start dreaming.
      */
-    public abstract void requestDream();
+    public abstract void requestDream(@DreamManager.DreamStartReason int reason);
 
     /**
      * Whether dreaming can start given user settings and the current dock/charge state.
@@ -103,11 +105,18 @@ public abstract class DreamManagerInternal {
     /** Called when there are changes to dream state. */
     public interface DreamManagerStateListener {
 
-        /** Called when dreaming has started. */
-        default void onDreamingStarted() {
-        }
+        /**
+         * Called when dreaming has started.
+         *
+         * @param reason The reason to start dreaming.
+         */
+        default void onDreamingStarted(@DreamManager.DreamStartReason int reason) {}
 
-        /** Called when dreaming has stopped. */
+        /**
+         * Called when dreaming has stopped.
+         *
+         * @param reason The reason to stop dreaming.
+         */
         default void onDreamingStopped(@DreamManager.DreamStopReason int reason) {
         }
     }

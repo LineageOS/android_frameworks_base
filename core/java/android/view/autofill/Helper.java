@@ -19,12 +19,14 @@ package android.view.autofill;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Set;
 
 @Hide
+@RavenwoodKeepWholeClass
 public final class Helper {
 
     // Debug-level flags are defined when service is bound.

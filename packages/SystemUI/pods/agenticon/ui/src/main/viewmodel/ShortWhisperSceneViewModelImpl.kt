@@ -60,6 +60,12 @@ constructor(
     override val contentDescription: CharSequence?
         get() = interactor.contentDescription
 
+    override val attributionCallback: (() -> Unit)?
+        get() = interactor.attributionCallback
+
+    override val hasClickAction: Boolean
+        get() = interactor.clickAction != null
+
     override val currentTimeout: Duration
         get() = interactor.currentTimeout ?: (AgentIconInteractor.TASK_WHISPER_DURATION + 5.seconds)
 

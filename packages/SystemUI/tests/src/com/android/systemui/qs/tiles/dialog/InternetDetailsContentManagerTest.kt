@@ -472,6 +472,11 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
             internetDetailsContentManager.lifecycleOwner!!
         ) {
             assertThat(connectedWifi!!.visibility).isEqualTo(View.VISIBLE)
+            if (isInDialog) {
+                val wifiSettingsIcon =
+                    contentView.requireViewById<ImageView>(R.id.wifi_settings_icon)
+                assertThat(wifiSettingsIcon.colorFilter).isNotNull()
+            }
             val secondaryLayout =
                 contentView.requireViewById<LinearLayout>(R.id.secondary_mobile_network_layout)
             assertThat(secondaryLayout.visibility).isEqualTo(View.GONE)
@@ -1295,6 +1300,16 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
     }
 
     @Test
+    fun onClickConnectedWifi_isHsuCommercial_doesNotLaunchWifiDetailsSetting() {
+        whenever(internetDetailsContentController.isHsuCommercial()).thenReturn(true)
+        whenever(internetWifiEntry.canSignIn()).thenReturn(false)
+
+        connectedWifi!!.performClick()
+
+        verify(internetDetailsContentController, never()).launchWifiDetailsSetting(any(), any())
+    }
+
+    @Test
     fun dismissDialog_dialogDismissed() {
         val dialog = mock<SystemUIDialog>()
         internetDetailsContentManager.dialog = dialog
@@ -1306,7 +1321,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
     @Test
     @EnableFlags(Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING)
     fun onAccessPointsChanged_hsu_filtersOutUnsavedEnterpriseNetworks() {
-        whenever(internetDetailsContentController.isHeadlessSystemUser).thenReturn(true)
+        whenever(internetDetailsContentController.isHsuCommercial()).thenReturn(true)
 
         val unsavedEapEntry =
             mock<WifiEntry>().apply {
@@ -1368,7 +1383,7 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
     @Test
     @EnableFlags(Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING)
     fun onAccessPointsChanged_hsu_filteredEntriesUnderLimit_hidesSeeAll() {
-        whenever(internetDetailsContentController.isHeadlessSystemUser).thenReturn(true)
+        whenever(internetDetailsContentController.isHsuCommercial()).thenReturn(true)
         internetDetailsContentManager.connectedWifiEntry = null
 
         // 4 raw entries (exceeds limit 3), but 2 are unsaved EAP (filtered out)
@@ -1401,6 +1416,40 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
         bgExecutor.runAllReady()
 
         assertThat(seeAll!!.visibility).isEqualTo(View.INVISIBLE)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING)
+    fun updateConnectedWifi_hsu_hideSettingsIcon() {
+        whenever(internetDetailsContentController.isHsuCommercial()).thenReturn(true)
+        internetDetailsContentManager.connectedWifiEntry = internetWifiEntry
+
+        internetDetailsContentManager.updateContent(true)
+        bgExecutor.runAllReady()
+
+        internetDetailsContentManager.internetContentData.observe(
+            internetDetailsContentManager.lifecycleOwner!!
+        ) {
+            val wifiSettingsIcon = contentView.requireViewById<ImageView>(R.id.wifi_settings_icon)
+            assertThat(wifiSettingsIcon.visibility).isEqualTo(View.GONE)
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_QS_WIFI_COMMERCIAL_NETWORKING)
+    fun updateConnectedWifi_nonHsu_showSettingsIcon() {
+        whenever(internetDetailsContentController.isHsuCommercial()).thenReturn(false)
+        internetDetailsContentManager.connectedWifiEntry = internetWifiEntry
+
+        internetDetailsContentManager.updateContent(true)
+        bgExecutor.runAllReady()
+
+        internetDetailsContentManager.internetContentData.observe(
+            internetDetailsContentManager.lifecycleOwner!!
+        ) {
+            val wifiSettingsIcon = contentView.requireViewById<ImageView>(R.id.wifi_settings_icon)
+            assertThat(wifiSettingsIcon.visibility).isEqualTo(View.VISIBLE)
+        }
     }
 
     companion object {

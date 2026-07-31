@@ -1312,7 +1312,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                     mLockPatternUtils.getPowerButtonInstantlyLocks(mCurrentUserId);
         }
 
-        dreamManagerInternal.requestDream();
+        dreamManagerInternal.requestDream(DreamManager.DREAM_START_REASON_POWER_BUTTON);
         if (mHasFeatureLeanback
                 && getResolvedLongPressOnPowerBehavior() == LONG_PRESS_POWER_GO_TO_SLEEP) {
             Runnable toastRunnable = () -> {

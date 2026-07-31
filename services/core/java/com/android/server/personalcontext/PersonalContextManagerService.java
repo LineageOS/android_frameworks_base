@@ -96,9 +96,9 @@ import com.android.server.personalcontext.component.Refiner;
 import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.Understander;
 import com.android.server.personalcontext.component.builtin.CatchAllRenderer;
-import com.android.server.personalcontext.component.builtin.HaloRenderer;
 import com.android.server.personalcontext.component.builtin.HintInvalidationUnderstander;
 import com.android.server.personalcontext.component.builtin.HintInvalidationUnderstanderLegacy;
+import com.android.server.personalcontext.component.builtin.ScreenWhisperRenderer;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
 import com.android.server.personalcontext.notifications.ContextActionResolver;
 import com.android.server.personalcontext.notifications.NotificationActionFactory;
@@ -211,7 +211,7 @@ public class PersonalContextManagerService extends SystemService {
             @Nullable TextClassificationActionRenderer textClassificationActionRenderer,
             @NonNull CatchAllRenderer catchAllRenderer,
             @Nullable AugmentedAutofillRenderer augmentedAutofillRenderer,
-            @Nullable HaloRenderer haloRenderer,
+            @Nullable ScreenWhisperRenderer screenWhisperRenderer,
             @NonNull SettingObserver observer,
             @NonNull AccessController accessController) {
         /** Unregisters the monitor and setting observer, cleaning up the user state. */
@@ -431,12 +431,13 @@ public class PersonalContextManagerService extends SystemService {
                             Executors.newSingleThreadExecutor());
             final CatchAllRenderer catchAllRenderer = new CatchAllRenderer(
                     componentManager, mLogger, mExecutor);
-            final ServiceInfo haloServiceInfo = Flags.surfaceBasedWorkflows()
-                    ? HaloRenderer.findHaloBridgeService(userContext, user.getUserHandle())
+            final ServiceInfo screenWhisperServiceInfo = Flags.surfaceBasedWorkflows()
+                    ? ScreenWhisperRenderer.findScreenWhisperBridgeService(
+                            userContext, user.getUserHandle())
                     : null;
-            final HaloRenderer haloRenderer = haloServiceInfo != null
-                    ? new HaloRenderer(userContext, accessController, UUID.randomUUID(),
-                            haloServiceInfo, user.getUserHandle(), operatingModeProvider)
+            final ScreenWhisperRenderer screenWhisperRenderer = screenWhisperServiceInfo != null
+                    ? new ScreenWhisperRenderer(userContext, accessController, UUID.randomUUID(),
+                            screenWhisperServiceInfo, user.getUserHandle(), operatingModeProvider)
                     : null;
 
             final AugmentedAutofillRenderer augmentedAutofillRenderer;
@@ -488,7 +489,7 @@ public class PersonalContextManagerService extends SystemService {
                             textClassificationActionRenderer,
                             catchAllRenderer,
                             augmentedAutofillRenderer,
-                            haloRenderer,
+                            screenWhisperRenderer,
                             observer,
                             accessController));
         }
@@ -612,8 +613,8 @@ public class PersonalContextManagerService extends SystemService {
                 componentManager.register(userState.augmentedAutofillRenderer());
             }
 
-            if (userState.haloRenderer() != null) {
-                componentManager.register(userState.haloRenderer());
+            if (userState.screenWhisperRenderer() != null) {
+                componentManager.register(userState.screenWhisperRenderer());
             }
 
             userState.embeddedInsightRenderer().onRegistered();
@@ -738,8 +739,8 @@ public class PersonalContextManagerService extends SystemService {
         if (allSurfaces.isEmpty()) {
             allSurfaces.add(userState.catchAllRenderer().getSurface());
             allSurfaces.add(userState.catchAllRenderer().getLegacySurface());
-            if (userState.haloRenderer() != null) {
-                allSurfaces.add(userState.haloRenderer().mintWhisperSurface());
+            if (userState.screenWhisperRenderer() != null) {
+                allSurfaces.add(userState.screenWhisperRenderer().mintWhisperSurface());
             }
         }
 
@@ -1756,14 +1757,14 @@ public class PersonalContextManagerService extends SystemService {
                             return;
                         }
 
-                        if (userState.haloRenderer() == null) {
+                        if (userState.screenWhisperRenderer() == null) {
                             Slog.w(TAG, "Cannot publish remote autofill hint, "
-                                    + "HaloRenderer is not registered");
+                                    + "ScreenWhisperRenderer is not registered");
                             return;
                         }
 
                         ActivityId activityId = new ActivityId(taskId, activityToken);
-                        ContextSurface autofillSurface = userState.haloRenderer()
+                        ContextSurface autofillSurface = userState.screenWhisperRenderer()
                                 .mintAutofillSurface(autofillId, activityId);
 
                         service.startHintProcessingWorkflow(

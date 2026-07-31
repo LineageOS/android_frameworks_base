@@ -37,33 +37,36 @@ modules=("$@")
 
 process_module() {
     local m="$1"
-    local out_msg="Processing $m...
-"
+    local out_msg="Processing $m..."$'\n'
     local size
     local lines
 
-    # Test stats files. Just combine all the files, but keep the header line.
+    # Test stats files. Just combine all the files. Header line is also in a separate file.
     local out=/tmp/Ravenwood-stats_${m}_latest.csv
     local files=(/tmp/Ravenwood-stats_${m}-${marker}*.csv)
     if (( ${#files[@]} > 0 )); then
         rm -f "$out"
-        awk 'FNR==1 && NR!=1 {next} {print}' "${files[@]}" > "$out"
+        cat "${files[@]}" > "$out"
         lines=$(wc -l < "$out")
         size=$(stat -c %s "$out")
-        out_msg+="Generated $out ($lines lines, $size bytes)
-"
+        out_msg+="Generated $out ($lines lines, $size bytes)"$'\n'
     fi
 
-    # Exp-api call stas. We sum up all the lines.
+    # Exp-api call stats. We sum up all the lines.
     out=/tmp/ravenwood-experimental-api-${m}-stats.txt
     files=(/tmp/ravenwood-experimental-api-${m}-${marker}*.txt)
     if (( ${#files[@]} > 0 )); then
         rm -f "$out"
-        awk '{stats[$1] += $2} END {for (k in stats) print k, stats[k]}' "${files[@]}" | sort > $out
+        {
+            # If we have a header file, copy it.
+            cat /tmp/ravenwood-experimental-api-${m}-${marker}*header.txt 2>/dev/null
+
+            # Add up each column.
+            awk '{v2[$1] += $2; v3[$1] += $3; v4[$1] += $4} END {for (k in v2) print k, v2[k], v3[k], v4[k]}' "${files[@]}" | LC_ALL=c sort
+        }> $out
         lines=$(wc -l < "$out")
         size=$(stat -c %s "$out")
-        out_msg+="Generated $out ($lines lines, $size bytes)
-"
+        out_msg+="Generated $out ($lines lines, $size bytes)"$'\n'
     fi
     printf "%s" "$out_msg"
 }

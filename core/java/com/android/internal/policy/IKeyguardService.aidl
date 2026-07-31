@@ -57,8 +57,10 @@ oneway interface IKeyguardService {
 
     /**
      * Called when dreaming has started.
+     *
+     * @param reason the reason for starting dreaming.
      */
-    void onDreamingStarted();
+    void onDreamingStarted(int reason);
 
     /**
      * Called when dreaming has stopped.

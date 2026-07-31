@@ -56,7 +56,6 @@ import com.android.tunable.TunableRegistry
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
-import java.util.Optional
 import javax.inject.Named
 import javax.inject.Provider
 import kotlinx.coroutines.Job
@@ -159,19 +158,13 @@ abstract class ShadeViewProviderModule {
         fun providesLightRevealScrim(
             notificationShadeWindowView: NotificationShadeWindowView,
             scrimLogger: ScrimLogger,
-        ): Optional<LightRevealScrim> {
+        ): LightRevealScrim {
             val scrim =
                 notificationShadeWindowView.requireViewById<LightRevealScrim>(
                     R.id.light_reveal_scrim
                 )
-
-            return if (SceneContainerFlag.isEnabled) {
-                (scrim.parent as? ViewGroup)?.removeView(scrim)
-                Optional.empty()
-            } else {
-                scrim.scrimLogger = scrimLogger
-                Optional.of(scrim)
-            }
+            scrim.scrimLogger = scrimLogger
+            return scrim
         }
 
         @Provides

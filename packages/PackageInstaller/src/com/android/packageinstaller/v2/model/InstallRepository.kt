@@ -22,6 +22,7 @@ import android.app.Activity
 import android.app.AppOpsManager
 import android.app.PendingIntent
 import android.app.admin.DevicePolicyManager
+import android.app.ecm.EnhancedConfirmationManager
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -50,12 +51,14 @@ import androidx.annotation.RequiresApi
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import com.android.packageinstaller.PackageUtil.isRegisteredAppStoreUIEnabled
+import com.android.packageinstaller.PackageUtil.isThreeButtonScreenEnabled
 import com.android.packageinstaller.common.EventResultPersister
 import com.android.packageinstaller.common.EventResultPersister.OutOfIdsException
 import com.android.packageinstaller.common.InstallEventReceiver
 import com.android.packageinstaller.stats.PiaStagesLatencyTracker
 import com.android.packageinstaller.stats.StatsdLogger
 import com.android.packageinstaller.v2.model.InstallAborted.Companion.ABORT_REASON_DONE
+import com.android.packageinstaller.v2.model.InstallAborted.Companion.ABORT_REASON_ECM_RESTRICTED
 import com.android.packageinstaller.v2.model.InstallAborted.Companion.ABORT_REASON_INTERNAL_ERROR
 import com.android.packageinstaller.v2.model.InstallAborted.Companion.ABORT_REASON_POLICY
 import com.android.packageinstaller.v2.model.InstallAborted.Companion.DLG_NONE
@@ -89,6 +92,7 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
     private val userManager: UserManager? = context.getSystemService(UserManager::class.java)
     private val devicePolicyManager: DevicePolicyManager? =
         context.getSystemService(DevicePolicyManager::class.java)
+    private val ecmManager: EnhancedConfirmationManager = context.getSystemService(EnhancedConfirmationManager::class.java)
     private val appOpsManager: AppOpsManager? = context.getSystemService(AppOpsManager::class.java)
     private var isSessionInstall = false
     private var isTrustedSource = false
@@ -313,6 +317,24 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
             return InstallAborted(ABORT_REASON_INTERNAL_ERROR)
         }
 
+        if (isThreeButtonScreenEnabled(context)) {
+            val isEcmRestricted = isRestrictedByEnhancedConfirmationManager(callingPackage!!)
+            if (isEcmRestricted) {
+                val ecmRestrictedDialogIntent =
+                    ecmManager.createRestrictedSettingDialogIntent(
+                        callingPackage!!,
+                        AppOpsManager.OPSTR_REQUEST_INSTALL_PACKAGES)
+                Log.d(LOG_TAG,
+                    "Cannot install because of restrictions by Enhanced Confirmation Manager.")
+
+                return InstallAborted(
+                    abortReason = ABORT_REASON_ECM_RESTRICTED,
+                    message = AppOpsManager.OPSTR_REQUEST_INSTALL_PACKAGES,
+                    resultIntent = ecmRestrictedDialogIntent
+                )
+            }
+        }
+
         if (isRegisteredAppStoreUIEnabled(context)) {
             // Check if we're installing a registered app store, after checking the prerequisites above
             if (hasSessionId) {
@@ -354,6 +376,10 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
         } catch (ignored: PackageManager.NameNotFoundException) {
             null
         }
+    }
+
+    private fun isRestrictedByEnhancedConfirmationManager(packageName: String): Boolean {
+        return ecmManager.isRestricted(packageName, AppOpsManager.OPSTR_REQUEST_INSTALL_PACKAGES)
     }
 
     private fun getDevicePolicyRestrictions(isTrustedSource: Boolean,

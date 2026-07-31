@@ -296,6 +296,7 @@ android_ravenwood_test {
         "src/android/text/**/*.kt",
         "src/android/util/**/*.java",
         "src/android/view/accessibility/*.java",
+        "src/android/view/autofill/*.java",
         "src/android/view/DisplayAdjustmentsTests.java",
         "src/android/view/DisplayInfoTest.java",
         "src/android/view/DisplayTest.java",

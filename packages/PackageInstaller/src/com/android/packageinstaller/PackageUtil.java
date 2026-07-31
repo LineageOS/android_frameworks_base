@@ -440,6 +440,16 @@ public class PackageUtil {
         return android.permission.flags.Flags.registeredAppStore();
     }
 
+    /**
+     * Check if the three button install screen is enabled
+     */
+    public static boolean isThreeButtonScreenEnabled(@NonNull Context context) {
+        if (!isVersionTwoEnabled(context)) {
+            return false;
+        }
+        return android.content.pm.Flags.useThreeButtonSideloadingAppScreen();
+    }
+
     private static boolean hasSystemFeature(@NonNull Context context, @NonNull String featureName) {
         return context.getPackageManager().hasSystemFeature(featureName);
     }

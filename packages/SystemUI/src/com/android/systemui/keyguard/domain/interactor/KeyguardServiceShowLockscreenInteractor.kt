@@ -18,19 +18,23 @@ package com.android.systemui.keyguard.domain.interactor
 
 import android.annotation.SuppressLint
 import android.app.KeyguardManager.LOCK_ON_USER_SWITCH_CALLBACK
+import android.app.KeyguardManager.LOCK_ON_USER_SWITCH_USER_ID
 import android.os.Bundle
 import android.os.IRemoteCallback
 import android.os.RemoteException
+import android.os.UserHandle.USER_NULL
 import android.util.Log
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.keyguard.KeyguardViewMediator.USER_SWITCH_RETRY_INTERVAL
 import com.android.systemui.keyguard.data.repository.KeyguardServiceShowLockscreenRepository
 import com.android.systemui.keyguard.data.repository.ShowLockscreenCallback
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import dagger.Lazy
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 
@@ -94,7 +98,18 @@ constructor(
     fun onKeyguardServiceDoKeyguardTimeout(options: Bundle? = null) {
         backgroundScope.launch {
             if (options?.getBinder(LOCK_ON_USER_SWITCH_CALLBACK) != null) {
-                val userId = selectedUserInteractor.getSelectedUserId()
+                var userId = selectedUserInteractor.getSelectedUserId()
+                val requestedUserId = options.getInt(LOCK_ON_USER_SWITCH_USER_ID, USER_NULL)
+                while (requestedUserId != USER_NULL && requestedUserId != userId) {
+                    Log.w(
+                        TAG,
+                        "LOCK_ON_USER_SWITCH_USER_ID=$requestedUserId is different from " +
+                            "selectedUserInteractor.getSelectedUserId()=$userId. " +
+                            "We will try again after $USER_SWITCH_RETRY_INTERVAL.",
+                    )
+                    delay(USER_SWITCH_RETRY_INTERVAL.toMillis())
+                    userId = selectedUserInteractor.getSelectedUserId()
+                }
 
                 // This callback needs to be invoked after we show the lockscreen (or decide not to
                 // show it) otherwise System UI will crash in 20 seconds, as a security measure.

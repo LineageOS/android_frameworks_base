@@ -16,6 +16,9 @@
 
 package com.android.server.am;
 
+import static com.android.server.am.TestUtils.GB;
+import static com.android.server.am.TestUtils.MB;
+import static com.android.server.am.TestUtils.MEM_MARGIN;
 import static com.android.server.am.TestUtils.dataFile;
 import static com.android.server.am.TestUtils.expectAtLeast;
 import static com.android.server.am.TestUtils.expectThat;
@@ -100,10 +103,6 @@ public class MemoryLimiterTest {
     // should not change for the duration of the test.
     private int mUid;
 
-    // Two convenience constants, 1MB and 1GB, and a function to express GB as MB.
-    static final long MB = 1024L * 1024;
-    static final long GB = 1024L * MB;
-
     // The mapping between process states and sizes is arbitrary.  Constants are declared to
     // make it more obvious in the test routine just what the memory limit will be.
     @ProcessState
@@ -146,14 +145,6 @@ public class MemoryLimiterTest {
     // The memory that makes a process about 60% of memory.high. Two processes this size will
     // exceed the 100MB mem limit but not the mem+swap limit.
     private static final long MEM_HALF_HIGH = 60 * MB;
-
-    // The memory margin granted to a process that exceeds memory.high.  The margin does not
-    // affect the anon+swap limit but it gives the process extra headroom to run and possibly shed
-    // memory.
-    // TODO: This value is defined in the native layer and is not exposed to the Java layer except
-    // right here, for these tests.  Expose the value formally or find a way to avoid relying on
-    // it in tests.
-    private static final long MEM_MARGIN = 100 * MB;
 
     // The limits for an FG process.
     private static final Limits limitsFG = new Limits(LIMIT_MEM * MB, LIMIT_SWAP * MB);

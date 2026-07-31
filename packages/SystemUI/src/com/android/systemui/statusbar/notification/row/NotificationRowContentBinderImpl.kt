@@ -357,6 +357,8 @@ constructor(
         this.userProfileBadgeProvider = userProfileBadgeProvider
     }
 
+    // TODO(b/539669861): Refactor AsyncInflationTask to avoid StaticFieldLeak.
+    @Suppress("StaticFieldLeak")
     class AsyncInflationTask(
         private val inflationExecutor: Executor,
         private val inflateSynchronously: Boolean,

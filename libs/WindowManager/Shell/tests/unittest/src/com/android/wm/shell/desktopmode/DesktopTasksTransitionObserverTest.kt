@@ -616,6 +616,46 @@ class DesktopTasksTransitionObserverTest : ShellTestCase() {
         verify(taskRepository).clearRememberedBoundsRatio(packageName)
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_REMEMBERED_BOUNDS)
+    fun onTransitionReady_emptyTransitionWithTargetTaskId_updatesRememberedBounds() {
+        val mockTransition = mock<IBinder>()
+        val endBounds = Rect(10, 20, 120, 130)
+        val stableBounds = Rect(0, 0, 200, 200)
+        val packageName = "package"
+        val taskId = 1
+        val task =
+            createTaskInfo(taskId, WINDOWING_MODE_FREEFORM).apply {
+                baseActivity = ComponentName(packageName, "component.name")
+                configuration.windowConfiguration.bounds.set(endBounds)
+            }
+        val displayLayout = mock<DisplayLayout>()
+        whenever(displayLayout.getStableBoundsForDesktopMode(any())).thenAnswer {
+            (it.arguments[0] as Rect).set(stableBounds)
+        }
+        whenever(displayController.getDisplayLayout(task.displayId)).thenReturn(displayLayout)
+        whenever(shellTaskOrganizer.getRunningTaskInfo(taskId)).thenReturn(task)
+
+        transitionObserver.addPendingUserBoundsChangeTransition(mockTransition, taskId)
+
+        // Empty transition without any task changes
+        val emptyTransitionInfo = TransitionInfo(WindowManager.TRANSIT_CHANGE, /* flags= */ 0)
+        transitionObserver.onTransitionReady(
+            transition = mockTransition,
+            info = emptyTransitionInfo,
+        )
+
+        val expectedBoundsRatio =
+            RectF(
+                (endBounds.left - stableBounds.left).toFloat() / stableBounds.width(),
+                (endBounds.top - stableBounds.top).toFloat() / stableBounds.height(),
+                (endBounds.right - stableBounds.left).toFloat() / stableBounds.width(),
+                (endBounds.bottom - stableBounds.top).toFloat() / stableBounds.height(),
+            )
+
+        verify(taskRepository).setRememberedBoundsRatio(packageName, expectedBoundsRatio)
+    }
+
     private fun createBackNavigationTransition(
         task: RunningTaskInfo?,
         type: Int = TRANSIT_TO_BACK,

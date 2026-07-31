@@ -48,8 +48,16 @@ interface IClockManagerService {
      *
      * @hide
      */
-    @EnforcePermission("WRITE_SECURE_SETTINGS")
+    @RequiresNoPermission
     ClockInstance getClockInstance(int userId);
+
+    /**
+     * Return the clock description for the given user's clock.
+     *
+     * @hide
+     */
+    @RequiresNoPermission
+    ClockDescription getClockDescription(int userId);
 
     /**
      * Return a file descriptor for the file that contains the clock description for the given

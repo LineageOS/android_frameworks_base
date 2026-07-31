@@ -44,10 +44,11 @@ import javax.inject.Inject
  * ContentProviders support injection into member variables - _not_ constructors.
  */
 abstract class SystemUIAppComponentFactoryBase : AppComponentFactory() {
+    // TODO(b/539669861): Refactor static initializer field to avoid StaticFieldLeak.
     companion object {
         private const val TAG = "AppComponentFactory"
         // Must be static due to http://b/141008541.
-        var systemUIInitializer: SystemUIInitializer? = null
+        @Suppress("StaticFieldLeak") var systemUIInitializer: SystemUIInitializer? = null
     }
 
     @set:Inject lateinit var componentHelper: ContextComponentHelper

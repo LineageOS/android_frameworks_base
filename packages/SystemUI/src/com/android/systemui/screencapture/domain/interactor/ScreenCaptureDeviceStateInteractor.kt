@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,20 +14,26 @@
  * limitations under the License.
  */
 
-package com.android.systemui.screencapture.sharescreen.domain.interactor
+package com.android.systemui.screencapture.domain.interactor
 
-import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.screencapture.data.repository.ScreenCaptureDeviceStateRepository
 import javax.inject.Inject
+import kotlinx.coroutines.flow.StateFlow
 
+/**
+ * Foundational interactor for checking device-level feature support within the screen capture
+ * domain.
+ */
 @SysUISingleton
-class ScreenCaptureShareScreenFeaturesInteractor
+class ScreenCaptureDeviceStateInteractor
 @Inject
-constructor(private val screenCaptureDeviceStateRepository: ScreenCaptureDeviceStateRepository) {
+constructor(private val repository: ScreenCaptureDeviceStateRepository) {
 
-    val isLargeScreenSharingEnabled: Boolean
-        get() =
-            Flags.largeScreenSharing() &&
-                screenCaptureDeviceStateRepository.isLargeScreen.value == true
+    /** Emits `true` if the device is currently in a large-screen configuration. */
+    val isLargeScreen: StateFlow<Boolean> = repository.isLargeScreen
+
+    /** The current snapshot value of whether the device is in a large-screen configuration. */
+    val isLargeScreenValue: Boolean
+        get() = repository.isLargeScreen.value
 }

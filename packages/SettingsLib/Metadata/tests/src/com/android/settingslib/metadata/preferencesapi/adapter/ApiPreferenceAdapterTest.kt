@@ -36,6 +36,7 @@ import com.android.settingslib.metadata.preferencesapi.types.AnyString
 import com.android.settingslib.metadata.preferencesapi.types.AnyInt
 import com.android.settingslib.datastore.KeyValueStore
 import com.android.settingslib.datastore.NoOpKeyedObservable
+import com.android.settingslib.metadata.ReadWritePermit
 import com.android.settingslib.metadata.SensitivityLevel
 import com.android.settingslib.metadata.preferenceHierarchy
 import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
@@ -48,6 +49,7 @@ import kotlinx.coroutines.CoroutineScope
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
+import org.robolectric.shadows.ShadowBinder
 import org.robolectric.RobolectricTestRunner
 import com.google.common.truth.Truth.assertThat
 
@@ -258,6 +260,64 @@ class ApiPreferenceAdapterTest {
     }
 
     @Test
+    fun testAdapter_PreferenceWritePermitMapping() {
+        runBlocking {
+            val fakePref = FakeWritePermitPreference()
+            val adapter = ApiPreferenceAdapter.create(context, fakePref) as ApiPreference<Boolean, Boolean>
+
+            assertThat(adapter.set).isNotNull()
+            assertThat(adapter.set?.valuePreconditions).hasSize(1)
+            val precondition = adapter.set!!.valuePreconditions[0]
+            assertThat(precondition.getDescription(context)).isEqualTo("Legacy getWritePermit check")
+
+            val opContext = ApiOperationContext(
+                context = context,
+                apiContext = mock<ApiContext>(),
+                parameters = ValidatedKeyParameters.EMPTY
+            )
+
+            // Allowed by default (permitVal = ALLOW)
+            assertThat(precondition.evaluate(opContext, true)).isEqualTo(Allowed)
+
+            // Disallowed should return Custom with enabled description
+            fakePref.permitVal = ReadWritePermit.DISALLOW
+            val result = precondition.evaluate(opContext, true)
+            assertThat(result).isInstanceOf(Custom::class.java)
+            assertThat((result as Custom).getReason(context)).isEqualTo("Fake enabled description")
+
+            // Disallowed with empty description should return default message
+            fakePref.enabledDescVal = ""
+            val resultEmptyDesc = precondition.evaluate(opContext, true)
+            assertThat(resultEmptyDesc).isInstanceOf(Custom::class.java)
+            assertThat((resultEmptyDesc as Custom).getReason(context)).isEqualTo("Write disallowed")
+        }
+    }
+
+    @Test
+    fun testAdapter_GeneralWritePermitMapping() {
+        runBlocking {
+            val fakePref = FakeWritePermitPreference()
+            val adapter = ApiPreferenceAdapter.create(context, fakePref) as ApiPreference<Boolean, Boolean>
+
+            val mockApiContext = mock<ApiContext>()
+            ShadowBinder.setCallingPid(123)
+            ShadowBinder.setCallingUid(456)
+
+            // If general permit is null, should default to base permit (ALLOW since supportsWrite is true and no preconditions)
+            fakePref.generalPermitVal = null
+            assertThat(adapter.getWritePermit(context, mockApiContext)).isEqualTo(ReadWritePermit.ALLOW)
+
+            // If general permit is DISALLOW, should return DISALLOW
+            fakePref.generalPermitVal = ReadWritePermit.DISALLOW
+            assertThat(adapter.getWritePermit(context, mockApiContext)).isEqualTo(ReadWritePermit.DISALLOW)
+
+            // If general permit is ALLOW, should return ALLOW
+            fakePref.generalPermitVal = ReadWritePermit.ALLOW
+            assertThat(adapter.getWritePermit(context, mockApiContext)).isEqualTo(ReadWritePermit.ALLOW)
+        }
+    }
+
+    @Test
     fun testAdapter_TypeMapping() {
         // Boolean (object & primitive) maps to AnyBoolean
         val fakeBool = FakePreferenceWithType(Boolean::class.javaObjectType)
@@ -443,5 +503,31 @@ class ApiPreferenceAdapterTest {
         override fun getMinValue(context: Context) = 10
         override fun getMaxValue(context: Context) = 50
         override fun getIncrementStep(context: Context) = 5
+    }
+
+    class FakeWritePermitPreference : PersistentPreference<Boolean> {
+        override val key = "write_permit_pref"
+        override val purpose = 0
+        override val valueType = Boolean::class.javaObjectType
+        override val supportsWrite = true
+
+        var permitVal = ReadWritePermit.ALLOW
+        var generalPermitVal: Int? = null
+        var enabledDescVal = "Fake enabled description"
+
+        override fun getWritePermit(
+            context: Context,
+            callingPid: Int,
+            callingUid: Int
+        ): Int? = generalPermitVal
+
+        override fun getWritePermit(
+            context: Context,
+            value: Boolean?,
+            callingPid: Int,
+            callingUid: Int
+        ): Int = permitVal
+
+        override fun getEnabledDescription() = enabledDescVal
     }
 }

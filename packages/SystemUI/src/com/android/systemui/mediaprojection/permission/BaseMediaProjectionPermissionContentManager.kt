@@ -157,6 +157,25 @@ private class OptionsAdapter(context: Context, private val options: List<ScreenS
             )
             titleTextView.isEnabled = false
         }
+
+        if (parent is android.widget.ListView) {
+            parent.itemsCanFocus = true
+            // Suppress the generic list selector so it doesn't double-draw over our item
+            // backgrounds
+            parent.selector =
+                android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+        }
+
+        val backgroundDrawable =
+            when {
+                options.size == 1 -> context.getDrawable(R.drawable.settingslib_entry_bg_off)
+                position == 0 -> context.getDrawable(R.drawable.settingslib_entry_bg_off_start)
+                position == options.size - 1 ->
+                    context.getDrawable(R.drawable.settingslib_entry_bg_off_end)
+                else -> context.getDrawable(R.drawable.settingslib_entry_bg_off_middle)
+            }?.mutate()
+        view.background = backgroundDrawable
+
         return view
     }
 }

@@ -24,11 +24,8 @@ import android.os.UserManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.screencapture.sharescreen.domain.interactor.ScreenCaptureShareScreenFeaturesInteractor
+import com.android.systemui.screencapture.data.repository.ScreenCaptureDeviceStateRepository
 import com.android.systemui.settings.UserTracker
-import com.android.systemui.util.mockito.any
-import com.android.systemui.util.mockito.mock
-import com.android.systemui.util.mockito.whenever
 import com.android.users.UserType
 import com.android.users.UserType.CLONED
 import com.android.users.UserType.MAIN
@@ -42,10 +39,14 @@ import com.google.common.truth.Truth.assertThat
 import java.util.Optional
 import java.util.function.Consumer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 @SmallTest
@@ -54,10 +55,15 @@ class ShellRecentTaskListProviderTest : SysuiTestCase() {
     private val dispatcher = Dispatchers.Unconfined
     private val recentTasks: RecentTasks = mock()
     private val userTracker: UserTracker = mock()
-    private val userManager: UserManager = mock {
-        whenever(getUserInfo(anyInt())).thenReturn(mock())
+    private val userManager: UserManager = mock()
+    private val isLargeScreenFlow = MutableStateFlow(false)
+    private val deviceStateRepository: ScreenCaptureDeviceStateRepository = mock()
+
+    init {
+        whenever(userManager.getUserInfo(anyInt())).thenReturn(mock())
+        whenever(deviceStateRepository.isLargeScreen).thenReturn(isLargeScreenFlow)
     }
-    private val screenShareFeatureInteractor: ScreenCaptureShareScreenFeaturesInteractor = mock()
+
     private val recentTaskListProvider =
         ShellRecentTaskListProvider(
             dispatcher,
@@ -65,12 +71,12 @@ class ShellRecentTaskListProviderTest : SysuiTestCase() {
             Optional.of(recentTasks),
             userTracker,
             userManager,
-            screenShareFeatureInteractor,
+            deviceStateRepository,
         )
 
     @Test
     fun loadRecentTasks_largeScreen_firstTaskIsForeground() {
-        whenever(screenShareFeatureInteractor.isLargeScreenSharingEnabled).thenReturn(true)
+        isLargeScreenFlow.value = true
         givenRecentTasks(
             createSingleTask(taskId = 1, isVisible = true),
             createSingleTask(taskId = 2, isVisible = true),
@@ -86,7 +92,7 @@ class ShellRecentTaskListProviderTest : SysuiTestCase() {
 
     @Test
     fun loadRecentTasks_typeDesk_largeScreen_firstTaskInDeskIsForeground() {
-        whenever(screenShareFeatureInteractor.isLargeScreenSharingEnabled).thenReturn(true)
+        isLargeScreenFlow.value = true
         givenRecentTasks(createDeskTask(taskIds = listOf(1, 2, 3), isVisible = true))
 
         val result = runBlocking { recentTaskListProvider.loadRecentTasks() }
@@ -97,7 +103,7 @@ class ShellRecentTaskListProviderTest : SysuiTestCase() {
 
     @Test
     fun loadRecentTasks_typeDesk_notLargeScreen_secondTaskInDeskIsForeground() {
-        whenever(screenShareFeatureInteractor.isLargeScreenSharingEnabled).thenReturn(false)
+        isLargeScreenFlow.value = false
         givenRecentTasks(createDeskTask(taskIds = listOf(1, 2, 3), isVisible = true))
 
         val result = runBlocking { recentTaskListProvider.loadRecentTasks() }
@@ -108,7 +114,7 @@ class ShellRecentTaskListProviderTest : SysuiTestCase() {
 
     @Test
     fun loadRecentTasks_hiddenFullscreenAndVisibleDesk_largeScreen_identifiesDeskTaskAsForeground() {
-        whenever(screenShareFeatureInteractor.isLargeScreenSharingEnabled).thenReturn(true)
+        isLargeScreenFlow.value = true
         givenRecentTasks(
             createSingleTask(taskId = 1, isVisible = false),
             createDeskTask(taskIds = listOf(2, 3), isVisible = true),
@@ -323,12 +329,10 @@ class ShellRecentTaskListProviderTest : SysuiTestCase() {
         isVisible: Boolean = false,
         userType: UserType = MAIN,
     ): GroupedTaskInfo {
-        val userInfo =
-            mock<UserInfo> {
-                whenever(isCloneProfile).thenReturn(userType == CLONED)
-                whenever(isManagedProfile).thenReturn(userType == WORK)
-                whenever(isPrivateProfile).thenReturn(userType == PRIVATE)
-            }
+        val userInfo = mock<UserInfo>()
+        whenever(userInfo.isCloneProfile).thenReturn(userType == CLONED)
+        whenever(userInfo.isManagedProfile).thenReturn(userType == WORK)
+        whenever(userInfo.isPrivateProfile).thenReturn(userType == PRIVATE)
         whenever(userManager.getUserInfo(userId)).thenReturn(userInfo)
         return GroupedTaskInfo.forFullscreenTasks(
             createTaskInfo(taskId, userId, isVisible),

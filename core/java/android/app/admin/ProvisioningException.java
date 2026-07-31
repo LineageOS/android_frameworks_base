@@ -16,7 +16,6 @@
 
 package android.app.admin;
 
-
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;

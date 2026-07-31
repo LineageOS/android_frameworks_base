@@ -255,10 +255,7 @@ public class PrinterSetupTest extends PrintSpoolerBaseTest {
 
     @Test
     @LargeTest
-    @RequiresFlagsEnabled({
-        android.print.flags.Flags.FLAG_ENABLE_SETUP_ACTIVITY,
-        Flags.FLAG_SETUP_UI_FIXES
-    })
+    @RequiresFlagsEnabled({Flags.FLAG_SETUP_UI_FIXES})
     public void testSetupStubPrinterNoResult() throws Exception {
         final StubbablePrinterDiscoverySession[] session = new StubbablePrinterDiscoverySession[1];
         final PrintAttributes[] printAttributes = new PrintAttributes[1];
@@ -311,10 +308,7 @@ public class PrinterSetupTest extends PrintSpoolerBaseTest {
 
     @Test
     @LargeTest
-    @RequiresFlagsEnabled({
-        android.print.flags.Flags.FLAG_ENABLE_SETUP_ACTIVITY,
-        Flags.FLAG_SETUP_UI_FIXES
-    })
+    @RequiresFlagsEnabled({Flags.FLAG_SETUP_UI_FIXES})
     public void testSetupStubPrinterCancelResult() throws Exception {
         final StubbablePrinterDiscoverySession[] session = new StubbablePrinterDiscoverySession[1];
         final PrintAttributes[] printAttributes = new PrintAttributes[1];
@@ -370,10 +364,7 @@ public class PrinterSetupTest extends PrintSpoolerBaseTest {
 
     @Test
     @LargeTest
-    @RequiresFlagsEnabled({
-        android.print.flags.Flags.FLAG_ENABLE_SETUP_ACTIVITY,
-        Flags.FLAG_SETUP_UI_FIXES
-    })
+    @RequiresFlagsEnabled({Flags.FLAG_SETUP_UI_FIXES})
     public void testSetupStubPrinterChooseSelectionAfterOkResult() throws Exception {
         final StubbablePrinterDiscoverySession[] session = new StubbablePrinterDiscoverySession[1];
         final PrintAttributes[] printAttributes = new PrintAttributes[1];
@@ -449,10 +440,7 @@ public class PrinterSetupTest extends PrintSpoolerBaseTest {
 
     @Test
     @LargeTest
-    @RequiresFlagsEnabled({
-        android.print.flags.Flags.FLAG_ENABLE_SETUP_ACTIVITY,
-        Flags.FLAG_SETUP_UI_FIXES
-    })
+    @RequiresFlagsEnabled({Flags.FLAG_SETUP_UI_FIXES})
     public void testSetupStubPrinterNoSelectionAfterOkResult() throws Exception {
         final StubbablePrinterDiscoverySession[] session = new StubbablePrinterDiscoverySession[1];
         final PrintAttributes[] printAttributes = new PrintAttributes[1];
@@ -528,9 +516,6 @@ public class PrinterSetupTest extends PrintSpoolerBaseTest {
 
     @Test
     @LargeTest
-    @RequiresFlagsEnabled({
-        android.print.flags.Flags.FLAG_ENABLE_SETUP_ACTIVITY,
-    })
     public void testSetupWithCapabilities() throws Exception {
         final StubbablePrinterDiscoverySession[] session = new StubbablePrinterDiscoverySession[1];
         final PrintAttributes[] printAttributes = new PrintAttributes[1];
@@ -618,9 +603,6 @@ public class PrinterSetupTest extends PrintSpoolerBaseTest {
 
     @Test
     @LargeTest
-    @RequiresFlagsEnabled({
-        android.print.flags.Flags.FLAG_ENABLE_SETUP_ACTIVITY,
-    })
     public void testSetupNoCapabilities() throws Exception {
         final StubbablePrinterDiscoverySession[] session = new StubbablePrinterDiscoverySession[1];
         final PrintAttributes[] printAttributes = new PrintAttributes[1];
@@ -711,10 +693,7 @@ public class PrinterSetupTest extends PrintSpoolerBaseTest {
 
     @Test
     @LargeTest
-    @RequiresFlagsEnabled({
-        android.print.flags.Flags.FLAG_ENABLE_SETUP_ACTIVITY,
-        Flags.FLAG_SETUP_UI_FIXES
-    })
+    @RequiresFlagsEnabled({Flags.FLAG_SETUP_UI_FIXES})
     public void testSetupReturnsAlternatePrinter() throws Exception {
         final StubbablePrinterDiscoverySession[] session = new StubbablePrinterDiscoverySession[1];
         final PrintAttributes[] printAttributes = new PrintAttributes[1];
@@ -778,10 +757,7 @@ public class PrinterSetupTest extends PrintSpoolerBaseTest {
 
     @Test
     @LargeTest
-    @RequiresFlagsEnabled({
-        android.print.flags.Flags.FLAG_ENABLE_SETUP_ACTIVITY,
-        Flags.FLAG_SETUP_UI_FIXES
-    })
+    @RequiresFlagsEnabled({Flags.FLAG_SETUP_UI_FIXES})
     public void testSetupOkButStillNeedsSetup() throws Exception {
         final StubbablePrinterDiscoverySession[] session = new StubbablePrinterDiscoverySession[1];
         final PrintAttributes[] printAttributes = new PrintAttributes[1];
@@ -830,10 +806,7 @@ public class PrinterSetupTest extends PrintSpoolerBaseTest {
 
     @Test
     @LargeTest
-    @RequiresFlagsEnabled({
-        android.print.flags.Flags.FLAG_ENABLE_SETUP_ACTIVITY,
-        Flags.FLAG_SETUP_UI_FIXES
-    })
+    @RequiresFlagsEnabled({Flags.FLAG_SETUP_UI_FIXES})
     public void testAsyncUpdateDuringSetup() throws Exception {
         final StubbablePrinterDiscoverySession[] session = new StubbablePrinterDiscoverySession[1];
         final PrintAttributes[] printAttributes = new PrintAttributes[1];

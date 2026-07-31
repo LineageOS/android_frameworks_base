@@ -16,7 +16,6 @@
 
 package com.android.server.contentrestriction
 
-import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import java.io.File
@@ -29,8 +28,8 @@ import org.junit.runner.RunWith
 /**
  * Unit tests for [ContentRestrictionSettings].
  *
- * Build/Install/Run:
- * atest FrameworksMockingServicesTests:com.android.server.contentrestriction.ContentRestrictionSettingsTest
+ * Build/Install/Run: atest
+ * FrameworksMockingServicesTests:com.android.server.contentrestriction.ContentRestrictionSettingsTest
  */
 @RunWith(AndroidJUnit4::class)
 class ContentRestrictionSettingsTest {
@@ -41,7 +40,8 @@ class ContentRestrictionSettingsTest {
     @Before
     fun setUp() {
         // Creating a temporary folder to enable access.
-        tempContentRestrictionDir = Files.createTempDirectory("tempContentRestrictionFolder").toFile()
+        tempContentRestrictionDir =
+            Files.createTempDirectory("tempContentRestrictionFolder").toFile()
         mContentRestrictionSettings = ContentRestrictionSettings(tempContentRestrictionDir)
     }
 
@@ -102,10 +102,7 @@ class ContentRestrictionSettingsTest {
     fun saveAndLoadContentRestrictionUserData_hasPackages_retrievesUserDataCorrectly() {
         // Get and set user data
         val packages =
-                mapOf(
-                        "source1" to listOf("package1", "package2"),
-                        "source2" to listOf("package3"),
-                )
+            mapOf("source1" to listOf("package1", "package2"), "source2" to listOf("package3"))
         mContentRestrictionSettings.updateUserData(1, true, packages)
 
         // Save, change and load user data
@@ -130,7 +127,8 @@ class ContentRestrictionSettingsTest {
                     <unknown_tag>some value</unknown_tag>
                 </contentrestriction_user_data>
             </contentrestriction_data>
-            """.trimIndent()
+            """
+                .trimIndent()
         )
 
         mContentRestrictionSettings.loadUserData()

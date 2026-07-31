@@ -66,8 +66,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executor;
 
@@ -91,6 +93,11 @@ public final class DataLeakPreventionService {
      */
     private static final long SYNTHETIC_READ_THRESHOLD_MS = 200;
 
+    /**
+     * The threshold in milliseconds after which pre-evaluated clipboard write events are evicted.
+     */
+    private static final long CLIPBOARD_WRITE_EVENT_CACHING_THRESHOLD_MS = 60 * 60 * 1000;
+
     private final Context mContext;
     private final PackageManager mPackageManager;
 
@@ -113,23 +120,27 @@ public final class DataLeakPreventionService {
     final DataLeakPreventionManagerInternal mLocalService =
             new DataLeakPreventionManagerInternalImpl();
 
+    private static final int NON_DLP_MANAGED_USER = -1000;
+
     private final ActivityInterceptorCallback mActivityInterceptorCallback =
             new DataLeakPreventionActivityInterceptorCallback(mLocalService);
 
-    // No user is managed by default.
+    /** The clipboard write events keyed by device ID that have been pre-evaluated. */
     @GuardedBy("getLockObject()")
-    private int mCurrentUserId = -1000;
+    private final Map<Integer, ClipboardWriteEvent> mPreEvaluatedClipboardWriteEvents =
+            new HashMap<>();
+
+    // No user is managed by default. This represents the currently active managed user that has
+    // DataLeakPrevention rules enabled. At the moment, there should only be one active user
+    // (including profile) at the foreground.
+    @GuardedBy("getLockObject()")
+    private int mCurrentUserId = NON_DLP_MANAGED_USER;
 
     @GuardedBy("getLockObject()")
     private List<FastRule> mCachedPolicy = Collections.emptyList();
 
     @GuardedBy("getLockObject()")
     private int mPolicySizeBytes;
-
-    /** The clipboard write event that has been pre-evaluated. */
-    @GuardedBy("getLockObject()")
-    @VisibleForTesting
-    ClipboardWriteEvent mPreEvaluatedClipboardWriteEvent;
 
     public DataLeakPreventionService(@NonNull Context context) {
         this(context, BackgroundThread.getExecutor());
@@ -146,12 +157,27 @@ public final class DataLeakPreventionService {
             extends DataLeakPreventionManagerInternal {
         @Override
         public void onDataLeakPreventionRulesPolicyChanged(
-                @UserIdInt int userId, @NonNull DataLeakPreventionRules policy) {
+                @UserIdInt int userId, @Nullable DataLeakPreventionRules policy) {
             UserManagerInternal userManagerInternal =
                     LocalServices.getService(UserManagerInternal.class);
             if (userManagerInternal != null && !userManagerInternal.isUserRunning(userId)) {
+                Slog.e(
+                        TAG,
+                        userId
+                                + " is not the currently running user, cannot set Data Leak"
+                                + " Prevention policies."
+                                + policy);
                 throw new UnsupportedOperationException(
                         "Policy cannot be set for a non-active user.");
+            }
+
+            if (policy == null) {
+                synchronized (getLockObject()) {
+                    // NOTE: Omit passing a user ID here because this function should only be called
+                    // by current active managed user.
+                    clearDataLeakPreventionPolicies();
+                }
+                return;
             }
 
             List<DataLeakPreventionRule> originalRules = policy.getRules();
@@ -266,13 +292,38 @@ public final class DataLeakPreventionService {
         }
 
         @Override
-        public boolean checkScreenCaptureAction(@UserIdInt int userId) {
-            // TODO: b/522112506 - Evaluate DLP policy.
-            // Fallback to AE policy.
-            synchronized (getLockObject()) {
-                return !mScreenCaptureDisallowedUsers.contains(userId)
-                        && !mScreenCaptureDisallowedUsers.contains(UserHandle.USER_ALL);
+        public boolean isScreenCaptureDisallowed(int sourceAppUid) {
+            int userId = UserHandle.getUserId(sourceAppUid);
+            if (!isScreenCaptureDlpEnabledInternal(userId)) {
+                // Fallback to AE policy.
+                synchronized (getLockObject()) {
+                    return mScreenCaptureDisallowedUsers.contains(userId)
+                            || mScreenCaptureDisallowedUsers.contains(UserHandle.USER_ALL);
+                }
             }
+
+            String[] sourcePackages = mPackageManager.getPackagesForUid(sourceAppUid);
+            if (ArrayUtils.isEmpty(sourcePackages)) {
+                return false;
+            }
+            for (String sourcePackage : sourcePackages) {
+                List<FastRule> rules =
+                        evaluateDataLeakPreventionWithSourceAndActionType(
+                                userId, sourcePackage, TransferAction.ACTION_TYPE_SCREEN_CAPTURE);
+                if (rules != null) {
+                    for (FastRule rule : rules) {
+                        int verdict = rule.getOriginalRule().getEnforcementAction().getVerdict();
+                        // Also redact the window even if the verdict is BLOCKED here,
+                        // because target app is not known, hence cannot influence target app's
+                        // screen capture UX to interrupt the capture.
+                        if (verdict == EnforcementAction.VERDICT_BLOCKED
+                                || verdict == EnforcementAction.VERDICT_REDACTED) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
         }
 
         @Override
@@ -346,7 +397,10 @@ public final class DataLeakPreventionService {
 
         @Override
         public boolean isCheckOnClipboardReadRequired(
-                @UserIdInt int userId, @NonNull String sourcePackage, @NonNull ClipData clipData) {
+                @UserIdInt int userId,
+                @NonNull String sourcePackage,
+                int deviceId,
+                @NonNull ClipData clipData) {
             Instant eventTime = Instant.now();
             if (isClipDataExemptedFromDataLeakPrevention(clipData)) {
                 return false;
@@ -357,11 +411,18 @@ public final class DataLeakPreventionService {
                             userId, sourcePackage, TransferAction.ACTION_TYPE_DATA_TRANSFER);
             synchronized (getLockObject()) {
                 if (userId == mCurrentUserId) {
-                    mPreEvaluatedClipboardWriteEvent =
+                    mPreEvaluatedClipboardWriteEvents.put(
+                            deviceId,
                             rules != null
                                     ? new ClipboardWriteEvent(
                                             userId, eventTime, sourcePackage, rules, clipData)
-                                    : null;
+                                    : null);
+                    Instant threshold =
+                            eventTime.minusMillis(CLIPBOARD_WRITE_EVENT_CACHING_THRESHOLD_MS);
+                    mPreEvaluatedClipboardWriteEvents
+                            .values()
+                            .removeIf(
+                                    event -> event == null || event.mEventTime.isBefore(threshold));
                 } else {
                     rules = null;
                 }
@@ -373,18 +434,20 @@ public final class DataLeakPreventionService {
         public boolean precheckClipboardReadAction(
                 @NonNull String sourcePackage,
                 @UserIdInt int targetUserId,
-                @NonNull String targetPackage) {
+                @NonNull String targetPackage,
+                int deviceId) {
             return checkClipboardReadInternal(
-                    sourcePackage, targetUserId, targetPackage, /* isPreCheck= */ true);
+                    sourcePackage, targetUserId, targetPackage, deviceId, /* isPreCheck= */ true);
         }
 
         @Override
         public boolean checkClipboardReadAction(
                 @NonNull String sourcePackage,
                 @UserIdInt int targetUserId,
-                @NonNull String targetPackage) {
+                @NonNull String targetPackage,
+                int deviceId) {
             return checkClipboardReadInternal(
-                    sourcePackage, targetUserId, targetPackage, /* isPreCheck= */ false);
+                    sourcePackage, targetUserId, targetPackage, deviceId, /* isPreCheck= */ false);
         }
 
         @Override
@@ -417,12 +480,13 @@ public final class DataLeakPreventionService {
             @NonNull String sourcePackage,
             @UserIdInt int targetUserId,
             @NonNull String targetPackage,
+            int deviceId,
             boolean isPreCheck) {
         Instant eventTime = Instant.now();
         ClipboardWriteEvent writeEvent;
         int currentUserId;
         synchronized (getLockObject()) {
-            writeEvent = mPreEvaluatedClipboardWriteEvent;
+            writeEvent = mPreEvaluatedClipboardWriteEvents.get(deviceId);
             currentUserId = mCurrentUserId;
         }
         if (writeEvent == null) {
@@ -789,6 +853,14 @@ public final class DataLeakPreventionService {
         return mLock;
     }
 
+    @VisibleForTesting
+    @Nullable
+    ClipboardWriteEvent getPreEvaluatedClipboardWriteEvent(int deviceId) {
+        synchronized (getLockObject()) {
+            return mPreEvaluatedClipboardWriteEvents.get(deviceId);
+        }
+    }
+
     private int getUserAffiliatedState(int userId, int destUserId) {
         if (userId == destUserId) {
             return DestinationMatcher.USER_AFFILIATED_STATE_SELF;
@@ -912,5 +984,13 @@ public final class DataLeakPreventionService {
                 rulesEvaluatedCount,
                 enforcementProto,
                 matchedRuleId);
+    }
+
+    @GuardedBy("getLockObject()")
+    private void clearDataLeakPreventionPolicies() {
+        mCurrentUserId = NON_DLP_MANAGED_USER;
+        mCachedPolicy = Collections.emptyList();
+        mPolicySizeBytes = 0;
+        mPreEvaluationCache.evictAll();
     }
 }

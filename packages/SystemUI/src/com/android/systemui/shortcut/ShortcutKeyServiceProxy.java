@@ -46,6 +46,8 @@ public class ShortcutKeyServiceProxy extends IShortcutService.Stub {
         }
     }
 
+    // TODO(b/539669861): Refactor Handler to avoid memory leak.
+    @SuppressWarnings("HandlerLeak")
     private final class H extends Handler {
         public void handleMessage(Message msg) {
             final int what = msg.what;

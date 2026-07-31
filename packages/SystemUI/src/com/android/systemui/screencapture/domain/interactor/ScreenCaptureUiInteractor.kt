@@ -28,7 +28,6 @@ import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiSource
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiState
-import com.android.systemui.screencapture.data.repository.ScreenCaptureDeviceStateRepository
 import com.android.systemui.screencapture.data.repository.ScreenCaptureUiRepository
 import com.android.systemui.user.data.repository.UserRepository
 import dagger.Lazy
@@ -43,14 +42,14 @@ class ScreenCaptureUiInteractor
 constructor(
     @Application private val context: Context,
     @Application private val applicationScope: CoroutineScope,
-    deviceStateRepository: ScreenCaptureDeviceStateRepository,
+    private val deviceStateInteractor: ScreenCaptureDeviceStateInteractor,
     private val repository: ScreenCaptureUiRepository,
     private val userRepository: UserRepository,
     private val devicePolicyResolver: Lazy<ScreenCaptureDevicePolicyResolver>,
     private val uiEventLogger: UiEventLogger,
 ) {
 
-    val isLargeScreen: StateFlow<Boolean> = deviceStateRepository.isLargeScreen
+    val isLargeScreen: StateFlow<Boolean> = deviceStateInteractor.isLargeScreen
 
     fun uiState(type: ScreenCaptureType): StateFlow<ScreenCaptureUiState> = repository.uiState(type)
 

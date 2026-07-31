@@ -21,6 +21,7 @@ import static android.app.Flags.FLAG_CLOCK_MANAGER_SERVICE;
 import android.annotation.EnforcePermission;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
 import android.app.ActivityManager;
 import android.app.customization.clock.ClockDescription;
@@ -108,10 +109,7 @@ public final class ClockManagerService extends IClockManagerService.Stub {
     public void registerClockChangedListener(IClockManagerCallback listener, int userId) {
         if (listener == null) return;
 
-        final int resolvedUserId = ActivityManager.handleIncomingUser(
-                Binder.getCallingPid(), Binder.getCallingUid(), userId,
-                false /* allowAll */, true /* requireFull */,
-                "registerClockChangedListener", null);
+        final int resolvedUserId = getResolvedUserId(userId, "registerClockChangedListener");
 
         synchronized (mLock) {
             RemoteCallbackList<IClockManagerCallback> listeners = mListeners.get(resolvedUserId);
@@ -128,10 +126,7 @@ public final class ClockManagerService extends IClockManagerService.Stub {
     public void unregisterClockChangedListener(IClockManagerCallback listener, int userId) {
         if (listener == null) return;
 
-        final int resolvedUserId = ActivityManager.handleIncomingUser(
-                Binder.getCallingPid(), Binder.getCallingUid(), userId,
-                false /* allowAll */, true /* requireFull */,
-                "unregisterClockChangedListener", null);
+        final int resolvedUserId = getResolvedUserId(userId, "unregisterClockChangedListener");
 
         synchronized (mLock) {
             RemoteCallbackList<IClockManagerCallback> listeners = mListeners.get(resolvedUserId);
@@ -170,79 +165,47 @@ public final class ClockManagerService extends IClockManagerService.Stub {
     }
 
     /** Returns the clock instance of the currently selected clock for the given user. */
-    @EnforcePermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+    @RequiresNoPermission
+    @Nullable
     @Override
     public ClockInstance getClockInstance(int userId) {
-        getClockInstance_enforcePermission();
-
-        // Validate the user ID against the caller's credentials
-        final int resolvedUserId =
-                ActivityManager.handleIncomingUser(
-                        Binder.getCallingPid(),
-                        Binder.getCallingUid(),
-                        userId,
-                        false /* allowAll */,
-                        true /* requireFull */,
-                        "getClockInstance",
-                        null /* callerPackage */);
+        final int resolvedUserId = getResolvedUserId(userId, "getClockInstance");
 
         AtomicFile atomicFile = getClockDescriptionAtomicFile(resolvedUserId);
 
-        try (FileInputStream fileInputStream = atomicFile.openRead()) {
-            TypedXmlPullParser parser = Xml.resolvePullParser(fileInputStream);
-            int type;
-            do {
-                type = parser.next();
-                if (type == XmlPullParser.START_TAG) {
-                    ClockDescription clockDescription = ClockDescription.restoreFromXml(parser);
-
-                    Map<String, ParcelFileDescriptor> assets = new ArrayMap<>();
-                    List<String> assetNames = clockDescription.getAssetNames();
-
-                    if (assetNames != null) {
-                        File clockDir = getClockAssetsDirectory(resolvedUserId);
-                        for (String assetName : assetNames) {
-                            File assetFile = new File(clockDir, assetName);
-                            if (assetFile.exists()) {
-                                try {
-                                    ParcelFileDescriptor pfd =
-                                            ParcelFileDescriptor.open(
-                                                    assetFile, ParcelFileDescriptor.MODE_READ_ONLY);
-                                    assets.put(assetName, pfd);
-                                } catch (FileNotFoundException e) {
-                                    Slog.w(TAG, "Clock asset not found: " + assetName, e);
-                                }
-                            }
-                        }
-                    }
-
-                    return new ClockInstance(clockDescription, assets);
-                }
-            } while (type != XmlPullParser.END_DOCUMENT);
-        } catch (FileNotFoundException e) {
-            Slog.w(TAG, "no current clock -- first boot?");
-        } catch (NullPointerException
-                | NumberFormatException
-                | XmlPullParserException
-                | IOException
-                | IndexOutOfBoundsException e) {
-            Slog.w(TAG, "failed parsing " + atomicFile.getBaseFile().getName() + " " + e);
+        ClockDescription clockDescription = getClockDescriptionFromXml(atomicFile);
+        if (clockDescription == null) {
+            return null;
         }
-        return null;
+
+        Map<String, ParcelFileDescriptor> assets = new ArrayMap<>();
+        List<String> assetNames = clockDescription.getAssetNames();
+
+        if (assetNames != null && !assetNames.isEmpty()) {
+            File clockDir = getClockAssetsDirectory(resolvedUserId);
+            for (String assetName : assetNames) {
+                File assetFile = new File(clockDir, assetName);
+                if (assetFile.exists()) {
+                    try {
+                        ParcelFileDescriptor pfd =
+                                ParcelFileDescriptor.open(
+                                        assetFile, ParcelFileDescriptor.MODE_READ_ONLY);
+                        assets.put(assetName, pfd);
+                    } catch (FileNotFoundException e) {
+                        Slog.w(TAG, "Clock asset not found: " + assetName, e);
+                    }
+                }
+            }
+        }
+
+        return new ClockInstance(clockDescription, assets);
     }
 
     @RequiresNoPermission
+    @Nullable
     @Override
     public ParcelFileDescriptor getClockDescriptionFile(int userId) {
-        final int resolvedUserId =
-                ActivityManager.handleIncomingUser(
-                        Binder.getCallingPid(),
-                        Binder.getCallingUid(),
-                        userId,
-                        false /* allowAll */,
-                        true /* requireFull */,
-                        "getClockDescriptionFile",
-                        null /* callerPackage */);
+        final int resolvedUserId = getResolvedUserId(userId, "getClockDescriptionFile");
 
         synchronized (mLock) {
             try {
@@ -261,6 +224,16 @@ public final class ClockManagerService extends IClockManagerService.Stub {
         }
     }
 
+    @RequiresNoPermission
+    @Nullable
+    @Override
+    public ClockDescription getClockDescription(int userId) {
+        final int resolvedUserId = getResolvedUserId(userId, "getClockDescription");
+
+        AtomicFile atomicFile = getClockDescriptionAtomicFile(resolvedUserId);
+        return getClockDescriptionFromXml(atomicFile);
+    }
+
     /**
      * Sets the clock with the given description and assets for the given user.
      *
@@ -276,36 +249,29 @@ public final class ClockManagerService extends IClockManagerService.Stub {
             int userId) {
         setClockWithAssets_enforcePermission();
 
-        final int resolvedUserId =
-                ActivityManager.handleIncomingUser(
-                        Binder.getCallingPid(),
-                        Binder.getCallingUid(),
-                        userId,
-                        false /* allowAll */,
-                        true /* requireFull */,
-                        "setClockWithAssets",
-                        null /* callerPackage */);
+        final int resolvedUserId = getResolvedUserId(userId, "setClockWithAssets");
 
         Map<String, ParcelFileDescriptor> assetPipes = new ArrayMap<>();
+        Map<String, File> verifiedAssetFiles = new ArrayMap<>();
+
         List<String> assetNames = description.getAssetNames();
-        if (assetNames != null) {
+        boolean isEmptyAssets = (assetNames == null || assetNames.isEmpty());
+        File clockDir = getClockAssetsDirectory(resolvedUserId);
+        if (!clockDir.exists()) {
+            clockDir.mkdirs();
+        }
+        if (!isEmptyAssets) {
             for (String assetName : assetNames) {
-                if (!isValidAssetName(assetName)) {
-                    throw new SecurityException(
-                            "Attempted path traversal in asset name: " + assetName);
-                }
+                // If this is malicious, it throws SecurityException/IllegalArgumentException.
+                File verifiedFile = getVerifiedAssetFile(clockDir, assetName);
+                verifiedAssetFiles.put(assetName, verifiedFile);
             }
         }
 
-        File clockDir = getClockAssetsDirectory(resolvedUserId);
-        boolean isEmptyAssets = (assetNames == null || assetNames.isEmpty());
         List<AssetTransferTask> transferTasks = new ArrayList<>();
         final long myUpdateToken;
 
         synchronized (mLock) {
-            if (!clockDir.exists()) {
-                clockDir.mkdirs();
-            }
 
             // Generate a unique token for this request
             myUpdateToken = SystemClock.elapsedRealtime();
@@ -316,7 +282,7 @@ public final class ClockManagerService extends IClockManagerService.Stub {
             } else {
                 for (String assetName : assetNames) {
                     try {
-                        File finalFile = new File(clockDir, assetName);
+                        File finalFile = verifiedAssetFiles.get(assetName);
                         File tempFile = File.createTempFile("clock_assets_", ".tmp", clockDir);
 
                         ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createReliablePipe();
@@ -474,13 +440,61 @@ public final class ClockManagerService extends IClockManagerService.Stub {
         }
     }
 
-    /** Prevent path traversal vulnerabilities by enforcing simple file names. */
-    private boolean isValidAssetName(String assetName) {
-        return assetName != null
-                && !assetName.isEmpty()
-                && !assetName.contains("..")
-                && !assetName.contains("/")
-                && !assetName.contains("\\");
+    private int getResolvedUserId(int userId, String methodName) {
+        // Validate the user ID against the caller's credentials
+        return ActivityManager.handleIncomingUser(
+                Binder.getCallingPid(),
+                Binder.getCallingUid(),
+                userId,
+                false /* allowAll */,
+                true /* requireFull */,
+                methodName,
+                null /* callerPackage */);
+    }
+
+    private ClockDescription getClockDescriptionFromXml(AtomicFile atomicFile) {
+        try (FileInputStream fileInputStream = atomicFile.openRead()) {
+            TypedXmlPullParser parser = Xml.resolvePullParser(fileInputStream);
+            int type;
+            do {
+                type = parser.next();
+                if (type == XmlPullParser.START_TAG) {
+                    return ClockDescription.restoreFromXml(parser);
+                }
+            } while (type != XmlPullParser.END_DOCUMENT);
+        } catch (FileNotFoundException e) {
+            Slog.w(TAG, "no current clock -- first boot?");
+        } catch (NullPointerException
+                | NumberFormatException
+                | XmlPullParserException
+                | IOException
+                | IndexOutOfBoundsException e) {
+            Slog.w(TAG, "failed parsing " + atomicFile.getBaseFile().getName() + " " + e);
+        }
+        return null;
+    }
+
+    /** Prevent path traversal or symlinks vulnerabilities. */
+    private File getVerifiedAssetFile(File filesDir, String assetName) {
+        if (assetName == null
+                || assetName.trim().isEmpty()
+                || assetName.contains("..")
+                || assetName.contains("/")
+                || assetName.contains("\\")) {
+            throw new IllegalArgumentException("Invalid asset name format.");
+        }
+        try {
+            java.nio.file.Path basePath = filesDir.getCanonicalFile().toPath();
+            File unsafeTarget = new File(filesDir, assetName);
+            java.nio.file.Path targetPath = unsafeTarget.getCanonicalFile().toPath();
+
+            if (!basePath.equals(targetPath.getParent())) {
+                throw new SecurityException("Invalid asset path.");
+            }
+            return targetPath.toFile();
+        } catch (IOException e) {
+            throw new SecurityException("Unable to resolve asset path.");
+        }
     }
 
     /** Helper class to keep track of pipes and files for the background transfer thread. */

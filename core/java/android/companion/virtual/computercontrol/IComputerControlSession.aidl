@@ -46,13 +46,18 @@ interface IComputerControlSession {
     void launchApplication(in String packageName, in String className);
 
     /** Starts an activity on the trusted virtual display. */
-    void startActivity(in Intent intent, in Bundle options);
+    @nullable
+    ICancellationSignal startActivity(in Intent intent, in Bundle options,
+            in IInteractionResultReceiver receiver);
 
     /** Starts a shortcut on the trusted virtual display. */
-    void startShortcut(in String packageName, in String shortcutId, in Bundle options);
+    @nullable
+    ICancellationSignal startShortcut(in String packageName, in String shortcutId,
+            in Bundle options, in IInteractionResultReceiver receiver);
 
     /** Hand over full control of the automation session to the user. */
-    void handOverApplications();
+    @nullable
+    ICancellationSignal handOverApplications(in IInteractionResultReceiver receiver);
 
     /* Injects a tap event into the trusted virtual display. */
     @nullable

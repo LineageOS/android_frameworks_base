@@ -26,5 +26,6 @@ interface ShortWhisperSceneInteractor {
     val background: UntrustedIconModel?
     val clickAction: EventClickAction?
     val contentDescription: CharSequence?
+    val attributionCallback: (() -> Unit)?
     val currentTimeout: Duration?
 }

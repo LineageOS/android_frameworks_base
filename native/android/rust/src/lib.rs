@@ -35,73 +35,87 @@ use memory_budget_service_aidl::aidl::android::app::IMemoryBudgetService::IMemor
 
 // Re-export the types from bindgen.
 pub use memorybudgetmanager_bindgen::{
-    AMemoryBudgetEvent, AMemoryBudgetResult, AMemoryBudgetWatcherEventMask,
+    MemoryBudgetEvent, MemoryBudgetResult, MemoryBudgetWatcherEventMask,
 };
 
-// Import variants of AMemoryBudgetResult for easier use.
-use AMemoryBudgetResult::*;
+// Import variants of MemoryBudgetResult for easier use.
+use MemoryBudgetResult::*;
 
-/// A safe, reference-counted wrapper around Android's `ALooper`.
+/// A safe, reference-counted wrapper around Android's `Looper`
 pub struct Looper {
-    ptr: NonNull<c_void>,
+    ptr: NonNull<sys::RustLooper>,
 }
 
-// SAFETY: ALooper is thread-safe by design in Android.
+// SAFETY: Looper is thread-safe by design in Android.
 unsafe impl Send for Looper {}
 unsafe impl Sync for Looper {}
 
 impl Looper {
-    /// Wraps a raw `ALooper` pointer.
-    ///
-    /// Automatically increments the reference count via `ALooper_acquire`.
+    /// Wraps a raw `Looper` pointer.
     ///
     /// # Safety
     ///
-    /// The pointer must reference a valid ALooper instance or null.
+    /// The pointer must reference a valid Looper instance or null.
     pub unsafe fn acquire_raw(ptr: *mut c_void) -> Option<Self> {
+        let ptr = unsafe { sys::RustLooper_fromRaw(ptr) };
         let ptr = NonNull::new(ptr)?;
-        // SAFETY: The caller provides a pointer to a valid instance.
-        unsafe { sys::ALooper_acquire(ptr.as_ptr()) };
         Some(Self { ptr })
     }
 
     /// Gets the looper associated with the current thread, if one exists.
     pub fn for_thread() -> Option<Self> {
-        // SAFETY: Always safe to call.
-        let ptr = unsafe { sys::ALooper_forThread() };
-        // SAFETY: `ALooper_forThread()` returns a valid ALooper instance or null.
-        unsafe { Self::acquire_raw(ptr) }
+        let ptr = unsafe { sys::RustLooper_getForThread() };
+        let ptr = NonNull::new(ptr)?;
+        Some(Self { ptr })
     }
 
     /// Checks if the current executing thread is the one driving this Looper.
     pub fn is_current_thread(&self) -> bool {
-        // SAFETY: Always safe to call.
-        let thread_ptr = unsafe { sys::ALooper_forThread() };
-        self.ptr.as_ptr() == thread_ptr
+        unsafe { sys::RustLooper_isCurrentThread(self.ptr.as_ptr()) }
+    }
+
+    /// Adds a file descriptor to be polled by the looper.
+    pub unsafe fn add_fd(
+        &self,
+        fd: c_int,
+        ident: c_int,
+        events: c_int,
+        callback: sys::Looper_callbackFunc,
+        data: *mut c_void,
+    ) -> c_int {
+        unsafe { sys::RustLooper_addFd(self.ptr.as_ptr(), fd, ident, events, callback, data) }
+    }
+
+    /// Removes a file descriptor from the looper.
+    pub unsafe fn remove_fd(&self, fd: c_int) -> c_int {
+        unsafe { sys::RustLooper_removeFd(self.ptr.as_ptr(), fd) }
     }
 }
 
 impl Clone for Looper {
     fn clone(&self) -> Self {
-        unsafe {
-            sys::ALooper_acquire(self.ptr.as_ptr());
-        }
-        Self { ptr: self.ptr }
+        let ptr = unsafe { sys::RustLooper_clone(self.ptr.as_ptr()) };
+        let ptr = NonNull::new(ptr).expect("RustLooper_clone returned null");
+        Self { ptr }
     }
 }
 
 impl Drop for Looper {
     fn drop(&mut self) {
-        unsafe {
-            sys::ALooper_release(self.ptr.as_ptr());
-        }
+        unsafe { sys::RustLooper_free(self.ptr.as_ptr()) };
     }
 }
 
 mod sys {
     use std::os::raw::{c_int, c_void};
 
-    pub type ALooper_callbackFunc =
+    // Opaque type
+    #[repr(C)]
+    pub struct RustLooper {
+        _unused: [u8; 0],
+    }
+
+    pub type Looper_callbackFunc =
         Option<unsafe extern "C" fn(fd: c_int, events: c_int, data: *mut c_void) -> c_int>;
 
     pub const ALOOPER_POLL_CALLBACK: c_int = -2;
@@ -110,28 +124,30 @@ mod sys {
     pub const ALOOPER_EVENT_HANGUP: c_int = 1 << 3;
 
     unsafe extern "C" {
-        pub fn ALooper_acquire(looper: *mut c_void);
-        pub fn ALooper_release(looper: *mut c_void);
-        pub fn ALooper_forThread() -> *mut c_void;
-        pub fn ALooper_addFd(
-            looper: *mut c_void,
+        pub fn RustLooper_getForThread() -> *mut RustLooper;
+        pub fn RustLooper_fromRaw(ptr: *mut c_void) -> *mut RustLooper;
+        pub fn RustLooper_clone(looper: *mut RustLooper) -> *mut RustLooper;
+        pub fn RustLooper_free(looper: *mut RustLooper);
+        pub fn RustLooper_isCurrentThread(looper: *mut RustLooper) -> bool;
+        pub fn RustLooper_addFd(
+            looper: *mut RustLooper,
             fd: c_int,
             ident: c_int,
             events: c_int,
-            callback: ALooper_callbackFunc,
+            callback: Looper_callbackFunc,
             data: *mut c_void,
         ) -> c_int;
-        pub fn ALooper_removeFd(looper: *mut c_void, fd: c_int) -> c_int;
+        pub fn RustLooper_removeFd(looper: *mut RustLooper, fd: c_int) -> c_int;
     }
 }
 
 // Opaque struct for C.
-pub struct AMemoryBudgetWatcher {
+pub struct MemoryBudgetWatcher {
     inner: Arc<WatcherInner>,
 }
 
-type AMemoryBudgetWatcher_onEventsCallback = Option<
-    unsafe extern "C" fn(event_mask: i32, event: *const AMemoryBudgetEvent, userdata: *mut c_void),
+type MemoryBudgetWatcher_onEventsCallback = Option<
+    unsafe extern "C" fn(event_mask: i32, event: *const MemoryBudgetEvent, userdata: *mut c_void),
 >;
 
 struct WatcherInner {
@@ -139,7 +155,7 @@ struct WatcherInner {
     looper: Looper,
     fd_mask: i32,
     debounce_millis: u32,
-    user_callback: AMemoryBudgetWatcher_onEventsCallback,
+    user_callback: MemoryBudgetWatcher_onEventsCallback,
     user_data: *mut c_void,
     package_fd: Option<OwnedFd>,
     process_fd: Option<OwnedFd>,
@@ -167,9 +183,9 @@ fn get_watchers_registry() -> &'static WatcherRegistry {
 
 static G_NEXT_WATCHER_ID: Mutex<usize> = Mutex::new(1);
 
-fn get_cgroup_dir_fd() -> Result<RawFd, AMemoryBudgetResult> {
+fn get_cgroup_dir_fd() -> Result<RawFd, MemoryBudgetResult> {
     let fd = processgroup::processgroup::cgroup::get_attribute_path_file_descriptor();
-    if fd < 0 { Err(AMEMORY_BUDGET_RESULT_ERROR_READING_BUDGET) } else { Ok(fd) }
+    if fd < 0 { Err(MEMORY_BUDGET_RESULT_ERROR_READING_BUDGET) } else { Ok(fd) }
 }
 
 fn safe_openat(dir_fd: RawFd, path: &str) -> Result<OwnedFd, c_int> {
@@ -199,16 +215,16 @@ fn read_budget_value(mut file: &File) -> std::io::Result<i64> {
     val_str.parse::<i64>().map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
 }
 
-// AMemoryBudgetResult implementation
-fn status_to_result(val: i32) -> AMemoryBudgetResult {
+// MemoryBudgetResult implementation
+fn status_to_result(val: i32) -> MemoryBudgetResult {
     match val {
-        0 => AMEMORY_BUDGET_RESULT_SUCCESS,
-        -1 => AMEMORY_BUDGET_RESULT_LIMIT_IS_DISABLED,
-        -2 => AMEMORY_BUDGET_RESULT_ERROR_INVALID_ARGUMENT,
-        -3 => AMEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
-        -4 => AMEMORY_BUDGET_RESULT_ERROR_EXCEEDS_LIMIT,
-        -5 => AMEMORY_BUDGET_RESULT_ERROR_READING_BUDGET,
-        _ => AMEMORY_BUDGET_RESULT_ERROR_READING_BUDGET,
+        0 => MEMORY_BUDGET_RESULT_SUCCESS,
+        -1 => MEMORY_BUDGET_RESULT_LIMIT_IS_DISABLED,
+        -2 => MEMORY_BUDGET_RESULT_ERROR_INVALID_ARGUMENT,
+        -3 => MEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
+        -4 => MEMORY_BUDGET_RESULT_ERROR_EXCEEDS_LIMIT,
+        -5 => MEMORY_BUDGET_RESULT_ERROR_READING_BUDGET,
+        _ => MEMORY_BUDGET_RESULT_ERROR_READING_BUDGET,
     }
 }
 
@@ -230,128 +246,140 @@ fn get_memory_budget_service() -> Option<binder::Strong<dyn IMemoryBudgetService
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn AMemoryBudgetManager_setPackageBudgetBytes(
+pub extern "C" fn MemoryBudgetManager_setPackageBudgetBytes(
     budget_bytes: u64,
-) -> AMemoryBudgetResult {
+) -> MemoryBudgetResult {
     if budget_bytes > i64::MAX as u64 {
-        return AMEMORY_BUDGET_RESULT_ERROR_EXCEEDS_LIMIT;
+        return MEMORY_BUDGET_RESULT_ERROR_EXCEEDS_LIMIT;
     }
     let service = match get_memory_budget_service() {
         Some(s) => s,
-        None => return AMEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
+        None => return MEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
     };
     match service.setPackageBudget(budget_bytes as i64) {
         Ok(result) => status_to_result(result),
-        Err(_) => AMEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
+        Err(_) => MEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
     }
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn AMemoryBudgetManager_setProcessBudgetBytes(
+pub extern "C" fn MemoryBudgetManager_setProcessBudgetBytes(
     budget_bytes: u64,
-) -> AMemoryBudgetResult {
+) -> MemoryBudgetResult {
     if budget_bytes > i64::MAX as u64 {
-        return AMEMORY_BUDGET_RESULT_ERROR_EXCEEDS_LIMIT;
+        return MEMORY_BUDGET_RESULT_ERROR_EXCEEDS_LIMIT;
     }
     let service = match get_memory_budget_service() {
         Some(s) => s,
-        None => return AMEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
+        None => return MEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
     };
     match service.setProcessBudget(budget_bytes as i64) {
         Ok(result) => status_to_result(result),
-        Err(_) => AMEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
+        Err(_) => MEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
     }
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn AMemoryBudgetManager_clearPackageBudget() -> AMemoryBudgetResult {
+pub extern "C" fn MemoryBudgetManager_clearPackageBudget() -> MemoryBudgetResult {
     let service = match get_memory_budget_service() {
         Some(s) => s,
-        None => return AMEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
+        None => return MEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
     };
     match service.clearPackageBudget() {
         Ok(result) => status_to_result(result),
-        Err(_) => AMEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
+        Err(_) => MEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
     }
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn AMemoryBudgetManager_clearProcessBudget() -> AMemoryBudgetResult {
+pub extern "C" fn MemoryBudgetManager_clearProcessBudget() -> MemoryBudgetResult {
     let service = match get_memory_budget_service() {
         Some(s) => s,
-        None => return AMEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
+        None => return MEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
     };
     match service.clearProcessBudget() {
         Ok(result) => status_to_result(result),
-        Err(_) => AMEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
+        Err(_) => MEMORY_BUDGET_RESULT_ERROR_PERMISSION_DENIED,
     }
 }
 
-fn get_package_budget_bytes() -> Result<i64, AMemoryBudgetResult> {
+fn get_package_budget_bytes() -> Result<i64, MemoryBudgetResult> {
     let dir_fd = get_cgroup_dir_fd()?;
     let path_str = get_user_attribute_path("MemHigh")
-        .map_err(|_| AMEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
+        .map_err(|_| MEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
     let file =
-        safe_openat(dir_fd, &path_str).map_err(|_| AMEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
+        safe_openat(dir_fd, &path_str).map_err(|_| MEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
     let file = File::from(file);
-    let value = read_budget_value(&file).map_err(|_| AMEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
+    let value = read_budget_value(&file).map_err(|_| MEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
     if value == i64::MAX {
-        return Err(AMEMORY_BUDGET_RESULT_LIMIT_IS_DISABLED);
+        return Err(MEMORY_BUDGET_RESULT_LIMIT_IS_DISABLED);
     }
     Ok(value)
 }
 
+/// Gets the package memory budget in bytes.
+///
+/// # Safety
+///
+/// `budget_bytes` must be a valid, aligned, non-null pointer pointing to writable memory suitable
+/// for storing a `u64`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn AMemoryBudgetManager_getPackageBudgetBytes(
+pub unsafe extern "C" fn MemoryBudgetManager_getPackageBudgetBytes(
     budget_bytes: *mut u64,
-) -> AMemoryBudgetResult {
+) -> MemoryBudgetResult {
     if budget_bytes.is_null() {
-        return AMEMORY_BUDGET_RESULT_ERROR_INVALID_ARGUMENT;
+        return MEMORY_BUDGET_RESULT_ERROR_INVALID_ARGUMENT;
     }
     match get_package_budget_bytes() {
         Ok(bb) => {
-            // SAFETY: The caller provides a writable pointer.
+            // SAFETY: The caller provides a writable pointer guaranteed to be valid and aligned.
             unsafe { *budget_bytes = bb as u64 };
-            AMEMORY_BUDGET_RESULT_SUCCESS
+            MEMORY_BUDGET_RESULT_SUCCESS
         }
         Err(err) => err,
     }
 }
 
-fn get_process_budget_bytes() -> Result<i64, AMemoryBudgetResult> {
+fn get_process_budget_bytes() -> Result<i64, MemoryBudgetResult> {
     let dir_fd = get_cgroup_dir_fd()?;
     let pid = std::process::id() as libc::pid_t;
     let path_str = get_process_attribute_path("MemHigh", pid)
-        .map_err(|_| AMEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
+        .map_err(|_| MEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
     let file =
-        safe_openat(dir_fd, &path_str).map_err(|_| AMEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
+        safe_openat(dir_fd, &path_str).map_err(|_| MEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
     let file = File::from(file);
-    let value = read_budget_value(&file).map_err(|_| AMEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
+    let value = read_budget_value(&file).map_err(|_| MEMORY_BUDGET_RESULT_ERROR_READING_BUDGET)?;
     if value == i64::MAX {
-        return Err(AMEMORY_BUDGET_RESULT_LIMIT_IS_DISABLED);
+        return Err(MEMORY_BUDGET_RESULT_LIMIT_IS_DISABLED);
     }
     Ok(value)
 }
 
+/// Gets the process memory budget in bytes.
+///
+/// # Safety
+///
+/// `budget_bytes` must be a valid, aligned, non-null pointer pointing to writable memory suitable
+/// for storing a `u64`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn AMemoryBudgetManager_getProcessBudgetBytes(
+pub unsafe extern "C" fn MemoryBudgetManager_getProcessBudgetBytes(
     budget_bytes: *mut u64,
-) -> AMemoryBudgetResult {
+) -> MemoryBudgetResult {
     if budget_bytes.is_null() {
-        return AMEMORY_BUDGET_RESULT_ERROR_INVALID_ARGUMENT;
+        return MEMORY_BUDGET_RESULT_ERROR_INVALID_ARGUMENT;
     }
     match get_process_budget_bytes() {
         Ok(bb) => {
-            // SAFETY: The caller provides a writable pointer.
+            // SAFETY: The caller provides a writable pointer guaranteed to be valid and aligned.
             unsafe { *budget_bytes = bb as u64 };
-            AMEMORY_BUDGET_RESULT_SUCCESS
+            MEMORY_BUDGET_RESULT_SUCCESS
         }
         Err(err) => err,
     }
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn AMemoryBudgetManager_resultToString(result: i32) -> *const c_char {
+pub extern "C" fn MemoryBudgetManager_resultToString(result: i32) -> *const c_char {
     let s = match result {
         0 => c"Success",
         -1 => c"Limit is disabled",
@@ -378,7 +406,7 @@ fn get_package_current_usage_bytes() -> Result<i64, c_int> {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn AMemoryBudgetManager_getPackageCurrentUsageBytes() -> i64 {
+pub extern "C" fn MemoryBudgetManager_getPackageCurrentUsageBytes() -> i64 {
     match get_package_current_usage_bytes() {
         Ok(val) => val,
         Err(err) => -err as i64,
@@ -400,7 +428,7 @@ fn get_process_current_usage_bytes() -> Result<i64, c_int> {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn AMemoryBudgetManager_getProcessCurrentUsageBytes() -> i64 {
+pub extern "C" fn MemoryBudgetManager_getProcessCurrentUsageBytes() -> i64 {
     match get_process_current_usage_bytes() {
         Ok(val) => val,
         Err(err) => -err as i64,
@@ -415,7 +443,7 @@ fn get_package_memory_events_fd() -> Result<RawFd, c_int> {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn AMemoryBudgetManager_getPackageMemoryEventsFd() -> c_int {
+pub extern "C" fn MemoryBudgetManager_getPackageMemoryEventsFd() -> c_int {
     match get_package_memory_events_fd() {
         Ok(fd) => fd,
         Err(err) => {
@@ -437,7 +465,7 @@ fn get_process_memory_events_fd() -> Result<RawFd, c_int> {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn AMemoryBudgetManager_getProcessMemoryEventsFd() -> c_int {
+pub extern "C" fn MemoryBudgetManager_getProcessMemoryEventsFd() -> c_int {
     match get_process_memory_events_fd() {
         Ok(fd) => fd,
         Err(err) => {
@@ -450,7 +478,7 @@ pub unsafe extern "C" fn AMemoryBudgetManager_getProcessMemoryEventsFd() -> c_in
     }
 }
 
-fn parse_events_safe(file: &mut File, out_event: &mut AMemoryBudgetEvent) -> Result<(), c_int> {
+fn parse_events_safe(file: &mut File, out_event: &mut MemoryBudgetEvent) -> Result<(), c_int> {
     file.seek(SeekFrom::Start(0)).map_err(|err| err.raw_os_error().unwrap_or(libc::EBADF))?;
     let mut buf = [0u8; 512];
     let n = file.read(&mut buf).map_err(|err| err.raw_os_error().unwrap_or(libc::EIO))?;
@@ -459,7 +487,7 @@ fn parse_events_safe(file: &mut File, out_event: &mut AMemoryBudgetEvent) -> Res
     }
     let s = std::str::from_utf8(&buf[..n]).map_err(|_| libc::EINVAL)?;
     let mut event =
-        AMemoryBudgetEvent { low: 0, high: 0, max: 0, oom: 0, oom_kill: 0, oom_group_kill: 0 };
+        MemoryBudgetEvent { low: 0, high: 0, max: 0, oom: 0, oom_kill: 0, oom_group_kill: 0 };
     let mut parsed_count = 0;
     for line in s.lines() {
         let parts: Vec<&str> = line.split_whitespace().collect();
@@ -506,17 +534,24 @@ fn parse_events_safe(file: &mut File, out_event: &mut AMemoryBudgetEvent) -> Res
     Ok(())
 }
 
+/// Parses memory budget events from a given cgroup event file descriptor.
+///
+/// # Safety
+///
+/// - `fd` must be a valid open file descriptor readable and seekable for memory event data.
+/// - `out_event` must be a valid, aligned, non-null pointer pointing to writable memory suitable
+///   for storing a `MemoryBudgetEvent`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn AMemoryBudgetEvent_parseEvents(
+pub unsafe extern "C" fn MemoryBudgetEvent_parseEvents(
     fd: c_int,
-    out_event: *mut AMemoryBudgetEvent,
+    out_event: *mut MemoryBudgetEvent,
 ) -> c_int {
     if out_event.is_null() {
         return -libc::EINVAL;
     }
-    // SAFETY: fd is assumed valid.
+    // SAFETY: fd is guaranteed by caller safety contract to be a valid open file descriptor.
     let mut file = unsafe { File::from_raw_fd(fd) };
-    // SAFETY: out_event is checked for null.
+    // SAFETY: out_event is checked for null and guaranteed by caller safety contract to be valid and aligned.
     let res = match parse_events_safe(&mut file, unsafe { &mut *out_event }) {
         Ok(_) => 0,
         Err(err) => -err,
@@ -553,8 +588,8 @@ unsafe extern "C" fn memory_budget_manager_looper_callback(
     }
 
     let mut memevents =
-        AMemoryBudgetEvent { low: 0, high: 0, max: 0, oom: 0, oom_kill: 0, oom_group_kill: 0 };
-    let ret = unsafe { AMemoryBudgetEvent_parseEvents(fd, &mut memevents) };
+        MemoryBudgetEvent { low: 0, high: 0, max: 0, oom: 0, oom_kill: 0, oom_group_kill: 0 };
+    let ret = unsafe { MemoryBudgetEvent_parseEvents(fd, &mut memevents) };
     if ret < 0 {
         watcher_callback_cleanup(&watcher);
         return 0;
@@ -565,12 +600,12 @@ unsafe extern "C" fn memory_budget_manager_looper_callback(
         let is_package = watcher.package_fd.as_ref().is_some_and(|f| f.as_raw_fd() == fd);
         let (fd_mask, last_trigger_time) = if is_package {
             (
-                AMemoryBudgetWatcherEventMask::AMEMORY_BUDGET_MANAGER_EVENT_PACKAGE.0,
+                MemoryBudgetWatcherEventMask::MEMORY_BUDGET_MANAGER_EVENT_PACKAGE.0,
                 state.package_last_trigger_time,
             )
         } else {
             (
-                AMemoryBudgetWatcherEventMask::AMEMORY_BUDGET_MANAGER_EVENT_PROCESS.0,
+                MemoryBudgetWatcherEventMask::MEMORY_BUDGET_MANAGER_EVENT_PROCESS.0,
                 state.process_last_trigger_time,
             )
         };
@@ -583,14 +618,13 @@ unsafe extern "C" fn memory_budget_manager_looper_callback(
                 if duration < watcher.debounce_millis {
                     should_trigger = false;
                 } else if fd_mask
-                    == AMemoryBudgetWatcherEventMask::AMEMORY_BUDGET_MANAGER_EVENT_PACKAGE.0
+                    == MemoryBudgetWatcherEventMask::MEMORY_BUDGET_MANAGER_EVENT_PACKAGE.0
                 {
                     state.package_last_trigger_time = Some(now);
                 } else {
                     state.process_last_trigger_time = Some(now);
                 }
-            } else if fd_mask
-                == AMemoryBudgetWatcherEventMask::AMEMORY_BUDGET_MANAGER_EVENT_PACKAGE.0
+            } else if fd_mask == MemoryBudgetWatcherEventMask::MEMORY_BUDGET_MANAGER_EVENT_PACKAGE.0
             {
                 state.package_last_trigger_time = Some(now);
             } else {
@@ -623,14 +657,22 @@ fn watcher_callback_cleanup(watcher: &Arc<WatcherInner>) {
     }
 }
 
+/// Creates a new `MemoryBudgetWatcher` registered with the specified looper.
+///
+/// # Safety
+///
+/// - `looper_ptr` must be a valid pointer to an `ALooper` / `android::Looper` instance, or null.
+/// - `callback` (if provided) must be a thread-safe, valid C callback function pointer that can be safely
+///   invoked from the looper callback thread.
+/// - `userdata` must remain valid for the lifetime of the watcher or until callback execution completes.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn AMemoryBudgetWatcher_create(
+pub unsafe extern "C" fn MemoryBudgetWatcher_create(
     looper_ptr: *mut c_void,
     event_mask: i32,
     debounce_millis: u32,
-    callback: AMemoryBudgetWatcher_onEventsCallback,
+    callback: MemoryBudgetWatcher_onEventsCallback,
     userdata: *mut c_void,
-) -> *mut AMemoryBudgetWatcher {
+) -> *mut MemoryBudgetWatcher {
     if looper_ptr.is_null() {
         return ptr::null_mut();
     }
@@ -638,36 +680,37 @@ pub unsafe extern "C" fn AMemoryBudgetWatcher_create(
         return ptr::null_mut();
     }
 
+    // SAFETY: looper_ptr is non-null and guaranteed by caller safety contract to be a valid looper pointer.
     let looper = unsafe { Looper::acquire_raw(looper_ptr) };
     let looper = match looper {
         Some(l) => l,
         None => return ptr::null_mut(),
     };
 
-    let mask_all = (AMemoryBudgetWatcherEventMask::AMEMORY_BUDGET_MANAGER_EVENT_PACKAGE
-        | AMemoryBudgetWatcherEventMask::AMEMORY_BUDGET_MANAGER_EVENT_PROCESS)
+    let mask_all = (MemoryBudgetWatcherEventMask::MEMORY_BUDGET_MANAGER_EVENT_PACKAGE
+        | MemoryBudgetWatcherEventMask::MEMORY_BUDGET_MANAGER_EVENT_PROCESS)
         .0;
     if event_mask == 0 || (event_mask & !mask_all) != 0 {
         return ptr::null_mut();
     }
 
     let mut package_fd: Option<OwnedFd> = None;
-    if (event_mask & AMemoryBudgetWatcherEventMask::AMEMORY_BUDGET_MANAGER_EVENT_PACKAGE.0) != 0 {
-        let fd = unsafe { AMemoryBudgetManager_getPackageMemoryEventsFd() };
+    if (event_mask & MemoryBudgetWatcherEventMask::MEMORY_BUDGET_MANAGER_EVENT_PACKAGE.0) != 0 {
+        let fd = MemoryBudgetManager_getPackageMemoryEventsFd();
         if fd < 0 {
             return ptr::null_mut();
         }
-        // SAFETY: we own this fd.
+        // SAFETY: fd is positive and returned from open, we take ownership of it.
         package_fd = Some(unsafe { OwnedFd::from_raw_fd(fd) });
     }
 
     let mut process_fd: Option<OwnedFd> = None;
-    if (event_mask & AMemoryBudgetWatcherEventMask::AMEMORY_BUDGET_MANAGER_EVENT_PROCESS.0) != 0 {
-        let fd = unsafe { AMemoryBudgetManager_getProcessMemoryEventsFd() };
+    if (event_mask & MemoryBudgetWatcherEventMask::MEMORY_BUDGET_MANAGER_EVENT_PROCESS.0) != 0 {
+        let fd = MemoryBudgetManager_getProcessMemoryEventsFd();
         if fd < 0 {
             return ptr::null_mut();
         }
-        // SAFETY: we own this fd.
+        // SAFETY: fd is positive and returned from open, we take ownership of it.
         process_fd = Some(unsafe { OwnedFd::from_raw_fd(fd) });
     }
 
@@ -705,8 +748,7 @@ pub unsafe extern "C" fn AMemoryBudgetWatcher_create(
     let mut success = true;
     if let Some(ref fd) = watcher_inner.package_fd {
         if unsafe {
-            sys::ALooper_addFd(
-                watcher_inner.looper.ptr.as_ptr(),
+            watcher_inner.looper.add_fd(
                 fd.as_raw_fd(),
                 sys::ALOOPER_POLL_CALLBACK,
                 sys::ALOOPER_EVENT_INPUT,
@@ -722,8 +764,7 @@ pub unsafe extern "C" fn AMemoryBudgetWatcher_create(
     if success {
         if let Some(ref fd) = watcher_inner.process_fd {
             if unsafe {
-                sys::ALooper_addFd(
-                    watcher_inner.looper.ptr.as_ptr(),
+                watcher_inner.looper.add_fd(
                     fd.as_raw_fd(),
                     sys::ALOOPER_POLL_CALLBACK,
                     sys::ALOOPER_EVENT_INPUT,
@@ -745,29 +786,35 @@ pub unsafe extern "C" fn AMemoryBudgetWatcher_create(
         return ptr::null_mut();
     }
 
-    Box::into_raw(Box::new(AMemoryBudgetWatcher { inner: watcher_inner }))
+    Box::into_raw(Box::new(MemoryBudgetWatcher { inner: watcher_inner }))
 }
 
+/// Destroys a `MemoryBudgetWatcher` previously created by `MemoryBudgetWatcher_create`.
+///
+/// # Safety
+///
+/// `watcher` must be a valid pointer to a `MemoryBudgetWatcher` previously allocated by
+/// `MemoryBudgetWatcher_create` that has not yet been destroyed, or null.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn AMemoryBudgetWatcher_destroy(watcher: *mut AMemoryBudgetWatcher) {
+pub unsafe extern "C" fn MemoryBudgetWatcher_destroy(watcher: *mut MemoryBudgetWatcher) {
     if watcher.is_null() {
         return;
     }
 
-    // SAFETY: watcher is a valid pointer to AMemoryBudgetWatcher, originally allocated by Box::into_raw in create.
+    // SAFETY: watcher is a valid pointer to MemoryBudgetWatcher, originally allocated by Box::into_raw in create.
     let watcher = unsafe { Box::from_raw(watcher) };
     let inner = &watcher.inner;
 
     if let Some(ref fd) = inner.package_fd {
         // SAFETY: inner.looper is valid, fd is valid.
         unsafe {
-            sys::ALooper_removeFd(inner.looper.ptr.as_ptr(), fd.as_raw_fd());
+            inner.looper.remove_fd(fd.as_raw_fd());
         }
     }
     if let Some(ref fd) = inner.process_fd {
         // SAFETY: inner.looper is valid, fd is valid.
         unsafe {
-            sys::ALooper_removeFd(inner.looper.ptr.as_ptr(), fd.as_raw_fd());
+            inner.looper.remove_fd(fd.as_raw_fd());
         }
     }
 

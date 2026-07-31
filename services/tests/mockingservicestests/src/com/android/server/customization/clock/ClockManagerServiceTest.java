@@ -23,6 +23,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -150,6 +151,7 @@ public class ClockManagerServiceTest {
     @Test
     public void testGetClockInstance_returnsNullOnFirstBoot() {
         ClockInstance instance = mService.getClockInstance(USER_ID);
+
         assertNull(instance);
     }
 
@@ -593,6 +595,100 @@ public class ClockManagerServiceTest {
 
         assertNotNull(pfd);
         pfd.close();
+    }
+
+    @Test
+    public void testGetClockDescription_noFile_returnsNull() {
+        ClockDescription description = mService.getClockDescription(USER_ID);
+
+        assertNull(description);
+    }
+
+    @Test
+    public void testGetClockDescription_returnsValidDescription() throws Exception {
+        ComponentName componentName = new ComponentName("com.test", "com.test.Clock");
+        ClockDescription description =
+                new ClockDescription(
+                        /* componentName= */ componentName,
+                        /* id= */ "clock1",
+                        /* title= */ "Test Clock",
+                        /* description= */ "A test clock",
+                        /* seedColor= */ null,
+                        /* assetNames= */ null,
+                        /* content= */ null);
+
+        TestCallback completionCallback = new TestCallback();
+        Map<String, ParcelFileDescriptor> pipes =
+                mService.setClockWithAssets(
+                        /* description= */ description,
+                        /* extras= */ null,
+                        /* completion= */ completionCallback,
+                        /* userId= */ USER_ID);
+
+        assertNotNull(pipes);
+        assertTrue(pipes.isEmpty());
+
+        ClockDescription result = mService.getClockDescription(USER_ID);
+
+        assertNotNull(result);
+        assertEquals("clock1", result.getId());
+        assertEquals(componentName, result.getComponentName());
+    }
+
+    @Test
+    public void testSetClockWithAssets_maliciousRelativePath_throwsException() {
+        ComponentName componentName = new ComponentName("com.test", "com.test.Clock");
+        // Malicious asset name attempting a path traversal attack
+        List<String> assetNames = Arrays.asList("../shared_prefs/settings.xml");
+        ClockDescription description =
+                new ClockDescription(
+                        /* componentName= */ componentName,
+                        /* id= */ "clock_malicious_1",
+                        /* title= */ "Malicious Clock",
+                        /* description= */ "A clock with a path traversal attack",
+                        /* seedColor= */ null,
+                        /* assetNames= */ assetNames,
+                        /* content= */ null);
+
+        // Verify that the service instantly aborts and throws an exception
+        assertThrows(
+                "Service must reject relative path traversal attempts",
+                IllegalArgumentException.class,
+                () -> {
+                    mService.setClockWithAssets(
+                            /* description= */ description,
+                            /* extras= */ null,
+                            /* completion= */ null,
+                            /* userId= */ USER_ID);
+                });
+    }
+
+    @Test
+    public void testSetClockWithAssets_maliciousAbsolutePath_throwsException() {
+        ComponentName componentName = new ComponentName("com.test", "com.test.Clock");
+        // Malicious asset name attempting to overwrite an absolute system path
+        List<String> assetNames = Arrays.asList("/data/system/users/0/settings.db");
+        ClockDescription description =
+                new ClockDescription(
+                        /* componentName= */ componentName,
+                        /* id= */ "clock_malicious_2",
+                        /* title= */ "Malicious Clock",
+                        /* description= */ "A clock with an absolute path attack",
+                        /* seedColor= */ null,
+                        /* assetNames= */ assetNames,
+                        /* content= */ null);
+
+        // Verify that the service instantly aborts and throws an exception
+        assertThrows(
+                "Service must reject absolute path attempts",
+                IllegalArgumentException.class,
+                () -> {
+                    mService.setClockWithAssets(
+                            /* description= */ description,
+                            /* extras= */ null,
+                            /* completion= */ null,
+                            /* userId= */ USER_ID);
+                });
     }
 
     private void deleteRecursively(File file) {

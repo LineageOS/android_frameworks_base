@@ -178,6 +178,8 @@ public class LogAccessDialogActivity extends Activity implements
         return true;
     }
 
+    // TODO(b/539669861): Refactor Handler to avoid memory leak.
+    @SuppressWarnings("HandlerLeak")
     private Handler mHandler = new Handler() {
         public void handleMessage(android.os.Message msg) {
             switch (msg.what) {

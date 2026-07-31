@@ -4295,8 +4295,13 @@
     <public name="removed_" />
     <public name="removed_" />
     <public name="removed_" />
+    <public name="removed_iconColor"/>
+    <public name="removed_suggestionBackgroundColor"/>
+    <public name="removed_suggestionCornerRadius"/>
     <!-- @FlaggedApi(com.android.window.flags.Flags.FLAG_SUPPORT_CUSTOM_DIM_COLOR) -->
     <public name="backgroundDimColor"/>
+    <public name="removed_embeddedViewTheme"/>
+    <public name="removed_inlineSuggestion"/>
     <!-- @FlaggedApi(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP) -->
     <public name="actionModeLookUpDrawable"/>
     <public name="removed_" />
@@ -4325,6 +4330,7 @@
     <public name="removed_" />
     <!-- @FlaggedApi(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP) -->
     <public name="lookUp" />
+    <public name="removed_config_textLookUpPackageName" />
     <!-- @FlaggedApi(android.permission.flags.Flags.FLAG_SEARCH_ENGINE_ROLE_ENABLED)
      @hide @SystemApi -->
     <public name="config_defaultSearchEngine" />

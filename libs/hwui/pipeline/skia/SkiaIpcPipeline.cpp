@@ -43,7 +43,7 @@ namespace skiapipeline {
 SkiaIpcPipeline::SkiaIpcPipeline(renderthread::RenderThread& thread)
         : SkiaPipeline(thread), mOoprClient(OoprClient::getInstance()) {
     mIPCRecordingCanvas = std::make_shared<IPCRecordingCanvas>(*mOoprClient);
-    mApplyToken = sp<BBinder>::make();
+    mApplyToken = SurfaceComposerClient::Transaction::getDefaultApplyToken();
 
     mCallbackHandler = std::make_shared<CallbackHandler>();
     mCallbackHandler->pipeline = this;
@@ -81,12 +81,12 @@ SkiaIpcPipeline::~SkiaIpcPipeline() {
 void SkiaIpcPipeline::setSurfaceControl(const sp<SurfaceControl>& surfaceControl) {
     if (surfaceControl != nullptr && surfaceControl->isValid()) {
         SurfaceComposerClient::Transaction()
-                .setRenderResourceToken(surfaceControl,
-                                        mOoprClient->getDefaultRenderResourceToken())
+                .setRenderResourceToken(surfaceControl, mApplyToken)
                 .setRenderCommandBuffer(surfaceControl,
                                         mIPCRecordingCanvas->getRenderCommandBufferProducer())
                 .setFlags(surfaceControl, layer_state_t::eEnableBackpressure,
-                                        layer_state_t::eEnableBackpressure)
+                          layer_state_t::eEnableBackpressure)
+                .setApplyToken(mApplyToken)
                 .apply();
     }
     mSurfaceControl = surfaceControl;
@@ -104,8 +104,6 @@ void SkiaIpcPipeline::renderLayersImpl(const LayerUpdateQueue& layers, bool opaq
             continue;
         }
 
-        SkSurface* layerSurface = layerNode->getLayerSurface();
-
         IPCRecordingCanvas* layerCanvas = mIPCRecordingCanvas.get();
 
         // BEWARE! Beginning a render target redirects all contained commands
@@ -122,6 +120,7 @@ void SkiaIpcPipeline::renderLayersImpl(const LayerUpdateQueue& layers, bool opaq
 
         layerCanvas->endRenderTarget();
 
+        SkSurface* layerSurface = layerNode->getLayerSurface();
         mOoprClient->bindSkImage(layerSurface->makeImageSnapshot(),
                                  {layerNode->getOoprNodeHandle(), kOoprNodeImageIndex_Raw});
 
@@ -165,27 +164,26 @@ IRenderPipeline::DrawResult SkiaIpcPipeline::draw(
         const std::vector<sp<RenderNode>>& renderNodes, FrameInfoVisualizer* profiler,
         const HardwareBufferRenderParams& bufferParams, std::mutex& profilerLock) {
     std::function<void(SurfaceComposerClient::Transaction*)> transactionReadyCallback;
-    LightingInfo::updateLighting(lightGeometry, lightInfo);
     IPCRecordingCanvas* canvas = mIPCRecordingCanvas.get();
     ATRACE_CALL();
 
-    // This should be the size plummed down from ViewRoot instead.
     if (!canvas->startRecording(mWidth, mHeight)) {
         return IRenderPipeline::DrawResult{.success = false};
     }
 
-    mOoprClient->updateNodes(canvas);
+    mOoprClient->flushToCanvasAndBuildTransaction(canvas, mOoprTransaction);
 
     renderLayersImpl(*layerUpdateQueue, opaque);
     layerUpdateQueue->clear();
 
-    mOoprClient->updateNodes(canvas);
+    mOoprClient->flushToCanvasAndBuildTransaction(canvas, mOoprTransaction);
 
     renderFrameImpl(dirty, renderNodes, true, contentDrawBounds, canvas, SkMatrix::I());
 
-    mOoprClient->updateNodes(canvas);
+    mOoprClient->flushToCanvasAndBuildTransaction(canvas, mOoprTransaction);
 
     canvas->endRecording();
+    mCurrentFrameId = canvas->getRenderCommandBufferProducer()->getProducerFrameId();
 
     return {true, IRenderPipeline::DrawResult::kUnknownTime, android::base::unique_fd{}};
 }
@@ -257,9 +255,14 @@ bool SkiaIpcPipeline::swapBuffers(const Frame& frame, IRenderPipeline::DrawResul
         handler->onTransactionCompleted(latchTime, presentFence, stats);
     };
 
+    if (!mOoprTransaction.empty()) {
+        pendingTransactions.addOoprTransaction(std::move(mOoprTransaction));
+        mOoprTransaction = {};
+    }
+
     {
         std::lock_guard<std::mutex> lg(mLock);
-        mergePendingTransactions(&pendingTransactions, getFrameNumber());
+        mergePendingTransactions(&pendingTransactions, mCurrentFrameId);
         syncCallback = mTransactionReadyCallback;
         syncTransaction = mSyncTransaction;
 
@@ -268,7 +271,7 @@ bool SkiaIpcPipeline::swapBuffers(const Frame& frame, IRenderPipeline::DrawResul
 
         mFrameEventIndex = (mFrameEventIndex + 1) % kFrameEventsSize;
         FrameEvents* events = &mFrameEvents[mFrameEventIndex];
-        events->frameNumber = getFrameNumber();
+        events->frameNumber = mCurrentFrameId;
         events->postedTime = systemTime();
         events->requestedPresentTime = 0;
         events->valid = true;
@@ -286,13 +289,14 @@ bool SkiaIpcPipeline::swapBuffers(const Frame& frame, IRenderPipeline::DrawResul
     }
 
     if (syncTransaction != nullptr) {
-        syncTransaction->setRenderCommandBufferFrameId(mSurfaceControl, getFrameNumber());
+        syncTransaction->setRenderCommandBufferFrameId(mSurfaceControl, mCurrentFrameId);
+        syncTransaction->setApplyToken(mApplyToken);
         syncTransaction->addTransactionCompletedCallback(callbackThunk, nullptr);
         syncTransaction->merge(std::move(pendingTransactions));
         syncCallback(syncTransaction);
     } else {
         SurfaceComposerClient::Transaction transaction;
-        transaction.setRenderCommandBufferFrameId(mSurfaceControl, getFrameNumber());
+        transaction.setRenderCommandBufferFrameId(mSurfaceControl, mCurrentFrameId);
         transaction.addTransactionCompletedCallback(callbackThunk, nullptr);
         transaction.merge(std::move(pendingTransactions));
         transaction.setApplyToken(mApplyToken);
@@ -400,7 +404,7 @@ bool SkiaIpcPipeline::mergePendingTransactions(SurfaceComposerClient::Transactio
 }
 
 uint64_t SkiaIpcPipeline::getFrameNumber() {
-    return mIPCRecordingCanvas->getRenderCommandBufferProducer()->getProducerFrameId();
+    return mCurrentFrameId;
 }
 
 int SkiaIpcPipeline::getFrameTimestamps(uint64_t frameNumber, nsecs_t* outRequestedPresentTime,

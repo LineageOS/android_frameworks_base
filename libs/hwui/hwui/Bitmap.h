@@ -129,9 +129,7 @@ public:
     }
 
 #if HAS_OOPR_INCLUDE
-    OoprNodeHandle getOoprNodeHandle() const {
-        return OoprNodeHandle{.id = mId, .kind = kOoprNodeKind_HwuiBitmap};
-    }
+    OoprBitmapHandle getOoprBitmapHandle() const { return OoprBitmapHandle{.id = mId}; }
 #endif
 
     uint64_t getSourceId() const { return mSourceId; }

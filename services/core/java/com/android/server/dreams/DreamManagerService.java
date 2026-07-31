@@ -43,6 +43,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
+import android.app.DreamManager;
 import android.app.DreamManager.DreamStartReason;
 import android.app.DreamManager.DreamStopReason;
 import android.app.IAppTask;
@@ -171,6 +172,9 @@ public final class DreamManagerService extends SystemService {
     private SettingsObserver mSettingsObserver;
 
     private int mDeviceAngleDegrees = DreamUiEventLogger.INVALID_ANGLE;
+
+    @GuardedBy("mLock")
+    private int mLastDreamStartReason = DreamManager.DREAM_START_REASON_UNKNOWN;
 
     // A temporary dream component that, when present, takes precedence over user configured dream
     // component.
@@ -604,6 +608,9 @@ public final class DreamManagerService extends SystemService {
             pw.println("DREAM MANAGER (dumpsys dreams)");
             pw.println();
             pw.println("mCurrentDream=" + mCurrentDream);
+            pw.println(
+                    "mLastDreamStartReason="
+                            + DreamManager.dreamStartReasonToString(mLastDreamStartReason));
             pw.println("mForceAmbientDisplayEnabled=" + mForceAmbientDisplayEnabled);
             pw.println("mDreamsOnlyEnabledForDockUser=" + mDreamsOnlyEnabledForDockUser);
             pw.println("getDozeComponent()=" + getDozeComponent());
@@ -690,8 +697,12 @@ public final class DreamManagerService extends SystemService {
         }
     }
 
-    private void reportDreamingStarted() {
-        notifyDreamListeners(listener -> listener.onDreamingStarted(), mDreamManagerStateListeners);
+    private void reportDreamingStarted(int reason) {
+        synchronized (mLock) {
+            mLastDreamStartReason = reason;
+        }
+        notifyDreamListeners(
+                listener -> listener.onDreamingStarted(reason), mDreamManagerStateListeners);
     }
 
     private void reportDreamingStopped(@DreamStopReason int reason) {
@@ -811,10 +822,10 @@ public final class DreamManagerService extends SystemService {
     }
 
     protected void requestStartDreamFromShell() {
-        requestDreamInternal();
+        requestDreamInternal(DreamManager.DREAM_START_REASON_SHELL_REQUESTED);
     }
 
-    private void requestDreamInternal() {
+    private void requestDreamInternal(@DreamManager.DreamStartReason int reason) {
         if (isDreamingInternal() && !dreamIsFrontmost() && mController.bringDreamToFront()) {
             return;
         }
@@ -825,7 +836,7 @@ public final class DreamManagerService extends SystemService {
         // cannot be started, we keep one eye open and gently poke user activity.
         long time = SystemClock.uptimeMillis();
         mPowerManager.userActivity(time, /* noChangeLights= */ true);
-        mPowerManagerInternal.nap(time, /* allowWake= */ true);
+        mPowerManagerInternal.nap(time, /* allowWake= */ true, reason);
     }
 
     private void requestAwakenInternal(@DreamStopReason int reason) {
@@ -1293,13 +1304,13 @@ public final class DreamManagerService extends SystemService {
     }
 
     private final DreamController.Listener mControllerListener = new DreamController.Listener() {
-        @Override
-        public void onDreamStarted(Binder token) {
+                @Override
+        public void onDreamStarted(Binder token, @DreamStartReason int reason) {
             // Note that this event is distinct from DreamManagerService#startDreamLocked as it
             // tracks the DreamService attach point from DreamController, closest to the broadcast
             // of ACTION_DREAMING_STARTED.
 
-            reportDreamingStarted();
+            reportDreamingStarted(reason);
         }
 
         @Override
@@ -1601,7 +1612,7 @@ public final class DreamManagerService extends SystemService {
 
             final long ident = Binder.clearCallingIdentity();
             try {
-                requestDreamInternal();
+                requestDreamInternal(DreamManager.DREAM_START_REASON_UNKNOWN);
             } finally {
                 Binder.restoreCallingIdentity(ident);
             }
@@ -1967,8 +1978,8 @@ public final class DreamManagerService extends SystemService {
         }
 
         @Override
-        public void requestDream() {
-            requestDreamInternal();
+        public void requestDream(@DreamManager.DreamStartReason int reason) {
+            requestDreamInternal(reason);
         }
 
         @Override

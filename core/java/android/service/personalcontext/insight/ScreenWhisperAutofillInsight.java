@@ -28,7 +28,7 @@ import android.service.personalcontext.Flags;
 import java.util.Objects;
 
 /**
- * An insight that provides information for Halo autofills. If the child insight is a
+ * An insight that provides information for Screen Whisper autofills. If the child insight is a
  * {@link DisplayInsight}, then the value will be inserted as an autofill on tap. If the child
  * insight is an {@link ActionableInsight}, then the action will be triggered on tap. If the child
  * insight is a {@link PromptInsight}, then the understander will be asked to disambiguate the
@@ -39,7 +39,7 @@ import java.util.Objects;
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
-public final class HaloAutofillInsight extends ContextInsight {
+public final class ScreenWhisperAutofillInsight extends ContextInsight {
     private static final String KEY_INSIGHT = "insight";
 
     private final ContextInsight mChildInsight;
@@ -48,7 +48,7 @@ public final class HaloAutofillInsight extends ContextInsight {
      * Internal constructor only for use by {@link ContextInsight#createInsightFromBundle(Bundle)}
      * and {@link Builder}.
      */
-    HaloAutofillInsight(
+    ScreenWhisperAutofillInsight(
             @NonNull ConstructorParams baseParams,
             @NonNull Bundle b) {
         this(
@@ -56,7 +56,7 @@ public final class HaloAutofillInsight extends ContextInsight {
                 b.getParcelable(KEY_INSIGHT, ContextInsightWrapper.class).getContextInsight());
     }
 
-    private HaloAutofillInsight(
+    private ScreenWhisperAutofillInsight(
             @NonNull ConstructorParams baseParams,
             @NonNull ContextInsight childInsight) {
         super(baseParams);
@@ -64,7 +64,7 @@ public final class HaloAutofillInsight extends ContextInsight {
     }
 
     /** Internal constructor only for use by {@link ContextInsight#readFromParcel}. */
-    HaloAutofillInsight(
+    ScreenWhisperAutofillInsight(
             @NonNull ConstructorParams baseParams,
             @NonNull Parcel src) {
         this(baseParams, ContextInsight.readFromParcel(src));
@@ -78,7 +78,7 @@ public final class HaloAutofillInsight extends ContextInsight {
     @Override
     @InsightType
     int getInsightType() {
-        return INSIGHT_TYPE_HALO_AUTOFILL;
+        return INSIGHT_TYPE_SCREEN_WHISPER_AUTOFILL;
     }
 
     /** Returns the child insight. */
@@ -98,7 +98,7 @@ public final class HaloAutofillInsight extends ContextInsight {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof HaloAutofillInsight that)) return false;
+        if (!(o instanceof ScreenWhisperAutofillInsight that)) return false;
         if (!super.equals(o)) return false;
         return mChildInsight.equals(that.mChildInsight);
     }
@@ -108,30 +108,30 @@ public final class HaloAutofillInsight extends ContextInsight {
         return Objects.hash(super.hashCode(), mChildInsight);
     }
 
-    /** Builder for {@link HaloAutofillInsight}. */
+    /** Builder for {@link ScreenWhisperAutofillInsight}. */
     public static final class Builder {
         private final ConstructorParams.Builder mBaseBuilder = new ConstructorParams.Builder();
         private final ContextInsight mChildInsight;
 
         /**
-         * Creates a builder for {@link HaloAutofillInsight} with an {@link ActionableInsight}
-         * child.
+         * Creates a builder for {@link ScreenWhisperAutofillInsight} with an
+         * {@link ActionableInsight} child.
          */
         public Builder(@NonNull ActionableInsight actionableInsight) {
             mChildInsight = requireNonNull(actionableInsight);
         }
 
         /**
-         * Creates a builder for {@link HaloAutofillInsight} with an {@link DisplayInsight}
-         * child.
+         * Creates a builder for {@link ScreenWhisperAutofillInsight} with an
+         * {@link DisplayInsight} child.
          */
         public Builder(@NonNull DisplayInsight displayInsight) {
             mChildInsight = requireNonNull(displayInsight);
         }
 
         /**
-         * Creates a builder for {@link HaloAutofillInsight} with an {@link PromptInsight}
-         * child.
+         * Creates a builder for {@link ScreenWhisperAutofillInsight} with an
+         * {@link PromptInsight} child.
          */
         public Builder(@NonNull PromptInsight promptInsight) {
             mChildInsight = requireNonNull(promptInsight);
@@ -145,10 +145,10 @@ public final class HaloAutofillInsight extends ContextInsight {
             return this;
         }
 
-        /** Create and return a new {@link HaloAutofillInsight}. */
+        /** Create and return a new {@link ScreenWhisperAutofillInsight}. */
         @NonNull
-        public HaloAutofillInsight build() {
-            return new HaloAutofillInsight(mBaseBuilder.build(), mChildInsight);
+        public ScreenWhisperAutofillInsight build() {
+            return new ScreenWhisperAutofillInsight(mBaseBuilder.build(), mChildInsight);
         }
     }
 }

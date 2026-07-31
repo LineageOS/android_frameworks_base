@@ -29,6 +29,7 @@ import static junit.framework.Assert.assertNull;
 import static junit.framework.Assert.assertTrue;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -73,8 +74,11 @@ import android.os.Handler;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.TestableContext;
 import android.testing.TestableLooper;
 import android.testing.TestableLooper.RunWithLooper;
@@ -87,10 +91,14 @@ import android.view.WindowManager;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BIOMETRIC_PROMPT_SHOWING;
+
 import com.android.internal.R;
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.widget.LockPatternUtils;
 import com.android.systemui.SysuiTestCase;
+import com.android.systemui.model.SysUiState;
+import com.android.systemui.shared.Flags;
 import com.android.systemui.biometrics.domain.interactor.LogContextInteractor;
 import com.android.systemui.biometrics.domain.interactor.PromptSelectorInteractor;
 import com.android.systemui.biometrics.prompt.ui.AuthControllerUi;
@@ -136,6 +144,8 @@ public class AuthControllerTest extends SysuiTestCase {
     private static final long REQUEST_ID = 22;
 
     @Rule public final MockitoRule mMockitoRule = MockitoJUnit.rule();
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
@@ -190,6 +200,7 @@ public class AuthControllerTest extends SysuiTestCase {
     @Mock private KeyguardManager mKeyguardManager;
     @Mock private MSDLPlayer mMSDLPlayer;
     @Mock private WindowManagerProvider mWindowManagerProvider;
+    @Mock private SysUiState mSysUiState;
 
     private TestableContext mContextSpy;
     private Execution mExecution;
@@ -201,6 +212,7 @@ public class AuthControllerTest extends SysuiTestCase {
 
     @Before
     public void setup() throws RemoteException {
+        when(mSysUiState.setFlag(anyLong(), anyBoolean())).thenReturn(mSysUiState);
         mContextSpy = spy(mContext);
         mExecution = new FakeExecution();
         mTestableLooper = TestableLooper.get(this);
@@ -1347,7 +1359,8 @@ public class AuthControllerTest extends SysuiTestCase {
                     mKeyguardManager,
                     mWindowManagerProvider,
                     mFocusedDisplayRepository,
-                    mAuthControllerUiManager);
+                    mAuthControllerUiManager,
+                    mSysUiState);
         }
 
         @Override
@@ -1431,6 +1444,62 @@ public class AuthControllerTest extends SysuiTestCase {
             super.onNextTranslationOffsetUpdated(requestId, offset);
             waitForIdleSync();
         }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_CTS_ON_BIOMETRIC_PROMPT)
+    public void testBiometricPrompt_updatesSysUiState_onDismissed() {
+        showDialog(new int[] {1} /* sensorIds */, false /* credentialAllowed */);
+        waitForIdleSync();
+
+        verify(mSysUiState).setFlag(SYSUI_STATE_BIOMETRIC_PROMPT_SHOWING, true);
+
+        mAuthController.onDismissed(
+                BiometricPrompt.DISMISSED_REASON_USER_CANCEL,
+                null /* credentialAttestation */,
+                mAuthControllerUiManager.getAuthControllerUi().getRequestId());
+        waitForIdleSync();
+
+        verify(mSysUiState).setFlag(SYSUI_STATE_BIOMETRIC_PROMPT_SHOWING, false);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_CTS_ON_BIOMETRIC_PROMPT)
+    public void testBiometricPrompt_updatesSysUiState_hideAuthenticationDialog() {
+        showDialog(new int[] {1} /* sensorIds */, false /* credentialAllowed */);
+        waitForIdleSync();
+
+        verify(mSysUiState).setFlag(SYSUI_STATE_BIOMETRIC_PROMPT_SHOWING, true);
+
+        mAuthController.hideAuthenticationDialog(
+                mAuthControllerUiManager.getAuthControllerUi().getRequestId());
+        waitForIdleSync();
+
+        verify(mSysUiState).setFlag(SYSUI_STATE_BIOMETRIC_PROMPT_SHOWING, false);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_CTS_ON_BIOMETRIC_PROMPT)
+    public void testBiometricPrompt_updatesSysUiState_closeDialog() {
+        showDialog(new int[] {1} /* sensorIds */, false /* credentialAllowed */);
+        waitForIdleSync();
+
+        verify(mSysUiState).setFlag(SYSUI_STATE_BIOMETRIC_PROMPT_SHOWING, true);
+
+        mAuthController.handleShowOrHideGlobalActionsMenu();
+        waitForIdleSync();
+
+        verify(mSysUiState).setFlag(SYSUI_STATE_BIOMETRIC_PROMPT_SHOWING, false);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DISABLE_CTS_ON_BIOMETRIC_PROMPT)
+    public void testBiometricPrompt_flagDisabled_doesNotUpdateSysUiState() {
+        showDialog(new int[] {1} /* sensorIds */, false /* credentialAllowed */);
+        waitForIdleSync();
+
+        verify(mSysUiState, never())
+                .setFlag(eq(SYSUI_STATE_BIOMETRIC_PROMPT_SHOWING), anyBoolean());
     }
 
     @Override

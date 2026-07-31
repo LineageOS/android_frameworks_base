@@ -339,6 +339,22 @@ public class InternetAdapterTest extends SysuiTestCase {
     }
 
     @Test
+    public void viewHolderUpdateEndIcon_wifiConnected_hsu_hideGearIcon() {
+        when(mInternetDetailsContentController.isHsuCommercial()).thenReturn(true);
+        when(mInternetWifiEntry.getConnectedState()).thenReturn(
+                WifiEntry.CONNECTED_STATE_CONNECTED);
+        when(mInternetWifiEntry.getSecurity()).thenReturn(
+                WifiEntry.SECURITY_PSK);
+
+        mViewHolder.updateEndIcons(
+                mInternetWifiEntry,
+                false /*mHasMultipleFullUsers*/);
+
+        assertThat(mViewHolder.mFirstWifiEndIcon.getVisibility())
+                .isEqualTo(View.GONE);
+    }
+
+    @Test
     public void viewHolderUpdateEndIcon_wifiDisconnectedAndSecurityPsk_updateLockIcon() {
         when(mInternetWifiEntry.getConnectedState()).thenReturn(
                 WifiEntry.CONNECTED_STATE_DISCONNECTED);
@@ -537,6 +553,19 @@ public class InternetAdapterTest extends SysuiTestCase {
 
         verify(mInternetDetailsContentController).launchWifiDetailsSetting(eq(WIFI_KEY),
                 any());
+    }
+
+    @Test
+    public void onBindViewHolder_wifiConnected_hsuCommercial_doesNotLaunchWifiDetailsSetting() {
+        when(mInternetDetailsContentController.isHsuCommercial()).thenReturn(true);
+        when(mWifiEntry.getConnectedState()).thenReturn(WifiEntry.CONNECTED_STATE_CONNECTED);
+        when(mWifiEntry.canSignIn()).thenReturn(false);
+
+        mInternetAdapter.onBindViewHolder(mViewHolder, 0);
+        mViewHolder.mWifiListLayout.performClick();
+
+        verify(mInternetDetailsContentController, never())
+                .launchWifiDetailsSetting(anyString(), any());
     }
 
     @Test

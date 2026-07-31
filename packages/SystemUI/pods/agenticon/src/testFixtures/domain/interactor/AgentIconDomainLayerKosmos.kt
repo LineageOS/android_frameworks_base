@@ -25,10 +25,10 @@ import android.graphics.drawable.Icon
 import android.provider.Settings
 import com.android.systemui.agenticon.data.repository.agentEgressRepository
 import com.android.systemui.agenticon.data.repository.agentIconRepository
-import com.android.systemui.agenticon.data.repository.createPendingIntent
 import com.android.systemui.agenticon.data.repository.iconSceneRepository
 import com.android.systemui.agenticon.data.repository.shortWhisperSceneRepository
 import com.android.systemui.agenticon.shared.agentIconLogger
+import com.android.systemui.agenticon.shared.createPendingIntent
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.commandqueue.fakeCommandQueuePodInterface
@@ -114,9 +114,9 @@ val Kosmos.currentAssistantInteractor by Kosmos.Fixture {
 
 val Kosmos.defaultAgentIcon by Kosmos.Fixture {
     UntrustedIconModel(
-        Icon.createWithResource("android", android.R.drawable.ic_menu_add),
+        Icon.createWithResource(PACKAGE_NAME, android.R.drawable.ic_menu_add),
         "Default Icon 1",
-        "com.android.default",
+        PACKAGE_NAME,
     )
 }
 
@@ -127,11 +127,13 @@ fun Kosmos.defaultAgentIconState(
     @UserIdInt userId: Int = selectedUserInteractor.getSelectedUserId()
 ) =
     AgentDefaultStateModel(
-        "com.android.default",
+        PACKAGE_NAME,
         userId,
         defaultAgentIcon,
         createPendingIntent(applicationContext),
     )
+
+private const val PACKAGE_NAME = "android"
 
 /**
  * Enable the agenticon setting for the current user, and start the agentIcon repository and

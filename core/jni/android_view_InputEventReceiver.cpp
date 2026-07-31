@@ -99,27 +99,27 @@ std::string addPrefix(std::string str, std::string_view prefix) {
     return str;
 }
 
-std::string getDispatchInputEventTraceDescription(const InputEvent& inputEvent) {
+std::string getDispatchInputEventTraceDescription(const InputEvent& inputEvent, uint32_t seq) {
     // For KEY and MOTION events, only print an abbreviated description. For other event types, fall
     // back to the standard description (useful for debugging, but shouldn't happen in practice).
     switch (inputEvent.getType()) {
         case InputEventType::KEY: {
             const KeyEvent& keyEvent = static_cast<const KeyEvent&>(inputEvent);
-            return StringPrintf("dispatchInputEvent KeyEvent %s deviceId=%d id=%d",
-                                KeyEvent::actionToString(keyEvent.getAction()),
-                                keyEvent.getDeviceId(), keyEvent.getId());
+            return std::format("dispatchInputEvent KeyEvent {} deviceId={} id={} seq={}",
+                               KeyEvent::actionToString(keyEvent.getAction()),
+                               keyEvent.getDeviceId(), keyEvent.getId(), seq);
         }
         case InputEventType::MOTION: {
             const MotionEvent& motionEvent = static_cast<const MotionEvent&>(inputEvent);
-            return StringPrintf("dispatchInputEvent MotionEvent %s deviceId=%d "
-                                "source=0x%" PRIx32 ", historySize=%zu id=%d",
-                                MotionEvent::actionToString(motionEvent.getAction()).c_str(),
-                                motionEvent.getDeviceId(), motionEvent.getSource(),
-                                motionEvent.getHistorySize(), motionEvent.getId());
+            return std::format("dispatchInputEvent MotionEvent {} deviceId={} "
+                               "source={:#x}, historySize={} id={} seq={}",
+                               MotionEvent::actionToString(motionEvent.getAction()),
+                               motionEvent.getDeviceId(), motionEvent.getSource(),
+                               motionEvent.getHistorySize(), motionEvent.getId(), seq);
         }
         default: {
             std::ostringstream description;
-            description << "dispatchInputEvent " << inputEvent;
+            description << "dispatchInputEvent " << inputEvent << " seq=" << seq;
             return description.str();
         }
     }
@@ -716,7 +716,8 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
                     ALOGD("channel '%s' ~ Dispatching input event.", mName.c_str());
                 }
                 if (ATRACE_ENABLED()) {
-                    std::string description = getDispatchInputEventTraceDescription(*inputEvent);
+                    std::string description =
+                            getDispatchInputEventTraceDescription(*inputEvent, seq);
                     ATRACE_BEGIN(description.c_str());
                 }
                 if (!CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo
@@ -941,8 +942,15 @@ std::expected<void, status_t> NativeInputEventReceiver2::onKeyEvent(std::unique_
     JNIEnv* env = AndroidRuntime::getJNIEnv();
     ScopedLocalRef<jobject> inputEventObj = android_view_KeyEvent_obtainAsCopy(env, *event);
     if (inputEventObj.get()) {
-        if (!CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo.dispatchInputEvent, seq,
-                                              inputEventObj.get())) {
+        if (ATRACE_ENABLED()) {
+            std::string description = getDispatchInputEventTraceDescription(*event, seq);
+            ATRACE_BEGIN(description.c_str());
+        }
+        const bool success =
+                CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo.dispatchInputEvent,
+                                                 seq, inputEventObj.get());
+        ATRACE_END();
+        if (!success) {
             LOG(ERROR) << "Failed to dispatch key event to Java";
             return std::unexpected(UNKNOWN_ERROR);
         }
@@ -958,11 +966,20 @@ std::expected<void, status_t> NativeInputEventReceiver2::onMotionEvent(
         std::unique_ptr<MotionEvent> event, uint32_t seq) {
     JNIEnv* env = AndroidRuntime::getJNIEnv();
 
+    const std::string traceDescription =
+            ATRACE_ENABLED() ? getDispatchInputEventTraceDescription(*event, seq) : "";
+
     ScopedLocalRef<jobject> inputEventObj =
             android_view_MotionEvent_obtainFromNative(env, std::move(event));
     if (inputEventObj.get()) {
-        if (!CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo.dispatchInputEvent, seq,
-                                              inputEventObj.get())) {
+        if (ATRACE_ENABLED()) {
+            ATRACE_BEGIN(traceDescription.c_str());
+        }
+        const bool success =
+                CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo.dispatchInputEvent,
+                                                 seq, inputEventObj.get());
+        ATRACE_END();
+        if (!success) {
             LOG(ERROR) << "Failed to dispatch motion event to Java";
             return std::unexpected(UNKNOWN_ERROR);
         }

@@ -346,7 +346,7 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
     private final KeyguardUpdateMonitor mKeyguardUpdateMonitor;
     @VisibleForTesting
     DozeServiceHost mDozeServiceHost;
-    private final Optional<LightRevealScrim> mLightRevealScrim;
+    private final LightRevealScrim mLightRevealScrim;
     private PowerButtonReveal mPowerButtonReveal;
 
     /**
@@ -607,7 +607,7 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
             WiredChargingRippleController wiredChargingRippleController,
             IDreamManager dreamManager,
             Lazy<CameraLauncher> cameraLauncherLazy,
-            Optional<LightRevealScrim> lightRevealScrim,
+            LightRevealScrim lightRevealScrim,
             AlternateBouncerInteractor alternateBouncerInteractor,
             UserTracker userTracker,
             ActivityStarter activityStarter,
@@ -993,27 +993,23 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
             mScrimController.attachViews(scrimBehind, notificationsScrim, scrimInFront);
         }
 
-        if (mLightRevealScrim.isPresent()) {
-            LightRevealScrim scrim = mLightRevealScrim.get();
-            scrim.setScrimOpaqueChangedListener((opaque) -> {
-                Runnable updateOpaqueness = () -> {
-                    mNotificationShadeWindowController.setLightRevealScrimOpaque(
-                            scrim.isScrimOpaque());
-                    mScreenOffAnimationController
-                            .onScrimOpaqueChanged(scrim.isScrimOpaque());
-                };
-                if (opaque) {
-                    // Delay making the view opaque for a frame, because it needs some time to
-                    // render otherwise this can lead to a flicker where the scrim doesn't cover the
-                    // screen
-                    scrim.post(updateOpaqueness);
-                } else {
-                    updateOpaqueness.run();
-                }
-            });
+        mLightRevealScrim.setScrimOpaqueChangedListener((opaque) -> {
+            Runnable updateOpaqueness = () -> {
+                mNotificationShadeWindowController.setLightRevealScrimOpaque(
+                        mLightRevealScrim.isScrimOpaque());
+                mScreenOffAnimationController
+                        .onScrimOpaqueChanged(mLightRevealScrim.isScrimOpaque());
+            };
+            if (opaque) {
+                // Delay making the view opaque for a frame, because it needs some time to render
+                // otherwise this can lead to a flicker where the scrim doesn't cover the screen
+                mLightRevealScrim.post(updateOpaqueness);
+            } else {
+                updateOpaqueness.run();
+            }
+        });
 
-            mScreenOffAnimationController.initialize(this, mShadeSurface, scrim);
-        }
+        mScreenOffAnimationController.initialize(this, mShadeSurface, mLightRevealScrim);
 
         if (!SceneContainerFlag.isEnabled()) {
             mShadeSurface.initDependencies(

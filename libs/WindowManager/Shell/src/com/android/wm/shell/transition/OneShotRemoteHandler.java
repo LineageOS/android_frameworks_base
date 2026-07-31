@@ -75,7 +75,7 @@ public class OneShotRemoteHandler implements Transitions.TransitionHandler {
         final IBinder.DeathRecipient remoteDied = createDeathRecipient(finishCallback);
         IRemoteTransitionFinishedCallback cb =
                 createFinishedCallback(info, finishTransaction, finishCallback, remoteDied);
-        Transitions.setRunningRemoteTransitionDelegate(transition);
+        Transitions.setRunningRemoteTransitionDelegate(transition, mRemote.getAppThread());
         try {
             if (mRemote.asBinder() != null) {
                 mRemote.asBinder().linkToDeath(remoteDied, 0 /* flags */);
@@ -151,7 +151,7 @@ public class OneShotRemoteHandler implements Transitions.TransitionHandler {
 
         final IBinder.DeathRecipient remoteDied = createDeathRecipient(finishCallback);
         Transitions.TransitionFinishCallback wrappedCallback = finishCallback;
-        Transitions.setRunningRemoteTransitionDelegate(transition);
+        Transitions.setRunningRemoteTransitionDelegate(transition, mRemote.getAppThread());
 
         try {
             if (mRemote.asBinder() != null) {

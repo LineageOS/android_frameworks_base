@@ -105,15 +105,12 @@
     <string name="device_type" product="tv" msgid="5355611506659405636">"TV:llä"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"laitteella"</string>
     <string name="trust_pairing_initiator_title" msgid="5628268362987392149">"Vahvistetaanko PIN-koodi, jotta sovellus &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; voidaan muodostaa pariksi laitteen &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; kanssa?"</string>
-    <!-- no translation found for trust_pairing_initiator_summary (6938008370762225829) -->
-    <skip />
+    <string name="trust_pairing_initiator_summary" msgid="6938008370762225829">"Laiteparin muodostaminen mahdollistaa ominaisuuksien käytön laitteilla, vaikka puhelin olisi lukittuna."</string>
     <string name="trust_pairing_responder_title" msgid="8016928393951237124">"Vahvistetaanko PIN-koodi, jotta laitteen &lt;strong&gt;<xliff:g id="DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; kanssa voidaan muodostaa laitepari?"</string>
     <string name="trust_type_screen_automation_title" msgid="3162987013628863592">"Näytön automaatio"</string>
-    <!-- no translation found for trust_type_screen_automation_summary (948382378574250478) -->
-    <skip />
+    <string name="trust_type_screen_automation_summary" msgid="948382378574250478">"Tekoälyavustaja auttaa sinua tekemään asioita puhelimella, vaikka se olisi lukittuna."</string>
     <string name="trust_type_proactive_assistance_title" msgid="8411930040857806225">"Proaktiivinen avustus"</string>
-    <!-- no translation found for trust_type_proactive_assistance_summary (5398871081350575110) -->
-    <skip />
+    <string name="trust_type_proactive_assistance_summary" msgid="5398871081350575110">"Tekoälyavustaja käyttää näytön sisältöä, ilmoituksia ja valitsemiesi sovellusten tietoja, jotta voit saada ehdotuksia."</string>
     <string name="trust_type_cross_device_authentication_title" msgid="115725098586224919">"Laitteidenvälinen todennus"</string>
     <string name="trust_type_cross_device_authentication_summary" msgid="19004228929414973">"Salli luotetun laitteen todentaa ja avata laitteen lukitus."</string>
 </resources>

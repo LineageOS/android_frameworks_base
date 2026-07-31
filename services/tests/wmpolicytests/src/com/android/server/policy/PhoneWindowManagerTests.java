@@ -497,7 +497,7 @@ public class PhoneWindowManagerTests {
         mPhoneWindowManager.powerPress(eventTime, 1, 0);
 
         // Dream is requested.
-        verify(mDreamManagerInternal).requestDream();
+        verify(mDreamManagerInternal).requestDream(DreamManager.DREAM_START_REASON_POWER_BUTTON);
     }
 
     @Test

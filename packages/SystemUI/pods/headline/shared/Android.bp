@@ -24,6 +24,7 @@ java_library {
         // go/keep-sorted start
         "com.android.systemui.flags_api",
         "com_android_systemui_flags_lib",
+        "platform-test-annotations",
         // go/keep-sorted end
     ],
 }

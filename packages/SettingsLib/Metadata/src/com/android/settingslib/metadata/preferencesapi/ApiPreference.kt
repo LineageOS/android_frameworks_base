@@ -341,7 +341,7 @@ abstract class ApiPreference<InternalType : Any, ExternalType : Any>(
                 "This indicates a potential misconfiguration in an Api-First preference setup."
         )
 
-    fun getWritePermit(context: Context, apiContext: ApiContext): @ReadWritePermit Int =
+    open fun getWritePermit(context: Context, apiContext: ApiContext): @ReadWritePermit Int =
         // TODO(b/469317113): This should run asynchronously
         runBlocking {
             if (!supportsWrite) {

@@ -201,7 +201,7 @@ private fun SettingsMenuItem(
                 }
             }
         },
-        trailingIcon = {
+        trailingContent = {
             Switch(
                 checked = checked,
                 onCheckedChange = null,

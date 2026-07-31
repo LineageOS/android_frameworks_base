@@ -4039,12 +4039,14 @@ public class UsageStatsService extends SystemService implements
         @Override
         public void registerAppUsageLimitListener(
                 @NonNull String systemEntity, @NonNull AppUsageLimitListener listener) {
+            Objects.requireNonNull(systemEntity, "systemEntity must not be null");
+            Preconditions.checkStringNotEmpty(systemEntity, "System entity must be non-empty");
+            Objects.requireNonNull(listener, "listener must not be null");
+
             if (!enableSupervisionPackageUsageApis()) {
                 return;
             }
 
-            Preconditions.checkStringNotEmpty(systemEntity, "System entity must be non-empty");
-            Objects.requireNonNull(listener);
             mAppUsageLimitListeners.put(systemEntity, listener);
             if (DEBUG) {
                 Slog.d(TAG, "Registered AppUsageLimitListener for system entity: " + systemEntity);
@@ -4053,11 +4055,13 @@ public class UsageStatsService extends SystemService implements
 
         @Override
         public void unregisterAppUsageLimitListener(@NonNull String systemEntity) {
+            Objects.requireNonNull(systemEntity, "systemEntity must not be null");
+            Preconditions.checkStringNotEmpty(systemEntity, "System entity must be non-empty");
+
             if (!enableSupervisionPackageUsageApis()) {
                 return;
             }
 
-            Preconditions.checkStringNotEmpty(systemEntity, "System entity must be non-empty");
             mAppUsageLimitListeners.remove(systemEntity);
             if (DEBUG) {
                 Slog.d(
@@ -4074,13 +4078,11 @@ public class UsageStatsService extends SystemService implements
                 long timeLimitMillis,
                 @NonNull String systemEntity,
                 @NonNull long[] remainingUsageThresholdMillis) {
-            if (!enableSupervisionPackageUsageApis()) {
-                return;
-            }
-
+            Objects.requireNonNull(packageName, "packageName must not be null");
             Preconditions.checkStringNotEmpty(packageName, "Package name must be non-empty");
             Preconditions.checkArgument(
                     timeLimitMillis > 0, "Time limit must be positive");
+            Objects.requireNonNull(systemEntity, "systemEntity must not be null");
             Preconditions.checkStringNotEmpty(systemEntity, "System entity must be non-empty");
             Objects.requireNonNull(
                     remainingUsageThresholdMillis,
@@ -4088,9 +4090,21 @@ public class UsageStatsService extends SystemService implements
             Preconditions.checkArgument(
                     remainingUsageThresholdMillis.length > 0,
                     "Remaining usage threshold array must not be empty");
-            for (long threshold : remainingUsageThresholdMillis) {
-                Preconditions.checkArgumentNonnegative(
-                        threshold, "Remaining usage threshold must be positive or zero");
+
+            final long[] sortedThresholds = remainingUsageThresholdMillis.clone();
+            Arrays.sort(sortedThresholds);
+            for (int i = 0; i < sortedThresholds.length; i++) {
+                final long threshold = sortedThresholds[i];
+                Preconditions.checkArgument(
+                        threshold >= 0 && threshold < timeLimitMillis,
+                        "Remaining usage threshold must be non-negative and less than time limit");
+                if (i > 0 && threshold == sortedThresholds[i - 1]) {
+                    throw new IllegalArgumentException("Duplicate threshold: " + threshold);
+                }
+            }
+
+            if (!enableSupervisionPackageUsageApis()) {
+                return;
             }
 
             final long timeUsedMs = getDailyUsageMillis(userId, packageName);
@@ -4101,28 +4115,32 @@ public class UsageStatsService extends SystemService implements
                     timeLimitMillis,
                     timeUsedMs,
                     systemEntity,
-                    remainingUsageThresholdMillis);
+                    sortedThresholds);
         }
 
         @Override
         public void removeAppUsageLimit(
                 int userId, @NonNull String packageName, @NonNull String systemEntity) {
+            Objects.requireNonNull(packageName, "packageName must not be null");
+            Preconditions.checkStringNotEmpty(packageName, "Package name must be non-empty");
+            Objects.requireNonNull(systemEntity, "systemEntity must not be null");
+            Preconditions.checkStringNotEmpty(systemEntity, "System entity must be non-empty");
+
             if (!enableSupervisionPackageUsageApis()) {
                 return;
             }
 
-            Preconditions.checkStringNotEmpty(packageName, "Package name must be non-empty");
-            Preconditions.checkStringNotEmpty(systemEntity, "System entity must be non-empty");
             mAppTimeLimit.removeAppUsageLimit(userId, packageName, systemEntity);
         }
 
         @Override
         public long getDailyUsageMillis(@UserIdInt int userId, @NonNull String packageName) {
+            Objects.requireNonNull(packageName, "packageName must not be null");
+            Preconditions.checkStringNotEmpty(packageName, "Package name must be non-empty");
+
             if (!enableSupervisionPackageUsageApis()) {
                 return 0L;
             }
-
-            Preconditions.checkStringNotEmpty(packageName, "Package name must be non-empty");
 
             final ZoneId systemZone = ZoneId.systemDefault();
             final ZonedDateTime currentZonedTime = ZonedDateTime.now(systemZone);

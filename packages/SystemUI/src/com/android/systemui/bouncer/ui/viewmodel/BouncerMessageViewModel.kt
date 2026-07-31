@@ -120,6 +120,7 @@ constructor(
 
             launch { defaultBouncerMessageInitializer() }
             launch { listenForSimBouncerEvents() }
+            launch { listenForSimSubscriptionInfo() }
             launch { listenForBouncerEvents() }
             launch { listenForFaceMessages() }
             launch { listenForFingerprintMessages() }
@@ -223,6 +224,18 @@ constructor(
                     resetToDefault.emit(Unit)
                 }
             }
+    }
+
+    /**
+     * When this changes, the user-facing message may need to be updated. Needed for multi-SIM
+     * scenarios.
+     */
+    private suspend fun listenForSimSubscriptionInfo() {
+        simBouncerInteractor.activeSubscriptionInfo.collect {
+            if (it != null) {
+                showDefaultMessage()
+            }
+        }
     }
 
     private suspend fun listenForFaceMessages() {

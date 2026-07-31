@@ -33,8 +33,8 @@ import android.stats.devicepolicy.DevicePolicyEnums;
 import java.util.Locale;
 
 /**
- * Params required to provision a fully managed device, see
- * {@link DevicePolicyManager#provisionFullyManagedDevice}.
+ * Params required to provision a fully managed device, see {@link
+ * DevicePolicyManager#provisionFullyManagedDevice}.
  */
 @SystemApi
 public final class FullyManagedDeviceProvisioningParams implements Parcelable {
@@ -51,12 +51,14 @@ public final class FullyManagedDeviceProvisioningParams implements Parcelable {
     private final boolean mLeaveAllSystemAppsEnabled;
     @Nullable private final String mTimeZone;
     private final long mLocalTime;
+
     @SuppressLint("UseIcu")
-    @Nullable private final Locale mLocale;
+    @Nullable
+    private final Locale mLocale;
+
     private final boolean mDeviceOwnerCanGrantSensorsPermissions;
     @NonNull private final PersistableBundle mAdminExtras;
     private final boolean mDemoDevice;
-
 
     private FullyManagedDeviceProvisioningParams(
             @NonNull ComponentName deviceAdminComponentName,
@@ -74,8 +76,7 @@ public final class FullyManagedDeviceProvisioningParams implements Parcelable {
         this.mTimeZone = timeZone;
         this.mLocalTime = localTime;
         this.mLocale = locale;
-        this.mDeviceOwnerCanGrantSensorsPermissions =
-                deviceOwnerCanGrantSensorsPermissions;
+        this.mDeviceOwnerCanGrantSensorsPermissions = deviceOwnerCanGrantSensorsPermissions;
         this.mAdminExtras = adminExtras;
         this.mDemoDevice = demoDevice;
     }
@@ -90,7 +91,8 @@ public final class FullyManagedDeviceProvisioningParams implements Parcelable {
             boolean deviceOwnerCanGrantSensorsPermissions,
             @Nullable PersistableBundle adminExtras,
             boolean demoDevice) {
-        this(deviceAdminComponentName,
+        this(
+                deviceAdminComponentName,
                 ownerName,
                 leaveAllSystemAppsEnabled,
                 timeZone,
@@ -106,25 +108,19 @@ public final class FullyManagedDeviceProvisioningParams implements Parcelable {
         return localeStr == null ? null : Locale.forLanguageTag(localeStr);
     }
 
-    /**
-     * Returns the device owner's {@link ComponentName}.
-     */
+    /** Returns the device owner's {@link ComponentName}. */
     @NonNull
     public ComponentName getDeviceAdminComponentName() {
         return mDeviceAdminComponentName;
     }
 
-    /**
-     * Returns the device owner's name.
-     */
+    /** Returns the device owner's name. */
     @NonNull
     public String getOwnerName() {
         return mOwnerName;
     }
 
-    /**
-     * Returns {@code true} if system apps should be left enabled after provisioning.
-     */
+    /** Returns {@code true} if system apps should be left enabled after provisioning. */
     public boolean isLeaveAllSystemAppsEnabled() {
         return mLeaveAllSystemAppsEnabled;
     }
@@ -156,8 +152,8 @@ public final class FullyManagedDeviceProvisioningParams implements Parcelable {
     }
 
     /**
-     * @return true if the device owner can control sensor-related permission grants, false
-     * if the device owner has opted out of it.
+     * @return true if the device owner can control sensor-related permission grants, false if the
+     *     device owner has opted out of it.
      */
     public boolean canDeviceOwnerGrantSensorsPermissions() {
         return mDeviceOwnerCanGrantSensorsPermissions;
@@ -173,22 +169,22 @@ public final class FullyManagedDeviceProvisioningParams implements Parcelable {
     }
 
     /**
-     * @return true if this device is being setup as a retail demo device, see
-     * {@link Settings.Global#DEVICE_DEMO_MODE}.
+     * @return true if this device is being setup as a retail demo device, see {@link
+     *     Settings.Global#DEVICE_DEMO_MODE}.
      */
     public boolean isDemoDevice() {
         return mDemoDevice;
     }
 
-    /**
-     * Logs the provisioning params using {@link DevicePolicyEventLogger}.
-     */
+    /** Logs the provisioning params using {@link DevicePolicyEventLogger}. */
     @Hide
     public void logParams(@NonNull String callerPackage) {
         requireNonNull(callerPackage);
 
         logParam(callerPackage, LEAVE_ALL_SYSTEM_APPS_ENABLED_PARAM, mLeaveAllSystemAppsEnabled);
-        logParam(callerPackage, CAN_DEVICE_OWNER_GRANT_SENSOR_PERMISSIONS_PARAM,
+        logParam(
+                callerPackage,
+                CAN_DEVICE_OWNER_GRANT_SENSOR_PERMISSIONS_PARAM,
                 mDeviceOwnerCanGrantSensorsPermissions);
         logParam(callerPackage, TIME_ZONE_PROVIDED_PARAM, /* value= */ mTimeZone != null);
         logParam(callerPackage, LOCALE_PROVIDED_PARAM, /* value= */ mLocale != null);
@@ -196,8 +192,7 @@ public final class FullyManagedDeviceProvisioningParams implements Parcelable {
     }
 
     private void logParam(String callerPackage, String param, boolean value) {
-        DevicePolicyEventLogger
-                .createEvent(DevicePolicyEnums.PLATFORM_PROVISIONING_PARAM)
+        DevicePolicyEventLogger.createEvent(DevicePolicyEnums.PLATFORM_PROVISIONING_PARAM)
                 .setStrings(callerPackage)
                 .setAdmin(mDeviceAdminComponentName)
                 .setStrings(param)
@@ -205,48 +200,45 @@ public final class FullyManagedDeviceProvisioningParams implements Parcelable {
                 .write();
     }
 
-    /**
-     * Builder class for {@link FullyManagedDeviceProvisioningParams} objects.
-     */
+    /** Builder class for {@link FullyManagedDeviceProvisioningParams} objects. */
     public static final class Builder {
         @NonNull private final ComponentName mDeviceAdminComponentName;
         @NonNull private final String mOwnerName;
         private boolean mLeaveAllSystemAppsEnabled;
         @Nullable private String mTimeZone;
         private long mLocalTime;
+
         @SuppressLint("UseIcu")
-        @Nullable private Locale mLocale;
+        @Nullable
+        private Locale mLocale;
+
         // Default to allowing control over sensor permission grants.
         boolean mDeviceOwnerCanGrantSensorsPermissions = true;
         @NonNull private PersistableBundle mAdminExtras;
         // Default is normal user devices
         boolean mDemoDevice = false;
 
-
         /**
-         * Initialize a new {@link Builder} to construct a
-         * {@link FullyManagedDeviceProvisioningParams}.
-         * <p>
-         * See {@link DevicePolicyManager#provisionFullyManagedDevice}
+         * Initialize a new {@link Builder} to construct a {@link
+         * FullyManagedDeviceProvisioningParams}.
+         *
+         * <p>See {@link DevicePolicyManager#provisionFullyManagedDevice}
          *
          * @param deviceAdminComponentName The admin {@link ComponentName} to be set as the device
-         * owner.
+         *     owner.
          * @param ownerName The name of the device owner.
-         *
-         * @throws NullPointerException if {@code deviceAdminComponentName} or
-         * {@code ownerName} are null.
+         * @throws NullPointerException if {@code deviceAdminComponentName} or {@code ownerName} are
+         *     null.
          */
-        public Builder(
-                @NonNull ComponentName deviceAdminComponentName, @NonNull String ownerName) {
+        public Builder(@NonNull ComponentName deviceAdminComponentName, @NonNull String ownerName) {
             this.mDeviceAdminComponentName = requireNonNull(deviceAdminComponentName);
             this.mOwnerName = requireNonNull(ownerName);
         }
 
         /**
-         * Sets whether non-required system apps should be installed on
-         * the created profile when
-         * {@link DevicePolicyManager#provisionFullyManagedDevice}
-         * is called. Defaults to {@code false} if not set.
+         * Sets whether non-required system apps should be installed on the created profile when
+         * {@link DevicePolicyManager#provisionFullyManagedDevice} is called. Defaults to {@code
+         * false} if not set.
          */
         @NonNull
         public Builder setLeaveAllSystemAppsEnabled(boolean leaveAllSystemAppsEnabled) {
@@ -255,8 +247,8 @@ public final class FullyManagedDeviceProvisioningParams implements Parcelable {
         }
 
         /**
-         * Sets {@code timeZone} on the device. If not set or set to {@code null},
-         * {@link DevicePolicyManager#provisionFullyManagedDevice} will not set a timezone
+         * Sets {@code timeZone} on the device. If not set or set to {@code null}, {@link
+         * DevicePolicyManager#provisionFullyManagedDevice} will not set a timezone
          */
         @NonNull
         public Builder setTimeZone(@Nullable String timeZone) {
@@ -265,9 +257,8 @@ public final class FullyManagedDeviceProvisioningParams implements Parcelable {
         }
 
         /**
-         * Sets {@code localTime} on the device, If not set or set to
-         * {@code 0}, {@link DevicePolicyManager#provisionFullyManagedDevice} will not set a
-         * local time.
+         * Sets {@code localTime} on the device, If not set or set to {@code 0}, {@link
+         * DevicePolicyManager#provisionFullyManagedDevice} will not set a local time.
          */
         @NonNull
         public Builder setLocalTime(long localTime) {
@@ -276,8 +267,8 @@ public final class FullyManagedDeviceProvisioningParams implements Parcelable {
         }
 
         /**
-         * Sets {@link Locale} on the device, If not set or set to {@code null},
-         * {@link DevicePolicyManager#provisionFullyManagedDevice} will not set a locale.
+         * Sets {@link Locale} on the device, If not set or set to {@code null}, {@link
+         * DevicePolicyManager#provisionFullyManagedDevice} will not set a locale.
          */
         @NonNull
         public Builder setLocale(@SuppressLint("UseIcu") @Nullable Locale locale) {
@@ -286,8 +277,8 @@ public final class FullyManagedDeviceProvisioningParams implements Parcelable {
         }
 
         /**
-         * Marks that the Device Owner may grant permissions related to device sensors.
-         * See {@link DevicePolicyManager#EXTRA_PROVISIONING_SENSORS_PERMISSION_GRANT_OPT_OUT}.
+         * Marks that the Device Owner may grant permissions related to device sensors. See {@link
+         * DevicePolicyManager#EXTRA_PROVISIONING_SENSORS_PERMISSION_GRANT_OPT_OUT}.
          */
         @NonNull
         public Builder setCanDeviceOwnerGrantSensorsPermissions(boolean mayGrant) {
@@ -295,15 +286,14 @@ public final class FullyManagedDeviceProvisioningParams implements Parcelable {
             return this;
         }
 
-        /**
-         * Sets a {@link PersistableBundle} that contains admin-specific extras.
-         */
+        /** Sets a {@link PersistableBundle} that contains admin-specific extras. */
         @NonNull
-        //TODO(b/235783053) The adminExtras parameter is actually @Nullable.
+        // TODO(b/235783053) The adminExtras parameter is actually @Nullable.
         public Builder setAdminExtras(@NonNull PersistableBundle adminExtras) {
-            mAdminExtras = adminExtras != null
-                    ? new PersistableBundle(adminExtras)
-                    : new PersistableBundle();
+            mAdminExtras =
+                    adminExtras != null
+                            ? new PersistableBundle(adminExtras)
+                            : new PersistableBundle();
             return this;
         }
 
@@ -345,16 +335,24 @@ public final class FullyManagedDeviceProvisioningParams implements Parcelable {
     @Override
     public String toString() {
         return "FullyManagedDeviceProvisioningParams{"
-                + "mDeviceAdminComponentName=" + mDeviceAdminComponentName
-                + ", mOwnerName=" + mOwnerName
-                + ", mLeaveAllSystemAppsEnabled=" + mLeaveAllSystemAppsEnabled
-                + ", mTimeZone=" + (mTimeZone == null ? "null" : mTimeZone)
-                + ", mLocalTime=" + mLocalTime
-                + ", mLocale=" + (mLocale == null ? "null" : mLocale)
+                + "mDeviceAdminComponentName="
+                + mDeviceAdminComponentName
+                + ", mOwnerName="
+                + mOwnerName
+                + ", mLeaveAllSystemAppsEnabled="
+                + mLeaveAllSystemAppsEnabled
+                + ", mTimeZone="
+                + (mTimeZone == null ? "null" : mTimeZone)
+                + ", mLocalTime="
+                + mLocalTime
+                + ", mLocale="
+                + (mLocale == null ? "null" : mLocale)
                 + ", mDeviceOwnerCanGrantSensorsPermissions="
                 + mDeviceOwnerCanGrantSensorsPermissions
-                + ", mAdminExtras=" + mAdminExtras
-                + ", mDemoDevice=" + mDemoDevice
+                + ", mAdminExtras="
+                + mAdminExtras
+                + ", mDemoDevice="
+                + mDemoDevice
                 + '}';
     }
 

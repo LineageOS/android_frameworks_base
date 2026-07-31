@@ -476,7 +476,7 @@ public class SystemHealthManager {
      *                 may be invoked on an arbitrary thread.
      * @param onResult callback for the result
      */
-    @FlaggedApi("com.android.server.power.optimization.power_monitor_api")
+    @FlaggedApi(com.android.server.power.optimization.Flags.FLAG_POWER_MONITOR_API)
     public void getSupportedPowerMonitors(@Nullable Executor executor,
             @NonNull Consumer<List<PowerMonitor>> onResult) {
         final List<PowerMonitor> result;
@@ -532,7 +532,7 @@ public class SystemHealthManager {
      *                      callback may be invoked on an arbitrary thread.
      * @param onResult      callback for the result
      */
-    @FlaggedApi("com.android.server.power.optimization.power_monitor_api")
+    @FlaggedApi(com.android.server.power.optimization.Flags.FLAG_POWER_MONITOR_API)
     public void getPowerMonitorReadings(@NonNull List<PowerMonitor> powerMonitors,
             @Nullable Executor executor,
             @NonNull OutcomeReceiver<PowerMonitorReadings, RuntimeException> onResult) {

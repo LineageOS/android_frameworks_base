@@ -109,18 +109,15 @@
     <string name="screenshot_failed_to_save_text" msgid="7232739948999195960">"સ્ક્રીનશૉટ સાચવી શકાતો નથી"</string>
     <string name="screenshot_failed_to_capture_text" msgid="7818288545874407451">"ઍપ્લિકેશન કે તમારી સંસ્થા દ્વારા સ્ક્રીનશૉટ લેવાની મંજૂરી નથી"</string>
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"તમારા IT ઍડમિન દ્વારા સ્ક્રીનશૉટ લેવાની સુવિધા બ્લૉક કરવામાં આવી છે"</string>
-    <string name="screenshot_copy_label" msgid="3551237076438128722">"કૉપિ કરો"</string>
     <string name="screenshot_copy_description" msgid="2857172429942249976">"ક્લિપબોર્ડ પર સ્ક્રીનશૉટ કૉપિ કરો"</string>
     <string name="screenshot_copied_label" msgid="8377141745994076903">"સ્ક્રીનશૉટ કૉપિ થયો"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"ફેરફાર કરો"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"સ્ક્રીનશૉટમાં ફેરફાર કરો"</string>
     <string name="screenshot_window_title" msgid="6928680903770799009">"સ્ક્રીનશૉટનો પ્રીવ્યૂ"</string>
-    <string name="screenshot_share_label" msgid="1653061117238861559">"શેર કરો"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"સ્ક્રીનશૉટ શેર કરો"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"વધુ કૅપ્ચર કરો"</string>
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"સ્ક્રીનશૉટ છોડી દો"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"ઑફિસની પ્રોફાઇલનો મેસેજ છોડી દો"</string>
-    <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"જુઓ"</string>
     <string name="screenshot_open_in_folder_description" msgid="6414208224523034449">"Filesમાં સ્ક્રીનશૉટ જુઓ"</string>
     <string name="screenshot_preview_description" msgid="7606510140714080474">"સ્ક્રીનશૉટનો પ્રીવ્યૂ"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"ઉપરની સીમા <xliff:g id="PERCENT">%1$d</xliff:g> ટકા"</string>
@@ -143,10 +140,8 @@
     <string name="screenrecord_permission_dialog_option_text_single_app" msgid="1996450687814647583">"એક ઍપ રેકોર્ડ કરો"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen" msgid="4882406311415082016">"આ સ્ક્રીન રેકોર્ડ કરો"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"%s રેકોર્ડ કરો"</string>
-    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app (5148175832511031492) -->
-    <skip />
-    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app (7847961218812063009) -->
-    <skip />
+    <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"<xliff:g id="APPNAME">%1$s</xliff:g> તમારી સ્ક્રીન રેકોર્ડ કરવાની વિનંતી કરી રહી છે. જ્યારે તમે તમારી પૂર્ણ સ્ક્રીન રેકોર્ડ કરી રહ્યાં હો, ત્યારે તમારી સ્ક્રીન પર બતાવવામાં આવતી હોય તેવી બધી વસ્તુ રેકોર્ડ કરવામાં આવે છે. તેથી પાસવર્ડ, ચુકવણીની વિગતો, મેસેજ, ફોટા અને ડિવાઇસ પર વાગી રહેલા ઑડિયો તથા વીડિયો જેવી બાબતોને લઈને સાવચેત રહો."</string>
+    <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"<xliff:g id="APPNAME">%1$s</xliff:g> તમારી સ્ક્રીન રેકોર્ડ કરવાની વિનંતી કરી રહી છે. જ્યારે તમે કોઈ ઍપને રેકોર્ડ કરી રહ્યાં હો, ત્યારે એ ઍપમાં બતાવવામાં કે ચલાવવામાં આવતી હોય તેવી બધી વસ્તુ રેકોર્ડ કરવામાં આવે છે. તેથી પાસવર્ડ, ચુકવણીની વિગતો, મેસેજ, ફોટા અને ડિવાઇસ પર વાગી રહેલા ઑડિયો તથા વીડિયો જેવી બાબતોને લઈને સાવચેત રહો."</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"જ્યારે તમે તમારી પૂર્ણ સ્ક્રીન રેકોર્ડ કરી રહ્યાં હો, ત્યારે તમારી સ્ક્રીન પર બતાવવામાં આવતી હોય તેવી બધી વસ્તુ રેકોર્ડ કરવામાં આવે છે. તેથી પાસવર્ડ, ચુકવણીની વિગતો, મેસેજ, ફોટા અને ડિવાઇસ પર વાગી રહેલા ઑડિયો તથા વીડિયો જેવી બાબતોને લઈને સાવચેત રહો."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"જ્યારે તમે કોઈ ઍપને રેકોર્ડ કરી રહ્યાં હો, ત્યારે એ ઍપમાં બતાવવામાં કે ચલાવવામાં આવતી હોય તેવી બધી વસ્તુ રેકોર્ડ કરવામાં આવે છે. તેથી પાસવર્ડ, ચુકવણીની વિગતો, મેસેજ, ફોટા અને ડિવાઇસ પર વાગી રહેલા ઑડિયો તથા વીડિયો જેવી બાબતોને લઈને સાવચેત રહો."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"સ્ક્રીન રેકોર્ડ કરો"</string>
@@ -201,7 +196,7 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"અનમ્યૂટ કરો"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="DURATION">%2$s</xliff:g>માંથી <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"ગોઠવવા માટે સેલ્ફીને પિન્ચ કરો, ખેંચો અને ટૅપ કરો"</string>
-    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"ગોઠવવા માટે ખેંચવી અને પિન્ચ કરવી"</string>
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"ગોઠવવા માટે ખેંચો અને પિન્ચ કરો"</string>
     <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"તમારી સેલ્ફીને ફરીથી ગોઠવવા માટે તેને ખેંચો અને તેનું કદ બદલવા માટે પિન્ચ કરો."</string>
     <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"આકાર બદલવા માટે ટૅપ કરો"</string>
     <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"તમારી સેલ્ફીના બૅકગ્રાઉન્ડનો આકાર બદલવા માટે તેના પર ટૅપ કરો."</string>
@@ -1112,8 +1107,7 @@
     <string name="keyboard_key_move_home" msgid="3496502501803911971">"Home"</string>
     <string name="keyboard_key_move_end" msgid="99190401463834854">"End"</string>
     <string name="keyboard_key_insert" msgid="4621692715704410493">"Insert"</string>
-    <!-- no translation found for keyboard_key_quick_insert (5154869362046553868) -->
-    <skip />
+    <string name="keyboard_key_quick_insert" msgid="5154869362046553868">"ક્વિક ઇન્સર્ટ"</string>
     <string name="keyboard_key_num_lock" msgid="7209960042043090548">"Num Lock"</string>
     <string name="keyboard_key_numpad_template" msgid="7316338238459991821">"Numpad <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="notif_inline_reply_remove_attachment_description" msgid="7954075334095405429">"જોડાણ કાઢી નાખો"</string>
@@ -1151,13 +1145,12 @@
     <string name="group_system_cycle_sysui_focus_reverse" msgid="8247517585102532107">"સિસ્ટમ વિન્ડો વચ્ચે ફોકસને ઉલટા ક્રમમાં ફેરવો"</string>
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"ઍપની સૂચિ ખોલો"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"સેટિંગ ખોલો"</string>
-    <string name="group_system_access_google_assistant" msgid="3769929488906534254">"ડિજિટલ આસિસ્ટંટ ખોલો"</string>
+    <string name="group_system_access_google_assistant" msgid="3769929488906534254">"ડિજિટલ આસિસ્ટન્ટ ખોલો"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"સાંદર્ભિક શોધ"</string>
     <string name="group_system_access_contextual_cursor" msgid="1326407815108422772">"મૅજિક પૉઇન્ટર"</string>
     <string name="group_system_lock_screen" msgid="7391191300363416543">"લૉક સ્ક્રીન"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"નોંધ લો"</string>
-    <!-- no translation found for group_system_access_help (664792259883782368) -->
-    <skip />
+    <string name="group_system_access_help" msgid="664792259883782368">"\'મદદ\' ખોલો"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"એકસાથે એકથી વધુ કાર્યો કરવા"</string>
     <string name="system_multitasking_rhs" msgid="8779289852395243004">"હાલની ઍપને જમણી બાજુએ રાખીને વિભાજિત સ્ક્રીનનો ઉપયોગ કરો"</string>
     <string name="system_multitasking_lhs" msgid="7348595296208696452">"હાલની ઍપને ડાબી બાજુએ રાખીને વિભાજિત સ્ક્રીનનો ઉપયોગ કરો"</string>
@@ -1180,8 +1173,7 @@
     <string name="group_input_dim_keyboard" msgid="3401082821962057718">"ડિમ કીબોર્ડ"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"આગલી ભાષા પર સ્વિચ કરો"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"પાછલી ભાષા પર સ્વિચ કરો"</string>
-    <!-- no translation found for input_toggle_caps_lock (6151823895808463168) -->
-    <skip />
+    <string name="input_toggle_caps_lock" msgid="6151823895808463168">"Caps Lock ચાલુ / બંધ કરો"</string>
     <string name="input_access_emoji" msgid="8105642858900406351">"ઇમોજી ઍક્સેસ કરો"</string>
     <string name="input_access_voice_typing" msgid="7291201476395326141">"વૉઇસ ટાઇપિંગ ઍક્સેસ કરો"</string>
     <string name="keyboard_shortcut_group_applications" msgid="7386239431100651266">"ઍપ્લિકેશનો"</string>
@@ -1712,6 +1704,12 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"તમે ઍપ લૉન્ચ કરવાના વધુમાં વધુ %1$d શૉર્ટકટ બનાવી શકો છો. તમે વધુ %2$d શૉર્ટકટ બનાવી શકો છો.\nગોઠવવા અથવા કાઢી નાખવા માટે, હાલના ઍપ લૉન્ચ શૉર્ટકટ પર થોડીવાર દબાવી રાખો."</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"તમે ઍપ લૉન્ચ શૉર્ટકટની મહત્તમ મર્યાદા %1$d પર પહોંચી ગયા છો. કૃપા કરીને પહેલા ઍપ લૉન્ચનો હાલનો શૉર્ટકટ ડિલીટ કરો.\nગોઠવવા અથવા કાઢી નાખવા માટે ઍપ લૉન્ચના હાલના શૉર્ટકટ પર થોડીવાર દબાવી રાખો."</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"ઍપ પસંદ કરો"</string>
+    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
+    <skip />
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"ઇન્સ્ટૉલ કરેલી નોંધ ઍપ, લૉક સ્ક્રીન પર તમારી હાલની નોંધના ઍક્સેસની મંજૂરી આપી શકે છે"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"ઓકે"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"લૉક સ્ક્રીન પર નોંધ"</string>
@@ -1785,7 +1783,7 @@
     <string name="shortcut_helper_category_system_controls" msgid="3153344561395751020">"સિસ્ટમના નિયંત્રણો"</string>
     <string name="shortcut_helper_category_system_apps" msgid="6001757545472556810">"સિસ્ટમ ઍપ"</string>
     <string name="shortcut_helper_category_multitasking" msgid="7413381961404090136">"એકથી વધુ કાર્યો કરવા"</string>
-    <string name="shortcutHelper_category_split_screen" msgid="1159669813444812244">"સ્ક્રીનને વિભાજિત કરો"</string>
+    <string name="shortcutHelper_category_split_screen" msgid="1159669813444812244">"વિભાજિત સ્ક્રીન"</string>
     <string name="shortcutHelper_category_accessibility" msgid="8068337792277570938">"ઍક્સેસિબિલિટી"</string>
     <string name="shortcut_helper_category_input" msgid="8674018654124839566">"ઇનપુટ"</string>
     <string name="shortcut_helper_category_app_shortcuts" msgid="8010249408308587117">"ઍપ શૉર્ટકટ"</string>
@@ -2004,12 +2002,8 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"સેટિંગ બટન"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"થમ્બ્સ અપ પ્રતિસાદ માટેનું બટન"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"થમ્બ્સ ડાઉન પ્રતિસાદ માટેનું બટન"</string>
-    <!-- no translation found for personal_context_consent_title (8970718877140355770) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (2537076923044575960) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (5923711628944515820) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_dont_allow (4810117582403661286) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8970718877140355770">"&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;ને તમારી સ્ક્રીન અને નોટિફિકેશનમાંથી ડેટા ઍક્સેસ કરવાની મંજૂરી આપીએ?"</string>
+    <string name="personal_context_consent_message" msgid="2537076923044575960">"સૂચનો આપવા માટે, <xliff:g id="APP_NAME_0">%1$s</xliff:g> તમારી સ્ક્રીન પરની ઍપ, નોટિફિકેશન અને લોકેશનમાંથી કન્ટેન્ટ ઍક્સેસ કરી શકશે.\n\nતમારો ડેટા <xliff:g id="APP_NAME_1">%1$s</xliff:g> સાથે શેર કરવામાં આવશે."</string>
+    <string name="personal_context_consent_allow_all" msgid="5923711628944515820">"બધી ઍપ માટે મંજૂરી આપો"</string>
+    <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"મંજૂરી આપશો નહીં"</string>
 </resources>

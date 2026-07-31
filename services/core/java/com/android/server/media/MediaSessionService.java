@@ -94,7 +94,6 @@ import android.view.ViewConfiguration;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
-import com.android.media.flags.Flags;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.Watchdog;
@@ -324,15 +323,13 @@ public class MediaSessionService extends SystemService implements Monitor {
                 mCommunicationManager = mContext.getSystemService(MediaCommunicationManager.class);
                 mCommunicationManager.registerSessionCallback(new HandlerExecutor(mHandler),
                         mSession2TokenCallback);
-                if (Flags.enableNotifyingActivityManagerWithMediaSessionStatusChange()) {
-                    try {
-                        mNotificationListener.registerAsSystemService(
-                                mContext,
-                                new ComponentName(mContext, NotificationListener.class),
-                                UserHandle.USER_ALL);
-                    } catch (RemoteException e) {
-                        // Intra-process call, should never happen.
-                    }
+                try {
+                    mNotificationListener.registerAsSystemService(
+                            mContext,
+                            new ComponentName(mContext, NotificationListener.class),
+                            UserHandle.USER_ALL);
+                } catch (RemoteException e) {
+                    // Intra-process call, should never happen.
                 }
                 break;
             case PHASE_ACTIVITY_MANAGER_READY:
@@ -439,9 +436,6 @@ public class MediaSessionService extends SystemService implements Monitor {
     }
 
     private void notifyGlobalPrioritySessionActiveChanged() {
-        if (!Flags.enableNotifyingActivityManagerWithMediaSessionStatusChange()) {
-            return;
-        }
         synchronized (mLock) {
             boolean isGlobalPriorityActive = isGlobalPriorityActiveLocked();
             for (Set<MediaSessionRecordImpl> records : mUserEngagedSessionsForFgs.values()) {
@@ -726,9 +720,6 @@ public class MediaSessionService extends SystemService implements Monitor {
     }
 
     private void addUserEngagedSession(MediaSessionRecordImpl mediaSessionRecord) {
-        if (!Flags.enableNotifyingActivityManagerWithMediaSessionStatusChange()) {
-            return;
-        }
         synchronized (mLock) {
             int uid = mediaSessionRecord.getUid();
             mUserEngagedSessionsForFgs.putIfAbsent(uid, new HashSet<>());
@@ -737,9 +728,6 @@ public class MediaSessionService extends SystemService implements Monitor {
     }
 
     private void removeUserEngagedSession(MediaSessionRecordImpl mediaSessionRecord) {
-        if (!Flags.enableNotifyingActivityManagerWithMediaSessionStatusChange()) {
-            return;
-        }
         synchronized (mLock) {
             int uid = mediaSessionRecord.getUid();
             Set<MediaSessionRecordImpl> mUidUserEngagedSessionsForFgs =
@@ -758,9 +746,6 @@ public class MediaSessionService extends SystemService implements Monitor {
     private void setFgsActiveIfSessionIsLinkedToNotification(
             MediaSessionRecordImpl mediaSessionRecord) {
         Log.d(TAG, "setFgsIfSessionIsLinkedToNotification: record=" + mediaSessionRecord);
-        if (!Flags.enableNotifyingActivityManagerWithMediaSessionStatusChange()) {
-            return;
-        }
         if (!mediaSessionRecord.hasLinkedNotificationSupport()) {
             return;
         }
@@ -813,9 +798,6 @@ public class MediaSessionService extends SystemService implements Monitor {
     private void setFgsInactiveIfNoSessionIsLinkedToNotification(
             MediaSessionRecordImpl mediaSessionRecord) {
         Log.d(TAG, "setFgsIfNoSessionIsLinkedToNotification: record=" + mediaSessionRecord);
-        if (!Flags.enableNotifyingActivityManagerWithMediaSessionStatusChange()) {
-            return;
-        }
         if (!mediaSessionRecord.hasLinkedNotificationSupport()) {
             return;
         }
@@ -3017,9 +2999,6 @@ public class MediaSessionService extends SystemService implements Monitor {
 
         @Override
         public void expireTempEngagedSessions() {
-            if (!Flags.enableNotifyingActivityManagerWithMediaSessionStatusChange()) {
-                return;
-            }
             synchronized (mLock) {
                 for (Set<MediaSessionRecordImpl> uidSessions :
                         mUserEngagedSessionsForFgs.values()) {

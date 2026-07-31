@@ -62,6 +62,7 @@ import static org.mockito.Mockito.withSettings;
 
 import android.app.ActivityManagerInternal;
 import android.app.AppOpsManager;
+import android.app.DreamManager;
 import android.app.IActivityManager;
 import android.app.NotificationManager;
 import android.app.SearchManager;
@@ -797,7 +798,7 @@ class TestPhoneWindowManager {
 
     void assertDreamRequest() {
         mTestLooper.dispatchAll();
-        verify(mDreamManagerInternal).requestDream();
+        verify(mDreamManagerInternal).requestDream(DreamManager.DREAM_START_REASON_POWER_BUTTON);
     }
 
     void assertDreamStopped() {

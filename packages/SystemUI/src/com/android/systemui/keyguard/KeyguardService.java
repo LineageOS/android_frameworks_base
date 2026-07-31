@@ -43,6 +43,7 @@ import static com.android.internal.policy.KeyguardState.SCREEN_STATE_TURNING_ON;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
+import android.app.DreamManager;
 import android.app.Service;
 import android.app.WindowConfiguration;
 import android.content.Intent;
@@ -467,8 +468,8 @@ public class KeyguardService extends Service {
         }
 
         @Override // Binder interface
-        public void onDreamingStarted() {
-            trace("onDreamingStarted");
+        public void onDreamingStarted(@DreamManager.DreamStartReason int reason) {
+            trace("onDreamingStarted reason=" + reason);
             mKeyguardInteractor.setDreaming(true);
             mKeyguardViewMediator.onDreamingStarted();
         }
@@ -747,7 +748,9 @@ public class KeyguardService extends Service {
                 setKeyguardEnabled(false /* enabled */);
             }
             if (state.dreaming) {
-                onDreamingStarted();
+                // We don't store the historical reason for dreaming, so in case of restart - we
+                // always use DREAM_START_REASON_UNKNOWN.
+                onDreamingStarted(DreamManager.DREAM_START_REASON_UNKNOWN);
             }
             if (timeoutRequested) {
                 doKeyguardTimeout(timeoutOptions);

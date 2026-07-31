@@ -48,6 +48,10 @@ import static java.util.Collections.emptyList;
 
 import android.content.Context;
 import android.content.res.Resources;
+import android.multiuser.Flags;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Slog;
 
 import com.android.modules.utils.testing.ExtendedMockitoRule;
@@ -84,6 +88,9 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
     public final ExtendedMockitoRule extendedMockito =
             new ExtendedMockitoRule.Builder(this).build();
 
+    @Rule
+    public final SetFlagsRule setFlagsRule = new SetFlagsRule();
+
     private final Context mRealContext =
             androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
                     .getTargetContext();
@@ -103,7 +110,7 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
         mPlural = pluralName;
     }
 
-    protected abstract A createAllowlist(@AllowlistMode int mode, String... configAllowlist);
+    protected abstract A createAllowlist(@AllowlistMode int mode, String... elementNames);
 
     /** Gets the statuses that can be passed to {@code overrideDisallowedStatus()}. */
     protected abstract ImmutableSet<Integer> getOverridingStatuses();
@@ -360,7 +367,100 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
         permanentAllowListStateChecker.run();
     }
 
+
     @Test
+    @EnableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
+    public final void testSetWritablePermanentAllowlist_emptyReadOnlyList() throws Exception {
+        var writableElem1 = getPermanentElement1();
+        var writableElem2 = getPermanentElement2();
+        var nonWritableElem = getPermanentElement3();
+        var allowlist = createAllowlist();
+
+        // Initially empty config allows everything
+        expectAllowed(allowlist, STATUS_ALLOWED_PERMANENT_LIST_EMPTY, writableElem1);
+        expectAllowed(allowlist, STATUS_ALLOWED_PERMANENT_LIST_EMPTY, writableElem2);
+        expectAllowed(allowlist, STATUS_ALLOWED_PERMANENT_LIST_EMPTY, nonWritableElem);
+        expectEffectiveAllowlist(allowlist); // NOTE: 2nd arg is empty array
+
+        // Set writable permanent allowlist
+        allowlist.setWritablePermanentAllowlist(asList(writableElem1, writableElem2));
+
+        expectAllowed(allowlist, STATUS_ALLOWED_BY_PERMANENT_LIST, writableElem1);
+        expectAllowed(allowlist, STATUS_ALLOWED_BY_PERMANENT_LIST, writableElem2);
+        expectNotAllowed(allowlist, STATUS_DISALLOWED_NOT_IN_PERMANENT_LIST, nonWritableElem);
+
+        // Writable is also ignored for getEffectiveAllowlist()
+        expectEffectiveAllowlist(allowlist, writableElem1, writableElem2);
+
+        // Reset it
+        allowlist.setWritablePermanentAllowlist(null);
+        expectAllowed(allowlist, STATUS_ALLOWED_PERMANENT_LIST_EMPTY, writableElem1);
+        expectAllowed(allowlist, STATUS_ALLOWED_PERMANENT_LIST_EMPTY, writableElem2);
+        expectAllowed(allowlist, STATUS_ALLOWED_PERMANENT_LIST_EMPTY, nonWritableElem);
+        expectEffectiveAllowlist(allowlist); // NOTE: 2nd arg is empty array
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
+    public final void testSetWritablePermanentAllowlist_nonEmptyReadOnlyList() throws Exception {
+        var readOnlyElem = getPermanentElement1();
+        var  writableElem = getPermanentElement2();
+        var  neverAllowedElem = getPermanentElement3();
+        var readOnlyName = getPermanentName1();
+        var  allowlist = createAllowlist(readOnlyName);
+
+        // Initially only read-only element is allowed
+        expectAllowed(allowlist, STATUS_ALLOWED_BY_PERMANENT_LIST, readOnlyElem);
+        expectNotAllowed(allowlist, STATUS_DISALLOWED_NOT_IN_PERMANENT_LIST, writableElem);
+        expectNotAllowed(allowlist, STATUS_DISALLOWED_NOT_IN_PERMANENT_LIST, neverAllowedElem);
+        expectEffectiveAllowlist(allowlist, readOnlyElem);
+
+        // Set writable permanent allowlist
+        allowlist.setWritablePermanentAllowlist(asList(writableElem));
+
+        // Both should be allowed now
+        expectAllowed(allowlist, STATUS_ALLOWED_BY_PERMANENT_LIST, readOnlyElem);
+        expectAllowed(allowlist, STATUS_ALLOWED_BY_PERMANENT_LIST, writableElem);
+        expectNotAllowed(allowlist, STATUS_DISALLOWED_NOT_IN_PERMANENT_LIST, neverAllowedElem);
+        expectEffectiveAllowlist(allowlist, readOnlyElem, writableElem);
+
+        // Reset it
+        allowlist.setWritablePermanentAllowlist(null);
+        expectAllowed(allowlist, STATUS_ALLOWED_BY_PERMANENT_LIST, readOnlyElem);
+        expectNotAllowed(allowlist, STATUS_DISALLOWED_NOT_IN_PERMANENT_LIST, writableElem);
+        expectNotAllowed(allowlist, STATUS_DISALLOWED_NOT_IN_PERMANENT_LIST, neverAllowedElem);
+        expectEffectiveAllowlist(allowlist, readOnlyElem);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
+    public final void testSetWritablePermanentAllowlist_nullElement() {
+        var allowlist = createAllowlist();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> allowlist.setWritablePermanentAllowlist(
+                        asList(getTemporaryElement1(), null)));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
+    public final void testSetWritableAllowlist_flagDisabled() throws Exception {
+        var readOnlyElem = getPermanentElement1();
+        var writableElem = getPermanentElement2();
+        var readOnlyName = getPermanentName1();
+        var allowlist = createAllowlist(readOnlyName);
+
+        allowlist.setWritablePermanentAllowlist(asList(writableElem));
+
+        // Should not be allowed even if in writable list
+        expectAllowed(allowlist, STATUS_ALLOWED_BY_PERMANENT_LIST, readOnlyElem);
+        expectNotAllowed(allowlist, STATUS_DISALLOWED_NOT_IN_PERMANENT_LIST, writableElem);
+        expectWithMessage("writable allowlist").that(allowlist.getWritableAllowlist()).isNull();
+        expectEffectiveAllowlist(allowlist, readOnlyElem);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
     public final void testDump_emptyConfig() throws Exception {
         var allowlist = createAllowlist();
 
@@ -373,13 +473,15 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
                         mode: 1 (ENABLED)
                         DEBUG: %b
                         %s allowlist status: disabled (empty permanent list)
-                        permanent %s allowlist is empty.
+                        read-only permanent %s allowlist is empty.
+                        writable permanent %s allowlist is not set.
                         temporary %s allowlist is not set.
                            """,
-                           allowlist, DEBUG, mPlural, mPlural, mPlural));
+                           allowlist, DEBUG, mPlural, mPlural, mPlural, mPlural));
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
     public final void testDump_configWithOneElement() throws Exception {
         var name1 = getPermanentName1();
         var allowlist = createAllowlist(name1);
@@ -393,14 +495,16 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
                         mode: 1 (ENABLED)
                         DEBUG: %b
                         %s allowlist status: using permanent allowlist
-                        permanent %s allowlist has 1 %s:
+                        read-only permanent %s allowlist has 1 %s:
                           %s
+                        writable permanent %s allowlist is not set.
                         temporary %s allowlist is not set.
                            """,
-                           allowlist, DEBUG, mPlural, mPlural, mSingular, name1, mPlural));
+                           allowlist, DEBUG, mPlural, mPlural, mSingular, name1, mPlural, mPlural));
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
     public final void testDump_configWithOneElement_overrideDisallowedStatus() throws Exception {
         var name1 = getPermanentName1();
         var allowlist = createAllowlist(name1);
@@ -415,14 +519,16 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
                         mode: 1 (ENABLED)
                         DEBUG: %b
                         %s allowlist status: temporarily disabled (reason: ALLOWED_ALLOWLISTING_DISABLED_BY_SHELL_CMD)
-                        permanent %s allowlist has 1 %s:
+                        read-only permanent %s allowlist has 1 %s:
                           %s
+                        writable permanent %s allowlist is not set.
                         temporary %s allowlist is not set.
                            """,
-                           allowlist, DEBUG, mPlural, mPlural, mSingular, name1, mPlural));
+                           allowlist, DEBUG, mPlural, mPlural, mSingular, name1, mPlural, mPlural));
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
     public final void testDump_configWithOneElement_disabled() throws Exception {
         var name1 = getPermanentName1();
         var allowlist = createAllowlist(ALLOWLIST_MODE_DISABLED, name1);
@@ -436,14 +542,16 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
                         mode: 0 (DISABLED)
                         DEBUG: %b
                         %s allowlist status: disabled (by config)
-                        permanent %s allowlist has 1 %s:
+                        read-only permanent %s allowlist has 1 %s:
                           %s
+                        writable permanent %s allowlist is not set.
                         temporary %s allowlist is not set.
                            """,
-                           allowlist, DEBUG, mPlural, mPlural, mSingular, name1, mPlural));
+                           allowlist, DEBUG, mPlural, mPlural, mSingular, name1, mPlural, mPlural));
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
     public final void testDump_configWithMultipleElements() throws Exception {
         var name1 = getPermanentName1();
         var name2 = getPermanentName2();
@@ -458,15 +566,18 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
                         mode: 1 (ENABLED)
                         DEBUG: %b
                         %s allowlist status: using permanent allowlist
-                        permanent %s allowlist has 2 %s:
+                        read-only permanent %s allowlist has 2 %s:
                           %s
                           %s
+                        writable permanent %s allowlist is not set.
                         temporary %s allowlist is not set.
                           """,
-                          allowlist, DEBUG, mPlural, mPlural, mPlural, name1, name2, mPlural));
+                          allowlist, DEBUG, mPlural, mPlural, mPlural, name1, name2,
+                          mPlural, mPlural));
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
     public final void testDump_configWithOneInvalidElement() throws Exception {
         var allowlist = createAllowlist(getInvalidName());
 
@@ -479,13 +590,15 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
                           mode: 1 (ENABLED)
                           DEBUG: %b
                           %s allowlist status: disabled (empty permanent list)
-                          permanent %s allowlist is empty.
+                          read-only permanent %s allowlist is empty.
+                          writable permanent %s allowlist is not set.
                           temporary %s allowlist is not set.
                              """,
-                             allowlist, DEBUG, mPlural, mPlural, mPlural));
+                             allowlist, DEBUG, mPlural, mPlural, mPlural, mPlural));
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
     public final void testDump_configWithValidAndInvalidElements() throws Exception {
         var name1 = getPermanentName1();
         var name2 = getPermanentName2();
@@ -500,15 +613,18 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
                         mode: 1 (ENABLED)
                         DEBUG: %b
                         %s allowlist status: using permanent allowlist
-                        permanent %s allowlist has 2 %s:
+                        read-only permanent %s allowlist has 2 %s:
                           %s
                           %s
+                        writable permanent %s allowlist is not set.
                         temporary %s allowlist is not set.
                           """,
-                          allowlist, DEBUG, mPlural, mPlural, mPlural, name1, name2, mPlural));
+                          allowlist, DEBUG, mPlural, mPlural, mPlural, name1, name2,
+                          mPlural, mPlural));
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
     public final void testDump_configWithFullName() throws Exception {
         // It's created with full name, but should dump the "normalized" short name
         var allowlist = createAllowlist(getFullName());
@@ -522,15 +638,18 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
                         mode: 1 (ENABLED)
                         DEBUG: %b
                         %s allowlist status: using permanent allowlist
-                        permanent %s allowlist has 1 %s:
+                        read-only permanent %s allowlist has 1 %s:
                           %s
+                        writable permanent %s allowlist is not set.
                         temporary %s allowlist is not set.
                           """,
-                          allowlist, DEBUG, mPlural, mPlural, mSingular, getShortName(), mPlural));
+                          allowlist, DEBUG, mPlural, mPlural, mSingular, getShortName(),
+                          mPlural, mPlural));
     }
 
 
     @Test
+    @EnableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
     public final void testDump_configWithShortAndFullNames() throws Exception {
         // Both are equivalent, so dump should only display the "normalized" one
         var allowlist = createAllowlist(getShortName(), getFullName());
@@ -544,14 +663,17 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
                         mode: 1 (ENABLED)
                         DEBUG: %b
                         %s allowlist status: using permanent allowlist
-                        permanent %s allowlist has 1 %s:
+                        read-only permanent %s allowlist has 1 %s:
                           %s
+                        writable permanent %s allowlist is not set.
                         temporary %s allowlist is not set.
                           """,
-                          allowlist, DEBUG, mPlural, mPlural, mSingular, getShortName(), mPlural));
+                          allowlist, DEBUG, mPlural, mPlural, mSingular, getShortName(),
+                          mPlural, mPlural));
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
     public final void testDump_temporaryAllowlistEmpty_emptyConfig() throws Exception {
         var allowlist = createAllowlist();
         allowlist.setTemporaryAllowlist(emptyList());
@@ -565,13 +687,15 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
                         mode: 1 (ENABLED)
                         DEBUG: %b
                         %s allowlist status: disabled (empty temporary list)
-                        permanent %s allowlist is empty.
+                        read-only permanent %s allowlist is empty.
+                        writable permanent %s allowlist is not set.
                         temporary %s allowlist is empty.
                            """,
-                           allowlist, DEBUG, mPlural, mPlural, mPlural));
+                           allowlist, DEBUG, mPlural, mPlural, mPlural, mPlural));
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
     public final void testDump_temporaryAllowlistEmpty_nonEmptyConfig() throws Exception {
         var name1 = getPermanentName1();
         var name2 = getPermanentName2();
@@ -587,15 +711,18 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
                         mode: 1 (ENABLED)
                         DEBUG: %b
                         %s allowlist status: disabled (empty temporary list)
-                        permanent %s allowlist has 2 %s:
+                        read-only permanent %s allowlist has 2 %s:
                           %s
                           %s
+                        writable permanent %s allowlist is not set.
                         temporary %s allowlist is empty.
                            """,
-                           allowlist, DEBUG, mPlural, mPlural, mPlural, name1, name2, mPlural));
+                           allowlist, DEBUG, mPlural, mPlural, mPlural, name1, name2,
+                           mPlural, mPlural));
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
     public final void testDump_temporaryAllowlistWithOne_emptyConfig() throws Exception {
         var allowlist = createAllowlist();
         var name1 = getPermanentName1();
@@ -610,14 +737,16 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
                         mode: 1 (ENABLED)
                         DEBUG: %b
                         %s allowlist status: using temporary allowlist
-                        permanent %s allowlist is empty.
+                        read-only permanent %s allowlist is empty.
+                        writable permanent %s allowlist is not set.
                         temporary %s allowlist has 1 %s:
                           %s
                            """,
-                           allowlist, DEBUG, mPlural, mPlural, mPlural, mSingular, name1));
+                           allowlist, DEBUG, mPlural, mPlural, mPlural, mPlural, mSingular, name1));
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
     public final void testDump_temporaryAllowlistWithMultiple_nonEmptyConfig() throws Exception {
         var name1 = getPermanentName1();
         var name2 = getPermanentName2();
@@ -637,15 +766,74 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
                         mode: 1 (ENABLED)
                         DEBUG: %b
                         %s allowlist status: using temporary allowlist
-                        permanent %s allowlist has 2 %s:
+                        read-only permanent %s allowlist has 2 %s:
                           %s
                           %s
+                        writable permanent %s allowlist is not set.
                         temporary %s allowlist has 2 %s:
                           %s
                           %s
                            """,
                            allowlist, DEBUG, mPlural, mPlural, mPlural, name1, name2, mPlural,
-                           mPlural, tmpName1, tmpName2));
+                           mPlural, mPlural, tmpName1, tmpName2));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
+    public final void testDump_writablePermanentAllowlist() throws Exception {
+        var writableName1 = getPermanentName1();
+        var writableName2 = getPermanentName2();
+        var readOnlyName = getPermanentName3();
+        var writableElem1 = getPermanentElement1();
+        var writableElem2 = getPermanentElement2();
+        var allowlist = createAllowlist(readOnlyName);
+        allowlist.setWritablePermanentAllowlist(asList(writableElem1, writableElem2));
+
+        String dump = dump(allowlist);
+
+        expectWithMessage("dump()").that(dump)
+                .isEqualTo(String.format("""
+                      Dumpo:
+                        id: %s
+                        mode: 1 (ENABLED)
+                        DEBUG: %b
+                        %s allowlist status: using permanent allowlist
+                        read-only permanent %s allowlist has 1 %s:
+                          %s
+                        writable permanent %s allowlist has 2 %s:
+                          %s
+                          %s
+                        temporary %s allowlist is not set.
+                           """,
+                           allowlist, DEBUG, mPlural, mPlural, mSingular, readOnlyName,
+                           mPlural, mPlural, writableName1, writableName2, mPlural));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
+    public final void testDump_writablePermanentAllowlist_flagDisabled() throws Exception {
+        var writableElem1 = getPermanentElement1();
+        var writableElem2 = getPermanentElement2();
+        var readOnlyName = getPermanentName3();
+        var allowlist = createAllowlist(readOnlyName);
+        allowlist.setWritablePermanentAllowlist(asList(writableElem1, writableElem2));
+
+        String dump = dump(allowlist);
+
+        expectWithMessage("dump()").that(dump)
+                .isEqualTo(String.format("""
+                      Dumpo:
+                        id: %s
+                        mode: 1 (ENABLED)
+                        DEBUG: %b
+                        %s allowlist status: using permanent allowlist
+                        read-only permanent %s allowlist has 1 %s:
+                          %s
+                        writable permanent %s allowlist is disabled by flag.
+                        temporary %s allowlist is not set.
+                           """,
+                           allowlist, DEBUG, mPlural, mPlural, mSingular, readOnlyName,
+                           mPlural, mPlural));
     }
 
     @Test
@@ -845,7 +1033,6 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
                     originalStatus);
         }
     }
-
     // Asserts that originalElement is converted into expectedConvertedName (and returns the latter)
     private String testConversion(E originalElement, String expectedConvertedName) {
         A allowlist = createAllowlist();
@@ -880,10 +1067,9 @@ abstract class GenericAllowlistTestCase<A extends GenericAllowlist<E>, E>
         testConversion(convertedName, originalElement);
     }
 
-    private A createAllowlist(String... configAllowlist) {
-        return createAllowlist(ALLOWLIST_MODE_ENABLED, configAllowlist);
+    private A createAllowlist(String... elementNames) {
+        return createAllowlist(ALLOWLIST_MODE_ENABLED, elementNames);
     }
-
 
     @SafeVarargs
     private void expectNotAllowed(A allowlist, @AllowlistStatus int status, E... elements) {

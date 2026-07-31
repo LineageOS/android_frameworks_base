@@ -727,9 +727,11 @@ import java.util.stream.Stream;
     }
 
     /**
-     * Returns a new a provider info that includes all routes from the system provider {@link
-     * SystemMediaRoute2Provider}, along with system routes from {@link MediaRoute2ProviderService
-     * provider services}.
+     * Calls {@link #setProviderState} with new a provider info that includes all routes from the
+     * system provider {@link SystemMediaRoute2Provider}, along with privileged routes from {@link
+     * MediaRoute2ProviderService provider services}.
+     *
+     * <p>It also updates {@link #mOriginalRouteIdToProviderId} with the same routes.
      */
     @GuardedBy("mLock")
     private void updateProviderInfo() {
@@ -738,19 +740,26 @@ import java.util.stream.Stream;
         mOriginalRouteIdToProviderId.clear();
         for (var proxyRecord : mProxyRecords.values()) {
             String proxyId = proxyRecord.mProxy.mUniqueId;
-            var requestedRoutingTypes = mRequestedRoutingTypes; // Keep @GuardedBy happy.
-            proxyRecord
-                    .getRoutesStream()
-                    .filter(
-                            route ->
-                                    !Collections.disjoint(
-                                            requestedRoutingTypes,
-                                            route.getSupportedRoutingTypes()))
-                    .forEach(
-                            route -> {
-                                builder.addRoute(route);
-                                mOriginalRouteIdToProviderId.put(route.getOriginalId(), proxyId);
-                            });
+            Set<String> selectedRoutesSourceUniqueIds = new ArraySet<>();
+            for (var sessionRecord : mSessionOriginalIdToSessionRecord.values()) {
+                selectedRoutesSourceUniqueIds.addAll(
+                        sessionRecord.mSourceSessionInfo.getSelectedRoutes());
+            }
+            for (MediaRoute2Info route : proxyRecord.getRoutesStream().toList()) {
+                boolean hasExpectedRoutingTypes =
+                        !Collections.disjoint(
+                                mRequestedRoutingTypes, route.getSupportedRoutingTypes());
+                String sourceOriginalId =
+                        proxyRecord
+                                .mNewOriginalIdToSourceOriginalIdMap()
+                                .get(route.getOriginalId());
+                String sourceUniqueId = MediaRouter2Utils.toUniqueId(proxyId, sourceOriginalId);
+                if (hasExpectedRoutingTypes
+                        || selectedRoutesSourceUniqueIds.contains(sourceUniqueId)) {
+                    builder.addRoute(route);
+                    mOriginalRouteIdToProviderId.put(route.getOriginalId(), proxyId);
+                }
+            }
         }
         setProviderState(builder.build());
     }

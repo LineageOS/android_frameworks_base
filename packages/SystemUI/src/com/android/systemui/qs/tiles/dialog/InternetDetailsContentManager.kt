@@ -650,7 +650,7 @@ constructor(
         val entry = connectedWifiEntry ?: return
         if (entry.canSignIn()) {
             internetDetailsContentController.launchSignIn(entry)
-        } else {
+        } else if (!internetDetailsContentController.isHsuCommercial()) {
             internetDetailsContentController.launchWifiDetailsSetting(entry.key, view)
         }
     }
@@ -1013,10 +1013,18 @@ constructor(
         }
         connectedWifiListLayout.visibility = View.VISIBLE
         connectedWifiTitleTextView.text = connectedWifiEntry!!.title
+        if (internetDetailsContentController.isHsuCommercial()) {
+            wifiSettingsIcon.visibility = View.GONE
+        }
         connectedWifiSummaryTextView.text = connectedWifiEntry!!.getSummary(false)
         connectedWifiIcon.setImageDrawable(
             internetDetailsContentController.getInternetWifiDrawable(connectedWifiEntry!!)
         )
+        if (isFlagEnabledAndInDialog) {
+            wifiSettingsIcon.setColorFilter(
+                context.getColor(R.color.connected_network_primary_color)
+            )
+        }
 
         val canShareWifi =
             internetDetailsContentController.getConfiguratorQrCodeGeneratorIntentOrNull(
@@ -1333,10 +1341,7 @@ constructor(
                 handler.post {
                     var filteredWifiEntries = wifiEntries
 
-                    if (
-                        internetDetailsContentController.isHeadlessSystemUser &&
-                            Flags.qsWifiCommercialNetworking()
-                    ) {
+                    if (internetDetailsContentController.isHsuCommercial()) {
                         filteredWifiEntries =
                             wifiEntries?.filter { !isUnsavedEapOrEnterprise(it) }?.toMutableList()
                         wifiEntriesCount = filteredWifiEntries?.size ?: 0

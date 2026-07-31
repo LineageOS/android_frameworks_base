@@ -38,6 +38,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.ViewModelProvider
 import com.android.packageinstaller.R
+import com.android.packageinstaller.PackageUtil.isThreeButtonScreenEnabled
 import com.android.packageinstaller.v2.model.InstallAborted
 import com.android.packageinstaller.v2.model.InstallFailed
 import com.android.packageinstaller.v2.model.InstallRepository
@@ -150,7 +151,14 @@ class InstallLaunch : FragmentActivity(), InstallActionListener {
                         }
                     }
 
-                    InstallAborted.ABORT_REASON_POLICY -> showPolicyRestrictionDialog(aborted)
+                    InstallAborted.ABORT_REASON_POLICY -> showRestrictionDialog(aborted)
+                    InstallAborted.ABORT_REASON_ECM_RESTRICTED -> {
+                        if (isThreeButtonScreenEnabled(applicationContext)) {
+                            showRestrictionDialog(aborted)
+                        } else {
+                            setResult(RESULT_CANCELED, null, true)
+                        }
+                    }
                     else -> setResult(RESULT_CANCELED, null, true)
                 }
             }
@@ -202,19 +210,20 @@ class InstallLaunch : FragmentActivity(), InstallActionListener {
         }
     }
 
-    private fun showPolicyRestrictionDialog(aborted: InstallAborted) {
+    private fun showRestrictionDialog(aborted: InstallAborted) {
         val restriction = aborted.message
-        val adminSupportIntent = aborted.resultIntent
+        val restrictedDialogIntent = aborted.resultIntent
         var shouldFinish: Boolean = false
 
-        // If the given restriction is set by an admin, display information about the
-        // admin enforcing the restriction for the affected user. If not enforced by the admin,
-        // show the system dialog.
-        if (adminSupportIntent != null) {
+        // If the restrictedDialogIntent is not null then the restriction was set by either Admin or
+        // by Enhanced Confirmation Manager, we will show the restrictedDialogIntent which will have
+        // the correct dialog intent.
+        // Otherwise, then show the system dialog.
+        if (restrictedDialogIntent != null) {
             if (localLogv) {
-                Log.i(LOG_TAG, "Restriction set by admin, starting $adminSupportIntent")
+                Log.i(LOG_TAG, "Installation is restricted , starting $restrictedDialogIntent")
             }
-            startActivity(adminSupportIntent)
+            startActivity(restrictedDialogIntent)
             // Finish the package installer app since the next dialog will not be shown by this app
             shouldFinish = true
         } else {

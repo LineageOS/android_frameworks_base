@@ -20,6 +20,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.util.Log
@@ -33,6 +34,7 @@ class MediaContainerView(context: Context, attrs: AttributeSet?) : ExpandableVie
     var cornerRadius = 0f
     var clipRect = RectF()
     var clipPath = Path()
+    private val boundsRect = Rect()
 
     init {
         setWillNotDraw(false) // Run onDraw after invalidate.
@@ -59,9 +61,9 @@ class MediaContainerView(context: Context, attrs: AttributeSet?) : ExpandableVie
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
 
-        val bounds = canvas.clipBounds
-        bounds.bottom = clipHeight
-        clipRect.set(bounds)
+        canvas.getClipBounds(boundsRect)
+        boundsRect.bottom = clipHeight
+        clipRect.set(boundsRect)
 
         clipPath.reset()
         clipPath.addRoundRect(clipRect, cornerRadius, cornerRadius, Path.Direction.CW)

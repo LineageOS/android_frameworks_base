@@ -76,7 +76,7 @@ constructor(
     }
 
     override fun onWakeRequested() {
-        // Called when user gestures/wakes up from dream
+        dreamOverlayInteractor.onWakeRequested()
     }
 
     override fun onWakeUp() {
@@ -84,7 +84,7 @@ constructor(
     }
 
     override fun onComeToFront() {
-        // Called when dream requests to come to front
+        dreamOverlayInteractor.onComeToFront()
     }
 
     override fun triggerDreamSwitcherDialog() {

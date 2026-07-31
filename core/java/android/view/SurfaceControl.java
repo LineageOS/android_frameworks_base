@@ -98,6 +98,8 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.ref.WeakReference;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -2000,7 +2002,9 @@ public final class SurfaceControl implements Parcelable {
             mNativeObject = 0;
             mNativeProperties = RELEASED_NATIVE_PROPERTIES;
             if (sDebugUsageAfterRelease) {
-                mReleaseStack = new Throwable("Released");
+                mReleaseStack = new Throwable(
+                        "Released at " + DateTimeFormatter.ofPattern("MM-dd HH:mm:ss.SSS")
+                                .format(LocalDateTime.now()));
             }
             mCloseGuard.close();
             synchronized (mChoreographerLock) {
@@ -3568,6 +3572,9 @@ public final class SurfaceControl implements Parcelable {
         // later applied.
         @Nullable
         ArrayList<String> mCalls;
+        // A debug tag to identify this transaction, for use with SurfaceControlRegistry logs
+        @Nullable
+        String mDebugTag;
 
         Runnable mFreeNativeResources;
         private static final float[] INVALID_COLOR = {-1, -1, -1};
@@ -3613,6 +3620,25 @@ public final class SurfaceControl implements Parcelable {
                 SurfaceControlRegistry.getProcessInstance().checkCallStackDebugging(
                         "ctor", this, null, null);
             }
+        }
+
+        /**
+         * Sets a debug tag to be printed with relevant SurfaceControlRegistry logs.
+         */
+        @Hide
+        public void setDebugTag(@NonNull String tag) {
+            if (SurfaceControlRegistry.sCallStackDebuggingEnabled) {
+                mDebugTag = tag;
+            }
+        }
+
+        /**
+         * Returns the debug tag.
+         */
+        @Nullable
+        @Hide
+        public String getDebugTag() {
+            return mDebugTag;
         }
 
         /**

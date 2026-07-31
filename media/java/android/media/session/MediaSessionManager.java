@@ -384,7 +384,6 @@ public final class MediaSessionManager {
      * @return A list of {@link Session2Token}.
      * @deprecated {@link MediaSession2} is deprecated.
      */
-    @FlaggedApi(Flags.FLAG_DEPRECATE_PLATFORM_MEDIASESSION2_APIS)
     @Deprecated
     @NonNull
     public List<Session2Token> getSession2Tokens() {
@@ -652,7 +651,6 @@ public final class MediaSessionManager {
      * @param listener The listener to add
      * @deprecated {@link MediaSession2} is deprecated.
      */
-    @FlaggedApi(Flags.FLAG_DEPRECATE_PLATFORM_MEDIASESSION2_APIS)
     @Deprecated
     public void addOnSession2TokensChangedListener(
             @NonNull OnSession2TokensChangedListener listener) {
@@ -672,7 +670,6 @@ public final class MediaSessionManager {
      * @param handler The handler to call listener on.
      * @deprecated {@link MediaSession2} is deprecated.
      */
-    @FlaggedApi(Flags.FLAG_DEPRECATE_PLATFORM_MEDIASESSION2_APIS)
     @Deprecated
     public void addOnSession2TokensChangedListener(
             @NonNull OnSession2TokensChangedListener listener, @NonNull Handler handler) {
@@ -737,7 +734,6 @@ public final class MediaSessionManager {
      * @param listener The listener to remove.
      * @deprecated {@link MediaSession2} is deprecated.
      */
-    @FlaggedApi(Flags.FLAG_DEPRECATE_PLATFORM_MEDIASESSION2_APIS)
     @Deprecated
     public void removeOnSession2TokensChangedListener(
             @NonNull OnSession2TokensChangedListener listener) {
@@ -1290,7 +1286,6 @@ public final class MediaSessionManager {
      *
      * @deprecated {@link MediaSession2} is deprecated.
      */
-    @FlaggedApi(Flags.FLAG_DEPRECATE_PLATFORM_MEDIASESSION2_APIS)
     @Deprecated
     public interface OnSession2TokensChangedListener {
         /**

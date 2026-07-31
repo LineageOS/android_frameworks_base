@@ -410,6 +410,18 @@ public class BubblesManager {
             }
         };
         mBubbles.setSysuiProxy(mSysuiProxy);
+
+        // Initialize user/profile state in case a user switch happened before BubblesManager
+        // was instantiated and registered its listener. This can occur on HSUM devices where
+        // the switch from system (user 0) to user (e.g. user 10) happens early during the
+        // boot process (b/527414212).
+        // Note: The initialization order (profiles, then user) follows the sequence in
+        // NotificationLockscreenUserManagerImpl's onUserChanging callback where the profiles
+        // cache is updated before the user switch is dispatched. This ensures that any logic
+        // triggered by the user switch (like restoring bubbles) has access to up-to-date
+        // profile information.
+        mBubbles.onCurrentProfilesChanged(notifUserManager.getCurrentProfiles());
+        mBubbles.onUserChanged(notifUserManager.getCurrentUserId());
     }
 
     private void updateKeyguardAndDreamingState() {

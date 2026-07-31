@@ -57,6 +57,8 @@ public class DreamManager {
     @Hide public static final int DREAM_START_REASON_SYSTEM_COMPONENT_CLEARED = 4;
     @Hide public static final int DREAM_START_REASON_TEST_REQUESTED = 5;
     @Hide public static final int DREAM_START_REASON_POWER_BUTTON = 6;
+    @Hide public static final int DREAM_START_REASON_SHELL_REQUESTED = 7;
+    @Hide public static final int DREAM_START_REASON_HDMI_STANDBY = 8;
 
     @Hide
     @IntDef(
@@ -69,6 +71,8 @@ public class DreamManager {
                 DREAM_START_REASON_SYSTEM_COMPONENT_CLEARED,
                 DREAM_START_REASON_TEST_REQUESTED,
                 DREAM_START_REASON_POWER_BUTTON,
+                DREAM_START_REASON_SHELL_REQUESTED,
+                DREAM_START_REASON_HDMI_STANDBY,
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface DreamStartReason {}
@@ -133,6 +137,8 @@ public class DreamManager {
             case DREAM_START_REASON_SYSTEM_COMPONENT_CLEARED -> "system_component_cleared";
             case DREAM_START_REASON_TEST_REQUESTED -> "test_requested";
             case DREAM_START_REASON_POWER_BUTTON -> "power_button";
+            case DREAM_START_REASON_SHELL_REQUESTED -> "shell_requested";
+            case DREAM_START_REASON_HDMI_STANDBY -> "hdmi_standby";
             default -> Integer.toString(reason);
         };
     }

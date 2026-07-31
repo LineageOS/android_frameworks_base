@@ -57,9 +57,10 @@ constructor(
 ) {
     private lateinit var coroutineScope: CoroutineScope
 
+    // TODO(b/539669861): Refactor static dialog field to avoid StaticFieldLeak.
     companion object {
         private const val INTERACTION_JANK_TAG = "internet"
-        var dialog: SystemUIDialog? = null
+        @Suppress("StaticFieldLeak") var dialog: SystemUIDialog? = null
     }
 
     private inner class InternetDialogDelegate(

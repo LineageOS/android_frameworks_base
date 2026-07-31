@@ -3448,6 +3448,90 @@ public class TransitionTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_SYNC_COMMITTED_VISIBILITY_TO_TRANSITIONS)
+    public void testOnTransitionCommitVisibility_updatesWaitingTransition() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true)
+                .setVisible(false).build();
+        final TransitionController controller = activity.mTransitionController;
+        final Task task = activity.getTask();
+
+        // Assume that T1 accidentally collects the invisible activity.
+        final Transition transition1 = controller.createTransition(TRANSIT_CLOSE);
+        transition1.collect(activity);
+        transition1.setAllReady();
+        transition1.start();
+
+        final Transition.ChangeInfo activityChange =
+                Objects.requireNonNull(transition1.mChanges.get(activity));
+        final Transition.ChangeInfo taskChange =
+                Objects.requireNonNull(transition1.mChanges.get(task));
+        assertFalse("Initial start visibility must be false", activityChange.mVisible);
+        assertFalse("Initial task start visibility must be false", taskChange.mVisible);
+
+        // A parallel T2 moves T1 to mWaitingTransitions and collects the same activity.
+        final Transition transition2 = new Transition(TRANSIT_OPEN, 0 /* flags */, controller,
+                controller.mSyncEngine);
+        transition2.mParallelCollectType = Transition.PARALLEL_TYPE_RECENTS;
+        controller.startCollectOrQueue(transition2, (deferred) -> {});
+        transition2.collect(activity);
+        activity.setVisibleRequested(true);
+
+        // T2 reaches readiness first and commits visible activities.
+        transition2.onTransactionReady(transition2.getSyncId(), mTransaction);
+
+        // Assert that waiting transition (T1) updated the visibility.
+        assertTrue("Waiting transition must update activity to visible", activityChange.mVisible);
+        assertTrue("Waiting transition must update task to visible", taskChange.mVisible);
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_SYNC_COMMITTED_VISIBILITY_TO_TRANSITIONS)
+    public void testOnTransitionCommitVisibility_updatesCollectingTransition() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        final TransitionController controller = activity.mTransitionController;
+        final Task task = activity.getTask();
+
+        // T1 begins collecting activity while requested visible.
+        final Transition transition1 = controller.createTransition(TRANSIT_CLOSE);
+        transition1.collect(activity);
+        transition1.setAllReady();
+        transition1.start();
+
+        final Transition.ChangeInfo activityChange =
+                Objects.requireNonNull(transition1.mChanges.get(activity));
+        final Transition.ChangeInfo taskChange =
+                Objects.requireNonNull(transition1.mChanges.get(task));
+        assertTrue("Initial activity start visibility must be true", activityChange.mVisible);
+        assertTrue("Initial task start visibility must be true", taskChange.mVisible);
+
+        // Parallel T2 (Recents) starts, moving T1 to mWaitingTransitions.
+        final Transition transition2 = new Transition(TRANSIT_TO_FRONT, 0 /* flags */, controller,
+                controller.mSyncEngine);
+        transition2.mParallelCollectType = Transition.PARALLEL_TYPE_RECENTS;
+        controller.startCollectOrQueue(transition2, (deferred) -> {});
+        assertTrue(controller.mWaitingTransitions.contains(transition1));
+
+        // T2 collects the swiped-away activity, and app becomes requested invisible for Recents.
+        transition2.collect(activity);
+        activity.setVisibleRequested(false);
+
+        // T2 doesn't wait for slow app drawing, becomes ready first, and moves to playing.
+        // Moving T2 to playing pops T1 back from mWaitingTransitions to mCollectingTransition.
+        transition2.onTransactionReady(transition2.getSyncId(), mTransaction);
+        assertEquals("T1 must be restored to collecting transition when T2 plays",
+                transition1, controller.getCollectingTransition());
+
+        // Recents animation completes on Home, finishing transition and hiding the activity.
+        transition2.finishTransition(ActionChain.testFinish(transition2));
+
+        // Assert that the collecting transition (T1) updated the changes to invisible.
+        assertFalse("Collecting transition (T1) must update activity to invisible",
+                activityChange.mVisible);
+        assertFalse("Collecting transition (T1) must update task to invisible",
+                taskChange.mVisible);
+    }
+
+    @Test
     public void testDeferredMoveTaskToBack() {
         final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true).build();
         final Task task = activity.getTask();

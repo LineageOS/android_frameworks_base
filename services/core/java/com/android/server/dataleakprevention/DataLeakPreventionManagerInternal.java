@@ -43,10 +43,10 @@ public abstract class DataLeakPreventionManagerInternal {
      * Called when the Data Leak Prevention policy changes for a user.
      *
      * @param userId the ID of the user whose policy changed
-     * @param policy the new Data Leak Prevention policy
+     * @param policy the new Data Leak Prevention policy, or {@code null} to clear the rules
      */
     public abstract void onDataLeakPreventionRulesPolicyChanged(
-            @UserIdInt int userId, @NonNull DataLeakPreventionRules policy);
+            @UserIdInt int userId, @Nullable DataLeakPreventionRules policy);
 
     /**
      * Checks drag and drop action against Data Leak Prevention policies. Returns true if the action
@@ -90,15 +90,29 @@ public abstract class DataLeakPreventionManagerInternal {
             @NonNull List<Integer> sourceUids, int targetUid);
 
     /**
-     * Returns whether screen capture is allowed for the user.
+     * Returns whether screen capture is disallowed for the source application regardless of the
+     * target application.
      *
-     * <p>This is determined by the DLP policy, falling back to the Android Enterprise (AE) policy
-     * (set by {@link #setScreenCaptureDisallowedUser}) in order of precedence.
+     * <p>This method should be called by system services (such as {@code WindowManagerService})
+     * when deciding whether to treat windows owned by the application as secure (e.g., applying
+     * {@code FLAG_SECURE}).
      *
-     * @param userId the ID of the user to check
-     * @return {@code true} if screen capture is allowed, {@code false} otherwise
+     * <p>The result is determined with the following precedence:
+     *
+     * <ol>
+     *   <li>If Data Leak Prevention (DLP) policy is active for the user, checks whether any DLP
+     *       rule for the application package yields {@code VERDICT_BLOCKED} or {@code
+     *       VERDICT_REDACTED} for screen capture of this source application regardless of the
+     *       target application.
+     *   <li>If DLP policy is not active for the user, falls back to checking the Android Enterprise
+     *       (AE) screen capture policy set via {@link #setScreenCaptureDisallowedUser}.
+     * </ol>
+     *
+     * @param sourceAppUid the UID of the source application owning the content/windows
+     * @return {@code true} if screen capture is disallowed for the source application regardless of
+     *     the target application, {@code false} otherwise
      */
-    public abstract boolean checkScreenCaptureAction(@UserIdInt int userId);
+    public abstract boolean isScreenCaptureDisallowed(int sourceAppUid);
 
     /**
      * Sets whether screen capture is disallowed for a user.
@@ -147,12 +161,16 @@ public abstract class DataLeakPreventionManagerInternal {
      *
      * @param userId the ID of the user
      * @param sourcePackage the package name of the application the data is being copied from
+     * @param deviceId the ID of the device the data is being copied from
      * @param clipData the ClipData being copied
      * @return true if read of the clipboard should be checked against Data Leak Prevention
      *     policies, false otherwise
      */
     public abstract boolean isCheckOnClipboardReadRequired(
-            @UserIdInt int userId, @NonNull String sourcePackage, @NonNull ClipData clipData);
+            @UserIdInt int userId,
+            @NonNull String sourcePackage,
+            int deviceId,
+            @NonNull ClipData clipData);
 
     /**
      * Pre-checks Data Leak Prevention policy for a clipboard read operation.
@@ -165,13 +183,15 @@ public abstract class DataLeakPreventionManagerInternal {
      * @param sourcePackage the package name of the application the data is being copied from
      * @param targetUserId the ID of the user reading the clipboard
      * @param targetPackage the package name of the application reading the clipboard
+     * @param deviceId the ID of the device the data is being read from
      * @return true if the clipboard read operation should be allowed or warned due to Data Leak
      *     Prevention policies, false otherwise
      */
     public abstract boolean precheckClipboardReadAction(
             @NonNull String sourcePackage,
             @UserIdInt int targetUserId,
-            @NonNull String targetPackage);
+            @NonNull String targetPackage,
+            int deviceId);
 
     /**
      * Checks if the clipboard read operation is allowed by Data Leak Prevention policies.
@@ -184,13 +204,15 @@ public abstract class DataLeakPreventionManagerInternal {
      * @param sourcePackage the package name of the application the data is being copied from
      * @param targetUserId the ID of the user reading the clipboard
      * @param targetPackage the package name of the application reading the clipboard
+     * @param deviceId the ID of the device the data is being read from
      * @return true if the clipboard read operation should be allowed due to Data Leak Prevention
      *     policies, false otherwise
      */
     public abstract boolean checkClipboardReadAction(
             @NonNull String sourcePackage,
             @UserIdInt int targetUserId,
-            @NonNull String targetPackage);
+            @NonNull String targetPackage,
+            int deviceId);
 
     /**
      * Evaluates whether a specific app (UID) can be granted access to the given content URI.

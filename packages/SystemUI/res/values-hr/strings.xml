@@ -109,18 +109,15 @@
     <string name="screenshot_failed_to_save_text" msgid="7232739948999195960">"Nije moguće spremiti snimku zaslona"</string>
     <string name="screenshot_failed_to_capture_text" msgid="7818288545874407451">"Aplikacija ili vaša organizacija ne dopuštaju snimanje zaslona"</string>
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"Izradu snimki zaslona blokirao je IT administrator"</string>
-    <string name="screenshot_copy_label" msgid="3551237076438128722">"Kopiraj"</string>
     <string name="screenshot_copy_description" msgid="2857172429942249976">"Kopirajte snimku zaslona u međuspremnik"</string>
     <string name="screenshot_copied_label" msgid="8377141745994076903">"Snimka zaslona je kopirana"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Uredi"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"Uređivanje snimke zaslona"</string>
     <string name="screenshot_window_title" msgid="6928680903770799009">"Pregled snimke zaslona"</string>
-    <string name="screenshot_share_label" msgid="1653061117238861559">"Podijelite"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"Podijeli snimku zaslona"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"Snimi više"</string>
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"Odbacivanje snimke zaslona"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"Odbacite poruku poslovnog profila"</string>
-    <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"Prikaži"</string>
     <string name="screenshot_open_in_folder_description" msgid="6414208224523034449">"Prikaz snimke zaslona u aplikaciji Files"</string>
     <string name="screenshot_preview_description" msgid="7606510140714080474">"Pregled snimke zaslona"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"Gornji rub <xliff:g id="PERCENT">%1$d</xliff:g> posto"</string>
@@ -143,10 +140,8 @@
     <string name="screenrecord_permission_dialog_option_text_single_app" msgid="1996450687814647583">"Snimanje jedne aplikacije"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen" msgid="4882406311415082016">"Snimanje ovog zaslona"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"Snimi %s"</string>
-    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app (5148175832511031492) -->
-    <skip />
-    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app (7847961218812063009) -->
-    <skip />
+    <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"<xliff:g id="APPNAME">%1$s</xliff:g> traži dopuštenje za snimanje vašeg zaslona. Kad snimate cijeli zaslon, snima se sve što se prikazuje na zaslonu. Stoga pazite na stvari kao što su zaporke, podaci o plaćanju, poruke, fotografije te audio i videozapisi."</string>
+    <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"<xliff:g id="APPNAME">%1$s</xliff:g> traži dopuštenje za snimanje vašeg zaslona. Kad snimate aplikaciju, snima se sve što se prikazuje ili reproducira u toj aplikaciji. Stoga pazite na stvari kao što su zaporke, podaci o plaćanju, poruke, fotografije te audio i videozapisi."</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"Kad snimate cijeli zaslon, snima se sve što se prikazuje na zaslonu. Stoga pazite na stvari kao što su zaporke, podaci o plaćanju, poruke, fotografije te audiozapisi i videozapisi."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"Kad snimate aplikaciju, snima se sve što se prikazuje ili reproducira u toj aplikaciji. Stoga pazite na stvari kao što su zaporke, podaci o plaćanju, poruke, fotografije te audiozapisi i videozapisi."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"Pokreni snimanje"</string>
@@ -1112,8 +1107,7 @@
     <string name="keyboard_key_move_home" msgid="3496502501803911971">"Početak"</string>
     <string name="keyboard_key_move_end" msgid="99190401463834854">"Kraj"</string>
     <string name="keyboard_key_insert" msgid="4621692715704410493">"Umetni"</string>
-    <!-- no translation found for keyboard_key_quick_insert (5154869362046553868) -->
-    <skip />
+    <string name="keyboard_key_quick_insert" msgid="5154869362046553868">"Brzo umetanje"</string>
     <string name="keyboard_key_num_lock" msgid="7209960042043090548">"Zaključavanje brojčane tipkovnice"</string>
     <string name="keyboard_key_numpad_template" msgid="7316338238459991821">"Brojčana tipkovnica <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="notif_inline_reply_remove_attachment_description" msgid="7954075334095405429">"Ukloni privitak"</string>
@@ -1156,8 +1150,7 @@
     <string name="group_system_access_contextual_cursor" msgid="1326407815108422772">"Čarobni pokazivač"</string>
     <string name="group_system_lock_screen" msgid="7391191300363416543">"Zaključavanje zaslona"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"Pisanje bilješke"</string>
-    <!-- no translation found for group_system_access_help (664792259883782368) -->
-    <skip />
+    <string name="group_system_access_help" msgid="664792259883782368">"Otvori pomoć"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"Obavljanje više zadataka"</string>
     <string name="system_multitasking_rhs" msgid="8779289852395243004">"Upotreba podijeljenog zaslona s aplikacijom s desne strane"</string>
     <string name="system_multitasking_lhs" msgid="7348595296208696452">"Upotreba podijeljenog zaslona s aplikacijom s lijeve strane"</string>
@@ -1180,8 +1173,7 @@
     <string name="group_input_dim_keyboard" msgid="3401082821962057718">"Zatamnjenje tipkovnice"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Prelazak na sljedeći jezik"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"Prelazak na prethodni jezik"</string>
-    <!-- no translation found for input_toggle_caps_lock (6151823895808463168) -->
-    <skip />
+    <string name="input_toggle_caps_lock" msgid="6151823895808463168">"Omogući/onemogući Caps Lock"</string>
     <string name="input_access_emoji" msgid="8105642858900406351">"Pristupanje emojijima"</string>
     <string name="input_access_voice_typing" msgid="7291201476395326141">"Pristupanje unosu teksta govorom"</string>
     <string name="keyboard_shortcut_group_applications" msgid="7386239431100651266">"Aplikacije"</string>
@@ -1250,7 +1242,7 @@
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Dodirnite da biste pozicionirali pločicu"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"Dodirnite da biste postavili komponentu na željeno mjesto"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Uredite pločice"</string>
-    <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"Promijenite veličinu pločica za brzi odabir postavki"</string>
+    <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"Promijenite veličinu pločica brzih postavki"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"Postavke"</string>
     <string name="qs_edit_menu_content_description" msgid="4420651071119623791">"Opcije"</string>
     <string name="tuner_time" msgid="2450785840990529997">"Vrijeme"</string>
@@ -1712,6 +1704,12 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"Možete izraditi najviše ovoliko prečaca: %1$d za pokretanje aplikacije. Možete izraditi još ovoliko prečaca: %2$d.\nDugo pritisnite postojeći prečac za pokretanje aplikacije da biste ga konfigurirali ili uklonili."</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"Dosegnuli ste maksimalno ograničenje od ovoliko prečaca: %1$d za pokretanje aplikacija. Najprije izbrišite postojeći prečac za pokretanje aplikacije.\nDugo pritisnite postojeći prečac za pokretanje aplikacije da biste ga konfigurirali ili uklonili."</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"Odaberite aplikaciju"</string>
+    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
+    <skip />
+    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
+    <skip />
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"Instalirane aplikacije za bilješke mogu omogućiti pristup vašim postojećim bilješkama na zaključanom zaslonu"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"U redu"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"Bilješke na zaključanom zaslonu"</string>
@@ -1996,7 +1994,7 @@
     <string name="floating_menu_more_options_label" msgid="7859269790323628599">"Više opcija"</string>
     <string name="dream_setup_title" msgid="7996530071414508238">"Postavite čuvar zaslona"</string>
     <string name="dream_setup_button_not_now" msgid="8028385323668620805">"Ne sad"</string>
-    <string name="dream_setup_button_setup" msgid="4755361016017554826">"Postavi"</string>
+    <string name="dream_setup_button_setup" msgid="4755361016017554826">"Postavite"</string>
     <string name="ace_attribution_dialog_settings_label" msgid="8898211593287114433">"Postavke"</string>
     <string name="ace_attribution_dialog_title" msgid="5236154464063969824">"Prijedlozi čarobnog signala"</string>
     <string name="ace_attribution_dialog_description" msgid="1431906058759687758">"Stavke koje se razmatraju u ovom prijedlogu"</string>
@@ -2004,12 +2002,8 @@
     <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Gumb postavki"</string>
     <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"Gumb za povratne informacije Palac gore"</string>
     <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"Gumb za povratne informacije Palac dolje"</string>
-    <!-- no translation found for personal_context_consent_title (8970718877140355770) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_message (2537076923044575960) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_allow_all (5923711628944515820) -->
-    <skip />
-    <!-- no translation found for personal_context_consent_dont_allow (4810117582403661286) -->
-    <skip />
+    <string name="personal_context_consent_title" msgid="8970718877140355770">"Želite li dopustiti da aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> pristupa podacima s vašeg zaslona i obavijestima?"</string>
+    <string name="personal_context_consent_message" msgid="2537076923044575960">"Aplikacija <xliff:g id="APP_NAME_0">%1$s</xliff:g> moći će pristupati sadržaju iz vaših aplikacija na zaslonu, obavijestima i lokaciji kako bi vam mogla davati prijedloge.\n\nVaši će se podaci dijeliti s aplikacijom <xliff:g id="APP_NAME_1">%1$s</xliff:g>."</string>
+    <string name="personal_context_consent_allow_all" msgid="5923711628944515820">"Dopusti za sve aplikacije"</string>
+    <string name="personal_context_consent_dont_allow" msgid="4810117582403661286">"Nemoj dopustiti"</string>
 </resources>
