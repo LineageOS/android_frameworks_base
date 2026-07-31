@@ -53,19 +53,57 @@ public final class TrustTokenVerificationResult implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface ResultCode {}
 
-    private final int mResultCode;
+    /** Attestation level not set. */
+    public static final int ATTESTATION_LEVEL_NOT_SET = 0;
 
-    private TrustTokenVerificationResult(int resultCode) {
+    /**
+     * Weak attestations are software-based and are not bound to a device nor an application. Due to
+     * the high risk of extraction, It should always be used together with other forms of
+     * authentication.
+     */
+    public static final int ATTESTATION_LEVEL_WEAK = 10;
+
+    /**
+     * Strong attestations are hardware-backed and bound to the hardware. The attestation includes
+     * information about the client application. There is no known way to spoof the attestation
+     * without compromising a device hardware-backed key. However, one should still use a channel
+     * bound challenge to ensure the ownership of the attestation.
+     */
+    public static final int ATTESTATION_LEVEL_STRONG = 30;
+
+    /** @hide */
+    @IntDef(
+            prefix = {"ATTESTATION_LEVEL_"},
+            value = {
+                ATTESTATION_LEVEL_NOT_SET,
+                ATTESTATION_LEVEL_WEAK,
+                ATTESTATION_LEVEL_STRONG
+            })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface AttestationLevel {}
+
+    private final int mResultCode;
+    private final int mAttestationLevel;
+
+    private TrustTokenVerificationResult(
+            @ResultCode int resultCode, @AttestationLevel int attestationLevel) {
         mResultCode = resultCode;
+        mAttestationLevel = attestationLevel;
     }
 
     private TrustTokenVerificationResult(Parcel in) {
         mResultCode = in.readInt();
+        mAttestationLevel = in.readInt();
     }
 
     @ResultCode
     public int getResultCode() {
         return mResultCode;
+    }
+
+    @AttestationLevel
+    public int getAttestationLevel() {
+        return mAttestationLevel;
     }
 
     @Override
@@ -76,6 +114,7 @@ public final class TrustTokenVerificationResult implements Parcelable {
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mResultCode);
+        dest.writeInt(mAttestationLevel);
     }
 
     public static final @NonNull Parcelable.Creator<TrustTokenVerificationResult> CREATOR =
@@ -94,6 +133,7 @@ public final class TrustTokenVerificationResult implements Parcelable {
     /** Builder for {@link TrustTokenVerificationResult}. */
     public static final class Builder {
         private int mResultCode = FAILURE_UNKNOWN;
+        private int mAttestationLevel = ATTESTATION_LEVEL_NOT_SET;
 
         /** Creates a new {@link Builder}. */
         public Builder() {}
@@ -111,13 +151,25 @@ public final class TrustTokenVerificationResult implements Parcelable {
         }
 
         /**
+         * Sets the attestation level.
+         *
+         * @param attestationLevel The attestation level to set.
+         * @return This {@link Builder} instance.
+         */
+        @NonNull
+        public Builder setAttestationLevel(@AttestationLevel int attestationLevel) {
+            mAttestationLevel = attestationLevel;
+            return this;
+        }
+
+        /**
          * Builds and returns the {@link TrustTokenVerificationResult}.
          *
          * @return A new {@link TrustTokenVerificationResult} instance.
          */
         @NonNull
         public TrustTokenVerificationResult build() {
-            return new TrustTokenVerificationResult(mResultCode);
+            return new TrustTokenVerificationResult(mResultCode, mAttestationLevel);
         }
     }
 }

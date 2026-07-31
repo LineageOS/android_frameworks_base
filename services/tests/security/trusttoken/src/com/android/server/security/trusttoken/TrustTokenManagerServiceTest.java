@@ -62,6 +62,7 @@ import android.security.trusttoken.TrustConfiguration;
 import android.security.trusttoken.TrustToken;
 import android.security.trusttoken.TrustTokenManager;
 import android.security.trusttoken.TrustTokenUnavailableException;
+import android.security.trusttoken.TrustTokenVerificationResult;
 import android.testing.TestableContext;
 import android.util.Base64;
 import android.util.Pair;
@@ -355,11 +356,12 @@ public final class TrustTokenManagerServiceTest {
     public void verifyTrustTokenAndChallenge_success() throws Exception {
         setProviderResult(TRUST_CONFIGURATION_1, List.of());
         mInternal.refillTokens(mProvider, 0, new CancellationSignal(), mCallback);
-        assertThat(
-                        mManager.verifyTrustToken(
-                                new TrustToken(TRUST_TOKEN_1), CHALLENGE_RESPONSE, CHALLENGE)
-                                .getResultCode())
-                .isEqualTo(SUCCESS);
+        var result =
+                mManager.verifyTrustToken(
+                        new TrustToken(TRUST_TOKEN_1), CHALLENGE_RESPONSE, CHALLENGE);
+        assertThat(result.getResultCode()).isEqualTo(SUCCESS);
+        assertThat(result.getAttestationLevel())
+                .isEqualTo(TrustTokenVerificationResult.ATTESTATION_LEVEL_STRONG);
         VerifyTrustTokenCalled log =
                 getLogEvent(TrustTokenExtensionAtomsProto.verifyTrustTokenCalled);
         assertThat(log.getOutcome()).isEqualTo(VerifyTrustTokenCalled.Outcome.OUTCOME_SUCCESS);
@@ -372,13 +374,14 @@ public final class TrustTokenManagerServiceTest {
     public void verifyTrustTokenAndChallenge_errors() throws Exception {
         setProviderResult(TRUST_CONFIGURATION_1, List.of());
         mInternal.refillTokens(mProvider, 0, new CancellationSignal(), mCallback);
-        assertThat(
-                        mManager.verifyTrustToken(
-                                new TrustToken(TRUST_TOKEN_1),
-                                CHALLENGE_RESPONSE,
-                                "some-other-challenge".getBytes())
-                                .getResultCode())
-                .isEqualTo(FAILURE_CHALLENGE_INCORRECT);
+        var result =
+                mManager.verifyTrustToken(
+                        new TrustToken(TRUST_TOKEN_1),
+                        CHALLENGE_RESPONSE,
+                        "some-other-challenge".getBytes());
+        assertThat(result.getResultCode()).isEqualTo(FAILURE_CHALLENGE_INCORRECT);
+        assertThat(result.getAttestationLevel())
+                .isEqualTo(TrustTokenVerificationResult.ATTESTATION_LEVEL_NOT_SET);
         VerifyTrustTokenCalled log =
                 getLogEvent(TrustTokenExtensionAtomsProto.verifyTrustTokenCalled);
         assertThat(log.getOutcome())
@@ -386,11 +389,10 @@ public final class TrustTokenManagerServiceTest {
 
         setProviderResult(TRUST_CONFIGURATION_2, List.of());
         mInternal.refillTokens(mProvider, 0, new CancellationSignal(), mCallback);
-        assertThat(
-                        mManager.verifyTrustToken(
-                                new TrustToken(TRUST_TOKEN_1), CHALLENGE_RESPONSE, CHALLENGE)
-                                .getResultCode())
-                .isEqualTo(FAILURE_SIGNATURE_INVALID);
+        var result2 =
+                mManager.verifyTrustToken(
+                        new TrustToken(TRUST_TOKEN_1), CHALLENGE_RESPONSE, CHALLENGE);
+        assertThat(result2.getResultCode()).isEqualTo(FAILURE_SIGNATURE_INVALID);
         log = getLogEvent(TrustTokenExtensionAtomsProto.verifyTrustTokenCalled);
         assertThat(log.getOutcome())
                 .isEqualTo(VerifyTrustTokenCalled.Outcome.OUTCOME_SIGNATURE_INVALID);
