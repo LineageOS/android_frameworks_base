@@ -1270,7 +1270,7 @@ constructor(
          * The container is laid out from the start edge to the middle of the screen width, or to
          * [maxWidth], whichever dimension is smaller.
          */
-        data class EdgeToMiddle(val maxWidth: Int) : HorizontalPosition
+        data class EdgeToMiddle(val maxWidth: Int = Int.MAX_VALUE) : HorizontalPosition
 
         /**
          * The container is laid out from the middle of the screen width to the end edge, or to
