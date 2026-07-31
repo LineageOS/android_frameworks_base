@@ -252,25 +252,26 @@ public final class ClockManagerService extends IClockManagerService.Stub {
         final int resolvedUserId = getResolvedUserId(userId, "setClockWithAssets");
 
         Map<String, ParcelFileDescriptor> assetPipes = new ArrayMap<>();
+        Map<String, File> verifiedAssetFiles = new ArrayMap<>();
+
         List<String> assetNames = description.getAssetNames();
-        if (assetNames != null) {
+        boolean isEmptyAssets = (assetNames == null || assetNames.isEmpty());
+        File clockDir = getClockAssetsDirectory(resolvedUserId);
+        if (!clockDir.exists()) {
+            clockDir.mkdirs();
+        }
+        if (!isEmptyAssets) {
             for (String assetName : assetNames) {
-                if (!isValidAssetName(assetName)) {
-                    throw new SecurityException(
-                            "Attempted path traversal in asset name: " + assetName);
-                }
+                // If this is malicious, it throws SecurityException/IllegalArgumentException.
+                File verifiedFile = getVerifiedAssetFile(clockDir, assetName);
+                verifiedAssetFiles.put(assetName, verifiedFile);
             }
         }
 
-        File clockDir = getClockAssetsDirectory(resolvedUserId);
-        boolean isEmptyAssets = (assetNames == null || assetNames.isEmpty());
         List<AssetTransferTask> transferTasks = new ArrayList<>();
         final long myUpdateToken;
 
         synchronized (mLock) {
-            if (!clockDir.exists()) {
-                clockDir.mkdirs();
-            }
 
             // Generate a unique token for this request
             myUpdateToken = SystemClock.elapsedRealtime();
@@ -281,7 +282,7 @@ public final class ClockManagerService extends IClockManagerService.Stub {
             } else {
                 for (String assetName : assetNames) {
                     try {
-                        File finalFile = new File(clockDir, assetName);
+                        File finalFile = verifiedAssetFiles.get(assetName);
                         File tempFile = File.createTempFile("clock_assets_", ".tmp", clockDir);
 
                         ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createReliablePipe();
@@ -473,13 +474,27 @@ public final class ClockManagerService extends IClockManagerService.Stub {
         return null;
     }
 
-    /** Prevent path traversal vulnerabilities by enforcing simple file names. */
-    private boolean isValidAssetName(String assetName) {
-        return assetName != null
-                && !assetName.isEmpty()
-                && !assetName.contains("..")
-                && !assetName.contains("/")
-                && !assetName.contains("\\");
+    /** Prevent path traversal or symlinks vulnerabilities. */
+    private File getVerifiedAssetFile(File filesDir, String assetName) {
+        if (assetName == null
+                || assetName.trim().isEmpty()
+                || assetName.contains("..")
+                || assetName.contains("/")
+                || assetName.contains("\\")) {
+            throw new IllegalArgumentException("Invalid asset name format.");
+        }
+        try {
+            java.nio.file.Path basePath = filesDir.getCanonicalFile().toPath();
+            File unsafeTarget = new File(filesDir, assetName);
+            java.nio.file.Path targetPath = unsafeTarget.getCanonicalFile().toPath();
+
+            if (!basePath.equals(targetPath.getParent())) {
+                throw new SecurityException("Invalid asset path.");
+            }
+            return targetPath.toFile();
+        } catch (IOException e) {
+            throw new SecurityException("Unable to resolve asset path.");
+        }
     }
 
     /** Helper class to keep track of pipes and files for the background transfer thread. */
