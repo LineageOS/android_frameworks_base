@@ -221,6 +221,7 @@ private fun rememberIconDrawablePainter(
                     imageLoader = loader,
                     coroutineContext = imageLoaderCoroutineContext,
                     dimensions = ImageLoaderDimensions.createSquareDimensions(sizePx),
+                    preferMonochromeIfAdaptive = true,
                 )
             }
             value = loaded

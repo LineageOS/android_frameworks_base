@@ -96,6 +96,7 @@ constructor(
                 // Hardware bitmaps aren't supported by [WallpaperColors], so always use software
                 // bitmaps here. See b/540820485.
                 allocator = ImageDecoder.ALLOCATOR_SOFTWARE,
+                preferMonochromeIfAdaptive = false,
             ) ?: return WhisperBackground.Default
         return withContext(uiBackgroundCoroutineContext) {
             val wallpaperColors =
@@ -128,6 +129,12 @@ constructor(
         icon: UntrustedIconModel,
         dimensions: ImageLoaderDimensions,
     ): Drawable? {
-        return icon.loadDrawable(context, imageLoader, uiBackgroundCoroutineContext, dimensions)
+        return icon.loadDrawable(
+            context = context,
+            imageLoader = imageLoader,
+            coroutineContext = uiBackgroundCoroutineContext,
+            dimensions = dimensions,
+            preferMonochromeIfAdaptive = false,
+        )
     }
 }
