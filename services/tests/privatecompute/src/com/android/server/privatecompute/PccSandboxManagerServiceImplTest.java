@@ -32,7 +32,6 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doCallRealMethod;
@@ -66,6 +65,7 @@ import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
@@ -112,7 +112,6 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /** Unit tests for {@link PccSandboxManagerServiceImpl}. */
@@ -149,7 +148,6 @@ public class PccSandboxManagerServiceImplTest {
     @Mock private Injector mInjector;
     @Mock private PccSandboxManagerInternal mInternal;
     @Mock private KeyguardManager mKeyguardManager;
-    private AuditLogDatabaseManager mDatabaseManager;
 
     private File mAuditLogDirUser1;
     private File mAuditLogDirUser2;
@@ -209,30 +207,11 @@ public class PccSandboxManagerServiceImplTest {
         when(mInjector.getIoExecutorService()).thenAnswer(inv -> newDirectExecutorService());
         when(mInjector.getAuditLogFilesDirectory(anyInt())).thenReturn(mAuditLogDirUser1);
         when(mInjector.getAuditLogFilesDirectory(eq(10))).thenReturn(mAuditLogDirUser2);
-        doCallRealMethod().when(mInjector).deleteAuditLogFilesFlatFiles(anyInt());
+        doCallRealMethod().when(mInjector).deleteAuditLogFiles(anyInt());
         when(mInjector.getUnlockedUserIds()).thenReturn(new int[] {0});
         when(mInjector.getPermissionEnforcer(any())).thenReturn(mPermissionEnforcer);
         when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_ALL);
         when(mInjector.auditModeEnabled()).thenReturn(true);
-
-        AuditLogDatabaseManager.Injector dbManagerInjector =
-                new AuditLogDatabaseManager.Injector() {
-                    @Override
-                    File getAuditLogFilesDirectory(int userId) {
-                        if (userId == 10) {
-                            return mAuditLogDirUser2;
-                        }
-                        return mAuditLogDirUser1;
-                    }
-
-                    @Override
-                    ExecutorService createExecutor() {
-                        return newDirectExecutorService();
-                    }
-                };
-        mDatabaseManager =
-                org.mockito.Mockito.spy(new AuditLogDatabaseManager(mContext, dbManagerInjector));
-        when(mInjector.getDatabaseManager(any())).thenReturn(mDatabaseManager);
         mService = new PccSandboxManagerServiceImpl(mContext, mInjector);
         mService.setPccSandboxManagerInternal(mInternal);
     }
@@ -253,11 +232,7 @@ public class PccSandboxManagerServiceImplTest {
         ArgumentCaptor<BroadcastReceiver> receiverCaptor =
                 ArgumentCaptor.forClass(BroadcastReceiver.class);
         verify(mContext).registerReceiverForAllUsers(
-                receiverCaptor.capture(),
-                argThat(filter -> filter != null
-                        && filter.hasAction(Intent.ACTION_USER_UNLOCKED)),
-                any(),
-                any(Handler.class));
+                receiverCaptor.capture(), any(IntentFilter.class), any(), any(Handler.class));
         BroadcastReceiver receiver = receiverCaptor.getValue();
 
         // Act: User 10 is unlocked.
@@ -267,7 +242,7 @@ public class PccSandboxManagerServiceImplTest {
         mService.getExecutorService().shutdown();
         assertTrue(mService.getExecutorService().awaitTermination(5, TimeUnit.SECONDS));
 
-        verify(mInjector).deleteAuditLogFilesFlatFiles(10);
+        verify(mInjector).deleteAuditLogFiles(10);
         // Folders are not deleted
         assertTrue(mAuditLogDirUser1.exists());
         assertTrue(mAuditLogDirUser2.exists());
@@ -276,42 +251,6 @@ public class PccSandboxManagerServiceImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
-    public void testWhenUserStopped_databaseIsClosed() throws Exception {
-        // Arrange: Mock audit mode enabled and getCallingUid for user 10.
-        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_ALL);
-        int targetUidForUser10 = UserHandle.PER_USER_RANGE * 10 + 1234;
-        when(mInjector.getCallingUid()).thenReturn(targetUidForUser10);
-        when(mPackageManager.getPackagesForUid(targetUidForUser10))
-                .thenReturn(new String[] {TEST_PACKAGE_NAME});
-        when(mPackageManagerInternal.isSameApp(
-                TEST_PACKAGE_NAME, targetUidForUser10, 10)).thenReturn(true);
-        when(mPackageManagerInternal.getPackageUid(TEST_PACKAGE_NAME, 0, 10))
-                .thenReturn(targetUidForUser10);
-        when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
-        injectSyncAuditModeContextForUser(10, mAuditLogDirUser2);
-
-        // Act: Trigger write to audit log to create AuditModeContext
-        // and database handler for user 10.
-        PersistableBundle bundle = new PersistableBundle();
-        bundle.putInt(
-                AuditLogBundleKeys.ENTRY_TYPE,
-                AuditLogDataEntry.ENTRY_TYPE_UNKNOWN);
-        mService.writeToAuditLog(bundle, TEST_PACKAGE_NAME);
-
-        // Verify that database manager was called to get database handler for user 10.
-        verify(mDatabaseManager).getUserDatabaseHandler(eq(10));
-
-        // Act: Trigger onUserStopped for user 10.
-        mService.onUserStopped(10);
-
-        // Wait for executor service to finish.
-        mService.getExecutorService().shutdown();
-        assertTrue(mService.getExecutorService().awaitTermination(5, TimeUnit.SECONDS));
-
-        // Verify that database manager was called to remove user 10.
-        verify(mDatabaseManager).removeUser(10);
-    }
     @DisableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT_V2)
     public void testEnableTrustInstrumentedClients_shellCommand() {
         when(mInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
@@ -646,7 +585,6 @@ public class PccSandboxManagerServiceImplTest {
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testWriteToAuditLogInternal_multipleUsers_cleansUpOnlyOnce() {
         when(mInjector.auditModeEnabled()).thenReturn(true);
         when(mPackageManagerInternal.isSameApp(
@@ -665,7 +603,7 @@ public class PccSandboxManagerServiceImplTest {
         mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME);
 
         // Verify this is called only once for the first user.
-        verify(mInjector, times(1)).deleteAuditLogFilesFlatFiles(anyInt());
+        verify(mInjector, times(1)).deleteAuditLogFiles(anyInt());
     }
 
     @Test
@@ -686,7 +624,7 @@ public class PccSandboxManagerServiceImplTest {
         mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME);
         // deleteAuditLogFiles is called once so far (when creating the audit mode context
         // for the first user).
-        verify(mInjector, times(1)).deleteAuditLogFilesFlatFiles(anyInt());
+        verify(mInjector, times(1)).deleteAuditLogFiles(anyInt());
 
         clearInvocations(mAlarmManager);
 
@@ -702,7 +640,7 @@ public class PccSandboxManagerServiceImplTest {
 
         // Verify that deletion is deferred via a scheduled alarm instead of executing immediately.
         // The total number of deletion calls should remain at 1 (no additional calls made).
-        verify(mInjector, times(1)).deleteAuditLogFilesFlatFiles(anyInt());
+        verify(mInjector, times(1)).deleteAuditLogFiles(anyInt());
 
         // Capture the alarm listener and trigger it to simulate cleanup after 12h.
         ArgumentCaptor<AlarmManager.OnAlarmListener> listenerCaptor =
@@ -713,13 +651,13 @@ public class PccSandboxManagerServiceImplTest {
         listener.onAlarm();
 
         // Now it should be called again (Call 2)
-        verify(mInjector, times(2)).deleteAuditLogFilesFlatFiles(anyInt());
+        verify(mInjector, times(2)).deleteAuditLogFiles(anyInt());
 
         // Enable audit mode (and trigger the write call again): This should clear all past logs.
         when(mInjector.auditModeEnabled()).thenReturn(true);
         mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME);
 
-        verify(mInjector, times(3)).deleteAuditLogFilesFlatFiles(anyInt());
+        verify(mInjector, times(3)).deleteAuditLogFiles(anyInt());
     }
 
     @Test
@@ -731,7 +669,7 @@ public class PccSandboxManagerServiceImplTest {
         data.add(new PersistableBundle());
 
         assertFalse(mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME));
-        verify(mInjector, never()).deleteAuditLogFilesFlatFiles(anyInt());
+        verify(mInjector, never()).deleteAuditLogFiles(anyInt());
         verify(mAlarmManager, never()).set(anyInt(), anyLong(), anyString(), any(), any());
     }
 
@@ -756,7 +694,7 @@ public class PccSandboxManagerServiceImplTest {
 
         listener.onAlarm();
 
-        verify(mInjector, times(2)).deleteAuditLogFilesFlatFiles(anyInt());
+        verify(mInjector, times(2)).deleteAuditLogFiles(anyInt());
         verify(mAlarmManager, never()).set(anyInt(), anyLong(), anyString(), any(), any());
     }
 
@@ -779,7 +717,7 @@ public class PccSandboxManagerServiceImplTest {
         mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME);
         // deleteAuditLogFiles is called once so far (when creating the audit mode context
         // for the first user).
-        verify(mInjector, times(1)).deleteAuditLogFilesFlatFiles(anyInt());
+        verify(mInjector, times(1)).deleteAuditLogFiles(anyInt());
 
         clearInvocations(mAlarmManager);
 
@@ -788,7 +726,7 @@ public class PccSandboxManagerServiceImplTest {
         mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME);
 
         // Now it should be called again (Call 2)
-        verify(mInjector, times(2)).deleteAuditLogFilesFlatFiles(anyInt());
+        verify(mInjector, times(2)).deleteAuditLogFiles(anyInt());
         // Verify that the alarm IS scheduled (old behavior).
         verify(mAlarmManager, times(1)).set(anyInt(), anyLong(), anyString(), any(), any());
 
@@ -796,7 +734,7 @@ public class PccSandboxManagerServiceImplTest {
         when(mInjector.auditModeEnabled()).thenReturn(true);
         mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME);
 
-        verify(mInjector, times(3)).deleteAuditLogFilesFlatFiles(anyInt());
+        verify(mInjector, times(3)).deleteAuditLogFiles(anyInt());
     }
 
     @Test
@@ -1704,8 +1642,7 @@ public class PccSandboxManagerServiceImplTest {
                             userId,
                             dir,
                             newDirectExecutorService(),
-                            newDirectExecutorService(),
-                            mService.getDatabaseManager()));
+                            newDirectExecutorService()));
         }
     }
 
@@ -1776,10 +1713,12 @@ public class PccSandboxManagerServiceImplTest {
                         anyString()))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
-        PersistableBundle bundle = new PersistableBundle();
-        mService.getDatabaseManager().writeAsync(
-                UserHandle.getUserId(TEST_UID), 1000L, 2000L, 123, "com.test.pkg", bundle,
-                new byte[0], null);
+        // Write one entry to the DB in mAuditLogDirUser1
+        try (SqliteAuditLogDatabase db =
+                new SqliteAuditLogDatabase(mContext, mAuditLogDirUser1, 1024 * 1024)) {
+            PersistableBundle bundle = new PersistableBundle();
+            db.write(1000L, 2000L, 123, "com.test.pkg", bundle, new byte[0]);
+        }
 
         IAuditLogMetadataCallback callback = mock(IAuditLogMetadataCallback.class);
         mService.getAuditLogMetadata(callback);
@@ -2132,37 +2071,6 @@ public class PccSandboxManagerServiceImplTest {
                 FileDescriptor.in, FileDescriptor.out, FileDescriptor.err,
                 new String[]{"audit-off"}, null, null);
         verify(mInjector).setAuditModeStatus(PccSandboxManager.STATUS_OFF);
-    }
-
-    @Test
-    public void testSetAuditModeStatus_toOff_clearsDatabaseAndVacuum() throws Exception {
-        when(mInjector.getCallingUid()).thenReturn(TEST_UID);
-        when(mPackageManager.getPackagesForUid(TEST_UID))
-                .thenReturn(new String[] {"com.android.settings"});
-        when(mPackageManager.checkPermission(
-                        eq(android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE),
-                        anyString()))
-                .thenReturn(PackageManager.PERMISSION_GRANTED);
-
-        mAuditLogDirUser1.mkdirs();
-        File dbFile = new File(mAuditLogDirUser1, SqliteAuditLogSchema.DATABASE_NAME);
-        try (SqliteAuditLogDatabase db =
-                new SqliteAuditLogDatabase(mContext, mAuditLogDirUser1, 0)) {
-            PersistableBundle bundle = new PersistableBundle();
-            bundle.putBoolean("is_limited_data", false);
-            db.write(1000L, System.currentTimeMillis(), 123, "com.test", bundle, new byte[100]);
-        }
-        assertTrue(dbFile.exists());
-
-        when(mInjector.getAuditModeStatus()).thenReturn(PccSandboxManager.STATUS_ALL);
-        IResultCallback callback = mock(IResultCallback.class);
-        mService.setAuditModeStatus(PccSandboxManager.STATUS_OFF, callback);
-
-        verify(callback).onSuccess();
-        try (SqliteAuditLogDatabase db =
-                new SqliteAuditLogDatabase(mContext, mAuditLogDirUser1, 0)) {
-            assertTrue(db.read().isEmpty());
-        }
     }
 
     @Test

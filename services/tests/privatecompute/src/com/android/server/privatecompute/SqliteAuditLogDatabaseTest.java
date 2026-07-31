@@ -665,37 +665,6 @@ public class SqliteAuditLogDatabaseTest {
     }
 
     @Test
-    public void testClearAndVacuum_vacuumsDatabase() throws Exception {
-        SqliteAuditLogDatabase database =
-                new SqliteAuditLogDatabase(mContext, mFolder, 100 * 1024);
-        try {
-            long now = System.currentTimeMillis();
-
-            // Entries with 40 KB payloads
-            PersistableBundle bExpired = new PersistableBundle();
-            bExpired.putBoolean("is_limited_data", false);
-            byte[] payload = new byte[40 * 1024];
-            database.write(1000L, now, 123, "com.test", bExpired, payload);
-            database.write(2000L, now, 123, "com.test", bExpired, payload);
-
-            File walFile = new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME + "-wal");
-            long sizeBeforeClear =
-                    database.getDatabaseFileSize() + (walFile.exists() ? walFile.length() : 0);
-            assertThat(sizeBeforeClear).isGreaterThan(50 * 1024L);
-
-            // Clear and vacuum database
-            database.clear();
-
-            long sizeAfterClear = database.getDatabaseFileSize();
-
-            // Verify VACUUM reduced the physical database file size on disk
-            assertThat(sizeAfterClear).isLessThan(sizeBeforeClear);
-        } finally {
-            database.close();
-        }
-    }
-
-    @Test
     public void testExportToJson_emptyDatabase() throws Exception {
         StringWriter writer = new StringWriter();
         mDatabase.exportToJson(writer);

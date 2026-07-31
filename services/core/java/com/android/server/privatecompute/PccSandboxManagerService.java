@@ -17,8 +17,6 @@ package com.android.server.privatecompute;
 
 
 
-import android.annotation.NonNull;
-import android.app.privatecompute.flags.Flags;
 import android.content.Context;
 
 import com.android.server.LocalServices;
@@ -54,13 +52,6 @@ public class PccSandboxManagerService extends SystemService {
     public void onBootPhase(int phase) {
         if (phase == SystemService.PHASE_SYSTEM_SERVICES_READY) {
             mInternal.awaitPccInitialization();
-        }
-    }
-
-    @Override
-    public void onUserStopped(@NonNull TargetUser user) {
-        if (Flags.enablePccAuditabilityUpdates()) {
-            mServiceImpl.onUserStopped(user.getUserIdentifier());
         }
     }
 }
