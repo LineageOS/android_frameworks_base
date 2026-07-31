@@ -150,6 +150,7 @@ public class ClockManagerServiceTest {
     @Test
     public void testGetClockInstance_returnsNullOnFirstBoot() {
         ClockInstance instance = mService.getClockInstance(USER_ID);
+
         assertNull(instance);
     }
 
@@ -593,6 +594,44 @@ public class ClockManagerServiceTest {
 
         assertNotNull(pfd);
         pfd.close();
+    }
+
+    @Test
+    public void testGetClockDescription_noFile_returnsNull() {
+        ClockDescription description = mService.getClockDescription(USER_ID);
+
+        assertNull(description);
+    }
+
+    @Test
+    public void testGetClockDescription_returnsValidDescription() throws Exception {
+        ComponentName componentName = new ComponentName("com.test", "com.test.Clock");
+        ClockDescription description =
+                new ClockDescription(
+                        /* componentName= */ componentName,
+                        /* id= */ "clock1",
+                        /* title= */ "Test Clock",
+                        /* description= */ "A test clock",
+                        /* seedColor= */ null,
+                        /* assetNames= */ null,
+                        /* content= */ null);
+
+        TestCallback completionCallback = new TestCallback();
+        Map<String, ParcelFileDescriptor> pipes =
+                mService.setClockWithAssets(
+                        /* description= */ description,
+                        /* extras= */ null,
+                        /* completion= */ completionCallback,
+                        /* userId= */ USER_ID);
+
+        assertNotNull(pipes);
+        assertTrue(pipes.isEmpty());
+
+        ClockDescription result = mService.getClockDescription(USER_ID);
+
+        assertNotNull(result);
+        assertEquals("clock1", result.getId());
+        assertEquals(componentName, result.getComponentName());
     }
 
     private void deleteRecursively(File file) {

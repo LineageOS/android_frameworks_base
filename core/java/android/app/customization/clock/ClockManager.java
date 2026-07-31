@@ -231,6 +231,24 @@ public class ClockManager {
     }
 
     /**
+     * Get the clock description of the currently selected clock for the current user.
+     *
+     * @return The clock description of the currently selected clock for the current user.
+     */
+    @Hide
+    @RequiresNoPermission
+    @Nullable
+    public ClockDescription getClockDescription() {
+        int userId = mContext.getUserId();
+        verifyServiceRunning();
+        try {
+            return sGlobals.mService.getClockDescription(userId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Get an open, readable file descriptor for the file that contains metadata about the current
      * user's clock.
      *
