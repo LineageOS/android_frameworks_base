@@ -661,7 +661,8 @@ class AppInteractionAccessPolicyTest {
                 isInteractor = true,
             )
         val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
-        val otherTarget = mockPackageState(TARGET_APP_ID, OTHER_TARGET_PKG_NAME, isTarget = true)
+        val otherTarget =
+            mockPackageState(OTHER_TARGET_APP_ID, OTHER_TARGET_PKG_NAME, isTarget = true)
         addPackageState(interactor)
         addPackageState(otherInteractor)
         addPackageState(target)
@@ -693,7 +694,7 @@ class AppInteractionAccessPolicyTest {
     fun testOnAppIdRemoved_targetFlagsCleared() {
         val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
         val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
-        val otherTarget = mockPackageState(TARGET_APP_ID, OTHER_TARGET_PKG_NAME)
+        val otherTarget = mockPackageState(OTHER_TARGET_APP_ID, OTHER_TARGET_PKG_NAME)
         addPackageState(interactor)
         addPackageState(target)
         addPackageState(otherTarget)
@@ -721,7 +722,8 @@ class AppInteractionAccessPolicyTest {
                 isInteractor = true,
             )
         val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
-        val otherTarget = mockPackageState(TARGET_APP_ID, OTHER_TARGET_PKG_NAME, isTarget = true)
+        val otherTarget =
+            mockPackageState(OTHER_TARGET_APP_ID, OTHER_TARGET_PKG_NAME, isTarget = true)
         addPackageState(interactor)
         addPackageState(otherInteractor)
         addPackageState(target)
@@ -784,7 +786,7 @@ class AppInteractionAccessPolicyTest {
     fun testOnPackageUninstalled_targetFlagsCleared() {
         val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
         val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
-        val otherTarget = mockPackageState(TARGET_APP_ID, OTHER_TARGET_PKG_NAME)
+        val otherTarget = mockPackageState(OTHER_TARGET_APP_ID, OTHER_TARGET_PKG_NAME)
         addPackageState(interactor)
         addPackageState(target)
         addPackageState(otherTarget)
@@ -836,7 +838,8 @@ class AppInteractionAccessPolicyTest {
                 isInteractor = true,
             )
         val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
-        val otherTarget = mockPackageState(TARGET_APP_ID, OTHER_TARGET_PKG_NAME, isTarget = true)
+        val otherTarget =
+            mockPackageState(OTHER_TARGET_APP_ID, OTHER_TARGET_PKG_NAME, isTarget = true)
         addPackageState(interactor)
         addPackageState(otherInteractor)
         addPackageState(target)
@@ -889,7 +892,7 @@ class AppInteractionAccessPolicyTest {
     fun testOnPackageRemoved_targetFlagsCleared() {
         val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
         val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
-        val otherTarget = mockPackageState(TARGET_APP_ID, OTHER_TARGET_PKG_NAME)
+        val otherTarget = mockPackageState(OTHER_TARGET_APP_ID, OTHER_TARGET_PKG_NAME)
         addPackageState(interactor)
         addPackageState(target)
         addPackageState(otherTarget)
@@ -933,7 +936,7 @@ class AppInteractionAccessPolicyTest {
     }
 
     @Test
-    fun testOnPackageAdded_invalidInteractorFlagsCleared() {
+    fun testOnPackageAdded_invalidInteractorFlagsRetained() {
         val interactor =
             mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
         val notInteractor =
@@ -947,14 +950,14 @@ class AppInteractionAccessPolicyTest {
             with(appInteractionPolicy) { onPackageAdded(notInteractor) }
         }
         assertWithMessage(
-                "all flags for an interactor that updates to no longer be an interactor should be cleared on package add"
+                "all flags for an interactor that updates to no longer be an interactor should be retained on package add"
             )
             .that(getAppInteractionFlags(INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
-            .isEqualTo(0)
+            .isEqualTo(ACCESS_FLAG_USER_GRANTED)
     }
 
     @Test
-    fun testOnPackageAdded_invalidTargetFlagsCleared() {
+    fun testOnPackageAdded_invalidTargetFlagsRetained() {
         val interactor =
             mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
         val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
@@ -975,10 +978,10 @@ class AppInteractionAccessPolicyTest {
             }
         }
         assertWithMessage(
-                "all flags for a target that updates to no longer be a target should be cleared on package add"
+                "all flags for a target that updates to no longer be a target should be retained on package add"
             )
             .that(getAppInteractionFlags(INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
-            .isEqualTo(0)
+            .isEqualTo(ACCESS_FLAG_USER_GRANTED)
         assertWithMessage(
                 "all flags for a target that updates, but is still a target should not be cleared on package add"
             )
@@ -986,6 +989,32 @@ class AppInteractionAccessPolicyTest {
                 getAppInteractionFlags(INTERACTOR_APP_ID, USER_ID_0, OTHER_TARGET_APP_ID, newState)
             )
             .isNotEqualTo(0)
+    }
+
+    @Test
+    fun testOnStorageVolumeMounted_trimAccessFlagsChecksUninstalled() {
+        val interactor =
+            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
+        val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = true)
+        val notTarget = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, isTarget = false)
+        addPackageState(interactor)
+        addPackageState(target)
+        setAccessFlags(INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
+        mutateState {
+            addPackageState(notTarget, newState)
+            with(appInteractionPolicy) {
+                onStorageVolumeMounted(
+                    volumeUuid = "someUuid",
+                    packageNames = listOf(TARGET_PKG_NAME),
+                    isSystemUpdated = false,
+                )
+            }
+        }
+        assertWithMessage(
+                "all flags for a target that is mounted and invalid should be retained"
+            )
+            .that(getAppInteractionFlags(INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, newState))
+            .isEqualTo(ACCESS_FLAG_USER_GRANTED)
     }
 
     companion object {
