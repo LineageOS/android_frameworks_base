@@ -413,7 +413,7 @@ public class CaptionWindowDecorViewModel implements WindowDecorViewModel, FocusT
         public void onClick(View v) {
             final int id = v.getId();
             if (id == R.id.close_window) {
-                mTaskOperations.closeTask(mTaskToken);
+                mTaskOperations.closeTask(mTaskToken, mTaskId);
             } else if (id == R.id.back_button) {
                 mTaskOperations.injectBackKey(mDisplayId);
             } else if (id == R.id.minimize_window) {

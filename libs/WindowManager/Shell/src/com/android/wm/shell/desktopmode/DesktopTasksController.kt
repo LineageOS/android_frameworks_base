@@ -1109,33 +1109,37 @@ class DesktopTasksController(
                 )
                 hasPendingMerge = true
             } else {
-                if (handleReparentDesk(
-                    deskId,
-                    destinationDisplayId,
-                    destDisplayLayout,
-                    deskTasks,
-                    userId,
-                    wct,
-                    desktopRepository,
-                    runOnTransitStartList,
-                )) {
+                if (
+                    handleReparentDesk(
+                        deskId,
+                        destinationDisplayId,
+                        destDisplayLayout,
+                        deskTasks,
+                        userId,
+                        wct,
+                        desktopRepository,
+                        runOnTransitStartList,
+                    )
+                ) {
                     newActiveDesk = deskId
                 }
             }
         }
-        val destinationDeskActiveAndEmpty = newActiveDesk != null &&
-            desktopRepository.getActiveTaskIdsInDesk(newActiveDesk).isEmpty()
-        val isDesktopFirst = rootTaskDisplayAreaOrganizer
-            .isDisplayDesktopFirst(destinationDisplayId)
+        val destinationDeskActiveAndEmpty =
+            newActiveDesk != null &&
+                desktopRepository.getActiveTaskIdsInDesk(newActiveDesk).isEmpty()
+        val isDesktopFirst =
+            rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(destinationDisplayId)
 
         if (!isDesktopFirst && destinationDeskActiveAndEmpty && !hasPendingMerge) {
             addDeskDeactivationChanges(
-                wct = wct,
-                deskId = newActiveDesk,
-                userId = userId,
-                displayId = destinationDisplayId,
-                exitReason = ExitReason.DISPLAY_DISCONNECTED,
-            )?.let { runOnTransitStartList.add(it) }
+                    wct = wct,
+                    deskId = newActiveDesk,
+                    userId = userId,
+                    displayId = destinationDisplayId,
+                    exitReason = ExitReason.DISPLAY_DISCONNECTED,
+                )
+                ?.let { runOnTransitStartList.add(it) }
         }
     }
 
@@ -1280,8 +1284,8 @@ class DesktopTasksController(
     }
 
     /**
-     * Reparents desk from disconnected display to destination display; return whether the desk
-     * was reparented to the top of the destination display.
+     * Reparents desk from disconnected display to destination display; return whether the desk was
+     * reparented to the top of the destination display.
      */
     private fun handleReparentDesk(
         deskId: Int,
@@ -2502,6 +2506,7 @@ class DesktopTasksController(
      * @param taskInfo TaskInfo of the window that's being closed
      * @param forceKeepDesktop if true, prevents exiting desktop mode even if this is the last task
      */
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     fun onDesktopWindowClose(
         wct: WindowContainerTransaction,
         displayId: Int,
@@ -2727,6 +2732,31 @@ class DesktopTasksController(
         }
     }
 
+    private fun handleHideAndRemoveForDesktopTask(
+        wct: WindowContainerTransaction,
+        task: RunningTaskInfo,
+    ): Boolean {
+        val taskId = task.taskId
+        val tdaInfo =
+            rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(task.displayId)
+                ?: run {
+                    ProtoLog.w(
+                        WM_SHELL_DESKTOP_MODE,
+                        "hideAndRemove(taskId=%d): TDA not found for Display#%d, " +
+                            "fall back to explicit removal",
+                        taskId,
+                        task.displayId,
+                    )
+                    return false
+                }
+
+        // We always send to back the closing task as an orphaned freeform task so that we don't
+        // collide with the potential desk removal based on the desk policy's return value.
+        wct.reparent(task.token, tdaInfo.token, /* onTop= */ false)
+        wct.setWindowingMode(task.token, WINDOWING_MODE_FREEFORM)
+        return true
+    }
+
     /** The result of closing a task. */
     enum class CloseTaskResult {
         // Did not close task because the device is in lock task mode.
@@ -2794,10 +2824,15 @@ class DesktopTasksController(
                 return CloseTaskResult.NOT_CLOSED_MINIMIZED
             }
             val wct = WindowContainerTransaction()
+            val useHideAndRemove =
+                Flags.desktopHideAndRemove() && handleHideAndRemoveForDesktopTask(wct, task)
             val runOnTransitionStart =
                 onDesktopWindowClose(wct, task.displayId, task, forceKeepDesktop)
-            wct.removeTask(task.token)
-            val transition = freeformTaskTransitionStarter.startRemoveTransition(wct)
+            if (!useHideAndRemove) {
+                wct.removeTask(task.token)
+            }
+            val transition =
+                freeformTaskTransitionStarter.startRemoveTransition(wct, taskId, useHideAndRemove)
             if (transition != null && runOnTransitionStart != null) {
                 runOnTransitionStart.invoke(transition)
             }

@@ -67,13 +67,13 @@ public class TaskOperations {
         }
     }
 
-    void closeTask(WindowContainerToken taskToken) {
-        closeTask(taskToken, new WindowContainerTransaction());
+    void closeTask(WindowContainerToken taskToken, int taskId) {
+        closeTask(taskToken, taskId, new WindowContainerTransaction());
     }
 
-    IBinder closeTask(WindowContainerToken taskToken, WindowContainerTransaction wct) {
+    IBinder closeTask(WindowContainerToken taskToken, int taskId, WindowContainerTransaction wct) {
         wct.removeTask(taskToken);
-        return mTransitionStarter.startRemoveTransition(wct);
+        return mTransitionStarter.startRemoveTransition(wct, taskId, /* useHideAndRemove= */ false);
     }
 
     IBinder minimizeTask(WindowContainerToken taskToken, int taskId, boolean isLastTask) {

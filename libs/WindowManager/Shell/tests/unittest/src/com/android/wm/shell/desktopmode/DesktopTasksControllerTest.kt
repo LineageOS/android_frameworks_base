@@ -592,7 +592,10 @@ class DesktopTasksControllerTest : ShellTestCase() {
             .thenReturn(WindowContainerTransaction())
     }
 
-    private fun createController() =
+    private fun createController(
+        shellInit: ShellInit = this.shellInit,
+        deskExitPolicy: DeskExitPolicy = this.deskExitPolicy,
+    ) =
         DesktopTasksController(
             spyContext,
             desktopAnimationConfiguration,
@@ -5041,14 +5044,106 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun closeTask_desktop_closesTask() {
+    @DisableFlags(Flags.FLAG_DESKTOP_HIDE_AND_REMOVE)
+    fun closeTask_desktop_desktopHideAndRemoveDisabled_removesTask() {
         val task = setUpFreeformTask()
         task.baseActivity = ComponentName("mypacakge", "mypacakge.MyActivity")
 
         val result = controller.closeTask(task)
 
         assertThat(result).isEqualTo(DesktopTasksController.CloseTaskResult.CLOSED_DESKTOP)
-        verify(freeformTaskTransitionStarter).startRemoveTransition(any())
+        verify(desksOrganizer, never()).minimizeTask(any(), anyInt(), any())
+        val wctCaptor = argumentCaptor<WindowContainerTransaction>()
+        verify(freeformTaskTransitionStarter)
+            .startRemoveTransition(wctCaptor.capture(), eq(task.taskId), eq(false))
+        assertThat(wctCaptor.firstValue.hierarchyOps.any { it.container == task.token.asBinder() })
+            .isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DESKTOP_HIDE_AND_REMOVE)
+    fun closeTask_desktop_desktopHideAndRemoveEnabled_hidesTask() {
+        val mockDeskExitPolicy = mock<DeskExitPolicy>()
+        whenever(
+                mockDeskExitPolicy.getDeskExitAction(
+                    anyInt(),
+                    anyInt(),
+                    anyInt(),
+                    anyInt(),
+                    anyString(),
+                    anyBoolean(),
+                    anyBoolean(),
+                    anyBoolean(),
+                )
+            )
+            .thenReturn(DeskExitAction.DEACTIVATE)
+        val testController =
+            createController(shellInit = mock(), deskExitPolicy = mockDeskExitPolicy)
+        testController.setSplitScreenController(splitScreenController)
+        testController.freeformTaskTransitionStarter = freeformTaskTransitionStarter
+
+        val task = setUpFreeformTask()
+        task.baseActivity = ComponentName("mypacakge", "mypacakge.MyActivity")
+
+        val result = testController.closeTask(task)
+
+        assertThat(result).isEqualTo(DesktopTasksController.CloseTaskResult.CLOSED_DESKTOP)
+        val wctCaptor = argumentCaptor<WindowContainerTransaction>()
+        verify(freeformTaskTransitionStarter)
+            .startRemoveTransition(wctCaptor.capture(), eq(task.taskId), eq(true))
+        val wct = wctCaptor.firstValue
+        val reparentOp =
+            wct.hierarchyOps.find { it.container == task.token.asBinder() && it.isReparent }
+        assertNotNull(reparentOp)
+        val tda = rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(DEFAULT_DISPLAY)!!
+        assertThat(reparentOp.newParent).isEqualTo(tda.token.asBinder())
+        assertThat(reparentOp.toTop).isFalse()
+        val configChange = wct.changes[task.token.asBinder()]
+        assertNotNull(configChange)
+        assertThat(configChange.windowingMode).isEqualTo(WINDOWING_MODE_FREEFORM)
+        assertThat(
+                wct.hierarchyOps.any {
+                    it.container == task.token.asBinder() &&
+                        it.type == HIERARCHY_OP_TYPE_REMOVE_TASK
+                }
+            )
+            .isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DESKTOP_HIDE_AND_REMOVE)
+    fun closeTask_desktop_desktopHideAndRemoveEnabled_deactivateAndRemove_removesTask() {
+        val mockDeskExitPolicy = mock<DeskExitPolicy>()
+        whenever(
+                mockDeskExitPolicy.getDeskExitAction(
+                    anyInt(),
+                    anyInt(),
+                    anyInt(),
+                    anyInt(),
+                    anyString(),
+                    anyBoolean(),
+                    anyBoolean(),
+                    anyBoolean(),
+                )
+            )
+            .thenReturn(DeskExitAction.DEACTIVATE_AND_REMOVE)
+        val testController =
+            createController(shellInit = mock(), deskExitPolicy = mockDeskExitPolicy)
+        testController.setSplitScreenController(splitScreenController)
+        testController.freeformTaskTransitionStarter = freeformTaskTransitionStarter
+
+        val task = setUpFreeformTask()
+        task.baseActivity = ComponentName("mypacakge", "mypacakge.MyActivity")
+
+        val result = testController.closeTask(task)
+
+        assertThat(result).isEqualTo(DesktopTasksController.CloseTaskResult.CLOSED_DESKTOP)
+        verify(desksOrganizer, never()).minimizeTask(any(), anyInt(), any())
+        val wctCaptor = argumentCaptor<WindowContainerTransaction>()
+        verify(freeformTaskTransitionStarter)
+            .startRemoveTransition(wctCaptor.capture(), eq(task.taskId), eq(true))
+        assertThat(wctCaptor.firstValue.hierarchyOps.any { it.container == task.token.asBinder() })
+            .isTrue()
     }
 
     @Test
@@ -5113,7 +5208,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val result = controller.closeTask(task)
 
         assertThat(result).isEqualTo(DesktopTasksController.CloseTaskResult.CLOSED_DESKTOP)
-        verify(freeformTaskTransitionStarter).startRemoveTransition(any())
+        verify(freeformTaskTransitionStarter).startRemoveTransition(any(), any(), anyBoolean())
     }
 
     @Test
@@ -9668,20 +9763,17 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         verify(desksOrganizer).deactivateDesk(any(), eq(destinationDeskId), any())
-        verify(desksOrganizer).removeDesk(
-            any(),
-            eq(DISCONNECTED_DESK_ID),
-            eq(taskRepository.userId)
-        )
+        verify(desksOrganizer)
+            .removeDesk(any(), eq(DISCONNECTED_DESK_ID), eq(taskRepository.userId))
 
         verify(desksTransitionsObserver)
             .addPendingTransition(
                 argThat {
                     this is DeskTransition.DeactivateDesk &&
-                            this.token == transition &&
-                            this.displayId == DEFAULT_DISPLAY &&
-                            this.deskId == destinationDeskId &&
-                            this.exitReason == ExitReason.DISPLAY_DISCONNECTED
+                        this.token == transition &&
+                        this.displayId == DEFAULT_DISPLAY &&
+                        this.deskId == destinationDeskId &&
+                        this.exitReason == ExitReason.DISPLAY_DISCONNECTED
                 }
             )
     }
@@ -10016,8 +10108,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
             preserveRequested = true
         }
 
-        val wct = displayDisconnectTransitionHandler
-            .handleRequest(transition, transitionRequestInfo)
+        val wct =
+            displayDisconnectTransitionHandler.handleRequest(transition, transitionRequestInfo)
         assertThat(preserveRequested).isTrue()
         if (!ignoreWct) assertNotNull(wct)
 
