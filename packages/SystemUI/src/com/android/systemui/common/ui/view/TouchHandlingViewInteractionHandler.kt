@@ -43,7 +43,7 @@ class TouchHandlingViewInteractionHandler(
     /** Callback reporting the a single tap gesture was detected at the given coordinates. */
     private val onSingleTapDetected: (x: Int, y: Int) -> Unit,
     /** Callback reporting that a double tap gesture was detected. */
-    private val onDoubleTapDetected: () -> Unit,
+    private val onDoubleTapDetected: (x: Int, y: Int) -> Unit,
     /** Time for the touch to be considered a long-press in ms */
     var longPressDuration: () -> Long,
     /**
@@ -103,7 +103,7 @@ class TouchHandlingViewInteractionHandler(
                 lastDoubleTapDownEventTime?.let { time ->
                     if (event.eventTime - time < doubleTapTimeoutMillis) {
                         cancelScheduledLongPress()
-                        onDoubleTapDetected()
+                        onDoubleTapDetected(event.x.toInt(), event.y.toInt())
                     }
                 }
                 doubleTapAwaitingUp = false

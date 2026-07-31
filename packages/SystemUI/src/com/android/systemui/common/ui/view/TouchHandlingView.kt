@@ -65,7 +65,7 @@ open class TouchHandlingView(
         fun onSingleTapDetected(view: View, x: Int, y: Int) = Unit
 
         /** Notifies that a double tap has been detected by the given view. */
-        fun onDoubleTapDetected(view: View) = Unit
+        fun onDoubleTapDetected(view: View, x: Int, y: Int) = Unit
     }
 
     var listener: Listener? = null
@@ -87,8 +87,8 @@ open class TouchHandlingView(
             onSingleTapDetected = { x, y ->
                 listener?.onSingleTapDetected(this@TouchHandlingView, x = x, y = y)
             },
-            onDoubleTapDetected = {
-                if (doubleTapToSleep()) listener?.onDoubleTapDetected(this@TouchHandlingView)
+            onDoubleTapDetected = { x, y ->
+                if (doubleTapToSleep()) listener?.onDoubleTapDetected(this@TouchHandlingView, x, y)
             },
             longPressDuration = longPressDuration,
             allowedTouchSlop = allowedTouchSlop,

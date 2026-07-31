@@ -81,11 +81,7 @@ object KeyguardTouchViewBinder {
 
                     view.listener =
                         object : TouchHandlingView.Listener {
-                            override fun onLongPressDetected(
-                                view: View,
-                                x: Int,
-                                y: Int,
-                            ) {
+                            override fun onLongPressDetected(view: View, x: Int, y: Int) {
                                 if (falsingManager.isFalseLongTap(FalsingManager.LOW_PENALTY)) {
                                     return
                                 }
@@ -101,12 +97,12 @@ object KeyguardTouchViewBinder {
                                 onSingleTap(x, y)
                             }
 
-                            override fun onDoubleTapDetected(view: View) {
+                            override fun onDoubleTapDetected(view: View, x: Int, y: Int) {
                                 if (falsingManager.isFalseDoubleTap()) {
                                     return
                                 }
 
-                                viewModel.onDoubleTap()
+                                viewModel.onDoubleTap(x.toFloat(), y.toFloat())
                             }
                         }
 
