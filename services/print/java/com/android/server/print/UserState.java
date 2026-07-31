@@ -50,6 +50,7 @@ import android.os.IInterface;
 import android.os.Looper;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
+import android.os.SystemClock;
 import android.os.UserHandle;
 import android.print.IPrintDocumentAdapter;
 import android.print.IPrintJobStateChangeListener;
@@ -170,7 +171,14 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
         mContext = context;
         mUserId = userId;
         mLock = lock;
-        mSpooler = new RemotePrintSpooler(context, userId, lowPriority, this);
+        mSpooler =
+                new RemotePrintSpooler(
+                        context,
+                        userId,
+                        lowPriority,
+                        this,
+                        BackgroundThread.getHandler(),
+                        SystemClock::uptimeMillis);
         mUserStateStore = new PrintUserStateStore(userId);
         init();
     }

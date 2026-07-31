@@ -32,19 +32,27 @@ import static org.mockito.Mockito.verify;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.ServiceConnection;
+import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.test.TestLooper;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.print.IPrintSpooler;
 import android.print.IPrintSpoolerCallbacks;
+import android.print.flags.Flags;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.compatibility.common.util.PollingCheck;
+import com.android.server.testutils.OffsettableClock;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.InOrder;
@@ -59,6 +67,8 @@ import java.util.concurrent.CountDownLatch;
 @Presubmit
 public class RemotePrintSpoolerTest {
 
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     @Mock private Context mContext;
 
     @Mock private RemotePrintSpooler.PrintSpoolerCallbacks mMockCallbacks;
@@ -69,6 +79,9 @@ public class RemotePrintSpoolerTest {
 
     private ServiceConnection mCapturedConnection;
     private RemotePrintSpooler mSpooler;
+    private OffsettableClock mClock;
+    private TestLooper mTestLooper;
+    private Handler mHandler;
     private AutoCloseable mMockitoSession;
 
     @Before
@@ -105,7 +118,10 @@ public class RemotePrintSpoolerTest {
         doNothing().when(mContext).unbindService(any());
         doReturn(mContext).when(mContext).createPackageContextAsUser(any(), anyInt(), any());
 
-        mSpooler = new RemotePrintSpooler(mContext, 0, false, mMockCallbacks);
+        mClock = new OffsettableClock.Stopped();
+        mTestLooper = new TestLooper();
+        mHandler = new Handler(mTestLooper.getLooper());
+        mSpooler = new RemotePrintSpooler(mContext, 0, false, mMockCallbacks, mHandler, mClock);
     }
 
     @After
@@ -237,6 +253,101 @@ public class RemotePrintSpoolerTest {
         t2.join(5000);
 
         // Invariant 2: unbindService MUST be called now that T1 has completed!
+        verify(mContext).unbindService(any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PRINT_SPOOLER_AUTO_UNBIND)
+    public void testAutoUnbind_whenFlagEnabled_unbindsServiceAfterIdleDelay() throws Exception {
+        mSpooler.getPrintJobInfos(null, 0, 0);
+
+        verify(mContext, never()).unbindService(any());
+
+        // Fast forward both virtual clock and TestLooper time by UNBIND_SPOOLER_DELAY_TIMEOUT
+        mClock.fastForward(RemotePrintSpooler.UNBIND_SPOOLER_DELAY_TIMEOUT);
+        mTestLooper.moveTimeForward(RemotePrintSpooler.UNBIND_SPOOLER_DELAY_TIMEOUT);
+        mTestLooper.dispatchAll();
+
+        verify(mContext).unbindService(any());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PRINT_SPOOLER_AUTO_UNBIND)
+    public void testAutoUnbind_whenFlagDisabled_doesNotUnbindService() throws Exception {
+        mSpooler.getPrintJobInfos(null, 0, 0);
+
+        long extraDelay = RemotePrintSpooler.UNBIND_SPOOLER_DELAY_TIMEOUT + 1000;
+        mClock.fastForward(extraDelay);
+        mTestLooper.moveTimeForward(extraDelay);
+        mTestLooper.dispatchAll();
+
+        verify(mContext, never()).unbindService(any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PRINT_SPOOLER_AUTO_UNBIND)
+    public void testAutoUnbind_whenNewOperationStartsDuringTimer_suppressesUnbind()
+            throws Exception {
+        mSpooler.getPrintJobInfos(null, 0, 0);
+
+        long partialDelay = RemotePrintSpooler.UNBIND_SPOOLER_DELAY_TIMEOUT / 3;
+        long remainingDelay = RemotePrintSpooler.UNBIND_SPOOLER_DELAY_TIMEOUT - partialDelay;
+
+        mClock.fastForward(partialDelay);
+        mTestLooper.moveTimeForward(partialDelay);
+
+        CountDownLatch inOperation = new CountDownLatch(1);
+        CountDownLatch finishOperation = new CountDownLatch(1);
+        doAnswer(
+                        invocation -> {
+                            inOperation.countDown();
+                            finishOperation.await();
+                            IPrintSpoolerCallbacks callback = invocation.getArgument(0);
+                            int sequence = invocation.getArgument(4);
+                            callback.onGetPrintJobInfosResult(null, sequence);
+                            return null;
+                        })
+                .when(mMockSpooler)
+                .getPrintJobInfos(
+                        any(), nullable(ComponentName.class), anyInt(), anyInt(), anyInt());
+
+        Thread t1 = new Thread(() -> mSpooler.getPrintJobInfos(null, 0, 0));
+        t1.start();
+        inOperation.await();
+
+        mClock.fastForward(remainingDelay);
+        mTestLooper.moveTimeForward(remainingDelay);
+        mTestLooper.dispatchAll();
+
+        verify(mContext, never()).unbindService(any());
+
+        finishOperation.countDown();
+        t1.join(5000);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PRINT_SPOOLER_AUTO_UNBIND)
+    public void testAutoUnbind_whenOperationStartsAndFinishesDuringTimer_reschedulesUnbind()
+            throws Exception {
+        mSpooler.getPrintJobInfos(null, 0, 0);
+
+        long partialDelay = RemotePrintSpooler.UNBIND_SPOOLER_DELAY_TIMEOUT / 3;
+        long remainingDelay = RemotePrintSpooler.UNBIND_SPOOLER_DELAY_TIMEOUT - partialDelay;
+
+        mClock.fastForward(partialDelay);
+        mTestLooper.moveTimeForward(partialDelay);
+        mSpooler.getPrintJobInfos(null, 0, 0);
+
+        mClock.fastForward(remainingDelay);
+        mTestLooper.moveTimeForward(remainingDelay);
+        mTestLooper.dispatchAll();
+
+        verify(mContext, never()).unbindService(any());
+
+        mClock.fastForward(partialDelay);
+        mTestLooper.moveTimeForward(partialDelay);
+        mTestLooper.dispatchAll();
+
         verify(mContext).unbindService(any());
     }
 }
