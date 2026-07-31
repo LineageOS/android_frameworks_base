@@ -27,8 +27,12 @@ import android.app.Notification;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.content.res.TypedArray;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableWrapper;
 import android.graphics.drawable.Icon;
+import android.graphics.drawable.LayerDrawable;
 import android.service.notification.StatusBarNotification;
 import android.util.ArraySet;
 import android.view.View;
@@ -40,6 +44,7 @@ import android.widget.TextView;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.util.ContrastColorUtil;
+import com.android.internal.widget.EmphasizedNotificationButton;
 import com.android.internal.widget.NotificationActionListLayout;
 import com.android.systemui.Dependency;
 import com.android.systemui.UiOffloadThread;
@@ -52,6 +57,8 @@ import com.android.systemui.statusbar.notification.ViewTransformationHelper;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
 import com.android.systemui.statusbar.notification.row.HybridNotificationView;
 
+import com.google.android.material.focus.FocusRingDrawable;
+
 import java.util.function.Consumer;
 
 /**
@@ -59,7 +66,7 @@ import java.util.function.Consumer;
  */
 public class NotificationTemplateViewWrapper extends NotificationHeaderViewWrapper {
 
-    private final int mFullHeaderTranslation;
+    private int mFullHeaderTranslation;
     private final boolean mAllowHideHeader;
     protected ImageView mRightIcon;
     protected ImageView mLeftIcon;
@@ -83,6 +90,8 @@ public class NotificationTemplateViewWrapper extends NotificationHeaderViewWrapp
     private View mRemoteInputHistory;
     private boolean mCanHideHeader;
     private float mHeaderTranslation;
+    private float mStandardActionRadius;
+    private float mEmphasizedActionRadius;
 
     protected NotificationTemplateViewWrapper(Context ctx, View view,
             ExpandableNotificationRow row) {
@@ -152,11 +161,7 @@ public class NotificationTemplateViewWrapper extends NotificationHeaderViewWrapp
                     }
 
                 }, TRANSFORMING_VIEW_TEXT);
-        int contentMargin = ctx.getResources().getDimensionPixelSize(
-                com.android.internal.R.dimen.notification_margin);
-        int contentMarginTop = Notification.Builder.getContentMarginTop(ctx,
-                        com.android.internal.R.dimen.notification_content_margin_top);
-        mFullHeaderTranslation = contentMargin - contentMarginTop;
+        initResources();
     }
 
     @MainThread
@@ -285,6 +290,7 @@ public class NotificationTemplateViewWrapper extends NotificationHeaderViewWrapp
         // Reinspect the notification. Before the super call, because the super call also updates
         // the transformation types and we need to have our values set by then.
         resolveTemplateViews(row.getEntryAdapter().getSbn());
+        applyFocusRingToActions();
         super.onContentUpdated(row);
         // With the modern templates, a large icon visually overlaps the header, so we can't
         // hide the header, we must show it.
@@ -292,6 +298,31 @@ public class NotificationTemplateViewWrapper extends NotificationHeaderViewWrapp
                 && (mRightIcon == null || mRightIcon.getVisibility() != VISIBLE);
         if (row.getHeaderVisibleAmount() != DEFAULT_HEADER_VISIBLE_AMOUNT) {
             setHeaderVisibleAmount(row.getHeaderVisibleAmount());
+        }
+    }
+
+    @Override
+    public void onReinflated() {
+        super.onReinflated();
+        initResources();
+    }
+
+    private void initResources() {
+        Context context = mRow.getContext();
+        int contentMargin = context.getResources().getDimensionPixelSize(
+                com.android.internal.R.dimen.notification_margin);
+        int contentMarginTop = Notification.Builder.getContentMarginTop(context,
+                        com.android.internal.R.dimen.notification_content_margin_top);
+        mFullHeaderTranslation = contentMargin - contentMarginTop;
+
+        mEmphasizedActionRadius = context.getResources().getDimension(
+                R.dimen.notification_action_button_radius);
+
+        float fallbackRadiusPx = context.getResources().getDimension(
+                R.dimen.notification_fallback_focus_ring_radius);
+        try (TypedArray a = context.obtainStyledAttributes(
+                new int[] { android.R.attr.buttonCornerRadius })) {
+            mStandardActionRadius = a.getDimension(0, fallbackRadiusPx);
         }
     }
 
@@ -527,5 +558,83 @@ public class NotificationTemplateViewWrapper extends NotificationHeaderViewWrapp
             getUiOffloadThread().execute(() ->
                     mPendingIntent.unregisterCancelListener(mCancelListener));
         }
+    }
+
+    private void applyFocusRingToActions() {
+        if (mActions == null) {
+            return;
+        }
+
+        for (int i = 0; i < mActions.getChildCount(); i++) {
+            Button action = (Button) mActions.getChildAt(i);
+            Drawable originalBg = action.getBackground();
+            if (originalBg == null) {
+                continue;
+            }
+
+            FocusRingDrawable focusRing;
+            if (isEmphasizedButton(action, originalBg)) {
+                focusRing = applyEmphasizedFocusRing(
+                        (LayerDrawable) originalBg, mEmphasizedActionRadius);
+            } else {
+                focusRing = applyStandardFocusRing(action, mStandardActionRadius);
+            }
+            if (focusRing != null) {
+                focusRing.setFocusRingEnabled(true);
+            }
+        }
+    }
+
+    private boolean isEmphasizedButton(Button action, Drawable originalBg) {
+        // While the button type indicates it should be emphasized, its background could
+        // be overridden by a custom RemoteViews payload. We must verify the background is actually
+        // the expected LayerDrawable with at least one layer to avoid a ClassCastException
+        // when applying the FocusRing.
+        return action instanceof EmphasizedNotificationButton
+                && originalBg instanceof LayerDrawable
+                && ((LayerDrawable) originalBg).getNumberOfLayers() > 0;
+    }
+
+    @Nullable
+    private FocusRingDrawable applyEmphasizedFocusRing(LayerDrawable layerBg, float radius) {
+        if (!(layerBg.getDrawable(0) instanceof DrawableWrapper)) {
+            return null;
+        }
+        DrawableWrapper backgroundWrapper = (DrawableWrapper) layerBg.getDrawable(0);
+
+        // This is the actual colored pill/rectangle background shape of the button,
+        // excluding any outer invisible padding or insets. We wrap this specific inner
+        // shape so that the focus ring perfectly traces the visible boundaries of the button.
+        Drawable innerBackgroundShape = backgroundWrapper.getDrawable();
+
+        // Notification views are heavily recycled. If this view was already processed
+        // previously, its inner shape is already a FocusRingDrawable. We check for this
+        // to prevent accidentally wrapping it twice. We still update the radius to ensure
+        // it isn't stuck with a stale dimension from an old configuration.
+        if (innerBackgroundShape instanceof FocusRingDrawable) {
+            FocusRingDrawable existingRing = (FocusRingDrawable) innerBackgroundShape;
+            existingRing.setFocusRingRadius(radius);
+            return existingRing;
+        }
+        Drawable enhancedShape = FocusRingDrawable.wrap(mRow.getContext(), innerBackgroundShape);
+        backgroundWrapper.setDrawable(enhancedShape);
+        if (enhancedShape instanceof FocusRingDrawable) {
+            FocusRingDrawable newFocusRing = (FocusRingDrawable) enhancedShape;
+            newFocusRing.setFocusRingRadius(radius);
+            return newFocusRing;
+        }
+        return null;
+    }
+
+    @Nullable
+    private FocusRingDrawable applyStandardFocusRing(Button action, float standardRadius) {
+        Drawable unwrappedFg = NotificationActionListLayout.unwrapDrawable(action.getForeground());
+        if (unwrappedFg instanceof FocusRingDrawable) {
+            return (FocusRingDrawable) unwrappedFg;
+        }
+        FocusRingDrawable focusRing = new FocusRingDrawable(mRow.getContext(), null);
+        focusRing.setFocusRingRadius(standardRadius);
+        action.setForeground(focusRing);
+        return focusRing;
     }
 }
