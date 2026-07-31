@@ -79,7 +79,6 @@ public class RavenwoodCoreBasicTest {
         var context = InstrumentationRegistry.getInstrumentation().getContext();
 
         // Random services registered from ravenwood-system-services.txt.
-        assertNotNull(context.getSystemService(Context.ACCESSIBILITY_SERVICE));
         assertNotNull(context.getSystemService(Context.JOB_SCHEDULER_SERVICE));
         assertNotNull(context.getSystemService(Context.ALARM_SERVICE));
     }
@@ -89,6 +88,5 @@ public class RavenwoodCoreBasicTest {
         // Random services registered from ravenwood-binder-services.txt.
         assertNotNull(ServiceManager.getService(Context.JOB_SCHEDULER_SERVICE));
         assertNotNull(ServiceManager.getService(Context.ALARM_SERVICE));
-        assertNotNull(ServiceManager.getService(Context.ACCESSIBILITY_SERVICE));
     }
 }

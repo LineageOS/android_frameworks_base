@@ -190,10 +190,22 @@ public class RavenwoodSystemServer {
                     .filter(line -> !line.startsWith("#"))
                     .map(line -> line.trim().split(","))
                     .filter(s -> s.length >= 2)
+                    .filter(s -> shouldRegisterBinderService(s[0]))
                     .collect(Collectors.toUnmodifiableMap(s -> s[0], s -> s[1])));
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    private static boolean shouldRegisterBinderService(String name) {
+        switch (name) {
+            // AutofillManager and AccessibilityManager work as "disabled", so we don't need to
+            // register the binder services.
+            case Context.AUTOFILL_SERVICE:
+            case Context.ACCESSIBILITY_SERVICE:
+                return false;
+        }
+        return true;
     }
 
     private static void maybeRegisterExperimentalServices() {
