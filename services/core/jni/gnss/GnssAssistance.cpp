@@ -68,8 +68,6 @@ jmethodID method_gnssAssistanceGetIonexAssistance;
 jmethodID method_listSize;
 jmethodID method_listGet;
 
-jmethodID method_floatValue;
-
 jmethodID method_gnssAlmanacGetIssueDateMillis;
 jmethodID method_gnssAlmanacGetIoda;
 jmethodID method_gnssAlmanacGetWeekNumber;
@@ -1010,10 +1008,6 @@ void GnssAssistance_class_init_once(JNIEnv* env, jclass clazz) {
         method_gnssAssistanceGetIonexAssistance =
                 env->GetMethodID(gnssAssistanceClass, "getIonexAssistance",
                                  "()Landroid/location/IonexAssistance;");
-
-        // Get the methods of Float class
-        jclass floatClass = env->FindClass("java/lang/Float");
-        method_floatValue = env->GetMethodID(floatClass, "floatValue", "()F");
 
         // Get the methods of IonexAssistance class.
         jclass ionexAssistanceClass = env->FindClass("android/location/IonexAssistance");
