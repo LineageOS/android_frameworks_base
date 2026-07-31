@@ -824,11 +824,12 @@ public class RemoteCallbackList<E extends IInterface> {
      * #beginBroadcast()}/{@link #finishBroadcast()} before/after looping.
      */
     @Hide
-    public <C> void broadcast(BiConsumer<E, C> callback) {
-        int itemCount = beginBroadcast();
+    public <C> void broadcast(@NonNull BiConsumer<E, C> callback) {
+        int itemCount = beginBroadcastInternal();
         try {
             for (int i = 0; i < itemCount; i++) {
-                callback.accept(getBroadcastItem(i), (C) getBroadcastCookie(i));
+                final Interface iface = (Interface) mActiveBroadcast[i];
+                iface.addCallback(cb -> callback.accept(cb, (C) iface.mCookie));
             }
         } finally {
             finishBroadcast();

@@ -364,5 +364,40 @@ public class RemoteCallbackListTest {
             executor.awaitTermination(5, TimeUnit.SECONDS);
         }
     }
+
+    @Test
+    public void testBiConsumerBroadcast_enqueuesCallbackWhenFrozen() throws Exception {
+        final CountDownLatch callbackLatch = new CountDownLatch(1);
+        final List<Object> receivedCookies = new ArrayList<>();
+
+        RemoteCallbackList<TestInterface> list = new RemoteCallbackList.Builder<TestInterface>(
+                RemoteCallbackList.FROZEN_CALLEE_POLICY_ENQUEUE_ALL)
+                .setExecutor(Runnable::run)
+                .build();
+
+        TestInterface client = new TestInterface();
+        Object cookie = new Object();
+        list.register(client, cookie);
+
+        TestBinder binder = (TestBinder) client.asBinder();
+
+        // 1. Transition to frozen state
+        binder.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_FROZEN);
+
+        // 2. Broadcast with BiConsumer. It should be enqueued, not executed immediately.
+        list.broadcast((TestInterface listener, Object ck) -> {
+            receivedCookies.add(ck);
+            callbackLatch.countDown();
+        });
+
+        assertThat(callbackLatch.getCount()).isEqualTo(1);
+        assertThat(receivedCookies).isEmpty();
+
+        // 3. Transition to unfrozen state. The enqueued callback should now execute.
+        binder.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_UNFROZEN);
+
+        assertThat(callbackLatch.await(5, TimeUnit.SECONDS)).isTrue();
+        assertThat(receivedCookies).containsExactly(cookie);
+    }
 }
 
