@@ -22,6 +22,7 @@ import static com.android.internal.annotations.VisibleForTesting.Visibility.PACK
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -65,6 +66,20 @@ import java.util.Objects;
  * <p>
  * The primary interfaces provided by this class are:
  * <ul>
+ * <li><b>Memory Budget Configuration:</b>
+ * <ul>
+ * <li>{@link #setPackageBudgetBytes(long)} / {@link #clearPackageBudget()} - Sets or
+ * clears the memory budget for the application.</li>
+ * <li>{@link #setProcessBudgetBytes(long)} / {@link #clearProcessBudget()} - Sets or
+ * clears the memory budget for the calling process.</li>
+ * </ul>
+ * </li>
+ * <li><b>Memory Budget Queries:</b>
+ * <ul>
+ * <li>{@link #getPackageBudgetBytes()} - Returns the current budget for the application.</li>
+ * <li>{@link #getProcessBudgetBytes()} - Returns the current budget for the calling process.</li>
+ * </ul>
+ * </li>
  * <li><b>Memory Usage Queries:</b>
  * <ul>
  * <li>{@link #getPackageCurrentUsageBytes()} - Returns the aggregate memory
@@ -99,11 +114,11 @@ public final class MemoryBudgetManager {
     }
 
     /**
-     * This value is returned by {@link #getPackageBudget()} and {@link #getProcessBudget()} if
-     * there is no memory limit associated with the application or process, respectively.  This
-     * value may not be passed to a function that sets a budget: use the clear functions instead.
+     * This value is returned by {@link #getPackageBudgetBytes()} and
+     * {@link #getProcessBudgetBytes()} if there is no memory limit associated with the application
+     * or process, respectively.  This value may not be passed to a function that sets a budget: use
+     * the clear functions instead.
      */
-    @Hide
     public static final long LIMIT_IS_DISABLED = -1;
 
     /**
@@ -111,15 +126,15 @@ public final class MemoryBudgetManager {
      * memory use by all processes within the application.  This does not affect any budgets for
      * processes within the application.
      *
-     * @param budget declared budget, in bytes.
+     * @param budgetBytes declared budget, in bytes.
      * @throws IllegalArgumentException if the budget is invalid.
-     * @throws SecurityException if the caller does not have the required permission
+     * @throws SecurityException if the caller is not allowed to set budgets, such as from an
+     * isolated process
      */
-    @Hide
-    public void setPackageBudget(long budget) {
+    public void setPackageBudgetBytes(@IntRange(from = 0) long budgetBytes) {
         int status;
         try {
-            status = mService.setPackageBudget(budget);
+            status = mService.setPackageBudget(budgetBytes);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -130,10 +145,10 @@ public final class MemoryBudgetManager {
                     break;
                 case IMemoryBudgetService.STATUS_ERROR_INVALID_ARGUMENT:
                     throw new IllegalArgumentException(
-                            "invalid setPackageBudget argument: " + budget);
+                            "invalid setPackageBudgetBytes argument: " + budgetBytes);
                 case IMemoryBudgetService.STATUS_ERROR_PERMISSION_DENIED:
                     throw new SecurityException(
-                            "setPackageBudget cannot be called from an isolated process");
+                            "setPackageBudgetBytes cannot be called from an isolated process");
                 default:
                     break;
             }
@@ -143,15 +158,15 @@ public final class MemoryBudgetManager {
     /**
      * Sets the memory budget for the caller's process.
      *
-     * @param budget declared budget, in bytes.
+     * @param budgetBytes declared budget, in bytes.
      * @throws IllegalArgumentException if the budget is invalid.
-     * @throws SecurityException if the caller does not have the required permission
+     * @throws SecurityException if the caller is not allowed to set budgets, such as from an
+     * isolated process
      */
-    @Hide
-    public void setProcessBudget(long budget) {
+    public void setProcessBudgetBytes(@IntRange(from = 0) long budgetBytes) {
         int status;
         try {
-            status = mService.setProcessBudget(budget);
+            status = mService.setProcessBudget(budgetBytes);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -162,10 +177,10 @@ public final class MemoryBudgetManager {
                     break;
                 case IMemoryBudgetService.STATUS_ERROR_INVALID_ARGUMENT:
                     throw new IllegalArgumentException(
-                            "invalid setProcessBudget argument: " + budget);
+                            "invalid setProcessBudgetBytes argument: " + budgetBytes);
                 case IMemoryBudgetService.STATUS_ERROR_PERMISSION_DENIED:
                     throw new SecurityException(
-                            "setProcessBudget cannot be called from an isolated process");
+                            "setProcessBudgetBytes cannot be called from an isolated process");
                 default:
                     break;
             }
@@ -175,9 +190,9 @@ public final class MemoryBudgetManager {
     /**
      * Removes the package budget, if any, for the caller's application.
      *
-     * @throws SecurityException if the caller does not have the required permission
+     * @throws SecurityException if the caller is not allowed to set budgets, such as from an
+     * isolated process
      */
-    @Hide
     public void clearPackageBudget() {
         int status;
         try {
@@ -199,9 +214,9 @@ public final class MemoryBudgetManager {
     /**
      * Removes the process budget, if any, for the caller's process.
      *
-     * @throws SecurityException if the caller does not have the required permission
+     * @throws SecurityException if the caller is not allowed to set budgets, such as from an
+     * isolated process
      */
-    @Hide
     public void clearProcessBudget() {
         int status;
         try {
@@ -222,27 +237,25 @@ public final class MemoryBudgetManager {
 
     /**
      * Returns the budget for the caller's application.  The value returned will be the last value
-     * set via {@link #setPackageBudget(long)}, if any, or the existing system or manifest limit, if
-     * there is no package budget.
+     * set via {@link #setPackageBudgetBytes(long)}, if any, or the existing system or manifest
+     * limit, if there is no package budget.
      *
-     * @return memory limit for the caller's application; may return {@code LIMIT_IS_DISABLED}
-     * @throws SecurityException if the caller does not have the required permission
+     * @return memory limit for the caller's application in bytes; may return
+     * {@code LIMIT_IS_DISABLED}
      */
-    @Hide
-    public long getPackageBudget() {
+    public long getPackageBudgetBytes() {
         return nativeGetPackageBudget();
     }
 
     /**
      * Returns the budget for the caller's process.  The value returned will be the last value set
-     * via {@link #setProcessBudget(long)}, if any, or the existing system or manifest limit, if
-     * there is no process budget.
+     * via {@link #setProcessBudgetBytes(long)}, if any, or the existing system or manifest limit,
+     * if there is no process budget.
      *
-     * @return memory limit for the caller's process; may return {@code LIMIT_IS_DISABLED}
-     * @throws SecurityException if the caller does not have the required permission
+     * @return memory limit for the caller's process in bytes; may return
+     * {@code LIMIT_IS_DISABLED}
      */
-    @Hide
-    public long getProcessBudget() {
+    public long getProcessBudgetBytes() {
         return nativeGetProcessBudget();
     }
 

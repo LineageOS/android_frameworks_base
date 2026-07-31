@@ -86,25 +86,24 @@ int64_t readCgroupFile(JNIEnv* env, std::string const& path) {
 
 // Read and return the current package budget.
 jlong getPackageBudget(JNIEnv* env, jclass) {
-    std::string path;
-    uid_t uid = getuid();
-    if (!CgroupGetAttributePathForUser("MemHigh", uid, path)) {
-        jniThrowRuntimeException(env, "unable to form cgroup user path");
-        return STATUS_ERROR_READING_BUDGET;
+    uint64_t budgetBytes = 0;
+    int64_t budget = -1; // LIMIT_IS_DISABLED
+    MemoryBudgetResult res = MemoryBudgetManager_getPackageBudgetBytes(&budgetBytes);
+    if (res == MEMORY_BUDGET_RESULT_SUCCESS) {
+        budget = static_cast<int64_t>(budgetBytes);
     }
-    return readCgroupFile(env, path);
+    return static_cast<jlong>(budget);
 }
 
 // Read and return the current process budget.
 jlong getProcessBudget(JNIEnv* env, jclass) {
-    std::string path;
-    pid_t pid = getpid();
-    uid_t uid = getuid();
-    if (!CgroupGetAttributePathForProcess("MemHigh", uid, pid, path)) {
-        jniThrowRuntimeException(env, "unable to form cgroup process path");
-        return STATUS_ERROR_READING_BUDGET;
+    uint64_t budgetBytes = 0;
+    int64_t budget = -1; // LIMIT_IS_DISABLED
+    MemoryBudgetResult res = MemoryBudgetManager_getProcessBudgetBytes(&budgetBytes);
+    if (res == MEMORY_BUDGET_RESULT_SUCCESS) {
+        budget = static_cast<int64_t>(budgetBytes);
     }
-    return readCgroupFile(env, path);
+    return static_cast<jlong>(budget);
 }
 
 struct NativeBudgetWatcher {
