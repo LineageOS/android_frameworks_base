@@ -168,6 +168,7 @@ import android.app.HandoffActivityData;
 import android.app.HandoffActivityParams;
 import android.app.IActivityClientController;
 import android.app.IActivityController;
+import android.app.IActivityLaunchStrictModeCallback;
 import android.app.IActivityTaskManager;
 import android.app.IAppTask;
 import android.app.IApplicationThread;
@@ -6620,26 +6621,28 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
     }
 
     /**
-     * Registers an app that uses the Strict Mode for detecting BAL.
+     * Registers a callback to be invoked for activity launch strict mode violations.
      *
-     * @param callback the callback to register
+     * @param callback the callback to register.
      * @return {@code true} if the callback was registered successfully.
      */
     @Override
-    public boolean registerBackgroundActivityStartCallback(IBinder callback) {
-        return mTaskSupervisor.getBackgroundActivityLaunchController()
-                .addStrictModeCallback(Binder.getCallingUid(), callback);
+    public boolean registerActivityLaunchStrictModeCallback(
+            IActivityLaunchStrictModeCallback callback) {
+        return mTaskSupervisor.getActivityLaunchStrictModeController()
+                .registerCallback(Binder.getCallingUid(), callback);
     }
 
     /**
-     * Unregisters an app that uses the Strict Mode for detecting BAL.
+     * Unregisters a callback for activity launch strict mode violations.
      *
-     * @param callback the callback to unregister
+     * @param callback the callback to unregister.
      */
     @Override
-    public void unregisterBackgroundActivityStartCallback(IBinder callback) {
-        mTaskSupervisor.getBackgroundActivityLaunchController()
-                .removeStrictModeCallback(Binder.getCallingUid(), callback);
+    public void unregisterActivityLaunchStrictModeCallback(
+            IActivityLaunchStrictModeCallback callback) {
+        mTaskSupervisor.getActivityLaunchStrictModeController()
+                .unregisterCallback(Binder.getCallingUid(), callback);
     }
 
     /**

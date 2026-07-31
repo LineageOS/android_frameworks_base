@@ -48,8 +48,8 @@ import static com.android.server.wm.ActivityTaskSupervisor.getApplicationLabel;
 import static com.android.server.wm.PendingRemoteAnimationRegistry.TIMEOUT_MS;
 import static com.android.server.wm.WindowContainer.alwaysTruePredicate;
 import static com.android.window.flags.Flags.balAsmOptInNullTopActivity;
-import static com.android.window.flags.Flags.balUseCommonAllowlistedComponentLogic;
 import static com.android.window.flags.Flags.balRestrictCompanionBal;
+import static com.android.window.flags.Flags.balUseCommonAllowlistedComponentLogic;
 import static com.android.window.flags.Flags.differentDisplayLaunchFocusRestriction;
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
@@ -61,7 +61,6 @@ import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.AppOpsManager;
 import android.app.BackgroundStartPrivileges;
-import android.app.IBackgroundActivityLaunchCallback;
 import android.app.compat.CompatChanges;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledAfter;
@@ -71,17 +70,13 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
-import android.os.IBinder;
 import android.os.Process;
-import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.provider.DeviceConfig;
-import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.DebugUtils;
 import android.util.Slog;
-import android.util.SparseArray;
 import android.util.SparseBooleanArray;
 import android.util.SparseIntArray;
 import android.view.WindowManager;
@@ -99,9 +94,7 @@ import com.android.server.wm.BackgroundLaunchProcessController.BalCheckConfigura
 import java.lang.annotation.Retention;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Map;
 import java.util.StringJoiner;
-import java.util.TreeMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -172,16 +165,7 @@ public class BackgroundActivityStartController {
 
     private final ActivityTaskSupervisor mSupervisor;
 
-    // there should never be more than 1 callback per uid under normal circumstances, but e.g.
-    // the system server registers multiple callbacks from different classloaders.
-    private int mCallbackMapSizeLimit = 10;
 
-    record StrictModeCallback(IBackgroundActivityLaunchCallback callback,
-                              IBinder.DeathRecipient deathRecipient) {}
-
-    @GuardedBy("mStrictModeBalCallbacks")
-    private final SparseArray<ArrayMap<IBinder, StrictModeCallback>> mStrictModeBalCallbacks =
-            new SparseArray<>();
 
 
     // TODO(b/263368846) Rename when ASM logic is moved in
@@ -1139,128 +1123,11 @@ public class BackgroundActivityStartController {
         return verdict;
     }
 
-    /**
-     * Retrieve a registered strict mode callback for BAL.
-     * @param uid the uid of the app.
-     * @return the callback if it exists, returns <code>null</code> otherwise.
-     */
-    @Nullable
-    Map<IBinder, StrictModeCallback> getStrictModeBalCallbacks(int uid) {
-        synchronized (mStrictModeBalCallbacks) {
-            ArrayMap<IBinder, StrictModeCallback> callbackMap = mStrictModeBalCallbacks.get(uid);
-            if (callbackMap == null) {
-                return null;
-            }
-            return new ArrayMap<>(callbackMap);
-        }
-    }
-
-    class StrictModeDeathRecipient implements IBinder.DeathRecipient {
-        int mUid;
-        IBinder mCallback;
-
-        StrictModeDeathRecipient(int uid, IBinder callback) {
-            mUid = uid;
-            mCallback = callback;
-        }
-
-        public void binderDied() {
-            removeStrictModeCallback(mUid, mCallback);
-        }
-    }
-
-    /**
-     * Add strict mode callback for BAL.
-     *
-     * @param uid      the UID for which the binder is registered.
-     * @param callback the {@link IBackgroundActivityLaunchCallback} binder to call when BAL is
-     *                 blocked.
-     * @return {@code true} if the callback has been successfully added.
-     */
-    boolean addStrictModeCallback(int uid, IBinder callback) {
-        if (callback == null) {
-            return false;
-        }
-        IBackgroundActivityLaunchCallback balCallback =
-                IBackgroundActivityLaunchCallback.Stub.asInterface(callback);
-        StrictModeDeathRecipient deathRecipient = new StrictModeDeathRecipient(uid, callback);
-        synchronized (mStrictModeBalCallbacks) {
-            ArrayMap<IBinder, StrictModeCallback> callbackMap = mStrictModeBalCallbacks.get(uid);
-            if (callbackMap == null) {
-                callbackMap = new ArrayMap<>();
-                mStrictModeBalCallbacks.put(uid, callbackMap);
-            } else {
-                if (callbackMap.containsKey(callback)) {
-                    return false;
-                }
-                if (callbackMap.size() >= mCallbackMapSizeLimit) {
-                    Slog.wtf(TAG,
-                            "Too many (" + callbackMap.size() + ") callbacks registered for "
-                                    + getDebugPackageName(null, uid)
-                                    + "; " + createPackageCountMap(mStrictModeBalCallbacks));
-                    return false;
-                }
-            }
-            callbackMap.put(callback, new StrictModeCallback(balCallback, deathRecipient));
-        }
-        try {
-            callback.linkToDeath(deathRecipient, 0);
-        } catch (RemoteException e) {
-            removeStrictModeCallback(uid, callback);
-        }
-        return true;
-    }
-
-    private Map<String, Integer> createPackageCountMap(
-            SparseArray<ArrayMap<IBinder, StrictModeCallback>> strictModeBalCallbacks) {
-        Map<String, Integer> result = new TreeMap<>();
-        for (int i = strictModeBalCallbacks.size(); i-- > 0; ) {
-            result.put(getDebugPackageName(null, strictModeBalCallbacks.keyAt(i)),
-                    strictModeBalCallbacks.valueAt(i).size());
-        }
-        return result;
-    }
-
-    /**
-     * Remove strict mode callback for BAL.
-     *
-     * @param uid      the UID for which the binder is registered.
-     * @param callback the {@link IBackgroundActivityLaunchCallback} binder to call when BAL is
-     *                 blocked.
-     */
-    void removeStrictModeCallback(int uid, IBinder callback) {
-        if (callback == null) {
-            return;
-        }
-        StrictModeCallback removed;
-        synchronized (mStrictModeBalCallbacks) {
-            ArrayMap<IBinder, StrictModeCallback> callbackMap = mStrictModeBalCallbacks.get(uid);
-            if (callbackMap == null || !callbackMap.containsKey(callback)) {
-                return;
-            }
-            removed = callbackMap.remove(callback);
-            if (callbackMap.isEmpty()) {
-                mStrictModeBalCallbacks.remove(uid);
-            }
-        }
-        if (removed != null) {
-            callback.unlinkToDeath(removed.deathRecipient, 0);
-        }
-    }
-
     private void strictModeLaunchAborted(int callingUid, String message) {
-        Map<IBinder, StrictModeCallback> strictModeBalCallbacks =
-                getStrictModeBalCallbacks(callingUid);
-        if (strictModeBalCallbacks == null) {
-            return;
-        }
-        for (Map.Entry<IBinder, StrictModeCallback> callbackEntry :
-                strictModeBalCallbacks.entrySet()) {
-            try {
-                callbackEntry.getValue().callback.onBackgroundActivityLaunchAborted(message);
-            } catch (RemoteException e) {
-                removeStrictModeCallback(callingUid, callbackEntry.getKey());
-            }
+        final ActivityLaunchStrictModeController controller =
+                mSupervisor.getActivityLaunchStrictModeController();
+        if (controller != null) {
+            controller.notifyBackgroundActivityLaunchViolation(callingUid, message);
         }
     }
 
