@@ -1929,7 +1929,8 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    public void testWakeUpDelegate_delegateImpactsOnlyPrimaryPowerGroup() {
+    @DisableFlags(Flags.FLAG_TAP_TO_WAKE_CD)
+    public void testWakeUpDelegate_delegateImpactsOnlyPrimaryPowerGroup_tapToWakeCdOff() {
         final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
                 new AtomicReference<>();
         doAnswer((Answer<Void>) invocation -> {
@@ -1959,6 +1960,42 @@ public class PowerManagerServiceTest {
 
         assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP))
                 .isEqualTo(WAKEFULNESS_ASLEEP);
+        assertThat(mService.getWakefulnessLocked(nonDefaultPowerGroupId))
+                .isEqualTo(WAKEFULNESS_AWAKE);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_TAP_TO_WAKE_CD})
+    public void testWakeUpDelegate_delegateImpactsOnlyPrimaryPowerGroup_tapToWakeCdOn() {
+        final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
+                new AtomicReference<>();
+        doAnswer((Answer<Void>) invocation -> {
+            listener.set(invocation.getArgument(0));
+            return null;
+        }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
+        createService();
+        startSystem();
+        // Setup the non default power group
+        final int nonDefaultPowerGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
+        int displayInNonDefaultGroup = 1;
+        when(mDisplayManagerInternalMock.getDisplayGroupFlags(nonDefaultPowerGroupId))
+                .thenReturn(DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT);
+        DisplayInfo displayInfo = mock(DisplayInfo.class);
+        displayInfo.displayId = displayInNonDefaultGroup;
+        displayInfo.displayGroupId = nonDefaultPowerGroupId;
+        setMockDisplays(displayInfo);
+        listener.get().onDisplayGroupAdded(nonDefaultPowerGroupId);
+        WakeUpDelegate wakeUpDelegate = mock(WakeUpDelegate.class);
+        when(wakeUpDelegate.wakeUp(anyLong(), anyInt(), anyString(), anyInt())).thenReturn(true);
+        mService.getLocalServiceInstance().setWakeUpDelegate(wakeUpDelegate);
+
+        mService.getBinderServiceInstance().goToSleep(mClock.now(),
+                PowerManager.GO_TO_SLEEP_REASON_APPLICATION, 0);
+        mService.getBinderServiceInstance().wakeUp(
+                mClock.now(), WAKE_REASON_APPLICATION, "details", "pkg");
+
+        assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP))
+                .isEqualTo(WAKEFULNESS_DOZING);
         assertThat(mService.getWakefulnessLocked(nonDefaultPowerGroupId))
                 .isEqualTo(WAKEFULNESS_AWAKE);
     }
@@ -4927,8 +4964,7 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    public void
-            testMultiDisplay_sleepDefaultSecond_onWakefulnessChangedEventsFireCorrectly() {
+    public void testMultiDisplay_sleepDefaultSecond_onWakefulnessChangedEvents() {
         final int nonDefaultDisplayGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
         final int nonDefaultDisplay = Display.DEFAULT_DISPLAY + 1;
         final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
@@ -4997,8 +5033,7 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    public void
-            testMultiDisplay_sleepDefaultFirst_onWakefulnessChangedEventsFireCorrectly() {
+    public void testMultiDisplay_sleepDefaultFirst_onWakefulnessChangedEvents() {
         final int nonDefaultDisplayGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
         final int nonDefaultDisplay = Display.DEFAULT_DISPLAY + 1;
         final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
@@ -5074,8 +5109,9 @@ public class PowerManagerServiceTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_TAP_TO_WAKE_CD)
     public void
-            testMultiDisplayAdjacent_sleepDefaultFirst_onWakefulnessChangedEventsFireCorrectly() {
+            testMultiDisplayAdjacent_sleepDefaultFirst_onWakefulnessChangedEvents_tapToWakeCdOff() {
         final int nonDefaultDisplayGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
         final int nonDefaultDisplay = Display.DEFAULT_DISPLAY + 1;
         final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
@@ -5164,7 +5200,111 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    public void testMultiDisplay_separateWakeStates_onWakefulnessChangedEventsFireCorrectly() {
+    @EnableFlags({Flags.FLAG_TAP_TO_WAKE_CD})
+    public void
+            testMultiDisplayAdjacent_sleepDefaultFirst_onWakefulnessChangedEvents_tapToWakeCdOn() {
+        final int nonDefaultDisplayGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
+        final int nonDefaultDisplay = Display.DEFAULT_DISPLAY + 1;
+        final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
+                new AtomicReference<>();
+        doAnswer((Answer<Void>) invocation -> {
+            listener.set(invocation.getArgument(0));
+            return null;
+        }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
+        // Mock getDisplayGroupFlags for the non-default group to be adjacent
+        when(mDisplayManagerInternalMock.getDisplayGroupFlags(nonDefaultDisplayGroupId))
+                .thenReturn(DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT);
+
+        final DisplayInfo info = createDisplayInfo(nonDefaultDisplay, nonDefaultDisplayGroupId);
+        setMockDisplays(mDefaultDisplayInfo, info);
+
+        createService();
+        startSystem();
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+        listener.get().onDisplayGroupAdded(nonDefaultDisplayGroupId);
+
+        // Event 1: The default group goes to sleep.
+        // With tap_to_wake_cd ON and an adjacent interactive group, DEFAULT_DISPLAY_GROUP
+        // enters DOZING immediately.
+        mService.setWakefulnessLocked(
+                Display.DEFAULT_DISPLAY_GROUP,
+                WAKEFULNESS_ASLEEP,
+                0,
+                0,
+                PowerManager.GO_TO_SLEEP_REASON_APPLICATION,
+                0,
+                null,
+                null);
+
+        // The default group is dozing while the non-default group remains awake.
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+        assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP))
+                .isEqualTo(WAKEFULNESS_DOZING);
+        assertThat(mService.getWakefulnessLocked(nonDefaultDisplayGroupId))
+                .isEqualTo(WAKEFULNESS_AWAKE);
+
+        // Notification has anyDefaultOrAdjacentGroupInteractive=true because
+        // nonDefaultDisplayGroupId is awake.
+        // First notification fires for WAKEFULNESS_ASLEEP (APPLICATION reason) from
+        // setWakefulnessLocked,
+        // followed immediately by WAKEFULNESS_DOZING (TIMEOUT reason) from dozePowerGroupLocked.
+        verify(mNotifierMock)
+                .onGroupWakefulnessChangeStarted(
+                        eq(Display.DEFAULT_DISPLAY_GROUP),
+                        eq(WAKEFULNESS_ASLEEP),
+                        eq(PowerManager.GO_TO_SLEEP_REASON_APPLICATION),
+                        /* anyDefaultOrAdjacentGroupInteractive= */ eq(true),
+                        anyLong());
+        verify(mNotifierMock)
+                .onGroupWakefulnessChangeStarted(
+                        eq(Display.DEFAULT_DISPLAY_GROUP),
+                        eq(WAKEFULNESS_DOZING),
+                        eq(PowerManager.GO_TO_SLEEP_REASON_TIMEOUT),
+                        /* anyDefaultOrAdjacentGroupInteractive= */ eq(true),
+                        anyLong());
+        reset(mNotifierMock);
+
+        // Event 2: A display group which is not default and also not default adjacent goes to
+        // sleep.
+        mService.setWakefulnessLocked(
+                nonDefaultDisplayGroupId,
+                WAKEFULNESS_ASLEEP,
+                0,
+                0,
+                PowerManager.GO_TO_SLEEP_REASON_APPLICATION,
+                0,
+                null,
+                null);
+
+        // Both groups have finished transitioning (default in DOZING, non-default in ASLEEP).
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
+        assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP))
+                .isEqualTo(WAKEFULNESS_DOZING);
+        assertThat(mService.getWakefulnessLocked(nonDefaultDisplayGroupId))
+                .isEqualTo(WAKEFULNESS_ASLEEP);
+
+        // Only nonDefaultDisplayGroupId fires a callback in Event 2.
+        // DEFAULT_DISPLAY_GROUP was ALREADY in WAKEFULNESS_DOZING after Event 1, so no
+        // transition callback fires for it.
+        verify(mNotifierMock)
+                .onGroupWakefulnessChangeStarted(
+                        eq(nonDefaultDisplayGroupId),
+                        eq(WAKEFULNESS_ASLEEP),
+                        eq(PowerManager.GO_TO_SLEEP_REASON_APPLICATION),
+                        /* anyDefaultOrAdjacentGroupInteractive= */ eq(false),
+                        anyLong());
+        verify(mNotifierMock, never())
+                .onGroupWakefulnessChangeStarted(
+                        eq(Display.DEFAULT_DISPLAY_GROUP),
+                        anyInt(),
+                        anyInt(),
+                        anyBoolean(),
+                        anyLong());
+    }
+
+    @Test
+    public void testMultiDisplay_separateWakeStates_onWakefulnessChangedEvents() {
         final int nonDefaultDisplayGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
         final int nonDefaultDisplay = Display.DEFAULT_DISPLAY + 1;
         final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
@@ -5186,7 +5326,7 @@ public class PowerManagerServiceTest {
         final String pkg = mContextSpy.getOpPackageName();
         final Binder token = new Binder();
         final String tag =
-                "testMultiDisplay_separateWakeStates_onWakefulnessChangedEventFiresCorrectly";
+                "testMultiDisplay_separateWakeStates_onWakefulnessChangedEvents";
         mService.getBinderServiceInstance().acquireWakeLock(token,
                 PowerManager.SCREEN_BRIGHT_WAKE_LOCK, tag, pkg,
                 null /* workSource */, null /* historyTag */, nonDefaultDisplay, null);
