@@ -214,6 +214,7 @@ public class UserManagerServiceUserTypeTest {
     }
 
     @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS)
     public void testUserTypeBuilder_createUserType() {
         final Bundle restrictions = makeRestrictionsBundle("r1", "r2");
         final Bundle systemSettings = makeSettingsBundle("s1", "s2");
@@ -241,7 +242,8 @@ public class UserManagerServiceUserTypeTest {
                 .setAlwaysVisible(true)
                 .setCrossProfileContentSharingStrategy(1)
                 .setProfileApiVisibility(34)
-                .setItemsRestrictedOnHomeScreen(true);
+                .setItemsRestrictedOnHomeScreen(true)
+                .setAcceptSharedTokens(true);
 
 
         final int activitiesAllowlistResId = 42;
@@ -367,6 +369,9 @@ public class UserManagerServiceUserTypeTest {
                 .isEqualTo(34);
         expect.withMessage("areItemsRestrictedOnHomeScreen()")
                 .that(type.getDefaultUserPropertiesReference().areItemsRestrictedOnHomeScreen())
+                .isTrue();
+        expect.withMessage("getAcceptSharedTokens()")
+                .that(type.getDefaultUserPropertiesReference().getAcceptSharedTokens())
                 .isTrue();
 
         expect.withMessage("getBadgeLabel(0)").that(type.getBadgeLabel(0)).isEqualTo(23);
@@ -565,6 +570,7 @@ public class UserManagerServiceUserTypeTest {
 
     /** Tests {@link UserTypeFactory#customizeBuilders} for a reasonable xml file. */
     @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS)
     public void testUserTypeFactoryCustomize_profile() throws Exception {
         final String userTypeAosp1 = "android.test.1"; // Profile user that is not customized
         final String userTypeAosp2 = "android.test.2"; // Profile user that is customized
@@ -590,7 +596,8 @@ public class UserManagerServiceUserTypeTest {
                 .setAlwaysVisible(false)
                 .setCrossProfileContentSharingStrategy(1)
                 .setProfileApiVisibility(36)
-                .setItemsRestrictedOnHomeScreen(false);
+                .setItemsRestrictedOnHomeScreen(false)
+                .setAcceptSharedTokens(false);
 
         final ArrayMap<String, UserTypeDetails.Builder> builders = new ArrayMap<>();
         builders.put(userTypeAosp1, new UserTypeDetails.Builder()
@@ -675,6 +682,10 @@ public class UserManagerServiceUserTypeTest {
         expect.withMessage("areItemsRestrictedOnHomeScreen")
                 .that(aospType.getDefaultUserPropertiesReference()
                         .areItemsRestrictedOnHomeScreen())
+                .isFalse();
+        expect.withMessage("getAcceptSharedTokens")
+                .that(aospType.getDefaultUserPropertiesReference()
+                        .getAcceptSharedTokens())
                 .isFalse();
 
         // userTypeAosp2 should be modified.
@@ -781,6 +792,9 @@ public class UserManagerServiceUserTypeTest {
                 .isEqualTo(36);
         expect.withMessage("areItemsRestrictedOnHomeScreen")
                 .that(aospType.getDefaultUserPropertiesReference().areItemsRestrictedOnHomeScreen())
+                .isTrue();
+        expect.withMessage("getAcceptSharedTokens")
+                .that(aospType.getDefaultUserPropertiesReference().getAcceptSharedTokens())
                 .isTrue();
 
         // userTypeOem1 should be created.

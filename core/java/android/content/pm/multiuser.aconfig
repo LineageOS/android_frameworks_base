@@ -451,6 +451,13 @@ flag {
 }
 
 flag {
+    name: "add_user_property_accept_shared_tokens"
+    namespace: "aaos_core_contrib"
+    description: "Add user property to allow accepting shared tokens from other users."
+    bug: "536918220"
+}
+
+flag {
     name: "consolidate_cross_user_permission_checks"
     namespace: "multiuser"
     description: "Consolidates & modularizes cross-user permission checks in system_server."
