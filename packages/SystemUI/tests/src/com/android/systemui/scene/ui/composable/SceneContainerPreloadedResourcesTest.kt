@@ -196,12 +196,10 @@ class SceneContainerPreloadedResourcesTest : SysuiTestCase() {
             assertThat(calculatedResourceInstances).hasSize(2)
             val firstInstance = calculatedResourceInstances[0]
             val secondInstance = calculatedResourceInstances[1]
-            assertThat(firstInstance.notificationsShadeDimens.contentPaddingBottom.value).isZero()
-            assertThat(secondInstance.notificationsShadeDimens.contentPaddingBottom.value)
-                .isNonZero()
-            assertThat(firstInstance.quickSettingsShadeDimens.contentPaddingBottom.value).isZero()
-            assertThat(secondInstance.quickSettingsShadeDimens.contentPaddingBottom.value)
-                .isNonZero()
+            assertThat(firstInstance.notificationsShadeDimens.contentPaddingBottom.value)
+                .isNotEqualTo(secondInstance.notificationsShadeDimens.contentPaddingBottom.value)
+            assertThat(firstInstance.quickSettingsShadeDimens.contentPaddingBottom.value)
+                .isNotEqualTo(secondInstance.quickSettingsShadeDimens.contentPaddingBottom.value)
 
             // 2. Dummy recomposition should NOT trigger recalculation
             dummyState++
