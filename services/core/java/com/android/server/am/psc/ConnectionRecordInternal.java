@@ -34,7 +34,7 @@ public abstract class ConnectionRecordInternal implements OomAdjusterImpl.Connec
     private static final String TAG = "ConnectionRecordInternal";
 
     /** The service binding operation. */
-    private @Context.BindServiceFlagsLongBits long mFlags;
+    private long mFlags;
     /** Whether there are currently ongoing transactions over this service connection. */
     private boolean mOngoingCalls;
     /** The associated bound service session if created. */
@@ -69,7 +69,7 @@ public abstract class ConnectionRecordInternal implements OomAdjusterImpl.Connec
     /** Returns a concise string representation of this record for logging and debugging. */
     public abstract String toShortString();
 
-    public ConnectionRecordInternal(@Context.BindServiceFlagsLongBits long flags) {
+    public ConnectionRecordInternal(long flags) {
         this.mFlags = flags;
 
         if (ProcessGraph.isEnabled()) {
@@ -79,7 +79,7 @@ public abstract class ConnectionRecordInternal implements OomAdjusterImpl.Connec
         }
     }
 
-    public @Context.BindServiceFlagsLongBits long getFlags() {
+    public long getFlags() {
         return mFlags;
     }
 
