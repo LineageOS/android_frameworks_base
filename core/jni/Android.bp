@@ -326,6 +326,7 @@ cc_defaults_for_libandroid_runtime {
                 "libharfbuzz_ng",
                 "liblog",
                 "libmediautils",
+                "libmemorybudgetmanager",
                 "libminikin",
                 "libz",
                 "libguiflags",
