@@ -32,6 +32,8 @@ public class RavenwoodRuntimeNative {
 
     public static native boolean removeSystemProperty(String key);
 
+    public static native int getAndroidUidForName(String name);
+
     public static void clearSystemProperties() {
         removeSystemProperty(null);
     }
