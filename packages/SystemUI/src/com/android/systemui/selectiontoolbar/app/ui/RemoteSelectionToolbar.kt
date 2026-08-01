@@ -1962,10 +1962,12 @@ internal class SelectionTextClassifier(
                 var title: CharSequence? = null
                 var icon: android.graphics.drawable.Icon? = null
                 var pendingIntent: PendingIntent? = null
+                var contentDescription: CharSequence? = null
 
                 if (classification.actions.isNotEmpty()) {
                     val action = classification.actions[0]
                     title = action.title
+                    contentDescription = action.contentDescription
                     if (action.shouldShowIcon()) {
                         icon = action.icon
                     }
@@ -1979,6 +1981,7 @@ internal class SelectionTextClassifier(
                             this.groupId = android.R.id.textAssist
                             this.priority = ToolbarMenuItem.PRIORITY_PRIMARY
                             this.title = title
+                            this.contentDescription = contentDescription
                             this.icon = icon
                             this.itemIndex = -1
                         }
