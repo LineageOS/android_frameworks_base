@@ -79,9 +79,10 @@ import java.util.concurrent.Executor;
  *
  * <p>
  * It is possible for an application to declare multiple {@link CompanionDeviceService}-s.
- * In such case, the system will bind all declared services, but will deliver
- * {@link #onDeviceAppeared(AssociationInfo)} and {@link #onDeviceDisappeared(AssociationInfo)}
- * only to one "primary" services.
+ * In such case, the system will bind all declared services, but will deliver service binding calls
+ * e.g. {@link #onDevicePresenceEvent(DevicePresenceEvent)} and
+ * {@link #onActionRequested(AssociationInfo, ActionRequest)}
+ * only to the "primary" service.
  * Applications that declare multiple {@link CompanionDeviceService}-s should indicate the "primary"
  * service using "android.companion.PROPERTY_PRIMARY_COMPANION_DEVICE_SERVICE" service level
  * property.

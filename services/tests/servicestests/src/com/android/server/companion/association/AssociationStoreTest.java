@@ -17,6 +17,8 @@
 package com.android.server.companion.association;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -96,9 +98,30 @@ public class AssociationStoreTest {
                 10, associationToken);
         assertEquals(assoc, found);
 
-        org.junit.Assert.assertNull(
-                mAssociationStore.getAssociationByAssociationToken(10, wrongToken));
-        org.junit.Assert.assertNull(
-                mAssociationStore.getAssociationByAssociationToken(99, associationToken));
+        assertNull(mAssociationStore.getAssociationByAssociationToken(10, wrongToken));
+        assertNull(mAssociationStore.getAssociationByAssociationToken(99, associationToken));
+    }
+
+    @Test
+    public void testUpdateAssociation_trustedChanged_broadcastsChange() {
+        AssociationInfo original = new AssociationInfo.Builder(1, 10, "package")
+                .setDeviceMacAddress(MacAddress.fromString("00:00:00:00:00:00"))
+                .setTrusted(false)
+                .build();
+
+        mAssociationStore.addAssociation(original);
+
+        AssociationStore.OnChangeListener listener = mock(AssociationStore.OnChangeListener.class);
+        mAssociationStore.registerLocalListener(listener);
+
+        mAssociationStore.updateAssociation(1, info -> {
+            return new AssociationInfo.Builder(info)
+                    .setTrusted(true)
+                    .build();
+        });
+
+        ArgumentCaptor<AssociationInfo> captor = ArgumentCaptor.forClass(AssociationInfo.class);
+        verify(listener).onAssociationChanged(anyInt(), captor.capture());
+        assertTrue(captor.getValue().isTrusted());
     }
 }
