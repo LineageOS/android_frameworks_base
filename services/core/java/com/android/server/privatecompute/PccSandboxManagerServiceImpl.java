@@ -183,6 +183,22 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 }
             };
 
+    private final BroadcastReceiver mUserRemovedReceiver =
+            new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    if (Intent.ACTION_USER_REMOVED.equals(intent.getAction())) {
+                        int userId =
+                                intent.getIntExtra(Intent.EXTRA_USER_HANDLE, UserHandle.USER_NULL);
+                        if (userId != UserHandle.USER_NULL) {
+                            onUserStopped(userId);
+                        }
+                    }
+                }
+            };
+
+    private final AuditLogDatabaseManager mDatabaseManager;
+
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
     public PccSandboxManagerServiceImpl(Context context) {
         this(context, new Injector());
@@ -197,6 +213,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         mInjector = injector;
         mExecutorService = mInjector.getExecutorService();
         mIoExecutorService = mInjector.getIoExecutorService();
+        mDatabaseManager = mInjector.getDatabaseManager(mContext);
         mRateLimiter = new AssistantQueryEgressRateLimiter();
         mContentProtectionHandler = new ContentProtectionHandler(mContext, mExecutorService);
         mAuditLogCleanupListener = () -> mExecutorService.execute(this::runAuditLogCleanupTask);
@@ -207,6 +224,18 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 new IntentFilter(Intent.ACTION_USER_UNLOCKED),
                 /* broadcastPermission= */ null,
                 mInjector.getHandler(mInjector.getBackgroundLooper()));
+        if (Flags.enablePccAuditabilityUpdates()) {
+            mContext.registerReceiverForAllUsers(
+                    mUserRemovedReceiver,
+                    new IntentFilter(Intent.ACTION_USER_REMOVED),
+                    /* broadcastPermission= */ null,
+                    mInjector.getHandler(mInjector.getBackgroundLooper()));
+        }
+    }
+
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    AuditLogDatabaseManager getDatabaseManager() {
+        return mDatabaseManager;
     }
 
     private void runAuditLogCleanupTask() {
@@ -264,6 +293,19 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         }
     }
 
+    void onUserStopped(int userId) {
+        mExecutorService.execute(
+                () -> {
+                    synchronized (mAuditModeLock) {
+                        AuditModeContext context = mAuditModeContexts.get(userId);
+                        if (context != null) {
+                            context.stopAuditing();
+                            mAuditModeContexts.remove(userId);
+                        }
+                    }
+                    mDatabaseManager.removeUser(userId);
+                });
+    }
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     void stopAudit() {
         synchronized (mAuditModeLock) {
@@ -373,6 +415,10 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 }
             }
             return userIds.toArray();
+        }
+
+        AuditLogDatabaseManager getDatabaseManager(Context context) {
+            return new AuditLogDatabaseManager(context);
         }
     }
 
@@ -570,7 +616,12 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 }
                 context =
                         AuditModeContext.create(
-                                mContext, userId, mInjector.getAuditLogFilesDirectory(userId));
+                                mContext,
+                                userId,
+                                mInjector.getAuditLogFilesDirectory(userId),
+                                null,
+                                null,
+                                mDatabaseManager);
                 mAuditModeContexts.put(userId, context);
             }
             for (PersistableBundle bundle : data) {
@@ -758,9 +809,18 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     }
 
                     final int userId = ActivityManager.getCurrentUser();
-                    List<AuditLogEntry> entries =
-                            AuditModeContext.readAuditLogs(
-                                    mContext, mInjector.getAuditLogFilesDirectory(userId), userId);
+                    List<AuditLogEntry> entries;
+                    if (Flags.enablePccAuditabilityUpdates()) {
+                        try {
+                            entries = mDatabaseManager.readLogs(userId);
+                        } catch (Exception e) {
+                            pw.println("Error reading audit logs: " + e.getMessage());
+                            return -1;
+                        }
+                    } else {
+                        entries = AuditModeContext.readAuditLogs(
+                                mContext, mInjector.getAuditLogFilesDirectory(userId), userId);
+                    }
                     if (entries.isEmpty()) {
                         pw.println("No audit logs found for user " + userId);
                         return 0;
@@ -1544,13 +1604,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                                                 new ParcelFileDescriptor.AutoCloseOutputStream(
                                                         targetPfd),
                                                 StandardCharsets.UTF_8))) {
-                            try (SqliteAuditLogDatabase db =
-                                    new SqliteAuditLogDatabase(
-                                            mContext,
-                                            mInjector.getAuditLogFilesDirectory(userId),
-                                            0)) {
-                                db.exportToJson(writer);
-                            }
+                            mDatabaseManager.exportToJson(userId, writer);
                         } catch (Exception e) {
                             if (callback != null) {
                                 try {
@@ -1600,10 +1654,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         if (!Flags.enablePccAuditabilityUpdates()) {
             throw new UnsupportedOperationException("Flat files not supported");
         }
-        File dir = mInjector.getAuditLogFilesDirectory(userId);
-        try (SqliteAuditLogDatabase db = new SqliteAuditLogDatabase(mContext, dir, 0)) {
-            return db.readDataEntries(query);
-        }
+        return mDatabaseManager.readDataEntries(userId, query);
     }
 
     @Override
@@ -1656,12 +1707,11 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     .build();
         }
 
-        File folder = mInjector.getAuditLogFilesDirectory(userId);
         long dbSize = 0;
         long lastTimestamp = 0;
-        try (SqliteAuditLogDatabase db = new SqliteAuditLogDatabase(mContext, folder, 0)) {
-            lastTimestamp = db.getLastEntryTimestamp();
-            dbSize = db.getDatabaseFileSize();
+        try {
+            lastTimestamp = mDatabaseManager.getLastEntryTimestamp(userId);
+            dbSize = mDatabaseManager.getDatabaseSizeBytes(userId);
         } catch (Exception e) {
             Log.e(TAG, "Failed to read audit log metadata from database", e);
         }
