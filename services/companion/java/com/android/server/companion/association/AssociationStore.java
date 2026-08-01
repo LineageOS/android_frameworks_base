@@ -315,12 +315,14 @@ public class AssociationStore {
                 return;
             }
 
-            // Check if the MacAddress has changed.
+            // Check if the MacAddress or trusted state has changed.
             final MacAddress updatedAddress = getMacAddress(updated);
             final MacAddress currentAddress = getMacAddress(current);
             final boolean macAddressChanged = !Objects.equals(currentAddress, updatedAddress);
+            final boolean isTrustedChanged = current.isTrusted() != updated.isTrusted();
 
-            broadcastChange(macAddressChanged ? CHANGE_TYPE_UPDATED_ADDRESS_CHANGED
+            broadcastChange(macAddressChanged || isTrustedChanged
+                    ? CHANGE_TYPE_UPDATED_ADDRESS_CHANGED
                     : CHANGE_TYPE_UPDATED_ADDRESS_UNCHANGED, updated);
             return;
         }

@@ -222,6 +222,8 @@ public final class AssociationDiskStore {
     private static final String XML_ATTR_TIME_METADATA_SENT = "time_metadata_sent";
     private static final String XML_ATTR_EXTRA_PERMISSIONS = "extra_permissions";
     private static final String XML_ATTR_AI_AGENT_SUPPORTED = "support_ai_agent";
+    private static final String XML_ATTR_TRUST_TYPES = "trust_types";
+    private static final String XML_ATTR_REQUESTED_TRUST_TYPES = "requested_trust_types";
 
     private static final String LEGACY_XML_ATTR_DEVICE = "device";
 
@@ -565,6 +567,11 @@ public final class AssociationDiskStore {
         final long timeMetadataSent = readLongAttribute(parser, XML_ATTR_TIME_METADATA_SENT, 0L);
         final boolean isRemoteAiAgentSupported = readBooleanAttribute(parser,
                 XML_ATTR_AI_AGENT_SUPPORTED, false);
+        final String trustTypesString = readStringAttribute(parser, XML_ATTR_TRUST_TYPES);
+        final int[] trustTypes = deserializeIntArray(trustTypesString);
+        final String requestedTrustTypesString = readStringAttribute(
+                parser, XML_ATTR_REQUESTED_TRUST_TYPES);
+        final int[] requestedTrustTypes = deserializeIntArray(requestedTrustTypesString);
         final String associationTokenStr = readStringAttribute(parser, XML_ATTR_ASSOCIATION_TOKEN);
         UUID associationToken;
         if (TextUtils.isEmpty(associationTokenStr)) {
@@ -621,6 +628,8 @@ public final class AssociationDiskStore {
                 .setTimeMetadataSent(timeMetadataSent)
                 .setExtraPermissions(extraPermissions)
                 .setRemoteAiAgentSupported(isRemoteAiAgentSupported)
+                .setTrustTypes(trustTypes)
+                .setRequestedTrustTypes(requestedTrustTypes)
                 .build();
     }
 
@@ -711,6 +720,16 @@ public final class AssociationDiskStore {
                 a.isRemoteAiAgentSupported());
         if (a.getAssociationToken() != null) {
             writeStringAttribute(serializer, XML_ATTR_ASSOCIATION_TOKEN, a.getAssociationToken().toString());
+        }
+        int[] trustTypes = a.getTrustTypes();
+        if (trustTypes != null && trustTypes.length > 0) {
+            writeStringAttribute(serializer, XML_ATTR_TRUST_TYPES,
+                    serializeIntArray(trustTypes));
+        }
+        int[] requestedTrustTypes = a.getRequestedTrustTypes();
+        if (requestedTrustTypes != null && requestedTrustTypes.length > 0) {
+            writeStringAttribute(serializer, XML_ATTR_REQUESTED_TRUST_TYPES,
+                    serializeIntArray(requestedTrustTypes));
         }
 
         if (a.getDeviceId() != null) {
@@ -818,5 +837,35 @@ public final class AssociationDiskStore {
 
         String[] stringArray = serializedString.split(REGEX);
         return new HashSet<>(Arrays.asList(stringArray));
+    }
+
+    private static String serializeIntArray(int[] array) {
+        if (array == null || array.length == 0) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < array.length; i++) {
+            if (i > 0) {
+                sb.append(DELIMITER);
+            }
+            sb.append(array[i]);
+        }
+        return sb.toString();
+    }
+
+    private static int[] deserializeIntArray(String serializedString) {
+        if (TextUtils.isEmpty(serializedString)) {
+            return new int[0];
+        }
+        String[] stringArray = serializedString.split(REGEX);
+        int[] intArray = new int[stringArray.length];
+        for (int i = 0; i < stringArray.length; i++) {
+            try {
+                intArray[i] = Integer.parseInt(stringArray[i]);
+            } catch (NumberFormatException e) {
+                Slog.e(TAG, "Error parsing int in deserializeIntArray: " + stringArray[i], e);
+            }
+        }
+        return intArray;
     }
 }
