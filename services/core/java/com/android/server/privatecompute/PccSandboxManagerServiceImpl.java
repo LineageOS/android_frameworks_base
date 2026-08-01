@@ -79,6 +79,7 @@ import android.os.ResultReceiver;
 import android.os.ShellCallback;
 import android.os.ShellCommand;
 import android.os.SystemClock;
+import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.service.personalcontext.UnderstanderSettings;
 import android.sysprop.PccProperties;
@@ -282,7 +283,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 }
             }
         }
-        mInjector.deleteAuditLogFiles(userId);
+        mInjector.deleteAuditLogFilesFlatFiles(userId);
         File dir = mInjector.getAuditLogFilesDirectory(userId);
         SQLiteDatabase.deleteDatabase(new File(dir, SqliteAuditLogSchema.DATABASE_NAME));
     }
@@ -305,6 +306,19 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     }
                     mDatabaseManager.removeUser(userId);
                 });
+    }
+
+    private void clearAndVacuumForAllUsers() {
+        for (int userId : mInjector.getUnlockedUserIds()) {
+            synchronized (mAuditModeLock) {
+                AuditModeContext context = mAuditModeContexts.get(userId);
+                if (context != null) {
+                    context.clearDatabaseAndVacuum();
+                    continue;
+                }
+            }
+            mDatabaseManager.clearAndVacuumAsync(userId);
+        }
     }
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     void stopAudit() {
@@ -379,6 +393,11 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             return false;
         }
 
+        long auditModeDatabaseMaxSize() {
+            return SystemProperties.getLong(
+                    "persist.pcc.audit_mode.database_max_size_bytes", 100 * 1024 * 1024L);
+        }
+
         PermissionEnforcer getPermissionEnforcer(Context context) {
             return PermissionEnforcer.fromContext(context);
         }
@@ -400,8 +419,8 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     AuditModeContext.AUDIT_LOG_FILES_DIRNAME);
         }
 
-        void deleteAuditLogFiles(int userId) {
-            AuditModeContext.deleteAuditLogFiles(getAuditLogFilesDirectory(userId));
+        void deleteAuditLogFilesFlatFiles(int userId) {
+            AuditModeContext.deleteAuditLogFilesFlatFiles(getAuditLogFilesDirectory(userId));
         }
 
         int[] getUnlockedUserIds() {
@@ -1428,14 +1447,21 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         mExecutorService.execute(
                 () -> {
                     try {
+                        AuditModeContext contextToStop = null;
                         synchronized (mAuditModeLock) {
-                            AuditModeContext context = mAuditModeContexts.get(userId);
-                            if (context != null) {
-                                context.stopAuditing();
+                            contextToStop = mAuditModeContexts.get(userId);
+                            if (contextToStop != null) {
                                 mAuditModeContexts.remove(userId);
                             }
-                            mInjector.deleteAuditLogFiles(userId);
                         }
+
+                        if (contextToStop != null) {
+                            contextToStop.clearDatabaseAndVacuum();
+                            contextToStop.stopAuditing();
+                        } else {
+                            mDatabaseManager.clearAndVacuumAsync(userId);
+                        }
+                        mInjector.deleteAuditLogFilesFlatFiles(userId);
                         if (callback != null) {
                             try {
                                 callback.onSuccess();
@@ -1511,9 +1537,16 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     }
 
     private void transitionAuditModeStatus(int status) {
+        boolean shouldClearAndVacuum = false;
         synchronized (mAuditModeLock) {
+            int previousStatus = mInjector.getAuditModeStatus();
             mInjector.setAuditModeStatus(status);
             if (status == PccSandboxManager.STATUS_OFF) {
+                if (Flags.enablePccAuditabilityUpdates()) {
+                    if (previousStatus != PccSandboxManager.STATUS_OFF) {
+                        shouldClearAndVacuum = true;
+                    }
+                }
                 stopAudit();
                 if (Flags.enablePccAuditabilityUpdates()) {
                     final long token = Binder.clearCallingIdentity();
@@ -1524,6 +1557,9 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                     }
                 }
             }
+        }
+        if (shouldClearAndVacuum) {
+            clearAndVacuumForAllUsers();
         }
         notifyAuditModeStatusListeners(status);
     }
