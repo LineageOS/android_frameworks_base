@@ -26,7 +26,7 @@ Setting `RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0` ensures that disable
 | [RAVENWOOD_ALLOW_ANY_SYSPROP_READ](#ravenwood_allow_any_sysprop_read) | Boolean | Unset (false) | None | Allows unrestricted system property reads. |
 | [RAVENWOOD_ANDROID_LOG_TAGS](#ravenwood_android_log_tags) | String | Unset | `--logcat-[level]` | Sets logcat filter (prefixed to avoid host conflict).|
 | [RAVENWOOD_BUGREPORT_DIR](#ravenwood_bugreport_dir) | String (Path) | Temp Dir | None (Script sets default) | Directory to save bugreports. |
-| [RAVENWOOD_DIE_TIMEOUT_SECONDS](#ravenwood_die_timeout_seconds) | Integer | `3600` (1h) | `-I`, `--impatient` (sets to 8 or 3) | Timeout to crash process of stuck tests. |
+| [RAVENWOOD_DIE_TIMEOUT_SECONDS](#ravenwood_die_timeout_seconds) | Integer | `3600` (1h) | `-I`, `--impatient` (sets to 30, 20, 10, or 5) | Timeout to crash process of stuck tests. |
 | [RAVENWOOD_DUMP_ACTIVITY_ON_RESUME](#ravenwood_dump_activity_on_resume) | Boolean | Unset (false) | None | Dumps activity state on resume. |
 | [RAVENWOOD_DUMP_PROPERTIES](#ravenwood_dump_properties) | Boolean | Unset (false) | None | Dumps JNI/System properties on startup. |
 | [RAVENWOOD_DUMP_TESTS_ONLY](#ravenwood_dump_tests_only) | Boolean | Unset (false) | `-P`, `--dump-tests-only` | Skips test execution to only dump test names. |
@@ -52,7 +52,7 @@ Setting `RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0` ensures that disable
 | [RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK](#ravenwood_skip_expected_failure_stack) | Boolean | Unset (false) | `--skip-expected-failure-stack` | Skips stack traces for expected failures. |
 | [RAVENWOOD_EXCLUDE_LARGE_TESTS](#ravenwood_exclude_large_tests) | Boolean | Unset (false) | `-L`, `--exclude-large` / `-s`, `--smoke` | Excludes `@LargeTest` and `:large` tests. |
 | [RAVENWOOD_EXCLUDE_FLAKY_TESTS](#ravenwood_exclude_flaky_tests) | Boolean | Unset (false) | None (Script always sets) | Excludes `@FlakyTest` tests. |
-| [RAVENWOOD_SLOW_TIMEOUT_SECONDS](#ravenwood_slow_timeout_seconds) | Integer | `10` | `-I`, `--impatient` (sets to 4 or 2) | Timeout to dump stacks of slow tests. |
+| [RAVENWOOD_SLOW_TIMEOUT_SECONDS](#ravenwood_slow_timeout_seconds) | Integer | `10` | `-I`, `--impatient` (sets to 40, 30, 20, or 10) | Timeout to dump stacks of slow tests. |
 | [RAVENWOOD_SYSPROP_OVERRIDE](#ravenwood_sysprop_override) | Array (`key=val`) | Unset | None | Overrides default system properties. |
 | [RAVENWOOD_TEST_ENABLEMENT_POLICY](#ravenwood_test_enablement_policy) | Array (Paths) | Unset | None (Script sets defaults) | Paths to enablement policy files. |
 | [RAVENWOOD_VERBOSE](#ravenwood_verbose) | Boolean | Unset (false) | None | Enables verbose logging in the runtime. |
@@ -85,8 +85,10 @@ Setting `RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0` ensures that disable
 *   **Purpose**: A hard safety timeout for stuck tests. If a single test method takes longer than this duration, the Ravenwood runtime will dump the stack traces of all threads to the log and then **forcibly crash the JVM process**. This prevents hung tests from blocking CI/CD pipelines indefinitely.
 *   **Values**: Integer representing seconds. Default is `3600` (1 hour). Disabled if a debugger is attached to the test process.
 *   **Script Integration**: Shortened by the `-I` / `--impatient` flag:
-    *   Single `-I` sets it to `8` seconds.
-    *   Double `-II` sets it to `3` seconds.
+    *   Single `-I` sets it to `30` seconds.
+    *   Double `-II` sets it to `20` seconds.
+    *   Triple `-III` sets it to `10` seconds.
+    *   Quadruple `-IIII` sets it to `5` seconds.
 
 ### RAVENWOOD_DUMP_ACTIVITY_ON_RESUME
 *   **Purpose**: Used when testing App/Activity behavior. If enabled, the runtime will automatically dump the state of the activity to the log whenever an activity reaches the "resumed" state under the `RavenwoodActivityDriver`.
@@ -238,8 +240,10 @@ Setting `RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0` ensures that disable
 *   **Purpose**: A soft timeout warning for slow-running tests. If a single test method takes longer than this duration, the Ravenwood runtime will print the stack traces of all threads to the log to help diagnose the slowness, but the test will be allowed to continue running.
 *   **Values**: Integer representing seconds. Default is `10` seconds. Disabled if a debugger is attached.
 *   **Script Integration**: Shortened by the `-I` / `--impatient` flag:
-    *   Single `-I` sets it to `4` seconds.
-    *   Double `-II` sets it to `2` seconds.
+    *   Single `-I` sets it to `40` seconds.
+    *   Double `-II` sets it to `30` seconds.
+    *   Triple `-III` sets it to `20` seconds.
+    *   Quadruple `-IIII` sets it to `10` seconds.
 
 ### RAVENWOOD_SYSPROP_OVERRIDE
 *   **Purpose**: Allows developers to inject or override Android system properties (`SystemProperties`) within the Ravenwood test environment.
