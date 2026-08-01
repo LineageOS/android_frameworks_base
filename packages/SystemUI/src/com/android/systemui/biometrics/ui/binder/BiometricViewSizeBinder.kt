@@ -690,11 +690,13 @@ object BiometricViewSizeBinder {
                                         Configuration.ORIENTATION_LANDSCAPE
                                 // Set the max width and height
                                 val maxPanelWidth =
-                                    if (isDesktop && !isLandscape) {
-                                        R.dimen.biometric_dialog_width
-                                    } else {
-                                        R.dimen.biometric_prompt_panel_max_width
-                                    }
+                                    view.resources.getDimensionPixelSize(
+                                        if (isDesktop && !isLandscape) {
+                                            R.dimen.biometric_dialog_width
+                                        } else {
+                                            R.dimen.biometric_prompt_panel_max_width
+                                        }
+                                    )
                                 val verticalPaddingPx =
                                     view.resources.getDimensionPixelSize(
                                         R.dimen.biometric_prompt_center_vertical_padding
@@ -715,6 +717,19 @@ object BiometricViewSizeBinder {
                                     nextConstraintSet,
                                     hasContentView,
                                 )
+                            }
+
+                            // In small position, topBarrier anchors to biometric_icon.top,
+                            // so apply a negative top margin to panel to give 24dp padding above
+                            // the icon.
+                            if (isSmall) {
+                                nextConstraintSet.setMargin(
+                                    R.id.panel,
+                                    ConstraintSet.TOP,
+                                    (-24 * pxToDp).toInt(),
+                                )
+                            } else {
+                                nextConstraintSet.setMargin(R.id.panel, ConstraintSet.TOP, 0)
                             }
 
                             // Handle fullscreen credential
@@ -757,11 +772,30 @@ object BiometricViewSizeBinder {
                                 if (isBiometric) View.VISIBLE else View.GONE,
                             )
                             val showCloseButton = isBiometric && !viewModel.isEmbeddedPrompt.value
-
                             nextConstraintSet.setVisibility(
                                 R.id.close_button,
                                 if (showCloseButton) View.VISIBLE else View.GONE,
                             )
+                            if (showCloseButton) {
+                                val closeButtonAnchor = if (isSmall) R.id.panel else R.id.scrollView
+                                nextConstraintSet.clear(R.id.close_button, ConstraintSet.TOP)
+                                nextConstraintSet.clear(R.id.close_button, ConstraintSet.END)
+                                nextConstraintSet.clear(R.id.close_button, ConstraintSet.RIGHT)
+                                nextConstraintSet.connect(
+                                    R.id.close_button,
+                                    ConstraintSet.TOP,
+                                    closeButtonAnchor,
+                                    ConstraintSet.TOP,
+                                    (24 * pxToDp).toInt(),
+                                )
+                                nextConstraintSet.connect(
+                                    R.id.close_button,
+                                    ConstraintSet.END,
+                                    closeButtonAnchor,
+                                    ConstraintSet.END,
+                                    (24 * pxToDp).toInt(),
+                                )
+                            }
 
                             // Handle icon visibility
                             val showIcon = isBiometric && !currentState.hideSensorIcon
@@ -826,26 +860,14 @@ object BiometricViewSizeBinder {
                                 nextConstraintSet.connect(
                                     R.id.scrollView,
                                     ConstraintSet.LEFT,
-                                    R.id.leftGuideline,
+                                    R.id.midGuideline,
                                     ConstraintSet.LEFT,
                                 )
                                 nextConstraintSet.connect(
                                     R.id.scrollView,
                                     ConstraintSet.RIGHT,
-                                    R.id.midGuideline,
-                                    ConstraintSet.LEFT,
-                                )
-
-                                // Reattach close button
-                                nextConstraintSet.clear(R.id.close_button, ConstraintSet.END)
-                                nextConstraintSet.clear(R.id.close_button, ConstraintSet.RIGHT)
-                                nextConstraintSet.connect(
-                                    R.id.close_button,
-                                    ConstraintSet.END,
-                                    if (embeddedBpApi() && isEmbedded) R.id.panel
-                                    else R.id.scrollView,
-                                    ConstraintSet.END,
-                                    (24 * pxToDp).toInt(),
+                                    R.id.rightGuideline,
+                                    ConstraintSet.RIGHT,
                                 )
                             }
 
@@ -887,15 +909,6 @@ object BiometricViewSizeBinder {
                                         ConstraintSet.START,
                                     )
                                 }
-                                nextConstraintSet.clear(R.id.close_button, ConstraintSet.END)
-                                nextConstraintSet.clear(R.id.close_button, ConstraintSet.RIGHT)
-                                nextConstraintSet.connect(
-                                    R.id.close_button,
-                                    ConstraintSet.END,
-                                    R.id.panel,
-                                    ConstraintSet.END,
-                                    (24 * pxToDp).toInt(),
-                                )
                             }
 
                             // Handle animation
