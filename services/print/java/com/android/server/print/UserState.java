@@ -132,6 +132,9 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
     private final PrintJobForAppCache mPrintJobForAppCache =
             new PrintJobForAppCache();
 
+    @GuardedBy("mLock")
+    private final Set<PrintJobId> mActivePrintJobs = new ArraySet<>();
+
     private final Object mLock;
 
     private final Context mContext;
@@ -241,9 +244,7 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
             throwIfDestroyedLocked();
             service = mActiveServices.get(printService);
             if (Flags.skipUnneededPrintCleanup()) {
-                if (!hasPrintJobsLocked()) {
-                    mUserStateStore.writeHasPrintJobs(false);
-                }
+                mUserStateStore.writeHasPrintJobs(hasPrintJobsLocked());
             }
         }
         if (service != null) {
@@ -258,30 +259,38 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
         mSpooler.removeObsoletePrintJobs();
         if (Flags.skipUnneededPrintCleanup()) {
             synchronized (mLock) {
-                if (!hasPrintJobsLocked()) {
-                    mUserStateStore.writeHasPrintJobs(false);
+                // Reload persistent state from PrintSpooler that was lost at boot.
+                //
+                // LINT.IfChange(user_state_get_print_job_infos)
+                // This is a remote call while mLock is held. It will not deadlock because
+                // getPrintJobInfos does not make outgoing RPC calls. It is expected to be fast
+                // because the removeObsoletePrintJobs call above just caused the remote spooler to
+                // do all the work for populating its local state.
+                List<PrintJobInfo> printJobs = mSpooler.getPrintJobInfos(
+                        null, PrintJobInfo.STATE_ANY, PrintManager.APP_ID_ANY);
+                // LINT.ThenChange(//frameworks/base/packages/PrintSpooler/src/com/android/printspooler/model/PrintSpoolerService.java:spooler_get_print_job_infos)
+                if (printJobs != null) {
+                    mActivePrintJobs.clear();
+                    for (PrintJobInfo printJob : printJobs) {
+                        if (!isTerminalState(printJob.getState())) {
+                            mActivePrintJobs.add(printJob.getId());
+                        }
+                    }
                 }
+                mUserStateStore.writeHasPrintJobs(hasPrintJobsLocked());
             }
         }
     }
 
+    // STATE_FAILED is not treated as a terminal state here because PrintSpooler maintains
+    // persistent state for failed jobs (allowing users to restart or cancel them).
+    private static boolean isTerminalState(int state) {
+        return state == PrintJobInfo.STATE_COMPLETED || state == PrintJobInfo.STATE_CANCELED;
+    }
+
     @GuardedBy("mLock")
     private boolean hasPrintJobsLocked() {
-        List<PrintJobInfo> cachedJobs = mPrintJobForAppCache.getPrintJobs(PrintManager.APP_ID_ANY);
-        if (cachedJobs != null) {
-            final int cachedCount = cachedJobs.size();
-            for (int i = 0; i < cachedCount; i++) {
-                PrintJobInfo cachedJob = cachedJobs.get(i);
-                // Check for CREATED jobs because any other state implies that the spooler has
-                // already started to process the job.
-                if (cachedJob.getState() == PrintJobInfo.STATE_CREATED) {
-                    return true;
-                }
-            }
-        }
-        List<PrintJobInfo> jobs =
-                mSpooler.getPrintJobInfos(null, PrintJobInfo.STATE_ANY, PrintManager.APP_ID_ANY);
-        return jobs != null && !jobs.isEmpty();
+        return !mActivePrintJobs.isEmpty();
     }
 
     @SuppressWarnings("deprecation")
@@ -326,6 +335,7 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
 
             if (Flags.skipUnneededPrintCleanup()) {
                 synchronized (mLock) {
+                    mActivePrintJobs.add(printJob.getId());
                     mUserStateStore.writeHasPrintJobs(true);
                 }
             }
@@ -782,6 +792,17 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
     @Override
     public void onPrintJobStateChanged(PrintJobInfo printJob) {
         mPrintJobForAppCache.onPrintJobStateChanged(printJob);
+        if (Flags.skipUnneededPrintCleanup()) {
+            final int state = printJob.getState();
+            synchronized (mLock) {
+                if (isTerminalState(state)) {
+                    mActivePrintJobs.remove(printJob.getId());
+                } else {
+                    mActivePrintJobs.add(printJob.getId());
+                }
+                mUserStateStore.writeHasPrintJobs(hasPrintJobsLocked());
+            }
+        }
         Handler.getMain().sendMessage(obtainMessage(
                 UserState::handleDispatchPrintJobStateChanged,
                 this, printJob.getId(),
@@ -880,6 +901,7 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
         onConfigurationChangedLocked();
     }
 
+    @GuardedBy("mLock")
     public void destroyLocked() {
         throwIfDestroyedLocked();
         mSpooler.destroy();
@@ -889,6 +911,7 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
         mActiveServices.clear();
         mInstalledServices.clear();
         mDisabledServices.clear();
+        mActivePrintJobs.clear();
         if (mPrinterDiscoverySession != null) {
             mPrinterDiscoverySession.destroyLocked();
             mPrinterDiscoverySession = null;

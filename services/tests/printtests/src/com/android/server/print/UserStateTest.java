@@ -44,6 +44,8 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.print.IPrintDocumentAdapter;
 import android.print.IPrintSpooler;
 import android.print.IPrintSpoolerCallbacks;
+import android.print.PrintJobId;
+import android.print.PrintJobInfo;
 import android.print.PrintManager;
 import android.print.flags.Flags;
 
@@ -175,7 +177,12 @@ public class UserStateTest {
         IPrintDocumentAdapter mockAdapter = mock(IPrintDocumentAdapter.class);
         doReturn(mMockBinder).when(mockAdapter).asBinder();
 
-        mUserState.print("TestJob", mockAdapter, null, "com.example.app", 1000);
+        var bundle = mUserState.print("TestJob", mockAdapter, null, "com.example.app", 1000);
+        PrintJobInfo printJob = (PrintJobInfo) bundle.getParcelable(PrintManager.EXTRA_PRINT_JOB);
+        doReturn(List.of(printJob))
+                .when(mMockSpooler)
+                .getPrintJobInfos(any(), anyInt(), anyInt());
+
         assertThat(mStateStore.hasPrintJobsToPrune()).isTrue();
 
         mUserState.removeObsoletePrintJobs();
@@ -229,5 +236,110 @@ public class UserStateTest {
 
         // Verify that PrintSpooler query IS invoked when flag is disabled
         verify(mMockSpooler).getPrintJobInfos(any(), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SKIP_UNNEEDED_PRINT_CLEANUP)
+    public void testOnPrintJobStateChanged_whenTerminalStateCompleted_clearsHasPrintJobsState() {
+        IPrintDocumentAdapter mockAdapter = mock(IPrintDocumentAdapter.class);
+        doReturn(mMockBinder).when(mockAdapter).asBinder();
+
+        var bundle = mUserState.print("TestJob", mockAdapter, null, "com.example.app", 1000);
+        PrintJobInfo printJob = (PrintJobInfo) bundle.getParcelable(PrintManager.EXTRA_PRINT_JOB);
+        assertThat(mStateStore.hasPrintJobsToPrune()).isTrue();
+
+        printJob.setState(PrintJobInfo.STATE_COMPLETED);
+        mUserState.onPrintJobStateChanged(printJob);
+
+        assertThat(mStateStore.hasPrintJobsToPrune()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SKIP_UNNEEDED_PRINT_CLEANUP)
+    public void testOnPrintJobStateChanged_whenTerminalStateCanceled_clearsHasPrintJobsState() {
+        IPrintDocumentAdapter mockAdapter = mock(IPrintDocumentAdapter.class);
+        doReturn(mMockBinder).when(mockAdapter).asBinder();
+
+        var bundle = mUserState.print("TestJob", mockAdapter, null, "com.example.app", 1000);
+        PrintJobInfo printJob = (PrintJobInfo) bundle.getParcelable(PrintManager.EXTRA_PRINT_JOB);
+        assertThat(mStateStore.hasPrintJobsToPrune()).isTrue();
+
+        printJob.setState(PrintJobInfo.STATE_CANCELED);
+        mUserState.onPrintJobStateChanged(printJob);
+
+        assertThat(mStateStore.hasPrintJobsToPrune()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SKIP_UNNEEDED_PRINT_CLEANUP)
+    public void testOnPrintJobStateChanged_whenFailedState_preservesHasPrintJobsState() {
+        IPrintDocumentAdapter mockAdapter = mock(IPrintDocumentAdapter.class);
+        doReturn(mMockBinder).when(mockAdapter).asBinder();
+
+        var bundle = mUserState.print("TestJob", mockAdapter, null, "com.example.app", 1000);
+        PrintJobInfo printJob = (PrintJobInfo) bundle.getParcelable(PrintManager.EXTRA_PRINT_JOB);
+        assertThat(mStateStore.hasPrintJobsToPrune()).isTrue();
+
+        printJob.setState(PrintJobInfo.STATE_FAILED);
+        mUserState.onPrintJobStateChanged(printJob);
+
+        assertThat(mStateStore.hasPrintJobsToPrune()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SKIP_UNNEEDED_PRINT_CLEANUP)
+    public void testOnPrintJobStateChanged_whenMultipleJobs_onlyClearsWhenAllJobsTerminal() {
+        IPrintDocumentAdapter mockAdapter1 = mock(IPrintDocumentAdapter.class);
+        doReturn(mMockBinder).when(mockAdapter1).asBinder();
+        IPrintDocumentAdapter mockAdapter2 = mock(IPrintDocumentAdapter.class);
+        doReturn(mMockBinder).when(mockAdapter2).asBinder();
+
+        var bundle1 = mUserState.print("Job1", mockAdapter1, null, "com.example.app", 1000);
+        var bundle2 = mUserState.print("Job2", mockAdapter2, null, "com.example.app", 1000);
+        PrintJobInfo job1 = (PrintJobInfo) bundle1.getParcelable(PrintManager.EXTRA_PRINT_JOB);
+        PrintJobInfo job2 = (PrintJobInfo) bundle2.getParcelable(PrintManager.EXTRA_PRINT_JOB);
+
+        assertThat(mStateStore.hasPrintJobsToPrune()).isTrue();
+
+        job1.setState(PrintJobInfo.STATE_COMPLETED);
+        mUserState.onPrintJobStateChanged(job1);
+
+        assertThat(mStateStore.hasPrintJobsToPrune()).isTrue();
+
+        job2.setState(PrintJobInfo.STATE_CANCELED);
+        mUserState.onPrintJobStateChanged(job2);
+
+        assertThat(mStateStore.hasPrintJobsToPrune()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SKIP_UNNEEDED_PRINT_CLEANUP)
+    public void testRemoveObsoletePrintJobs_whenJobsSurvive_preservesState() {
+        mStateStore.writeHasPrintJobs(true);
+
+        PrintJobInfo survivingJob = new PrintJobInfo();
+        survivingJob.setId(new PrintJobId());
+        survivingJob.setState(PrintJobInfo.STATE_FAILED);
+        doReturn(List.of(survivingJob))
+                .when(mMockSpooler)
+                .getPrintJobInfos(any(), anyInt(), anyInt());
+
+        mUserState.removeObsoletePrintJobs();
+
+        assertThat(mStateStore.hasPrintJobsToPrune()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SKIP_UNNEEDED_PRINT_CLEANUP)
+    public void testRemoveObsoletePrintJobs_whenNoJobsSurvive_clearsState() {
+        mStateStore.writeHasPrintJobs(true);
+
+        doReturn(null)
+                .when(mMockSpooler)
+                .getPrintJobInfos(any(), anyInt(), anyInt());
+
+        mUserState.removeObsoletePrintJobs();
+
+        assertThat(mStateStore.hasPrintJobsToPrune()).isFalse();
     }
 }

@@ -301,6 +301,8 @@ public final class PrintSpoolerService extends Service {
 
     public List<PrintJobInfo> getPrintJobInfos(ComponentName componentName,
             int state, int appId) {
+        // LINT.IfChange(spooler_get_print_job_infos)
+        // This function checks local state only; it does not make RPC calls or do any disk I/O.
         List<PrintJobInfo> foundPrintJobs = null;
         synchronized (mLock) {
             final int printJobCount = mPrintJobs.size();
@@ -329,6 +331,7 @@ public final class PrintSpoolerService extends Service {
             }
         }
         return foundPrintJobs;
+        // LINT.ThenChange(//frameworks/base/services/print/java/com/android/server/print/UserState.java:user_state_get_print_job_infos)
     }
 
     private boolean isStateVisibleToUser(int state) {
