@@ -24,10 +24,7 @@ import android.annotation.SystemApi;
 
 import java.util.List;
 
-/**
- * A callback for streaming classification results.
- *
- */
+/** A callback for streaming classification results. */
 @SystemApi
 @FlaggedApi(FLAG_CONTENT_SAFETY_API_V2)
 public interface CheckContentCallback {
@@ -36,12 +33,10 @@ public interface CheckContentCallback {
      * Called when classification results are ready.
      *
      * @param result is a list of the {@link ContentClassificationResult} from classifying the
-     *               provided input list or a subset.
+     *     provided input list or a subset.
      */
     void onClassification(@NonNull List<ContentClassificationResult> result);
 
-    /**
-     * Called when classification is completed for all items in the provided input list.
-     */
+    /** Called when classification is completed for all items in the provided input list. */
     void onClassificationComplete();
 }

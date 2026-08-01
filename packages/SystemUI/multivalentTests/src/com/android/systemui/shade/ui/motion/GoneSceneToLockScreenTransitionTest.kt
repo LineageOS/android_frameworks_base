@@ -51,6 +51,7 @@ import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.statusbar.notification.stack.ui.view.notificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificationsPlaceholderViewModelFactory
+import com.android.systemui.statusbar.notification.ui.viewbinder.sharedNotificationContainerBinderNotifier
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.testKosmos
 import com.android.systemui.window.data.repository.fakeWindowRootViewBlurRepository
@@ -171,6 +172,8 @@ class GoneSceneToLockScreenTransitionTest : SysuiTestCase() {
                         transitionsBuilder = kosmos.sceneTransitionsBuilder,
                         overlayByKey = mapOf(),
                         dataSourceDelegator = kosmos.sceneDataSourceDelegator,
+                        sharedNotificationContainerBinderNotifier =
+                            kosmos.sharedNotificationContainerBinderNotifier,
                         sceneJankMonitorFactory = kosmos.sceneJankMonitorFactory,
                         sceneTransitionLatencyMonitor = kosmos.sceneTransitionLatencyMonitor,
                         onTransitionStart = { _, _ -> },

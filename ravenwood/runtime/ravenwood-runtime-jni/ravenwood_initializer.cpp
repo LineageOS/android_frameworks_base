@@ -24,6 +24,9 @@
 
 #include <nativehelper/ScopedUtfChars.h>
 
+// Generated android_ids array
+#include <generated_android_ids.h>
+
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -190,6 +193,20 @@ static jboolean removeSystemProperty(JNIEnv* env, jclass, jstring javaKey) {
     }
 }
 
+static jint getAndroidUidForName(JNIEnv* env, jclass, jstring javaName) {
+    if (javaName == nullptr) {
+        return -1;
+    }
+
+    ScopedUtfChars name(env, javaName);
+    for (size_t n = 0; n < android_id_count; ++n) {
+        if (!strcmp(android_ids[n].name, name.c_str())) {
+            return android_ids[n].aid;
+        }
+    }
+    return -1;
+}
+
 // Find the PPID of child_pid using /proc/N/stat. The 4th field is the PPID.
 // Also returns child_pid's process name (2nd field).
 static pid_t getppid_of(pid_t child_pid, std::string& out_process_name) {
@@ -283,6 +300,7 @@ static const JNINativeMethod sMethods[] = {
         {"getSystemProperty", "(Ljava/lang/String;)Ljava/lang/String;", (void*)getSystemProperty},
         {"setSystemProperty", "(Ljava/lang/String;Ljava/lang/String;)Z", (void*)setSystemProperty},
         {"removeSystemProperty", "(Ljava/lang/String;)Z", (void*)removeSystemProperty},
+        {"getAndroidUidForName", "(Ljava/lang/String;)I", (void*)getAndroidUidForName},
 };
 
 extern "C" jint JNI_OnLoad(JavaVM* vm, void* /* reserved */) {

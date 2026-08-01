@@ -17,6 +17,8 @@
 package com.android.server.companion.association;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -35,6 +37,7 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 
 import java.util.Collections;
+import java.util.UUID;
 
 @RunWith(AndroidJUnit4.class)
 public class AssociationStoreTest {
@@ -80,21 +83,45 @@ public class AssociationStoreTest {
     }
 
     @Test
-    public void testGetAssociationByObfuscatedId() {
+    public void testGetAssociationByAssociationToken() {
+        UUID associationToken = UUID.randomUUID();
+        UUID wrongToken = UUID.randomUUID();
+
         AssociationInfo assoc = new AssociationInfo.Builder(1, 10, "package")
                 .setDeviceMacAddress(MacAddress.fromString("00:00:00:00:00:00"))
-                .setObfuscatedId("obfuscated_id_123")
+                .setAssociationToken(associationToken)
                 .build();
 
         mAssociationStore.addAssociation(assoc);
 
-        AssociationInfo found = mAssociationStore.getAssociationByObfuscatedId(
-                10, "obfuscated_id_123");
+        AssociationInfo found = mAssociationStore.getAssociationByAssociationToken(
+                10, associationToken);
         assertEquals(assoc, found);
 
-        org.junit.Assert.assertNull(
-                mAssociationStore.getAssociationByObfuscatedId(10, "wrong_id"));
-        org.junit.Assert.assertNull(
-                mAssociationStore.getAssociationByObfuscatedId(99, "obfuscated_id_123"));
+        assertNull(mAssociationStore.getAssociationByAssociationToken(10, wrongToken));
+        assertNull(mAssociationStore.getAssociationByAssociationToken(99, associationToken));
+    }
+
+    @Test
+    public void testUpdateAssociation_trustedChanged_broadcastsChange() {
+        AssociationInfo original = new AssociationInfo.Builder(1, 10, "package")
+                .setDeviceMacAddress(MacAddress.fromString("00:00:00:00:00:00"))
+                .setTrusted(false)
+                .build();
+
+        mAssociationStore.addAssociation(original);
+
+        AssociationStore.OnChangeListener listener = mock(AssociationStore.OnChangeListener.class);
+        mAssociationStore.registerLocalListener(listener);
+
+        mAssociationStore.updateAssociation(1, info -> {
+            return new AssociationInfo.Builder(info)
+                    .setTrusted(true)
+                    .build();
+        });
+
+        ArgumentCaptor<AssociationInfo> captor = ArgumentCaptor.forClass(AssociationInfo.class);
+        verify(listener).onAssociationChanged(anyInt(), captor.capture());
+        assertTrue(captor.getValue().isTrusted());
     }
 }

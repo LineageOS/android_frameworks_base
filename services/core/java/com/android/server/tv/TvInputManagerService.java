@@ -3189,6 +3189,11 @@ public final class TvInputManagerService extends SystemService {
          */
         @Override
         public void addHardwareDevice(int deviceId) {
+            if (mContext.checkCallingPermission(android.Manifest.permission.TV_INPUT_HARDWARE)
+                    != PackageManager.PERMISSION_GRANTED) {
+                throw new SecurityException(
+                        "The caller does not have permission to add hardware device");
+            }
             TvInputHardwareInfo info = new TvInputHardwareInfo.Builder()
                         .deviceId(deviceId)
                         .type(TvInputHardwareInfo.TV_INPUT_TYPE_HDMI)
@@ -3210,6 +3215,11 @@ public final class TvInputManagerService extends SystemService {
          */
         @Override
         public void removeHardwareDevice(int deviceId) {
+            if (mContext.checkCallingPermission(android.Manifest.permission.TV_INPUT_HARDWARE)
+                    != PackageManager.PERMISSION_GRANTED) {
+                throw new SecurityException(
+                        "The caller does not have permission to remove hardware device");
+            }
             mTvInputHardwareManager.onDeviceUnavailable(deviceId);
         }
 

@@ -16,11 +16,17 @@
 
 package com.android.wm.shell.desktopmode
 
+import android.app.TaskInfo
 import android.graphics.Rect
+import android.os.Binder
 import android.os.IBinder
 import android.testing.AndroidTestingRunner
+import android.view.WindowManager.TRANSIT_CHANGE
+import android.view.WindowManager.TRANSIT_CLOSE
 import android.view.WindowManager.TRANSIT_OPEN
+import android.view.WindowManager.TRANSIT_TO_BACK
 import android.window.TransitionInfo
+import android.window.WindowContainerTransaction
 import androidx.test.filters.SmallTest
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.DisplayController
@@ -97,6 +103,15 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
             .runOnIdle(any())
         whenever(transitions.startTransition(any(), any(), anyOrNull())).thenAnswer {
             mock<IBinder>()
+        }
+        // TODO(b/541285094): To avoid workaround like this test-only hierarchy op to avoid the
+        //  [wct.isEmpty] early return that prevents verification, consider improving this class
+        //  by not relying so much on mocks.
+        whenever(desksOrganizer.moveTaskToDesk(any(), any(), any(), any(), any())).thenAnswer {
+            invocation ->
+            val wct = invocation.arguments[0] as WindowContainerTransaction
+            val task = invocation.arguments[2] as TaskInfo
+            wct.reorder(task.token, true)
         }
 
         transitionObserver =
@@ -229,6 +244,25 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
     }
 
     @Test
+    fun onTransitionReady_closingOrphanFreeformTasks_doesNothing() {
+        testScope.runTest {
+            // Setup transition info changes with freeform task.
+            val info = mock<TransitionInfo>()
+            val mockChange = mock<TransitionInfo.Change>()
+            val mockTaskInfo = createFreeformTask()
+            whenever(mockChange.taskInfo).thenReturn(mockTaskInfo)
+            whenever(mockChange.mode).thenReturn(TRANSIT_CLOSE)
+            whenever(info.changes).thenReturn(listOf(mockChange))
+
+            transitionObserver.onTransitionReady(info)
+
+            verify(desksOrganizer, never())
+                .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo), any(), any())
+            verify(transitions, never()).startTransition(any(), any(), any())
+        }
+    }
+
+    @Test
     fun onTransitionReady_multipleOrphanFreeformTasks_maintainZOrder() {
         testScope.runTest {
             // Setup transition info changes with two freeform tasks.
@@ -257,6 +291,108 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
             inOrder
                 .verify(desksOrganizer)
                 .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo1), any(), any())
+        }
+    }
+
+    @Test
+    fun onTransitionReady_toBackOrphanFreeformTasks_movedToDeskMinimizedAndDeskNotActivated() {
+        testScope.runTest {
+            val info = mock<TransitionInfo>()
+            val mockChange = mock<TransitionInfo.Change>()
+            val mockTaskInfo = createFreeformTask()
+            whenever(mockChange.taskInfo).thenReturn(mockTaskInfo)
+            whenever(mockChange.mode).thenReturn(TRANSIT_TO_BACK)
+            whenever(info.changes).thenReturn(listOf(mockChange))
+            whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), any()))
+                .thenReturn(Binder())
+
+            whenever(pinnedLayerController.isPinned(any())).thenReturn(false)
+            whenever(desktopRepository.isDeskActive(MOCK_DESK_ID)).thenReturn(false)
+
+            transitionObserver.onTransitionReady(info)
+
+            verify(desksOrganizer)
+                .moveTaskToDesk(
+                    any(),
+                    eq(MOCK_DESK_ID),
+                    eq(mockTaskInfo),
+                    /* minimized= */ eq(true),
+                    any(),
+                )
+            verify(desktopTasksController, never())
+                .addDeskActivationChanges(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            verify(transitions).startTransition(any(), any(), any())
+        }
+    }
+
+    @Test
+    fun onTransitionReady_changingOrphanFreeformTasks_movedToDeskExpandedAndDeskActivated() {
+        testScope.runTest {
+            val info = mock<TransitionInfo>()
+            val mockChange = mock<TransitionInfo.Change>()
+            val mockTaskInfo = createFreeformTask()
+            whenever(mockChange.taskInfo).thenReturn(mockTaskInfo)
+            whenever(mockChange.mode).thenReturn(TRANSIT_CHANGE)
+            whenever(info.changes).thenReturn(listOf(mockChange))
+            whenever(
+                    desktopTasksController.addDeskActivationChanges(
+                        eq(MOCK_DESK_ID),
+                        any(),
+                        eq(mockTaskInfo),
+                        anyOrNull(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                    )
+                )
+                .thenReturn {}
+            whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), any()))
+                .thenReturn(Binder())
+
+            whenever(pinnedLayerController.isPinned(any())).thenReturn(false)
+            whenever(desktopRepository.isDeskActive(MOCK_DESK_ID)).thenReturn(false)
+
+            transitionObserver.onTransitionReady(info)
+
+            verify(desksOrganizer)
+                .moveTaskToDesk(
+                    any(),
+                    eq(MOCK_DESK_ID),
+                    eq(mockTaskInfo),
+                    /* minimized= */ eq(false),
+                    any(),
+                )
+            verify(desktopTasksController)
+                .addDeskActivationChanges(
+                    eq(MOCK_DESK_ID),
+                    any(),
+                    eq(mockTaskInfo),
+                    anyOrNull(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            verify(transitions).startTransition(any(), any(), any())
         }
     }
 

@@ -1531,7 +1531,7 @@ public class MediaFocusControl implements PlayerFocusEnforcer {
 
             // handle delayed focus
             boolean focusGrantDelayed = false;
-            if (!canReassignAudioFocus()) {
+            if (!canReassignAudioFocus() && !isForCall) {
                 if ((flags & AudioManager.AUDIOFOCUS_FLAG_DELAY_OK) == 0) {
                     return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
                 } else {

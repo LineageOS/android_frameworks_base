@@ -19,13 +19,13 @@ package com.android.server.contentrestriction;
 import static android.Manifest.permission.BYPASS_ROLE_QUALIFICATION;
 import static android.Manifest.permission.INTERACT_ACROSS_USERS;
 import static android.Manifest.permission.MANAGE_ROLE_HOLDERS;
-import static android.content.pm.PackageManager.PERMISSION_GRANTED;
-import static com.android.internal.util.Preconditions.checkCallAuthorization;
-
 import static android.app.contentsafety.ContentClassificationResult.TYPE_ALLOWED;
 import static android.app.contentsafety.ContentClassificationResult.TYPE_BLOCKED;
 import static android.app.contentsafety.ContentClassificationResult.TYPE_UNCLASSIFIED;
 import static android.app.contentsafety.ContentClassificationResult.TYPE_WARNING;
+import static android.content.pm.PackageManager.PERMISSION_GRANTED;
+
+import static com.android.internal.util.Preconditions.checkCallAuthorization;
 
 import android.annotation.EnforcePermission;
 import android.annotation.NonNull;
@@ -35,7 +35,6 @@ import android.annotation.RequiresNoPermission;
 import android.annotation.UserIdInt;
 import android.app.contentsafety.ClassifiableContent;
 import android.app.contentsafety.ContentClassificationResult;
-import android.app.contentsafety.ContentSafetyManager;
 import android.app.contentsafety.IContentRestrictionService;
 import android.app.contentsafety.IContentSafetyCallback;
 import android.app.role.OnRoleHoldersChangedListener;
@@ -68,12 +67,10 @@ import com.android.server.appbinding.AppServiceConnection;
 import com.android.server.appbinding.finders.ContentSafetyAppServiceFinder;
 import com.android.server.pm.UserManagerInternal;
 
-import java.io.IOException;
-import java.util.Iterator;
-import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
+import libcore.io.IoUtils;
 
 import java.io.FileDescriptor;
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -83,11 +80,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
-
-import libcore.io.IoUtils;
 
 /** System service for handling content restrictions. */
 public class ContentRestrictionService extends IContentRestrictionService.Stub {

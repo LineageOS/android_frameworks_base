@@ -131,7 +131,13 @@ constructor(
         OutputMediaItemListProxy(mContext)
     private val mInputMediaItemList: MutableList<MediaItem> = CopyOnWriteArrayList()
     private val mNearbyDeviceInfoMap: MutableMap<String, Int> = ConcurrentHashMap()
-    private val mMediaSwitchingType: MediaSwitchingType
+    val mediaSwitchingType: MediaSwitchingType =
+        mediaSwitchingType
+            ?: if (enableInputRouting()) {
+                MediaSwitchingType.ALL
+            } else {
+                MediaSwitchingType.OUTPUT
+            }
 
     private var mIsRefreshing: Boolean = false
 
@@ -182,15 +188,8 @@ constructor(
 
     init {
         if (DEBUG) Log.d(TAG, "Controller for $userHandle | $mPackageName | $mToken")
-        mMediaSwitchingType =
-            mediaSwitchingType
-                ?: if (enableInputRouting()) {
-                    MediaSwitchingType.ALL
-                } else {
-                    MediaSwitchingType.OUTPUT
-                }
 
-        if (mMediaSwitchingType != MediaSwitchingType.OUTPUT) {
+        if (mediaSwitchingType != MediaSwitchingType.OUTPUT) {
             mInputRouteManager = InputRouteManager(mContext, mAudioManager, mInfoMediaManager)
         }
     }
@@ -235,13 +234,13 @@ constructor(
         }
         mCallback = cb
         mNearbyDeviceInfoMap.clear()
-        if (mMediaSwitchingType != MediaSwitchingType.INPUT) {
+        if (mediaSwitchingType != MediaSwitchingType.INPUT) {
             mNearbyMediaDevicesManager?.registerNearbyDevicesCallback(this)
             mLocalMediaManager.registerCallback(this)
             mLocalMediaManager.startScan()
         }
 
-        if (mMediaSwitchingType != MediaSwitchingType.OUTPUT) {
+        if (mediaSwitchingType != MediaSwitchingType.OUTPUT) {
             mInputRouteManager?.registerCallback(mInputDeviceCallback)
         }
         mHasAdjustVolumeUserRestriction = checkIfAdjustVolumeRestrictionEnforced()
@@ -262,7 +261,7 @@ constructor(
 
     fun stop() {
         mMediaController?.unregisterCallback(mCb)
-        if (mMediaSwitchingType != MediaSwitchingType.INPUT) {
+        if (mediaSwitchingType != MediaSwitchingType.INPUT) {
             mLocalMediaManager.unregisterCallback(this)
             mLocalMediaManager.stopScan()
             mNearbyMediaDevicesManager?.unregisterNearbyDevicesCallback(this)
@@ -273,7 +272,7 @@ constructor(
         }
         mNearbyDeviceInfoMap.clear()
 
-        if (mMediaSwitchingType != MediaSwitchingType.OUTPUT) {
+        if (mediaSwitchingType != MediaSwitchingType.OUTPUT) {
             mInputRouteManager?.unregisterCallback(mInputDeviceCallback)
             synchronized(mInputMediaDevicesLock) { mInputMediaItemList.clear() }
         }
@@ -713,7 +712,7 @@ constructor(
 
     /** Returns a list of media items to be rendered in the device list. */
     fun getMediaItemList(): List<MediaItem> {
-        return when (mMediaSwitchingType) {
+        return when (mediaSwitchingType) {
             MediaSwitchingType.OUTPUT -> getOutputDeviceList()
             MediaSwitchingType.INPUT -> mInputMediaItemList
             MediaSwitchingType.ALL -> {
@@ -979,7 +978,7 @@ constructor(
      *   audio sharing, else null.
      */
     fun getAudioSharingButtonState(): AudioSharingButtonState? {
-        if (mMediaSwitchingType == MediaSwitchingType.INPUT) {
+        if (mediaSwitchingType == MediaSwitchingType.INPUT) {
             return null
         }
         if (mInAudioSharing) {
@@ -1002,7 +1001,7 @@ constructor(
 
     @StringRes
     fun getStopButtonStringRes(): Int? {
-        if (mMediaSwitchingType == MediaSwitchingType.INPUT) {
+        if (mediaSwitchingType == MediaSwitchingType.INPUT) {
             return null
         }
 

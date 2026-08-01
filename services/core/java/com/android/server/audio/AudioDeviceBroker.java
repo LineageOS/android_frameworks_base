@@ -50,11 +50,15 @@ import static com.android.server.audio.AudioService.BT_COMM_DEVICE_ACTIVE_BLE_HE
 import static com.android.server.audio.AudioService.BT_COMM_DEVICE_ACTIVE_BLE_SPEAKER;
 import static com.android.server.audio.AudioService.BT_COMM_DEVICE_ACTIVE_HA;
 import static com.android.server.audio.AudioService.BT_COMM_DEVICE_ACTIVE_SCO;
+import static com.android.server.audio.RouteSelectionStack.CommunicationRouteClient;
 import static com.android.server.audio.RouteSelectionStack.RouteClient;
+import static com.android.server.audio.RouteSelectionStack.SessionRouteClient;
+import static com.android.server.audio.AudioModeSession.SessionDeviceInfo;
 import static com.android.server.utils.EventLogger.Event.ALOGI;
 import static com.android.server.utils.EventLogger.Event.ALOGW;
 
 import android.annotation.Hide;
+import java.util.Optional;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.compat.CompatChanges;
@@ -403,9 +407,7 @@ public class AudioDeviceBroker {
                         new AudioDeviceAttributes(AudioSystem.DEVICE_OUT_SPEAKER, ""),
                         on,
                         isPrivileged,
-                        eventSource,
-                        /*mModeSession*/ null,
-                        /*mModeSessionRequestId*/ 0));
+                        eventSource));
     }
 
     private static final long SET_COMMUNICATION_DEVICE_TIMEOUT_MS = 3000;
@@ -426,23 +428,6 @@ public class AudioDeviceBroker {
     /*package*/ public boolean setCommunicationDevice(IBinder cb,
             @NonNull AttributionSource attributionSource, AudioDeviceInfo device,
             boolean isPrivileged, String eventSource) {
-        return setCommunicationDevice(
-                cb, attributionSource, device, isPrivileged, eventSource, null, 0);
-    }
-
-    /*package*/ public boolean setCommunicationDevice(
-            IBinder cb,
-            @NonNull AttributionSource attributionSource,
-            AudioDeviceInfo device,
-            boolean isPrivileged,
-            String eventSource,
-            @Nullable AudioModeSession modeSession,
-            int requestId) {
-        if (AudioService.DEBUG_COMM_RTE) {
-            Slog.v(TAG, "setCommunicationDevice, device: " + device
-                    + ", uid: " + attributionSource.getUid());
-        }
-
         synchronized (mCommunicationDeviceLock) {
             mCommunicationDeviceUpdateCount++;
             AudioDeviceAttributes deviceAttr =
@@ -454,12 +439,14 @@ public class AudioDeviceBroker {
                             deviceAttr,
                             device != null,
                             isPrivileged,
-                            eventSource,
-                            modeSession,
-                            requestId);
+                            eventSource);
             postSetCommunicationDeviceForClient(deviceInfo);
         }
         return true;
+    }
+
+    public void setCommunicationDeviceForSession(@NonNull SessionDeviceInfo deviceInfo) {
+        sendLMsgNoDelay(MSG_L_SET_COMMUNICATION_DEVICE_FOR_SESSION, SENDMSG_QUEUE, deviceInfo);
     }
 
     /**
@@ -487,14 +474,21 @@ public class AudioDeviceBroker {
                 deviceInfo.mAttributionSource,
                 device,
                 deviceInfo.mIsPrivileged,
-                deviceInfo.forModeSession(),
                 deviceInfo.mEventSource);
     }
+
 
     @GuardedBy("mDeviceStateLock")
     /*package*/ void setCommunicationRouteForClient(
             IBinder cb, @NonNull AttributionSource attributionSource, AudioDeviceAttributes device,
-            boolean isPrivileged, boolean forModeSession, String eventSource) {
+            boolean isPrivileged, String eventSource) {
+        RouteClient existing = mCommunicationStack.getClientForToken(cb).orElse(null);
+        if (existing != null && existing.isForModeSession()) {
+            Slog.wtf(TAG, "setCommunicationRouteForClient called for mode session client token: "
+                    + cb + " eventSource: " + eventSource);
+            return;
+        }
+
         if (AudioService.DEBUG_COMM_RTE) {
             Slog.v(TAG, "setCommunicationRouteForClient: device: " + device
                     + ", eventSource: " + eventSource);
@@ -519,8 +513,7 @@ public class AudioDeviceBroker {
         }
 
         if (device != null) {
-            client = addCommunicationRouteClient(cb, attributionSource, device, isPrivileged,
-                    forModeSession);
+            client = addCommunicationRouteClient(cb, attributionSource, device, isPrivileged);
             if (client == null) {
                 Slog.w(TAG, "setCommunicationRouteForClient: could not add client for uid: "
                         + attributionSource.getUid() + " and device: " + device);
@@ -532,35 +525,7 @@ public class AudioDeviceBroker {
             return;
         }
 
-        final boolean isBtScoRequested = isBluetoothScoRequested();
-
-        if (mScoManagedByAudio) {
-            if (isBtScoRequested) {
-                mBtHelper.startBluetoothSco(eventSource, client.getAttributionSource());
-                sendIMsg(MSG_I_MUTE_CALL, SENDMSG_REPLACE,
-                        0 /*unmute*/, 0);
-            } else if (!isBtScoRequested) {
-                mBtHelper.stopBluetoothSco(eventSource);
-            }
-        } else {
-            if (isBtScoRequested && (!wasBtScoRequested || !isBluetoothScoActive()
-                    || !mBtHelper.isBluetoothScoRequestedInternally())) {
-                if (!mBtHelper.startBluetoothSco(eventSource, client.getAttributionSource())) {
-                    Slog.w(TAG, "setCommunicationRouteForClient: failure to start BT SCO for uid: "
-                            + attributionSource.getUid());
-                    // clean up or restore previous client selection
-                    if (prevClientDevice != null) {
-                        addCommunicationRouteClient(cb, attributionSource,
-                                prevClientDevice, prevPrivileged, forModeSession);
-                    } else {
-                        removeCommunicationRouteClient(cb, true);
-                    }
-                    postBroadcastScoConnectionState(AudioManager.SCO_AUDIO_STATE_DISCONNECTED);
-                }
-            } else if (!isBtScoRequested && wasBtScoRequested) {
-                mBtHelper.stopBluetoothSco(eventSource);
-            }
-        }
+        evaluateScoTransition(wasBtScoRequested, mCommunicationStack.topClient(), eventSource);
 
         updateCommunicationRoute(eventSource);
     }
@@ -1311,9 +1276,7 @@ public class AudioDeviceBroker {
                         new AudioDeviceAttributes(AudioSystem.DEVICE_OUT_BLUETOOTH_SCO, ""),
                         true,
                         isPrivileged,
-                        eventSource,
-                        /*mModeSession*/ null,
-                        /*mModeSessionRequestId*/ 0));
+                        eventSource));
     }
 
     /*package*/ void stopBluetoothScoForClient(IBinder cb,
@@ -1329,9 +1292,7 @@ public class AudioDeviceBroker {
                         new AudioDeviceAttributes(AudioSystem.DEVICE_OUT_BLUETOOTH_SCO, ""),
                         false,
                         isPrivileged,
-                        eventSource,
-                        /*mModeSession*/ null,
-                        /*mModeSessionRequestId*/ 0));
+                        eventSource));
     }
 
 
@@ -1622,13 +1583,7 @@ public class AudioDeviceBroker {
             @Nullable AudioDeviceAttributes mDevice, // Device being set or reset.
             boolean mOn, // true if setting, false if resetting
             boolean mIsPrivileged, // true if the client app has MODIFY_PHONE_STATE permission
-            String mEventSource, // caller identifier for logging
-            @Nullable AudioModeSession mModeSession,
-            int mModeSessionRequestId) {
-
-        /*package*/ boolean forModeSession() {
-            return mModeSession != null;
-        }
+            String mEventSource) {
 
         // redefine equality op so we can match messages intended for this client
         @Override
@@ -1689,7 +1644,7 @@ public class AudioDeviceBroker {
                 boolean isSession = mCommunicationStack.topClient()
                     .map(x -> x.isForModeSession()).orElse(false);
                 if (connect || (!deviceSwitch && !isSession)) {
-                    onUpdateCommunicationRouteClient("handleDeviceConnection");
+                    onUpdateLegacyRouteClient("handleDeviceConnection");
                 }
             }
             return status;
@@ -1981,7 +1936,7 @@ public class AudioDeviceBroker {
 
                                     if (btInfo.mState == BluetoothProfile.STATE_CONNECTED
                                             || !btInfo.mIsDeviceSwitch) {
-                                        onUpdateCommunicationRouteClient(
+                                        onUpdateLegacyRouteClient(
                                                 "setBluetoothActiveDevice");
                                     }
                                 }
@@ -2062,7 +2017,7 @@ public class AudioDeviceBroker {
                             mAudioModeOwner = (AudioModeInfo) msg.obj;
                             mCommunicationStack.setModeOwnerToken(mAudioModeOwner.mToken());
                             if (mAudioModeOwner.mMode != AudioSystem.MODE_RINGTONE) {
-                                onUpdateCommunicationRouteClient("setNewModeOwner");
+                                onUpdateLegacyRouteClient("setNewModeOwner");
                             }
                         }
                     }
@@ -2073,56 +2028,84 @@ public class AudioDeviceBroker {
 
                 case MSG_L_SET_COMMUNICATION_DEVICE_FOR_CLIENT:
                     {
-                    CommunicationDeviceInfo deviceInfo = (CommunicationDeviceInfo) msg.obj;
-                        boolean success = false;
-                        AudioDeviceInfo appliedDevice = null;
+                        CommunicationDeviceInfo deviceInfo = (CommunicationDeviceInfo) msg.obj;
                         try {
                             synchronized (mSetModeLock) {
                                 synchronized (mDeviceStateLock) {
                                     onSetCommunicationDeviceForClient(deviceInfo);
-                                    appliedDevice = getCommunicationDeviceInt();
-                                    if (deviceInfo.mOn) {
-                                        success =
-                                                appliedDevice != null
-                                                        && appliedDevice.getType()
-                                                                == deviceInfo.mDevice.getType()
-                                                        && Objects.equals(
-                                                                appliedDevice.getAddress(),
-                                                                deviceInfo.mDevice.getAddress());
-                                    } else {
-                                        success = true;
-                                    }
                                 }
-                            }
-                            if (deviceInfo.mModeSession != null
-                                    && deviceInfo.mModeSessionRequestId != 0) {
-                                deviceInfo.mModeSession.onRequestFulfilled(
-                                        deviceInfo.mModeSessionRequestId, success, appliedDevice);
                             }
                         } catch (Exception e) {
                             Slog.e(TAG, "Exception setting communication device for client", e);
-                            if (deviceInfo.mModeSession != null
-                                    && deviceInfo.mModeSessionRequestId != 0) {
-                                deviceInfo.mModeSession.onRequestFulfilled(
-                                        deviceInfo.mModeSessionRequestId, false, null);
                         }
-                    }
-                    synchronized (mCommunicationDeviceLock) {
-                        if (mCommunicationDeviceUpdateCount > 0) {
-                            mCommunicationDeviceUpdateCount--;
-                        } else {
-                            Slog.e(TAG, "mCommunicationDeviceUpdateCount already 0 in"
-                                    + " MSG_L_SET_COMMUNICATION_DEVICE_FOR_CLIENT");
+                        synchronized (mCommunicationDeviceLock) {
+                            if (mCommunicationDeviceUpdateCount > 0) {
+                                mCommunicationDeviceUpdateCount--;
+                            } else {
+                                Slog.e(TAG, "mCommunicationDeviceUpdateCount already 0 in"
+                                        + " MSG_L_SET_COMMUNICATION_DEVICE_FOR_CLIENT");
+                            }
+                            mCommunicationDeviceLock.notifyAll();
                         }
-                        mCommunicationDeviceLock.notifyAll();
                     }
                     break;
+
+                case MSG_L_SET_COMMUNICATION_DEVICE_FOR_SESSION:
+                    {
+                        SessionDeviceInfo deviceInfo = (SessionDeviceInfo) msg.obj;
+                        boolean success = false;
+                        AudioDeviceInfo appliedDevice = null;
+                        final String eventSource = "setCommunicationDeviceForSession";
+
+                        try {
+                            synchronized (mSetModeLock) {
+                                synchronized (mDeviceStateLock) {
+                                    RouteClient client = mCommunicationStack
+                                            .getClientForToken(
+                                                    deviceInfo.session().getCallbackBinder())
+                                            .orElse(null);
+                                    if (client == null) {
+                                        Slog.e(TAG, eventSource + ": client not found");
+                                        return;
+                                    }
+
+                                    boolean wasSco = isScoRequestedForClient(Optional.of(client));
+
+                                    client.setDevice(Optional.ofNullable(deviceInfo.device()));
+
+                                    Optional<RouteClient> topClient =
+                                            mCommunicationStack.topClient();
+
+                                    if (topClient.orElse(null) == client) {
+                                        evaluateScoTransition(wasSco, topClient, eventSource);
+                                        updateCommunicationRoute(eventSource);
+
+                                        appliedDevice = getCommunicationDeviceInt();
+                                        if (deviceInfo.device() != null) {
+                                            success = appliedDevice != null
+                                                    && appliedDevice.getType()
+                                                            == deviceInfo.device().getType()
+                                                    && Objects.equals(appliedDevice.getAddress(),
+                                                            deviceInfo.device().getAddress());
+                                        } else {
+                                            success = true;
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (Exception e) {
+                            Slog.e(TAG, "Exception setting communication device for session", e);
+                        } finally {
+                            deviceInfo.session().onRequestFulfilled(
+                                    deviceInfo.requestId(), success, appliedDevice);
+                        }
                     }
+                    break;
 
                 case MSG_L_UPDATE_COMMUNICATION_ROUTE_CLIENT:
                     synchronized (mSetModeLock) {
                         synchronized (mDeviceStateLock) {
-                            onUpdateCommunicationRouteClient((String) msg.obj);
+                            onUpdateLegacyRouteClient((String) msg.obj);
                         }
                     }
                     break;
@@ -2253,6 +2236,13 @@ public class AudioDeviceBroker {
                 case MSG_L_INIT_MODE_SESSION:
                     {
                         AudioModeSession session = (AudioModeSession) msg.obj;
+                        int clientUid = session.getAttributionSource().getUid();
+                        AttributionSource cAttr = session.getClientAttribution();
+                        int onBehalfOfUid = cAttr != null ? cAttr.getUid() : -1;
+                        AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
+                                "initAudioModeSession token: " + session.getCallbackBinder()
+                                + " clientUid: " + clientUid
+                                + " onBehalfOfUid: " + onBehalfOfUid));
                         AudioDeviceInfo stableDevice;
                         List<AudioDeviceInfo> availableDevices;
                         synchronized (mSetModeLock) {
@@ -2262,6 +2252,70 @@ public class AudioDeviceBroker {
                             }
                         }
                         session.initializeState(stableDevice, availableDevices);
+                        Optional<RouteClient> oldTop;
+                        Optional<RouteClient> newTop;
+                        synchronized (mSetModeLock) {
+                            synchronized (mDeviceStateLock) {
+                                oldTop = mCommunicationStack.topClient();
+                                RouteClient client = new SessionRouteClient(session);
+                                mCommunicationStack.addClient(client);
+                                newTop = mCommunicationStack.topClient();
+                            }
+                        }
+                        applyModeSessionTransition(oldTop, newTop, "initAudioModeSession");
+                        break;
+                    }
+
+                case MSG_IL_SET_CLIENT_PAUSED:
+                    {
+                        AudioModeSession session = (AudioModeSession) msg.obj;
+                        boolean isPaused = msg.arg1 == 1;
+                        int clientUid = session.getAttributionSource().getUid();
+                        AttributionSource cAttr = session.getClientAttribution();
+                        int onBehalfOfUid = cAttr != null ? cAttr.getUid() : -1;
+                        AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
+                                "pauseAudioModeSession token: " + session.getCallbackBinder()
+                                + " clientUid: " + clientUid
+                                + " onBehalfOfUid: " + onBehalfOfUid
+                                + " isPaused: " + isPaused));
+                        Optional<RouteClient> oldTop;
+                        Optional<RouteClient> newTop;
+                        synchronized (mSetModeLock) {
+                            synchronized (mDeviceStateLock) {
+                                oldTop = mCommunicationStack.topClient();
+                                mCommunicationStack
+                                        .getClientForToken(session.getCallbackBinder())
+                                        .ifPresent(x -> x.setClientPaused(isPaused));
+                                newTop = mCommunicationStack.topClient();
+                            }
+                        }
+                        applyModeSessionTransition(oldTop, newTop, "setClientPaused");
+                        break;
+                    }
+
+                case MSG_L_REMOVE_MODE_SESSION:
+                    {
+                        AudioModeSession session = (AudioModeSession) msg.obj;
+                        int clientUid = session.getAttributionSource().getUid();
+                        AttributionSource cAttr = session.getClientAttribution();
+                        int onBehalfOfUid = cAttr != null ? cAttr.getUid() : -1;
+                        AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
+                                "removeAudioModeSession token: " + session.getCallbackBinder()
+                                + " clientUid: " + clientUid
+                                + " onBehalfOfUid: " + onBehalfOfUid));
+                        Optional<RouteClient> oldTop;
+                        Optional<RouteClient> newTop;
+                        synchronized (mSetModeLock) {
+                            synchronized (mDeviceStateLock) {
+                                oldTop = mCommunicationStack.topClient();
+                                mCommunicationStack.removeClient(session.getCallbackBinder());
+                                newTop = mCommunicationStack.topClient();
+                            }
+                        }
+                        applyModeSessionTransition(oldTop, newTop, "removeAudioModeSession");
+                        synchronized (mAudioModeSessions) {
+                            mAudioModeSessions.remove(session);
+                        }
                         break;
                     }
 
@@ -2345,6 +2399,9 @@ public class AudioDeviceBroker {
     private static final int MSG_L_CONNECTED_DEVICES_CHANGED = 63;
     private static final int MSG_IL_CSIS_CONNECTION_STATE = 64;
     private static final int MSG_L_INIT_MODE_SESSION = 65;
+    private static final int MSG_IL_SET_CLIENT_PAUSED = 66;
+    private static final int MSG_L_SET_COMMUNICATION_DEVICE_FOR_SESSION = 67;
+    private static final int MSG_L_REMOVE_MODE_SESSION = 68;
 
     private static boolean isMessageHandledUnderWakelock(int msgId) {
         switch(msgId) {
@@ -2530,7 +2587,7 @@ public class AudioDeviceBroker {
         }
         Slog.w(TAG, "Communication client died");
         setCommunicationRouteForClient(client.getToken(), client.getAttributionSource(),
-                null, client.isPrivileged(), false,
+                null, client.isPrivileged(),
                 "onCommunicationRouteClientDied");
     }
 
@@ -2702,13 +2759,15 @@ public class AudioDeviceBroker {
      */
     // @GuardedBy("mSetModeLock")
     @GuardedBy("mDeviceStateLock")
-    private void onUpdateCommunicationRouteClient(String eventSource) {
+    private void onUpdateLegacyRouteClient(String eventSource) {
         RouteClient crc = mCommunicationStack.topClient().orElse(null);
         if (crc != null) {
+            if (crc.isForModeSession()) {
+                return;
+            }
             // Force reset the top client to the same state to trigger update logic
             setCommunicationRouteForClient(crc.getToken(), crc.getAttributionSource(),
-                    crc.getDevice().orElse(null), crc.isPrivileged(),
-                    crc.isForModeSession(), eventSource);
+                    crc.getDevice().orElse(null), crc.isPrivileged(), eventSource);
         } else {
             // No longer any communication route, stop SCO, if it is started.
             mBtHelper.stopBluetoothSco(eventSource);
@@ -2749,9 +2808,9 @@ public class AudioDeviceBroker {
     @GuardedBy("mDeviceStateLock")
     private RouteClient addCommunicationRouteClient(
             IBinder cb, @NonNull AttributionSource attributionSource, AudioDeviceAttributes device,
-            boolean isPrivileged, boolean forModeSession) {
+            boolean isPrivileged) {
         RouteClient client =
-                new RouteClient(cb, attributionSource, device, isPrivileged, forModeSession);
+                new CommunicationRouteClient(cb, attributionSource, device, isPrivileged);
         mCommunicationStack.addClient(client);
         // now that a new client is in the stack, if unprivileged, consider the uid as starting
         // active (from the debouncer perspective)
@@ -2807,7 +2866,7 @@ public class AudioDeviceBroker {
     private void updateCommunicationClientActivity(int uid, boolean active) {
         boolean changed = mCommunicationStack.updateActiveForUid(uid, active);
         if (changed) {
-            onUpdateCommunicationRouteClient("updateCommunicationClientActivity");
+            onUpdateLegacyRouteClient("updateCommunicationClientActivity");
         }
     }
 
@@ -2834,7 +2893,7 @@ public class AudioDeviceBroker {
                 mCommunicationStack.removeClientPreference(
                         x -> x.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_SCO);
 
-                onUpdateCommunicationRouteClient("onBluetoothHfpAudioDisconnected(" + reason + ")");
+                onUpdateLegacyRouteClient("onBluetoothHfpAudioDisconnected(" + reason + ")");
                 attr = bluetoothScoRequestOwnerAttributionSource();
             }
         }
@@ -3038,11 +3097,87 @@ public class AudioDeviceBroker {
 
     private final Executor mSessionExecutor = Executors.newSingleThreadExecutor();
 
-    public void postInitModeSession(AudioModeSession session) {
-        sendLMsgNoDelay(MSG_L_INIT_MODE_SESSION, SENDMSG_QUEUE, session);
+    private static boolean isScoRequestedForClient(Optional<RouteClient> client) {
+        return client.flatMap(RouteClient::getDevice)
+                .map(d -> d.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
+                .orElse(false);
     }
 
-    /*package*/ android.media.audio.IAudioModeSession createAudioModeSession(
+    @GuardedBy("mDeviceStateLock")
+    private void evaluateScoTransition(
+            boolean wasSco, Optional<RouteClient> newTop, String eventSource) {
+        boolean isSco = isScoRequestedForClient(newTop);
+        if (mScoManagedByAudio) {
+            if (isSco) {
+                AttributionSource attr = newTop.map(RouteClient::getAttributionSource).orElse(null);
+                mBtHelper.startBluetoothSco(eventSource, attr);
+                sendIMsg(MSG_I_MUTE_CALL, SENDMSG_REPLACE, 0 /*unmute*/, 0);
+            } else if (wasSco) {
+                mBtHelper.stopBluetoothSco(eventSource);
+            }
+        } else {
+            if (isSco && (!wasSco || !isBluetoothScoActive()
+                    || !mBtHelper.isBluetoothScoRequestedInternally())) {
+                AttributionSource attr = newTop.map(RouteClient::getAttributionSource).orElse(null);
+                if (!mBtHelper.startBluetoothSco(eventSource, attr)) {
+                    Slog.w(TAG, "evaluateScoTransition: failure to start BT SCO");
+                    postBroadcastScoConnectionState(AudioManager.SCO_AUDIO_STATE_DISCONNECTED);
+                }
+            } else if (!isSco && wasSco) {
+                mBtHelper.stopBluetoothSco(eventSource);
+            }
+        }
+    }
+
+    // unlocked
+    private void applyModeSessionTransition(
+            Optional<RouteClient> oldTop, Optional<RouteClient> newTop, String eventSource) {
+        Optional<AudioModeSession> oldSession = oldTop.flatMap(RouteClient::getAudioModeSession);
+        Optional<AudioModeSession> newSession = newTop.flatMap(RouteClient::getAudioModeSession);
+
+        if (oldSession.equals(newSession)) {
+            return;
+        }
+
+        oldSession.ifPresent(AudioModeSession::serverPause);
+        SessionDeviceInfo resumeInfo = newSession.map(AudioModeSession::serverResume).orElse(null);
+
+
+        boolean success = false;
+        AudioDeviceInfo appliedDevice = null;
+        try {
+            synchronized (mSetModeLock) {
+                synchronized (mDeviceStateLock) {
+                    if (resumeInfo != null) {
+                        newTop.get().setDevice(Optional.ofNullable(resumeInfo.device()));
+                    }
+                    evaluateScoTransition(isScoRequestedForClient(oldTop), newTop, eventSource);
+                    updateCommunicationRoute(eventSource);
+                    appliedDevice = getCommunicationDeviceInt();
+                    if (resumeInfo != null && resumeInfo.device() != null) {
+                        success = appliedDevice != null
+                                && appliedDevice.getType() == resumeInfo.device().getType()
+                                && Objects.equals(
+                                        appliedDevice.getAddress(),
+                                        resumeInfo.device().getAddress());
+                    } else {
+                        success = true;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Slog.e(TAG, "Exception setting communication device for session", e);
+        } finally {
+            if (resumeInfo != null) {
+                resumeInfo.session().onRequestFulfilled(
+                        resumeInfo.requestId(), success, appliedDevice);
+            }
+        }
+    }
+
+
+
+    public android.media.audio.IAudioModeSession createAudioModeSession(
             @NonNull android.media.audio.AudioModeSessionRequest request,
             @NonNull android.media.audio.IAudioModeSessionCallback callback) {
         AudioModeSession session =
@@ -3050,17 +3185,21 @@ public class AudioDeviceBroker {
         synchronized (mAudioModeSessions) {
             mAudioModeSessions.add(session);
         }
-        postInitModeSession(session);
+        sendLMsgNoDelay(MSG_L_INIT_MODE_SESSION, SENDMSG_QUEUE, session);
         return session;
     }
 
-    /*package*/ public void removeAudioModeSession(AudioModeSession session) {
-        synchronized (mAudioModeSessions) {
-            mAudioModeSessions.remove(session);
-        }
+    public void removeAudioModeSession(AudioModeSession session) {
+        sendLMsgNoDelay(MSG_L_REMOVE_MODE_SESSION, SENDMSG_QUEUE, session);
     }
 
-    /*package*/ void preemptModeSessionsRoute(IAudioModeSession.Route route) {
+    public void pauseAudioModeSession(AudioModeSession session, boolean isPaused) {
+        sendILMsgNoDelay(MSG_IL_SET_CLIENT_PAUSED, SENDMSG_QUEUE, isPaused ? 1 : 0, session);
+    }
+
+    public void preemptModeSessionsRoute(IAudioModeSession.Route route) {
+        AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
+                "preemptModeSessionsRoute route: " + route));
         List<AudioModeSession> snap;
         synchronized (mAudioModeSessions) {
             snap = new ArrayList<>(mAudioModeSessions);

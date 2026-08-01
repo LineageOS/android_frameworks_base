@@ -59,6 +59,7 @@ import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.statusbar.notification.stack.ui.view.notificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificationsPlaceholderViewModelFactory
+import com.android.systemui.statusbar.notification.ui.viewbinder.sharedNotificationContainerBinderNotifier
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.testKosmos
 import kotlin.time.Duration.Companion.seconds
@@ -232,6 +233,8 @@ class QuickSettingsElementTransitionTest : SysuiTestCase() {
                         transitionsBuilder = kosmos.sceneTransitionsBuilder,
                         overlayByKey = mapOf(),
                         dataSourceDelegator = kosmos.sceneDataSourceDelegator,
+                        sharedNotificationContainerBinderNotifier =
+                            kosmos.sharedNotificationContainerBinderNotifier,
                         sceneJankMonitorFactory = kosmos.sceneJankMonitorFactory,
                         sceneTransitionLatencyMonitor = kosmos.sceneTransitionLatencyMonitor,
                         onTransitionStart = { _, _ -> },

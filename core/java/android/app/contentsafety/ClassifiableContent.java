@@ -38,37 +38,28 @@ import android.system.ErrnoException;
 import android.system.Os;
 import android.system.StructStat;
 
-/**
- * A class representing content to be classified.
- */
+/** A class representing content to be classified. */
 @FlaggedApi(Flags.FLAG_CONTENT_RESTRICTION_API)
 public final class ClassifiableContent implements Parcelable {
-    /**
-     * The LocusId of the content.
-     */
+    /** The LocusId of the content. */
     private final LocusId mLocusId;
 
-    /**
-     * The MIME type of the content.
-     */
+    /** The MIME type of the content. */
     private final String mMimeType;
 
-    /**
-     * The URI of the content.
-     */
+    /** The URI of the content. */
     private final @Nullable Uri mUri;
 
-    /**
-     * The data of the content.
-     */
+    /** The data of the content. */
     private final @Nullable ParcelFileDescriptor mData;
 
-    /**
-     * The package name of the app that requested the classification.
-     */
+    /** The package name of the app that requested the classification. */
     private @Nullable String mOriginatingPackageName;
 
-    private ClassifiableContent(LocusId locusId, String mimeType, @Nullable Uri uri,
+    private ClassifiableContent(
+            LocusId locusId,
+            String mimeType,
+            @Nullable Uri uri,
             @Nullable ParcelFileDescriptor data) {
         mLocusId = locusId;
         mMimeType = mimeType;
@@ -124,7 +115,7 @@ public final class ClassifiableContent implements Parcelable {
      * Returns a {@link ParcelFileDescriptor} containing the raw data of this content.
      *
      * @return the {@link ParcelFileDescriptor} containing the content data, or {@code null} if the
-     *         raw content isn't provided
+     *     raw content isn't provided
      */
     @Nullable
     public ParcelFileDescriptor getData() {
@@ -142,26 +133,25 @@ public final class ClassifiableContent implements Parcelable {
         return mOriginatingPackageName;
     }
 
-    /**
-     * Sets the package name of the app that requested the classification.
-     */
+    /** Sets the package name of the app that requested the classification. */
     @Hide
     public void setOriginatingPackageName(@Nullable String originatingPackageName) {
         mOriginatingPackageName = originatingPackageName;
     }
 
     @NonNull
-    public static final Creator<ClassifiableContent> CREATOR = new Creator<ClassifiableContent>() {
-        @Override
-        public ClassifiableContent createFromParcel(@NonNull Parcel in) {
-            return new ClassifiableContent(in);
-        }
+    public static final Creator<ClassifiableContent> CREATOR =
+            new Creator<ClassifiableContent>() {
+                @Override
+                public ClassifiableContent createFromParcel(@NonNull Parcel in) {
+                    return new ClassifiableContent(in);
+                }
 
-        @Override
-        public ClassifiableContent[] newArray(int size) {
-            return new ClassifiableContent[size];
-        }
-    };
+                @Override
+                public ClassifiableContent[] newArray(int size) {
+                    return new ClassifiableContent[size];
+                }
+            };
 
     @Override
     public int describeContents() {
@@ -177,9 +167,7 @@ public final class ClassifiableContent implements Parcelable {
         parcel.writeString8(mOriginatingPackageName);
     }
 
-    /**
-     * Builder for {@link ClassifiableContent}.
-     */
+    /** Builder for {@link ClassifiableContent}. */
     public static final class Builder {
         private LocusId mLocusId;
         private String mMimeType;

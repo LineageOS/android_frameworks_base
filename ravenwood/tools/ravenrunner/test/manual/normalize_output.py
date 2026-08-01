@@ -27,7 +27,13 @@ def clean_line(line):
     line = re.sub(r'/tmp/ravenrunner/logs/\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}-[a-f0-9]{8}', '[LOG_DIR]', line)
     # 2. Normalize elapsed times [0s], [1s] etc. to [ELAPSED]
     line = re.sub(r'\[\d+s\]', '[ELAPSED]', line)
-    # 3. Normalize absolute workspace paths
+    # 3. Normalize stat file marker timestamps
+    line = re.sub(r'x\d{8}-\d{6}x', '[STAT_MARKER]', line)
+    # 4. Normalize generated stats byte count
+    line = re.sub(r'(\(\d+ lines, )\d+( bytes\))', r'\1[BYTES]\2', line)
+    # 5. Normalize mock script path in Running: collect-stat-files
+    line = re.sub(r'Running: .*/mock_stats_collector_[a-zA-Z0-9_]+', 'Running: [ANDROID_BUILD_TOP]/frameworks/base/ravenwood/scripts/collect-stat-files', line)
+    # 6. Normalize absolute workspace paths
     if ANDROID_BUILD_TOP:
         line = line.replace(ANDROID_BUILD_TOP, '[ANDROID_BUILD_TOP]')
     return line

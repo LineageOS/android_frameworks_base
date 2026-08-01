@@ -28,6 +28,9 @@ class WallpaperInteractor @Inject constructor(val wallpaperRepository: Wallpaper
 
     val hasFocalArea = wallpaperRepository.shouldSendFocalArea
 
+    val isWallpaperZoomEnabled: Boolean
+        get() = wallpaperRepository.isWallpaperZoomEnabled
+
     fun sendWallpaperFocalAreaBounds(bounds: RectF) {
         wallpaperRepository.sendLockScreenLayoutChangeCommand(bounds)
     }

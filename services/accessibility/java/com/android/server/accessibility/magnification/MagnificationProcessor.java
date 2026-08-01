@@ -68,6 +68,10 @@ public class MagnificationProcessor {
         mController = controller;
     }
 
+    private boolean isWindowMagnificationSupported() {
+        return mController.isWindowMagnificationSupported();
+    }
+
     /**
      * Gets the magnification config of the display.
      *
@@ -117,13 +121,16 @@ public class MagnificationProcessor {
         if (DEBUG) {
             Slog.d(TAG, "setMagnificationConfig config=" + config);
         }
-        if (transitionModeIfNeeded(displayId, config, animate, id)) {
-            return true;
-        }
-
         int configMode = config.getMode();
         if (configMode == MAGNIFICATION_MODE_DEFAULT) {
             configMode = getControllingMode(displayId);
+        }
+        if (configMode == MAGNIFICATION_MODE_WINDOW && !isWindowMagnificationSupported()) {
+            return false;
+        }
+
+        if (transitionModeIfNeeded(displayId, config, animate, id)) {
+            return true;
         }
         // Check should activate or deactivate the target mode in config
         boolean configActivated = config.isActivated();
@@ -416,8 +423,7 @@ public class MagnificationProcessor {
 
             dumpTrackingTypingFocusEnabledState(pw, displayId, config.getMode());
         }
-        pw.append("    SupportWindowMagnification="
-                + mController.supportWindowMagnification()).println();
+        pw.append("    SupportWindowMagnification=" + isWindowMagnificationSupported()).println();
         pw.append("    WindowMagnificationConnectionState="
                 + mController.getMagnificationConnectionManager().getConnectionState()).println();
     }

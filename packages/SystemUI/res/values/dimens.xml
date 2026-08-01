@@ -334,6 +334,12 @@
     <!-- Width of inline notification menu item buttons -->
     <dimen name="notification_menu_item_width">112dp</dimen>
 
+<!-- Fallback corner radius for focus rings in notifications -->
+    <dimen name="notification_fallback_focus_ring_radius">4dp</dimen>
+
+    <!-- Radius for emphasized notification action buttons -->
+    <dimen name="notification_action_button_radius">@*android:dimen/notification_action_button_radius</dimen>
+
     <!-- Starting translateY offset of the HUN appear and disappear animations. Indicates
     the amount by the view is positioned above the screen before the animation starts. -->
     <dimen name="heads_up_appear_y_above_screen">32dp</dimen>
@@ -1176,6 +1182,8 @@
     <dimen name="notification_smart_reply_button_padding_vertical">16dp</dimen>
     <dimen name="notification_smart_reply_button_padding_horizontal">12dp</dimen>
     <dimen name="notification_smart_action_button_icon_size">20dp</dimen>
+    <!-- Vertical inset for the smart reply focus ring -->
+    <dimen name="notification_smart_reply_focus_ring_inset">8dp</dimen>
 
     <!-- Animated Action params. -->
     <!-- Corner radius = half of min_height to create rounded sides. -->

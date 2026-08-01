@@ -206,13 +206,13 @@ static jclass   gCanvas_class;
 static jfieldID gCanvas_nativeInstanceID;
 
 static jclass   gPicture_class;
-static jfieldID gPicture_nativeInstanceID;
+[[maybe_unused]] static jfieldID gPicture_nativeInstanceID;
 
 static jclass   gRegion_class;
 static jfieldID gRegion_nativeInstanceID;
 static jmethodID gRegion_constructorMethodID;
 
-static jclass gByte_class;
+[[maybe_unused]] static jclass gByte_class;
 
 static jclass gColorSpace_class;
 static jmethodID gColorSpace_getMethodID;

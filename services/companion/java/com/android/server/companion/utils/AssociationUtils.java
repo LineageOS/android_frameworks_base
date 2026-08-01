@@ -16,13 +16,13 @@
 
 package com.android.server.companion.utils;
 
+import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.companion.AssociationInfo;
 import android.companion.DeviceId;
 import android.net.MacAddress;
 
-import java.security.SecureRandom;
-import java.util.HexFormat;
+import java.util.UUID;
 
 public final class AssociationUtils {
 
@@ -82,12 +82,17 @@ public final class AssociationUtils {
     }
 
     /**
-     * @return a random obfuscated 128-bit key formatted as a hex string.
+     * Constant-time comparison for UUID tokens to prevent timing side-channels.
      */
-    public static String generateObfuscatedId() {
-        byte[] bytes = new byte[16];
-        new SecureRandom().nextBytes(bytes);
-        return HexFormat.of().formatHex(bytes);
+    public static boolean isEqualConstantTime(@Nullable UUID a, @Nullable UUID b) {
+        if (a == null || b == null) {
+            return a == b;
+        }
+        // Bitwise OR of XORs guarantees both 64-bit halves are evaluated
+        // without short-circuiting.
+        long diff = (a.getMostSignificantBits() ^ b.getMostSignificantBits())
+                  | (a.getLeastSignificantBits() ^ b.getLeastSignificantBits());
+        return diff == 0L;
     }
 
     private AssociationUtils() {}

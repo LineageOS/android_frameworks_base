@@ -56,6 +56,7 @@ import com.android.systemui.screencapture.common.shared.model.ScreenCaptureTarge
 import com.android.systemui.screencapture.common.ui.viewmodel.AppContentsViewModel
 import com.android.systemui.screencapture.common.ui.viewmodel.DisplaysViewModel
 import com.android.systemui.screencapture.common.ui.viewmodel.RecentTasksViewModel
+import com.android.systemui.screencapture.common.ui.viewmodel.appContentsViewModel
 import com.android.systemui.screencapture.common.ui.viewmodel.displayViewModelFactory
 import com.android.systemui.screencapture.common.ui.viewmodel.displaysViewModel
 import com.android.systemui.screencapture.common.ui.viewmodel.recentTaskViewModelFactory
@@ -359,8 +360,8 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 .startActivityFromRecents(any(), any(), any())
             kosmos.fakeMediaProjectionServiceHelperWrapper // Ensure the fake is initialized.
 
-            kosmos.recentTasksViewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
             viewModel.setCaptureCategoryViewModel(target)
+            kosmos.recentTasksViewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
 
             kosmos.uiEventLoggerFake.logs.clear()
             viewModel.onShareClicked()
@@ -429,8 +430,8 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             kosmos.fakeScreenCaptureRecentTaskRepository.setRecentTasks(hostRecentTask)
             kosmos.fakeMediaProjectionServiceHelperWrapper // Ensure the fake is initialized.
 
-            kosmos.recentTasksViewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
             viewModel.setCaptureCategoryViewModel(target)
+            kosmos.recentTasksViewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
 
             kosmos.uiEventLoggerFake.logs.clear()
 
@@ -501,8 +502,8 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 kosmos.recentTaskViewModelFactory.create(ScreenCaptureRecentTask(pwaTask))
             kosmos.fakeScreenCaptureRecentTaskRepository.setRecentTasks(pwaTask)
 
-            kosmos.recentTasksViewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
             viewModel.setCaptureCategoryViewModel(target)
+            kosmos.recentTasksViewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
             kosmos.fakeMediaProjectionServiceHelperWrapper
 
             viewModel.onShareClicked()
@@ -550,8 +551,8 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 .startActivityFromRecents(any(), any(), any())
             kosmos.fakeMediaProjectionServiceHelperWrapper // Ensure the fake is initialized.
 
-            kosmos.recentTasksViewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
             viewModel.setCaptureCategoryViewModel(target)
+            kosmos.recentTasksViewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
 
             kosmos.uiEventLoggerFake.logs.clear()
             viewModel.onShareClicked()
@@ -618,8 +619,8 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 .startActivityFromRecents(any(), bundleCaptor.capture(), any())
             kosmos.fakeMediaProjectionServiceHelperWrapper
 
-            kosmos.recentTasksViewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
             viewModel.setCaptureCategoryViewModel(target)
+            kosmos.recentTasksViewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
 
             viewModel.onShareClicked()
 
@@ -678,8 +679,8 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 .startActivityFromRecents(any(), any(), any())
             kosmos.fakeMediaProjectionServiceHelperWrapper // Ensure the fake is initialized.
 
-            kosmos.recentTasksViewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
             viewModel.setCaptureCategoryViewModel(target)
+            kosmos.recentTasksViewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
 
             kosmos.uiEventLoggerFake.logs.clear()
             viewModel.onShareClicked()
@@ -915,8 +916,8 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             val appContentItemViewModel = appContentItem?.let {
                 appContentsViewModel.createViewModelFor(it)
             }
-            appContentsViewModel.setSelectedItemViewModel(appContentItemViewModel)
             viewModel.setCaptureCategoryViewModel(target)
+            appContentsViewModel.setSelectedItemViewModel(appContentItemViewModel)
 
             appContentsViewModel.setCaptureAudio(captureAudio)
             kosmos.fakeMediaProjectionServiceHelperWrapper // Ensure the fake is initialized.
@@ -947,6 +948,44 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             assertThat(log.eventId).isEqualTo(expectedEvent.id)
             assertThat(log.uid).isEqualTo(100)
             assertThat(log.packageName).isEqualTo(context.packageName)
+        }
+    }
+
+    @Test
+    fun setCaptureCategoryViewModel_clearsSelectionOnAllCategories() {
+        kosmos.runTest {
+            setupViewModel(config = createConfig())
+
+            // Retrieve the actual appContentsViewModel instance from the production ViewModel
+            val appContentsViewModel =
+                viewModel.currentCategoryViewModel
+                    as com.android.systemui.screencapture.common.ui.viewmodel.AppContentsViewModel
+
+            // Set selections on all view models
+            val fakeRecentTaskViewModel =
+                kosmos.recentTaskViewModelFactory.create(
+                    ScreenCaptureRecentTask(kosmos.fakeRecentTask)
+                )
+            kosmos.recentTasksViewModel.setSelectedItemViewModel(fakeRecentTaskViewModel)
+            kosmos.displaysViewModel.setSelectedItemViewModel(
+                mock<com.android.systemui.screencapture.common.ui.viewmodel.DisplayViewModel>()
+            )
+            appContentsViewModel.setSelectedItemViewModel(
+                mock<com.android.systemui.screencapture.common.ui.viewmodel.AppContentViewModel>()
+            )
+
+            // Verify they were set
+            assertThat(kosmos.recentTasksViewModel.selectedItemViewModel.value).isNotNull()
+            assertThat(kosmos.displaysViewModel.selectedItemViewModel.value).isNotNull()
+            assertThat(appContentsViewModel.selectedItemViewModel.value).isNotNull()
+
+            // Act: Switch category
+            viewModel.setCaptureCategoryViewModel(ScreenCaptureTarget.Fullscreen(displayId = 0))
+
+            // Assert: Verify all selection states are cleared/reset to null
+            assertThat(kosmos.recentTasksViewModel.selectedItemViewModel.value).isNull()
+            assertThat(kosmos.displaysViewModel.selectedItemViewModel.value).isNull()
+            assertThat(appContentsViewModel.selectedItemViewModel.value).isNull()
         }
     }
 }

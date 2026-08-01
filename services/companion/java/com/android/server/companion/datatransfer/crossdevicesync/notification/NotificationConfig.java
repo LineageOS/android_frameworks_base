@@ -131,7 +131,7 @@ public class NotificationConfig {
                         resContext.getString(R.string.do_not_disturb_sync_notification_title))
                 .setContentText(
                         resContext.getString(R.string.do_not_disturb_sync_notification_content))
-                .setSmallIcon(com.android.internal.R.drawable.ic_settings)
+                .setSmallIcon(com.android.internal.R.drawable.ic_zen_24dp)
                 .setVisibility(VISIBILITY_PUBLIC)
                 .setAutoCancel(true)
                 .setLocalOnly(true)

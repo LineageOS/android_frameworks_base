@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
@@ -175,19 +176,19 @@ public class CDMAgentMonitor {
     }
 
     /**
-     * Sends a cross-device payload to the remote device associated with obfuscatedDeviceId,
+     * Sends a cross-device payload to the remote device associated with associationToken,
      * queuing if transport is detached.
      */
-    public void sendInitiateAuthMessage(@NonNull String obfuscatedDeviceId, @NonNull byte[] payload)
+    public void sendInitiateAuthMessage(@NonNull UUID associationToken, @NonNull byte[] payload)
             throws CrossDeviceAuthenticationException {
         Slog.v(TAG, "sendInitiateAuthMessage");
 
         final AssociationInfo associationInfo =
-                mDeviceManager.getAssociationByObfuscatedId(mUserId, obfuscatedDeviceId);
+                mDeviceManager.getAssociationByAssociationToken(mUserId, associationToken);
         if (associationInfo == null || associationInfo.getDeviceId() == null) {
             throw new CrossDeviceAuthenticationException(
                     CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
-                    "No companion association found for remote ObfuscatedDeviceId");
+                    "No companion association found for remote associationToken");
         }
 
         sendPayloadOrQueueTransport(associationInfo.getId(), payload);

@@ -128,11 +128,15 @@ constructor(
         lp?.setFitInsetsTypes(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
         lp?.setFitInsetsSides(WindowInsets.Side.all())
         lp?.setFitInsetsIgnoringVisibility(true)
+        val title =
+            when (mMediaSwitchingController.mediaSwitchingType) {
+                MediaSwitchingType.INPUT -> R.string.media_input_dialog_accessibility_title
+                MediaSwitchingType.ALL -> R.string.media_output_and_input_dialog_accessibility_title
+                else -> R.string.media_output_dialog_accessibility_title
+            }
+        lp?.setTitle(mContext.getString(title))
         dialog.window?.setAttributes(lp)
         dialog.window?.setContentView(mDialogView)
-        dialog.window?.setTitle(
-            mContext.getString(R.string.media_output_dialog_accessibility_title)
-        )
         dialog.window?.setType(WindowManager.LayoutParams.TYPE_STATUS_BAR_SUB_PANEL)
 
         mLayoutManager = LayoutManagerWrapper(mContext)

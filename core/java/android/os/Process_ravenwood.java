@@ -16,6 +16,8 @@
 package android.os;
 
 
+import android.platform.test.ravenwood.RavenwoodRuntimeNative;
+
 public class Process_ravenwood {
 
     private static volatile ThreadLocal<Integer> sThreadPriority;
@@ -27,6 +29,13 @@ public class Process_ravenwood {
     public static void reset() {
         // Reset the thread local variable
         sThreadPriority = ThreadLocal.withInitial(() -> Process.THREAD_PRIORITY_DEFAULT);
+    }
+
+    /**
+     * Called by {@link Process#getUidForName(String)}
+     */
+    public static int getUidForName(String name) {
+        return RavenwoodRuntimeNative.getAndroidUidForName(name);
     }
 
     /**

@@ -15730,8 +15730,9 @@ public class DevicePolicyManager {
         final IAuditLogEventsCallback wrappedCallback =
                 new IAuditLogEventsCallback.Stub() {
                     @Override
-                    public void onNewAuditLogEvents(List<SecurityEvent> events) {
-                        executor.execute(() -> callback.accept(events));
+                    public void onNewAuditLogEvents(ParceledListSlice<SecurityEvent> events) {
+                        List<SecurityEvent> unwrappedList = events.getList();
+                        executor.execute(() -> callback.accept(unwrappedList));
                     }
                 };
         try {

@@ -39,11 +39,22 @@ fi
 HOST_OUT_TESTCASES="${ANDROID_HOST_OUT_TESTCASES:-${ANDROID_BUILD_TOP}/out/host/linux-x86/testcases}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GOLDEN_FILE="${SCRIPT_DIR}/golden-output/golden-output.txt"
+UPDATE_GOLDEN=0
+if [[ "$1" == "-u" ]]; then
+    UPDATE_GOLDEN=1
+fi
 TEMP_RAW_OUT=$(mktemp)
 TEMP_NORM_OUT=$(mktemp)
+COLLECT_STAT_FILES_MOCK=$(mktemp "${TMPDIR:-/tmp}/mock_stats_collector_XXXXXX")
+cat << 'EOF' > "${COLLECT_STAT_FILES_MOCK}"
+#!/bin/bash
+echo "Mocked collect-stat-files: $*"
+EOF
+chmod +x "${COLLECT_STAT_FILES_MOCK}"
+export RAVENRUNNER_COLLECT_STAT_FILES_CMD="${COLLECT_STAT_FILES_MOCK}"
 
 # Clean up temp files on exit
-trap 'rm -f "${TEMP_RAW_OUT}" "${TEMP_NORM_OUT}"' EXIT
+trap 'rm -f "${TEMP_RAW_OUT}" "${TEMP_NORM_OUT}" "${COLLECT_STAT_FILES_MOCK}"' EXIT
 
 # Enable testing mode in ravenrunner
 export RAVENRUNNER_TESTING=1
@@ -56,17 +67,15 @@ clean_artifacts() {
 # Helper to run Soong builds quietly without corrupting test output.
 # Captures output to a temp file and dumps it on compilation failure.
 quiet_build() {
-    local log_file
-    log_file=$(mktemp)
-    if ! "${ANDROID_BUILD_TOP}/build/soong/bin/m" "$@" > "${log_file}" 2>&1; then
+    if ! "${ANDROID_BUILD_TOP}/build/soong/bin/m" "$@"; then
         echo "Error: quiet_build failed for targets: $*"
-        echo "=== SOONG BUILD LOG ==="
-        cat "${log_file}"
-        echo "======================="
-        rm -f "${log_file}"
         exit 1
     fi
-    rm -f "${log_file}"
+    local compiled_jar="${ANDROID_BUILD_TOP}/out/soong/.intermediates/frameworks/base/ravenwood/tools/ravenrunner/ravenrunner/linux_glibc_common/combined/ravenrunner.jar"
+    if [[ -f "${compiled_jar}" ]]; then
+        mkdir -p "${HOST_OUT_TESTCASES}/../framework"
+        cp "${compiled_jar}" "${HOST_OUT_TESTCASES}/../framework/ravenrunner.jar"
+    fi
 }
 
 # Helper to normalize paths and elapsed times, and sort unstable sections
@@ -76,8 +85,7 @@ run_scenario() {
     local name="$1"
     shift
     echo "=== SCENARIO: ${name} ===" >> "${TEMP_RAW_OUT}"
-    # Run ravenrunner, capturing both stdout and stderr.
-    # Ignore exit code because some scenarios are designed to fail tests or error out.
+    echo "RUNNER_PATH: ${RUNNER}" >> "${TEMP_RAW_OUT}"
     set +e
     "${RUNNER}" "$@" >> "${TEMP_RAW_OUT}" 2>&1
     local exit_code=$?
@@ -91,7 +99,7 @@ echo "Running integration test scenarios..."
 # --- SCENARIOS 1-4: Require pre-built targets because they use -t (skip build) ---
 echo "Preparing pre-built artifacts for Scenarios 1-4..."
 clean_artifacts
-quiet_build ravenwood-runtime RavenRunnerRavenTest1 RavenRunnerRavenTest2 RavenRunnerRavenTest3 RavenRunnerRavenTest4
+quiet_build ravenrunner ravenwood-runtime RavenRunnerRavenTest1 RavenRunnerRavenTest2 RavenRunnerRavenTest3 RavenRunnerRavenTest4
 
 # Scenario 1: Run all tests sequentially (sharding 1)
 run_scenario "Sequential Run (Sharding 1)" \
@@ -278,8 +286,9 @@ rm -f "${M_MOCK}"
 python3 "${SCRIPT_DIR}/normalize_output.py" "${TEMP_RAW_OUT}" > "${TEMP_NORM_OUT}"
 
 # Handle Golden File comparison / update
-if [[ "$1" == "-u" ]]; then
+if (( UPDATE_GOLDEN )); then
     mkdir -p "$(dirname "${GOLDEN_FILE}")"
+    cp "${TEMP_NORM_OUT}" /tmp/saved_norm.txt
     cp "${TEMP_NORM_OUT}" "${GOLDEN_FILE}"
     echo "Golden file successfully updated at ${GOLDEN_FILE}"
     exit 0

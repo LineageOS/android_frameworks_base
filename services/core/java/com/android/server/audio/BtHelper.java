@@ -232,7 +232,7 @@ public class BtHelper {
                 return true;
             }
             AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent("startBluetoothSco: "
-                        + mState + "-> " + next));
+                        + mState + " -> " + next));
             if (next == ScoState.ON_VIRTUAL) {
                 // this returns a boolean, but we explicitly ignore it under
                 // AMSCO. We'll receive failure via callback
@@ -252,6 +252,11 @@ public class BtHelper {
 
         @Override
         public synchronized boolean stopBluetoothSco() {
+            if (mState == ScoState.OFF) {
+                return true;
+            }
+            AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent("stopBluetoothSco: "
+                        + mState + " -> OFF"));
             if (mState == ScoState.ON_VIRTUAL) {
                 mHfp.stopScoUsingVirtualVoiceCall();
             }
@@ -429,6 +434,8 @@ public class BtHelper {
         @GuardedBy("mDeviceBroker.mDeviceStateLock")
         private synchronized boolean requestScoState(int state) {
             checkScoAudioState();
+            int oldState = mScoAudioState;
+            boolean res = true;
             if (state == BluetoothHeadset.STATE_AUDIO_CONNECTED) {
                 // Make sure that the state transitions to CONNECTING even if we cannot initiate
                 // the connection except if already connected internally
@@ -445,7 +452,8 @@ public class BtHelper {
                                         + " connection");
                                 broadcastScoConnectionState(
                                         AudioManager.SCO_AUDIO_STATE_DISCONNECTED);
-                                return false;
+                                res = false;
+                                break;
                             }
                             break;
                         }
@@ -453,7 +461,8 @@ public class BtHelper {
                             Slog.w(TAG, "requestScoState: no active device while connecting");
                             broadcastScoConnectionState(
                                     AudioManager.SCO_AUDIO_STATE_DISCONNECTED);
-                            return false;
+                            res = false;
+                            break;
                         }
                         if (mBluetoothHeadset.startScoUsingVirtualVoiceCall()) {
                             mScoAudioState = SCO_STATE_ACTIVE_INTERNAL;
@@ -463,7 +472,8 @@ public class BtHelper {
                                     + " failed");
                             broadcastScoConnectionState(
                                     AudioManager.SCO_AUDIO_STATE_DISCONNECTED);
-                            return false;
+                            res = false;
+                            break;
                         }
                         break;
                     case SCO_STATE_DEACTIVATING:
@@ -489,7 +499,8 @@ public class BtHelper {
                         Slog.w(TAG, "requestScoState: failed to connect in state "
                                 + mScoAudioState);
                         broadcastScoConnectionState(AudioManager.SCO_AUDIO_STATE_DISCONNECTED);
-                        return false;
+                        res = false;
+                        break;
                 }
             } else if (state == BluetoothHeadset.STATE_AUDIO_DISCONNECTED) {
                 switch (mScoAudioState) {
@@ -503,7 +514,8 @@ public class BtHelper {
                                 mScoAudioState = SCO_STATE_INACTIVE;
                                 broadcastScoConnectionState(
                                         AudioManager.SCO_AUDIO_STATE_DISCONNECTED);
-                                return false;
+                                res = false;
+                                break;
                             }
                             break;
                         }
@@ -529,10 +541,16 @@ public class BtHelper {
                         Slog.w(TAG, "requestScoState: failed to disconnect in state "
                                 + mScoAudioState);
                         broadcastScoConnectionState(AudioManager.SCO_AUDIO_STATE_DISCONNECTED);
-                        return false;
+                        res = false;
+                        break;
                 }
             }
-            return true;
+            if (mScoAudioState != oldState) {
+                AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
+                        "requestScoState(" + state + "): " + scoAudioStateToString(oldState)
+                        + " -> " + scoAudioStateToString(mScoAudioState)));
+            }
+            return res;
         }
 
         @GuardedBy("mDeviceBroker.mDeviceStateLock")
@@ -809,8 +827,6 @@ public class BtHelper {
     }
 
     /*package*/ boolean startBluetoothSco(@NonNull String eventSource, AttributionSource client) {
-        AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
-                    "startBluetoothSco: " + eventSource));
         if (mScoHelper != null) {
             return mScoHelper.startBluetoothSco(client);
         } else {
@@ -819,8 +835,6 @@ public class BtHelper {
     }
 
     /*package*/ boolean stopBluetoothSco(@NonNull String eventSource) {
-        AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
-                    "stopBluetoothSco: " + eventSource));
         if (mScoHelper != null) {
             return mScoHelper.stopBluetoothSco();
         } else {

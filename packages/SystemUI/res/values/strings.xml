@@ -4119,6 +4119,10 @@
     <string name="media_output_dialog_button_stop_casting">Stop casting</string>
     <!-- Accessibility text describing purpose of media output dialog. [CHAR LIMIT=NONE] -->
     <string name="media_output_dialog_accessibility_title">Available devices for audio output.</string>
+    <!-- Accessibility text describing purpose of media input dialog. [CHAR LIMIT=NONE] -->
+    <string name="media_input_dialog_accessibility_title">Available devices for audio input.</string>
+    <!-- Accessibility text describing purpose of media output and input dialog. [CHAR LIMIT=NONE] -->
+    <string name="media_output_and_input_dialog_accessibility_title">Available devices for audio output and input.</string>
     <!-- Accessibility text describing purpose of seekbar in media output dialog. [CHAR LIMIT=NONE] -->
     <string name="media_output_dialog_accessibility_seekbar">Volume</string>
     <!-- Summary for media output volume of a device in percentage [CHAR LIMIT=NONE] -->

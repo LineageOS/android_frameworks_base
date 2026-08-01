@@ -16,95 +16,42 @@
 
 #define LOG_TAG "MemoryBudget"
 
-#include <android-base/file.h>
 #include <android/memory_budget_manager_private.h>
 #include <android_runtime/AndroidRuntime.h>
 #include <core_jni_helpers.h>
 #include <nativehelper/JNIHelp.h>
 #include <nativehelper/ScopedLocalRef.h>
-#include <processgroup/processgroup.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include <utils/Looper.h>
 
 #include <atomic>
 #include <condition_variable>
-#include <filesystem>
 #include <mutex>
-#include <string>
 #include <unordered_map>
 
 namespace android {
 
-// Placeholder, until this method is connected to the native library.
-// constexpr long STATUS_SUCCESS = 0;
-/** Memory limit is disabled. */
-constexpr long STATUS_LIMIT_IS_DISABLED = -1;
-/** Invalid argument passed (e.g., negative budget value). */
-// constexpr long STATUS_ERROR_INVALID_ARGUMENT = -2;
-/** The caller does not have the required permissions to set the budget. */
-constexpr long STATUS_ERROR_PERMISSION_DENIED = -3;
-/** The requested budget exceeds either the manifest or physical system memory limit. */
-// constexpr long STATUS_ERROR_EXCEEDS_LIMIT = -4;
-/** Error reading the package or process budget. */
-constexpr long STATUS_ERROR_READING_BUDGET = -5;
-
-// Given a path to a cgroup file, return its contents.  This converts the string "max" to
-// LIMIT_IS_DISABLED.
-int64_t readCgroupFile(JNIEnv* env, std::string const& path) {
-    std::error_code err;
-    if (!std::filesystem::exists(path, err)) {
-        // If the path does not exist it is likely because the uid supplied was for an isolated
-        // process.  Report this as a security exception.
-        jniThrowException(env, "java/lang/SecurityException", nullptr);
-        return STATUS_ERROR_PERMISSION_DENIED;
-    }
-
-    std::string content;
-    if (!android::base::ReadFileToString(path, &content, false)) {
-        if (errno == EPERM) {
-            jniThrowException(env, "java/lang/SecurityException", nullptr);
-            return STATUS_ERROR_PERMISSION_DENIED;
-        } else {
-            jniThrowRuntimeException(env, "unable read cgroup file");
-            return STATUS_ERROR_READING_BUDGET;
-        }
-    }
-
-    if (strncmp(content.c_str(), "max", 3) == 0) {
-        return STATUS_LIMIT_IS_DISABLED;
-    } else {
-        errno = 0;
-        int64_t result = strtoll(content.c_str(), nullptr, 10);
-        if (errno != 0) {
-            jniThrowRuntimeException(env, "unable to parse cgroup content");
-            return STATUS_ERROR_READING_BUDGET;
-        }
-        return result;
-    }
-}
-
 // Read and return the current package budget.
 jlong getPackageBudget(JNIEnv* env, jclass) {
-    std::string path;
-    uid_t uid = getuid();
-    if (!CgroupGetAttributePathForUser("MemHigh", uid, path)) {
-        jniThrowRuntimeException(env, "unable to form cgroup user path");
-        return STATUS_ERROR_READING_BUDGET;
+    uint64_t budgetBytes = 0;
+    int64_t budget = -1; // LIMIT_IS_DISABLED
+    MemoryBudgetResult res = MemoryBudgetManager_getPackageBudgetBytes(&budgetBytes);
+    if (res == MEMORY_BUDGET_RESULT_SUCCESS) {
+        budget = static_cast<int64_t>(budgetBytes);
     }
-    return readCgroupFile(env, path);
+    return static_cast<jlong>(budget);
 }
 
 // Read and return the current process budget.
 jlong getProcessBudget(JNIEnv* env, jclass) {
-    std::string path;
-    pid_t pid = getpid();
-    uid_t uid = getuid();
-    if (!CgroupGetAttributePathForProcess("MemHigh", uid, pid, path)) {
-        jniThrowRuntimeException(env, "unable to form cgroup process path");
-        return STATUS_ERROR_READING_BUDGET;
+    uint64_t budgetBytes = 0;
+    int64_t budget = -1; // LIMIT_IS_DISABLED
+    MemoryBudgetResult res = MemoryBudgetManager_getProcessBudgetBytes(&budgetBytes);
+    if (res == MEMORY_BUDGET_RESULT_SUCCESS) {
+        budget = static_cast<int64_t>(budgetBytes);
     }
-    return readCgroupFile(env, path);
+    return static_cast<jlong>(budget);
 }
 
 struct NativeBudgetWatcher {

@@ -556,6 +556,35 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
             assertThat(result?.scale).isEqualTo(1f)
         }
 
+
+    @Test
+    @EnableFlags(FLAG_DEPTH_CONTROLLER_CLEANUP)
+    fun scale_configEnabled_mapsToRegularZoom() = kosmos.runTest {
+        fakeWallpaperRepository.isWallpaperZoomEnabled = true
+        runCurrent()
+
+        val result =
+            underTest.calculateBackgroundBlur(
+                Idle(Scenes.Lockscreen, currentOverlays = setOf(Overlays.Bouncer)),
+                aodBlurRadius = 0f,
+            )
+        assertThat(result?.scale).isEqualTo(0.95f)
+    }
+
+    @Test
+    @EnableFlags(FLAG_DEPTH_CONTROLLER_CLEANUP)
+    fun scale_configDisabled_mapsToZeroZoom() = kosmos.runTest {
+        fakeWallpaperRepository.isWallpaperZoomEnabled = false
+        runCurrent()
+
+        val result =
+            underTest.calculateBackgroundBlur(
+                Idle(Scenes.Lockscreen, currentOverlays = setOf(Overlays.Bouncer)),
+                aodBlurRadius = 0f,
+            )
+        assertThat(result?.scale).isEqualTo(1f)
+    }
+
     @Test
     @EnableFlags(FLAG_DEPTH_CONTROLLER_CLEANUP)
     fun calculateBlur_batterySaverEnabled_mapsToZeroBlurAndScale() =

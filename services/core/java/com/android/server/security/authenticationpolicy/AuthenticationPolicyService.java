@@ -58,6 +58,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.ParcelUuid;
 import android.os.Message;
 import android.os.Parcel;
 import android.os.Process;
@@ -755,7 +756,7 @@ public class AuthenticationPolicyService extends SystemService {
 
         @Override
         public void createCrossDeviceAuthenticationRequestForCaller(
-                String obfuscatedDeviceId,
+                ParcelUuid associationToken,
                 ICreateCrossDeviceAuthenticationCallback callback) {
             final int callingUid = Binder.getCallingUid();
             final String[] packages = mPackageManager.getPackagesForUid(callingUid);
@@ -776,7 +777,7 @@ public class AuthenticationPolicyService extends SystemService {
 
             if (mAgentAuthService != null) {
                 mAgentAuthService.createCrossDeviceAuthenticationRequest(
-                        obfuscatedDeviceId, callingPackageName, callback);
+                        associationToken.getUuid(), callingPackageName, callback);
             } else {
                 try {
                     callback.onError(CrossDeviceAuthenticationException.ERROR_UNKNOWN,

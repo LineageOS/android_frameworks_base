@@ -31,6 +31,7 @@ import android.provider.Settings
 import android.util.Log
 import android.view.View
 import com.android.internal.R
+import com.android.systemui.Flags
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
 import com.android.systemui.dagger.SysUISingleton
@@ -81,6 +82,9 @@ interface WallpaperRepository {
     /** some wallpapers require bounds to be sent from keyguard */
     val shouldSendFocalArea: StateFlow<Boolean>
 
+    /** Whether wallpaper zoom/scale is enabled by the config. */
+    val isWallpaperZoomEnabled: Boolean
+
     fun sendLockScreenLayoutChangeCommand(wallpaperFocalAreaBounds: RectF)
 
     fun sendTapCommand(tapPosition: PointF)
@@ -118,6 +122,12 @@ constructor(
 
     override val wallpaperInfo: StateFlow<WallpaperInfo?> = getWallpaperInfo(FLAG_SYSTEM)
     override val lockscreenWallpaperInfo: StateFlow<WallpaperInfo?> = getWallpaperInfo(FLAG_LOCK)
+    override val isWallpaperZoomEnabled: Boolean =
+        if (Flags.wallpaperZoomEnabledConfig()) {
+            context.resources.getBoolean(SysUIR.bool.config_wallpaperZoomEnabled)
+        } else {
+            true
+        }
     override val wallpaperSupportsAmbientMode: Flow<Boolean> =
         combine(
                 secureSettings

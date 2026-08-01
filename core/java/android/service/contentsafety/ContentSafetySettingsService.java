@@ -48,10 +48,10 @@ import com.android.internal.infra.AndroidFuture;
 import java.util.Objects;
 
 /**
- * Abstract base class for performing isFeatureEnabled in the remote Settings process.
- * The remote service should implement the function
- * {@link ContentSafetySettingsService#onIsFeatureEnabledRequest} that corresponds to the API
- * methods {@link ContentSafetyManager#onIsFeatureEnabledRequest}.
+ * Abstract base class for performing isFeatureEnabled in the remote Settings process. The remote
+ * service should implement the function {@link
+ * ContentSafetySettingsService#onIsFeatureEnabledRequest} that corresponds to the API methods
+ * {@link ContentSafetyManager#onIsFeatureEnabledRequest}.
  *
  * <pre>
  *     {@literal
@@ -79,8 +79,7 @@ public abstract class ContentSafetySettingsService extends Service {
     public static final String SERVICE_INTERFACE =
             "android.service.contentsafety.ContentSafetySettingsService";
 
-    @Hide
-    public static final String DEVICE_CONFIG_UPDATE_BUNDLE_KEY = "device_config_update";
+    @Hide public static final String DEVICE_CONFIG_UPDATE_BUNDLE_KEY = "device_config_update";
 
     private Handler mHandler;
 
@@ -136,8 +135,7 @@ public abstract class ContentSafetySettingsService extends Service {
                 try {
                     callback.onSuccess(result);
                 } catch (RemoteException e) {
-                    Slog.e(TAG, "Error Sending isFeatureEnabledCallback: "
-                            + e);
+                    Slog.e(TAG, "Error Sending isFeatureEnabledCallback: " + e);
                 }
             }
 
@@ -146,8 +144,7 @@ public abstract class ContentSafetySettingsService extends Service {
                 try {
                     callback.onFailure(exception.getErrorCode());
                 } catch (RemoteException e) {
-                    Slog.e(TAG, "Error Sending isFeatureEnabledCallback: "
-                            + e);
+                    Slog.e(TAG, "Error Sending isFeatureEnabledCallback: " + e);
                 }
             }
         };
@@ -161,8 +158,8 @@ public abstract class ContentSafetySettingsService extends Service {
      * @param userId user id on device, not related to any account.
      * @param cancellationSignal Cancellation Signal to receive cancellation events from client and
      *     configure a listener to.
-     * @param isFeatureEnabledCallback to populate the result of the isFeatureEnabled at
-     *     success case or failure status at Failure case.
+     * @param isFeatureEnabledCallback to populate the result of the isFeatureEnabled at success
+     *     case or failure status at Failure case.
      */
     @RequiresPermission(android.Manifest.permission.CHECK_CONTENT_SAFETY)
     public abstract void onIsFeatureEnabledRequest(
@@ -171,4 +168,3 @@ public abstract class ContentSafetySettingsService extends Service {
             @Nullable CancellationSignal cancellationSignal,
             @NonNull OutcomeReceiver<Boolean, FeatureException> isFeatureEnabledCallback);
 }
-

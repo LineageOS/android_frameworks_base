@@ -26,6 +26,7 @@ import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.Scale
 import com.android.systemui.Flags.FLAG_DEPRECATE_ALTERNATE_BOUNCER_KEYGUARD_STATE
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
+import com.android.systemui.Flags.FLAG_FIX_DUAL_SHADE_NSSL_ALPHA_OVERLAP
 import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_V2
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.bouncer.data.repository.keyguardBouncerRepository
@@ -275,6 +276,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
     }
 
     @Test
+    @DisableSceneContainer
     @DisableFlags(FLAG_DUAL_SHADE)
     fun validatePaddingTop_splitShade_usesLargeHeaderHelper() = kosmos.runTest {
         enableSplitShade()
@@ -291,6 +293,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
     }
 
     @Test
+    @DisableSceneContainer
     fun validatePaddingTop_singleShade_usesLargeScreenHeader() = kosmos.runTest {
         enableSingleShade()
         whenever(largeScreenHeaderHelper.getLargeScreenHeaderHeight()).thenReturn(10)
@@ -306,6 +309,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
     }
 
     @Test
+    @DisableSceneContainer
     fun validatePaddingTop_singleShade_doesNotUseLargeScreenHeader() = kosmos.runTest {
         enableSingleShade()
         whenever(largeScreenHeaderHelper.getLargeScreenHeaderHeight()).thenReturn(10)
@@ -1109,10 +1113,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
 
     @Test
     @EnableSceneContainer
-    @EnableFlags(
-        com.android.systemui.Flags.FLAG_FIX_DUAL_SHADE_NSSL_ALPHA_OVERLAP,
-        com.android.systemui.Flags.FLAG_DUAL_SHADE,
-    )
+    @EnableFlags(FLAG_FIX_DUAL_SHADE_NSSL_ALPHA_OVERLAP, FLAG_DUAL_SHADE)
     fun alpha_dualShade_overlapFix_respectsQsExpansion() = kosmos.runTest {
         enableDualShade(wideLayout = false)
         val viewState = ViewStateAccessor()

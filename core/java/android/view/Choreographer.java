@@ -18,8 +18,8 @@ package android.view;
 
 import static android.view.flags.Flags.bufferStuffingMultiRecovery;
 import static android.view.flags.Flags.noMoreResync;
+import static android.view.flags.Flags.FLAG_ANIMATION_TIME_API;
 import static android.view.flags.Flags.FLAG_EXPECTED_PRESENTATION_TIME_API;
-import static android.view.flags.Flags.FLAG_NO_MORE_RESYNC;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -1623,7 +1623,7 @@ public final class Choreographer {
          * animation or frame time information directly.
          * </p>
          */
-        @FlaggedApi(FLAG_NO_MORE_RESYNC)
+        @FlaggedApi(FLAG_ANIMATION_TIME_API)
         public long getAnimationTimeNanos() {
             checkInCallback();
             return mAnimationTime;

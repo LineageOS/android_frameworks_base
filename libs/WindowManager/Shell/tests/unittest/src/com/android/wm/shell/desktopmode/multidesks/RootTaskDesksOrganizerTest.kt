@@ -574,21 +574,19 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
         val deskRootTokenBinder = desk.deskRoot.taskInfo.token.asBinder()
         val hops = wct.hierarchyOps
 
-        val hasReorderToTop =
-            hops.any {
-                it.type == HierarchyOp.HIERARCHY_OP_TYPE_REORDER &&
-                    it.toTop &&
-                    it.container == deskRootTokenBinder
-            }
+        val hasReorderToTop = hops.any {
+            it.type == HierarchyOp.HIERARCHY_OP_TYPE_REORDER &&
+                it.toTop &&
+                it.container == deskRootTokenBinder
+        }
         assertWithMessage("Expected REORDER op to top for container, but got: $hops")
             .that(hasReorderToTop)
             .isTrue()
 
-        val hasSetLaunchRoot =
-            hops.any {
-                it.type == HierarchyOp.HIERARCHY_OP_TYPE_SET_LAUNCH_ROOT &&
-                    it.container == deskRootTokenBinder
-            }
+        val hasSetLaunchRoot = hops.any {
+            it.type == HierarchyOp.HIERARCHY_OP_TYPE_SET_LAUNCH_ROOT &&
+                it.container == deskRootTokenBinder
+        }
         assertWithMessage("Expected SET_LAUNCH_ROOT op for container, but got: $hops")
             .that(hasSetLaunchRoot)
             .isTrue()
@@ -812,6 +810,25 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
     }
 
     @Test
+    fun testIsMinimizedInDesk() = runTest {
+        val desk = createDeskSuspending()
+        val notInDesk = createFreeformTask().apply { parentTaskId = -1 }
+        val inDeskExpanded = createFreeformTask().apply { parentTaskId = desk.deskRoot.deskId }
+        val inDeskMinimized =
+            createFreeformTask().apply { parentTaskId = desk.minimizationRoot.rootId }
+
+        organizer.onTaskAppeared(notInDesk, SurfaceControl())
+        organizer.onTaskAppeared(inDeskExpanded, SurfaceControl())
+        organizer.onTaskAppeared(inDeskMinimized, SurfaceControl())
+
+        assertThat(organizer.isMinimizedInDesk(notInDesk.taskId, desk.deskRoot.deskId)).isFalse()
+        assertThat(organizer.isMinimizedInDesk(inDeskExpanded.taskId, desk.deskRoot.deskId))
+            .isFalse()
+        assertThat(organizer.isMinimizedInDesk(inDeskMinimized.taskId, desk.deskRoot.deskId))
+            .isTrue()
+    }
+
+    @Test
     fun getDeskIdFromTaskInfo_taskInDesk_returnsDesk() = runTest {
         val desk = createDeskSuspending()
         val taskInDesk = createFreeformTask().apply { parentTaskId = desk.deskRoot.deskId }
@@ -822,9 +839,20 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
     }
 
     @Test
-    fun getDeskIdFromTaskInfo_taskNotInDesk_returnsNull() = runTest {
+    fun getDeskIdFromTaskInfo_taskMinimizedInDesk_returnsDesk() = runTest {
         val desk = createDeskSuspending()
-        val taskInDesk = createFreeformTask().apply { parentTaskId = desk.deskRoot.deskId + 1 }
+        val taskMinimizedInDesk =
+            createFreeformTask().apply { parentTaskId = desk.minimizationRoot.rootId }
+
+        val deskId = organizer.getDeskIdFromTaskInfo(taskMinimizedInDesk)
+
+        assertThat(deskId).isEqualTo(desk.minimizationRoot.rootId)
+    }
+
+    @Test
+    fun getDeskIdFromTaskInfo_taskNotInDesk_returnsNull() = runTest {
+        createDeskSuspending()
+        val taskInDesk = createFreeformTask().apply { parentTaskId = -1 }
 
         val deskId = organizer.getDeskIdFromTaskInfo(taskInDesk)
 
@@ -1552,23 +1580,21 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
     private fun WindowContainerTransaction.hasMinimizationHops(
         desk: DeskRoots,
         task: WindowContainerToken,
-    ): Boolean =
-        hierarchyOps.any { hop ->
-            hop.isReparent &&
-                hop.container == task.asBinder() &&
-                hop.newParent == desk.minimizationRoot.token.asBinder()
-        }
+    ): Boolean = hierarchyOps.any { hop ->
+        hop.isReparent &&
+            hop.container == task.asBinder() &&
+            hop.newParent == desk.minimizationRoot.token.asBinder()
+    }
 
     private fun WindowContainerTransaction.hasUnminimizationHops(
         desk: DeskRoots,
         task: WindowContainerToken,
-    ): Boolean =
-        hierarchyOps.any { hop ->
-            hop.isReparent &&
-                hop.container == task.asBinder() &&
-                hop.newParent == desk.deskRoot.token.asBinder() &&
-                hop.toTop
-        }
+    ): Boolean = hierarchyOps.any { hop ->
+        hop.isReparent &&
+            hop.container == task.asBinder() &&
+            hop.newParent == desk.deskRoot.token.asBinder() &&
+            hop.toTop
+    }
 
     private fun WindowContainerTransaction.hasDeskReparentHops(
         desk: DeskRoots,

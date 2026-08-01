@@ -114,6 +114,21 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
         assertThat(result).isEqualTo(WhisperBackground.Default)
     }
 
+    /** Regression test for b/540820485. */
+    @Test
+    fun loadBackground_png_returnsCustom() = kosmos.runTest {
+        fakeShortWhisperSceneInteractor.background =
+            UntrustedIconModel(
+                icon = Icon.createWithResource(context, R.drawable.dessert_honeycomb),
+                contentDescription = "PNG Background",
+                appPackageName = context.packageName,
+            )
+
+        val result = underTest.loadBackground(context, DIMENSIONS)
+
+        assertThat(result).isInstanceOf(WhisperBackground.Custom::class.java)
+    }
+
     @Test
     fun loadBackground_bitmap_whiteBackground_returnsCustomWithBlackText() = kosmos.runTest {
         val bitmap = createSolidBitmap(AndroidColor.WHITE)

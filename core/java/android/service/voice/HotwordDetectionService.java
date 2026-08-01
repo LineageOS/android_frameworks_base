@@ -217,8 +217,8 @@ public abstract class HotwordDetectionService extends Service
         @Override
         public void updateContentCaptureManager(IContentCaptureManager manager,
                 ContentCaptureOptions options) {
-            mContentCaptureManager = new ContentCaptureManager(
-                    HotwordDetectionService.this, manager, options);
+            mContentCaptureManager = manager != null ? new ContentCaptureManager(
+                    HotwordDetectionService.this, manager, options) : null;
         }
 
         @Override

@@ -50,6 +50,7 @@ import android.os.IInterface;
 import android.os.Looper;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
+import android.os.SystemClock;
 import android.os.UserHandle;
 import android.print.IPrintDocumentAdapter;
 import android.print.IPrintJobStateChangeListener;
@@ -61,6 +62,7 @@ import android.print.PrintJobInfo;
 import android.print.PrintManager;
 import android.print.PrinterId;
 import android.print.PrinterInfo;
+import android.print.flags.Flags;
 import android.printservice.PrintServiceInfo;
 import android.printservice.recommendation.IRecommendationsChangeListener;
 import android.printservice.recommendation.RecommendationInfo;
@@ -78,14 +80,15 @@ import android.util.Slog;
 import android.util.SparseArray;
 
 import com.android.internal.R;
+import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.dump.DualDumpOutputStream;
 import com.android.internal.util.function.pooled.PooledLambda;
 import com.android.server.print.RemotePrintService.PrintServiceCallbacks;
-import com.android.server.print.RemotePrintServiceRecommendationService
-        .RemotePrintServiceRecommendationServiceCallbacks;
+import com.android.server.print.RemotePrintServiceRecommendationService.RemotePrintServiceRecommendationServiceCallbacks;
 import com.android.server.print.RemotePrintSpooler.PrintSpoolerCallbacks;
 
 import java.util.ArrayList;
@@ -137,6 +140,8 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
 
     private final RemotePrintSpooler mSpooler;
 
+    private final PrintUserStateStore mUserStateStore;
+
     private PrinterDiscoverySessionMediator mPrinterDiscoverySession;
 
     private List<PrintJobStateChangeListenerRecord> mPrintJobStateChangeListenerRecords;
@@ -166,8 +171,35 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
         mContext = context;
         mUserId = userId;
         mLock = lock;
-        mSpooler = new RemotePrintSpooler(context, userId, lowPriority, this);
+        mSpooler =
+                new RemotePrintSpooler(
+                        context,
+                        userId,
+                        lowPriority,
+                        this,
+                        BackgroundThread.getHandler(),
+                        SystemClock::uptimeMillis);
+        mUserStateStore = new PrintUserStateStore(userId);
+        init();
+    }
 
+    @VisibleForTesting
+    UserState(
+            Context context,
+            int userId,
+            Object lock,
+            boolean lowPriority,
+            @NonNull RemotePrintSpooler spooler,
+            @NonNull PrintUserStateStore userStateStore) {
+        mContext = context;
+        mUserId = userId;
+        mLock = lock;
+        mSpooler = spooler;
+        mUserStateStore = userStateStore;
+        init();
+    }
+
+    private void init() {
         synchronized (mLock) {
             readInstalledPrintServicesLocked();
             upgradePersistentStateIfNeeded();
@@ -208,6 +240,11 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
         synchronized (mLock) {
             throwIfDestroyedLocked();
             service = mActiveServices.get(printService);
+            if (Flags.skipUnneededPrintCleanup()) {
+                if (!hasPrintJobsLocked()) {
+                    mUserStateStore.writeHasPrintJobs(false);
+                }
+            }
         }
         if (service != null) {
             service.onAllPrintJobsHandled();
@@ -215,7 +252,36 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
     }
 
     public void removeObsoletePrintJobs() {
+        if (Flags.skipUnneededPrintCleanup() && !mUserStateStore.hasPrintJobsToPrune()) {
+            return;
+        }
         mSpooler.removeObsoletePrintJobs();
+        if (Flags.skipUnneededPrintCleanup()) {
+            synchronized (mLock) {
+                if (!hasPrintJobsLocked()) {
+                    mUserStateStore.writeHasPrintJobs(false);
+                }
+            }
+        }
+    }
+
+    @GuardedBy("mLock")
+    private boolean hasPrintJobsLocked() {
+        List<PrintJobInfo> cachedJobs = mPrintJobForAppCache.getPrintJobs(PrintManager.APP_ID_ANY);
+        if (cachedJobs != null) {
+            final int cachedCount = cachedJobs.size();
+            for (int i = 0; i < cachedCount; i++) {
+                PrintJobInfo cachedJob = cachedJobs.get(i);
+                // Check for CREATED jobs because any other state implies that the spooler has
+                // already started to process the job.
+                if (cachedJob.getState() == PrintJobInfo.STATE_CREATED) {
+                    return true;
+                }
+            }
+        }
+        List<PrintJobInfo> jobs =
+                mSpooler.getPrintJobInfos(null, PrintJobInfo.STATE_ANY, PrintManager.APP_ID_ANY);
+        return jobs != null && !jobs.isEmpty();
     }
 
     @SuppressWarnings("deprecation")
@@ -257,6 +323,12 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
             Bundle result = new Bundle();
             result.putParcelable(PrintManager.EXTRA_PRINT_JOB, printJob);
             result.putParcelable(PrintManager.EXTRA_PRINT_DIALOG_INTENT, intentSender);
+
+            if (Flags.skipUnneededPrintCleanup()) {
+                synchronized (mLock) {
+                    mUserStateStore.writeHasPrintJobs(true);
+                }
+            }
 
             return result;
         } finally {
@@ -1108,6 +1180,9 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
     }
 
     private void failScheduledPrintJobsForServiceInternal(ComponentName serviceName) {
+        if (Flags.skipUnneededPrintCleanup() && !mUserStateStore.hasPrintJobsToPrune()) {
+            return;
+        }
         List<PrintJobInfo> printJobs = mSpooler.getPrintJobInfos(serviceName,
                 PrintJobInfo.STATE_ANY_SCHEDULED, PrintManager.APP_ID_ANY);
         if (printJobs == null) {

@@ -53,6 +53,7 @@ import com.android.systemui.statusbar.chips.notification.domain.interactor.statu
 import com.android.systemui.statusbar.chips.ui.model.ColorsModel
 import com.android.systemui.statusbar.chips.ui.model.MultipleOngoingActivityChipsModel
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
+import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ClickBehavior
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsRefiner
 import com.android.systemui.statusbar.chips.ui.viewmodel.chipsRefinerSet
 import com.android.systemui.statusbar.notification.data.model.activeNotificationModel
@@ -185,6 +186,8 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
         assertThat(actualModel.startContents).hasSize(1)
         assertThat(actualModel.endContents).hasSize(1)
         assertThat(actualModel.expandable).isNotNull()
+        assertThat(actualModel.clickBehavior).isNotInstanceOf(ClickBehavior.None::class.java)
+        assertThat(actualModel.longClickBehavior).isNotInstanceOf(ClickBehavior.None::class.java)
     }
 
     @Test
@@ -233,38 +236,6 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
         // Verify HUN is dismissed
         assertThat(headsUpNotificationRepository.removedAlerts)
             .contains(fakeActiveMediaData.instanceId.toString())
-    }
-
-    @Test
-    @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME)
-    fun chips_mediaChipClicked_hunAlerting_chipHiddenAndRestored() = kosmos.runTest {
-        val latest by collectLastValue(underTest.chips)
-
-        setFakeCurrentMediaData(listOf(fakeActiveMediaData))
-
-        assertThat(latest).hasSize(1)
-        val mediaChip = latest!![0]
-
-        // Trigger click to show the heads-up alert
-        val clickBehavior =
-            mediaChip.clickBehavior as OngoingActivityChipModel.ClickBehavior.ExpandAction
-        clickBehavior.onClick(null)
-
-        // Find the heads-up row in repository
-        val row =
-            headsUpNotificationRepository.orderedHeadsUpRows.value.first()
-                as FakeHeadsUpRowRepository
-
-        // Set row pinned status to user pinned, it becomes hidden
-        row.pinnedStatus.value = PinnedStatus.PinnedByUser
-        assertWithMessage("Chip should not be visible while alert is pinned").that(latest).isEmpty()
-
-        // Dismiss the alert (set to NotPinned)
-        row.pinnedStatus.value = PinnedStatus.NotPinned
-
-        // The chip should be restored and visible again
-        assertThat(latest).hasSize(1)
-        assertThat(latest!![0].key.key).isEqualTo(fakeActiveMediaData.instanceId)
     }
 
     @Test

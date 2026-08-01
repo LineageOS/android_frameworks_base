@@ -38,6 +38,7 @@ class FakeWallpaperRepository : WallpaperRepository {
     override var rootView: View? = null
     private val _shouldSendFocalArea = MutableStateFlow(false)
     override val shouldSendFocalArea: StateFlow<Boolean> = _shouldSendFocalArea.asStateFlow()
+    override var isWallpaperZoomEnabled: Boolean = true
     var sendTapCommandCallCount: Int = 0
 
     override fun sendLockScreenLayoutChangeCommand(wallpaperFocalAreaBounds: RectF) {}

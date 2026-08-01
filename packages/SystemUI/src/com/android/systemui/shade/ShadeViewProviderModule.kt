@@ -47,6 +47,7 @@ import com.android.systemui.statusbar.NotificationInsetsController
 import com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.view.SharedNotificationContainer
+import com.android.systemui.statusbar.notification.stack.ui.viewbinder.SharedNotificationContainerBinderNotifier
 import com.android.systemui.statusbar.phone.StatusIconContainer
 import com.android.systemui.statusbar.phone.TapAgainView
 import com.android.systemui.statusbar.phone.ui.TintedIconManager
@@ -82,6 +83,7 @@ abstract class ShadeViewProviderModule {
             @ShadeDisplayAware layoutInflater: LayoutInflater,
             viewModelFactory: SceneContainerViewModel.Factory,
             containerConfigProvider: Provider<SceneContainerConfig>,
+            sharedNotificationContainerBinderNotifier: SharedNotificationContainerBinderNotifier,
             scenesProvider: Provider<Set<@JvmSuppressWildcards Scene>>,
             overlaysProvider: Provider<Set<@JvmSuppressWildcards Overlay>>,
             layoutInsetController: NotificationInsetsController,
@@ -103,6 +105,8 @@ abstract class ShadeViewProviderModule {
                     containerConfig = containerConfigProvider.get(),
                     sharedNotificationContainer =
                         sceneWindowRootView.requireViewById(R.id.shared_notification_container),
+                    sharedNotificationContainerBinderNotifier =
+                        sharedNotificationContainerBinderNotifier,
                     scenes = scenesProvider.get(),
                     overlays = overlaysProvider.get(),
                     layoutInsetController = layoutInsetController,

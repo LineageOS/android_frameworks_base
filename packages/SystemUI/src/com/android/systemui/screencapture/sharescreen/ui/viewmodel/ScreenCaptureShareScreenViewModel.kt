@@ -79,6 +79,8 @@ constructor(
             iconSizePx,
         )
 
+    private val categories = listOf(appContentsViewModel, recentTasksViewModel, displaysViewModel)
+
     private val isAppContentServicePresent =
         appContentInteractor.isServicePresent(shareScreenUiInteractor.packageName)
 
@@ -146,6 +148,9 @@ constructor(
     }
 
     fun setCaptureCategoryViewModel(type: ScreenCaptureTarget) {
+        // Clear selection on all categories to prevent stale/invalid states when switching tabs.
+        categories.forEach { it.setSelectedItemViewModel(null) }
+
         currentCategoryViewModel =
             when (type) {
                 is ScreenCaptureTarget.App -> {

@@ -78,7 +78,7 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
 
     private static final int MSG_SHOW_MAGNIFICATION_BUTTON_INTERNAL = 1;
 
-    private final ModeSwitchesController mModeSwitchesController;
+    private final MagnificationPanelButtonController mMagnificationPanelButtonController;
     private final Handler mHandler;
     private final Executor mExecutor;
     private final AccessibilityManager mAccessibilityManager;
@@ -243,21 +243,23 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
     @Inject
     public MagnificationImpl(Context context,
             @Main Handler mainHandler, @Main Executor executor,
-            CommandQueue commandQueue, ModeSwitchesController modeSwitchesController,
+            CommandQueue commandQueue,
+            MagnificationPanelButtonController magnificationPanelButtonController,
             SysUiState sysUiState, LauncherProxyService launcherProxyService,
             SecureSettings secureSettings, DisplayTracker displayTracker,
             DisplayManager displayManager, AccessibilityLogger a11yLogger,
             IWindowManager iWindowManager, AccessibilityManager accessibilityManager,
             WindowManagerProvider windowManagerProvider, InputManager inputManager) {
         this(context, mainHandler.getLooper(), executor, commandQueue,
-                modeSwitchesController, sysUiState, launcherProxyService, secureSettings,
-                displayTracker, displayManager, a11yLogger, iWindowManager, accessibilityManager,
-                windowManagerProvider, inputManager);
+                magnificationPanelButtonController, sysUiState,
+                launcherProxyService, secureSettings, displayTracker, displayManager, a11yLogger,
+                iWindowManager, accessibilityManager, windowManagerProvider, inputManager);
     }
 
     @VisibleForTesting
     public MagnificationImpl(Context context, Looper looper, @Main Executor executor,
-            CommandQueue commandQueue, ModeSwitchesController modeSwitchesController,
+            CommandQueue commandQueue,
+            MagnificationPanelButtonController magnificationPanelButtonController,
             SysUiState sysUiState, LauncherProxyService launcherProxyService,
             SecureSettings secureSettings, DisplayTracker displayTracker,
             DisplayManager displayManager, AccessibilityLogger a11yLogger,
@@ -276,7 +278,7 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
         mExecutor = executor;
         mAccessibilityManager = accessibilityManager;
         mCommandQueue = commandQueue;
-        mModeSwitchesController = modeSwitchesController;
+        mMagnificationPanelButtonController = magnificationPanelButtonController;
         mSysUiState = sysUiState;
         mLauncherProxyService = launcherProxyService;
         mDisplayTracker = displayTracker;
@@ -291,7 +293,7 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
                 mMagnificationSettingsControllerCallback, displayManager, secureSettings,
                 windowManagerProvider, mA11yLogger);
 
-        mModeSwitchesController.setClickListenerDelegate(
+        mMagnificationPanelButtonController.setClickListenerDelegate(
                 displayId -> mHandler.post(() -> {
                     toggleSettingsPanelVisibility(displayId);
                 }));
@@ -467,7 +469,7 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
         mWindowMagnificationControllerSupplier.remove(displayId);
         mFullscreenMagnificationControllerSupplier.remove(displayId);
         mMagnificationSettingsSupplier.remove(displayId);
-        mModeSwitchesController.onDisplayRemoved(displayId);
+        mMagnificationPanelButtonController.onDisplayRemoved(displayId);
     }
 
     @MainThread
@@ -528,14 +530,14 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
         if (isMagnificationSettingsPanelShowing(displayId)) {
             return;
         }
-        mModeSwitchesController.showButton(displayId, magnificationMode);
+        mMagnificationPanelButtonController.showButton(displayId, magnificationMode);
     }
 
     @Override
     @MainThread
     public void removeMagnificationButton(int displayId) {
         mHandler.removeMessages(MSG_SHOW_MAGNIFICATION_BUTTON_INTERNAL);
-        mModeSwitchesController.removeButton(displayId);
+        mMagnificationPanelButtonController.removeButton(displayId);
     }
 
     @Override
@@ -602,7 +604,7 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
         }
 
         @Override
-        public void onClickSettingsButton(int displayId) {
+        public void onClickPanelButton(int displayId) {
             mHandler.post(() -> {
                 toggleSettingsPanelVisibility(displayId);
             });

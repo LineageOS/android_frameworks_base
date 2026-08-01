@@ -55,13 +55,12 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Shows/hides a {@link android.widget.ImageView} on the screen and changes the values of
- * {@link Settings.Secure#ACCESSIBILITY_MAGNIFICATION_MODE} when the UI is toggled.
- * The button icon is movable by dragging and it would not overlap navigation bar window.
- * And the button UI would automatically be dismissed after displaying for a period of time.
+ * Shows/hides a {@link android.widget.ImageView} on the screen that triggers the magnification
+ * panel. The button icon is movable by dragging, and it would not overlap navigation bar
+ * window. And the button UI automatically dismisses after displaying for a period of time.
  */
-class MagnificationModeSwitch implements MagnificationGestureDetector.OnGestureListener,
-        ComponentCallbacks {
+class MagnificationPanelButton implements
+        MagnificationGestureDetector.OnGestureListener, ComponentCallbacks {
 
     @VisibleForTesting
     static final long FADING_ANIMATION_DURATION_MS = 300;
@@ -92,21 +91,21 @@ class MagnificationModeSwitch implements MagnificationGestureDetector.OnGestureL
 
     public interface ClickListener {
         /**
-         * Called when the switch is clicked to change the magnification mode.
+         * Called when the panel button is clicked to toggle the magnification panel.
          * @param displayId the display id of the display to which the view's window has been
          *                  attached
          */
         void onClick(int displayId);
     }
 
-    MagnificationModeSwitch(@UiContext Context context, WindowManager windowManager,
+    MagnificationPanelButton(@UiContext Context context, WindowManager windowManager,
             ClickListener clickListener) {
         this(context, windowManager, createView(context), new SfVsyncFrameCallbackProvider(),
                 clickListener);
     }
 
     @VisibleForTesting
-    MagnificationModeSwitch(Context context, WindowManager windowManager,
+    MagnificationPanelButton(Context context, WindowManager windowManager,
             @NonNull ImageView imageView, SfVsyncFrameCallbackProvider sfVsyncFrameProvider,
             ClickListener clickListener) {
         mContext = context;
@@ -289,7 +288,7 @@ class MagnificationModeSwitch implements MagnificationGestureDetector.OnGestureL
     }
 
     /**
-     * Shows magnification switch button for the specified magnification mode.
+     * Shows magnification panel button for the specified magnification mode.
      * When the button is going to be visible by calling this method, the layout position can be
      * reset depending on the flag.
      *
@@ -314,7 +313,7 @@ class MagnificationModeSwitch implements MagnificationGestureDetector.OnGestureL
                 mToLeftScreenEdge = false;
             }
             mWindowManager.addView(mImageView, mParams);
-            // Exclude magnification switch button from system gesture area.
+            // Exclude magnification panel button from system gesture area.
             setSystemGestureExclusion();
             mIsVisible = true;
             mImageView.postOnAnimation(mFadeInAnimationTask);
@@ -322,7 +321,7 @@ class MagnificationModeSwitch implements MagnificationGestureDetector.OnGestureL
                     DEFAULT_FADE_OUT_ANIMATION_DELAY_MS,
                     AccessibilityManager.FLAG_CONTENT_ICONS
                             | AccessibilityManager.FLAG_CONTENT_CONTROLS);
-            if (shouldAlwaysShowSettings()) {
+            if (shouldAlwaysShowButton()) {
                 mUiTimeout = -1;
             }
         }
@@ -333,7 +332,7 @@ class MagnificationModeSwitch implements MagnificationGestureDetector.OnGestureL
         }
     }
 
-    private boolean shouldAlwaysShowSettings() {
+    private boolean shouldAlwaysShowButton() {
         try {
             var serviceNamesArray = mContext.getResources().getStringArray(
                     R.array.services_always_show_magnification_settings);

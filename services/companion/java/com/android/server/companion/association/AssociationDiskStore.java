@@ -32,7 +32,6 @@ import static com.android.server.companion.utils.DataStoreUtils.fileToByteArray;
 import static com.android.server.companion.utils.DataStoreUtils.isEndOfTag;
 import static com.android.server.companion.utils.DataStoreUtils.isStartOfTag;
 import static com.android.server.companion.utils.DataStoreUtils.writeToFileSafely;
-import static com.android.server.companion.utils.AssociationUtils.generateObfuscatedId;
 import static com.android.server.companion.utils.Utils.generateRandom128BitKey;
 
 import android.annotation.NonNull;
@@ -73,6 +72,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
@@ -216,12 +216,14 @@ public final class AssociationDiskStore {
     private static final String XML_ATTR_CUSTOM_DEVICE_ID = "custom_device_id";
     private static final String XML_ATTR_MAC_ADDRESS_DEVICE_ID = "mac_address_device_id";
     private static final String XML_ATTR_KEY_DEVICE_ID = "key_device_id";
-    private static final String XML_ATTR_OBFUSCATED_ID = "obfuscated_id";
+    private static final String XML_ATTR_ASSOCIATION_TOKEN = "association_token";
     private static final String XML_ATTR_PACKAGE_TO_NOTIFY = "package_to_notify";
     private static final String XML_ATTR_METADATA = "metadata";
     private static final String XML_ATTR_TIME_METADATA_SENT = "time_metadata_sent";
     private static final String XML_ATTR_EXTRA_PERMISSIONS = "extra_permissions";
     private static final String XML_ATTR_AI_AGENT_SUPPORTED = "support_ai_agent";
+    private static final String XML_ATTR_TRUST_TYPES = "trust_types";
+    private static final String XML_ATTR_REQUESTED_TRUST_TYPES = "requested_trust_types";
 
     private static final String LEGACY_XML_ATTR_DEVICE = "device";
 
@@ -565,9 +567,22 @@ public final class AssociationDiskStore {
         final long timeMetadataSent = readLongAttribute(parser, XML_ATTR_TIME_METADATA_SENT, 0L);
         final boolean isRemoteAiAgentSupported = readBooleanAttribute(parser,
                 XML_ATTR_AI_AGENT_SUPPORTED, false);
-        String obfuscatedId = readStringAttribute(parser, XML_ATTR_OBFUSCATED_ID);
-        if (TextUtils.isEmpty(obfuscatedId)) {
-            obfuscatedId = generateObfuscatedId();
+        final String trustTypesString = readStringAttribute(parser, XML_ATTR_TRUST_TYPES);
+        final int[] trustTypes = deserializeIntArray(trustTypesString);
+        final String requestedTrustTypesString = readStringAttribute(
+                parser, XML_ATTR_REQUESTED_TRUST_TYPES);
+        final int[] requestedTrustTypes = deserializeIntArray(requestedTrustTypesString);
+        final String associationTokenStr = readStringAttribute(parser, XML_ATTR_ASSOCIATION_TOKEN);
+        UUID associationToken;
+        if (TextUtils.isEmpty(associationTokenStr)) {
+            associationToken = UUID.randomUUID();
+        } else {
+            try {
+                associationToken = UUID.fromString(associationTokenStr);
+            } catch (IllegalArgumentException e) {
+                Slog.e(TAG, "Failed to parse association_token: " + associationTokenStr, e);
+                associationToken = UUID.randomUUID();
+            }
         }
 
         // Read nested tags
@@ -607,12 +622,14 @@ public final class AssociationDiskStore {
                 .setTransportFlags(transportFlags)
                 .setDeviceIcon(deviceIcon)
                 .setDeviceId(deviceId)
-                .setObfuscatedId(obfuscatedId)
+                .setAssociationToken(associationToken)
                 .setPackagesToNotify(packagesToNotify)
                 .setMetadata(metadata)
                 .setTimeMetadataSent(timeMetadataSent)
                 .setExtraPermissions(extraPermissions)
                 .setRemoteAiAgentSupported(isRemoteAiAgentSupported)
+                .setTrustTypes(trustTypes)
+                .setRequestedTrustTypes(requestedTrustTypes)
                 .build();
     }
 
@@ -701,7 +718,19 @@ public final class AssociationDiskStore {
         }
         writeBooleanAttribute(serializer, XML_ATTR_AI_AGENT_SUPPORTED,
                 a.isRemoteAiAgentSupported());
-        writeStringAttribute(serializer, XML_ATTR_OBFUSCATED_ID, a.getObfuscatedId());
+        if (a.getAssociationToken() != null) {
+            writeStringAttribute(serializer, XML_ATTR_ASSOCIATION_TOKEN, a.getAssociationToken().toString());
+        }
+        int[] trustTypes = a.getTrustTypes();
+        if (trustTypes != null && trustTypes.length > 0) {
+            writeStringAttribute(serializer, XML_ATTR_TRUST_TYPES,
+                    serializeIntArray(trustTypes));
+        }
+        int[] requestedTrustTypes = a.getRequestedTrustTypes();
+        if (requestedTrustTypes != null && requestedTrustTypes.length > 0) {
+            writeStringAttribute(serializer, XML_ATTR_REQUESTED_TRUST_TYPES,
+                    serializeIntArray(requestedTrustTypes));
+        }
 
         if (a.getDeviceId() != null) {
             writeDeviceId(serializer, a);
@@ -808,5 +837,35 @@ public final class AssociationDiskStore {
 
         String[] stringArray = serializedString.split(REGEX);
         return new HashSet<>(Arrays.asList(stringArray));
+    }
+
+    private static String serializeIntArray(int[] array) {
+        if (array == null || array.length == 0) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < array.length; i++) {
+            if (i > 0) {
+                sb.append(DELIMITER);
+            }
+            sb.append(array[i]);
+        }
+        return sb.toString();
+    }
+
+    private static int[] deserializeIntArray(String serializedString) {
+        if (TextUtils.isEmpty(serializedString)) {
+            return new int[0];
+        }
+        String[] stringArray = serializedString.split(REGEX);
+        int[] intArray = new int[stringArray.length];
+        for (int i = 0; i < stringArray.length; i++) {
+            try {
+                intArray[i] = Integer.parseInt(stringArray[i]);
+            } catch (NumberFormatException e) {
+                Slog.e(TAG, "Error parsing int in deserializeIntArray: " + stringArray[i], e);
+            }
+        }
+        return intArray;
     }
 }

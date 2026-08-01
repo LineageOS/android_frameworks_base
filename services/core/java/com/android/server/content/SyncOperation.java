@@ -183,7 +183,8 @@ public class SyncOperation {
             try {
                 this.mImmutableExtras = sanitizeAndCheckSyncExtras(extras, owningPackage);
             } catch (IllegalArgumentException e) {
-                Slog.e(TAG, "Invalid extras for SyncOperation: " + e.getMessage());
+                Slog.e(TAG, "Invalid extras " + safeExtrasToString(extras)
+                        + " for SyncOperation: " + e.getMessage());
                 throw e;
             }
         }
@@ -615,6 +616,37 @@ public class SyncOperation {
         return sb.toString();
     }
 
+    static String safeExtrasToString(Bundle bundle) {
+        if (bundle == null) {
+            return "null";
+        }
+        try {
+            final StringBuilder sb = new StringBuilder("[");
+            for (String key : bundle.keySet()) {
+                if (sb.length() > 1) {
+                    sb.append(" ");
+                }
+                try {
+                    final Object val = bundle.get(key);
+                    String typeName = "null";
+                    if (val != null) {
+                        typeName = val.getClass().getSimpleName();
+                        if (typeName.isEmpty()) {
+                            typeName = val.getClass().getName();
+                        }
+                    }
+                    sb.append(key).append(":").append(typeName);
+                } catch (Exception e) {
+                    sb.append(key).append(":<error>");
+                }
+            }
+            sb.append("]");
+            return sb.toString();
+        } catch (Exception e) {
+            return "[Error unparceling extras: " + e.getMessage() + "]";
+        }
+    }
+
     private static Bundle sanitizeAndCheckSyncExtras(Bundle extras, String owningPackage) {
         if (extras == null || extras.isEmpty()) {
             return new Bundle();
@@ -625,7 +657,7 @@ public class SyncOperation {
             Object value = extras.get(key);
 
             if (value == null) {
-                sanitizedExtras.putParcelable(key, null);
+                sanitizedExtras.putString(key, null);
                 continue;
             }
 

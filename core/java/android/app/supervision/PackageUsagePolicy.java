@@ -223,9 +223,7 @@ public final class PackageUsagePolicy extends Policy {
                 || (Flags.enableSupervisionPackageUsageApis() && type == TYPE_TIME_LIMIT);
     }
 
-    /**
-     * Builder for {@link PackageUsagePolicy}.
-     */
+    /** Builder for {@link PackageUsagePolicy}. */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     public static final class Builder extends Policy.Builder<PackageUsagePolicy, Builder> {

@@ -2282,6 +2282,16 @@ flag {
 }
 
 flag {
+    name: "unified_shade_dimensions"
+    namespace: "systemui"
+    description: "Enables the unified shade placement and dimensions code in SceneContainer"
+    bug: "519611921"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "updated_media_chip"
     namespace: "systemui"
     description: "Enables the new styling and layout updates for the status bar media control chip"

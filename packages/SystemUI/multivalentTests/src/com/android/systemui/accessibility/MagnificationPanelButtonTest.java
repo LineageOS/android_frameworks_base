@@ -25,9 +25,9 @@ import static android.view.WindowInsets.Type.displayCutout;
 import static android.view.WindowInsets.Type.systemBars;
 import static android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK;
 
-import static com.android.systemui.accessibility.MagnificationModeSwitch.DEFAULT_FADE_OUT_ANIMATION_DELAY_MS;
-import static com.android.systemui.accessibility.MagnificationModeSwitch.FADING_ANIMATION_DURATION_MS;
-import static com.android.systemui.accessibility.MagnificationModeSwitch.getIconResId;
+import static com.android.systemui.accessibility.MagnificationPanelButton.DEFAULT_FADE_OUT_ANIMATION_DELAY_MS;
+import static com.android.systemui.accessibility.MagnificationPanelButton.FADING_ANIMATION_DURATION_MS;
+import static com.android.systemui.accessibility.MagnificationPanelButton.getIconResId;
 
 import static junit.framework.Assert.assertEquals;
 import static junit.framework.Assert.assertNotNull;
@@ -92,7 +92,7 @@ import java.util.List;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
-public class MagnificationModeSwitchTest extends SysuiTestCase {
+public class MagnificationPanelButtonTest extends SysuiTestCase {
 
     private static final float FADE_IN_ALPHA = 1f;
     private static final float FADE_OUT_ALPHA = 0f;
@@ -103,17 +103,17 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
     @Mock
     private SfVsyncFrameCallbackProvider mSfVsyncFrameProvider;
     @Mock
-    private MagnificationModeSwitch.ClickListener mClickListener;
+    private MagnificationPanelButton.ClickListener mClickListener;
     private TestableWindowManager mWindowManager;
     private ViewPropertyAnimator mViewPropertyAnimator;
-    private MagnificationModeSwitch mMagnificationModeSwitch;
+    private MagnificationPanelButton mMagnificationPanelButton;
     private View.OnTouchListener mTouchListener;
     private Runnable mFadeOutAnimation;
     private MotionEventHelper mMotionEventHelper = new MotionEventHelper();
 
     @Before
     public void setUp() throws Exception {
-        MockitoAnnotations.initMocks(this);
+        MockitoAnnotations.openMocks(this);
         mContext = Mockito.spy(getContext());
         final WindowManager wm = mContext.getSystemService(WindowManager.class);
         mWindowManager = spy(new TestableWindowManager(wm));
@@ -132,8 +132,8 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
             return null;
         }).when(mSfVsyncFrameProvider).postFrameCallback(
                 any(Choreographer.FrameCallback.class));
-        mMagnificationModeSwitch = new MagnificationModeSwitch(mContext, mWindowManager,
-                mSpyImageView, mSfVsyncFrameProvider, mClickListener);
+        mMagnificationPanelButton = new MagnificationPanelButton(
+                mContext, mWindowManager, mSpyImageView, mSfVsyncFrameProvider, mClickListener);
         assertNotNull(mTouchListener);
     }
 
@@ -141,23 +141,23 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
     public void tearDown() {
         mFadeOutAnimation = null;
         mMotionEventHelper.recycleEvents();
-        mMagnificationModeSwitch.removeButton();
+        mMagnificationPanelButton.removeButton();
     }
 
     @Test
     public void removeButton_buttonIsShowing_removeViewAndUnregisterComponentCallbacks() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
 
-        mMagnificationModeSwitch.removeButton();
+        mMagnificationPanelButton.removeButton();
 
         verify(mWindowManager).removeView(mSpyImageView);
         verify(mViewPropertyAnimator).cancel();
-        verify(mContext).unregisterComponentCallbacks(mMagnificationModeSwitch);
+        verify(mContext).unregisterComponentCallbacks(mMagnificationPanelButton);
     }
 
     @Test
     public void showFullscreenModeButton_addViewAndSetImageResource() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
 
         verify(mSpyImageView).setImageResource(getIconResId());
         assertEquals(mSpyImageView, mWindowManager.getAttachedView());
@@ -167,7 +167,7 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
 
     @Test
     public void showButton_excludeSystemGestureArea() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
 
         verify(mSpyImageView).setSystemGestureExclusionRects(any(List.class));
     }
@@ -178,7 +178,7 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
         when(mAccessibilityManager.getRecommendedTimeoutMillis(anyInt(), anyInt())).thenReturn(
                 a11yTimeout);
 
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
 
         verify(mAccessibilityManager).getRecommendedTimeoutMillis(
                 DEFAULT_FADE_OUT_ANIMATION_DELAY_MS, AccessibilityManager.FLAG_CONTENT_ICONS
@@ -194,7 +194,7 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
         when(mAccessibilityManager.getEnabledAccessibilityServiceList(anyInt()))
                 .thenReturn(List.of());
 
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
 
         verify(mAccessibilityManager).getRecommendedTimeoutMillis(
                 DEFAULT_FADE_OUT_ANIMATION_DELAY_MS, AccessibilityManager.FLAG_CONTENT_ICONS
@@ -209,7 +209,7 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
         when(mAccessibilityManager.getEnabledAccessibilityServiceList(anyInt()))
                 .thenReturn(List.of(serviceInfo));
 
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
 
         verify(mSpyImageView, never()).postOnAnimationDelayed(any(Runnable.class), anyLong());
     }
@@ -221,7 +221,7 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
         when(mAccessibilityManager.getEnabledAccessibilityServiceList(anyInt()))
                 .thenReturn(List.of(serviceInfo));
 
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
 
         verify(mSpyImageView, never()).postOnAnimationDelayed(any(Runnable.class), anyLong());
     }
@@ -235,7 +235,7 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
         when(mAccessibilityManager.getEnabledAccessibilityServiceList(anyInt()))
                 .thenReturn(List.of(switchAccessServiceInfo, voiceAccessServiceInfo));
 
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
 
         verify(mSpyImageView, never()).postOnAnimationDelayed(any(Runnable.class), anyLong());
     }
@@ -250,7 +250,7 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
         when(mAccessibilityManager.getEnabledAccessibilityServiceList(anyInt()))
                 .thenReturn(List.of(serviceInfo1, serviceInfo2));
 
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
 
         verify(mAccessibilityManager).getRecommendedTimeoutMillis(
                 DEFAULT_FADE_OUT_ANIMATION_DELAY_MS, AccessibilityManager.FLAG_CONTENT_ICONS
@@ -269,7 +269,7 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
 
     @Test
     public void showMagnificationButton_windowModeAndFadingOut_verifyAnimationEndAction() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
         executeFadeOutAnimation();
 
         // Verify the end action after fade-out.
@@ -284,10 +284,10 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
 
     @Test
     public void onDensityChanged_buttonIsShowing_updateResourcesAndLayout() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
         resetAndStubMockImageViewAndAnimator();
 
-        mMagnificationModeSwitch.onConfigurationChanged(ActivityInfo.CONFIG_DENSITY);
+        mMagnificationPanelButton.onConfigurationChanged(ActivityInfo.CONFIG_DENSITY);
 
         InOrder inOrder = Mockito.inOrder(mWindowManager);
         inOrder.verify(mWindowManager).updateViewLayout(eq(mSpyImageView), any());
@@ -298,9 +298,9 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
 
     @Test
     public void onApplyWindowInsetsWithBoundsChange_buttonIsShowing_updateLayoutPosition() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
 
-        mMagnificationModeSwitch.mDraggableWindowBounds.inset(10, 10);
+        mMagnificationPanelButton.mDraggableWindowBounds.inset(10, 10);
         mSpyImageView.onApplyWindowInsets(WindowInsets.CONSUMED);
 
         verify(mWindowManager).updateViewLayout(eq(mSpyImageView),
@@ -310,47 +310,47 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
 
     @Test
     public void onSystemBarsInsetsChanged_buttonIsShowing_draggableBoundsChanged() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
-        final Rect oldDraggableBounds = new Rect(mMagnificationModeSwitch.mDraggableWindowBounds);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        final Rect oldDraggableBounds = new Rect(mMagnificationPanelButton.mDraggableWindowBounds);
 
         mWindowManager.setWindowInsets(new WindowInsets.Builder()
                 .setInsetsIgnoringVisibility(systemBars(), Insets.of(0, 20, 0, 20))
                 .build());
         mSpyImageView.onApplyWindowInsets(WindowInsets.CONSUMED);
 
-        assertNotEquals(oldDraggableBounds, mMagnificationModeSwitch.mDraggableWindowBounds);
+        assertNotEquals(oldDraggableBounds, mMagnificationPanelButton.mDraggableWindowBounds);
     }
 
     @Test
     public void onDisplayCutoutInsetsChanged_buttonIsShowing_draggableBoundsChanged() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
-        final Rect oldDraggableBounds = new Rect(mMagnificationModeSwitch.mDraggableWindowBounds);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        final Rect oldDraggableBounds = new Rect(mMagnificationPanelButton.mDraggableWindowBounds);
 
         mWindowManager.setWindowInsets(new WindowInsets.Builder()
                 .setInsetsIgnoringVisibility(displayCutout(), Insets.of(20, 30, 20, 30))
                 .build());
         mSpyImageView.onApplyWindowInsets(WindowInsets.CONSUMED);
 
-        assertNotEquals(oldDraggableBounds, mMagnificationModeSwitch.mDraggableWindowBounds);
+        assertNotEquals(oldDraggableBounds, mMagnificationPanelButton.mDraggableWindowBounds);
     }
 
     @Test
     public void onWindowBoundsChanged_buttonIsShowing_draggableBoundsChanged() {
         mWindowManager.setWindowBounds(new Rect(0, 0, 800, 1000));
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
-        final Rect oldDraggableBounds = new Rect(mMagnificationModeSwitch.mDraggableWindowBounds);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        final Rect oldDraggableBounds = new Rect(mMagnificationPanelButton.mDraggableWindowBounds);
 
         mWindowManager.setWindowBounds(new Rect(0, 0, 1000, 800));
         mSpyImageView.onApplyWindowInsets(WindowInsets.CONSUMED);
 
-        assertNotEquals(oldDraggableBounds, mMagnificationModeSwitch.mDraggableWindowBounds);
+        assertNotEquals(oldDraggableBounds, mMagnificationPanelButton.mDraggableWindowBounds);
     }
 
     @Test
     public void onDraggingGestureFinish_buttonIsShowing_stickToRightEdge() {
         final int windowHalfWidth =
                 mWindowManager.getCurrentWindowMetrics().getBounds().width() / 2;
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
 
         // Drag button to right side on screen
         final int offset = ViewConfiguration.get(mContext).getScaledTouchSlop() + 10;
@@ -368,7 +368,7 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
 
     @Test
     public void performSingleTap_fullscreenMode_callbackTriggered() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
         resetAndStubMockImageViewAndAnimator();
 
         // Perform a single-tap
@@ -384,7 +384,7 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
 
     @Test
     public void sendDownEvent_fullscreenMode_fadeOutAnimationIsNull() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
         resetAndStubMockImageViewAndAnimator();
 
         final long downTime = SystemClock.uptimeMillis();
@@ -396,7 +396,7 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
 
     @Test
     public void sendDownEvent_fullscreenModeAndFadingOut_cancelAnimation() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
         executeFadeOutAnimation();
         resetAndStubMockImageViewAndAnimator();
 
@@ -409,7 +409,7 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
 
     @Test
     public void performDragging_showMagnificationButton_updateViewLayout() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
         resetAndStubMockImageViewAndAnimator();
 
         // Perform dragging
@@ -434,7 +434,7 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
 
     @Test
     public void performSingleTapActionCanceled_showButtonAnimation() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
         resetAndStubMockImageViewAndAnimator();
 
         final long downTime = SystemClock.uptimeMillis();
@@ -450,7 +450,7 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
 
     @Test
     public void performDraggingActionCanceled_showButtonAnimation() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
         resetAndStubMockImageViewAndAnimator();
 
         // Perform dragging
@@ -470,7 +470,7 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
 
     @Test
     public void initializeA11yNode_showWindowModeButton_expectedValues() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
         final AccessibilityNodeInfo nodeInfo = new AccessibilityNodeInfo();
 
         mSpyImageView.onInitializeAccessibilityNodeInfo(nodeInfo);
@@ -503,7 +503,7 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
 
     @Test
     public void performClickA11yActions_showWindowModeButton_callbackTriggered() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
         resetAndStubMockImageViewAndAnimator();
 
         mSpyImageView.performAccessibilityAction(
@@ -514,7 +514,7 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
 
     @Test
     public void performMoveLeftA11yAction_showButtonAtRightEdge_moveToLeftEdge() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
 
         mSpyImageView.performAccessibilityAction(
                 R.id.accessibility_action_move_left, null);
@@ -524,11 +524,11 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
 
     @Test
     public void showButton_showFadeOutAnimation_fadeOutAnimationCanceled() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
         assertShowFadingAnimation(FADE_OUT_ALPHA);
         resetAndStubMockImageViewAndAnimator();
 
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
 
         verify(mViewPropertyAnimator).cancel();
         assertEquals(1f, mSpyImageView.getAlpha());
@@ -537,7 +537,7 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
 
     @Test
     public void showButton_hasAccessibilityWindowTitle() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
 
         final WindowManager.LayoutParams layoutPrams =
                 mWindowManager.getLayoutParamsFromAttachedView();
@@ -549,19 +549,19 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
 
     @Test
     public void showButton_registerComponentCallbacks() {
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
 
-        verify(mContext).registerComponentCallbacks(mMagnificationModeSwitch);
+        verify(mContext).registerComponentCallbacks(mMagnificationPanelButton);
     }
 
     @Test
     public void onLocaleChanged_buttonIsShowing_updateA11yWindowTitle() {
         final String newA11yWindowTitle = "new a11y window title";
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
 
         getContext().getOrCreateTestableResources().addOverride(
                 com.android.internal.R.string.android_system_label, newA11yWindowTitle);
-        mMagnificationModeSwitch.onConfigurationChanged(ActivityInfo.CONFIG_LOCALE);
+        mMagnificationPanelButton.onConfigurationChanged(ActivityInfo.CONFIG_LOCALE);
 
         final WindowManager.LayoutParams layoutParams =
                 mWindowManager.getLayoutParamsFromAttachedView();
@@ -572,8 +572,8 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
     @Test
     public void onRotationChanged_buttonIsShowing_expectedYPosition() {
         final Rect windowBounds = mWindowManager.getCurrentWindowMetrics().getBounds();
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
-        final Rect oldDraggableBounds = new Rect(mMagnificationModeSwitch.mDraggableWindowBounds);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        final Rect oldDraggableBounds = new Rect(mMagnificationPanelButton.mDraggableWindowBounds);
         final float windowHeightFraction =
                 (float) (mWindowManager.getLayoutParamsFromAttachedView().y
                         - oldDraggableBounds.top) / oldDraggableBounds.height();
@@ -581,11 +581,11 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
         // The window bounds and the draggable bounds are changed due to the rotation change.
         final Rect newWindowBounds = new Rect(0, 0, windowBounds.height(), windowBounds.width());
         mWindowManager.setWindowBounds(newWindowBounds);
-        mMagnificationModeSwitch.onConfigurationChanged(ActivityInfo.CONFIG_ORIENTATION);
+        mMagnificationPanelButton.onConfigurationChanged(ActivityInfo.CONFIG_ORIENTATION);
 
         int expectedY = (int) (windowHeightFraction
-                * mMagnificationModeSwitch.mDraggableWindowBounds.height())
-                + mMagnificationModeSwitch.mDraggableWindowBounds.top;
+                * mMagnificationPanelButton.mDraggableWindowBounds.height())
+                + mMagnificationPanelButton.mDraggableWindowBounds.top;
         assertEquals(
                 "The Y position does not keep the same height ratio after the rotation changed.",
                 expectedY, mWindowManager.getLayoutParamsFromAttachedView().y);
@@ -594,8 +594,8 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
     @Test
     public void onScreenSizeChanged_buttonIsShowingOnTheRightSide_expectedPosition() {
         final Rect windowBounds = mWindowManager.getCurrentWindowMetrics().getBounds();
-        mMagnificationModeSwitch.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
-        final Rect oldDraggableBounds = new Rect(mMagnificationModeSwitch.mDraggableWindowBounds);
+        mMagnificationPanelButton.showButton(ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
+        final Rect oldDraggableBounds = new Rect(mMagnificationPanelButton.mDraggableWindowBounds);
         final float windowHeightFraction =
                 (float) (mWindowManager.getLayoutParamsFromAttachedView().y
                         - oldDraggableBounds.top) / oldDraggableBounds.height();
@@ -605,12 +605,12 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
         tmpRect.scale(2);
         final Rect newWindowBounds = new Rect(tmpRect);
         mWindowManager.setWindowBounds(newWindowBounds);
-        mMagnificationModeSwitch.onConfigurationChanged(ActivityInfo.CONFIG_SCREEN_SIZE);
+        mMagnificationPanelButton.onConfigurationChanged(ActivityInfo.CONFIG_SCREEN_SIZE);
 
-        final int expectedX = mMagnificationModeSwitch.mDraggableWindowBounds.right;
+        final int expectedX = mMagnificationPanelButton.mDraggableWindowBounds.right;
         final int expectedY = (int) (windowHeightFraction
-                * mMagnificationModeSwitch.mDraggableWindowBounds.height())
-                + mMagnificationModeSwitch.mDraggableWindowBounds.top;
+                * mMagnificationPanelButton.mDraggableWindowBounds.height())
+                + mMagnificationPanelButton.mDraggableWindowBounds.top;
         assertEquals(expectedX, mWindowManager.getLayoutParamsFromAttachedView().x);
         assertEquals(expectedY, mWindowManager.getLayoutParamsFromAttachedView().y);
     }
@@ -677,9 +677,9 @@ public class MagnificationModeSwitchTest extends SysuiTestCase {
 
     private void assertLayoutPosition(boolean toLeftScreenEdge) {
         final int expectedX =
-                toLeftScreenEdge ? mMagnificationModeSwitch.mDraggableWindowBounds.left
-                        : mMagnificationModeSwitch.mDraggableWindowBounds.right;
-        final int expectedY = mMagnificationModeSwitch.mDraggableWindowBounds.bottom;
+                toLeftScreenEdge ? mMagnificationPanelButton.mDraggableWindowBounds.left
+                        : mMagnificationPanelButton.mDraggableWindowBounds.right;
+        final int expectedY = mMagnificationPanelButton.mDraggableWindowBounds.bottom;
         final WindowManager.LayoutParams layoutParams =
                 mWindowManager.getLayoutParamsFromAttachedView();
         assertNotNull(layoutParams);

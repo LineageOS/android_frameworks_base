@@ -72,8 +72,6 @@
 static jclass class_gnssPowerStats;
 
 static jmethodID method_reportGnssPowerStats;
-static jmethodID method_reportNfwNotification;
-static jmethodID method_isInEmergencySession;
 static jmethodID method_gnssPowerStatsCtor;
 static jmethodID method_setSubHalPowerIndicationCapabilities;
 
@@ -206,12 +204,9 @@ static void android_location_gnss_hal_GnssNative_class_init_once(JNIEnv* env, jc
     android_location_gnss_hal_GnssNative_set_gps_service_handle();
 
     // Cache methodIDs and class IDs.
-    method_reportNfwNotification = env->GetMethodID(clazz, "reportNfwNotification",
-            "(Ljava/lang/String;BLjava/lang/String;BLjava/lang/String;BZZ)V");
     method_reportGnssPowerStats =
             env->GetMethodID(clazz, "reportGnssPowerStats",
                              "(Lcom/android/server/location/gnss/GnssPowerStats;)V");
-    method_isInEmergencySession = env->GetMethodID(clazz, "isInEmergencySession", "()Z");
 
     method_setSubHalPowerIndicationCapabilities =
             env->GetMethodID(clazz, "setSubHalPowerIndicationCapabilities", "(I)V");

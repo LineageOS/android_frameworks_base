@@ -127,17 +127,19 @@ public final class ContentSafetyManager {
         mContext = context;
         mService = service;
         mRestrictionService = restrictionService;
-        mMimeTypesCache = new IpcDataCache<>(
-                MAX_CACHE_SIZE,
-                IpcDataCache.MODULE_SYSTEM,
-                CACHE_MODULE,
-                CACHE_API_NAME,
-                mMimeTypesQueryHandler);
+        mMimeTypesCache =
+                new IpcDataCache<>(
+                        MAX_CACHE_SIZE,
+                        IpcDataCache.MODULE_SYSTEM,
+                        CACHE_MODULE,
+                        CACHE_API_NAME,
+                        mMimeTypesQueryHandler);
     }
 
     /**
      * Get package name configured for providing the remote implementation for the content safety
      * service.
+     *
      * @return empty string if the remote service is not configured or the package name.
      */
     @NonNull
@@ -157,6 +159,7 @@ public final class ContentSafetyManager {
     /**
      * Get package name configured for providing the remote implementation for the sandboxed
      * service.
+     *
      * @return empty string if the remote service is not configured or the package name.
      */
     @NonNull
@@ -175,6 +178,7 @@ public final class ContentSafetyManager {
 
     /**
      * Get package name configured for providing the remote implementation for the settings service.
+     *
      * @return empty string if the remote service is not configured or the package name.
      */
     @NonNull
@@ -191,54 +195,38 @@ public final class ContentSafetyManager {
         return result;
     }
 
-    /**
-     * Sensitive Content Warnings for images.
-     */
-    @Hide
-    public static final int SENSITIVE_IMAGE = 0;
+    /** Sensitive Content Warnings for images. */
+    @Hide public static final int SENSITIVE_IMAGE = 0;
 
-    /**
-     * Sensitive Content Warnings for videos.
-     */
-    @Hide
-    public static final int SENSITIVE_VIDEO = 1;
+    /** Sensitive Content Warnings for videos. */
+    @Hide public static final int SENSITIVE_VIDEO = 1;
 
-    /**
-     * List of available Safety Features.
-     */
+    /** List of available Safety Features. */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {SENSITIVE_IMAGE, SENSITIVE_VIDEO})
-    public @interface FeatureType { }
+    public @interface FeatureType {}
 
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_UNKNOWN = 0;
 
-    /**
-     * Indicates that the content check was successful and no sensitive content was detected.
-     */
+    /** Indicates that the content check was successful and no sensitive content was detected. */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_SUCCESS_NONE = 1;
 
-    /**
-     * Indicates that the content check was successful and sensitive content was detected.
-     */
+    /** Indicates that the content check was successful and sensitive content was detected. */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_SUCCESS_SENSITIVE = 2;
 
-    /**
-     * Indicates that SANDBOXED service failed due to unspecified internal error.
-     */
+    /** Indicates that SANDBOXED service failed due to unspecified internal error. */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_SANDBOXED_SERVICE_ERROR_UNKNOWN = 3;
 
-    /**
-     * Indicates that sandboxed service is not available and fail to connect.
-     */
+    /** Indicates that sandboxed service is not available and fail to connect. */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_SANDBOXED_SERVICE_ERROR_NOT_AVAILABLE = 4;
@@ -257,9 +245,7 @@ public final class ContentSafetyManager {
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_LOAD_FEATURE_ERROR = 6;
 
-    /**
-     * Indicates that downloaded feature from remote service is not opened with read-only mode.
-     */
+    /** Indicates that downloaded feature from remote service is not opened with read-only mode. */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_FEATURE_NOT_READ_ONLY_ERROR = 7;
@@ -272,9 +258,7 @@ public final class ContentSafetyManager {
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_PAYLOAD_NOT_READ_ONLY_ERROR = 8;
 
-    /**
-     * Indicates that the remote content safety service received a cancelled signal.
-     */
+    /** Indicates that the remote content safety service received a cancelled signal. */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_CHECK_CONTENT_CANCELLED = 9;
@@ -287,37 +271,27 @@ public final class ContentSafetyManager {
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_CHECK_CONTENT_ERROR = 10;
 
-    /**
-     * Indicates that trying to invoke the remote call checkContent failed.
-     */
+    /** Indicates that trying to invoke the remote call checkContent failed. */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_CHECK_CONTENT_INVOKE_ERROR = 11;
 
-    /**
-     * Indicates that trying to invoke the remote call getFeature failed.
-     */
+    /** Indicates that trying to invoke the remote call getFeature failed. */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_GET_FEATURE_INVOKE_ERROR = 12;
 
-    /**
-     * Indicates that to invoke the remote call loadFeature failed.
-     */
+    /** Indicates that to invoke the remote call loadFeature failed. */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_LOAD_FEATURE_INVOKE_ERROR = 13;
 
-    /**
-     * Indicates that the remote call getFeature failed due to internal error.
-     */
+    /** Indicates that the remote call getFeature failed due to internal error. */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_GET_FEATURE_INTERNAL_ERROR = 14;
 
-    /**
-     * Indicates that the remote call loadFeature failed due to internal error.
-     */
+    /** Indicates that the remote call loadFeature failed due to internal error. */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CONTENTSAFETY)
     public static final int CONTENT_SAFETY_LOAD_FEATURE_INTERNAL_ERROR = 15;
@@ -327,49 +301,44 @@ public final class ContentSafetyManager {
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             value = {
-                    CONTENT_SAFETY_UNKNOWN,
-                    CONTENT_SAFETY_SUCCESS_NONE,
-                    CONTENT_SAFETY_SUCCESS_SENSITIVE,
-                    CONTENT_SAFETY_SANDBOXED_SERVICE_ERROR_UNKNOWN,
-                    CONTENT_SAFETY_SANDBOXED_SERVICE_ERROR_NOT_AVAILABLE,
-                    CONTENT_SAFETY_GET_FEATURE_ERROR,
-                    CONTENT_SAFETY_LOAD_FEATURE_ERROR,
-                    CONTENT_SAFETY_FEATURE_NOT_READ_ONLY_ERROR,
-                    CONTENT_SAFETY_PAYLOAD_NOT_READ_ONLY_ERROR,
-                    CONTENT_SAFETY_CHECK_CONTENT_CANCELLED,
-                    CONTENT_SAFETY_CHECK_CONTENT_ERROR,
-                    CONTENT_SAFETY_CHECK_CONTENT_INVOKE_ERROR,
-                    CONTENT_SAFETY_GET_FEATURE_INVOKE_ERROR,
-                    CONTENT_SAFETY_LOAD_FEATURE_INVOKE_ERROR,
-                    CONTENT_SAFETY_GET_FEATURE_INTERNAL_ERROR,
-                    CONTENT_SAFETY_LOAD_FEATURE_INTERNAL_ERROR
+                CONTENT_SAFETY_UNKNOWN,
+                CONTENT_SAFETY_SUCCESS_NONE,
+                CONTENT_SAFETY_SUCCESS_SENSITIVE,
+                CONTENT_SAFETY_SANDBOXED_SERVICE_ERROR_UNKNOWN,
+                CONTENT_SAFETY_SANDBOXED_SERVICE_ERROR_NOT_AVAILABLE,
+                CONTENT_SAFETY_GET_FEATURE_ERROR,
+                CONTENT_SAFETY_LOAD_FEATURE_ERROR,
+                CONTENT_SAFETY_FEATURE_NOT_READ_ONLY_ERROR,
+                CONTENT_SAFETY_PAYLOAD_NOT_READ_ONLY_ERROR,
+                CONTENT_SAFETY_CHECK_CONTENT_CANCELLED,
+                CONTENT_SAFETY_CHECK_CONTENT_ERROR,
+                CONTENT_SAFETY_CHECK_CONTENT_INVOKE_ERROR,
+                CONTENT_SAFETY_GET_FEATURE_INVOKE_ERROR,
+                CONTENT_SAFETY_LOAD_FEATURE_INVOKE_ERROR,
+                CONTENT_SAFETY_GET_FEATURE_INTERNAL_ERROR,
+                CONTENT_SAFETY_LOAD_FEATURE_INTERNAL_ERROR
             })
-    public @interface CheckContentStatus{ }
+    public @interface CheckContentStatus {}
 
     /**
      * @deprecated Use {@link #requestCheckContent(List, Executor, CheckContentCallback)} instead.
-     *
-     * Checks an input asynchronously based on the provided params, and populate a response in
-     * a Map. Each featureType maps to a list of
-     * {@link CheckContentStatus} status codes. The order of the status codes is the same as
-     * the order of the input file descriptors.
-     *
+     *     <p>Checks an input asynchronously based on the provided params, and populate a response
+     *     in a Map. Each featureType maps to a list of {@link CheckContentStatus} status codes. The
+     *     order of the status codes is the same as the order of the input file descriptors.
      * @param featureType The safety feature type to run against the file.
      * @param input A map of list of ParcelFileDescriptors. keys should be a value of Feature Type.
-     *             this input MUST have been opened for read-only access and if not, the system
-     *              server will throw a {@link android.os.BadParcelableException}.
+     *     this input MUST have been opened for read-only access and if not, the system server will
+     *     throw a {@link android.os.BadParcelableException}.
      * @param cancellationSignal signal to invoke cancellation or
      * @param callbackExecutor executor to run the callback on.
-     * @param checkContentConsumer to consume the returning checkContent results. Keys should be
-     *                            a value of Feature Type. Values should be a list of integer
-     *                            values correspond to the execution status defined by final
-     *                            integers {@code CONTENT_SAFETY_CHECK_CONTENT_*},
-     *                            {@code CONTENT_SAFETY_GET_FEATURE_*}, and
-     *                             {@code CONTENT_SAFETY_LOAD_FEATURE_*} which correspond to the
-     *                            result of each given parcelFileDescriptor.
-     *                             The order should be maintained the same as it is received.
-     * @throws IllegalArgumentException If the provided feature is invalid or failed to
-     *     check content.
+     * @param checkContentConsumer to consume the returning checkContent results. Keys should be a
+     *     value of Feature Type. Values should be a list of integer values correspond to the
+     *     execution status defined by final integers {@code CONTENT_SAFETY_CHECK_CONTENT_*}, {@code
+     *     CONTENT_SAFETY_GET_FEATURE_*}, and {@code CONTENT_SAFETY_LOAD_FEATURE_*} which correspond
+     *     to the result of each given parcelFileDescriptor. The order should be maintained the same
+     *     as it is received.
+     * @throws IllegalArgumentException If the provided feature is invalid or failed to check
+     *     content.
      */
     @Deprecated
     @SystemApi
@@ -381,31 +350,33 @@ public final class ContentSafetyManager {
             @Nullable CancellationSignal cancellationSignal,
             @NonNull @CallbackExecutor Executor callbackExecutor,
             @NonNull
-            Consumer<Map<Integer, List<@CheckContentStatus Integer>>>
-                    checkContentConsumer) {
+                    Consumer<Map<Integer, List<@CheckContentStatus Integer>>>
+                            checkContentConsumer) {
         try {
-            ICheckContentCallback callback = new ICheckContentCallback.Stub() {
-                @Override
-                public void onResult(
-                        Bundle resultBundle) {
-                            Binder.withCleanCallingIdentity(() ->
-                                    callbackExecutor.execute(() -> {
-                                        Map<Integer, List<Integer>> resultMap =
-                                                unpackMapFromBundle(resultBundle);
-                                        checkContentConsumer.accept(resultMap);
-                                    }));
-                }
+            ICheckContentCallback callback =
+                    new ICheckContentCallback.Stub() {
+                        @Override
+                        public void onResult(Bundle resultBundle) {
+                            Binder.withCleanCallingIdentity(
+                                    () ->
+                                            callbackExecutor.execute(
+                                                    () -> {
+                                                        Map<Integer, List<Integer>> resultMap =
+                                                                unpackMapFromBundle(resultBundle);
+                                                        checkContentConsumer.accept(resultMap);
+                                                    }));
+                        }
 
-                @Override
-                public void onClassification(List<ContentClassificationResult> results) {
-                    // No-op as this API is deprecated.
-                }
+                        @Override
+                        public void onClassification(List<ContentClassificationResult> results) {
+                            // No-op as this API is deprecated.
+                        }
 
-                @Override
-                public void onClassificationComplete() {
-                    // No-op as this API is deprecated.
-                }
-            };
+                        @Override
+                        public void onClassificationComplete() {
+                            // No-op as this API is deprecated.
+                        }
+                    };
 
             mService.requestCheckContent(
                     featureType,
@@ -423,7 +394,6 @@ public final class ContentSafetyManager {
      * @param content the list of content to be classified
      * @param executor the {@code Executor} to call the callback on
      * @param callback the callback to deliver classification results
-     *
      */
     @SystemApi
     @FlaggedApi(FLAG_CONTENT_SAFETY_API_V2)
@@ -434,8 +404,7 @@ public final class ContentSafetyManager {
             @NonNull CheckContentCallback callback) {
         try {
             mService.requestClassification(
-                    content,
-                    new CheckContentCallbackDelegate(executor, callback));
+                    content, new CheckContentCallbackDelegate(executor, callback));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -445,22 +414,22 @@ public final class ContentSafetyManager {
         private final Executor mExecutor;
         private final CheckContentCallback mCallback;
 
-        CheckContentCallbackDelegate(@NonNull Executor executor,
-                @NonNull CheckContentCallback callback) {
+        CheckContentCallbackDelegate(
+                @NonNull Executor executor, @NonNull CheckContentCallback callback) {
             mExecutor = executor;
             mCallback = callback;
         }
 
         @Override
         public void onClassification(List<ContentClassificationResult> results) {
-            Binder.withCleanCallingIdentity(() ->
-                    mExecutor.execute(() -> mCallback.onClassification(results)));
+            Binder.withCleanCallingIdentity(
+                    () -> mExecutor.execute(() -> mCallback.onClassification(results)));
         }
 
         @Override
         public void onClassificationComplete() {
-            Binder.withCleanCallingIdentity(() ->
-                    mExecutor.execute(() -> mCallback.onClassificationComplete()));
+            Binder.withCleanCallingIdentity(
+                    () -> mExecutor.execute(() -> mCallback.onClassificationComplete()));
         }
 
         @Override
@@ -475,10 +444,10 @@ public final class ContentSafetyManager {
             try {
                 ArrayList<Integer> statusCodes = input.getIntegerArrayList(key);
                 if (statusCodes != null) {
-                    map.putIfAbsent(Integer.parseInt(key),
-                            new ArrayList<>(statusCodes));
+                    map.putIfAbsent(Integer.parseInt(key), new ArrayList<>(statusCodes));
                 } else {
-                    Log.w(TAG,
+                    Log.w(
+                            TAG,
                             "Bundle retrieved from remote service contains invalid Integer "
                                     + "ArrayList");
                 }
@@ -492,9 +461,8 @@ public final class ContentSafetyManager {
 
     private Bundle packMapIntoBundle(Map<Integer, List<ParcelFileDescriptor>> input) {
         Bundle bundle = new Bundle();
-        for (Integer key: input.keySet()) {
-            bundle.putParcelableArrayList(Integer.toString(key),
-                    new ArrayList<>(input.get(key)));
+        for (Integer key : input.keySet()) {
+            bundle.putParcelableArrayList(Integer.toString(key), new ArrayList<>(input.get(key)));
         }
         return bundle;
     }
@@ -534,24 +502,32 @@ public final class ContentSafetyManager {
             @FeatureType int featureType,
             @Nullable CancellationSignal cancellationSignal,
             @NonNull @CallbackExecutor Executor callbackExecutor,
-            @NonNull OutcomeReceiver<Boolean, FeatureException>
-                    isFeatureEnabledOutcomeReceiver) {
+            @NonNull OutcomeReceiver<Boolean, FeatureException> isFeatureEnabledOutcomeReceiver) {
         try {
-            IIsFeatureEnabledCallback callback = new IIsFeatureEnabledCallback.Stub() {
-                @Override
-                public void onSuccess(boolean isFeatureEnabledResult) {
-                    Binder.withCleanCallingIdentity(() -> callbackExecutor.execute(
-                            () -> isFeatureEnabledOutcomeReceiver
-                                    .onResult(isFeatureEnabledResult)));
-                }
+            IIsFeatureEnabledCallback callback =
+                    new IIsFeatureEnabledCallback.Stub() {
+                        @Override
+                        public void onSuccess(boolean isFeatureEnabledResult) {
+                            Binder.withCleanCallingIdentity(
+                                    () ->
+                                            callbackExecutor.execute(
+                                                    () ->
+                                                            isFeatureEnabledOutcomeReceiver
+                                                                    .onResult(
+                                                                            isFeatureEnabledResult)));
+                        }
 
-                @Override
-                public void onFailure(int errorCode) {
-                    Binder.withCleanCallingIdentity(() -> callbackExecutor.execute(
-                            () -> isFeatureEnabledOutcomeReceiver
-                                    .onError(new FeatureException(errorCode))));
-                }
-            };
+                        @Override
+                        public void onFailure(int errorCode) {
+                            Binder.withCleanCallingIdentity(
+                                    () ->
+                                            callbackExecutor.execute(
+                                                    () ->
+                                                            isFeatureEnabledOutcomeReceiver.onError(
+                                                                    new FeatureException(
+                                                                            errorCode))));
+                        }
+                    };
 
             mService.requestIsFeatureEnabled(
                     featureType,
@@ -576,9 +552,7 @@ public final class ContentSafetyManager {
         return result != null ? result : Collections.emptyList();
     }
 
-    /**
-     * Clears the in-process cache for supported MIME types.
-     */
+    /** Clears the in-process cache for supported MIME types. */
     @Hide
     @VisibleForTesting
     public static void clearCache() {
@@ -588,6 +562,7 @@ public final class ContentSafetyManager {
 
     /**
      * Called to cancel content classification for the provided {@link LocusId}s.
+     *
      * @param locusIds list of content IDs for which classification should be cancelled
      */
     @FlaggedApi(FLAG_CONTENT_SAFETY_API_V2)
@@ -601,12 +576,12 @@ public final class ContentSafetyManager {
     }
 
     /**
-     * ParcelFileDescriptors annotated with this type will be validated that they are
-     * in-effect read-only when passed via Binder IPC for example
-     *  {@link android.os.ParcelFileDescriptor#MODE_READ_ONLY}
+     * ParcelFileDescriptors annotated with this type will be validated that they are in-effect
+     * read-only when passed via Binder IPC for example {@link
+     * android.os.ParcelFileDescriptor#MODE_READ_ONLY}
      *
-     * The system-server might throw a {@link android.os.BadParcelableException}
-     * if the validation fails.
+     * <p>The system-server might throw a {@link android.os.BadParcelableException} if the
+     * validation fails.
      */
     @Hide
     @Target({ElementType.PARAMETER, ElementType.FIELD})
@@ -639,9 +614,9 @@ public final class ContentSafetyManager {
             executor.execute(
                     () ->
                             callback.onContentClassification(
-                                     new ContentClassificationResult(
-                                             content.getId(),
-                                             ContentClassificationResult.TYPE_UNCLASSIFIED)));
+                                    new ContentClassificationResult(
+                                            content.getId(),
+                                            ContentClassificationResult.TYPE_UNCLASSIFIED)));
             return;
         }
 
@@ -660,7 +635,8 @@ public final class ContentSafetyManager {
         private final LocusId mLocusId;
         private final ContentClassificationCallback mCallback;
 
-        ClassificationCallbackDelegate(@NonNull Executor executor,
+        ClassificationCallbackDelegate(
+                @NonNull Executor executor,
                 @NonNull LocusId locusId,
                 @NonNull ContentClassificationCallback callback) {
             mExecutor = executor;
@@ -670,16 +646,21 @@ public final class ContentSafetyManager {
 
         @Override
         public void onResult(ContentClassificationResult result) {
-            Binder.withCleanCallingIdentity(() ->
-                    mExecutor.execute(() -> mCallback.onContentClassification(result)));
+            Binder.withCleanCallingIdentity(
+                    () -> mExecutor.execute(() -> mCallback.onContentClassification(result)));
         }
 
         @Override
         public void onError(int error, String message) {
-            Binder.withCleanCallingIdentity(() ->
-                    mExecutor.execute(() -> mCallback.onContentClassification(
-                            new ContentClassificationResult(mLocusId,
-                                    ContentClassificationResult.TYPE_UNCLASSIFIED))));
+            Binder.withCleanCallingIdentity(
+                    () ->
+                            mExecutor.execute(
+                                    () ->
+                                            mCallback.onContentClassification(
+                                                    new ContentClassificationResult(
+                                                            mLocusId,
+                                                            ContentClassificationResult
+                                                                    .TYPE_UNCLASSIFIED))));
         }
     }
 
@@ -739,9 +720,7 @@ public final class ContentSafetyManager {
         return null;
     }
 
-    /**
-     * Returns whether content safety sandbox bypassing is allowed.
-     */
+    /** Returns whether content safety sandbox bypassing is allowed. */
     @TestApi
     @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
     @UserHandleAware(requiresPermissionIfNotCaller = Manifest.permission.INTERACT_ACROSS_USERS)
@@ -757,9 +736,7 @@ public final class ContentSafetyManager {
         return false;
     }
 
-    /**
-     * Sets whether content safety sandbox bypassing is allowed.
-     */
+    /** Sets whether content safety sandbox bypassing is allowed. */
     @TestApi
     @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
     @UserHandleAware(requiresPermissionIfNotCaller = Manifest.permission.INTERACT_ACROSS_USERS)
@@ -775,9 +752,7 @@ public final class ContentSafetyManager {
         }
     }
 
-    /**
-     * Returns whether content safety role qualification bypassing is allowed.
-     */
+    /** Returns whether content safety role qualification bypassing is allowed. */
     @SystemApi
     @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
     @RequiresPermission(MANAGE_ROLE_HOLDERS)
@@ -792,9 +767,7 @@ public final class ContentSafetyManager {
         return false;
     }
 
-    /**
-     * Sets whether content safety role qualification bypassing is allowed.
-     */
+    /** Sets whether content safety role qualification bypassing is allowed. */
     @TestApi
     @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
     @RequiresPermission(BYPASS_ROLE_QUALIFICATION)

@@ -71,6 +71,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.OutcomeReceiver;
 import android.os.ParcelFileDescriptor;
+import android.os.ParcelUuid;
 import android.os.PersistableBundle;
 import android.os.RemoteException;
 import android.os.UserHandle;
@@ -97,6 +98,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -2681,30 +2683,30 @@ public final class CompanionDeviceManager {
     }
 
     /**
-     * Returns the association with the given obfuscated id for internal system use.
+     * Returns the association with the given association token for internal system use.
      *
-     * @param obfuscatedId the obfuscated id of the association.
+     * @param associationToken the association token of the association.
      */
     @Hide
     @RequiresPermission(Manifest.permission.ACCESS_COMPANION_INFO)
     @Nullable
-    public AssociationInfo getAssociationByObfuscatedId(@NonNull String obfuscatedId) {
-        return getAssociationByObfuscatedId(mContext.getUserId(), obfuscatedId);
+    public AssociationInfo getAssociationByAssociationToken(@NonNull UUID associationToken) {
+        return getAssociationByAssociationToken(mContext.getUserId(), associationToken);
     }
 
     /**
-     * Per-user variant of {@link CompanionDeviceManager#getAssociationByObfuscatedId(String)}
+     * Per-user variant of {@link CompanionDeviceManager#getAssociationByAssociationToken(UUID)}
      * for internal system use.
      */
     @Hide
     @RequiresPermission(Manifest.permission.ACCESS_COMPANION_INFO)
     @Nullable
-    public AssociationInfo getAssociationByObfuscatedId(@UserIdInt int userId,
-            @NonNull String obfuscatedId) {
-        Objects.requireNonNull(obfuscatedId, "ObfuscatedId cannot be null.");
+    public AssociationInfo getAssociationByAssociationToken(@UserIdInt int userId,
+            @NonNull UUID associationToken) {
+        Objects.requireNonNull(associationToken, "associationToken cannot be null.");
 
         try {
-            return mService.getAssociationByObfuscatedId(userId, obfuscatedId);
+            return mService.getAssociationByAssociationToken(userId, new ParcelUuid(associationToken));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

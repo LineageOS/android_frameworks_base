@@ -3671,7 +3671,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
     }
 
     private boolean clearApplicationUserDataLIF(@NonNull Computer snapshot, String packageName,
-            int userId, boolean restorePregrantedPermissions) {
+            int userId, boolean keepSystemState, boolean restorePregrantedPermissions) {
         if (packageName == null) {
             Slog.w(TAG, "Attempt to delete null packageName.");
             return false;
@@ -3683,7 +3683,12 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             Slog.w(TAG, "Package named '" + packageName + "' doesn't exist.");
             return false;
         }
-        mPermissionManager.resetRuntimePermissions(pkg, userId, restorePregrantedPermissions);
+        if (!keepSystemState) {
+            mPermissionManager.resetRuntimePermissions(pkg, userId, restorePregrantedPermissions);
+        } else {
+            Slog.i(TAG, "Skipping resetRuntimePermissions for " + packageName
+                    + " because keepSystemState is true");
+        }
 
         mAppDataHelper.clearAppDataLIF(pkg, userId,
                 FLAG_STORAGE_DE | FLAG_STORAGE_CE | FLAG_STORAGE_EXTERNAL);
@@ -5319,7 +5324,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         @Override
         public void clearApplicationUserData(final String packageName,
                 final IPackageDataObserver observer, final int userId,
-                boolean restorePregrantedPermissions) {
+                boolean keepSystemState, boolean restorePregrantedPermissions) {
             clearApplicationUserData_enforcePermission();
 
             final int callingUid = Binder.getCallingUid();
@@ -5379,7 +5384,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                             /* waitAppKilled= */ true)) {
                         try (PackageManagerTracedLock installLock = mInstallLock.acquireLock()) {
                             succeeded = clearApplicationUserDataLIF(snapshotComputer(), packageName,
-                                    userId, restorePregrantedPermissions);
+                                    userId, keepSystemState, restorePregrantedPermissions);
                         }
                         mInstantAppRegistry.deleteInstantApplicationMetadata(packageName, userId);
                         synchronized (mLock) {

@@ -32,7 +32,6 @@ import android.os.SystemClock;
 import android.telecom.Connection.VideoProvider;
 import android.util.ArraySet;
 
-import com.android.server.telecom.flags.Flags;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -1429,7 +1428,6 @@ public abstract class Conference extends Conferenceable {
      * Called by a {@link ConnectionService} to notify Telecom that a {@link Conference#onMerge()}
      * request failed.
      */
-    @FlaggedApi(Flags.FLAG_CONFERENCE_MODIFY_MERGE_FAIL)
     public void notifyConferenceMergeFailed() {
         for (Listener l : mListeners) {
             l.onConferenceMergeFailed(this);

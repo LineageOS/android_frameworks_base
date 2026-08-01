@@ -66,8 +66,10 @@ import com.android.systemui.qs.pipeline.domain.interactor.currentTilesInteractor
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.res.R
 import com.android.systemui.scene.ui.composable.WithSceneContainerPreloadedResources
+import com.android.systemui.scene.ui.viewmodel.sceneContainerPreloadedResourcesViewModel
 import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
+import com.android.systemui.statusbar.notification.ui.viewbinder.sharedNotificationContainerBinderNotifier
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.testKosmos
 import com.android.systemui.util.FixedActivitySizeComposeTestRule
@@ -110,7 +112,11 @@ class QuickSettingsShadeOverlayTest : SysuiTestCase() {
                 @Composable {
                     PlatformTheme {
                         WithStatusIconContext(kosmos.tintedIconManagerFactory) {
-                            WithSceneContainerPreloadedResources {
+                            WithSceneContainerPreloadedResources(
+                                viewModel = kosmos.sceneContainerPreloadedResourcesViewModel,
+                                sharedNotificationContainerBinderNotifier =
+                                    kosmos.sharedNotificationContainerBinderNotifier,
+                            ) {
                                 with(kosmos.quickSettingsShadeOverlay) {
                                     TestContentScope { Content(Modifier) }
                                 }
@@ -138,262 +144,251 @@ class QuickSettingsShadeOverlayTest : SysuiTestCase() {
     @Test
     // TODO(b/485387343): Re-enable this test on desktop once the
     // SystemUITests_desktop is fixed.
-    fun testBrightnessSlider() =
-        kosmos.runTest {
-            composeTestRule.setQSShadeOverlay()
-            composeTestRule.waitForIdle()
+    fun testBrightnessSlider() = kosmos.runTest {
+        composeTestRule.setQSShadeOverlay()
+        composeTestRule.waitForIdle()
 
-            composeTestRule.apply {
-                // Verify the brightness slider's height.
-                onNodeWithTag(resIdToTestTag("slider"))
-                    .assertHeightIsEqualTo(if (DesktopSizing.isEnabled) 48.dp else 52.dp)
+        composeTestRule.apply {
+            // Verify the brightness slider's height.
+            onNodeWithTag(resIdToTestTag("slider"))
+                .assertHeightIsEqualTo(if (DesktopSizing.isEnabled) 48.dp else 52.dp)
 
-                // Verify the brightness slider's vertical padding.
-                val brightnessSliderNode = onNodeWithTag(resIdToTestTag("brightness_slider"))
-                val sliderBoundsInRoot = brightnessSliderNode.getBoundsInRoot()
-                val sliderContainerBoundsInRoot = brightnessSliderNode.onParent().getBoundsInRoot()
-                val expectValue = if (DesktopSizing.isEnabled) 0.dp else 6.dp
-                assertEquals(expectValue, sliderBoundsInRoot.top - sliderContainerBoundsInRoot.top)
-            }
+            // Verify the brightness slider's vertical padding.
+            val brightnessSliderNode = onNodeWithTag(resIdToTestTag("brightness_slider"))
+            val sliderBoundsInRoot = brightnessSliderNode.getBoundsInRoot()
+            val sliderContainerBoundsInRoot = brightnessSliderNode.onParent().getBoundsInRoot()
+            val expectValue = if (DesktopSizing.isEnabled) 0.dp else 6.dp
+            assertEquals(expectValue, sliderBoundsInRoot.top - sliderContainerBoundsInRoot.top)
         }
+    }
 
     @Test
     // TODO(b/485387343): Re-enable this test on desktop once the
     // SystemUITests_desktop is fixed.
-    fun testSmallTileSize() =
-        kosmos.runTest {
-            currentTilesInteractor.setTiles(listOf(TileSpec.create("airplane")))
+    fun testSmallTileSize() = kosmos.runTest {
+        currentTilesInteractor.setTiles(listOf(TileSpec.create("airplane")))
 
-            composeTestRule.setQSShadeOverlay()
-            composeTestRule.waitForIdle()
+        composeTestRule.setQSShadeOverlay()
+        composeTestRule.waitForIdle()
 
-            composeTestRule
-                .onNodeWithTag("element:airplane")
-                .assertHeightIsEqualTo(if (DesktopSizing.isEnabled) 56.dp else 72.dp)
+        composeTestRule
+            .onNodeWithTag("element:airplane")
+            .assertHeightIsEqualTo(if (DesktopSizing.isEnabled) 56.dp else 72.dp)
 
-            composeTestRule
-                .onNodeWithTag(resIdToTestTag("qs_tile_icon"), useUnmergedTree = true)
-                .assertHeightIsEqualTo(if (DesktopSizing.isEnabled) 24.dp else 32.dp)
+        composeTestRule
+            .onNodeWithTag(resIdToTestTag("qs_tile_icon"), useUnmergedTree = true)
+            .assertHeightIsEqualTo(if (DesktopSizing.isEnabled) 24.dp else 32.dp)
 
-            // Verify the QS shade overlay's width.
-            composeTestRule
-                .onNodeWithTag(resIdToTestTag("quick_settings_panel"))
-                .assertWidthIsEqualTo(if (DesktopSizing.isEnabled) 376.dp else 474.dp)
-        }
-
-    @Test
-    // TODO(b/485387343): Re-enable this test on desktop once the
-    // SystemUITests_desktop is fixed.
-    fun testLargeTileSize() =
-        kosmos.runTest {
-            iconTilesInteractor.setLargeTiles(defaultLargeTilesRepository.defaultLargeTiles)
-            currentTilesInteractor.setTiles(listOf(TileSpec.create("dnd")))
-
-            composeTestRule.setQSShadeOverlay()
-            composeTestRule.waitForIdle()
-
-            composeTestRule
-                .onNodeWithTag("element:dnd")
-                .assertHeightIsEqualTo(if (DesktopSizing.isEnabled) 56.dp else 72.dp)
-
-            composeTestRule
-                .onNodeWithTag(resIdToTestTag("qs_tile_icon"), useUnmergedTree = true)
-                .assertHeightIsEqualTo(if (DesktopSizing.isEnabled) 20.dp else 28.dp)
-        }
+        // Verify the QS shade overlay's width.
+        composeTestRule
+            .onNodeWithTag(resIdToTestTag("quick_settings_panel"))
+            .assertWidthIsEqualTo(if (DesktopSizing.isEnabled) 376.dp else 474.dp)
+    }
 
     @Test
     // TODO(b/485387343): Re-enable this test on desktop once the
     // SystemUITests_desktop is fixed.
-    fun testToolbar() =
-        kosmos.runTest {
-            composeTestRule.setQSShadeOverlay()
-            composeTestRule.awaitIdle()
+    fun testLargeTileSize() = kosmos.runTest {
+        iconTilesInteractor.setLargeTiles(defaultLargeTilesRepository.defaultLargeTiles)
+        currentTilesInteractor.setTiles(listOf(TileSpec.create("dnd")))
 
-            // Verify the toolbar's height.
-            composeTestRule
-                .onNodeWithTag(resIdToTestTag("quick_settings_toolbar"))
-                .assertHeightIsEqualTo(if (DesktopSizing.isEnabled) 36.dp else 48.dp)
+        composeTestRule.setQSShadeOverlay()
+        composeTestRule.waitForIdle()
 
-            // Verify the toolbar button's height.
-            composeTestRule
-                .onNodeWithTag(resIdToTestTag("settings_button_container"))
-                .assertHeightIsEqualTo(if (DesktopSizing.isEnabled) 36.dp else 40.dp)
-        }
+        composeTestRule
+            .onNodeWithTag("element:dnd")
+            .assertHeightIsEqualTo(if (DesktopSizing.isEnabled) 56.dp else 72.dp)
+
+        composeTestRule
+            .onNodeWithTag(resIdToTestTag("qs_tile_icon"), useUnmergedTree = true)
+            .assertHeightIsEqualTo(if (DesktopSizing.isEnabled) 20.dp else 28.dp)
+    }
+
+    @Test
+    // TODO(b/485387343): Re-enable this test on desktop once the
+    // SystemUITests_desktop is fixed.
+    fun testToolbar() = kosmos.runTest {
+        composeTestRule.setQSShadeOverlay()
+        composeTestRule.awaitIdle()
+
+        // Verify the toolbar's height.
+        composeTestRule
+            .onNodeWithTag(resIdToTestTag("quick_settings_toolbar"))
+            .assertHeightIsEqualTo(if (DesktopSizing.isEnabled) 36.dp else 48.dp)
+
+        // Verify the toolbar button's height.
+        composeTestRule
+            .onNodeWithTag(resIdToTestTag("settings_button_container"))
+            .assertHeightIsEqualTo(if (DesktopSizing.isEnabled) 36.dp else 40.dp)
+    }
 
     @Test
     // TODO(b/485387343): Re-enable this test on desktop once the
     // SystemUITests_desktop is fixed.
     @EnableFlags(FLAG_QS_TILE_DETAILED_VIEW, FLAG_EXPANDED_AUDIO_DETAILED_VIEW)
-    fun testVolumeSlider() =
-        kosmos.runTest {
-            composeTestRule.setQSShadeOverlay()
-            composeTestRule.waitForIdle()
+    fun testVolumeSlider() = kosmos.runTest {
+        composeTestRule.setQSShadeOverlay()
+        composeTestRule.waitForIdle()
 
-            // Verify the slider's height. "Media" is the tag of the volume slider.
-            composeTestRule
-                .onNodeWithTag(resIdToTestTag("Media"))
-                .assertHeightIsEqualTo(if (DesktopSizing.isEnabled) 48.dp else 52.dp)
-        }
-
-    @Test
-    fun testAccessibilityPaneTitle() =
-        kosmos.runTest {
-            composeTestRule.setQSShadeOverlay()
-            composeTestRule.waitForIdle()
-
-            val expectedTitle = mContext.getString(R.string.accessibility_desc_quick_settings)
-            composeTestRule
-                .onNodeWithTag(resIdToTestTag("quick_settings_container"))
-                .assert(hasPaneTitle(expectedTitle))
-        }
+        // Verify the slider's height. "Media" is the tag of the volume slider.
+        composeTestRule
+            .onNodeWithTag(resIdToTestTag("Media"))
+            .assertHeightIsEqualTo(if (DesktopSizing.isEnabled) 48.dp else 52.dp)
+    }
 
     @Test
-    fun testAccessibilityPaneTitle_editing() =
-        kosmos.runTest {
-            kosmos.editModeViewModel.startEditing()
-            composeTestRule.setQSShadeOverlay()
-            composeTestRule.waitForIdle()
+    fun testAccessibilityPaneTitle() = kosmos.runTest {
+        composeTestRule.setQSShadeOverlay()
+        composeTestRule.waitForIdle()
 
-            val expectedTitle = mContext.getString(R.string.accessibility_desc_quick_settings_edit)
-            composeTestRule
-                .onNodeWithTag(resIdToTestTag("quick_settings_container"))
-                .assert(hasPaneTitle(expectedTitle))
-        }
+        val expectedTitle = mContext.getString(R.string.accessibility_desc_quick_settings)
+        composeTestRule
+            .onNodeWithTag(resIdToTestTag("quick_settings_container"))
+            .assert(hasPaneTitle(expectedTitle))
+    }
+
+    @Test
+    fun testAccessibilityPaneTitle_editing() = kosmos.runTest {
+        kosmos.editModeViewModel.startEditing()
+        composeTestRule.setQSShadeOverlay()
+        composeTestRule.waitForIdle()
+
+        val expectedTitle = mContext.getString(R.string.accessibility_desc_quick_settings_edit)
+        composeTestRule
+            .onNodeWithTag(resIdToTestTag("quick_settings_container"))
+            .assert(hasPaneTitle(expectedTitle))
+    }
 
     @Test
     @EnableFlags(FLAG_QS_TILE_DETAILED_VIEW, FLAG_DUAL_SHADE)
-    fun testAccessibilityPaneTitle_details() =
-        kosmos.runTest {
-            enableDualShade()
-            val fakeTitle = "Fake title"
-            val fakeSpec = TileSpec.create(fakeTitle)
-            currentTilesInteractor.setTiles(listOf(fakeSpec))
-            assertThat(currentTilesInteractor.currentTilesSpecs).hasSize(1)
+    fun testAccessibilityPaneTitle_details() = kosmos.runTest {
+        enableDualShade()
+        val fakeTitle = "Fake title"
+        val fakeSpec = TileSpec.create(fakeTitle)
+        currentTilesInteractor.setTiles(listOf(fakeSpec))
+        assertThat(currentTilesInteractor.currentTilesSpecs).hasSize(1)
 
-            composeTestRule.setQSShadeOverlay()
-            composeTestRule.waitForIdle()
+        composeTestRule.setQSShadeOverlay()
+        composeTestRule.waitForIdle()
 
-            kosmos.detailsViewModel.onTileClicked(fakeSpec)
-            assertThat(kosmos.detailsViewModel.activeTileDetails).isNotNull()
-            composeTestRule.waitForIdle()
+        kosmos.detailsViewModel.onTileClicked(fakeSpec)
+        assertThat(kosmos.detailsViewModel.activeTileDetails).isNotNull()
+        composeTestRule.waitForIdle()
 
-            composeTestRule
-                .onNodeWithTag(resIdToTestTag("quick_settings_container"))
-                .assert(hasPaneTitle(fakeTitle))
-        }
+        composeTestRule
+            .onNodeWithTag(resIdToTestTag("quick_settings_container"))
+            .assert(hasPaneTitle(fakeTitle))
+    }
 
     private fun hasPaneTitle(title: String): SemanticsMatcher =
         SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)
 
     @Test
     @EnableFlags(QsLayoutMode.FLAG_NAME)
-    fun testComponentOrderChanges() =
-        kosmos.runTest {
-            currentTilesInteractor.setTiles(listOf(TileSpec.create("airplane")))
-            kosmos.setFakeCurrentMediaData(listOf(kosmos.fakeActiveMediaData))
+    fun testComponentOrderChanges() = kosmos.runTest {
+        currentTilesInteractor.setTiles(listOf(TileSpec.create("airplane")))
+        kosmos.setFakeCurrentMediaData(listOf(kosmos.fakeActiveMediaData))
 
-            val order1 =
-                QsShadeComponentOrdering(
-                    listOf(
-                        QsShadeComponent.TILES_GRID,
-                        QsShadeComponent.MEDIA,
-                        QsShadeComponent.BRIGHTNESS,
-                    )
+        val order1 =
+            QsShadeComponentOrdering(
+                listOf(
+                    QsShadeComponent.TILES_GRID,
+                    QsShadeComponent.MEDIA,
+                    QsShadeComponent.BRIGHTNESS,
                 )
-            qsShadeComponentsInteractor.setQsDualShadeComponents(order1)
+            )
+        qsShadeComponentsInteractor.setQsDualShadeComponents(order1)
 
-            composeTestRule.setQSShadeOverlay()
-            composeTestRule.waitForIdle()
+        composeTestRule.setQSShadeOverlay()
+        composeTestRule.waitForIdle()
 
-            val tilesNode = composeTestRule.onNodeWithTag("element:airplane")
-            val mediaNode = composeTestRule.onNodeWithTag(resIdToTestTag("media_carousel"))
-            val brightnessNode = composeTestRule.onNodeWithTag(resIdToTestTag("brightness_slider"))
+        val tilesNode = composeTestRule.onNodeWithTag("element:airplane")
+        val mediaNode = composeTestRule.onNodeWithTag(resIdToTestTag("media_carousel"))
+        val brightnessNode = composeTestRule.onNodeWithTag(resIdToTestTag("brightness_slider"))
 
-            val tilesBounds1 = tilesNode.getBoundsInRoot()
-            val mediaBounds1 = mediaNode.getBoundsInRoot()
-            val brightnessBounds1 = brightnessNode.getBoundsInRoot()
+        val tilesBounds1 = tilesNode.getBoundsInRoot()
+        val mediaBounds1 = mediaNode.getBoundsInRoot()
+        val brightnessBounds1 = brightnessNode.getBoundsInRoot()
 
-            assertThat(tilesBounds1.top).isLessThan(mediaBounds1.top)
-            assertThat(mediaBounds1.top).isLessThan(brightnessBounds1.top)
+        assertThat(tilesBounds1.top).isLessThan(mediaBounds1.top)
+        assertThat(mediaBounds1.top).isLessThan(brightnessBounds1.top)
 
-            val order2 =
-                QsShadeComponentOrdering(
-                    listOf(
-                        QsShadeComponent.BRIGHTNESS,
-                        QsShadeComponent.MEDIA,
-                        QsShadeComponent.TILES_GRID,
-                    )
+        val order2 =
+            QsShadeComponentOrdering(
+                listOf(
+                    QsShadeComponent.BRIGHTNESS,
+                    QsShadeComponent.MEDIA,
+                    QsShadeComponent.TILES_GRID,
                 )
-            qsShadeComponentsInteractor.setQsDualShadeComponents(order2)
-            composeTestRule.waitForIdle()
+            )
+        qsShadeComponentsInteractor.setQsDualShadeComponents(order2)
+        composeTestRule.waitForIdle()
 
-            val tilesBounds2 = tilesNode.getBoundsInRoot()
-            val mediaBounds2 = mediaNode.getBoundsInRoot()
-            val brightnessBounds2 = brightnessNode.getBoundsInRoot()
+        val tilesBounds2 = tilesNode.getBoundsInRoot()
+        val mediaBounds2 = mediaNode.getBoundsInRoot()
+        val brightnessBounds2 = brightnessNode.getBoundsInRoot()
 
-            assertThat(brightnessBounds2.top).isLessThan(mediaBounds2.top)
-            assertThat(mediaBounds2.top).isLessThan(tilesBounds2.top)
-        }
+        assertThat(brightnessBounds2.top).isLessThan(mediaBounds2.top)
+        assertThat(mediaBounds2.top).isLessThan(tilesBounds2.top)
+    }
 
     @Test
     @EnableFlags(QsLayoutMode.FLAG_NAME)
-    fun testBrightnessVisibility_withManyTiles() =
-        kosmos.runTest {
-            // Set a lot of large tiles to make sure that the grid's height is taller than the
-            // viewport
-            val tileSpecs = (1..50).map { TileSpec.create("tile_$it") }
-            currentTilesInteractor.setTiles(tileSpecs)
-            iconTilesInteractor.setLargeTiles(tileSpecs.toSet())
+    fun testBrightnessVisibility_withManyTiles() = kosmos.runTest {
+        // Set a lot of large tiles to make sure that the grid's height is taller than the
+        // viewport
+        val tileSpecs = (1..50).map { TileSpec.create("tile_$it") }
+        currentTilesInteractor.setTiles(tileSpecs)
+        iconTilesInteractor.setLargeTiles(tileSpecs.toSet())
 
-            val order1 =
-                QsShadeComponentOrdering(
-                    listOf(
-                        QsShadeComponent.TILES_GRID,
-                        QsShadeComponent.MEDIA,
-                        QsShadeComponent.BRIGHTNESS,
-                    )
+        val order1 =
+            QsShadeComponentOrdering(
+                listOf(
+                    QsShadeComponent.TILES_GRID,
+                    QsShadeComponent.MEDIA,
+                    QsShadeComponent.BRIGHTNESS,
                 )
-            qsShadeComponentsInteractor.setQsDualShadeComponents(order1)
+            )
+        qsShadeComponentsInteractor.setQsDualShadeComponents(order1)
 
-            composeTestRule.setQSShadeOverlay()
-            composeTestRule.waitForIdle()
+        composeTestRule.setQSShadeOverlay()
+        composeTestRule.waitForIdle()
 
-            val brightnessSliderNode =
-                composeTestRule.onNodeWithTag(resIdToTestTag("brightness_slider"))
+        val brightnessSliderNode =
+            composeTestRule.onNodeWithTag(resIdToTestTag("brightness_slider"))
 
-            // Assert that brightness is visible with tiles above it
-            brightnessSliderNode.assertIsDisplayed()
+        // Assert that brightness is visible with tiles above it
+        brightnessSliderNode.assertIsDisplayed()
 
-            val order2 =
-                QsShadeComponentOrdering(
-                    listOf(
-                        QsShadeComponent.MEDIA,
-                        QsShadeComponent.BRIGHTNESS,
-                        QsShadeComponent.TILES_GRID,
-                    )
+        val order2 =
+            QsShadeComponentOrdering(
+                listOf(
+                    QsShadeComponent.MEDIA,
+                    QsShadeComponent.BRIGHTNESS,
+                    QsShadeComponent.TILES_GRID,
                 )
-            qsShadeComponentsInteractor.setQsDualShadeComponents(order2)
-            composeTestRule.waitForIdle()
+            )
+        qsShadeComponentsInteractor.setQsDualShadeComponents(order2)
+        composeTestRule.waitForIdle()
 
-            // Assert that brightness is visible with tiles below it
-            brightnessSliderNode.assertIsDisplayed()
-        }
+        // Assert that brightness is visible with tiles below it
+        brightnessSliderNode.assertIsDisplayed()
+    }
 
     @Test
-    fun testEditButtonIsNotFocusedOnOpen() =
-        kosmos.runTest {
-            composeTestRule.setQSShadeOverlay(inputMode = InputMode.Touch)
-            composeTestRule.waitForIdle()
+    fun testEditButtonIsNotFocusedOnOpen() = kosmos.runTest {
+        composeTestRule.setQSShadeOverlay(inputMode = InputMode.Touch)
+        composeTestRule.waitForIdle()
 
-            val nodes =
-                composeTestRule.onAllNodesWithTag(
-                    resIdToTestTag("qs_edit_mode_button"),
-                    useUnmergedTree = true,
-                )
-            val count = nodes.fetchSemanticsNodes().size
-            assertThat(count).isGreaterThan(0)
-            for (i in 0 until count) {
-                nodes[i].assertIsNotFocused()
-            }
+        val nodes =
+            composeTestRule.onAllNodesWithTag(
+                resIdToTestTag("qs_edit_mode_button"),
+                useUnmergedTree = true,
+            )
+        val count = nodes.fetchSemanticsNodes().size
+        assertThat(count).isGreaterThan(0)
+        for (i in 0 until count) {
+            nodes[i].assertIsNotFocused()
         }
+    }
 }

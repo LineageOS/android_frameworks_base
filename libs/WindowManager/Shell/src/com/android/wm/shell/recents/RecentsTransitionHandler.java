@@ -35,6 +35,7 @@ import static android.window.TransitionInfo.FLAG_MOVED_TO_TOP;
 import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
 
 import static com.android.window.flags.Flags.enableRectMaximizedWindows;
+import static com.android.wm.shell.Flags.addOneOffHandlerLeashes;
 import static com.android.wm.shell.recents.RecentsTransitionStateListener.TRANSITION_STATE_ANIMATING;
 import static com.android.wm.shell.recents.RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING;
 import static com.android.wm.shell.shared.ShellSharedConstants.KEY_EXTRA_SHELL_CAN_HAND_OFF_ANIMATION;
@@ -43,7 +44,6 @@ import static com.android.wm.shell.transition.Transitions.TRANSIT_END_RECENTS_TR
 import static com.android.wm.shell.transition.Transitions.TRANSIT_PIP_BOUNDS_CHANGE;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_REMOVE_PIP;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_START_RECENTS_TRANSITION;
-import static com.android.wm.shell.Flags.addOneOffHandlerLeashes;
 
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -88,9 +88,9 @@ import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.shared.R;
 import com.android.wm.shell.shared.TransitionUtil;
+import com.android.wm.shell.shared.desktopmode.DesktopState;
 import com.android.wm.shell.shared.pip.PipFlags;
 import com.android.wm.shell.sysui.ShellInit;
-import com.android.wm.shell.transition.HomeTransitionObserver;
 import com.android.wm.shell.transition.Transitions;
 
 import java.util.ArrayList;
@@ -130,29 +130,29 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
      */
     private final ArrayList<RecentsMixedHandler> mMixers = new ArrayList<>();
 
-    private final HomeTransitionObserver mHomeTransitionObserver;
     private @Nullable Color mBackgroundColor;
     private final DisplayController mDisplayController;
     private final DesksOrganizer mDesksOrganizer;
     private final BubbleHelper mBubbleHelper;
+    private final DesktopState mDesktopState;
 
     public RecentsTransitionHandler(
             @NonNull ShellInit shellInit,
             @NonNull ShellTaskOrganizer shellTaskOrganizer,
             @NonNull Transitions transitions,
             @Nullable RecentTasksController recentTasksController,
-            @NonNull HomeTransitionObserver homeTransitionObserver,
             @NonNull DisplayController displayController,
             @NonNull DesksOrganizer desksOrganizer,
-            @NonNull BubbleHelper bubbleHelper) {
+            @NonNull BubbleHelper bubbleHelper,
+            @NonNull DesktopState desktopState) {
         mShellTaskOrganizer = shellTaskOrganizer;
         mTransitions = transitions;
         mExecutor = transitions.getMainExecutor();
         mRecentTasksController = recentTasksController;
-        mHomeTransitionObserver = homeTransitionObserver;
         mDisplayController = displayController;
         mDesksOrganizer = desksOrganizer;
         mBubbleHelper = bubbleHelper;
+        mDesktopState = desktopState;
         if (recentTasksController == null) return;
         shellInit.addInitCallback(this::onInit, this);
     }
@@ -262,7 +262,8 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                 "RecentsTransitionHandler.startSyntheticRecentsTransition");
 
         // Create a new synthetic transition and start it immediately
-        final RecentsController controller = new RecentsController(listener, displayId);
+        final RecentsController controller = new RecentsController(listener, displayId,
+                mDesktopState);
         controller.startSyntheticTransition(displayId);
         mControllers.add(controller);
         return SYNTHETIC_TRANSITION;
@@ -300,7 +301,8 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
             setTransitionForMixer.accept(transition);
         }
 
-        final RecentsController controller = new RecentsController(listener, displayId);
+        final RecentsController controller = new RecentsController(listener, displayId,
+                mDesktopState);
         if (transition != null) {
             controller.setTransition(transition);
             mControllers.add(controller);
@@ -416,7 +418,10 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
             @NonNull SurfaceControl.Transaction startTransaction,
             @NonNull SurfaceControl.Transaction finishTransaction) {
         RecentsController controller = findController(SYNTHETIC_TRANSITION);
-        if (controller != null) {
+        TransitionInfo transitionInfo = controller == null ? null : controller.mInfo;
+        List<TransitionInfo.Change> changes =
+                transitionInfo == null ? null : transitionInfo.getChanges();
+        if (changes != null && !changes.isEmpty()) {
             // Cancel the existing synthetic transition if there is one
             controller.cancel("incoming_transition");
         }
@@ -543,10 +548,13 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
 
         // When we have canceled the transition and are waiting for Launcher to handle & report back
         private boolean mAwaitingCancelCompletion;
+        private final DesktopState mDesktopState;
 
-        RecentsController(IRecentsAnimationRunner listener, int displayId) {
+        RecentsController(IRecentsAnimationRunner listener, int displayId,
+                @NonNull DesktopState desktopState) {
             mInstanceId = System.identityHashCode(this);
             mDisplayId = displayId;
+            mDesktopState = desktopState;
             mListener = listener;
             mDeathHandler = () -> {
                 mExecutor.execute(() -> {
@@ -1007,13 +1015,15 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                         // the pausing apps.
                         t.setLayer(target.leash, layer);
                     } else if (taskInfo != null && taskInfo.topActivityType == ACTIVITY_TYPE_HOME) {
-                        ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
-                                "  hiding home taskId=%d", taskInfo.taskId);
-                        // Hide the Home task (Launcher) so that it doesn't cause a flicker by
-                        // appearing before the animation itself starts.
-                        // TODO: b/399160023 remove this when we stop using transition-type
-                        //  checks in transition utils.
-                        t.setAlpha(target.leash, 0f);
+                        if (!mDesktopState.shouldShowHomeBehindDesktop(mDisplayId)) {
+                            ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
+                                    "  hiding home taskId=%d", taskInfo.taskId);
+                            // Hide the Home task (Launcher) so that it doesn't cause a flicker by
+                            // appearing before the animation itself starts.
+                            // TODO: b/399160023 remove this when we stop using transition-type
+                            //  checks in transition utils.
+                            t.setAlpha(target.leash, 0f);
+                        }
                     } else if (TransitionUtil.isOpeningType(change.getMode())) {
                         ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
                                 "  adding opening leaf taskId=%d", taskInfo.taskId);

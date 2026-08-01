@@ -131,4 +131,11 @@ flag {
     description: "Add a 'Sign out' button on keyguard's status bar"
     bug: "392052370"
 }
+
+flag {
+    name: "wallpaper_zoom_enabled_config"
+    namespace: "users_and_accounts"
+    description: "Whether wallpaper zoom is controlled via config, otherwise enabled by default"
+    bug: "526898406"
+}
 # go/keep-sorted end

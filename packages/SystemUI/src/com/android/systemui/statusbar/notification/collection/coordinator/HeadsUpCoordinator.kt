@@ -20,7 +20,6 @@ import android.app.Notification.GROUP_ALERT_SUMMARY
 import android.util.ArrayMap
 import android.util.ArraySet
 import com.android.internal.annotations.VisibleForTesting
-import com.android.systemui.Flags.extendHunsPinnedByUser
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.notifications.stack.shared.BUCKET_HEADS_UP
@@ -544,7 +543,7 @@ constructor(
                 // NOTE: This might be because we're showing heads up (i.e. tracked by
                 // HeadsUpManager) OR it could be because we're binding, and that will affect the
                 // next step.
-                if (extendHunsPinnedByUser() && posted.isPinnedByUser && !posted.isFromUserAction) {
+                if (posted.isPinnedByUser && !posted.isFromUserAction) {
                     // If the notification is already pinned by the user, and we're not handling an
                     // update from a user action (user tapping the status bar chip to unpin), then
                     // we can just post an update to ensure the notification stays updated and

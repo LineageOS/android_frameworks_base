@@ -207,8 +207,6 @@ constructor(
         val background: Icon?
         /** @see MediaSessionModel.state */
         val state: MediaSessionState
-        /** Whether the heads-up alert is currently showing for this chip's media session. */
-        val headsUpShowing: Boolean
         /** @see MediaSessionModel.uid */
         val uid: Int
 
@@ -222,7 +220,7 @@ constructor(
     private inner class MediaChipInteractorImpl(
         private val session: MediaSessionData,
         private val hunEvents: ConflatedMutableEvents<Unit>,
-        override val headsUpShowing: Boolean,
+        private val headsUpShowing: Boolean,
     ) : MediaChipInteractor, Printable {
         override val sessionId: InstanceId
             get() = session.id

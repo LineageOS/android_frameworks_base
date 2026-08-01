@@ -35,7 +35,6 @@ import com.android.systemui.kairos.BuildScope
 import com.android.systemui.kairos.Incremental
 import com.android.systemui.kairos.KairosNetwork
 import com.android.systemui.kairos.State
-import com.android.systemui.kairos.anyOf
 import com.android.systemui.kairos.buildSpec
 import com.android.systemui.kairos.combine
 import com.android.systemui.kairos.flatMap
@@ -113,13 +112,7 @@ constructor(
                         // Show only if not heads-up alerting, and app is not in foreground.
                         .mapIncrementalState { (_, chipData) ->
                             val mediaChip = mediaChip(chipData.chipInteractor)
-                            val showChip =
-                                not(
-                                    anyOf(
-                                        chipData.chipInteractor.map { it.headsUpShowing },
-                                        chipData.isAppVisibleInForeground,
-                                    )
-                                )
+                            val showChip = not(chipData.isAppVisibleInForeground)
                             showChip.flatMap {
                                 if (it) mediaChip.mapCheapUnsafe { maybeOf(it) }
                                 else stateOf(maybeOf())
@@ -201,6 +194,8 @@ private fun mediaChip(interactor: State<MediaChipInteractor>): State<HeadlineChi
                         interactor.showApplication(expandable)
                     }
                 },
+            longClickBehavior =
+                ClickBehavior.ExpandAction { expandable -> interactor.showApplication(expandable) },
         )
     }
 }
@@ -209,6 +204,7 @@ private fun mediaChip(
     interactor: MediaChipInteractor,
     expandable: Expandable,
     clickBehavior: ClickBehavior,
+    longClickBehavior: ClickBehavior,
 ): HeadlineChipItemViewModel {
     val startContent =
         interactor.background?.let { artwork -> IconBasedContent.ClippedIconItem(icon = artwork) }
@@ -227,6 +223,7 @@ private fun mediaChip(
         endContents = listOf(endContent),
         expandable = expandable,
         clickBehavior = clickBehavior,
+        longClickBehavior = longClickBehavior,
     )
 }
 

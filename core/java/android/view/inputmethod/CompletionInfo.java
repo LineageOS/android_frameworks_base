@@ -41,7 +41,7 @@ import android.text.TextUtils;
  *
  * <p>An application who implements its own editor and wants direct control
  * over this would create an array of CompletionInfo objects, and send it to the IME using
- * {@link InputMethodManager#displayCompletions(View, CompletionInfo[])}.
+ * {@link InputMethodManager#displayCompletions(android.view.View, CompletionInfo[])}.
  * The IME would present the completions however they see fit, and
  * call back to the editor through
  * {@link InputConnection#commitCompletion(CompletionInfo)}.

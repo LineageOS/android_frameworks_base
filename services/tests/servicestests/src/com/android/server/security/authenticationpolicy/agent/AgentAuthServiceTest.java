@@ -41,6 +41,7 @@ import com.android.server.locksettings.recoverablekeystore.TestData;
 import android.hardware.biometrics.BiometricManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
@@ -252,13 +253,13 @@ public class AgentAuthServiceTest {
         when(mParser.serializeDeviceState(any(), any(), eq(TEST_PACKAGE)))
                 .thenReturn(expectedPayload);
 
-        final String obfuscatedDeviceId = "obfuscated_123";
+        final UUID obfuscatedDeviceId = UUID.randomUUID();
         final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
         final AssociationInfo associationInfo = new AssociationInfo.Builder(123, 0, TEST_PACKAGE)
                 .setDisplayName("test-device")
                 .setDeviceId(deviceId)
                 .build();
-        when(mMockCDMService.getAssociationByObfuscatedId(anyInt(), eq(obfuscatedDeviceId)))
+        when(mMockCDMService.getAssociationByAssociationToken(anyInt(), eq(new ParcelUuid(obfuscatedDeviceId))))
                 .thenReturn(associationInfo);
 
         final TestCreateCrossDeviceAuthenticationCallback callback =
@@ -298,13 +299,13 @@ public class AgentAuthServiceTest {
         when(mParser.serializeDeviceState(any(), any(), eq(TEST_PACKAGE)))
                 .thenReturn(expectedPayload);
 
-        final String obfuscatedDeviceId = "obfuscated_123";
+        final UUID obfuscatedDeviceId = UUID.randomUUID();
         final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
         final AssociationInfo associationInfo = new AssociationInfo.Builder(123, 0, TEST_PACKAGE)
                 .setDisplayName("test-device")
                 .setDeviceId(deviceId)
                 .build();
-        when(mMockCDMService.getAssociationByObfuscatedId(anyInt(), eq(obfuscatedDeviceId)))
+        when(mMockCDMService.getAssociationByAssociationToken(anyInt(), eq(new ParcelUuid(obfuscatedDeviceId))))
                 .thenReturn(associationInfo);
 
         final TestCreateCrossDeviceAuthenticationCallback callback =

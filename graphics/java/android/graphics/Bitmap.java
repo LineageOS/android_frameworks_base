@@ -2788,7 +2788,7 @@ public final class Bitmap implements Parcelable {
                     getAllocationByteCount() > BLOB_INPLACE_LIMIT) ?
                 BitmapCache.getShared(this) : this;
 
-        p.writeLong(b.mId);
+        p.writeLong(mId);
         if (!nativeWriteToParcel(b.mNativePtr, b.mDensity, p)) {
             throw new RuntimeException("native writeToParcel failed");
         }

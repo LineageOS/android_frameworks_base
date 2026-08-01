@@ -200,7 +200,6 @@ flag {
   namespace: "window_surfaces"
   description: "Control whether Choreographer no longer resyncs animnation time."
   bug: "470321586"
-  is_exported: true
 }
 
 flag {
@@ -298,4 +297,12 @@ flag {
     metadata {
         purpose: PURPOSE_BUGFIX
     }
+}
+
+flag {
+  name: "animation_time_api"
+  namespace: "window_surfaces"
+  description: "Enables the new Choreographer Animation Time API."
+  bug: "470321586"
+  is_exported: true
 }

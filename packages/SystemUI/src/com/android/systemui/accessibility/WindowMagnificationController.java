@@ -1490,7 +1490,7 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
     private void handleSingleTap(View view) {
         int id = view.getId();
         if (id == R.id.drag_handle) {
-            mWindowMagnifierCallback.onClickSettingsButton(mDisplayId);
+            mWindowMagnifierCallback.onClickPanelButton(mDisplayId);
         } else if (id == R.id.close_button) {
             setEditMagnifierSizeMode(false);
         } else {
