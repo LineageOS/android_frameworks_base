@@ -344,6 +344,25 @@ public class SqliteAuditLogDatabaseTest {
         assertThat(size).isGreaterThan(0L);
     }
 
+    /**
+     * Verifies that {@link SqliteAuditLogDatabase#getLogicalSizeBytes()} returns 0 when the
+     * database file does not exist yet, and returns a non-zero logical size after entries are
+     * written.
+     */
+    @Test
+    public void testGetLogicalSizeBytes() throws Exception {
+        // Scenario 1: Database file does not exist yet; logical size should be 0.
+        assertThat(mDatabase.getLogicalSizeBytes()).isEqualTo(0L);
+
+        // Write an entry to initialize the database and insert data.
+        PersistableBundle bundle = new PersistableBundle();
+        mDatabase.write(1000L, 2000L, 123, "com.test.pkg", bundle, new byte[0]);
+
+        // Scenario 2: Database exists and contains data; logical size should be greater than 0.
+        long logicalSize = mDatabase.getLogicalSizeBytes();
+        assertThat(logicalSize).isGreaterThan(0L);
+    }
+
     @Test
     public void testTrim_callsDeleteObsoleteDataFirst_andEarlyExits() throws Exception {
         SqliteAuditLogDatabase smallDatabase =
