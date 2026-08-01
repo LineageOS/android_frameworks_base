@@ -8,3 +8,11 @@ flag {
     description: "Feature flag for adding new extra for multi-lang feature"
     bug: "312489931"
 }
+
+flag {
+    name: "deprecate_on_device_recognition_api"
+    is_exported: true
+    namespace: "machine_learning"
+    description: "Flag for deprecating createOnDeviceSpeechRecognizer and isOnDeviceRecognitionAvailable APIs"
+    bug: "540540029"
+}
