@@ -1391,6 +1391,14 @@
             android:singleUser="true" />
 
         <service
+            android:name="com.android.systemui.personalcontext.VisualizerViewHostService"
+            android:singleUser="true"
+            android:exported="true"
+            android:featureFlag="android.service.personalcontext.surface_based_workflows"
+            android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE">
+        </service>
+
+        <service
             android:name="com.android.systemui.locationbutton.LocationButtonRenderService"
             android:permission="android.permission.USE_LOCATION_BUTTON"
             android:singleUser="true"

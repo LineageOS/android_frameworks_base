@@ -1,0 +1,508 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.systemui.personalcontext
+
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.hardware.display.DisplayManager
+import android.os.IBinder
+import android.os.ParcelUuid
+import android.service.personalcontext.PersonalContextManager
+import android.service.personalcontext.embedded.IInsightVisualizer
+import android.service.personalcontext.embedded.IRemoteViewsReceiver
+import android.service.personalcontext.embedded.IVisualizationEventCallback
+import android.service.personalcontext.embedded.IVisualizerViewHost
+import android.service.personalcontext.embedded.InsightSurfaceClientInfo
+import android.service.personalcontext.embedded.VisualizerViewAction
+import android.service.personalcontext.hint.ContextHintWrapper
+import android.service.personalcontext.insight.interaction.InsightEvent
+import android.util.Log
+import android.view.Display
+import android.view.SurfaceControlViewHost
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.RemoteViews
+import androidx.annotation.VisibleForTesting
+import com.android.systemui.dagger.qualifiers.Main
+import java.util.UUID
+import java.util.concurrent.Executor
+import javax.inject.Inject
+
+/**
+ * This service is used by the personal context framework to host SurfaceControlViewHosts for
+ * showing visualizations to client apps that request them.
+ *
+ * All session state modifications in [activeSessions] and surface view operations are executed
+ * strictly on the injected [@Main mainExecutor] UI thread to guarantee thread safety.
+ *
+ * This service directly reaches out to the visualizer via the [IInsightVisualizer] interface to
+ * generate [RemoteViews].
+ */
+class VisualizerViewHostService
+@Inject
+constructor(
+    private val context: Context,
+    private val personalContextManager: PersonalContextManager?,
+    private val displayManager: DisplayManager,
+    @Main private val mainExecutor: Executor,
+) : Service() {
+
+    internal data class ActiveSession(
+        val scvh: SurfaceControlViewHost,
+        var clientInfo: InsightSurfaceClientInfo,
+        val visualizerBinder: IInsightVisualizer?,
+        val eventCallback: IVisualizationEventCallback?,
+        val windowContext: Context,
+        val width: Int,
+        val height: Int,
+        var currentRemoteViews: RemoteViews? = null,
+        var currentInteractionHandler: RemoteViews.InteractionHandler? = null,
+        val understanderComponentId: UUID? = null,
+        var understanderDeathRecipient: IBinder.DeathRecipient? = null,
+        var clientDeathRecipient: IBinder.DeathRecipient? = null,
+    )
+
+    @VisibleForTesting internal val activeSessions = HashMap<UUID, ActiveSession>()
+
+    @VisibleForTesting
+    internal var scvhFactory: (Context, Display) -> SurfaceControlViewHost = { context, display ->
+        SurfaceControlViewHost(context, display, null as IBinder?)
+    }
+
+    override fun onBind(intent: Intent?): IBinder? {
+        if (personalContextManager == null) {
+            // If personal context feature is disabled, nothing should connect to this service.
+            return null
+        }
+        Log.d(TAG, "onBind: intent=$intent")
+        return binder
+    }
+
+    override fun onDestroy() {
+        Log.d(TAG, "onDestroy: releasing ${activeSessions.size} active sessions")
+        mainExecutor.execute {
+            activeSessions.keys.toList().forEach { clientId ->
+                removeAndCleanUpSession(
+                    clientId,
+                    reason = "Service onDestroy",
+                    notifySystemServer = true,
+                )
+            }
+        }
+    }
+
+    private fun createVisualizerSessionInternal(
+        clientId: UUID,
+        understanderComponentId: UUID?,
+        clientInfo: InsightSurfaceClientInfo,
+        visualizerBinder: IInsightVisualizer?,
+        systemServerCallback: IVisualizationEventCallback?,
+    ) {
+        try {
+            val display =
+                displayManager.getDisplay(clientInfo.displayId)
+                    ?: displayManager.getDisplay(Display.DEFAULT_DISPLAY)
+
+            val windowContext =
+                context.createWindowContext(
+                    display,
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                    null,
+                )
+
+            val scvh = scvhFactory(windowContext, display)
+            val width = View.MeasureSpec.getSize(clientInfo.measureSpecWidth)
+            val height = View.MeasureSpec.getSize(clientInfo.measureSpecHeight)
+
+            val rootFrame =
+                FrameLayout(windowContext).apply {
+                    layoutParams = FrameLayout.LayoutParams(width, height)
+                    setBackgroundColor(clientInfo.backgroundColor.toArgb())
+                }
+
+            scvh.setView(rootFrame, width, height)
+            clientInfo.client.onSurfaceCreated(scvh.surfacePackage, null)
+
+            val understanderDeathRecipient = IBinder.DeathRecipient {
+                Log.w(TAG, "Understander binder died for clientId=$clientId")
+                mainExecutor.execute {
+                    removeAndCleanUpSession(
+                        clientId,
+                        reason = "Understander binder died",
+                        notifySystemServer = true,
+                    )
+                }
+            }
+            try {
+                visualizerBinder?.asBinder()?.linkToDeath(understanderDeathRecipient, 0)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to link understanderDeathRecipient for $clientId", e)
+            }
+
+            val clientDeathRecipient = IBinder.DeathRecipient {
+                Log.w(TAG, "Client binder died for clientId=$clientId")
+                mainExecutor.execute {
+                    removeAndCleanUpSession(
+                        clientId,
+                        reason = "Client binder died",
+                        notifySystemServer = true,
+                    )
+                }
+            }
+            try {
+                clientInfo.client?.asBinder()?.linkToDeath(clientDeathRecipient, 0)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to link clientDeathRecipient for $clientId", e)
+            }
+
+            activeSessions[clientId] =
+                ActiveSession(
+                    scvh,
+                    clientInfo,
+                    visualizerBinder,
+                    systemServerCallback,
+                    windowContext,
+                    width,
+                    height,
+                    understanderComponentId = understanderComponentId,
+                    understanderDeathRecipient = understanderDeathRecipient,
+                    clientDeathRecipient = clientDeathRecipient,
+                )
+
+            Log.d(
+                TAG,
+                "createVisualizerSession: clientId=$clientId, hasBinder=${visualizerBinder != null}",
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed creating SCVH for clientId=$clientId", e)
+        }
+    }
+
+    private fun applyRemoteViewsToSession(
+        clientId: UUID,
+        session: ActiveSession,
+        remoteViews: RemoteViews,
+        interactionHandler: RemoteViews.InteractionHandler,
+    ) {
+        val rootView = session.scvh.view as? FrameLayout ?: return
+        session.currentRemoteViews = remoteViews
+        session.currentInteractionHandler = interactionHandler
+        val inflatedView =
+            try {
+                remoteViews.apply(session.windowContext, rootView, interactionHandler)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed applying third-party RemoteViews for clientId=$clientId", e)
+                removeAndCleanUpSession(
+                    clientId,
+                    reason = "RemoteViews apply failed: ${e.message}",
+                    notifySystemServer = true,
+                )
+                return
+            }
+        rootView.removeAllViews()
+        val scrollView =
+            EmbeddedHorizontalScrollView(session.windowContext, session.clientInfo).apply {
+                layoutParams =
+                    FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    )
+            }
+        scrollView.addView(
+            inflatedView,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+        rootView.addView(scrollView)
+        rootView.measure(session.clientInfo.measureSpecWidth, session.clientInfo.measureSpecHeight)
+        val measuredWidth =
+            if (rootView.measuredWidth > 0) rootView.measuredWidth else session.width
+        val measuredHeight =
+            if (rootView.measuredHeight > 0) rootView.measuredHeight else session.height
+        Log.d(
+            TAG,
+            "applyRemoteViewsToSession: resizing SCVH from (${session.width}, ${session.height}) to ($measuredWidth, $measuredHeight)",
+        )
+        session.scvh.relayout(measuredWidth, measuredHeight)
+        session.clientInfo.onSizeChanged(measuredWidth, measuredHeight)
+        session.clientInfo.client.onSurfaceUpdated(session.scvh.surfacePackage)
+    }
+
+    private fun createInteractionHandler(
+        clientId: UUID,
+        clientInfo: InsightSurfaceClientInfo,
+        understanderComponentId: UUID?,
+    ): RemoteViews.InteractionHandler {
+        return object : RemoteViews.InteractionHandler {
+            override fun onInteraction(
+                view: View,
+                pendingIntent: PendingIntent,
+                response: RemoteViews.RemoteResponse,
+            ): Boolean {
+                Log.d(
+                    TAG,
+                    "onInteraction triggered on view=${view.id}, hasIntent=${pendingIntent.intent != null}",
+                )
+                try {
+                    val intent = pendingIntent.intent
+                    if (
+                        intent != null &&
+                            intent.hasExtra(VisualizerViewAction.EXTRA_ON_CLICK_ACTION)
+                    ) {
+                        val action =
+                            intent.getParcelableExtra(
+                                VisualizerViewAction.EXTRA_ON_CLICK_ACTION,
+                                VisualizerViewAction::class.java,
+                            )
+                        if (action != null) {
+                            action.egressInsight?.let { insight ->
+                                val stampedEgressInsight =
+                                    if (understanderComponentId != null) {
+                                        insight.attachPublisherInfo(understanderComponentId)
+                                    } else {
+                                        insight
+                                    }
+                                Log.d(TAG, "Egress action clicked, reporting directly")
+                                clientInfo.onReceiveInsight(stampedEgressInsight)
+                                personalContextManager?.reportInsightEvent(
+                                    stampedEgressInsight,
+                                    InsightEvent.EVENT_USER_EGRESS_REQUESTED,
+                                )
+                            }
+                            action.attributionInsight?.let { insight ->
+                                val stampedAttributionInsight =
+                                    if (understanderComponentId != null) {
+                                        insight.attachPublisherInfo(understanderComponentId)
+                                    } else {
+                                        insight
+                                    }
+                                Log.d(TAG, "Attribution action clicked, reporting directly")
+                                personalContextManager?.reportInsightEvent(
+                                    stampedAttributionInsight,
+                                    InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED,
+                                )
+                            }
+                            action.feedbackRequest?.let { feedbackRequest ->
+                                // TODO(b/497761490): Implement feedback activity launch path.
+                                Log.d(TAG, "Feedback action clicked (TODO: b/497761490)")
+                            }
+                            if (action.shouldCloseSessionOnTriggered) {
+                                Log.d(TAG, "Dismiss action clicked, closing session $clientId")
+                                mainExecutor.execute {
+                                    removeAndCleanUpSession(
+                                        clientId,
+                                        reason = "User dismiss action",
+                                        notifySystemServer = true,
+                                    )
+                                }
+                            }
+                            return true
+                        }
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error inspecting interaction PendingIntent", e)
+                }
+                // Ignore any default actions not registered with VisualizerViewAction.
+                Log.d(TAG, "Ignoring non-VisualizerViewAction interaction on view ${view.id}")
+                return true
+            }
+        }
+    }
+
+    private fun sendHintsInternal(clientId: UUID, hints: List<ContextHintWrapper>) {
+        val session = activeSessions[clientId]
+        val visualizerBinder = session?.visualizerBinder
+        if (session != null && visualizerBinder != null) {
+            val interactionHandler =
+                createInteractionHandler(
+                    clientId,
+                    session.clientInfo,
+                    session.understanderComponentId,
+                )
+            val receiver =
+                object : IRemoteViewsReceiver.Stub() {
+                    override fun onReceiveRemoteViews(remoteViews: RemoteViews?) {
+                        mainExecutor.execute {
+                            try {
+                                if (remoteViews != null) {
+                                    Log.d(
+                                        TAG,
+                                        "sendHints onReceiveRemoteViews: updating SCVH rootFrame for clientId=$clientId",
+                                    )
+                                    applyRemoteViewsToSession(
+                                        clientId,
+                                        session,
+                                        remoteViews,
+                                        interactionHandler,
+                                    )
+                                } else {
+                                    Log.w(
+                                        TAG,
+                                        "sendHints onReceiveRemoteViews: remoteViews is null for clientId=$clientId",
+                                    )
+                                }
+                            } catch (e: Exception) {
+                                Log.e(
+                                    TAG,
+                                    "Error applying RemoteViews on sendHints for clientId=$clientId",
+                                    e,
+                                )
+                            }
+                        }
+                    }
+                }
+            try {
+                visualizerBinder.createRemoteViewsForHints(hints, session.clientInfo, receiver)
+            } catch (e: Exception) {
+                Log.e(TAG, "Error requesting RemoteViews from client", e)
+                removeAndCleanUpSession(
+                    clientId,
+                    reason = "Requesting RemoteViews failed: ${e.message}",
+                    notifySystemServer = true,
+                )
+            }
+        }
+    }
+
+    private fun updateClientInfoInternal(clientId: UUID, clientInfo: InsightSurfaceClientInfo) {
+        val session = activeSessions[clientId] ?: return
+        session.clientInfo = clientInfo
+        val remoteViews = session.currentRemoteViews
+        val handler = session.currentInteractionHandler
+        if (remoteViews != null && handler != null) {
+            Log.d(TAG, "updateClientInfo: re-applying existing RemoteViews for clientId=$clientId")
+            try {
+                applyRemoteViewsToSession(clientId, session, remoteViews, handler)
+            } catch (e: Exception) {
+                Log.e(TAG, "Error re-applying RemoteViews on updateClientInfo for $clientId", e)
+            }
+        }
+    }
+
+    private fun closeSessionInternal(clientId: UUID) {
+        removeAndCleanUpSession(
+            clientId,
+            reason = "closeSession by SystemServer",
+            notifySystemServer = false, // already initiated by system server
+        )
+    }
+
+    private fun removeAndCleanUpSession(
+        clientId: UUID,
+        reason: String,
+        notifySystemServer: Boolean = true,
+    ) {
+        val session = activeSessions.remove(clientId) ?: return
+        Log.d(TAG, "removeAndCleanUpSession ($reason): clientId=$clientId")
+
+        try {
+            session.understanderDeathRecipient?.let { recipient ->
+                session.visualizerBinder?.asBinder()?.unlinkToDeath(recipient, 0)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error unlinking understanderDeathRecipient for $clientId", e)
+        }
+        try {
+            session.clientDeathRecipient?.let { recipient ->
+                session.clientInfo.client.asBinder()?.unlinkToDeath(recipient, 0)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error unlinking clientDeathRecipient for $clientId", e)
+        }
+        session.understanderDeathRecipient = null
+        session.clientDeathRecipient = null
+
+        try {
+            session.scvh.release()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error releasing SCVH for $clientId", e)
+        }
+        if (notifySystemServer) {
+            try {
+                session.eventCallback?.onSessionClosedByHost(ParcelUuid(clientId))
+            } catch (e: Exception) {
+                Log.e(
+                    TAG,
+                    "Error notifying systemServerCallback onSessionClosedByHost for $clientId",
+                    e,
+                )
+            }
+        }
+    }
+
+    private val binder =
+        object : IVisualizerViewHost.Stub() {
+            override fun createVisualizerSession(
+                clientId: ParcelUuid?,
+                understanderComponentId: ParcelUuid?,
+                clientInfo: InsightSurfaceClientInfo?,
+                visualizerBinder: IInsightVisualizer?,
+                systemServerCallback: IVisualizationEventCallback?,
+            ) {
+                if (clientId == null || clientInfo == null) {
+                    return
+                }
+                Log.d(TAG, "createVisualizerSession: clientId=$clientId.uuid")
+                mainExecutor.execute {
+                    createVisualizerSessionInternal(
+                        clientId.uuid,
+                        understanderComponentId?.uuid,
+                        clientInfo,
+                        visualizerBinder,
+                        systemServerCallback,
+                    )
+                }
+            }
+
+            override fun sendHints(clientId: ParcelUuid?, hints: List<ContextHintWrapper>?) {
+                if (clientId == null || hints == null) {
+                    return
+                }
+                Log.d(TAG, "sendHints: clientId=$clientId.uuid, count=${hints.size}")
+                mainExecutor.execute { sendHintsInternal(clientId.uuid, hints) }
+            }
+
+            override fun closeSession(clientId: ParcelUuid?) {
+                if (clientId == null) {
+                    return
+                }
+                Log.d(TAG, "closeSession: clientId=$clientId.uuid")
+                mainExecutor.execute { closeSessionInternal(clientId.uuid) }
+            }
+
+            override fun updateClientInfo(
+                clientId: ParcelUuid?,
+                clientInfo: InsightSurfaceClientInfo?,
+            ) {
+                if (clientId == null || clientInfo == null) {
+                    return
+                }
+                Log.d(TAG, "updateClientInfo: clientId=$clientId.uuid")
+                mainExecutor.execute { updateClientInfoInternal(clientId.uuid, clientInfo) }
+            }
+        }
+
+    companion object {
+        const val TAG = "VisualizerViewHostSvc"
+    }
+}

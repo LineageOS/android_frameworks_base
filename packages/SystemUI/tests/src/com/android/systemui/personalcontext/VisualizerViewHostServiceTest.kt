@@ -1,0 +1,466 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.systemui.personalcontext
+
+import android.app.PendingIntent
+import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Color
+import android.hardware.display.DisplayManager
+import android.os.Bundle
+import android.os.IBinder
+import android.os.ParcelUuid
+import android.os.RemoteException
+import android.service.personalcontext.PersonalContextManager
+import android.service.personalcontext.embedded.IInsightSurfaceClient
+import android.service.personalcontext.embedded.IInsightVisualizer
+import android.service.personalcontext.embedded.IRemoteViewsReceiver
+import android.service.personalcontext.embedded.IVisualizationEventCallback
+import android.service.personalcontext.embedded.IVisualizerViewHost
+import android.service.personalcontext.embedded.InsightSurfaceClientInfo
+import android.service.personalcontext.embedded.VisualizerViewAction
+import android.service.personalcontext.insight.BundleInsight
+import android.service.personalcontext.insight.interaction.InsightEvent
+import android.testing.TestableLooper.RunWithLooper
+import android.view.Display
+import android.view.SurfaceControlViewHost
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.RemoteViews
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SmallTest
+import com.android.systemui.SysuiTestCase
+import com.android.systemui.util.concurrency.FakeExecutor
+import com.android.systemui.util.time.FakeSystemClock
+import com.google.common.truth.Truth.assertThat
+import java.util.UUID
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
+import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.ArgumentMatchers.eq
+import org.mockito.Mock
+import org.mockito.Mockito.doReturn
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.spy
+import org.mockito.Mockito.verify
+import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.whenever
+
+@SmallTest
+@RunWith(AndroidJUnit4::class)
+@RunWithLooper(setAsMainLooper = true)
+class VisualizerViewHostServiceTest : SysuiTestCase() {
+
+    @Mock private lateinit var personalContextManager: PersonalContextManager
+    @Mock private lateinit var displayManager: DisplayManager
+
+    @Mock private lateinit var mockScvh: SurfaceControlViewHost
+
+    @Mock private lateinit var mockClient: IInsightSurfaceClient
+    @Mock private lateinit var mockEventCallback: IVisualizationEventCallback
+    @Mock private lateinit var mockVisualizer: IInsightVisualizer
+    @Mock private lateinit var mockVisualizerBinder: IBinder
+    @Mock private lateinit var mockClientBinder: IBinder
+    @Mock private lateinit var mockRemoteViews: RemoteViews
+
+    private val executor = FakeExecutor(FakeSystemClock())
+    private lateinit var service: VisualizerViewHostService
+    private val clientId = ParcelUuid(UUID.randomUUID())
+    private val understanderId = ParcelUuid(UUID.randomUUID())
+    private lateinit var clientInfo: InsightSurfaceClientInfo
+
+    @Before
+    fun setUp() {
+        MockitoAnnotations.initMocks(this)
+        whenever(displayManager.getDisplay(anyInt())).thenReturn(mock(Display::class.java))
+        clientInfo =
+            InsightSurfaceClientInfo(
+                UUID.randomUUID(),
+                Display.DEFAULT_DISPLAY,
+                View.MeasureSpec.makeMeasureSpec(100, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(100, View.MeasureSpec.EXACTLY),
+                Color.valueOf(Color.BLUE),
+                /* nestedScrollAxes= */ 0,
+                /* nestedScrollAxisLocked= */ false,
+                /* shouldBlur= */ false,
+                /* themeResourceId= */ 0,
+                "com.android.systemui.personalcontext",
+                Configuration(),
+                Bundle(),
+                mockClient,
+            )
+        whenever(mockVisualizer.asBinder()).thenReturn(mockVisualizerBinder)
+        whenever(mockClient.asBinder()).thenReturn(mockClientBinder)
+
+        val spyContext = spy(mContext)
+        doReturn(mContext).whenever(spyContext).createWindowContext(any(), anyInt(), anyOrNull())
+        service =
+            VisualizerViewHostService(
+                context = spyContext,
+                personalContextManager = personalContextManager,
+                displayManager = displayManager,
+                mainExecutor = executor,
+            )
+        service.scvhFactory = { _, _ -> mockScvh }
+        whenever(mockScvh.view).thenReturn(FrameLayout(mContext))
+        whenever(mockRemoteViews.apply(any(), any(), any())).thenReturn(View(mContext))
+    }
+
+    @Test
+    fun onBind_whenPersonalContextManagerIsNull_returnsNull() {
+        val disabledService =
+            VisualizerViewHostService(
+                context = mContext,
+                personalContextManager = null,
+                displayManager = displayManager,
+                mainExecutor = executor,
+            )
+        disabledService.scvhFactory = { _, _ -> mockScvh }
+        val binder = disabledService.onBind(Intent())
+        assertThat(binder).isNull()
+    }
+
+    @Test
+    fun onBind_whenPersonalContextManagerIsNotNull_returnsBinder() {
+        val binder = service.onBind(Intent())
+        assertThat(binder).isNotNull()
+    }
+
+    @Test
+    fun createVisualizerSession_withNullArguments_doesNotThrow() {
+        val binder = service.onBind(Intent()) as IVisualizerViewHost
+        binder.createVisualizerSession(
+            /* clientId= */ null,
+            /* understanderComponentId= */ null,
+            /* clientInfo= */ null,
+            /* visualizerBinder= */ null,
+            /* visualizationEventCallback= */ null,
+        )
+        executor.runAllReady()
+    }
+
+    @Test
+    fun sendHints_withNullArguments_doesNotThrow() {
+        val binder = service.onBind(Intent()) as IVisualizerViewHost
+        binder.sendHints(/* clientId= */ null, /* hints= */ null)
+        executor.runAllReady()
+    }
+
+    @Test
+    fun closeSession_withNullClientId_doesNotThrow() {
+        val binder = service.onBind(Intent()) as IVisualizerViewHost
+        binder.closeSession(/* clientId= */ null)
+        executor.runAllReady()
+    }
+
+    @Test
+    fun updateClientInfo_withNullArguments_doesNotThrow() {
+        val binder = service.onBind(Intent()) as IVisualizerViewHost
+        binder.updateClientInfo(/* clientId= */ null, /* clientInfo= */ null)
+        executor.runAllReady()
+    }
+
+    @Test
+    fun createVisualizerSession_withValidClientInfo_addsSessionToActiveSessions() {
+        createSession()
+
+        assertThat(service.activeSessions.size).isEqualTo(1)
+        assertThat(service.activeSessions.containsKey(clientId.uuid)).isTrue()
+        verify(mockClient).onSurfaceCreated(eq(null), any())
+    }
+
+    @Test
+    fun closeSession_withActiveSession_removesSessionFromActiveSessions() {
+        val binder = createSession()
+
+        binder.closeSession(clientId)
+        executor.runAllReady()
+
+        assertThat(service.activeSessions.size).isEqualTo(0)
+        verify(mockScvh).release()
+    }
+
+    @Test
+    fun onDestroy_withActiveSession_clearsAllActiveSessions() {
+        createSession()
+
+        service.onDestroy()
+        executor.runAllReady()
+
+        assertThat(service.activeSessions.isEmpty()).isTrue()
+    }
+
+    @Test
+    fun sendHints_whenCreateRemoteViewsForHintsThrowsException_removesSessionAndNotifiesServer() {
+        val binder = createSession()
+        whenever(mockVisualizer.createRemoteViewsForHints(any(), any(), any()))
+            .thenThrow(RemoteException("Test failure"))
+
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        assertThat(service.activeSessions.size).isEqualTo(0)
+        verify(mockScvh).release()
+        verify(mockEventCallback).onSessionClosedByHost(clientId)
+    }
+
+    @Test
+    fun sendHints_withValidRemoteViews_appliesRemoteViewsToSession() {
+        val binder = createSession()
+
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val captor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
+
+        captor.value.onReceiveRemoteViews(mockRemoteViews)
+        executor.runAllReady()
+
+        assertThat(service.activeSessions.size).isEqualTo(1)
+    }
+
+    @Test
+    fun updateClientInfo_withActiveSession_reappliesRemoteViews() {
+        val binder = createSession()
+
+        binder.updateClientInfo(clientId, clientInfo)
+        executor.runAllReady()
+
+        assertThat(service.activeSessions.size).isEqualTo(1)
+    }
+
+    @Test
+    fun understanderDeathRecipient_binderDied_removesSessionAndNotifiesServer() {
+        createSession()
+
+        val captor = ArgumentCaptor.forClass(IBinder.DeathRecipient::class.java)
+        verify(mockVisualizerBinder).linkToDeath(captor.capture(), eq(0))
+
+        captor.value.binderDied()
+        executor.runAllReady()
+
+        assertThat(service.activeSessions.size).isEqualTo(0)
+        verify(mockScvh).release()
+        verify(mockEventCallback).onSessionClosedByHost(clientId)
+    }
+
+    @Test
+    fun clientDeathRecipient_binderDied_removesSessionAndNotifiesServer() {
+        createSession()
+
+        val captor = ArgumentCaptor.forClass(IBinder.DeathRecipient::class.java)
+        verify(mockClientBinder).linkToDeath(captor.capture(), eq(0))
+
+        captor.value.binderDied()
+        executor.runAllReady()
+
+        assertThat(service.activeSessions.size).isEqualTo(0)
+        verify(mockScvh).release()
+        verify(mockEventCallback).onSessionClosedByHost(clientId)
+    }
+
+    @Test
+    fun removeAndCleanUpSession_whenScvhReleaseThrowsException_doesNotCrash() {
+        val binder = createSession()
+        whenever(mockScvh.release()).thenThrow(RuntimeException("Release failure"))
+
+        binder.closeSession(clientId)
+        executor.runAllReady()
+
+        assertThat(service.activeSessions.size).isEqualTo(0)
+    }
+
+    @Test
+    fun sendHints_onClickEgressAction_reportsInsightEvent() {
+        val binder = createSession()
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val captor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
+        captor.value.onReceiveRemoteViews(mockRemoteViews)
+        executor.runAllReady()
+
+        val insight = BundleInsight.Builder().build()
+        val action = VisualizerViewAction.Builder().setEgressInsight(insight).build()
+        val intent = VisualizerViewAction.createIntent(action, null)
+        val mockPendingIntent = mock(PendingIntent::class.java)
+        whenever(mockPendingIntent.intent).thenReturn(intent)
+
+        val handler = service.activeSessions[clientId.uuid]?.currentInteractionHandler
+        assertThat(handler).isNotNull()
+        val handled =
+            handler!!.onInteraction(
+                mock(View::class.java),
+                mockPendingIntent,
+                mock(RemoteViews.RemoteResponse::class.java),
+            )
+
+        assertThat(handled).isTrue()
+        verify(personalContextManager)
+            ?.reportInsightEvent(any(), eq(InsightEvent.EVENT_USER_EGRESS_REQUESTED))
+    }
+
+    @Test
+    fun sendHints_onClickAttributionAction_reportsInsightEvent() {
+        val binder = createSession()
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val captor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
+        captor.value.onReceiveRemoteViews(mockRemoteViews)
+        executor.runAllReady()
+
+        val insight = BundleInsight.Builder().build()
+        val action = VisualizerViewAction.Builder().setAttributionInsight(insight).build()
+        val intent = VisualizerViewAction.createIntent(action, null)
+        val mockPendingIntent = mock(PendingIntent::class.java)
+        whenever(mockPendingIntent.intent).thenReturn(intent)
+
+        val handler = service.activeSessions[clientId.uuid]?.currentInteractionHandler
+        assertThat(handler).isNotNull()
+        val handled =
+            handler!!.onInteraction(
+                mock(View::class.java),
+                mockPendingIntent,
+                mock(RemoteViews.RemoteResponse::class.java),
+            )
+
+        assertThat(handled).isTrue()
+        verify(personalContextManager)
+            ?.reportInsightEvent(any(), eq(InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED))
+    }
+
+    @Test
+    fun sendHints_onClickDismissAction_removesSession() {
+        val binder = createSession()
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val captor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
+        captor.value.onReceiveRemoteViews(mockRemoteViews)
+        executor.runAllReady()
+
+        val action = VisualizerViewAction.Builder(true).build()
+        val intent = VisualizerViewAction.createIntent(action, null)
+        val mockPendingIntent = mock(PendingIntent::class.java)
+        whenever(mockPendingIntent.intent).thenReturn(intent)
+
+        val handler = service.activeSessions[clientId.uuid]?.currentInteractionHandler
+        assertThat(handler).isNotNull()
+        val handled =
+            handler!!.onInteraction(
+                mock(View::class.java),
+                mockPendingIntent,
+                mock(RemoteViews.RemoteResponse::class.java),
+            )
+        executor.runAllReady()
+
+        assertThat(handled).isTrue()
+        assertThat(service.activeSessions.size).isEqualTo(0)
+    }
+
+    @Test
+    fun sendHints_onClickNonVisualizerAction_returnsTrueAndDoesNotRemoveSession() {
+        val binder = createSession()
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val captor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
+        captor.value.onReceiveRemoteViews(mockRemoteViews)
+        executor.runAllReady()
+
+        val mockPendingIntent = mock(PendingIntent::class.java)
+        whenever(mockPendingIntent.intent).thenReturn(Intent())
+
+        val handler = service.activeSessions[clientId.uuid]?.currentInteractionHandler
+        assertThat(handler).isNotNull()
+        val handled =
+            handler!!.onInteraction(
+                mock(View::class.java),
+                mockPendingIntent,
+                mock(RemoteViews.RemoteResponse::class.java),
+            )
+        executor.runAllReady()
+
+        assertThat(handled).isTrue()
+        assertThat(service.activeSessions.size).isEqualTo(1)
+    }
+
+    @Test
+    fun sendHints_withNullRemoteViews_doesNotCrash() {
+        val binder = createSession()
+
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val captor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
+
+        captor.value.onReceiveRemoteViews(null)
+        executor.runAllReady()
+
+        assertThat(service.activeSessions.size).isEqualTo(1)
+    }
+
+    @Test
+    fun sendHints_whenRemoteViewsApplyThrowsException_removesSession() {
+        val binder = createSession()
+
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val captor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
+
+        whenever(mockRemoteViews.apply(any(), any(), any()))
+            .thenThrow(RuntimeException("Apply failure"))
+
+        captor.value.onReceiveRemoteViews(mockRemoteViews)
+        executor.runAllReady()
+
+        assertThat(service.activeSessions.size).isEqualTo(0)
+    }
+
+    @Test
+    fun updateClientInfo_forUnknownClientId_doesNotThrow() {
+        val binder = service.onBind(Intent()) as IVisualizerViewHost
+        binder.updateClientInfo(ParcelUuid(UUID.randomUUID()), clientInfo)
+        executor.runAllReady()
+    }
+
+    private fun createSession(): IVisualizerViewHost {
+        val binder = service.onBind(Intent()) as IVisualizerViewHost
+        binder.createVisualizerSession(
+            clientId,
+            understanderId,
+            clientInfo,
+            mockVisualizer,
+            mockEventCallback,
+        )
+        executor.runAllReady()
+        return binder
+    }
+}
