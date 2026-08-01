@@ -503,11 +503,15 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
          */
         private void setVisibleDirectly(boolean visible, @Nullable ImeTracker.Token statsToken) {
             mInsetsState.setSourceVisible(InsetsSource.ID_IME, visible);
-            int visibleTypes = visible ? WindowInsets.Type.ime() : 0;
-            try {
-                mWmService.updateDisplayWindowRequestedVisibleTypes(mDisplayId,
-                        visibleTypes, WindowInsets.Type.ime(), statsToken);
-            } catch (RemoteException e) {
+            if (!Flags.delayStartInputWhenWindowWithUnfocusedEditorLaunches()) {
+                int visibleTypes = visible ? WindowInsets.Type.ime() : 0;
+                try {
+                    mWmService.updateDisplayWindowRequestedVisibleTypes(mDisplayId,
+                            visibleTypes, WindowInsets.Type.ime(), statsToken);
+                } catch (RemoteException e) {
+                    ProtoLog.e(e, WM_SHELL_IME_CONTROLLER,
+                            "Failed to update display window requested visible types");
+                }
             }
         }
 
