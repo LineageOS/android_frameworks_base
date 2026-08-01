@@ -162,8 +162,15 @@ public final class RendererWorkflow {
      */
     @Hide
     public interface EventListener {
-        /** Called when a workflow is started. */
-        default void onRendererWorkflowStarted(long flowId, ContextInsight contextInsight) { }
+        /**
+         * Called when a workflow is started.
+         *
+         * @param flowId the ID of the workflow
+         * @param contextInsight the insight for the workflow. May be null if the workflow started
+         *     an embedded visualization session, which does not require an insight
+         */
+        default void onRendererWorkflowStarted(
+                long flowId, @Nullable ContextInsight contextInsight) {}
 
         /** Called when an insight is sent to a renderer. */
         default void onInsightSentToRenderer(

@@ -17,6 +17,7 @@
 package com.android.server.personalcontext;
 
 import android.annotation.Hide;
+import android.annotation.Nullable;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.service.personalcontext.Flags;
@@ -175,7 +176,7 @@ public class ContextLogger implements
 
     /** Called when a workflow is started. */
     @Override
-    public void onRendererWorkflowStarted(long flowId, ContextInsight insight) {
+    public void onRendererWorkflowStarted(long flowId, @Nullable ContextInsight insight) {
         if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
             Trace.asyncTraceForTrackBegin(
                     Trace.TRACE_TAG_SYSTEM_SERVER,
@@ -186,8 +187,12 @@ public class ContextLogger implements
         mExecutor.execute(() -> {
             final Timeline flowTimeline = new Timeline();
 
-            flowTimeline.addStringDetail("Insight workflow %s started", flowId);
-            flowTimeline.addInsightDetail(insight);
+            if (insight == null) {
+                flowTimeline.addStringDetail("Embedded workflow %s started", flowId);
+            } else {
+                flowTimeline.addStringDetail("Insight workflow %s started", flowId);
+                flowTimeline.addInsightDetail(insight);
+            }
 
             mActiveRendererTimelines.put(flowId, flowTimeline);
         });

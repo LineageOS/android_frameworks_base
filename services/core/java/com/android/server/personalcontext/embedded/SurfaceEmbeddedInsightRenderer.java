@@ -1,0 +1,410 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.personalcontext.embedded;
+
+import static android.service.personalcontext.embedded.InsightSurfaceSessionException.ERROR_FAILED_TO_CREATE_SESSION;
+
+import android.annotation.NonNull;
+import android.annotation.RequiresNoPermission;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.os.IBinder;
+import android.os.ParcelUuid;
+import android.os.RemoteException;
+import android.service.personalcontext.embedded.IInsightVisualizer;
+import android.service.personalcontext.embedded.IVisualizationEventCallback;
+import android.service.personalcontext.embedded.IVisualizerViewHost;
+import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
+import android.service.personalcontext.hint.ContextHint;
+import android.service.personalcontext.hint.ContextHintWrapper;
+import android.text.TextUtils;
+import android.util.Log;
+import android.util.Slog;
+
+import com.android.internal.R;
+import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.personalcontext.ContextSurface;
+import com.android.server.personalcontext.InsightRenderParams;
+import com.android.server.personalcontext.component.Renderer;
+
+import java.io.PrintWriter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+
+/**
+ * A {@link Renderer} responsible for managing interactive visualizer sessions hosted by a
+ * persistent visualizer view host service.
+ */
+public class SurfaceEmbeddedInsightRenderer implements Renderer {
+    private static final String TAG = "SurfaceEmbeddedRenderer";
+
+    private final UUID mComponentId = UUID.randomUUID();
+    private final Context mContext;
+    private final ExecutorService mExecutorService;
+    private boolean mIsRegistered;
+
+    private final Map<UUID, InsightSurfaceClientInfo> mRegisteredClients =
+            new ConcurrentHashMap<>();
+    private final Map<UUID, SessionRecord> mVisualizerSessions = new ConcurrentHashMap<>();
+    private IVisualizerViewHost mVisualizerViewHost;
+    private boolean mVisualizerViewHostBound;
+
+    private record SessionRecord(
+            IInsightVisualizer visualizerBinder, UUID understanderComponentId) {}
+
+    public SurfaceEmbeddedInsightRenderer(
+            @NonNull Context context, @NonNull ExecutorService executorService) {
+        mContext = context;
+        mExecutorService = executorService;
+    }
+
+    /**
+     * Sends hints directly to an active visualizer session's view host.
+     *
+     * <p>Once the session is established, the visualizer generates visualizations directly from
+     * hints, so there's no need to go through the normal hint workflow.
+     *
+     * @return true if successful or if the hint is recorded, false to fall back to discovery.
+     */
+    public boolean routeHintsToVisualizerSession(UUID clientId, Set<ContextHint> hints) {
+        try {
+            return mExecutorService
+                    .submit(() -> routeHintsToVisualizerSessionInternal(clientId, hints))
+                    .get();
+        } catch (InterruptedException | ExecutionException e) {
+            Slog.e(TAG, "Exception while routing hints to visualizer session", e);
+            return false;
+        }
+    }
+
+    private boolean routeHintsToVisualizerSessionInternal(UUID clientId, Set<ContextHint> hints) {
+        final SessionRecord record = mVisualizerSessions.get(clientId);
+        if (record == null || record.visualizerBinder == null) {
+            logDebug("Did not find visualizer session for client, id=" + clientId);
+            return false;
+        }
+        if (mVisualizerViewHost == null) {
+            logDebug("Visualizer view host not connected");
+            return false;
+        }
+        try {
+            mVisualizerViewHost.sendHints(
+                    new ParcelUuid(clientId), ContextHintWrapper.wrapList(hints));
+            logDebug("Forwarded hints directly to visualizer view host");
+            return true;
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Error routing hints to visualizer view host", e);
+            return false;
+        }
+    }
+
+    private final IVisualizationEventCallback mVisualizationEventCallback =
+            new IVisualizationEventCallback.Stub() {
+                @RequiresNoPermission
+                @Override
+                public void onSessionClosedByHost(ParcelUuid clientIdParcel) {
+                    if (clientIdParcel == null) {
+                        Slog.w(TAG, "Received null clientId in onSessionClosedByHost");
+                        return;
+                    }
+                    mExecutorService.execute(
+                            () -> mVisualizerSessions.remove(clientIdParcel.getUuid()));
+                }
+            };
+
+    private final ServiceConnection mVisualizerHostConnection =
+            new ServiceConnection() {
+                @Override
+                public void onServiceConnected(ComponentName name, IBinder service) {
+                    mExecutorService.execute(
+                            () -> {
+                                mVisualizerViewHost = IVisualizerViewHost.Stub.asInterface(service);
+                                logDebug("Connected to visualizer view host service");
+                            });
+                }
+
+                @Override
+                public void onServiceDisconnected(ComponentName name) {
+                    mExecutorService.execute(() -> mVisualizerViewHost = null);
+                }
+
+                @Override
+                public void onBindingDied(ComponentName name) {
+                    mExecutorService.execute(
+                            () -> {
+                                Slog.w(TAG, "Binding died to visualizer view host service");
+                                unbindVisualizerHostInternal();
+                            });
+                }
+
+                @Override
+                public void onNullBinding(ComponentName name) {
+                    mExecutorService.execute(
+                            () -> {
+                                Slog.w(TAG, "Null binding from visualizer view host service");
+                                unbindVisualizerHostInternal();
+                            });
+                }
+            };
+
+    /** Called when this renderer has been registered with the personal context manager service. */
+    public void onRegistered() {
+        mExecutorService.execute(this::onRegisteredInternal);
+    }
+
+    private void onRegisteredInternal() {
+        logDebug("registering...");
+        if (mIsRegistered) {
+            Slog.w(TAG, "Already registered!");
+            return;
+        }
+        bindVisualizerHostInternal();
+        mIsRegistered = true;
+    }
+
+    /**
+     * Called when this renderer has been unregistered from the personal context manager service.
+     */
+    public void onUnregistered() {
+        mExecutorService.execute(this::onUnregisteredInternal);
+    }
+
+    private void onUnregisteredInternal() {
+        logDebug("unregistering...");
+        if (!mIsRegistered) {
+            Slog.w(TAG, "Not registered!");
+            return;
+        }
+        for (UUID id : new ArrayList<>(mRegisteredClients.keySet())) {
+            unregisterInsightSurfaceClientInternal(id);
+        }
+        unbindVisualizerHostInternal();
+        mIsRegistered = false;
+    }
+
+    private void bindVisualizerHostInternal() {
+        if (mVisualizerViewHostBound) {
+            Slog.w(TAG, "Visualizer view host already bound");
+            return;
+        }
+        final String componentNameStr =
+                mContext.getString(R.string.config_personalContextVisualizerHostService);
+        if (componentNameStr.isEmpty()) {
+            Slog.w(TAG, "No visualizer view host service configured");
+            return;
+        }
+        final ComponentName componentName = ComponentName.unflattenFromString(componentNameStr);
+        final Intent intent = new Intent();
+        intent.setComponent(componentName);
+        try {
+            mVisualizerViewHostBound =
+                    mContext.bindService(
+                            intent, mVisualizerHostConnection, Context.BIND_AUTO_CREATE);
+            logDebug(
+                    TextUtils.formatSimple(
+                            "Binding to visualizer view host: %s result=%s",
+                            componentNameStr, mVisualizerViewHostBound));
+        } catch (Exception e) {
+            Slog.e(TAG, "Failed binding to visualizer view host service", e);
+            mVisualizerViewHostBound = false;
+        }
+    }
+
+    private void unbindVisualizerHostInternal() {
+        if (mVisualizerViewHostBound) {
+            mContext.unbindService(mVisualizerHostConnection);
+            mVisualizerViewHostBound = false;
+            mVisualizerViewHost = null;
+        }
+    }
+
+    /** Register an insight surface client. */
+    public void registerInsightSurfaceClient(InsightSurfaceClientInfo clientInfo) {
+        mExecutorService.execute(() -> registerInsightSurfaceClientInternal(clientInfo));
+    }
+
+    private void registerInsightSurfaceClientInternal(InsightSurfaceClientInfo clientInfo) {
+        logDebug("registering insight surface client, id=" + clientInfo.getId());
+        mRegisteredClients.put(clientInfo.getId(), clientInfo);
+        if (!mVisualizerViewHostBound || mVisualizerViewHost == null) {
+            Slog.i(TAG, "Visualizer host not connected, re-binding on client registration");
+            bindVisualizerHostInternal();
+        }
+        try {
+            clientInfo
+                    .getClient()
+                    .asBinder()
+                    .linkToDeath(
+                            () -> {
+                                logDebug("client has died: " + clientInfo.getId());
+                                unregisterInsightSurfaceClient(clientInfo.getId());
+                            },
+                            0);
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Error linking to client death, id=" + clientInfo.getId(), e);
+        }
+    }
+
+    /** Return the renderer's registered clients. */
+    @VisibleForTesting
+    public List<InsightSurfaceClientInfo> getClients() {
+        return new ArrayList<>(mRegisteredClients.values());
+    }
+
+    /** Unregister the insight surface client with the given id. */
+    public void unregisterInsightSurfaceClient(UUID id) {
+        mExecutorService.execute(() -> unregisterInsightSurfaceClientInternal(id));
+    }
+
+    private void unregisterInsightSurfaceClientInternal(UUID id) {
+        logDebug("unregistering insight surface client, id=" + id);
+        final InsightSurfaceClientInfo clientInfo = mRegisteredClients.remove(id);
+        if (clientInfo == null) {
+            Slog.w(TAG, "client not found for id=" + id);
+            return;
+        }
+
+        final SessionRecord record = mVisualizerSessions.remove(id);
+        if (record != null && record.visualizerBinder != null) {
+            try {
+                record.visualizerBinder.onClientDisconnected();
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Error notifying visualizer session of onClientDisconnected", e);
+            }
+        }
+        if (mVisualizerViewHost != null) {
+            try {
+                mVisualizerViewHost.closeSession(new ParcelUuid(id));
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Error terminating visualizer session", e);
+            }
+        }
+    }
+
+    /** Update the client info of an embedded client. */
+    public void updateClientInfo(
+            InsightSurfaceClientInfo oldClientInfo, InsightSurfaceClientInfo newClientInfo) {
+        mExecutorService.execute(
+                () -> {
+                    mRegisteredClients.replace(oldClientInfo.getId(), newClientInfo);
+                    if (mVisualizerViewHost != null) {
+                        try {
+                            mVisualizerViewHost.updateClientInfo(
+                                    new ParcelUuid(newClientInfo.getId()), newClientInfo);
+                        } catch (RemoteException e) {
+                            Slog.e(TAG, "Failed to forward updateClientInfo to visualizer host", e);
+                        }
+                    }
+                });
+    }
+
+    @Override
+    public void render(
+            @NonNull InsightRenderParams params, @NonNull ContextSurface contextSurface) {
+        mExecutorService.execute(() -> renderInternal(params, contextSurface));
+    }
+
+    private void renderInternal(
+            @NonNull InsightRenderParams params, @NonNull ContextSurface contextSurface) {
+        if (!(contextSurface instanceof EmbeddedContextSurface)) {
+            Slog.w(TAG, "SurfaceEmbeddedInsightRenderer requires an EmbeddedContextSurface");
+            return;
+        }
+
+        final UUID clientId = ((EmbeddedContextSurface) contextSurface).getClientId();
+        final InsightSurfaceClientInfo client = mRegisteredClients.get(clientId);
+        if (client == null) {
+            logDebug("no client found for insight");
+            return;
+        }
+
+        final IInsightVisualizer visualizerBinder = params.getVisualizerBinder();
+        final UUID understanderComponentId = params.getUnderstanderComponentId();
+        if (visualizerBinder == null || understanderComponentId == null) {
+            Slog.w(TAG, "InsightRenderParams missing required fields.");
+            return;
+        }
+
+        if (mVisualizerViewHost == null) {
+            Slog.w(TAG, "Visualizer view host service not connected, cannot create session");
+            client.onVisualizationError(ERROR_FAILED_TO_CREATE_SESSION);
+            if (!mVisualizerViewHostBound) {
+                bindVisualizerHostInternal();
+            }
+            return;
+        }
+
+        mVisualizerSessions.put(
+                client.getId(), new SessionRecord(visualizerBinder, understanderComponentId));
+        try {
+            logDebug(
+                    "Forwarding session creation to visualizer view host for client "
+                            + client.getId());
+            mVisualizerViewHost.createVisualizerSession(
+                    new ParcelUuid(client.getId()),
+                    new ParcelUuid(understanderComponentId),
+                    client,
+                    visualizerBinder,
+                    mVisualizationEventCallback);
+            final Set<ContextHint> hints = ((EmbeddedContextSurface) contextSurface).getHints();
+            if (!hints.isEmpty()) {
+                mVisualizerViewHost.sendHints(
+                        new ParcelUuid(client.getId()), ContextHintWrapper.wrapList(hints));
+            }
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Failed to create visualizer session or send initial hints", e);
+        }
+    }
+
+    @Override
+    public UUID getComponentId() {
+        return mComponentId;
+    }
+
+    /** Dump info about connected clients and visualizers. */
+    public void dump(@NonNull PrintWriter fout) {
+        try {
+            // Use get because dump needs to run synchronously.
+            mExecutorService.submit(() -> dumpInternal(fout)).get();
+        } catch (InterruptedException | ExecutionException e) {
+            Slog.e(TAG, "Exception while dumping", e);
+        }
+    }
+
+    private void dumpInternal(@NonNull PrintWriter fout) {
+        fout.write("SurfaceEmbeddedInsightRenderer\n");
+        fout.write("==============================\n");
+        fout.println(" isRegistered=" + mIsRegistered);
+        fout.println(" registeredClients=" + mRegisteredClients.size());
+        fout.println(" activeSessions=" + mVisualizerSessions.size());
+        fout.write("\n");
+    }
+
+    private static void logDebug(String msg) {
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
+            Slog.d(TAG, msg);
+        }
+    }
+}

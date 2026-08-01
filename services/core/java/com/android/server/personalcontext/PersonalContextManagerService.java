@@ -99,7 +99,9 @@ import com.android.server.personalcontext.component.builtin.CatchAllRenderer;
 import com.android.server.personalcontext.component.builtin.HintInvalidationUnderstander;
 import com.android.server.personalcontext.component.builtin.HintInvalidationUnderstanderLegacy;
 import com.android.server.personalcontext.component.builtin.ScreenWhisperRenderer;
+import com.android.server.personalcontext.embedded.EmbeddedContextSurface;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
+import com.android.server.personalcontext.embedded.SurfaceEmbeddedInsightRenderer;
 import com.android.server.personalcontext.notifications.ContextActionResolver;
 import com.android.server.personalcontext.notifications.NotificationActionFactory;
 import com.android.server.personalcontext.notifications.NotificationActionRenderer;
@@ -122,6 +124,7 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -208,6 +211,7 @@ public class PersonalContextManagerService extends SystemService {
             @NonNull NotificationActionRenderer notificationActionRenderer,
             @NonNull NotificationActionRendererWithSurface notificationSurfaceRenderer,
             @NonNull EmbeddedInsightRenderer embeddedInsightRenderer,
+            @Nullable SurfaceEmbeddedInsightRenderer surfaceEmbeddedInsightRenderer,
             @Nullable TextClassificationActionRenderer textClassificationActionRenderer,
             @NonNull CatchAllRenderer catchAllRenderer,
             @Nullable AugmentedAutofillRenderer augmentedAutofillRenderer,
@@ -247,6 +251,13 @@ public class PersonalContextManagerService extends SystemService {
                 Executor executor);
     }
 
+    /** Factory interface for creating {@link SurfaceEmbeddedInsightRenderer} instances. */
+    public interface SurfaceEmbeddedInsightRendererFactory {
+        /** Create a {@link SurfaceEmbeddedInsightRenderer} instance. */
+        SurfaceEmbeddedInsightRenderer createSurfaceEmbeddedInsightRenderer(
+                Context userContext, ExecutorService executor);
+    }
+
     /** Factory interface for creating {@link AccessController} instances. */
     public interface AccessControllerFactory {
         /** Create an {@link AccessController} instance. */
@@ -268,6 +279,7 @@ public class PersonalContextManagerService extends SystemService {
     private final PackageManagerInternal mPackageManager;
     private final ContentCaptureManagerInternal mContentCaptureManagerInternal;
     private final EmbeddedInsightRendererFactory mEmbeddedInsightRendererFactory;
+    private final SurfaceEmbeddedInsightRendererFactory mSurfaceEmbeddedInsightRendererFactory;
     private final AccessControllerFactory mAccessControllerFactory;
 
     private final PackageMonitorProxy mPackageMonitorProxy;
@@ -289,6 +301,7 @@ public class PersonalContextManagerService extends SystemService {
                 Flags.serviceExecutor() ? ExecutorUtils.createNewExecutor()
                         : Executors.newSingleThreadScheduledExecutor(),
                 EmbeddedInsightRenderer::new,
+                SurfaceEmbeddedInsightRenderer::new,
                 AccessController::new,
                 new PackageMonitorProxy(context),
                 userId -> new UnderstanderSettings(
@@ -299,6 +312,7 @@ public class PersonalContextManagerService extends SystemService {
             Context context,
             ScheduledExecutorService executor,
             EmbeddedInsightRendererFactory embeddedInsightRendererFactory,
+            SurfaceEmbeddedInsightRendererFactory surfaceEmbeddedInsightRendererFactory,
             AccessControllerFactory accessControllerFactory,
             PackageMonitorProxy packageMonitorProxy,
             UnderstanderSettingsFactory understanderSettingsFactory) {
@@ -310,6 +324,7 @@ public class PersonalContextManagerService extends SystemService {
         mPackageManager = getLocalService(PackageManagerInternal.class);
         mContentCaptureManagerInternal = getLocalService(ContentCaptureManagerInternal.class);
         mEmbeddedInsightRendererFactory = embeddedInsightRendererFactory;
+        mSurfaceEmbeddedInsightRendererFactory = surfaceEmbeddedInsightRendererFactory;
         mAccessControllerFactory = accessControllerFactory;
         mPackageMonitorProxy = packageMonitorProxy;
         mUnderstanderSettingsFactory = understanderSettingsFactory;
@@ -429,6 +444,12 @@ public class PersonalContextManagerService extends SystemService {
                             operatingModeProvider,
                             accessController,
                             Executors.newSingleThreadExecutor());
+            final SurfaceEmbeddedInsightRenderer surfaceEmbeddedInsightRenderer =
+                    Flags.surfaceBasedWorkflows()
+                            ? mSurfaceEmbeddedInsightRendererFactory
+                                    .createSurfaceEmbeddedInsightRenderer(
+                                            userContext, Executors.newSingleThreadExecutor())
+                            : null;
             final CatchAllRenderer catchAllRenderer = new CatchAllRenderer(
                     componentManager, mLogger, mExecutor);
             final ServiceInfo screenWhisperServiceInfo = Flags.surfaceBasedWorkflows()
@@ -486,6 +507,7 @@ public class PersonalContextManagerService extends SystemService {
                             notificationActionRenderer,
                             notificationSurfaceRenderer,
                             embeddedInsightRenderer,
+                            surfaceEmbeddedInsightRenderer,
                             textClassificationActionRenderer,
                             catchAllRenderer,
                             augmentedAutofillRenderer,
@@ -618,6 +640,10 @@ public class PersonalContextManagerService extends SystemService {
             }
 
             userState.embeddedInsightRenderer().onRegistered();
+            if (userState.surfaceEmbeddedInsightRenderer() != null) {
+                componentManager.register(userState.surfaceEmbeddedInsightRenderer());
+                userState.surfaceEmbeddedInsightRenderer().onRegistered();
+            }
         }
 
         if (Log.isLoggable(TAG, Log.DEBUG)) {
@@ -652,6 +678,9 @@ public class PersonalContextManagerService extends SystemService {
         final ContextComponentManager componentManager = userState.componentManager();
         componentManager.unregisterAllComponents(reason);
         userState.embeddedInsightRenderer().onUnregistered();
+        if (userState.surfaceEmbeddedInsightRenderer() != null) {
+            userState.surfaceEmbeddedInsightRenderer().onUnregistered();
+        }
     }
 
     @Nullable
@@ -793,12 +822,21 @@ public class PersonalContextManagerService extends SystemService {
 
         for (Map.Entry<ContextSurface, InsightRenderParams> entry : renderParams.entrySet()) {
             final InsightRenderParams params = entry.getValue();
-            final ContextInsight publishedInsight = params.getInsight()
-                    .attachPublisherInfo(componentId);
+            final ContextInsight publishedInsight = params.getInsight() != null
+                    ? params.getInsight().attachPublisherInfo(componentId) : null;
+
+            if (params.getVisualizerBinder() != null) {
+                Slog.i(
+                        TAG,
+                        TextUtils.formatSimple(
+                                "Received visualizer session from understander %s for surface %s",
+                                componentId, entry.getKey().getComponentId()));
+            }
 
             RendererWorkflow.start(
                     componentManager,
-                    params.withInsight(publishedInsight),
+                    // Insight may be null if this is a response that starts a visualizer session.
+                    publishedInsight == null ? params : params.withInsight(publishedInsight),
                     entry.getKey(),
                     mLogger,
                     mExecutor);
@@ -941,13 +979,19 @@ public class PersonalContextManagerService extends SystemService {
                         | AccessController.ACCESS_RECEIVE_INSIGHTS_ALLOWLIST
                         | AccessController.ACCESS_RECEIVE_INSIGHTS_PERMISSION);
 
-        userState.embeddedInsightRenderer.registerInsightSurfaceClient(clientInfo);
+        userState.embeddedInsightRenderer().registerInsightSurfaceClient(clientInfo);
+        if (userState.surfaceEmbeddedInsightRenderer() != null) {
+            userState.surfaceEmbeddedInsightRenderer().registerInsightSurfaceClient(clientInfo);
+        }
     }
 
     private void unregisterInsightSurfaceClient(int userId, UUID id) {
         final UserState userState = getUserStateSynchronized(userId);
         if (userState != null) {
             userState.embeddedInsightRenderer().unregisterInsightSurfaceClient(id);
+            if (userState.surfaceEmbeddedInsightRenderer() != null) {
+                userState.surfaceEmbeddedInsightRenderer().unregisterInsightSurfaceClient(id);
+            }
         }
     }
 
@@ -977,6 +1021,20 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
+        if (userState.surfaceEmbeddedInsightRenderer() != null
+                && userState
+                        .surfaceEmbeddedInsightRenderer()
+                        .routeHintsToVisualizerSession(clientInfo.getId(), hints)) {
+            // If an active surface-based visualizer session already exists for this embedded
+            // client, bypass the hint processing workflow and forward hints directly to visualizer
+            // view host.
+            Slog.i(
+                    TAG,
+                    "Forwarded hints directly to visualizer view host for client "
+                            + clientInfo.getId());
+            return;
+        }
+
         // TODO(b/517960687): Handle the catch-all renderer case.
 
         // Permissions/allowlists to publish hints are checked when starting the workflow.
@@ -987,7 +1045,12 @@ public class PersonalContextManagerService extends SystemService {
                     originatingPackageName,
                     hints,
                     Set.of(renderToken),
-                    emptySet(),
+                    Set.of(
+                            new EmbeddedContextSurface(
+                                    userState.surfaceEmbeddedInsightRenderer().getComponentId(),
+                                    clientInfo.getId(),
+                                    hints),
+                            new ContextSurface.RenderTokenContextSurface(renderToken)),
                     emptySet());
         } else {
             startLegacyRefinerWorkflow(
@@ -1201,6 +1264,10 @@ public class PersonalContextManagerService extends SystemService {
         }
 
         userState.embeddedInsightRenderer().updateClientInfo(oldClientInfo, newClientInfo);
+        if (userState.surfaceEmbeddedInsightRenderer() != null) {
+            userState.surfaceEmbeddedInsightRenderer()
+                    .updateClientInfo(oldClientInfo, newClientInfo);
+        }
     }
 
     private OperatingModeProvider getOperatingModeProvider(int userId) {
@@ -2045,6 +2112,9 @@ public class PersonalContextManagerService extends SystemService {
                         UserState userState = service.mUserStates.valueAt(i);
                         userState.componentManager().dump(fout);
                         userState.embeddedInsightRenderer().dump(fout);
+                        if (userState.surfaceEmbeddedInsightRenderer() != null) {
+                            userState.surfaceEmbeddedInsightRenderer().dump(fout);
+                        }
                     }
                 }
             }

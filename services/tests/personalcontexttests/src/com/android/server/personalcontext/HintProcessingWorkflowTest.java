@@ -32,6 +32,7 @@ import static java.util.Collections.emptySet;
 
 import android.service.personalcontext.destination.ContextDestination;
 import android.service.personalcontext.destination.DestinationSpec;
+import android.service.personalcontext.destination.EmbeddedDestinationSpec;
 import android.service.personalcontext.embedded.IInsightVisualizer;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
@@ -383,7 +384,7 @@ public class HintProcessingWorkflowTest {
         final IInsightVisualizer visualizer = mock(IInsightVisualizer.class);
         final ContextSurface surface = mock(ContextSurface.class);
         final ContextDestination destination = mock(ContextDestination.class);
-        final DestinationSpec destinationSpec = mock(DestinationSpec.class);
+        final DestinationSpec destinationSpec = mock(EmbeddedDestinationSpec.class);
         final UUID componentId = UUID.randomUUID();
 
         doReturn(destination).when(surface).getDestination();

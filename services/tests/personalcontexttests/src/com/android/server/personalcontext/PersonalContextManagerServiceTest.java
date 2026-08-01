@@ -71,6 +71,7 @@ import android.provider.Settings;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.PersonalContextManagerMetadata;
+import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.UnderstanderSettings;
 import android.service.personalcontext.builtin.InlineAutofillData;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
@@ -95,6 +96,7 @@ import com.android.server.personalcontext.autofill.AugmentedAutofillRenderer;
 import com.android.server.personalcontext.component.Understander;
 import com.android.server.personalcontext.component.builtin.CatchAllRenderer;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
+import com.android.server.personalcontext.embedded.SurfaceEmbeddedInsightRenderer;
 import com.android.server.personalcontext.util.TestExecutorUtil;
 
 import org.junit.Before;
@@ -105,6 +107,7 @@ import org.junit.function.ThrowingRunnable;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 import org.mockito.ArgumentMatcher;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -143,6 +146,7 @@ public class PersonalContextManagerServiceTest {
     @Mock private OperatingModeProvider mOperatingModeProvider;
     @Mock private AccessController mAccessController;
     @Mock private EmbeddedInsightRenderer mEmbeddedInsightRenderer;
+    @Mock private SurfaceEmbeddedInsightRenderer mSurfaceEmbeddedInsightRenderer;
 
     @Mock private PackageMonitorProxy mPackageMonitorProxy;
     @Mock private UnderstanderSettings mUnderstanderSettings;
@@ -226,6 +230,7 @@ public class PersonalContextManagerServiceTest {
                                         mOperatingModeProvider,
                                         mAccessController,
                                         executor) -> mEmbeddedInsightRenderer,
+                                (userContext, executor) -> mSurfaceEmbeddedInsightRenderer,
                                 (context, eventListener, user) -> mAccessController,
                                 mPackageMonitorProxy,
                                 userId -> mUnderstanderSettings));
@@ -350,7 +355,7 @@ public class PersonalContextManagerServiceTest {
     public void testOnUserUnlocked_configEmpty_doesNotRegisterRenderer() {
         Context context = mContext.getMockUserContext(UserHandle.of(USER_ID_1));
         when(context.getString(
-                        com.android.internal.R.string.config_autofillInsightConverterComponent))
+                        R.string.config_autofillInsightConverterComponent))
                 .thenReturn("");
 
         mService.onUserStarting(mUser1);
@@ -509,7 +514,7 @@ public class PersonalContextManagerServiceTest {
         // Resource value is true.
         mContext.getOrCreateTestableResources()
                 .addOverride(
-                        com.android.internal.R.bool.config_personalContextPerAppSettingDefault,
+                        R.bool.config_personalContextPerAppSettingDefault,
                         true);
 
         result = mBinderService.isPersonalContextModeEnabled(mMetadataUser1, TEST_PACKAGE_NAME);
@@ -691,10 +696,9 @@ public class PersonalContextManagerServiceTest {
 
         doThrow(new SecurityException("exception")).when(mAccessController).enforcePermissions(
                 anyInt(), anyInt(), eq(AccessController.ACCESS_PUBLISH_HINTS_PERMISSION));
-
-        BundleHint hint = new BundleHint.Builder().build();
-        ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
-        List<ContextHintWrapper> hints = List.of(hintWrapper);
+        final BundleHint hint = new BundleHint.Builder().build();
+        final ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
+        final List<ContextHintWrapper> hints = List.of(hintWrapper);
 
         assertThrows(
                 SecurityException.class,
@@ -711,10 +715,9 @@ public class PersonalContextManagerServiceTest {
 
         when(mPackageManagerInternal.getPersonalContextMode(any(), anyInt(), anyInt()))
                 .thenReturn(PackageManager.PERSONAL_CONTEXT_MODE_USER_OFF);
-
-        BundleHint hint = new BundleHint.Builder().build();
-        ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
-        List<ContextHintWrapper> hints = List.of(hintWrapper);
+        final BundleHint hint = new BundleHint.Builder().build();
+        final ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
+        final List<ContextHintWrapper> hints = List.of(hintWrapper);
 
         assertThrows(
                 IllegalStateException.class,
@@ -764,9 +767,9 @@ public class PersonalContextManagerServiceTest {
     @Test
     @EnableFlags(Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_ALLOWLIST_ACCESS_CONTROL)
     public void testPublishTriggeringHint_accessDenied_throwsSecurityException() {
-        BundleHint hint = new BundleHint.Builder().build();
-        ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
-        List<ContextHintWrapper> hints = List.of(hintWrapper);
+        final BundleHint hint = new BundleHint.Builder().build();
+        final ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
+        final List<ContextHintWrapper> hints = List.of(hintWrapper);
 
         when(mAccessController.isPackageAllowed(any(), anyInt())).thenReturn(false);
         mService.onUserStarting(mUser1);
@@ -865,9 +868,9 @@ public class PersonalContextManagerServiceTest {
         doThrow(new SecurityException()).when(mAccessController).enforcePermissions(anyInt(),
                 anyInt(), eq(AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
                         | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION));
-        BundleHint hint = new BundleHint.Builder().build();
-        ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
-        List<ContextHintWrapper> hints = List.of(hintWrapper);
+        final BundleHint hint = new BundleHint.Builder().build();
+        final ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
+        final List<ContextHintWrapper> hints = List.of(hintWrapper);
 
         // Set the operating mode to default
         mService.setOperatingMode(USER_ID_1, PersonalContextManager.OPERATING_MODE_DEFAULT);
@@ -883,9 +886,9 @@ public class PersonalContextManagerServiceTest {
     @Test
     public void testPublishInsightSurfaceHints() {
         mService.onUserStarting(mUser1);
-        BundleHint hint = new BundleHint.Builder().build();
-        ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
-        List<ContextHintWrapper> hints = List.of(hintWrapper);
+        final BundleHint hint = new BundleHint.Builder().build();
+        final ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
+        final List<ContextHintWrapper> hints = List.of(hintWrapper);
 
         mBinderService.publishInsightSurfaceHints(
                 mMetadataUser1, hints, mock(InsightSurfaceClientInfo.class));
@@ -896,6 +899,60 @@ public class PersonalContextManagerServiceTest {
                 eq(mMetadataUser1.getPackageName()),
                 eq(Set.of(hint)),
                 any());
+    }
+
+    @Test
+    public void testPublishInsightSurfaceHints_surfaceVisualizerSession_skipsWorkflow() {
+        mService.onUserStarting(mUser1);
+        final BundleHint hint = new BundleHint.Builder().build();
+        final ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
+        final List<ContextHintWrapper> hints = List.of(hintWrapper);
+        final InsightSurfaceClientInfo mockClientInfo = mock(InsightSurfaceClientInfo.class);
+        final UUID clientId = UUID.randomUUID();
+        when(mockClientInfo.getId()).thenReturn(clientId);
+
+        when(mEmbeddedInsightRenderer.getRenderTokenForClient(any()))
+                .thenReturn(new RenderToken(clientId, null));
+
+        when(mSurfaceEmbeddedInsightRenderer.routeHintsToVisualizerSession(
+                        eq(clientId), eq(Set.of(hint))))
+                .thenReturn(true);
+
+        mBinderService.publishInsightSurfaceHints(mMetadataUser1, hints, mockClientInfo);
+
+        verify(mSurfaceEmbeddedInsightRenderer)
+                .routeHintsToVisualizerSession(eq(clientId), eq(Set.of(hint)));
+        verify(mService, never())
+                .startHintProcessingWorkflow(anyInt(), anyInt(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    public void testPublishInsightSurfaceHints_noSurfaceVisualizerSession_startsWorkflow() {
+        mService.onUserStarting(mUser1);
+        final BundleHint hint = new BundleHint.Builder().build();
+        final ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
+        final List<ContextHintWrapper> hints = List.of(hintWrapper);
+        final InsightSurfaceClientInfo mockClientInfo = mock(InsightSurfaceClientInfo.class);
+        final UUID clientId = UUID.randomUUID();
+        when(mockClientInfo.getId()).thenReturn(clientId);
+
+        when(mEmbeddedInsightRenderer.getRenderTokenForClient(any()))
+                .thenReturn(new RenderToken(clientId, null));
+        when(mSurfaceEmbeddedInsightRenderer.routeHintsToVisualizerSession(
+                        eq(clientId), eq(Set.of(hint))))
+                .thenReturn(false);
+
+        mBinderService.publishInsightSurfaceHints(mMetadataUser1, hints, mockClientInfo);
+
+        verify(mService)
+                .startHintProcessingWorkflow(
+                        eq(USER_ID_1),
+                        anyInt(),
+                        eq(mMetadataUser1.getPackageName()),
+                        eq(Set.of(hint)),
+                        any(),
+                        any(),
+                        any());
     }
 
     @Test
@@ -912,10 +969,9 @@ public class PersonalContextManagerServiceTest {
 
             return null;
         }).when(mAccessController).enforcePermissions(anyInt(), anyInt(), anyInt());
-
-        BundleHint hint = new BundleHint.Builder().build();
-        ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
-        List<ContextHintWrapper> hints = List.of(hintWrapper);
+        final BundleHint hint = new BundleHint.Builder().build();
+        final ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
+        final List<ContextHintWrapper> hints = List.of(hintWrapper);
 
         assertThrows(
                 SecurityException.class,
@@ -1049,9 +1105,9 @@ public class PersonalContextManagerServiceTest {
     @Test
     public void testPublishTriggeringHint() {
         mService.onUserStarting(mUser1);
-        BundleHint hint = new BundleHint.Builder().build();
-        ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
-        List<ContextHintWrapper> hints = List.of(hintWrapper);
+        final BundleHint hint = new BundleHint.Builder().build();
+        final ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
+        final List<ContextHintWrapper> hints = List.of(hintWrapper);
         mBinderService.publishTriggeringHint(mMetadataUser1, hints, List.of(), List.of());
 
         verify(mService).startHintProcessingWorkflow(
@@ -1067,9 +1123,9 @@ public class PersonalContextManagerServiceTest {
     @Test
     public void testPublishTriggeringHint_nullRenderTokens() {
         mService.onUserStarting(mUser1);
-        BundleHint hint = new BundleHint.Builder().build();
-        ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
-        List<ContextHintWrapper> hints = List.of(hintWrapper);
+        final BundleHint hint = new BundleHint.Builder().build();
+        final ContextHintWrapper hintWrapper = new ContextHintWrapper(hint);
+        final List<ContextHintWrapper> hints = List.of(hintWrapper);
         mBinderService.publishTriggeringHint(mMetadataUser1, hints, List.of(), List.of());
 
         verify(mService).startHintProcessingWorkflow(
@@ -1267,7 +1323,7 @@ public class PersonalContextManagerServiceTest {
         assertThat(startedIntent.getAction()).isEqualTo(
                 PersonalContextManager.ACTION_REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER);
         assertThat(startedIntent.getPackage()).isEqualTo(
-                mContext.getString(com.android.internal.R.string.config_systemUi));
+                mContext.getString(R.string.config_systemUi));
         assertThat((ComponentName) startedIntent.getParcelableExtra(
                 PersonalContextManager.EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_COMPONENT))
                 .isEqualTo(componentName);
@@ -1662,7 +1718,7 @@ public class PersonalContextManagerServiceTest {
 
         Context context = mContext.getMockUserContext(UserHandle.of(USER_ID_1));
         when(context.getString(
-                        com.android.internal.R.string.config_autofillInsightConverterComponent))
+                        R.string.config_autofillInsightConverterComponent))
                 .thenReturn(componentName.flattenToString());
 
         ArgumentMatcher<Intent> intentMatcher =
@@ -1759,7 +1815,7 @@ public class PersonalContextManagerServiceTest {
                 .thenAnswer(invocation -> new ArrayList<>(mPreviouslyEnabledUnderstanders));
 
         when(mUnderstanderSettings.setUnderstanderEnabled(
-                any(), anyInt(), org.mockito.ArgumentMatchers.anyBoolean()))
+                any(), anyInt(), ArgumentMatchers.anyBoolean()))
                 .thenAnswer(invocation -> {
                     ComponentName comp = invocation.getArgument(0);
                     int type = invocation.getArgument(1);

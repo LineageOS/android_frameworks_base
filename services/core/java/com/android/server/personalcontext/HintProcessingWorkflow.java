@@ -21,6 +21,8 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.service.personalcontext.destination.ContextDestination;
+import android.service.personalcontext.destination.EmbeddedDestinationSpec;
+import android.service.personalcontext.embedded.IInsightVisualizer;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.text.TextUtils;
@@ -338,6 +340,8 @@ public final class HintProcessingWorkflow {
         if (component instanceof Refiner refiner) {
             refiner.refine(interestedHints, callback);
         } else if (component instanceof Understander understander) {
+            // TODO(b/534431572): Filter destination specs based on whether the understander is an
+            // agent or legacy understander.
             understander.understand(
                     interestedHints,
                     mSurfaces.keySet(),
@@ -350,33 +354,45 @@ public final class HintProcessingWorkflow {
 
     private void forwardInsightsToSurfaces(@NonNull UnderstanderOutputParams params) {
         final Map<ContextSurface, InsightRenderParams> surfaceToParams = new HashMap<>();
-        for (Map.Entry<ContextDestination, ContextInsight> entry :
-                params.getInsights().entrySet()) {
+        final IInsightVisualizer visualizerBinder = params.getVisualizerBinder();
+        final Map<ContextDestination, ContextInsight> insights = params.getInsights();
+
+        for (Map.Entry<ContextDestination, ContextSurface> entry : mSurfaces.entrySet()) {
             final ContextDestination destination = entry.getKey();
-            final ContextInsight insight = entry.getValue();
-            final ContextSurface surface = mSurfaces.get(destination);
+            final ContextSurface surface = entry.getValue();
+            final ContextInsight insight = insights.get(destination);
 
-            if (surface == null) {
-                Log.e(
-                        TAG,
-                        TextUtils.formatSimple("Destination %s could not be found", destination));
-
-            } else if (!destination.getDestinationSpec().validate(insight)) {
-                final String message =
-                        TextUtils.formatSimple(
-                                "Insight %s does not conform to %s spec, ignored",
-                                insight.getInsightId(), destination.getDestinationSpec());
-
-                Log.e(TAG, message);
-                mEventListener.onHintProcessingWorkflowError(
-                        mFlowId, new RuntimeException(message));
-
-            } else {
+            if (visualizerBinder != null
+                    && destination.getDestinationSpec() instanceof EmbeddedDestinationSpec) {
                 surfaceToParams.put(
+                        surface,
+                        new InsightRenderParams.Builder(visualizerBinder, params.getComponentId())
+                                .setFeedbackActivity(params.getFeedbackActivity())
+                                .build());
+                Log.i(
+                        TAG,
+                        "Routing interactive session binder to EmbeddedDestinationSpec"
+                                + " surface: "
+                                + surface.getComponentId());
+
+            } else if (insight != null) {
+                if (!destination.getDestinationSpec().validate(insight)) {
+                    final String message =
+                            TextUtils.formatSimple(
+                                    "Insight %s does not conform to %s spec, ignored",
+                                    insight.getInsightId(), destination.getDestinationSpec());
+
+                    Log.e(TAG, message);
+                    mEventListener.onHintProcessingWorkflowError(
+                            mFlowId, new RuntimeException(message));
+
+                } else {
+                    surfaceToParams.put(
                             surface,
                             new InsightRenderParams.Builder(insight)
                                     .setFeedbackActivity(params.getFeedbackActivity())
                                     .build());
+                }
             }
         }
 
