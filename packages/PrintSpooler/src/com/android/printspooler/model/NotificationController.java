@@ -16,6 +16,8 @@
 
 package com.android.printspooler.model;
 
+import static android.print.flags.Flags.enablePrintSpoolerAutoUnbind;
+
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Notification;
@@ -303,6 +305,11 @@ final class NotificationController {
                 .setShowWhen(true)
                 .setOnlyAlertOnce(!(Flags.enableLiveUpdateNotifications() && isFailure))
                 .setRequestPromotedOngoing(isPromoted);
+
+        if (enablePrintSpoolerAutoUnbind() && isFailure) {
+            builder.setDeleteIntent(createCancelIntent(printJob));
+        }
+
         if (!Flags.raiseNotificationImportance() || !isFailure) {
             builder.setOngoing(true);
         }
