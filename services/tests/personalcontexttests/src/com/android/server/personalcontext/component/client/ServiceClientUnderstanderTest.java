@@ -178,7 +178,7 @@ public class ServiceClientUnderstanderTest {
         // Complete callback
         assertThat(mIUnderstander.mCallback).isNotNull();
         mIUnderstander.mCallback.onUnderstood(
-                new UnderstandCallbackResponse(new HashMap<>(), null));
+                new UnderstandCallbackResponse(new HashMap<>(), null, null));
 
         mFakeExecutor.runAll();
         verify(mEgressValidationHelper).endSession(eq(0), eq("test-session-id"));
@@ -211,7 +211,7 @@ public class ServiceClientUnderstanderTest {
 
         assertThat(mIUnderstander.mCallback).isNotNull();
         mIUnderstander.mCallback.onUnderstood(
-                new UnderstandCallbackResponse(new HashMap<>(), null));
+                new UnderstandCallbackResponse(new HashMap<>(), null, null));
 
         mFakeExecutor.runAll();
         verify(mEgressValidationHelper, never()).endSession(anyInt(), any());
@@ -263,7 +263,7 @@ public class ServiceClientUnderstanderTest {
 
         assertThat(mIUnderstander.mCallback).isNotNull();
         mIUnderstander.mCallback.onUnderstood(
-                new UnderstandCallbackResponse(new HashMap<>(), null));
+                new UnderstandCallbackResponse(new HashMap<>(), null, null));
 
         mFakeExecutor.runAll();
         verify(mEgressValidationHelper, never()).endSession(anyInt(), any());

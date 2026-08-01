@@ -15,6 +15,7 @@
  */
 
 package android.service.personalcontext.understander;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.Mockito.mock;
@@ -31,9 +32,11 @@ import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.destination.CatchAllDestinationSpec;
 import android.service.personalcontext.destination.ContextDestination;
+import android.service.personalcontext.destination.EmbeddedDestinationSpec;
 import android.service.personalcontext.destination.LegacyRenderTokenDestinationSpec;
 import android.service.personalcontext.destination.NotificationDestinationSpec;
 import android.service.personalcontext.destination.UnknownDestinationSpec;
+import android.service.personalcontext.embedded.InsightVisualizerBinder;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
@@ -65,8 +68,7 @@ import java.util.UUID;
 @EnableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
 public class ContextUnderstanderServiceTest {
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
-    @Mock
-    private IUnderstandCallback mIUnderstandCallback;
+    @Mock private IUnderstandCallback mIUnderstandCallback;
 
     @Before
     public void setUp() throws Exception {
@@ -77,12 +79,16 @@ public class ContextUnderstanderServiceTest {
     public void testUnderstandWithLegacyRenderTokens() throws RemoteException {
         final String egressSessionId = "test-egress-session-id";
         final ContextHint hint1 = new BundleHint.Builder().build();
-        final ContextHint hint2 = new BundleHint.Builder().build()
-                .attachPublisherInfo("android", Set.of(), Set.of(
-                        new RenderToken(UUID.randomUUID(), null)));
+        final ContextHint hint2 =
+                new BundleHint.Builder()
+                        .build()
+                        .attachPublisherInfo(
+                                "android",
+                                Set.of(),
+                                Set.of(new RenderToken(UUID.randomUUID(), null)));
 
-        final ContextDestination destination = new ContextDestination(
-                LegacyRenderTokenDestinationSpec.INSTANCE);
+        final ContextDestination destination =
+                new ContextDestination(LegacyRenderTokenDestinationSpec.INSTANCE);
 
         final BundleInsight generatedInsight = new BundleInsight.Builder().build();
 
@@ -207,7 +213,7 @@ public class ContextUnderstanderServiceTest {
         final ContextDestination dest2 = new ContextDestination(UnknownDestinationSpec.INSTANCE);
 
         final UUID componentId = UUID.randomUUID();
-        final boolean[] legacyCalled = new boolean[]{false};
+        final boolean[] legacyCalled = new boolean[] {false};
         final ContextUnderstanderService service =
                 new ContextUnderstanderService() {
                     @NonNull
@@ -226,7 +232,7 @@ public class ContextUnderstanderServiceTest {
                 };
         service.setExecutor(Runnable::run);
 
-        final android.content.Intent intent = new android.content.Intent();
+        final Intent intent = new Intent();
         intent.putExtra(ContextUnderstanderService.EXTRA_ALLOW_LEGACY_UNDERSTAND, false);
 
         final IUnderstander understander = (IUnderstander) service.onBind(intent);
@@ -257,25 +263,27 @@ public class ContextUnderstanderServiceTest {
         final String egressSessionId = "test-egress-session-id";
         final UUID componentId = UUID.randomUUID();
         final String[] capturedSessionId = new String[1];
-        final ContextUnderstanderService service = new ContextUnderstanderService() {
-            @NonNull
-            @Override
-            public HintFilter onInitializeFilter() {
-                return new HintFilter.Builder().build();
-            }
+        final ContextUnderstanderService service =
+                new ContextUnderstanderService() {
+                    @NonNull
+                    @Override
+                    public HintFilter onInitializeFilter() {
+                        return new HintFilter.Builder().build();
+                    }
 
-            @NonNull
-            @Override
-            public List<ContextInsight> onUnderstand(@NonNull List<PublishedContextHint> hints) {
-                return List.of();
-            }
+                    @NonNull
+                    @Override
+                    public List<ContextInsight> onUnderstand(
+                            @NonNull List<PublishedContextHint> hints) {
+                        return List.of();
+                    }
 
-            @Override
-            public UnderstandResult onUnderstand(UnderstandRequest request) {
-                capturedSessionId[0] = request.getSessionId();
-                return new UnderstandResult(request);
-            }
-        };
+                    @Override
+                    public UnderstandResult onUnderstand(UnderstandRequest request) {
+                        capturedSessionId[0] = request.getSessionId();
+                        return new UnderstandResult(request);
+                    }
+                };
         service.setExecutor(Runnable::run);
 
         final IUnderstander understander = (IUnderstander) service.onBind(null);
@@ -298,12 +306,12 @@ public class ContextUnderstanderServiceTest {
             throws RemoteException {
         final String sessionId = "test-session-id";
         final ContextHint hint1 = new BundleHint.Builder().build();
-        final ContextDestination dest1 = new ContextDestination(
-                LegacyRenderTokenDestinationSpec.INSTANCE);
+        final ContextDestination dest1 =
+                new ContextDestination(LegacyRenderTokenDestinationSpec.INSTANCE);
 
         final BundleInsight generatedInsight = new BundleInsight.Builder().build();
         final UUID componentId = UUID.randomUUID();
-        final boolean[] legacyCalled = new boolean[]{false};
+        final boolean[] legacyCalled = new boolean[] {false};
         final ContextUnderstanderService service =
                 new ContextUnderstanderService() {
                     @NonNull
@@ -322,7 +330,7 @@ public class ContextUnderstanderServiceTest {
                 };
         service.setExecutor(Runnable::run);
 
-        final android.content.Intent intent = new android.content.Intent();
+        final Intent intent = new Intent();
         intent.putExtra(ContextUnderstanderService.EXTRA_ALLOW_LEGACY_UNDERSTAND, true);
 
         final IUnderstander understander = (IUnderstander) service.onBind(intent);
@@ -355,12 +363,12 @@ public class ContextUnderstanderServiceTest {
             throws RemoteException {
         final String sessionId = "test-session-id";
         final ContextHint hint1 = new BundleHint.Builder().build();
-        final ContextDestination dest1 = new ContextDestination(
-                LegacyRenderTokenDestinationSpec.INSTANCE);
+        final ContextDestination dest1 =
+                new ContextDestination(LegacyRenderTokenDestinationSpec.INSTANCE);
 
         final BundleInsight generatedInsight = new BundleInsight.Builder().build();
         final UUID componentId = UUID.randomUUID();
-        final boolean[] legacyCalled = new boolean[]{false};
+        final boolean[] legacyCalled = new boolean[] {false};
         final ContextUnderstanderService service =
                 new ContextUnderstanderService() {
                     @NonNull
@@ -379,7 +387,7 @@ public class ContextUnderstanderServiceTest {
                 };
         service.setExecutor(Runnable::run);
 
-        final android.content.Intent intent = new android.content.Intent();
+        final Intent intent = new Intent();
         intent.putExtra(ContextUnderstanderService.EXTRA_ALLOW_LEGACY_UNDERSTAND, false);
 
         final IUnderstander understander = (IUnderstander) service.onBind(intent);
@@ -404,5 +412,58 @@ public class ContextUnderstanderServiceTest {
                 insightCaptor.getValue().getInsights();
         assertThat(insights).hasSize(1);
         assertThat(insights.get(dest1)).isEqualTo(generatedInsight);
+    }
+
+    @Test
+    public void testUnderstand_returnsVisualizerBinder() throws RemoteException {
+        final android.service.personalcontext.embedded.InsightVisualizerSession mockSession =
+                mock(android.service.personalcontext.embedded.InsightVisualizerSession.class);
+        final ContextDestination dest =
+                new ContextDestination(NotificationDestinationSpec.INSTANCE);
+        final ContextDestination embeddedDest =
+                new ContextDestination(EmbeddedDestinationSpec.INSTANCE);
+        final ContextUnderstanderService service =
+                new ContextUnderstanderService() {
+                    @NonNull
+                    @Override
+                    public HintFilter onInitializeFilter() {
+                        return new HintFilter.Builder().build();
+                    }
+
+                    @NonNull
+                    @Override
+                    public UnderstandResult onUnderstand(@NonNull UnderstandRequest request) {
+                        return new UnderstandResult(request)
+                                .setResponseForDestination(
+                                        dest.getDestinationType(),
+                                        new BundleInsight.Builder().build())
+                                .setVisualizerSession(mockSession);
+                    }
+                };
+        service.setExecutor(Runnable::run);
+
+        final Intent intent = new Intent();
+        intent.putExtra(ContextUnderstanderService.EXTRA_ALLOW_LEGACY_UNDERSTAND, false);
+
+        final IUnderstander understander = (IUnderstander) service.onBind(intent);
+        final IOpCallback opCallback = mock(IOpCallback.Stub.class);
+        final UUID componentId = UUID.randomUUID();
+
+        understander.understand(
+                new ParcelUuid(componentId),
+                "sessionId",
+                ContextHintWrapper.wrapList(List.of(new BundleHint.Builder().build())),
+                List.of(dest, embeddedDest),
+                mIUnderstandCallback,
+                opCallback);
+
+        verify(opCallback).signalCompletion();
+        final ArgumentCaptor<UnderstandCallbackResponse> responseCaptor =
+                ArgumentCaptor.forClass(UnderstandCallbackResponse.class);
+        verify(mIUnderstandCallback).onUnderstood(responseCaptor.capture());
+        final UnderstandCallbackResponse response = responseCaptor.getValue();
+
+        assertThat(response.getVisualizerBinder()).isNotNull();
+        assertThat(response.getVisualizerBinder()).isInstanceOf(InsightVisualizerBinder.class);
     }
 }

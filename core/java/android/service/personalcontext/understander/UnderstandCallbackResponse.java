@@ -41,12 +41,11 @@ public final class UnderstandCallbackResponse implements Parcelable {
 
     public UnderstandCallbackResponse(
             Map<ContextDestination, ContextInsight> insights,
-            @Nullable PendingIntent feedbackActivity) {
+            @Nullable PendingIntent feedbackActivity,
+            @Nullable IInsightVisualizer visualizerBinder) {
         mInsights = insights != null ? insights : Collections.emptyMap();
         mFeedbackActivity = feedbackActivity;
-        // TODO(b/534431572): plumb in binder once UnderstandResult is updated to take a visualizer
-        //  binder
-        mVisualizerBinder = null;
+        mVisualizerBinder = visualizerBinder != null ? visualizerBinder.asBinder() : null;
     }
 
     private UnderstandCallbackResponse(Parcel in) {
