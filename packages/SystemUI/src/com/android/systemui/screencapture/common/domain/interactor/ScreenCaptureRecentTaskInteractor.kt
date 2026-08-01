@@ -16,17 +16,36 @@
 
 package com.android.systemui.screencapture.common.domain.interactor
 
+import com.android.systemui.mediaprojection.data.model.MediaProjectionState
+import com.android.systemui.mediaprojection.data.repository.MediaProjectionRepository
 import com.android.systemui.screencapture.common.ScreenCaptureUiScope
 import com.android.systemui.screencapture.common.data.repository.ScreenCaptureRecentTaskRepository
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureRecentTask
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.mapNotNull
 
 @ScreenCaptureUiScope
 class ScreenCaptureRecentTaskInteractor
 @Inject
-constructor(repository: ScreenCaptureRecentTaskRepository) {
+constructor(
+    repository: ScreenCaptureRecentTaskRepository,
+    mediaProjectionRepository: MediaProjectionRepository,
+) {
+    /** Emits all recent tasks. */
     val recentTasks: Flow<List<ScreenCaptureRecentTask>> =
         repository.recentTasks.mapNotNull { it?.map(::ScreenCaptureRecentTask) }
+
+    /** Emits recent tasks, excluding the actively projected window. */
+    val recentTasksExcludingProjected: Flow<List<ScreenCaptureRecentTask>> =
+        combine(recentTasks, mediaProjectionRepository.mediaProjectionState) { tasks, state ->
+            val projectedTaskId =
+                (state as? MediaProjectionState.Projecting.SingleTask)?.task?.taskId
+            if (projectedTaskId != null) {
+                tasks.filter { it.taskId != projectedTaskId }
+            } else {
+                tasks
+            }
+        }
 }

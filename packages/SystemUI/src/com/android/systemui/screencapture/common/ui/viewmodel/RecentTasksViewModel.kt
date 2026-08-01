@@ -74,7 +74,10 @@ constructor(
     HydratedActivatable() {
 
     override val items: State<List<ScreenCaptureRecentTask>?> =
-        interactor.recentTasks.hydratedStateOf("RecentTasksViewModel#recentTasks", null)
+        interactor.recentTasksExcludingProjected.hydratedStateOf(
+            "RecentTasksViewModel#recentTasks",
+            null,
+        )
 
     private val _selectedItemViewModel = mutableStateOf<RecentTaskViewModel?>(null)
     override val selectedItemViewModel: State<RecentTaskViewModel?> = _selectedItemViewModel

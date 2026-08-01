@@ -17,7 +17,12 @@
 package com.android.systemui.screencapture.common.domain.interactor
 
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.mediaprojection.data.repository.fakeMediaProjectionRepository
 import com.android.systemui.screencapture.common.data.repository.fakeScreenCaptureRecentTaskRepository
 
-var Kosmos.screenCaptureRecentTaskInteractor by
-    Kosmos.Fixture { ScreenCaptureRecentTaskInteractor(fakeScreenCaptureRecentTaskRepository) }
+var Kosmos.screenCaptureRecentTaskInteractor by Kosmos.Fixture {
+    ScreenCaptureRecentTaskInteractor(
+        repository = fakeScreenCaptureRecentTaskRepository,
+        mediaProjectionRepository = fakeMediaProjectionRepository,
+    )
+}
