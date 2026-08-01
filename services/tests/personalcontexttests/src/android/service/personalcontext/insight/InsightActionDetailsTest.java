@@ -17,6 +17,7 @@
 package android.service.personalcontext.insight;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 
 import android.app.PendingIntent;
 import android.app.RemoteAction;
@@ -110,5 +111,130 @@ public class InsightActionDetailsTest {
                 .isEqualTo("target.package");
         assertThat(parcelRemoteAppFunctionAction.getRequest().getFunctionIdentifier())
                 .isEqualTo("function_id");
+    }
+
+    @Test
+    public void getActionTypes_singleAction_returnsSingleType() {
+        final InsightActionDetails details = new InsightActionDetails.Builder()
+                .setPendingIntent(createPendingIntent())
+                .build();
+
+        assertThat(details.getActionTypes())
+                .isEqualTo(InsightActionDetails.ACTION_HAS_PENDING_INTENT);
+    }
+
+    @Test
+    public void getActionTypes_multipleActions_returnsCombinedTypeMask() {
+        final InsightActionDetails details = new InsightActionDetails.Builder()
+                .setPendingIntent(createPendingIntent())
+                .setRemoteAction(createRemoteAction())
+                .setRemoteAppFunctionAction(createRemoteAppFunctionAction())
+                .build();
+
+        final int expectedMask = InsightActionDetails.ACTION_HAS_PENDING_INTENT
+                | InsightActionDetails.ACTION_HAS_REMOTE_ACTION
+                | InsightActionDetails.ACTION_HAS_APP_FUNCTION;
+
+        assertThat(details.getActionTypes()).isEqualTo(expectedMask);
+    }
+
+    @Test
+    public void hasActionType_whenActionIsSet_returnsTrue() {
+        final InsightActionDetails details = new InsightActionDetails.Builder()
+                .setPendingIntent(createPendingIntent())
+                .build();
+
+        assertThat(details.hasActionType(InsightActionDetails.ACTION_HAS_PENDING_INTENT)).isTrue();
+        assertThat(details.hasActionType(InsightActionDetails.ACTION_TYPE_PENDING_INTENT)).isTrue();
+    }
+
+    @Test
+    public void hasActionType_whenActionIsNotSet_returnsFalse() {
+        final InsightActionDetails details = new InsightActionDetails.Builder()
+                .setPendingIntent(createPendingIntent())
+                .build();
+
+        assertThat(details.hasActionType(InsightActionDetails.ACTION_HAS_REMOTE_ACTION)).isFalse();
+    }
+
+    @Test
+    public void equals_sameContent_returnsTrue() {
+        final InsightActionDetails details1 = new InsightActionDetails.Builder()
+                .setPendingIntent(createPendingIntent())
+                .build();
+        final InsightActionDetails details2 = new InsightActionDetails.Builder()
+                .setPendingIntent(createPendingIntent())
+                .build();
+
+        assertThat(details1).isEqualTo(details2);
+    }
+
+    @Test
+    public void equals_differentContent_returnsFalse() {
+        final InsightActionDetails details1 = new InsightActionDetails.Builder()
+                .setPendingIntent(createPendingIntent())
+                .build();
+        final InsightActionDetails details2 = new InsightActionDetails.Builder()
+                .setRemoteAction(createRemoteAction())
+                .build();
+
+        assertThat(details1).isNotEqualTo(details2);
+    }
+
+    @Test
+    public void hashCode_sameContent_returnsSameHashCode() {
+        final InsightActionDetails details1 = new InsightActionDetails.Builder()
+                .setPendingIntent(createPendingIntent())
+                .build();
+        final InsightActionDetails details2 = new InsightActionDetails.Builder()
+                .setPendingIntent(createPendingIntent())
+                .build();
+
+        assertThat(details1.hashCode()).isEqualTo(details2.hashCode());
+    }
+
+    @Test
+    public void builder_buildWithoutAction_throwsIllegalStateException() {
+        final InsightActionDetails.Builder builder = new InsightActionDetails.Builder();
+
+        assertThrows(IllegalStateException.class, builder::build);
+    }
+
+    @Test
+    public void builder_setNullPendingIntent_throwsNullPointerException() {
+        final InsightActionDetails.Builder builder = new InsightActionDetails.Builder();
+
+        assertThrows(NullPointerException.class, () -> builder.setPendingIntent(null));
+    }
+
+    @Test
+    public void builder_setNullRemoteAction_throwsNullPointerException() {
+        final InsightActionDetails.Builder builder = new InsightActionDetails.Builder();
+
+        assertThrows(NullPointerException.class, () -> builder.setRemoteAction(null));
+    }
+
+    @Test
+    public void builder_setNullRemoteAppFunctionAction_throwsNullPointerException() {
+        final InsightActionDetails.Builder builder = new InsightActionDetails.Builder();
+
+        assertThrows(NullPointerException.class, () -> builder.setRemoteAppFunctionAction(null));
+    }
+
+    private PendingIntent createPendingIntent() {
+        return PendingIntent.getBroadcast(
+                InstrumentationRegistry.getTargetContext(), 0, new Intent("TESTACTION"),
+                PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private RemoteAction createRemoteAction() {
+        final Icon icon = Icon.createWithContentUri("content://test");
+        return new RemoteAction(icon, "title", "description", createPendingIntent());
+    }
+
+    private RemoteAppFunctionAction createRemoteAppFunctionAction() {
+        final ExecuteAppFunctionRequest request =
+                new ExecuteAppFunctionRequest.Builder("target.package", "function_id").build();
+        return new RemoteAppFunctionAction.Builder(request).build();
     }
 }
