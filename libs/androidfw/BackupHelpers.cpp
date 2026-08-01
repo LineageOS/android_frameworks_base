@@ -873,6 +873,7 @@ compare_file(const char* path, const unsigned char* data, int len)
     unsigned char* contents = (unsigned char*)malloc(len);
     if (contents == NULL) {
         fprintf(stderr, "malloc(%d) failed\n", len);
+        close(fd);
         return ENOMEM;
     }
 
@@ -901,6 +902,7 @@ compare_file(const char* path, const unsigned char* data, int len)
         }
     }
 
+    close(fd);
     free(contents);
     return contentsMatch && sizesMatch ? 0 : 1;
 }
