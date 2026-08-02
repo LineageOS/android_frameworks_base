@@ -26,6 +26,7 @@ import static com.android.server.am.TestUtils.waitUntil;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.eq;
@@ -219,6 +220,7 @@ public class MemoryLimiterTest {
 
         @Override
         long memTotal() {
+            // Return a very big value that any plausible vendor config will fit inside.
             return 32 * GB;
         }
     }
@@ -485,7 +487,7 @@ public class MemoryLimiterTest {
      */
     @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_SETS_MEMORY_BUDGET)
     @Test
-    public void testLimiterBudgets() throws Exception {
+    public void testManifestBudgets() throws Exception {
         try (TestController controller = new TestController(0)) {
             try (MemoryLimiter service = new MemoryLimiter(controller)) {
                 service.onSystemReady();
@@ -533,7 +535,7 @@ public class MemoryLimiterTest {
      */
     @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_SETS_MEMORY_BUDGET)
     @Test
-    public void testLimiterBudgetsCapped() throws Exception {
+    public void testManifestBudgetsCapped() throws Exception {
         try (TestController controller = new TestController(0)) {
             try (MemoryLimiter service = new MemoryLimiter(controller)) {
                 service.onSystemReady();
@@ -570,6 +572,130 @@ public class MemoryLimiterTest {
                 // Switch back to the foreground bucket.
                 helper.stateUpdated(PROCESS_STATE_FG);
                 helper.expectLimits(memFg, SWAP_FG);
+                group.expectLimits(MEM_FG, MEM_MAX);
+            }
+        }
+    }
+
+    /**
+     * Test dynamic process budgets in which the fg and bg budgets are below the system ceilings.
+     */
+    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_SETS_MEMORY_BUDGET)
+    @Test
+    public void testDynamicBudgets() throws Exception {
+        try (TestController controller = new TestController(0)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
+
+                final long budgetFg = 85;
+                final long memFg = budgetFg * MB;
+                final long unused = 81;
+                final long budgetBg = 45;
+
+                final MemoryBudget[] pkg = {
+                    new MemoryBudget(budgetFg, MemoryBudget.STATE_FOREGROUND),
+                    new MemoryBudget(unused, MemoryBudget.STATE_PERCEPTIBLE),
+                    new MemoryBudget(budgetBg, MemoryBudget.STATE_BACKGROUND),
+                };
+                ManifestMemoryBudgets manifest =
+                        new ManifestMemoryBudgets(null, Arrays.asList(pkg));
+
+                TestApp helper = TestApp.createApp();
+                helper.setManifest(manifest);
+                TestGroup group = helper.mGroup;
+                helper.attach(controller);
+
+                // Initialize by setting the first process state.
+                helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectLimits(memFg, SWAP_FG);
+                group.expectLimits(MEM_FG, MEM_MAX);
+
+                // Set a dynamic budget that is lower than the manifest budgets.
+                long dynamic = 40 * MB;
+                service.setProcessBudget(helper.getPid(), helper.getUid(), dynamic);
+                helper.expectLimits(dynamic, SWAP_FG);
+                group.expectLimits(MEM_FG, MEM_MAX);
+
+                service.setPackageBudget(group.getUid(), dynamic);
+                helper.expectLimits(dynamic, SWAP_FG);
+                group.expectLimits(dynamic, MEM_MAX);
+
+                // Switch to the background bucket.
+                helper.stateUpdated(PROCESS_STATE_BG);
+                helper.expectLimits(dynamic, SWAP_BG);
+                group.expectLimits(dynamic, MEM_MAX);
+
+                // Switch back to the foreground bucket.
+                helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectLimits(dynamic, SWAP_FG);
+                group.expectLimits(dynamic, MEM_MAX);
+
+                // Clear the budgets and watch the limit return to the manifest level.
+                service.clearProcessBudget(helper.getPid(), helper.getUid());
+                service.clearPackageBudget(group.getUid());
+                helper.expectLimits(memFg, SWAP_FG);
+                group.expectLimits(MEM_FG, MEM_MAX);
+            }
+        }
+    }
+
+    /**
+     * Test dynamic process budgets in which the fg and bg budgets hit the system limits.
+     */
+    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_SETS_MEMORY_BUDGET)
+    @Test
+    public void testDynamicBudgetsCapped() throws Exception {
+        try (TestController controller = new TestController(0)) {
+            try (MemoryLimiter service = new MemoryLimiter(controller)) {
+                service.onSystemReady();
+
+                TestApp helper = TestApp.createApp();
+                TestGroup group = helper.mGroup;
+                helper.attach(controller);
+
+                final int pid = helper.getPid();
+                final int uid = helper.getUid();
+
+                // Initialize by setting the first process state.
+                helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectLimits(MEM_FG, SWAP_FG);
+                group.expectLimits(MEM_FG, MEM_MAX);
+
+                // Set a dynamic budget that is lower than the system limits
+                long dynamic = 50 * MB;
+                service.setProcessBudget(pid, uid, dynamic);
+                helper.expectLimits(dynamic, SWAP_FG);
+                group.expectLimits(MEM_FG, MEM_MAX);
+
+                service.setPackageBudget(group.getUid(), dynamic);
+                helper.expectLimits(dynamic, SWAP_FG);
+                group.expectLimits(dynamic, MEM_MAX);
+
+                // Switch to the background bucket.
+                helper.stateUpdated(PROCESS_STATE_BG);
+                helper.expectLimits(dynamic, SWAP_BG);
+                group.expectLimits(dynamic, MEM_MAX);
+
+                // Switch back to the foreground bucket.
+                helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectLimits(dynamic, SWAP_FG);
+                group.expectLimits(dynamic, MEM_MAX);
+
+                // Now set a limit that is too large for the background case but not the
+                // foreground case.
+                final long between = MEM_FG - 10 * MB;
+                assertThrows(MemoryLimiter.InvalidLimitsException.class,
+                        () -> service.setProcessBudget(pid, uid, between));
+                helper.expectLimits(between, SWAP_FG);
+                helper.stateUpdated(PROCESS_STATE_BG);
+                helper.expectLimits(dynamic, SWAP_BG);
+
+                helper.stateUpdated(PROCESS_STATE_FG);
+
+                // Clear the budgets and watch the limit return to the manifest level.
+                service.clearProcessBudget(pid, uid);
+                service.clearPackageBudget(group.getUid());
+                helper.expectLimits(MEM_FG, SWAP_FG);
                 group.expectLimits(MEM_FG, MEM_MAX);
             }
         }
@@ -950,20 +1076,36 @@ public class MemoryLimiterTest {
                 TestApp helper = TestApp.createApp();
                 helper.attach(controller);
 
-                final long newLimit = 45 * MB;
-                helper.setManualLimit(newLimit);
                 // Set the process state: this must occur once for the Limiter to assign values to
                 // the target.
                 helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectLimits(MEM_FG, SWAP_FG);
+
+                // Short-hand variables to make the lambdas fit in one line.
+                final int pid = helper.getPid();
+                final int uid = helper.getUid();
+
+                final long newLimit = 45 * MB;
+                controller.setManualLimit(pid, uid, newLimit);
                 helper.expectLimits(newLimit, newLimit);
 
-                try {
-                    helper.mLimiter.setManualLimit(MemoryLimiter.LIMIT_IS_DISABLED);
-                    fail("Exceeding the system limit is not permitted");
-                } catch (IllegalArgumentException e) {
-                    // This is the pass condition.  The manual target cannot override the system
-                    // limits.
-                }
+                // Setting the limit to "disabled" is not legal.
+                assertThrows(IllegalArgumentException.class,
+                        () -> controller.setManualLimit(pid, uid, MEM_MAX));
+
+                // And, the limits are not changed.
+                helper.expectLimits(newLimit, newLimit);
+
+                // Setting the limit over the system limits is not legal.
+                assertThrows(MemoryLimiter.InvalidLimitsException.class,
+                        () -> controller.setManualLimit(pid, uid, MEM_FG * 2));
+
+                // The limits are still not changed.
+                helper.expectLimits(newLimit, newLimit);
+
+                // Clear the limits.  They return to the system default.
+                controller.setManualLimit(pid, uid, MemoryLimiter.LIMIT_IS_IGNORED);
+                helper.expectLimits(MEM_FG, SWAP_FG);
             }
         }
     }
@@ -982,20 +1124,23 @@ public class MemoryLimiterTest {
                 TestApp helper = TestApp.createApp();
                 helper.attach(controller);
 
+                final int pid = helper.getPid();
+                final int uid = helper.getUid();
+
                 final long newLimit = 45 * MB;
-                helper.mLimiter.setBudget(newLimit);
+                service.setProcessBudget(pid, uid, newLimit);
+
                 // Set the process state: this must occur once for the Limiter to assign values to
                 // the target.
                 helper.stateUpdated(PROCESS_STATE_FG);
                 helper.expectLimits(newLimit, SWAP_FG);
 
-                try {
-                    helper.mLimiter.setBudget(MemoryLimiter.LIMIT_IS_DISABLED);
-                    fail("Exceeding the system limit is not permitted");
-                } catch (IllegalArgumentException e) {
-                    // This is the pass condition.  The manual target cannot override the system
-                    // limits.
-                }
+                assertThrows(IllegalArgumentException.class,
+                        () -> service.setProcessBudget(pid, uid, MemoryLimiter.LIMIT_IS_DISABLED));
+                helper.expectLimits(newLimit, SWAP_FG);
+
+                service.clearProcessBudget(pid, uid);
+                helper.expectLimits(MEM_FG, SWAP_FG);
             }
         }
     }
@@ -1036,7 +1181,7 @@ public class MemoryLimiterTest {
                 // Attach the helper and apply dynamic limits.
                 helper.attach(controller);
                 final long newLimit = 75 * MB;
-                helper.mLimiter.setManualLimit(newLimit);
+                controller.setManualLimit(helper.getPid(), helper.getUid(), newLimit);
                 // Set the process state: this must occur once for the Limiter to assign values to
                 // the target.
                 helper.stateUpdated(PROCESS_STATE_FG);
