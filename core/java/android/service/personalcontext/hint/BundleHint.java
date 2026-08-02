@@ -38,7 +38,10 @@ import android.service.personalcontext.Token;
  * @see android.service.personalcontext.PersonalContextManager for a description of the personal
  * context service and the role that hints play in it.
  *
- * @deprecated BundleHint is no longer used.
+ * @deprecated BundleHint was defined to support OEM customization without needing API changes,
+ *             but was never sent by the system. With the understander API being opened to
+ *             third-party applications, inputs for understanding need to be understandable by
+ *             any understander, so strongly-typed hints are used instead.
  */
 @SystemApi
 @Deprecated
@@ -130,7 +133,10 @@ public final class BundleHint extends ContextHint {
     /**
      * Builder used to create a {@link BundleHint}.
      *
-     * @deprecated BundleHint is no longer used.
+     * @deprecated BundleHint was defined to support OEM customization without needing API changes,
+     *             but was never sent by the system. With the understander API being opened to
+     *             third-party applications, inputs for understanding need to be understandable by
+     *             any understander, so strongly-typed hints are used instead.
      */
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @Deprecated
