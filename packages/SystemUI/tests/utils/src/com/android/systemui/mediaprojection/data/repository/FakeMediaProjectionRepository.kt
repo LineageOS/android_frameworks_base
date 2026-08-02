@@ -29,6 +29,8 @@ class FakeMediaProjectionRepository : MediaProjectionRepository {
     override val mediaProjectionState: MutableStateFlow<MediaProjectionState> =
         MutableStateFlow(MediaProjectionState.NotProjecting)
 
+    override var projectedAppContentId: Int? = null
+
     private val _projectionStartedDuringCallAndActivePostCallEvent = MutableSharedFlow<Unit>()
 
     override val projectionStartedDuringCallAndActivePostCallEvent: Flow<Unit> =

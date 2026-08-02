@@ -19,6 +19,7 @@ package com.android.systemui.screencapture.common.domain.interactor
 import android.content.Context
 import android.media.projection.IAppContentProjectionCallback
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.mediaprojection.data.repository.MediaProjectionRepository
 import com.android.systemui.screencapture.common.ScreenCapture
 import com.android.systemui.screencapture.common.ScreenCaptureUiScope
 import com.android.systemui.screencapture.common.data.repository.ScreenCaptureAppContentRepository
@@ -50,7 +51,12 @@ constructor(
     @Application private val context: Context,
     private val repository: ScreenCaptureAppContentRepository,
     @ScreenCapture private val parameters: ScreenCaptureUiParameters,
+    private val mediaProjectionRepository: MediaProjectionRepository,
 ) {
+    /** Tracks the currently projected app content ID, if any. */
+    val projectedAppContentId: Int?
+        get() = mediaProjectionRepository.projectedAppContentId
+
     /** Returns whether the given [packageName] declares a valid AppContentProjectionService. */
     fun isServicePresent(packageName: String): Boolean =
         repository.isServicePresent(

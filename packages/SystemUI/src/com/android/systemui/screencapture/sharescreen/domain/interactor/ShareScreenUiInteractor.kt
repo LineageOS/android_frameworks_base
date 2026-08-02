@@ -31,6 +31,7 @@ import android.os.UserHandle
 import android.util.Log
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.mediaprojection.data.repository.MediaProjectionRepository
 import com.android.systemui.screencapture.common.ScreenCaptureUiScope
 import com.android.systemui.screencapture.common.domain.interactor.ScreenCaptureRecentTaskInteractor
 import com.android.systemui.screencapture.sharescreen.shared.model.ShareScreenEvent
@@ -49,6 +50,7 @@ constructor(
     private val mediaProjectionHelper: MediaProjectionServiceHelperWrapper,
     @param:Application private val context: Context,
     private val uiEventLogger: UiEventLogger,
+    private val mediaProjectionRepository: MediaProjectionRepository,
 ) {
 
     sealed class SharingState {
@@ -174,6 +176,7 @@ constructor(
                 reviewGrantedConsentRequired,
                 projectionToken,
             )
+            mediaProjectionRepository.projectedAppContentId = contentId
             _sharingState.value = SharingState.Approved(projectionToken)
         } catch (e: Exception) {
             Log.e(TAG, "Error granting projection permission for app content", e)
@@ -183,6 +186,7 @@ constructor(
 
     /** Called when the user approves sharing of a single application, identified by its task ID. */
     suspend fun onAppSharingApproved(taskId: Int) {
+        mediaProjectionRepository.projectedAppContentId = null
         try {
             val recentTasks = recentTaskInteractor.recentTasks.first()
             val task = recentTasks.firstOrNull { it.taskId == taskId }
@@ -259,6 +263,7 @@ constructor(
 
     /** Called when the user approves sharing of an entire display. */
     fun onDisplaySharingApproved(displayId: Int) {
+        mediaProjectionRepository.projectedAppContentId = null
         try {
             val projectionToUse =
                 getOrCreateProjection(displayId, MediaProjectionManager.TYPE_SCREEN_CAPTURE)
