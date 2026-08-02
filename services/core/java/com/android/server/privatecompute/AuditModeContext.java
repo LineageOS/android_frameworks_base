@@ -80,7 +80,7 @@ class AuditModeContext {
 
     private final File mFolder;
     private final AuditLogFileManager mAuditLogFileManager;
-    private final SqliteAuditLogDatabase mSqliteDatabase;
+    private final AuditLogDatabaseManager mDatabaseManager;
     private final Object mLock = new Object();
     private final Injector mInjector;
     private final boolean mUseSqlite;
@@ -101,21 +101,19 @@ class AuditModeContext {
             ExecutorService serializerExecutor,
             ExecutorService diskWriterExecutor,
             File folder,
-            Injector injector) {
+            Injector injector,
+            AuditLogDatabaseManager databaseManager) {
         mUserId = userId;
         mBundleSerializerExecutor = serializerExecutor;
-        mDiskWriterExecutor = diskWriterExecutor;
+        mUseSqlite = Flags.enablePccAuditabilityUpdates();
+        mDiskWriterExecutor = mUseSqlite ? null : diskWriterExecutor;
         mFolder = folder;
         mInjector = injector;
-        mUseSqlite = Flags.enablePccAuditabilityUpdates();
+        mDatabaseManager = databaseManager;
         if (mUseSqlite) {
-            mSqliteDatabase =
-                    new SqliteAuditLogDatabase(
-                            context, mFolder, mInjector.auditModeDatabaseMaxSize());
             mAuditLogFileManager = null;
             mAuditLogInMemoryBuffer = null;
         } else {
-            mSqliteDatabase = null;
             mAuditLogFileManager = new AuditLogFileManager(mFolder, mInjector);
             mAuditLogInMemoryBuffer =
                     new AuditLogInMemoryBuffer(
@@ -130,20 +128,7 @@ class AuditModeContext {
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     static ExecutorService getDiskWriterExecutorService() {
-        if (Flags.enablePccAuditabilityUpdates()) {
-            // With SQLite, a single thread is enough, there is a write lock on
-            // the DB.
-            return Executors.newSingleThreadExecutor();
-        }
         return Executors.newFixedThreadPool(N_THREADS);
-    }
-
-    /**
-     * Instantiates an AuditModeContext, including an output stream to the audit log file, or
-     * returns null if an error occurred.
-     */
-    public static @NonNull AuditModeContext create(Context context, int userId, File folder) {
-        return create(context, userId, folder, null, null);
     }
 
     /**
@@ -157,22 +142,29 @@ class AuditModeContext {
             int userId,
             File folder,
             @Nullable ExecutorService serializerExecutor,
-            @Nullable ExecutorService diskWriterExecutor) {
+            @Nullable ExecutorService diskWriterExecutor,
+            AuditLogDatabaseManager databaseManager) {
+        boolean useSqlite = Flags.enablePccAuditabilityUpdates();
         return new AuditModeContext(
                 context,
                 userId,
                 serializerExecutor != null
                         ? serializerExecutor
                         : getBundleSerializerExecutorService(),
-                diskWriterExecutor != null ? diskWriterExecutor : getDiskWriterExecutorService(),
+                useSqlite
+                        ? null
+                        : (diskWriterExecutor != null
+                                ? diskWriterExecutor
+                                : getDiskWriterExecutorService()),
                 folder,
-                new Injector());
+                new Injector(),
+                databaseManager);
     }
 
     /** Deletes all audit log files from the user's audit log directory. */
-    static void deleteAuditLogFiles(File dir) {
+    static void deleteAuditLogFilesFlatFiles(File dir) {
         if (dir.exists()) {
-            AuditLogFileManager.deleteAuditLogFiles(dir);
+            AuditLogFileManager.deleteAuditLogFilesFlatFiles(dir);
         }
     }
 
@@ -269,20 +261,15 @@ class AuditModeContext {
                 entry.getBundle().writeToStream(stream);
                 bundleBytes = stream.toByteArray();
             }
-            try {
-                mDiskWriterExecutor.execute(
-                        () ->
-                                mSqliteDatabase.write(
-                                        entry.mRealTimeNanos,
-                                        entry.mCurrentTimeMillis,
-                                        entry.mCallingUid,
-                                        entry.mCallingPackage,
-                                        entry.getBundle(),
-                                        bundleBytes,
-                                        gatewayPackageName));
-            } catch (RejectedExecutionException e) {
-                Log.i(TAG, "Executor is shutting down, dropping data. " + e);
-            }
+            mDatabaseManager.writeAsync(
+                    mUserId,
+                    entry.mRealTimeNanos,
+                    entry.mCurrentTimeMillis,
+                    entry.mCallingUid,
+                    entry.mCallingPackage,
+                    entry.getBundle(),
+                    bundleBytes,
+                    gatewayPackageName);
             return;
         }
         byte[] data = entry.toByteArray();
@@ -350,7 +337,7 @@ class AuditModeContext {
     }
 
     private void stopSqliteAuditing() {
-        // 1. Shutdown and wait for the first stage (serialization)
+        // Shutdown and wait for the first stage (serialization)
         mBundleSerializerExecutor.shutdown();
         try {
             if (!mBundleSerializerExecutor.awaitTermination(
@@ -362,18 +349,12 @@ class AuditModeContext {
             mBundleSerializerExecutor.shutdownNow();
             Thread.currentThread().interrupt();
         }
+    }
 
-        // 2. Submit final database close and shutdown disk writer
-        mDiskWriterExecutor.execute(mSqliteDatabase::close);
-        mDiskWriterExecutor.shutdown();
-        try {
-            if (!mDiskWriterExecutor.awaitTermination(SHUTDOWN_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
-                mDiskWriterExecutor.shutdownNow();
-            }
-        } catch (InterruptedException e) {
-            Log.e(TAG, "Failed to wait for disk executor to terminate", e);
-            mDiskWriterExecutor.shutdownNow();
-            Thread.currentThread().interrupt();
+    /** Clears all audit log entries from the database and calls VACUUM. */
+    void clearDatabaseAndVacuum() {
+        if (mUseSqlite) {
+            mDatabaseManager.clearAndVacuumAsync(mUserId);
         }
     }
 
@@ -408,17 +389,6 @@ class AuditModeContext {
      */
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     static List<AuditLogEntry> readAuditLogs(Context context, File folder) {
-        return readAuditLogs(context, folder, new Injector());
-    }
-
-    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-    static List<AuditLogEntry> readAuditLogs(Context context, File folder, Injector injector) {
-        if (Flags.enablePccAuditabilityUpdates()) {
-            try (SqliteAuditLogDatabase db = new SqliteAuditLogDatabase(context, folder, 0)) {
-                // TODO(b/532418122): Use pagination and filters to only read a subset of the DB.
-                return db.read();
-            }
-        }
         String prefix = AuditLogFileManager.AUDIT_LOG_FILE_PREFIX;
         String suffix = AuditLogFileManager.AUDIT_LOG_FILE_SUFFIX;
         File[] files =
@@ -436,10 +406,10 @@ class AuditModeContext {
         if (mUseSqlite) {
             // Can only use this if we actually have a database connection.
             // Do not delete physical SQLite DB files while connection is open.
-            mDiskWriterExecutor.execute(mSqliteDatabase::clear);
-            mDiskWriterExecutor.execute(() -> deleteAuditLogFiles(mFolder));
+            mDatabaseManager.clearAndVacuumAsync(mUserId);
+            mBundleSerializerExecutor.execute(() -> deleteAuditLogFilesFlatFiles(mFolder));
             return;
         }
-        mDiskWriterExecutor.execute(() -> deleteAuditLogFiles(mFolder));
+        mDiskWriterExecutor.execute(() -> deleteAuditLogFilesFlatFiles(mFolder));
     }
 }

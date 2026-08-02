@@ -64,7 +64,7 @@ class AuditLogFileManager {
     }
 
     /** Deletes all audit log files from the provided audit log directory. */
-    public static void deleteAuditLogFiles(File folder) {
+    public static void deleteAuditLogFilesFlatFiles(File folder) {
         if (!folder.exists()) {
             return;
         }

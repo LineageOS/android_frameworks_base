@@ -648,15 +648,14 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         }
     }
 
-
-
-    /** Deletes all entries inside the table. */
+    /** Deletes all entries inside the table and vacuums the database. */
     void clear() {
         synchronized (mLock) {
             try {
                 SQLiteDatabase db = mSqliteHelper.getWritableDatabase();
-                db.delete(SqliteAuditLogSchema.TABLE_NAME, null, null);
+                int deletedRows = db.delete(SqliteAuditLogSchema.TABLE_NAME, null, null);
                 db.execSQL("VACUUM;");
+                Log.i(TAG, "Cleared and vacuumed " + deletedRows + " audit log entries.");
                 mCachedDbSize = -1;
             } catch (SQLiteException e) {
                 Log.e(TAG, "SQLite error clearing audit log table in database", e);
@@ -693,6 +692,23 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         long pageCount = DatabaseUtils.longForQuery(db, "PRAGMA page_count;", null);
         long freelistCount = DatabaseUtils.longForQuery(db, "PRAGMA freelist_count;", null);
         return (pageCount - freelistCount) * mCachedPageSize;
+    }
+
+    /** Returns the logical size of the database in bytes. */
+    long getLogicalSizeBytes() {
+        synchronized (mLock) {
+            File dbFile = new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME);
+            if (!dbFile.exists()) {
+                return 0L;
+            }
+            try {
+                SQLiteDatabase db = mSqliteHelper.getReadableDatabase();
+                return estimateDbSizeOnDisk(db);
+            } catch (SQLiteException e) {
+                Log.e(TAG, "Failed to get database size", e);
+                return 0L;
+            }
+        }
     }
 
     /** Returns the timestamp of the last audit log entry, or 0 if empty. */
