@@ -29,7 +29,6 @@ import static android.service.notification.NotificationListenerService.REASON_PA
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.systemui.log.table.TableLogBufferHelperKt.logcatTableLogBuffer;
-import static com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_BAR;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -2271,26 +2270,6 @@ public class BubblesTest extends SysuiTestCase {
         assertFalse("FLAG_NO_DISMISS Notifs should be non-dismissable", bubble.isDismissable());
     }
 
-    @DisableFlags(FLAG_ENABLE_BUBBLE_BAR)
-    @Test
-    public void registerBubbleBarListener_barDisabled_largeScreen_shouldBeIgnored() {
-        mPositioner.setIsLargeScreen(true);
-        mEntryListener.onEntryAdded(mEntry);
-        mBubbleController.updateBubble(mBubbleEntry);
-        assertTrue(mBubbleController.hasBubbles());
-
-        assertStackMode();
-
-        mBubbleController.setLauncherHasBubbleBar(true);
-        FakeBubbleStateListener bubbleStateListener = new FakeBubbleStateListener();
-        mBubbleController.registerBubbleStateListener(bubbleStateListener);
-
-        assertStackMode();
-
-        assertThat(mBubbleController.getStackView().getBubbleCount()).isEqualTo(1);
-    }
-
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     public void registerBubbleBarListener_barEnabled_smallScreen_shouldBeIgnored() {
         mPositioner.setIsLargeScreen(false);
@@ -2309,7 +2288,6 @@ public class BubblesTest extends SysuiTestCase {
         assertThat(mBubbleController.getStackView().getBubbleCount()).isEqualTo(1);
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     public void registerBubbleBarListener_switchToBarAndBackToStack() {
         mPositioner.setIsLargeScreen(true);
@@ -2344,7 +2322,6 @@ public class BubblesTest extends SysuiTestCase {
         assertBubbleIsInflatedForStack(mBubbleData.getOverflow());
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     public void registerBubbleBarListener_switchToBarWhileExpanded() {
         mPositioner.setIsLargeScreen(true);
@@ -2372,27 +2349,6 @@ public class BubblesTest extends SysuiTestCase {
         assertThat(layerView.isExpanded()).isTrue();
     }
 
-    @DisableFlags(FLAG_ENABLE_BUBBLE_BAR)
-    @Test
-    public void switchBetweenBarAndStack_noBubbles_shouldBeIgnored() {
-        mPositioner.setIsLargeScreen(true);
-        assertFalse(mBubbleController.hasBubbles());
-
-        assertNoBubbleContainerViews();
-
-        FakeBubbleStateListener bubbleStateListener = new FakeBubbleStateListener();
-        mBubbleController.setLauncherHasBubbleBar(true);
-        mBubbleController.registerBubbleStateListener(bubbleStateListener);
-
-        assertNoBubbleContainerViews();
-
-        mBubbleController.unregisterBubbleStateListener();
-        mBubbleController.setLauncherHasBubbleBar(false);
-
-        assertNoBubbleContainerViews();
-    }
-
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     public void bubbleBarBubbleExpandedAndCollapsed() {
         mPositioner.setIsLargeScreen(true);
@@ -2411,7 +2367,6 @@ public class BubblesTest extends SysuiTestCase {
         assertThat(mBubbleController.getLayerView().isExpanded()).isFalse();
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     public void dragBubbleBarBubble_selectedBubble_expandedViewCollapsesDuringDrag() {
         mPositioner.setIsLargeScreen(true);
@@ -2440,7 +2395,6 @@ public class BubblesTest extends SysuiTestCase {
         assertThat(mBubbleController.getLayerView().isExpanded()).isTrue();
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     public void dragBubbleBarBubble_unselectedBubble_expandedViewCollapsesDuringDrag() {
         mPositioner.setIsLargeScreen(true);
@@ -2469,7 +2423,6 @@ public class BubblesTest extends SysuiTestCase {
         assertThat(mBubbleController.getLayerView().isExpanded()).isTrue();
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     public void dismissBubbleBarBubble_selected_selectsAndExpandsNext() {
         mPositioner.setIsLargeScreen(true);
@@ -2493,7 +2446,6 @@ public class BubblesTest extends SysuiTestCase {
         assertThat(mBubbleController.getLayerView().isExpanded()).isTrue();
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     public void dismissBubbleBarBubble_unselected_selectionDoesNotChange() {
         mPositioner.setIsLargeScreen(true);
@@ -2536,7 +2488,6 @@ public class BubblesTest extends SysuiTestCase {
         verify(mBubbleController).onSensitiveNotificationProtectionStateChanged(false);
     }
 
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     public void setBubbleBarLocation_listenerNotified() {
         mPositioner.setIsLargeScreen(true);
@@ -2549,19 +2500,6 @@ public class BubblesTest extends SysuiTestCase {
         assertThat(bubbleStateListener.mLastUpdate).isNotNull();
         assertThat(bubbleStateListener.mLastUpdate.bubbleBarLocation).isEqualTo(
                 BubbleBarLocation.LEFT);
-    }
-
-    @DisableFlags(FLAG_ENABLE_BUBBLE_BAR)
-    @Test
-    public void setBubbleBarLocation_barDisabled_shouldBeIgnored() {
-        mPositioner.setIsLargeScreen(true);
-
-        mBubbleController.setLauncherHasBubbleBar(true);
-        FakeBubbleStateListener bubbleStateListener = new FakeBubbleStateListener();
-        mBubbleController.registerBubbleStateListener(bubbleStateListener);
-        mBubbleController.setBubbleBarLocation(BubbleBarLocation.LEFT,
-                BubbleBarLocation.UpdateSource.DRAG_EXP_VIEW);
-        assertThat(bubbleStateListener.mStateChangeCalls).isEqualTo(0);
     }
 
     @EnableFlags(Flags.FLAG_ENABLE_OPTIONAL_BUBBLE_OVERFLOW)
@@ -2629,7 +2567,6 @@ public class BubblesTest extends SysuiTestCase {
     //  BubbleController that would eventually be called. We can remove this test from BubblesTest
     //  once we have something that validates entryListener#onEntryUpdated -> calls what's needed
     //  in BubbleController.
-    @EnableFlags(FLAG_ENABLE_BUBBLE_BAR)
     @Test
     public void testEventLogging_bubbleBar_updateBubble() {
         mPositioner.setIsLargeScreen(true);
