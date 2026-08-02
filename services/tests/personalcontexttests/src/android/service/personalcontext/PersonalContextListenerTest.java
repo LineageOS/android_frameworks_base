@@ -73,8 +73,7 @@ public class PersonalContextListenerTest {
 
     @Test
     public void testRegisterOnPersonalContextEnabledChangedListener_registersObserver() {
-        PersonalContextManager.OnPersonalContextEnabledChangedListener listener =
-                mock(PersonalContextManager.OnPersonalContextEnabledChangedListener.class);
+        Runnable listener = mock(Runnable.class);
 
         mManager.registerOnPersonalContextEnabledChangedListener(mExecutor, listener);
 
@@ -87,15 +86,14 @@ public class PersonalContextListenerTest {
                 eq(0));
 
         // Verify triggering the observer notifies the listener
-        verify(listener, never()).onPersonalContextEnabledChanged();
+        verify(listener, never()).run();
         observerCaptor.getValue().onChange(false, null);
-        verify(listener, times(1)).onPersonalContextEnabledChanged();
+        verify(listener, times(1)).run();
     }
 
     @Test
     public void testUnregisterOnPersonalContextEnabledChangedListener_unregistersObserver() {
-        PersonalContextManager.OnPersonalContextEnabledChangedListener listener =
-                mock(PersonalContextManager.OnPersonalContextEnabledChangedListener.class);
+        Runnable listener = mock(Runnable.class);
 
         mManager.registerOnPersonalContextEnabledChangedListener(mExecutor, listener);
 

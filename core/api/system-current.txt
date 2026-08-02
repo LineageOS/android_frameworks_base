@@ -15756,7 +15756,7 @@ package android.service.personalcontext {
     method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @NonNull public static android.content.Intent createRequestEnableUnderstanderIntent(@NonNull android.content.ComponentName, int);
     method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @NonNull public java.util.List<android.content.ComponentName> getEnabledUnderstanders();
     method @FlaggedApi("android.service.personalcontext.public_apis") public boolean isEnabled();
-    method @FlaggedApi("android.service.personalcontext.public_apis") @RequiresPermission(value=android.Manifest.permission.QUERY_ALL_PACKAGES, conditional=true) public boolean isPersonalContextModeEnabled();
+    method @FlaggedApi("android.service.personalcontext.public_apis") public boolean isPersonalContextModeEnabled();
     method @FlaggedApi("android.service.personalcontext.public_apis") @RequiresPermission(value=android.Manifest.permission.QUERY_ALL_PACKAGES, conditional=true) public boolean isPersonalContextModeEnabled(@NonNull String);
     method @NonNull public android.service.personalcontext.Token mintToken();
     method @NonNull public android.service.personalcontext.hint.PublishedContextHint preparePublishedHint(@NonNull android.service.personalcontext.hint.ContextHint, @Nullable java.util.List<android.service.personalcontext.hint.ContextHint>);
@@ -15764,10 +15764,10 @@ package android.service.personalcontext {
     method @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS) public void publishTriggeringHint(@NonNull android.service.personalcontext.insight.interaction.ReturnHintReport, @NonNull java.util.List<android.service.personalcontext.hint.ContextHint>);
     method public void publishTriggeringHint(@NonNull java.util.List<android.service.personalcontext.hint.ContextHint>, @Nullable java.util.List<android.service.personalcontext.RenderToken>);
     method public void publishTriggeringHint(@NonNull java.util.List<android.service.personalcontext.hint.ContextHint>, @Nullable java.util.List<android.service.personalcontext.RenderToken>, @Nullable java.util.List<android.service.personalcontext.hint.ContextHint>);
-    method @FlaggedApi("android.service.personalcontext.public_apis") public void registerOnPersonalContextEnabledChangedListener(@NonNull java.util.concurrent.Executor, @NonNull android.service.personalcontext.PersonalContextManager.OnPersonalContextEnabledChangedListener);
+    method @FlaggedApi("android.service.personalcontext.public_apis") public void registerOnPersonalContextEnabledChangedListener(@NonNull java.util.concurrent.Executor, @NonNull Runnable);
     method @FlaggedApi("android.service.personalcontext.public_apis") @RequiresPermission(value=android.Manifest.permission.QUERY_ALL_PACKAGES, conditional=true) public void registerOnPersonalContextModeChangedListener(@NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.service.personalcontext.PersonalContextManager.OnPersonalContextModeChangedListener);
-    method @FlaggedApi("android.service.personalcontext.public_apis") @RequiresPermission(value=android.Manifest.permission.QUERY_ALL_PACKAGES, conditional=true) public void registerOnPersonalContextModeChangedListener(@NonNull java.util.concurrent.Executor, @NonNull android.service.personalcontext.PersonalContextManager.OnPersonalContextModeChangedListener);
-    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") public void registerUnderstanderCallback(@NonNull java.util.concurrent.Executor, @NonNull android.service.personalcontext.PersonalContextManager.UnderstanderCallback);
+    method @FlaggedApi("android.service.personalcontext.public_apis") public void registerOnPersonalContextModeChangedListener(@NonNull java.util.concurrent.Executor, @NonNull android.service.personalcontext.PersonalContextManager.OnPersonalContextModeChangedListener);
+    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") public void registerUnderstanderCallback(@NonNull java.util.concurrent.Executor, @NonNull Runnable);
     method public void reportInsightEvent(@NonNull android.service.personalcontext.insight.PublishedContextInsight, int, @NonNull android.service.personalcontext.RenderToken);
     method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS) public void requestUnderstanderEnabled(@NonNull android.content.ComponentName, int);
     method @FlaggedApi("android.service.personalcontext.public_apis") public void respondToPrompt(@NonNull android.service.personalcontext.insight.PromptResponse);
@@ -15776,9 +15776,9 @@ package android.service.personalcontext {
     method @FlaggedApi("android.service.personalcontext.public_apis") @RequiresPermission(android.Manifest.permission.CHANGE_PERSONAL_CONTEXT_MODE) public void setPersonalContextModeEnabled(@NonNull String, boolean);
     method @FlaggedApi("android.service.personalcontext.allow_understander_registration") @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS) public void setUnderstanderEnabled(@NonNull android.content.ComponentName, int, boolean);
     method public void showAttribution(@NonNull android.service.personalcontext.insight.ContextInsight);
-    method @FlaggedApi("android.service.personalcontext.public_apis") public void unregisterOnPersonalContextEnabledChangedListener(@NonNull android.service.personalcontext.PersonalContextManager.OnPersonalContextEnabledChangedListener);
+    method @FlaggedApi("android.service.personalcontext.public_apis") public void unregisterOnPersonalContextEnabledChangedListener(@NonNull Runnable);
     method @FlaggedApi("android.service.personalcontext.public_apis") public void unregisterOnPersonalContextModeChangedListener(@NonNull android.service.personalcontext.PersonalContextManager.OnPersonalContextModeChangedListener);
-    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") public void unregisterUnderstanderCallback(@NonNull android.service.personalcontext.PersonalContextManager.UnderstanderCallback);
+    method @FlaggedApi("android.service.personalcontext.allow_understander_registration") public void unregisterUnderstanderCallback(@NonNull Runnable);
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String ACTION_LAUNCH_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO = "android.service.personalcontext.action.LAUNCH_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO";
     field @FlaggedApi("android.service.personalcontext.public_apis") public static final String ACTION_PERSONAL_CONTEXT_ENABLED_CHANGED = "android.service.personalcontext.action.PERSONAL_CONTEXT_ENABLED_CHANGED";
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String ACTION_REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER = "android.service.personalcontext.action.REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER";
@@ -15799,16 +15799,8 @@ package android.service.personalcontext {
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final int UNDERSTANDER_TYPE_UNKNOWN = 0; // 0x0
   }
 
-  @FlaggedApi("android.service.personalcontext.public_apis") public static interface PersonalContextManager.OnPersonalContextEnabledChangedListener {
-    method public void onPersonalContextEnabledChanged();
-  }
-
   @FlaggedApi("android.service.personalcontext.public_apis") public static interface PersonalContextManager.OnPersonalContextModeChangedListener {
     method public void onPersonalContextModeChanged(@NonNull String);
-  }
-
-  @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static interface PersonalContextManager.UnderstanderCallback {
-    method public void onEnabledUnderstandersChanged();
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class RenderToken implements Comparable<android.service.personalcontext.RenderToken> android.os.Parcelable {
