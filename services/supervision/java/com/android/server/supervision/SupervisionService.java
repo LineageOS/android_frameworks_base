@@ -530,9 +530,6 @@ public class SupervisionService extends ISupervisionManager.Stub {
     }
 
     private boolean hasAnySupervisionAppApprovalMethods(@UserIdInt int userId) {
-        if (!Flags.enableSupervisionSettingsUiUpdates()) {
-            return false;
-        }
         return !querySupervisionApprovalActivities(userId).isEmpty();
     }
 
@@ -577,7 +574,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
      */
     @Override
     public boolean canLaunchPinRecovery(int userId) {
-        if (!areAllRequiredServicesAvailable() || !Flags.enableSupervisionSettingsUiUpdates()) {
+        if (!areAllRequiredServicesAvailable()) {
             return false;
         }
         List<ResolveInfo> activities = querySupervisionApprovalActivities(userId);
@@ -625,7 +622,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
      */
     @Override
     public boolean hasValidRecoveryMethod(int userId) {
-        if (!areAllRequiredServicesAvailable() || !Flags.enableSupervisionSettingsUiUpdates()) {
+        if (!areAllRequiredServicesAvailable()) {
             return false;
         }
         List<ResolveInfo> activities = querySupervisionApprovalActivities(userId);
@@ -889,7 +886,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
 
     @Override
     public List<UserInfo> getUsersThatRequirePlatformCredential() {
-        if (!areAllRequiredServicesAvailable() || !Flags.enableSupervisionSettingsUiUpdates()) {
+        if (!areAllRequiredServicesAvailable()) {
             return List.of();
         }
         List<UserInfo> users =
@@ -994,9 +991,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
      * date. It then registers listeners needed for supervision functionality.
      */
     private void onBootCompleted() {
-        if (Flags.enableSupervisionSettingsUiUpdates()) {
-            registerStatsPullAtomCallback();
-        }
+        registerStatsPullAtomCallback();
         if (Flags.enableSupervisionManagerPolicyApis()) {
             final int fromVersion;
             final int toVersion = SupervisionSettings.getTargetVersion();
@@ -1437,20 +1432,9 @@ public class SupervisionService extends ISupervisionManager.Stub {
     }
 
     private void updateContentFilterSetting(@UserIdInt int userId, boolean enabled, String key) {
-        try {
-            final ContentResolver contentResolver = mInjector.context.getContentResolver();
-            if (Flags.enableSupervisionSettingsUiUpdates()) {
-                if (!enabled) {
-                    Settings.Secure.putIntForUser(contentResolver, key, 0, userId);
-                }
-            } else {
-                final int value = Settings.Secure.getIntForUser(contentResolver, key, userId);
-                if (!enabled || value != 1) {
-                    Settings.Secure.putIntForUser(contentResolver, key, value * -1, userId);
-                }
-            }
-        } catch (Settings.SettingNotFoundException ignored) {
-            // Ignore the exception and do not change the value as no value has been set.
+        final ContentResolver contentResolver = mInjector.context.getContentResolver();
+        if (!enabled) {
+            Settings.Secure.putIntForUser(contentResolver, key, 0, userId);
         }
     }
 

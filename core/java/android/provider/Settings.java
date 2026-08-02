@@ -17,7 +17,6 @@
 package android.provider;
 
 import static android.app.Flags.systemTermsOfAddressEnabled;
-import static android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES;
 import static android.timezone.flags.Flags.FLAG_ENABLE_HOME_TIME_ZONE_API;
 
 import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION_API_V2;
@@ -3033,7 +3032,6 @@ public final class Settings {
      * Output: Nothing.
      */
     @SystemApi
-    @FlaggedApi(FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String MANAGE_SUPERVISION_APP_SETTINGS =
             "android.settings.MANAGE_SUPERVISION_APP_SETTINGS";
@@ -3136,7 +3134,6 @@ public final class Settings {
      * <p>
      * Output: Nothing.
      */
-    @FlaggedApi(android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_SUPERVISION_SETTINGS =
             "android.settings.SUPERVISION_SETTINGS";
