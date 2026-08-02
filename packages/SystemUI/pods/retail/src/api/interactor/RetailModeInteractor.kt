@@ -16,8 +16,13 @@
 
 package com.android.systemui.retail.domain.interactor
 
+import kotlinx.coroutines.flow.StateFlow
+
 /** Interactor to determine if the device is currently in retail mode */
 public interface RetailModeInteractor {
+    /** Flow of whether the device is currently in retail mode. */
+    public val retailMode: StateFlow<Boolean>
+
     /** Whether the device is currently in retail mode */
     public val isInRetailMode: Boolean
 }
