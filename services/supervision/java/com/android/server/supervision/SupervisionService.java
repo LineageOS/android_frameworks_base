@@ -542,6 +542,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
         if (listener == null) {
             return;
         }
+        enforceCallerCanRegisterListener();
         if (UserHandle.getUserId(Binder.getCallingUid()) != userId) {
             enforcePermission(INTERACT_ACROSS_USERS);
         }
@@ -564,6 +565,11 @@ public class SupervisionService extends ISupervisionManager.Stub {
         if (listener == null) {
             return;
         }
+        enforceCallerCanRegisterListener();
+        removeSupervisionListener(listener);
+    }
+
+    private void removeSupervisionListener(@NonNull ISupervisionListener listener) {
         synchronized (getLockObject()) {
             SupervisionListenerRecord record = mSupervisionListeners.remove(listener.asBinder());
             if (record != null) {
@@ -1536,6 +1542,13 @@ public class SupervisionService extends ISupervisionManager.Stub {
         checkCallAuthorization(isCallerSystem() || hasCallingPermission(MANAGE_SUPERVISION));
     }
 
+    private void enforceCallerCanRegisterListener() {
+        checkCallAuthorization(
+                isCallerSystem()
+                        || hasCallingPermission(QUERY_USERS)
+                        || hasCallingPermission(MANAGE_USERS));
+    }
+
     /**
      * Updates the cache of supervision role holders for a given user and returns the ones that were
      * removed.
@@ -2037,7 +2050,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
 
         @Override
         public void binderDied() {
-            unregisterSupervisionListener(listener);
+            removeSupervisionListener(listener);
         }
     }
 

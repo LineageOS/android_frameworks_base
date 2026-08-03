@@ -19,6 +19,8 @@ package com.android.server.supervision
 import android.Manifest.permission.BYPASS_ROLE_QUALIFICATION
 import android.Manifest.permission.MANAGE_ROLE_HOLDERS
 import android.Manifest.permission.MANAGE_SUPERVISION
+import android.Manifest.permission.MANAGE_USERS
+import android.Manifest.permission.QUERY_USERS
 import android.app.Activity
 import android.app.KeyguardManager
 import android.app.Notification
@@ -1610,6 +1612,28 @@ class SupervisionServiceTest {
         context.permissions[MANAGE_SUPERVISION] = PERMISSION_DENIED
 
         assertFailsWith<SecurityException> { service.getPolicies(USER_ID) }
+    }
+
+    @Test
+    fun registerSupervisionListener_nonSystemCallerWithoutPermission_throwsSecurityException() {
+        injector.setCallingUid(1234) // Non-system uid.
+        context.permissions[QUERY_USERS] = PERMISSION_DENIED
+        context.permissions[MANAGE_USERS] = PERMISSION_DENIED
+
+        val listener = mock<ISupervisionListener>()
+        assertFailsWith<SecurityException> {
+            service.registerSupervisionListener(USER_ID, listener)
+        }
+    }
+
+    @Test
+    fun unregisterSupervisionListener_nonSystemCallerWithoutPermission_throwsSecurityException() {
+        injector.setCallingUid(1234) // Non-system uid.
+        context.permissions[QUERY_USERS] = PERMISSION_DENIED
+        context.permissions[MANAGE_USERS] = PERMISSION_DENIED
+
+        val listener = mock<ISupervisionListener>()
+        assertFailsWith<SecurityException> { service.unregisterSupervisionListener(listener) }
     }
 
     @Test
