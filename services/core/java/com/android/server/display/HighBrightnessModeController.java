@@ -104,6 +104,16 @@ class HighBrightnessModeController {
     @Nullable
     private HighBrightnessModeMetadata mHighBrightnessModeMetadata;
 
+    /**
+     * If useNewHdrBrightnessModifier is ON, hdr boost is handled by
+     * {@link com.android.server.display.brightness.clamper.HdrBrightnessModifier} and should be
+     * disabled in this class. After flag is cleaned up, this field together with HDR handling
+     * should be cleaned up from this class.
+     *
+     * // TODO(b/515352721): Moreover, this variable is always set to true and should be removed.
+     */
+    private boolean mHdrBoostDisabled = false;
+
     HighBrightnessModeController(Handler handler, int width, int height, IBinder displayToken,
             String displayUniqueId, float brightnessMin, float brightnessMax,
             HighBrightnessModeData hbmData, HdrBrightnessDeviceConfig hdrBrightnessCfg,
@@ -325,6 +335,7 @@ class HighBrightnessModeController {
         pw.println("  mBrightnessMax=" + mBrightnessMax);
         pw.println("  remainingTime=" + calculateRemainingTime(mClock.uptimeMillis()));
         pw.println("  width*height=" + mWidth + "*" + mHeight);
+        pw.println("  mHdrBoostDisabled=" + mHdrBoostDisabled);
 
         if (mHighBrightnessModeMetadata != null) {
             pw.println("  mRunningStartTimeMillis="
@@ -396,6 +407,23 @@ class HighBrightnessModeController {
 
     boolean deviceSupportsHbm() {
         return mState.getHbmData() != null && mHighBrightnessModeMetadata != null;
+    }
+
+    void disableHdrBoost() {
+        mHdrBoostDisabled = true;
+        unregisterHdrListener();
+    }
+    /**
+     * Hdr boost can be applied by
+     * {@link com.android.server.display.brightness.clamper.HdrBrightnessModifier}, in this case
+     * HBMController should not consume HBM time budget
+     */
+    void onHdrBoostApplied(boolean applied) {
+        // We need to update mIsHdrLayerPresent flag only if HDR boost is controlled  by other
+        // component and disabled here
+        if (mHdrBoostDisabled) {
+            mState.setHdrLayerPresent(applied);
+        }
     }
 
     private long calculateRemainingTime(long currentTime) {
@@ -549,6 +577,9 @@ class HighBrightnessModeController {
     }
 
     private void registerHdrListener(IBinder displayToken) {
+        if (mHdrBoostDisabled) {
+            return;
+        }
         if (mRegisteredDisplayToken == displayToken) {
             return;
         }
