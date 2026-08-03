@@ -51,7 +51,7 @@ static SLObjectItf outputMixObject = nullptr;
 static SLObjectItf bqPlayerObject = nullptr;
 static SLPlayItf bqPlayerPlay;
 static SLAndroidSimpleBufferQueueItf bqPlayerBufferQueue;
-static SLMuteSoloItf bqPlayerMuteSolo;
+[[maybe_unused]] static SLMuteSoloItf bqPlayerMuteSolo;
 static SLVolumeItf bqPlayerVolume;
 
 // pointer and size of the next player buffer to enqueue, and number of remaining buffers
