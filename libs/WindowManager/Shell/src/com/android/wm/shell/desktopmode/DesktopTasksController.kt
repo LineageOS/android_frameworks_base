@@ -1829,8 +1829,7 @@ class DesktopTasksController(
                 )
             }
             .forEach { runOnTransitStart -> runOnTransitStart(transition) }
-
-        return wct
+        return if (wct.isEmpty()) null else wct
     }
 
     /**

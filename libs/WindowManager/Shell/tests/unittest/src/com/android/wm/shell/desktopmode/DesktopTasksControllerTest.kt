@@ -11797,6 +11797,28 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    fun handleRequest_userSwitch_noDesksToDeactivateOrActivate_returnsNull() {
+        val previousUser = DEFAULT_USER_ID
+        val newUser = SECONDARY_USER_ID
+        userRepositories.getProfile(DEFAULT_USER_ID).apply { setDeskInactive(DEFAULT_DESK_ID) }
+
+        val wct =
+            controller.handleRequest(
+                Binder(),
+                createTransition(
+                    task = null,
+                    userChange =
+                        TransitionRequestInfo.UserChange(
+                            /* previousUserId = */ previousUser,
+                            /* newUserId = */ newUser,
+                        ),
+                ),
+            )
+
+        assertNull(wct, "should not handle request")
+    }
+
+    @Test
     fun isDesktopModeEnabledOnDisplay_cannotEnterDesktopMode_isFalse() {
         desktopState.canEnterDesktopMode = false
         clearInvocations(shellInit)
