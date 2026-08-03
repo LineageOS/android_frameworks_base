@@ -18,6 +18,7 @@ package android.gesture;
 
 import android.annotation.ColorInt;
 import android.annotation.Hide;
+import android.annotation.Widget;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Canvas;
@@ -25,13 +26,13 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
-import android.view.animation.AnimationUtils;
 import android.view.animation.AccelerateDecelerateInterpolator;
+import android.view.animation.AnimationUtils;
 import android.widget.FrameLayout;
-import android.os.SystemClock;
-import android.annotation.Widget;
+
 import com.android.internal.R;
 
 import java.util.ArrayList;
@@ -61,7 +62,6 @@ public class GestureOverlayView extends FrameLayout {
     public static final int ORIENTATION_HORIZONTAL = 0;
     public static final int ORIENTATION_VERTICAL = 1;
 
-    private static final int FADE_ANIMATION_RATE = 16;
     private static final boolean GESTURE_RENDERING_ANTIALIAS = true;
     private static final boolean DITHER_FLAG = true;
 
@@ -426,9 +426,10 @@ public class GestureOverlayView extends FrameLayout {
             mFadingAlpha = 1.0f;
             mIsFadingOut = true;
             mFadingHasStarted = false;
-            mFadingStart = AnimationUtils.currentAnimationTimeMillis() + mFadeOffset;
-
-            postDelayed(mFadingOut, mFadeOffset);
+            postOnAnimationDelayed(() -> {
+                mFadingStart = AnimationUtils.currentAnimationTimeMillis();
+                mFadingOut.run();
+            }, mFadeOffset);
         } else {
             mFadingAlpha = 1.0f;
             mIsFadingOut = false;
@@ -439,10 +440,10 @@ public class GestureOverlayView extends FrameLayout {
                 mPath.rewind();
                 invalidate();
             } else if (fireActionPerformed) {
-                postDelayed(mFadingOut, mFadeOffset);
+                postOnAnimationDelayed(mFadingOut, mFadeOffset);
             } else if (mGestureStrokeType == GESTURE_STROKE_TYPE_MULTIPLE) {
                 mFadingOut.resetMultipleStrokes = true;
-                postDelayed(mFadingOut, mFadeOffset);
+                postOnAnimationDelayed(mFadingOut, mFadeOffset);
             } else {
                 mCurrentGesture = null;
                 mPath.rewind();
@@ -763,7 +764,7 @@ public class GestureOverlayView extends FrameLayout {
                             Math.min(1.0f, duration / (float) mFadeDuration));
                     mFadingAlpha = 1.0f - mInterpolator.getInterpolation(interpolatedTime);
                     setPaintAlpha((int) (255 * mFadingAlpha));
-                    postDelayed(this, FADE_ANIMATION_RATE);
+                    postOnAnimation(this);
                 }
             } else if (resetMultipleStrokes) {
                 mResetGesture = true;
