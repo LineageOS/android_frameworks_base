@@ -59,23 +59,21 @@ public class UpgradeControllerTest {
 
     private final Context mContext =
             spy(new ContextWrapper(ApplicationProvider.getApplicationContext()));
-    private final SettingsProvider.SettingsRegistry.UpgradeController.Injector mInjector =
-            new SettingsProvider.SettingsRegistry.UpgradeController.Injector() {
-                @Override
-                float findHighestRefreshRateForDefaultDisplay(Context context) {
-                    return HIGHEST_REFRESH_RATE;
-                }
-            };
     private final SettingsProvider mSettingsProvider = new SettingsProvider() {
         @Override
         public boolean onCreate() {
             return true;
         }
+
+        @Override
+        float getStoredHighestRefreshRate() {
+            return HIGHEST_REFRESH_RATE;
+        }
     };
     private final SettingsProvider.SettingsRegistry mSettingsRegistry =
             mSettingsProvider.new SettingsRegistry(Looper.getMainLooper());
     private final SettingsProvider.SettingsRegistry.UpgradeController mUpgradeController =
-            mSettingsRegistry.new UpgradeController(mInjector, USER_ID, DEVICE_ID);
+            mSettingsRegistry.new UpgradeController(USER_ID, DEVICE_ID);
 
     @Mock
     private UserManager mUserManager;
