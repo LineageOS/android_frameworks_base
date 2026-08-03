@@ -4497,6 +4497,7 @@ public class DevicePolicyManager {
             android.Manifest.permission.WRITE_EMBEDDED_SUBSCRIPTIONS
     }, conditional = true)
     public boolean isOutgoingEsimTransferAllowed(int subscriptionId) {
+        throwIfParentInstance("isOutgoingEsimTransferAllowed");
         if (mService != null) {
             try {
                 return mService.isOutgoingEsimTransferAllowed(
