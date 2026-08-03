@@ -36,6 +36,8 @@ import com.android.systemui.agenticon.domain.interactor.iconSceneInteractor
 import com.android.systemui.agenticon.shared.createPendingIntent
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModelFactory
+import com.android.systemui.graphics.imageLoader
+import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.testKosmosNew
@@ -62,7 +64,10 @@ class IconSceneTest : SysuiTestCase() {
             val viewModel =
                 rememberViewModel("AgentIconTest") { agentIconViewModelFactory.create() }
             Box(Modifier.size(100.dp, 100.dp)) {
-                AgentIconImpl()
+                AgentIconImpl(
+                        imageLoader = imageLoader,
+                        backgroundCoroutineContext = backgroundCoroutineContext,
+                    )
                     .Content(
                         viewModel = viewModel,
                         iconColor = Color.Black,
@@ -95,7 +100,10 @@ class IconSceneTest : SysuiTestCase() {
             val viewModel =
                 rememberViewModel("AgentIconTest") { agentIconViewModelFactory.create() }
             Box(Modifier.size(100.dp, 100.dp)) {
-                AgentIconImpl()
+                AgentIconImpl(
+                        imageLoader = imageLoader,
+                        backgroundCoroutineContext = backgroundCoroutineContext,
+                    )
                     .Content(
                         viewModel = viewModel,
                         iconColor = Color.Black,

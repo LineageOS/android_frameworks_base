@@ -36,4 +36,11 @@ class IconSceneInteractorImpl @Inject constructor(private val repository: IconSc
 
     override val shouldPlayAnimation: Boolean?
         get() = repository.shouldPlayAnimation
+
+    override val iconAnimatedAtLeastOnce: Boolean
+        get() = repository.iconAnimatedAtLeastOnce
+
+    override fun onIconAnimated() {
+        repository.iconAnimatedAtLeastOnce = true
+    }
 }

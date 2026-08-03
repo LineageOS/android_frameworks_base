@@ -27,4 +27,10 @@ class FakeIconSceneInteractor : IconSceneInteractor {
     override var icon by mutableStateOf<UntrustedIconModel?>(null)
     override var shouldLoopAnimation by mutableStateOf<Boolean?>(null)
     override var shouldPlayAnimation by mutableStateOf<Boolean?>(null)
+    override var iconAnimatedAtLeastOnce by mutableStateOf(false)
+        private set
+
+    override fun onIconAnimated() {
+        iconAnimatedAtLeastOnce = true
+    }
 }

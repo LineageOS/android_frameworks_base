@@ -24,4 +24,15 @@ interface IconSceneInteractor {
     val clickIntent: PendingIntent?
     val shouldLoopAnimation: Boolean?
     val shouldPlayAnimation: Boolean?
+
+    /**
+     * Used to track whether the icon has already animated once because Agent Icons should only
+     * animate once and show the final frame of the animation sequence when the Status Bar is made
+     * visible after having been made invisible, e.g. when the Shade scene expands and collapses, or
+     * STL goes from the Gone scene to the Lockscreen scene.
+     */
+    val iconAnimatedAtLeastOnce: Boolean
+
+    /** Called after the icon has finished animating. */
+    fun onIconAnimated()
 }
