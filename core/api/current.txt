@@ -55886,24 +55886,24 @@ package android.view {
   public class SurfaceControlViewHost {
     ctor public SurfaceControlViewHost(@NonNull android.content.Context, @NonNull android.view.Display, @Nullable android.os.IBinder);
     ctor public SurfaceControlViewHost(@NonNull android.content.Context, @NonNull android.view.Display, @Nullable android.window.InputTransferToken);
-    method @FlaggedApi("com.android.window.flags.scvh_set_focusable_api") @NonNull public android.view.SurfaceControlViewHost.LayoutParams getLayoutParams();
+    method @NonNull public android.view.SurfaceControlViewHost.LayoutParams getLayoutParams();
     method @Nullable public android.view.SurfaceControlViewHost.SurfacePackage getSurfacePackage();
     method @Nullable public android.view.View getView();
-    method @FlaggedApi("com.android.window.flags.scvh_set_focusable_api") public void relayout(@NonNull android.view.SurfaceControlViewHost.LayoutParams);
+    method public void relayout(@NonNull android.view.SurfaceControlViewHost.LayoutParams);
     method public void relayout(int, int);
     method public void release();
-    method @FlaggedApi("com.android.window.flags.scvh_set_focusable_api") public void setView(@NonNull android.view.View, @NonNull android.view.SurfaceControlViewHost.LayoutParams);
+    method public void setView(@NonNull android.view.View, @NonNull android.view.SurfaceControlViewHost.LayoutParams);
     method public void setView(@NonNull android.view.View, int, int);
     method @Deprecated public boolean transferTouchGestureToHost();
   }
 
-  @FlaggedApi("com.android.window.flags.scvh_set_focusable_api") public static class SurfaceControlViewHost.LayoutParams {
-    ctor @FlaggedApi("com.android.window.flags.scvh_set_focusable_api") public SurfaceControlViewHost.LayoutParams(int, int, boolean);
-    method @FlaggedApi("com.android.window.flags.scvh_set_focusable_api") public int getHeight();
-    method @FlaggedApi("com.android.window.flags.scvh_set_focusable_api") @NonNull public String getTitle();
-    method @FlaggedApi("com.android.window.flags.scvh_set_focusable_api") public int getWidth();
-    method @FlaggedApi("com.android.window.flags.scvh_set_focusable_api") public boolean isFocusable();
-    method @FlaggedApi("com.android.window.flags.scvh_set_focusable_api") public void setTitle(@NonNull String);
+  public static class SurfaceControlViewHost.LayoutParams {
+    ctor public SurfaceControlViewHost.LayoutParams(int, int, boolean);
+    method public int getHeight();
+    method @NonNull public String getTitle();
+    method public int getWidth();
+    method public boolean isFocusable();
+    method public void setTitle(@NonNull String);
   }
 
   public static final class SurfaceControlViewHost.SurfacePackage implements android.os.Parcelable {
