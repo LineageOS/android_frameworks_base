@@ -216,7 +216,9 @@ class InsetsStateController {
                 false /* excludesCaptionBar */,
                 false /* excludesInvisibleIme */,
                 true /* excludesInvalidSource */)) {
-            mLastState.set(mState, true /* copySources */);
+            if (!com.android.window.flags.Flags.fixRedundantNotifyInsetsChanged()) {
+                mLastState.set(mState, true /* copySources */);
+            }
             notifyInsetsChanged();
         }
         Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
@@ -516,6 +518,9 @@ class InsetsStateController {
     }
 
     void notifyInsetsChanged() {
+        if (com.android.window.flags.Flags.fixRedundantNotifyInsetsChanged()) {
+            mLastState.set(mState, true /* copySources */);
+        }
         mDisplayContent.notifyInsetsChanged(mDispatchInsetsChanged);
     }
 

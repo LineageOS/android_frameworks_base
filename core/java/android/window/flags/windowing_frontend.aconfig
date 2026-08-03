@@ -778,3 +778,13 @@ flag {
     }
 }
 
+
+flag {
+    name: "fix_redundant_notify_insets_changed"
+    namespace: "windowing_frontend"
+    description: "Update mLastState in notifyInsetsChanged to prevent redundant notification from onPostLayout"
+    bug: "540428073"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
