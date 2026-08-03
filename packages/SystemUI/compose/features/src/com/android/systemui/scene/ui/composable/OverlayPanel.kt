@@ -16,13 +16,13 @@
 
 package com.android.systemui.scene.ui.composable
 
-import android.annotation.SuppressLint
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
@@ -64,10 +64,6 @@ import com.android.mechanics.compose.modifier.rememberMotionDriverState
 import com.android.systemui.qs.ui.composable.TileRevealFlag
 import com.android.systemui.res.R
 import com.android.systemui.scene.ui.composable.OverlayPanel.Colors
-import com.android.systemui.scene.ui.composable.OverlayPanel.Dimensions
-import com.android.systemui.scene.ui.composable.OverlayPanel.Dimensions.HalfScreenWidth
-import com.android.systemui.scene.ui.composable.OverlayPanel.Dimensions.PanelMarginFromMiddle
-import com.android.systemui.scene.ui.composable.OverlayPanel.Dimensions.PanelMarginHorizontal
 import com.android.systemui.scene.ui.composable.OverlayPanel.rememberPanelExpansionMotion
 import com.android.systemui.shade.ui.ShadeColors.shadePanel
 import com.android.systemui.shade.ui.composable.OverlayScrim
@@ -78,8 +74,11 @@ import kotlin.math.min
 @Composable
 fun ContentScope.OverlayPanel(
     panelElement: ElementKey,
+    // TODO(b/519611921): Remove once unified_shade_dimensions is enabled by default.
     alignmentOnWideScreens: Alignment.Horizontal,
+    // TODO(b/519611921): Remove once unified_shade_dimensions is enabled by default.
     statusBarHeightPx: Int,
+    dimensions: ShadeContainerDimensions?,
     enableTransparency: Boolean,
     addShadow: Boolean,
     onScrimClicked: () -> Unit,
@@ -89,27 +88,34 @@ fun ContentScope.OverlayPanel(
     header: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val isFullWidth = LocalSceneContainerPreloadedResources.current.isFullWidthShade
     val panelAlignment =
-        when {
-            isFullWidth -> Alignment.TopCenter
-            alignmentOnWideScreens == Alignment.End -> Alignment.TopEnd
-            else -> Alignment.TopStart
+        when (dimensions?.horizontalAlignment ?: alignmentOnWideScreens) {
+            Alignment.Start -> Alignment.TopStart
+            Alignment.End -> Alignment.TopEnd
+            else -> Alignment.TopCenter
         }
-    val panelSpec = rememberPanelExpansionMotion(isFullWidth)
+    val isFullWidth = ShadeDimens.IsFullWidth
+    val panelSpec = rememberPanelExpansionMotion(isFullWidth = isFullWidth)
+
+    val panelMargins =
+        dimensions?.let { Modifier.padding(it.margins) }
+            ?: Modifier.panelContainerPadding(
+                isFullWidth,
+                alignmentOnWideScreens,
+                statusBarHeightPx,
+            )
 
     Box(modifier) {
         OverlayScrim(showBackgroundColor = enableTransparency, onClicked = onScrimClicked)
 
         Box(
-            modifier =
-                Modifier.fillMaxSize()
-                    .panelContainerPadding(isFullWidth, alignmentOnWideScreens, statusBarHeightPx),
+            modifier = Modifier.fillMaxSize().then(panelMargins),
             contentAlignment = panelAlignment,
         ) {
             VerticalExpandContainer(
                 panelElement = panelElement,
                 panelSpec = panelSpec,
+                panelWidth = dimensions?.width ?: dimensionResource(R.dimen.overlay_panel_width),
                 enableTransparency = enableTransparency,
                 addShadow = addShadow,
                 onBackgroundPlaced = onBackgroundPlaced,
@@ -134,6 +140,7 @@ fun ContentScope.OverlayPanel(
 fun ContentScope.VerticalExpandContainer(
     panelElement: ElementKey,
     panelSpec: VerticalExpandContainerSpec,
+    panelWidth: Dp,
     enableTransparency: Boolean,
     addShadow: Boolean,
     onBackgroundPlaced: (bounds: Rect, topRadius: Float, bottomRadius: Float) -> Unit = { _, _, _ ->
@@ -169,7 +176,7 @@ fun ContentScope.VerticalExpandContainer(
                             )
                     } else Modifier
                 )
-                .width(Dimensions.PanelWidth)
+                .width(panelWidth)
                 // TODO(440566878): Investigate if this can be optimized by replacing with
                 // onLayoutRectChanged.
                 .onPlaced { coordinates ->
@@ -187,10 +194,9 @@ fun ContentScope.VerticalExpandContainer(
         content = {
             Box(
                 Modifier
-                    // Prevent this element from resizing during the container reveal
-                    // animation. The parent clips the content, so remeasuring the
-                    // children (especially text) on every frame is unnecessary and
-                    // can cause performance issues (jank).
+                    // Prevent this element from resizing during the container reveal animation.
+                    // The parent clips the content, so remeasuring the children (especially text)
+                    // on every frame is unnecessary and can cause performance issues (jank).
                     .approachLayout(
                         isMeasurementApproachInProgress = { layoutState.isTransitioning() }
                     ) { measurable, constraints ->
@@ -200,8 +206,7 @@ fun ContentScope.VerticalExpandContainer(
                             }
                         }
 
-                        // Make sure that this layout node has the same size than when we
-                        // are at rest.
+                        // Make sure that this layout node has the same size as at rest.
                         val widthAtRest = lookaheadSize.width
                         val fixedWidthConstraints =
                             constraints.copy(minWidth = widthAtRest, maxWidth = widthAtRest)
@@ -242,6 +247,10 @@ private fun ContentScope.Panel(
 private fun Modifier.consumePanelTaps(): Modifier = this.pointerInput(Unit) { detectTapGestures() }
 
 @Composable
+@Deprecated(
+    "Remove once unified_shade_dimensions is enabled by default",
+    ReplaceWith("ShadeDimens.Notifications.margins"),
+)
 private fun Modifier.panelContainerPadding(
     isFullWidthPanel: Boolean,
     alignment: Alignment.Horizontal,
@@ -250,13 +259,16 @@ private fun Modifier.panelContainerPadding(
     if (isFullWidthPanel) {
         return this
     }
+    val panelMarginHorizontal = dimensionResource(R.dimen.overlay_panel_margin_horizontal)
+    val panelMarginFromMiddle = dimensionResource(R.dimen.overlay_panel_margin_from_middle)
+    val halfScreenWidth = LocalConfiguration.current.screenWidthDp.dp / 2
     val (startPadding, endPadding) =
         when (alignment) {
             // On wide screens, the overlay panel width is limited to half the screen width (minus
             // margins).
-            Alignment.Start -> PanelMarginHorizontal to HalfScreenWidth + PanelMarginFromMiddle
-            Alignment.End -> HalfScreenWidth + PanelMarginFromMiddle to PanelMarginHorizontal
-            else -> PanelMarginHorizontal to PanelMarginHorizontal
+            Alignment.Start -> panelMarginHorizontal to halfScreenWidth + panelMarginFromMiddle
+            Alignment.End -> halfScreenWidth + panelMarginFromMiddle to panelMarginHorizontal
+            else -> panelMarginHorizontal to panelMarginHorizontal
         }
     val paddings = PaddingValues(start = startPadding, end = endPadding)
     val layoutDirection = LocalLayoutDirection.current
@@ -292,25 +304,6 @@ object OverlayPanel {
             @Composable
             @ReadOnlyComposable
             get() = dimensionResource(R.dimen.overlay_panel_shape_radius)
-
-        val PanelMarginHorizontal: Dp
-            @Composable
-            @ReadOnlyComposable
-            get() = dimensionResource(R.dimen.overlay_panel_margin_horizontal)
-
-        val PanelMarginFromMiddle: Dp
-            @Composable
-            @ReadOnlyComposable
-            get() = dimensionResource(R.dimen.overlay_panel_margin_from_middle)
-
-        val PanelWidth: Dp
-            @Composable @ReadOnlyComposable get() = dimensionResource(R.dimen.overlay_panel_width)
-
-        val HalfScreenWidth: Dp
-            @Composable
-            @ReadOnlyComposable
-            @SuppressLint("ConfigurationScreenWidthHeight")
-            get() = LocalConfiguration.current.screenWidthDp.dp / 2
     }
 
     @Composable

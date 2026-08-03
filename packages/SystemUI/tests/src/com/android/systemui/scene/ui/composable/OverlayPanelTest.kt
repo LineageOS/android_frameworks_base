@@ -16,6 +16,7 @@
 
 package com.android.systemui.scene.ui.composable
 
+import android.platform.test.annotations.EnableFlags
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
@@ -30,6 +31,7 @@ import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.TestContentScope
 import com.android.compose.theme.PlatformTheme
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.scene.ui.viewmodel.sceneContainerPreloadedResourcesViewModel
 import com.android.systemui.statusbar.notification.ui.viewbinder.sharedNotificationContainerBinderNotifier
@@ -41,6 +43,7 @@ import org.junit.runner.RunWith
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
+@EnableFlags(Flags.FLAG_UNIFIED_SHADE_DIMENSIONS)
 class OverlayPanelTest : SysuiTestCase() {
 
     @get:Rule val composeTestRule = createComposeRule()
@@ -61,6 +64,7 @@ class OverlayPanelTest : SysuiTestCase() {
                         OverlayPanel(
                             panelElement = ElementKey("TestPanel"),
                             alignmentOnWideScreens = Alignment.End,
+                            dimensions = ShadeDimens.QuickSettings,
                             statusBarHeightPx = 0,
                             enableTransparency = true,
                             addShadow = false,
@@ -99,6 +103,7 @@ class OverlayPanelTest : SysuiTestCase() {
                             panelElement = ElementKey("TestPanel"),
                             alignmentOnWideScreens = Alignment.End,
                             statusBarHeightPx = 0,
+                            dimensions = ShadeDimens.QuickSettings,
                             enableTransparency = true,
                             addShadow = false,
                             onScrimClicked = { scrimClicked = true },
