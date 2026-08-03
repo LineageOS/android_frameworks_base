@@ -679,7 +679,7 @@ private:
             case CgroupFile::kMemoryStat:
                 return (mCgroupRoot / "memory.stat").string();
             case CgroupFile::kMemoryEvent:
-                return (mCgroupRoot / "memory.events").string();
+                return (mCgroupRoot / "memory.events.local").string();
             case CgroupFile::kMemoryHigh:
                 return (mCgroupRoot / "memory.high").string();
             case CgroupFile::kSwapCurrent:
@@ -1411,7 +1411,7 @@ jlongArray testParseCgroup(JNIEnv* env, jclass, jstring jfile, jstring jdata) {
         }
         fields.push_back(stat.anon);
         fields.push_back(stat.shmem);
-    } else if (strcmp(file.c_str(), "memory.events") == 0) {
+    } else if (strcmp(file.c_str(), "memory.events.local") == 0) {
         MemoryEvents events;
         if (!events.scan(data.c_str())) {
             return nullptr;

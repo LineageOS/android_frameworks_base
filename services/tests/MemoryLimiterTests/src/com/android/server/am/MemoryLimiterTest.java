@@ -726,6 +726,10 @@ public class MemoryLimiterTest {
         }
     }
 
+    /**
+     * This tests that two processes, neither of which exceeds its own limits, can together trip
+     * the package limits.
+     */
     @Test
     public void testUidLimits() throws Exception {
         try (TestController controller = new TestController(1)) {
@@ -1196,7 +1200,7 @@ public class MemoryLimiterTest {
                 """;
         {
             long[] expected = {1, 3, 5, 7, 9, 11};
-            long[] parsed = MemoryLimiter.testParseCgroup("memory.events", memEvents);
+            long[] parsed = MemoryLimiter.testParseCgroup("memory.events.local", memEvents);
             assertThat(Arrays.equals(expected, parsed)).isTrue();
         }
 
@@ -1247,14 +1251,14 @@ public class MemoryLimiterTest {
                 oom_group_kill 11
                 """;
         {
-            long[] parsed = MemoryLimiter.testParseCgroup("memory.events", badEvents);
+            long[] parsed = MemoryLimiter.testParseCgroup("memory.events.local", badEvents);
             assertThat(parsed).isNull();
         }
 
         // Real-time tests: verify that the cgroup files returned from a running helper can be
         // successfully parsed.
         TestApp helper = TestApp.createApp();
-        assertThat(testParsing(helper, "memory.events")).isNotNull();
+        assertThat(testParsing(helper, "memory.events.local")).isNotNull();
         assertThat(testParsing(helper, "memory.stat")).isNotNull();
     }
 
