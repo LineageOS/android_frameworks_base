@@ -4732,11 +4732,12 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
 
         final int callingPid = Binder.getCallingPid();
-        userId = mUserController.handleIncomingUser(callingPid, Binder.getCallingUid(),
+        final int callingUid = Binder.getCallingUid();
+        userId = mUserController.handleIncomingUser(callingPid, callingUid,
                 userId, true, ALLOW_FULL_ONLY, "stopAppForUser", null);
         final long callingId = Binder.clearCallingIdentity();
         try {
-            stopAppForUserInternal(packageName, userId);
+            stopAppForUserInternal(packageName, userId, callingUid, callingPid);
         } finally {
             Binder.restoreCallingIdentity(callingId);
         }
@@ -4787,7 +4788,8 @@ public class ActivityManagerService extends IActivityManager.Stub
             throw new SecurityException(msg);
         }
         final int callingPid = Binder.getCallingPid();
-        userId = mUserController.handleIncomingUser(callingPid, Binder.getCallingUid(),
+        final int callingUid = Binder.getCallingUid();
+        userId = mUserController.handleIncomingUser(callingPid, callingUid,
                 userId, true, ALLOW_FULL_ONLY, "forceStopPackage", null);
         final long callingId = Binder.clearCallingIdentity();
         try {
@@ -4838,11 +4840,16 @@ public class ActivityManagerService extends IActivityManager.Stub
                             description = reason;
                         }
 
-                        forceStopPackageLocked(packageName, UserHandle.getAppId(pkgUid),
+                        @SuppressWarnings("GuardedBy")
+                        boolean unused = forceStopPackageLocked(packageName,
+                                UserHandle.getAppId(pkgUid),
                                 false /* callerWillRestart */, false /* purgeCache */,
                                 true /* doIt */, false /* evenPersistent */,
                                 false /* uninstalling */, true /* packageStateStopped */,
-                                user, description);
+                                user, description,
+                                ApplicationExitInfo.REASON_USER_REQUESTED,
+                                ApplicationExitInfo.SUBREASON_UNKNOWN,
+                                callingUid, callingPid);
                         finishForceStopPackageLocked(packageName, pkgUid);
                     }
                 }
@@ -5105,7 +5112,8 @@ public class ActivityManagerService extends IActivityManager.Stub
     }
 
     void cleanupDisabledPackageComponentsLocked(
-            String packageName, int userId, String[] changedClasses) {
+            String packageName, int userId, String[] changedClasses, int callingUid,
+            int callingPid) {
 
         Set<String> disabledClasses = null;
         boolean packageDisabled = false;
@@ -5169,14 +5177,15 @@ public class ActivityManagerService extends IActivityManager.Stub
         // Clean-up disabled services.
         mServices.bringDownDisabledPackageServicesLocked(
                 packageName, disabledClasses, userId, false /* evenPersistent */,
-                false /* fullStop */, true /* doIt */);
+                false /* fullStop */, true /* doIt */, callingUid, callingPid);
 
         // Clean-up disabled providers.
         ArrayList<ContentProviderRecord> providers = new ArrayList<>();
         mCpHelper.getProviderMap().collectPackageProvidersLocked(
                 packageName, disabledClasses, true, false, userId, providers);
         for (int i = providers.size() - 1; i >= 0; i--) {
-            mCpHelper.removeDyingProviderLocked(null, providers.get(i), true);
+            mCpHelper.removeDyingProviderLocked(null, providers.get(i), true,
+                    callingUid, callingPid);
         }
 
         // Clean-up disabled broadcast receivers.
@@ -5204,7 +5213,8 @@ public class ActivityManagerService extends IActivityManager.Stub
         mProcessList.killAppZygotesLocked(packageName, appId, userId, true /* force */);
     }
 
-    void stopAppForUserInternal(final String packageName, @UserIdInt final int userId) {
+    void stopAppForUserInternal(final String packageName, @UserIdInt final int userId,
+            int callingUid, int callingPid) {
         final int uid = getPackageManagerInternal().getPackageUid(packageName,
                 MATCH_DEBUG_TRIAGED_MISSING | MATCH_ANY_USER, userId);
         if (uid < 0) {
@@ -5247,7 +5257,8 @@ public class ActivityManagerService extends IActivityManager.Stub
             }
 
             mServices.bringDownDisabledPackageServicesLocked(
-                    packageName, null, userId, false, true, true);
+                    packageName, null, userId, false, true, true,
+                    callingUid, callingPid);
             mServices.onUidRemovedLocked(uid);
 
             if (mBooted) {
@@ -5263,7 +5274,8 @@ public class ActivityManagerService extends IActivityManager.Stub
         return forceStopPackageInternalLocked(null, -1, false, false,
                 true, false, false, false, userId, reasonString,
                 ApplicationExitInfo.REASON_USER_STOPPED,
-                ApplicationExitInfo.SUBREASON_UNKNOWN, minOomAdj);
+                ApplicationExitInfo.SUBREASON_UNKNOWN, minOomAdj, Binder.getCallingUid(),
+                Binder.getCallingPid());
     }
 
     @GuardedBy("this")
@@ -5293,9 +5305,20 @@ public class ActivityManagerService extends IActivityManager.Stub
             boolean evenPersistent, boolean uninstalling, boolean packageStateStopped,
             @CanBeALL @UserIdInt int userId, String reasonString, @Reason int reason,
             @SubReason int subReason) {
+        return forceStopPackageLocked(packageName, appId, callerWillRestart, purgeCache, doit,
+                evenPersistent, uninstalling, packageStateStopped, userId, reasonString,
+                reason, subReason, Binder.getCallingUid(), Binder.getCallingPid());
+    }
+
+    @GuardedBy("this")
+    final boolean forceStopPackageLocked(String packageName, int appId,
+            boolean callerWillRestart, boolean purgeCache, boolean doit,
+            boolean evenPersistent, boolean uninstalling, boolean packageStateStopped,
+            @CanBeALL @UserIdInt int userId, String reasonString, @Reason int reason,
+            @SubReason int subReason, int callingUid, int callingPid) {
         return forceStopPackageInternalLocked(packageName, appId, callerWillRestart, purgeCache,
                 doit, evenPersistent, uninstalling, packageStateStopped, userId, reasonString,
-                reason, subReason, INVALID_ADJ);
+                reason, subReason, INVALID_ADJ, callingUid, callingPid);
     }
 
     @GuardedBy("this")
@@ -5303,7 +5326,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             boolean callerWillRestart, boolean purgeCache, boolean doit,
             boolean evenPersistent, boolean uninstalling, boolean packageStateStopped,
             @CanBeALL @UserIdInt int userId, String reasonString, @Reason int reason,
-            @SubReason int subReason, @OomAdjust int minOomAdj) {
+            @SubReason int subReason, @OomAdjust int minOomAdj, int callingUid, int callingPid) {
         int i;
 
         if (userId == UserHandle.USER_ALL && packageName == null) {
@@ -5364,7 +5387,7 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         if (mServices.bringDownDisabledPackageServicesLocked(
                 packageName, null /* filterByClasses */, userId, evenPersistent,
-                true, doit, minOomAdj)) {
+                true, doit, minOomAdj, callingUid, callingPid)) {
             if (!doit) {
                 return true;
             }
@@ -5386,7 +5409,8 @@ public class ActivityManagerService extends IActivityManager.Stub
             didSomething = true;
         }
         for (i = providers.size() - 1; i >= 0; i--) {
-            mCpHelper.removeDyingProviderLocked(null, providers.get(i), true);
+            mCpHelper.removeDyingProviderLocked(null, providers.get(i), true,
+                    callingUid, callingPid);
         }
 
         // Remove transient permissions granted from/to this package/user
@@ -8155,7 +8179,8 @@ public class ActivityManagerService extends IActivityManager.Stub
             boolean stable) {
         traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "getContentProvider: ", name);
         try {
-            return mCpHelper.getContentProvider(caller, callingPackage, name, userId, stable);
+            return mCpHelper.getContentProvider(caller, callingPackage, name, userId, stable,
+                    Binder.getCallingUid(), Binder.getCallingPid());
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
         }
@@ -8166,7 +8191,8 @@ public class ActivityManagerService extends IActivityManager.Stub
             String name, int userId, IBinder token, String tag) {
         traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "getContentProviderExternal: ", name);
         try {
-            return mCpHelper.getContentProviderExternal(name, userId, token, tag);
+            return mCpHelper.getContentProviderExternal(name, userId, token, tag,
+                    Binder.getCallingUid(), Binder.getCallingPid());
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
         }
@@ -8231,7 +8257,8 @@ public class ActivityManagerService extends IActivityManager.Stub
             Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, sb.toString());
         }
         try {
-            mCpHelper.publishContentProviders(caller, providers);
+            mCpHelper.publishContentProviders(caller, providers, Binder.getCallingUid(),
+                    Binder.getCallingPid());
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
         }
@@ -14977,6 +15004,8 @@ public class ActivityManagerService extends IActivityManager.Stub
             int userId, boolean isSdkSandboxService,
             int sdkSandboxClientAppUid, String sdkSandboxClientAppPackage, String instanceName) {
         enforceNotIsolatedCaller("stopService");
+        final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         // Refuse possible leaked file descriptors
         if (service != null && service.hasFileDescriptors() == true) {
             throw new IllegalArgumentException("File descriptors passed in Intent");
@@ -14989,7 +15018,7 @@ public class ActivityManagerService extends IActivityManager.Stub
             synchronized (mGlobalLock) {
                 return mServices.stopServiceLocked(caller, service, resolvedType, userId,
                         isSdkSandboxService, sdkSandboxClientAppUid, sdkSandboxClientAppPackage,
-                        instanceName);
+                        instanceName, callingUid, callingPid);
             }
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
@@ -15014,14 +15043,17 @@ public class ActivityManagerService extends IActivityManager.Stub
     @Override
     public boolean stopServiceToken(ComponentName className, IBinder token,
             int startId) {
+        final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         try {
             if (Trace.isTagEnabled(Trace.TRACE_TAG_ACTIVITY_MANAGER)) {
                 Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "stopServiceToken: "
                         + (className != null ? className.toShortString()
-                        : ("from " + Binder.getCallingPid())));
+                        : ("from " + callingPid)));
             }
             synchronized (mGlobalLock) {
-                return mServices.stopServiceTokenLocked(className, token, startId);
+                return mServices.stopServiceTokenLocked(className, token, startId, callingUid,
+                        callingPid);
             }
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
@@ -15031,9 +15063,11 @@ public class ActivityManagerService extends IActivityManager.Stub
     @Override
     public void setServiceForeground(ComponentName className, IBinder token,
             int id, Notification notification, int flags, int foregroundServiceType) {
+        final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         synchronized(this) {
             mServices.setServiceForegroundLocked(className, token, id, notification, flags,
-                    foregroundServiceType);
+                    foregroundServiceType, callingUid, callingPid);
         }
     }
 
@@ -15244,7 +15278,9 @@ public class ActivityManagerService extends IActivityManager.Stub
             throws TransactionTooLargeException {
         enforceNotIsolatedCaller("bindService");
         enforceAllowedToStartOrBindServiceIfSdkSandbox(service);
-        enforceCallingPackage(callingPackage, Binder.getCallingUid(),
+        final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
+        enforceCallingPackage(callingPackage, callingUid,
                 com.android.server.am.Flags.serviceCheckCallingPkg());
 
         if (service != null) {
@@ -15273,7 +15309,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 return mServices.bindServiceLocked(caller, token, service, resolvedType, connection,
                         flags, instanceName, isSdkSandboxService, sdkSandboxClientAppUid,
                         sdkSandboxClientAppPackage, sdkSandboxClientApplicationThread,
-                        callingPackage, userId);
+                        callingPackage, userId, callingUid, callingPid);
             }
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
@@ -15296,12 +15332,14 @@ public class ActivityManagerService extends IActivityManager.Stub
                     "aconfig flag android.content.flags.enable_batch_update_bindings not enabled");
         }
 
+        final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         if (Trace.isTagEnabled(Trace.TRACE_TAG_ACTIVITY_MANAGER)) {
             Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "updateServiceBindings");
         }
         try {
             synchronized (mGlobalLock) {
-                mServices.updateServiceBindingsLocked(updates);
+                mServices.updateServiceBindingsLocked(updates, callingUid, callingPid);
             }
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
@@ -15309,12 +15347,14 @@ public class ActivityManagerService extends IActivityManager.Stub
     }
 
     public boolean unbindService(IServiceConnection connection) {
+        final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         try {
             if (Trace.isTagEnabled(Trace.TRACE_TAG_ACTIVITY_MANAGER)) {
                 Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "unbindService");
             }
             synchronized (mGlobalLock) {
-                return mServices.unbindServiceLocked(connection);
+                return mServices.unbindServiceLocked(connection, callingUid, callingPid);
             }
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
@@ -15330,9 +15370,11 @@ public class ActivityManagerService extends IActivityManager.Stub
             throw new IllegalArgumentException("Invalid intent bind record");
         }
 
+        final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         synchronized(this) {
             mServices.publishServiceLocked((ServiceRecord) token, (IntentBindRecord) bindToken,
-                    service);
+                    service, callingUid, callingPid);
         }
     }
 
@@ -18907,7 +18949,8 @@ public class ActivityManagerService extends IActivityManager.Stub
                         holder.forEachConnection(
                                 cr -> mServices.removeConnectionLocked((ConnectionRecord) cr,
                                         null /* skipApp */, holder /* skipAct */,
-                                        false /* enqueueOomAdj */));
+                                        false /* enqueueOomAdj */,
+                                        Binder.getCallingUid(), Binder.getCallingPid()));
                     }
                 }
             }
@@ -19274,7 +19317,8 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         @Override
         public void stopAppForUser(String pkg, @UserIdInt int userId) {
-            ActivityManagerService.this.stopAppForUserInternal(pkg, userId);
+            ActivityManagerService.this.stopAppForUserInternal(pkg, userId, Binder.getCallingUid(),
+                    Binder.getCallingPid());
         }
 
         @Override
