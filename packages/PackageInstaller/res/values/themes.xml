@@ -71,6 +71,7 @@
     <style name="Widget.PackageInstaller.BottomSheet" parent="Widget.Material3.BottomSheet">
         <item name="backgroundTint">#f2f3fc</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.PackageInstaller.BottomSheet</item>
+        <item name="behavior_skipCollapsed">true</item>
     </style>
 
     <style name="ShapeAppearance.PackageInstaller.BottomSheet" parent="">
