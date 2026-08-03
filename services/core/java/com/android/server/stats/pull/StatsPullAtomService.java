@@ -21,6 +21,7 @@ import static android.app.AppOpsManager.OP_FLAG_SELF;
 import static android.app.AppOpsManager.OP_FLAG_TRUSTED_PROXIED;
 import static android.app.AppProtoEnums.HOSTING_COMPONENT_TYPE_EMPTY;
 import static android.bpfprogs.flags.Flags.kernelWakelockDuration;
+import static android.bpfprogs.flags.Flags.loadKernelTelemetryBpf;
 import static android.content.pm.PackageInfo.REQUESTED_PERMISSION_GRANTED;
 import static android.content.pm.PermissionInfo.PROTECTION_DANGEROUS;
 import static android.hardware.display.HdrConversionMode.HDR_CONVERSION_PASSTHROUGH;
@@ -150,6 +151,7 @@ import android.os.IThermalEventListener;
 import android.os.IThermalService;
 import android.os.IVold;
 import android.os.OutcomeReceiver;
+import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
 import android.os.Parcelable;
 import android.os.RemoteException;
@@ -215,6 +217,7 @@ import com.android.internal.app.procstats.ProcessStats;
 import com.android.internal.app.procstats.StatsEventOutput;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.os.BinderCallsStats.ExportedCallStat;
+import com.android.internal.os.BpfMapReader;
 import com.android.internal.os.KernelAllocationStats;
 import com.android.internal.os.KernelCpuBpfTracking;
 import com.android.internal.os.KernelCpuThreadReader;
@@ -893,6 +896,8 @@ public class StatsPullAtomService extends SystemService {
                         }
                     case FrameworkStatsLog.SLAB_INFO:
                         return pullSlabInfoStats(atomTag, data);
+                    case FrameworkStatsLog.KSWAPD_LATENCY:
+                        return pullKernelTelemetry(atomTag, data);
                     default:
                         throw new UnsupportedOperationException("Unknown tagId=" + atomTag);
                 }
@@ -1105,6 +1110,9 @@ public class StatsPullAtomService extends SystemService {
         }
         registerAdaptiveSuspendStats();
         registerSlabInfoStats();
+        if (loadKernelTelemetryBpf()) {
+            registerKernelTelemetry();
+        }
     }
 
     private void initMobileDataStatsPuller() {
@@ -2104,6 +2112,89 @@ public class StatsPullAtomService extends SystemService {
                     atomTag, name, kws.count, kws.version, kws.totalTimeUs));
         }
         return StatsManager.PULL_SUCCESS;
+    }
+
+    private void registerKernelTelemetry() {
+        int[] atoms = new int[] {
+                FrameworkStatsLog.KSWAPD_LATENCY,
+        };
+        for (int tagId : atoms) {
+            mStatsManager.setPullAtomCallback(tagId,
+                    /* PullAtomMetadata */ null, DIRECT_EXECUTOR, mStatsCallbackImpl);
+        }
+    }
+
+    private String resolveKernelTelemetryMapPath(int atomTag) {
+        return switch (atomTag) {
+            case FrameworkStatsLog.KSWAPD_LATENCY ->
+                "/sys/fs/bpf/kernelstats/map_kswapdLatency_kswapd_latency_map";
+            default -> null;
+        };
+    }
+
+    private int pullKernelTelemetry(int atomTag, List<StatsEvent> pulledData) {
+        String mapPath = resolveKernelTelemetryMapPath(atomTag);
+        if (mapPath == null) {
+            return StatsManager.PULL_SKIP;
+        }
+        Parcel parcel = Parcel.obtain();
+        try {
+            if (!BpfMapReader.pullBpfMap(mapPath, parcel)) {
+                return StatsManager.PULL_SKIP;
+            }
+            parcel.setDataPosition(0);
+            int totalCount = parcel.readInt();
+            int numBuckets = parcel.readInt();
+            int keyType = parcel.readInt();
+            for (int i = 0; i < totalCount; i++) {
+                switch (keyType) {
+                    case BpfMapReader.KEY_TYPE_STRING -> {
+                        String key = parcel.readString();
+                        int[] buckets = new int[numBuckets];
+                        for (int b = 0; b < numBuckets; b++) {
+                            buckets[b] = parcel.readInt();
+                        }
+                        // TODO: change to the following after first patchset submission
+                        // since Gerrit doesn't seem to generate the proper function signature
+                        // of buildStatsEvent(int, String, int[]). So do it manually to get
+                        // past presubmit
+                        // pulledData.add(FrameworkStatsLog.buildStatsEvent(atomTag, key, buckets));
+                        pulledData.add(StatsEvent.newBuilder()
+                                        .setAtomId(atomTag)
+                                        .writeString(key)
+                                        .writeIntArray(buckets)
+                                        .build());
+                    }
+                    case BpfMapReader.KEY_TYPE_INT64 -> {
+                        long key = parcel.readLong();
+                        int[] buckets = new int[numBuckets];
+                        for (int b = 0; b < numBuckets; b++) {
+                            buckets[b] = parcel.readInt();
+                        }
+                        pulledData.add(StatsEvent.newBuilder()
+                                        .setAtomId(atomTag)
+                                        .writeLong(key)
+                                        .writeIntArray(buckets)
+                                        .build());
+                    }
+                    case BpfMapReader.KEY_TYPE_INT32 -> {
+                        int key = parcel.readInt();
+                        int[] buckets = new int[numBuckets];
+                        for (int b = 0; b < numBuckets; b++) {
+                            buckets[b] = parcel.readInt();
+                        }
+                        pulledData.add(FrameworkStatsLog.buildStatsEvent(atomTag, key, buckets));
+                    }
+                    default -> {
+                        Slog.e(TAG, "Cannot pull kernel accumulator from: " + mapPath);
+                        return StatsManager.PULL_SKIP;
+                    }
+                }
+            }
+            return StatsManager.PULL_SUCCESS;
+        } finally {
+            parcel.recycle();
+        }
     }
 
     private void registerAggregatedKernelWakelockInfo() {

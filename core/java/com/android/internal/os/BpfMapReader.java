@@ -23,6 +23,10 @@ import android.os.Parcel;
  * Reads eBPF map contents directly in native code using BPF_MAP_LOOKUP_BATCH.
  */
 public class BpfMapReader {
+    public static final int KEY_TYPE_INT32 = 0;
+    public static final int KEY_TYPE_INT64 = 1;
+    public static final int KEY_TYPE_STRING = 2;
+
     private static native boolean nativePullBpfMap(String path, Parcel parcel);
 
     /**
