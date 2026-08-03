@@ -166,8 +166,9 @@ internal class MuxDeferredNode<W, K, V, R>(
 
             // add new
             val newBranch = BranchNode(k)
-            newUpstream.activate(evalScope, newBranch)?.let { (conn, _) ->
+            newUpstream.activate(evalScope, newBranch)?.let { (conn, _, postWork) ->
                 newBranch.upstream = conn
+                postWork?.invoke()
                 switchedIn[k] = newBranch
                 val branchDepthTracker = newBranch.upstream.depthTracker
                 if (branchDepthTracker.snapshotIsDirect) {
@@ -330,29 +331,31 @@ private class MuxDeferredActivator<W, K, V, R>(
     ): Pair<MuxNode<W, K, V, R>, (() -> Boolean)?> {
         // Initialize mux node and switched-in connections.
         val muxNode =
-            MuxDeferredNode(nameData, lifecycle, this, combiner, patchesConnectionCanRevive).apply {
-                initializeUpstream(evalScope, getStorage, storeFactory)
+            MuxDeferredNode(nameData, lifecycle, this, combiner, patchesConnectionCanRevive)
+        val postWork: (() -> Unit)? = muxNode.run {
+            initializeUpstream(evalScope, getStorage, storeFactory).also {
                 // Update depth based on all initial switched-in nodes.
                 initializeDepth()
                 // We don't have our patches connection established yet, so for now pretend we
-                // have
-                // a direct connection to patches. We will update downstream nodes later if this
-                // turns out to be a lie.
+                // have a direct connection to patches. We will update downstream nodes later if
+                // this turns out to be a lie.
                 depthTracker.setIsIndirectRoot(patchesConnectionCanRevive)
                 depthTracker.reset(this)
             }
+        }
 
-        // Schedule for evaluation if any switched-in nodes have already emitted within
-        // this transaction.
+        // Schedule for evaluation if any switched-in nodes have already emitted within this
+        // transaction.
         if (muxNode.upstreamData.isNotEmpty()) {
             muxNode.schedule(evalScope)
         }
 
         return muxNode to
             fun(): Boolean {
+                postWork?.invoke()
                 // Setup patches connection; deferring allows for a recursive connection, where
                 // muxNode is downstream of itself via patches.
-                val (patchesConn, needsEval) =
+                val (patchesConn, needsEval, postWorkPatches) =
                     getPatches(evalScope).activate(evalScope, downstream = muxNode)
                         ?: run {
                             // Turns out we can't connect to patches, so update our depth
@@ -361,6 +364,7 @@ private class MuxDeferredActivator<W, K, V, R>(
                             return false
                         }
                 muxNode.patches = patchesConn
+                postWorkPatches?.invoke()
 
                 if (!patchesConn.depthTracker.snapshotIsDirect) {
                     // Turns out patches is indirect, so we are not a root. Update depth and

@@ -49,7 +49,7 @@ internal inline fun <A, B> mapImpl(
     nameData: NameData,
     noinline transform: EvalScope.(A, Int) -> B,
 ): EventsImpl<B> = EventsImplCheap { downstream ->
-    upstream().activate(evalScope = this, downstream)?.let { (connection, needsEval) ->
+    upstream().activate(evalScope = this, downstream)?.let { (connection, needsEval, postWork) ->
         ActivationResult(
             connection =
                 NodeConnection(
@@ -57,6 +57,7 @@ internal inline fun <A, B> mapImpl(
                     schedulerUpstream = connection.schedulerUpstream,
                 ),
             needsEval = needsEval,
+            followUpWork = postWork,
         )
     }
 }
@@ -90,16 +91,17 @@ internal class CachedNode<A>(
 }
 
 internal fun <A> EventsImpl<A>.cached(nameData: NameData): EventsImpl<A> {
-    val key = TransactionCache<Lazy<A>>()
-    return EventsImplCheap { it ->
-        activate(this, it)?.let { (connection, needsEval) ->
+    val cache = TransactionCache<Lazy<A>>()
+    return EventsImplCheap { downstream ->
+        activate(evalScope = this, downstream)?.let { (connection, needsEval, postWork) ->
             ActivationResult(
                 connection =
                     NodeConnection(
-                        directUpstream = CachedNode(nameData, key, connection.directUpstream),
+                        directUpstream = CachedNode(nameData, cache, connection.directUpstream),
                         schedulerUpstream = connection.schedulerUpstream,
                     ),
                 needsEval = needsEval,
+                followUpWork = postWork,
             )
         }
     }
