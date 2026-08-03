@@ -232,6 +232,104 @@ class HeadlineTest : SysuiTestCase() {
         }
     }
 
+    @Test
+    fun privacyChip_scrollToSecond_returnAfterTimeout() {
+        lateinit var sceneState: HeadlineCarouselSceneState
+        val viewModel = MutableHeadlineViewModelImpl()
+        composeTestRule.setContent {
+            sceneState = rememberHeadlineCarouselSceneState(viewModel)
+            Box(Modifier.height(HeadlineDefaults.HeadlineHeight)) {
+                Headline(viewModel, sceneState)
+            }
+        }
+
+        // Add a privacy-sensitive chip
+        val privacyChipKey = "privacy_chip"
+        val privacyChip =
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey(privacyChipKey),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+                isImportantForPrivacy = true,
+            )
+
+        // Add a regular chip
+        val basicChipKey = "test_chip"
+        val basicChip =
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey(basicChipKey),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
+        viewModel.updateChips(listOf(privacyChip, basicChip))
+
+        composeTestRule.waitForIdle()
+
+        // Verify privacy chip is shown
+        composeTestRule.onNodeWithTag(resIdToTestTag(privacyChipKey)).assertIsDisplayed()
+
+        // Scroll to next chip
+        composeTestRule.runOnUiThread { sceneState.animateOrSnapTo(basicChip.key.toSceneKey()) }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag(resIdToTestTag(basicChipKey)).assertIsDisplayed()
+
+        // Advance time 5 seconds
+        composeTestRule.mainClock.advanceTimeBy(5000L)
+        composeTestRule.waitForIdle()
+
+        // Returns to privacy chip
+        composeTestRule.onNodeWithTag(resIdToTestTag(privacyChipKey)).assertIsDisplayed()
+    }
+
+    @Test
+    fun nonPrivacyChip_scrollToSecond_doesNotAutoscroll() {
+        lateinit var sceneState: HeadlineCarouselSceneState
+        val viewModel = MutableHeadlineViewModelImpl()
+        composeTestRule.setContent {
+            sceneState = rememberHeadlineCarouselSceneState(viewModel)
+            Box(Modifier.height(HeadlineDefaults.HeadlineHeight)) {
+                Headline(viewModel, sceneState)
+            }
+        }
+
+        // Add two regular chips
+        val firstChipKey = "first_chip"
+        val firstChip =
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey(firstChipKey),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
+        val secondChipKey = "second_chip"
+        val secondChip =
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey(secondChipKey),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
+        viewModel.updateChips(listOf(firstChip, secondChip))
+
+        composeTestRule.waitForIdle()
+
+        // Scroll to second chip
+        composeTestRule.runOnUiThread { sceneState.animateOrSnapTo(secondChip.key.toSceneKey()) }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.waitForIdle()
+
+        assertThat(sceneState.state.currentScene).isEqualTo(secondChip.key.toSceneKey())
+
+        // Advance time by 5 seconds
+        composeTestRule.mainClock.advanceTimeBy(5000L)
+        composeTestRule.waitForIdle()
+
+        // Stays on second chip
+        assertThat(sceneState.state.currentScene).isEqualTo(secondChip.key.toSceneKey())
+    }
+
     private companion object {
         val GoneTestTag: String = resIdToTestTag("headline_gone")
     }

@@ -60,6 +60,9 @@ sealed interface HeadlineItemViewModel {
     /** The [ClickBehavior] to use for this item on long press. */
     val longClickBehavior: ClickBehavior
 
+    /** Whether this item is privacy-sensitive */
+    val isImportantForPrivacy: Boolean
+
     data class HeadlineBriefItemViewModel(
         override val key: HeadlineItemKey.HeadlineBriefItemKey,
         override val startContents: List<HeadlineItemContent>,
@@ -67,6 +70,7 @@ sealed interface HeadlineItemViewModel {
         override val expandable: Expandable,
         override val clickBehavior: ClickBehavior = ClickBehavior.None,
         override val longClickBehavior: ClickBehavior = ClickBehavior.None,
+        override val isImportantForPrivacy: Boolean = false,
     ) : HeadlineItemViewModel
 
     data class HeadlineChipItemViewModel(
@@ -76,5 +80,6 @@ sealed interface HeadlineItemViewModel {
         override val expandable: Expandable,
         override val clickBehavior: ClickBehavior = ClickBehavior.None,
         override val longClickBehavior: ClickBehavior = ClickBehavior.None,
+        override val isImportantForPrivacy: Boolean = false,
     ) : HeadlineItemViewModel
 }
