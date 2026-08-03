@@ -19,6 +19,7 @@ package com.android.packageinstaller.v2.ui
 import android.app.AppOpsManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -33,6 +34,7 @@ import android.view.WindowManager
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
+import androidx.annotation.RequiresPermission
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentManager
@@ -411,6 +413,16 @@ class InstallLaunch : FragmentActivity(), InstallActionListener {
                     + Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES
             )
         }
+    }
+
+    @RequiresPermission("android.permission.ALLOW_TEMPORARY_INSTALL_UNKNOWN_SOURCES")
+    override fun onAllowOnceForUnknownSources() {
+        installViewModel?.onUserClickAllowOnceForUnknownSources()
+    }
+
+    @RequiresPermission("android.permission.MANAGE_APP_OPS_MODES")
+    override fun onAlwaysAllowInstallForUnknownSource() {
+        installViewModel?.onUserClickAllowInstallForUnknownApp()
     }
 
     override fun openInstalledApp(intent: Intent?) {

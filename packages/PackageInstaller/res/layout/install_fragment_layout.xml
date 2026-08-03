@@ -29,6 +29,7 @@
         android:orientation="vertical">
 
         <include layout="@layout/app_snippet_layout" />
+        <include layout="@layout/three_button_unknown_source_header" />
 
         <ProgressBar
             android:id="@+id/indeterminate_progress_bar"
@@ -114,6 +115,34 @@
                 android:textColor="@color/primaryColor"
                 style="?attr/textAppearanceInstallerCustomMessage"/>
 
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/three_button_unknown_source_button_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="@dimen/dialog_inter_element_margin">
+
+            <Button
+                android:id="@+id/button_allow_once"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/button_allow_once" />
+
+            <Button
+                android:id="@+id/button_always_allow"
+                android:layout_marginTop="8dp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/button_always_allow" />
+
+            <Button
+                android:id="@+id/button_dont_allow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/button_dont_allow" />
         </LinearLayout>
 
     </LinearLayout>

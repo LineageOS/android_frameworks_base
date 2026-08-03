@@ -130,6 +130,20 @@ class InstallViewModel(application: Application, val repository: InstallReposito
         updateInstallStage(stage)
     }
 
+    fun onUserClickAllowOnceForUnknownSources() {
+        val stage = repository.setSessionAllowedForUnknownSources()
+        if (stage != null) {
+            updateInstallStage(stage)
+        }
+    }
+
+    fun onUserClickAllowInstallForUnknownApp() {
+        val stage = repository.setCanInstallUnknownApp()
+        if (stage != null) {
+            updateInstallStage(stage)
+        }
+    }
+
     @RequiresApi(Build.VERSION_CODES_FULL.BAKLAVA_1)
     fun onRetryVerificationUserResponse() {
         val stage =
