@@ -25,6 +25,7 @@ import android.os.AsyncTask
 import android.os.Build
 import android.os.CancellationSignal
 import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper.RunWithLooper
 import android.util.TypedValue
 import android.util.TypedValue.COMPLEX_UNIT_SP
@@ -35,7 +36,11 @@ import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.notifications.visualalerts.briefs.domain.NotificationBriefContentExtractor
+import com.android.systemui.notifications.visualalerts.briefs.domain.notificationBriefContentExtractor
+import com.android.systemui.notifications.visualalerts.briefs.shared.EnableNotifBriefs
+import com.android.systemui.notifications.visualalerts.briefs.shared.NotificationBriefs
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.NotificationLockscreenUserManager.REDACTION_TYPE_NONE
 import com.android.systemui.statusbar.NotificationLockscreenUserManager.REDACTION_TYPE_OTP
@@ -63,6 +68,7 @@ import com.android.systemui.statusbar.policy.InflatedSmartReplyState
 import com.android.systemui.statusbar.policy.InflatedSmartReplyViewHolder
 import com.android.systemui.statusbar.policy.SmartReplyStateInflater
 import com.android.systemui.testKosmos
+import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
@@ -141,7 +147,7 @@ class NotificationRowContentBinderImplTest : SysuiTestCase() {
                 layoutInflaterFactoryProvider,
                 mock<HeadsUpStyleProvider>(),
                 promotedNotificationContentExtractor,
-                NotificationBriefContentExtractor(),
+                kosmos.notificationBriefContentExtractor,
                 mock(),
             )
     }
@@ -466,6 +472,28 @@ class NotificationRowContentBinderImplTest : SysuiTestCase() {
         Assert.assertNotNull(newRow.publicLayout.mSingleLineView)
         // assert this is the conversation layout
         Assert.assertTrue(newRow.publicLayout.mSingleLineView is HybridConversationNotificationView)
+    }
+
+    @Test
+    @DisableFlags(StatusBarHeadline.FLAG_NAME, NotificationBriefs.MAIN_FLAG_NAME)
+    fun testExtractsBriefContent_headlineDisabled_briefsDisabled_null() {
+        inflateAndWait(notificationInflater, FLAG_CONTENT_VIEW_ALL, row, entry)
+        assertThat(entry.notificationBriefContentModel).isNull()
+    }
+
+    @Test
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
+    @DisableFlags(NotificationBriefs.MAIN_FLAG_NAME)
+    fun testExtractsBriefContent_headlineEnabled_briefsDisabled_null() {
+        inflateAndWait(notificationInflater, FLAG_CONTENT_VIEW_ALL, row, entry)
+        assertThat(entry.notificationBriefContentModel).isNull()
+    }
+
+    @Test
+    @EnableNotifBriefs
+    fun testExtractsBriefContent_headlineEnabled_briefsEnabled_null() {
+        inflateAndWait(notificationInflater, FLAG_CONTENT_VIEW_ALL, row, entry)
+        assertThat(entry.notificationBriefContentModel).isNotNull()
     }
 
     @Test

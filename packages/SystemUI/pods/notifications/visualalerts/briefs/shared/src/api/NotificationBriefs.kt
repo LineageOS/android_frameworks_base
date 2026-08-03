@@ -24,12 +24,11 @@ import com.android.systemui.headline.shared.StatusBarHeadline
 @Suppress("NOTHING_TO_INLINE")
 object NotificationBriefs {
 
+    /** The main flag name for notification briefs. */
+    const val MAIN_FLAG_NAME = Flags.FLAG_NOTIF_BRIEFS
+
     /** List of all required flag names for notification briefs. */
-    val FLAG_NAMES =
-        listOf(
-            Flags.FLAG_NOTIF_BRIEFS,
-            StatusBarHeadline.FLAG_NAME,
-        )
+    val FLAG_NAMES = listOf(MAIN_FLAG_NAME, StatusBarHeadline.FLAG_NAME)
 
     /** Are notification briefs enabled? */
     @JvmStatic
