@@ -73,6 +73,11 @@ public class AppMemoryCoWHostTest extends BaseHostJUnit4Test {
         mDevice = getDevice();
         assertNotNull("Device not connected", mDevice);
 
+        // Ensure device is running as root. Linux kernel 4.0+ requires CAP_SYS_ADMIN (root)
+        // to inspect Page Frame Numbers (PFNs) in /proc/<pid>/pagemap. Without root,
+        // kernel zero-fills PFNs, causing false 0 CoW page calculations.
+        assertTrue("Failed to enable ADB root", mDevice.enableAdbRoot());
+
         mExecutor = Executors.newSingleThreadExecutor();
 
         // Query device page size dynamically
@@ -156,6 +161,11 @@ public class AppMemoryCoWHostTest extends BaseHostJUnit4Test {
         }
         assertNotNull("Could not get Zygote PID", zygotePid);
         assertTrue("Zygote PID is not a valid number: " + zygotePid, zygotePid.matches("\\d+"));
+
+        // Baseline guard: App PID must be distinct from Zygote PID to avoid same-page comparison.
+        assertTrue(
+                "App PID (" + appPid + ") must not equal Zygote PID (" + zygotePid + ")",
+                !appPid.equals(zygotePid));
 
         // Run cow_estimator_helper and output the page map
         CLog.i(
