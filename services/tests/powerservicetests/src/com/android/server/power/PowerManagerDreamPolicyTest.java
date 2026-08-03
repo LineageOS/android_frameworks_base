@@ -36,6 +36,7 @@ import android.testing.TestableResources;
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -57,6 +58,7 @@ public class PowerManagerDreamPolicyTest {
 
     @Before
     public void setUp() {
+        getInstrumentation().getUiAutomation().adoptShellPermissionIdentity();
         mResources = mContext.getOrCreateTestableResources();
         mResources.addOverride(com.android.internal.R.bool.config_dreamsSupported, true);
         putSecureSetting(Settings.Secure.SCREENSAVER_ENABLED, true);
@@ -65,6 +67,11 @@ public class PowerManagerDreamPolicyTest {
         mPlugType = BatteryManager.BATTERY_PLUGGED_AC;
         mBatteryHealth = BatteryManager.BATTERY_HEALTH_GOOD;
         mBatteryLevel = 100;
+    }
+
+    @After
+    public void tearDown() {
+        getInstrumentation().getUiAutomation().dropShellPermissionIdentity();
     }
 
     @Test

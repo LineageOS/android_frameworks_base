@@ -112,6 +112,7 @@ import android.os.IBinder;
 import android.os.IScreenTimeoutPolicyListener;
 import android.os.IWakeLockCallback;
 import android.os.Looper;
+import android.os.Message;
 import android.os.PermissionEnforcer;
 import android.os.PowerManager;
 import android.os.PowerManagerInternal;
@@ -142,6 +143,7 @@ import android.view.Display;
 import android.view.DisplayInfo;
 
 import androidx.test.core.app.ApplicationProvider;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.internal.app.IBatteryStats;
 import com.android.internal.util.test.FakeSettingsProvider;
@@ -187,8 +189,10 @@ import org.mockito.stubbing.Answer;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -251,6 +255,7 @@ public class PowerManagerServiceTest {
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     private PowerManagerService mService;
+    private TestHandler mHandler;
     private ContextWrapper mContextSpy;
     private BatteryReceiver mBatteryReceiver;
     private UserSwitchedReceiver mUserSwitchedReceiver;
@@ -284,7 +289,10 @@ public class PowerManagerServiceTest {
     }
 
     @Before
+    @android.annotation.SuppressLint("UnspecifiedRegisterReceiverFlag")
     public void setUp() throws Exception {
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .adoptShellPermissionIdentity();
         MockitoAnnotations.initMocks(this);
         FakeSettingsProvider.clearSettingsProvider();
 
@@ -320,6 +328,17 @@ public class PowerManagerServiceTest {
         doReturn(null).when(mContextSpy).registerReceiver(any(), any());
         doReturn(null).when(mContextSpy).registerReceiver(any(), any(), any(), any());
         doReturn(null).when(mContextSpy).registerReceiver(any(), any(), any(), any(), anyInt());
+        doNothing().when(mContextSpy)
+                .enforceCallingOrSelfPermission(
+                        eq(android.Manifest.permission.SCREEN_TIMEOUT_OVERRIDE), any());
+        doNothing().when(mContextSpy)
+                .enforceCallingOrSelfPermission(
+                        eq(android.Manifest.permission.READ_DREAM_STATE), any());
+        doNothing().when(mContextSpy)
+                .enforceCallingOrSelfPermission(
+                        eq(android.Manifest.permission.READ_DREAM_SUPPRESSION), any());
+        mPermissionEnforcer.grant(android.Manifest.permission.READ_DREAM_STATE);
+        mPermissionEnforcer.grant(android.Manifest.permission.READ_DREAM_SUPPRESSION);
 
         mResourcesSpy = spy(mContextSpy.getResources());
         when(mContextSpy.getResources()).thenReturn(mResourcesSpy);
@@ -362,6 +381,21 @@ public class PowerManagerServiceTest {
     }
 
     private PowerManagerService createService() {
+        return createService(new PowerManagerService.Clock() {
+            @Override
+            public long uptimeMillis() {
+                return mClock.now();
+            }
+
+            @Override
+            public long elapsedRealtime() {
+                mLastElapsedRealtime = mClock.now();
+                return mLastElapsedRealtime;
+            }
+        });
+    }
+
+    private PowerManagerService createService(PowerManagerService.Clock clock) {
         mService = new PowerManagerService(mContextSpy, new PowerManagerService.Injector() {
             @Override
             Notifier createNotifier(Looper looper, Context context, IBatteryStats batteryStats,
@@ -409,23 +443,13 @@ public class PowerManagerServiceTest {
 
             @Override
             PowerManagerService.Clock createClock() {
-                return new PowerManagerService.Clock() {
-                    @Override
-                    public long uptimeMillis() {
-                        return mClock.now();
-                    }
-
-                    @Override
-                    public long elapsedRealtime() {
-                        mLastElapsedRealtime = mClock.now();
-                        return mLastElapsedRealtime;
-                    }
-                };
+                return clock;
             }
 
             @Override
             Handler createHandler(Looper looper, Handler.Callback callback) {
-                return new Handler(mTestLooper.getLooper(), callback);
+                mHandler = new TestHandler(mTestLooper.getLooper(), callback);
+                return mHandler;
             }
 
             @Override
@@ -473,6 +497,8 @@ public class PowerManagerServiceTest {
 
     @After
     public void tearDown() throws Exception {
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .dropShellPermissionIdentity();
         LocalServices.removeServiceForTest(LightsManager.class);
         LocalServices.removeServiceForTest(DisplayManagerInternal.class);
         LocalServices.removeServiceForTest(BatteryManagerInternal.class);
@@ -7068,5 +7094,224 @@ public class PowerManagerServiceTest {
         assertFalse(
                 "BootingSuspendBlocker should be released after both conditions are met",
                 isBootingBlockerAcquired[0]);
+    }
+
+
+    @Test
+    public void testUserActivityTimeout_avoidRedundantRescheduling() throws Exception {
+        createService();
+        startSystem();
+        forceAwake();
+        mTestLooper.dispatchAll();
+
+        // Verify it was scheduled once.
+        assertThat(mHandler.scheduledTimes).hasSize(1);
+        mHandler.clearRecordings();
+
+        // Acquire a wakelock to trigger updatePowerStateLocked.
+        acquireWakeLock("test", PowerManager.PARTIAL_WAKE_LOCK);
+        mTestLooper.dispatchAll();
+
+        // Verify sendMessageAtTime was NOT called for MSG_USER_ACTIVITY_TIMEOUT.
+        assertThat(mHandler.scheduledTimes).isEmpty();
+    }
+
+    @Test
+    public void testUserActivityTimeout_resetOnFiring() throws Exception {
+        // Set screen off timeout to 10 seconds.
+        Settings.System.putInt(mContextSpy.getContentResolver(),
+                Settings.System.SCREEN_OFF_TIMEOUT, 10_000);
+
+        createService();
+        startSystem();
+        forceAwake();
+        mTestLooper.dispatchAll();
+
+        // Awake timeout should be scheduled.
+        assertThat(mHandler.scheduledTimes).hasSize(1);
+        long awakeTimeoutTime = mHandler.scheduledTimes.get(0);
+        mHandler.clearRecordings();
+
+        // Advance to Awake timeout.
+        mClock.fastForward(awakeTimeoutTime - mClock.now());
+        mTestLooper.dispatchAll(); // Fires Awake timeout -> goes to Dim -> schedules Dim timeout.
+
+        // Capture Dim timeout.
+        assertThat(mHandler.scheduledTimes).hasSize(1);
+        long dimTimeoutTime = mHandler.scheduledTimes.get(0);
+        mHandler.clearRecordings();
+
+        // Advance to Dim timeout.
+        mClock.fastForward(dimTimeoutTime - mClock.now());
+        mTestLooper.dispatchAll(); // Fires Dim timeout -> goes to Sleep.
+
+        // Now we are asleep. mMessageScheduledTime should be -1.
+        mHandler.clearRecordings();
+
+        // Wake up.
+        mService.getBinderServiceInstance().wakeUp(mClock.now(),
+                PowerManager.WAKE_REASON_APPLICATION, "details", "pkg");
+        mTestLooper.dispatchAll();
+
+        // Verify a new timeout was scheduled.
+        assertThat(mHandler.scheduledTimes).hasSize(1);
+    }
+
+    @Test
+    public void testUserActivityTimeout_rescheduleOnNewActivity() throws Exception {
+        createService();
+        startSystem();
+        forceAwake();
+        mTestLooper.dispatchAll();
+
+        // Capture initial scheduled time.
+        assertThat(mHandler.scheduledTimes).hasSize(1);
+        long originalTimeout = mHandler.scheduledTimes.get(0);
+        mHandler.clearRecordings();
+
+        // Advance clock a bit but not enough to fire.
+        mClock.fastForward(1_000); // 1 second
+
+        // Trigger new user activity.
+        mService.getBinderServiceInstance().userActivity(Display.DEFAULT_DISPLAY, mClock.now(),
+                PowerManager.USER_ACTIVITY_EVENT_OTHER, 0);
+        mTestLooper.dispatchAll();
+
+        // Verify NO new message was posted.
+        assertThat(mHandler.scheduledTimes).isEmpty();
+
+        // Advance clock to the original timeout.
+        mClock.fastForward(originalTimeout - mClock.now());
+        mTestLooper.dispatchAll(); // Fires original timeout -> sees it was extended -> reschedules.
+
+        // Verify it was rescheduled to the new timeout (originalTimeout + 1000).
+        assertThat(mHandler.scheduledTimes).containsExactly(originalTimeout + 1_000);
+    }
+
+    @Test
+    public void testUserActivityTimeout_manualSleepWake() throws Exception {
+        // Set screen off timeout to 10 seconds.
+        Settings.System.putInt(mContextSpy.getContentResolver(),
+                Settings.System.SCREEN_OFF_TIMEOUT, 10_000);
+
+        createService();
+        startSystem();
+        forceAwake();
+        mTestLooper.dispatchAll();
+
+        // Awake timeout should be scheduled.
+        assertThat(mHandler.scheduledTimes).hasSize(1);
+        mHandler.clearRecordings();
+
+        // Manually go to sleep before the timeout fires (e.g. at T = 2000).
+        mClock.fastForward(2_000);
+        mService.getBinderServiceInstance().goToSleep(mClock.now(),
+                PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON, 0);
+        mTestLooper.dispatchAll();
+
+        mHandler.clearRecordings();
+
+        // Wake up at T = 3000.
+        mClock.fastForward(1_000); // Now T = 3000
+        mService.getBinderServiceInstance().wakeUp(mClock.now(),
+                PowerManager.WAKE_REASON_APPLICATION, "details", "pkg");
+        mTestLooper.dispatchAll();
+
+        // Verify a new timeout was scheduled immediately for T = 3000 + 10000 - 2000 (dim) = 11000.
+        assertThat(mHandler.scheduledTimes).containsExactly(11_000L);
+    }
+
+    @Test
+    public void testUserActivityTimeout_raceConditionDoesNotDropTimeout() throws Exception {
+        RaceClock raceClock = new RaceClock();
+        createService(raceClock);
+        Settings.System.putInt(mContextSpy.getContentResolver(),
+                Settings.System.SCREEN_OFF_TIMEOUT, 10_000);
+        startSystem();
+
+        // Sync mClock and raceClock to 10_000
+        mClock.fastForward(10_000);
+        raceClock.mTime = 10_000;
+
+        // Setup: Wake up at T=10_000.
+        // This schedules bright timeout at 18_000.
+        mService.getBinderServiceInstance().wakeUp(10_000,
+                PowerManager.WAKE_REASON_UNKNOWN, "test", "pkg");
+        mTestLooper.dispatchAll();
+        assertThat(mHandler.scheduledTimes).containsExactly(18_000L);
+
+        // Advance clock to 20_000.
+        mClock.fastForward(10_000); // Sync mClock to 20_000
+        raceClock.mTime = 20_000;
+
+        // Enable race simulation: first read gets 20_000, subsequent gets 20_002.
+        raceClock.mSimulateRace = true;
+
+        // Trigger userActivity with eventTime = 12_001.
+        // New bright timeout is 12_001 + 8_000 = 20_001.
+        // In old code, this is <= now (20_002) during check, so it drops.
+        // In new code, it is >= 0, so it keeps/schedules.
+        mService.getBinderServiceInstance().userActivity(Display.DEFAULT_DISPLAY,
+                12_001, PowerManager.USER_ACTIVITY_EVENT_OTHER, 0);
+
+        // Dispatch.
+        // In old code, nothing runs because queue was cleared.
+        // In new code, the message at 20_001 fires (at now=20_002),
+        // sees bright expired (20_002 >= 20_001), and transitions to DIM.
+        mTestLooper.dispatchAll();
+        assertThat(mService.getBinderServiceInstance().isInteractive()).isTrue();
+
+        // Advance clock past the new sleep timeout (12_001 + 10_000 = 22_001) to go to sleep.
+        mClock.fastForward(5_000); // Sync mClock to 25_000
+        raceClock.mSimulateRace = false;
+        raceClock.mTime = 25_000;
+        mTestLooper.dispatchAll();
+
+        // Verify we went to sleep (not interactive).
+        assertThat(mService.getBinderServiceInstance().isInteractive()).isFalse();
+    }
+
+    private static class TestHandler extends Handler {
+        final List<Long> scheduledTimes = new CopyOnWriteArrayList<>();
+
+        TestHandler(Looper looper, Callback callback) {
+            super(looper, callback);
+        }
+
+        @Override
+        public boolean sendMessageAtTime(Message msg, long uptimeMillis) {
+            if (msg.what == PowerManagerService.MSG_USER_ACTIVITY_TIMEOUT) {
+                scheduledTimes.add(uptimeMillis);
+            }
+            return super.sendMessageAtTime(msg, uptimeMillis);
+        }
+
+        void clearRecordings() {
+            scheduledTimes.clear();
+        }
+    }
+
+    private static class RaceClock implements PowerManagerService.Clock {
+        boolean mSimulateRace = false;
+        long mTime = 10_000;
+        int mReadCount = 0;
+
+        @Override
+        public long uptimeMillis() {
+            if (mSimulateRace) {
+                mReadCount++;
+                if (mReadCount == 1) {
+                    return mTime;
+                } else {
+                    return mTime + 2;
+                }
+            }
+            return mTime;
+        }
+
+        @Override
+        public long elapsedRealtime() {
+            return mTime;
+        }
     }
 }
