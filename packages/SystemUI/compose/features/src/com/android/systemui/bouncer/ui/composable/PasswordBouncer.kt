@@ -54,6 +54,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -74,6 +75,7 @@ import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
+import com.android.systemui.Flags.bouncerImeTransitionSync
 import com.android.systemui.Flags.focusAnythingOnBouncer2
 import com.android.systemui.bouncer.ui.viewmodel.PasswordBouncerViewModel
 import com.android.systemui.common.ui.compose.SelectedUserAwareLocalContext
@@ -81,6 +83,8 @@ import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.inputmethod.data.model.InputMethodModel
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.scene.ui.composable.syncImeWithTransition
+import com.android.systemui.scene.ui.composable.transitions.BOUNCER_INITIAL_TRANSLATION
 import com.android.systemui.user.useraware.ui.compose.SelectedUserAwareInputConnection
 import kotlinx.coroutines.awaitCancellation
 
@@ -128,6 +132,9 @@ internal fun ContentScope.PasswordBouncer(
     val textColor = MaterialTheme.colorScheme.onSurface
     val textFieldBackground = LocalAndroidColorScheme.current.surfaceEffect1
     val accessibilityLabel = stringResource(R.string.keyguard_accessibility_password)
+    val initialTranslationPx = with(LocalDensity.current) { BOUNCER_INITIAL_TRANSLATION.toPx() }
+    val imeProgressCalculator =
+        remember(initialTranslationPx) { VerticalImeProgressCalculator(initialTranslationPx) }
 
     DisableSoftKeyboardWhenNotVisible() {
         SelectedUserAwareInputConnection(selectedUserId) {
@@ -174,6 +181,14 @@ internal fun ContentScope.PasswordBouncer(
                                     editableText = maskedText
                                     text = maskedText
                                 }
+                            }
+                            .thenIf(bouncerImeTransitionSync()) {
+                                Modifier.syncImeWithTransition(
+                                    contentScope = this@PasswordBouncer,
+                                    elementKey = Bouncer.Elements.Content,
+                                    targetContentKey = Overlays.Bouncer,
+                                    progressCalculator = imeProgressCalculator,
+                                )
                             }
                             .onInterceptKeyBeforeSoftKeyboard { keyEvent ->
                                 if (keyEvent.key == Key.Back) {
@@ -344,7 +359,7 @@ fun ContentScope.DisableSoftKeyboardWhenNotVisible(content: @Composable () -> Un
 
 /** Disables the visibility of the IME without affecting the text field focus. */
 @Composable
-fun DisableSoftKeyboard(disabled: Boolean, content: @Composable () -> Unit) {
+private fun DisableSoftKeyboard(disabled: Boolean, content: @Composable () -> Unit) {
     InterceptPlatformTextInput(
         interceptor = { request, nextHandler ->
             if (disabled) {
@@ -363,6 +378,14 @@ private fun shouldImeBeVisible(transitionState: TransitionState): Boolean {
     if (transitionState.isIdle(Overlays.Bouncer)) return true
 
     val transition = transitionState as? TransitionState.Transition
+
+    if (bouncerImeTransitionSync()) {
+        // Permit IME soft keyboard start immediately during transitions. Returning true
+        // prevents the DisableSoftKeyboard wrapper from intercepting and cancelling the IME,
+        // allowing the ImeTransitionSyncModifier to request and drive the window insets animation.
+        return transitionState.isTransitioningFromOrTo(Overlays.Bouncer)
+    }
+
     val progressThresholdForShowingIME = 0.75
     if (transition?.isTransitioning(to = Overlays.Bouncer) == true) {
         return when {

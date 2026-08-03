@@ -146,6 +146,16 @@ flag {
 }
 
 flag {
+    name: "bouncer_ime_transition_sync"
+    namespace: "systemui"
+    description: "Flows the IME keyboard y-translation and alpha in sync with the bouncer transition."
+    bug: "468211102"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "bouncer_transition_state_to_snapshotflow"
     namespace: "systemui"
     description: "In bouncer, use snapshotFlow instead of transitionStateFlow"
