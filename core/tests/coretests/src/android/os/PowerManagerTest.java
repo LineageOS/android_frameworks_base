@@ -22,12 +22,21 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.never;
+
+import android.os.test.TestLooper;
+import android.view.Display;
+import java.util.function.LongSupplier;
+import java.lang.ref.WeakReference;
+import java.lang.ref.ReferenceQueue;
 
 import android.content.Context;
 import android.platform.test.annotations.DisabledOnRavenwood;
@@ -309,7 +318,7 @@ public class PowerManagerTest {
         // Add listener1
         mPm.addThermalHeadroomListener(mExec, mHeadroomListener1);
         verify(mHeadroomListener1, timeout(CALLBACK_TIMEOUT_MILLI_SEC)
-                .times(1)).onThermalHeadroomChanged(anyInt(), anyInt(), anyInt(), any());
+                .times(1)).onThermalHeadroomChanged(anyFloat(), anyFloat(), anyInt(), any());
         reset(mHeadroomListener1);
         // Add listener1 again
         try {
@@ -320,7 +329,7 @@ public class PowerManagerTest {
         // Add listener2 on main thread.
         mPm.addThermalHeadroomListener(mHeadroomListener2);
         verify(mHeadroomListener2, timeout(CALLBACK_TIMEOUT_MILLI_SEC)
-                .times(1)).onThermalHeadroomChanged(anyInt(), anyInt(), anyInt(), any());
+                .times(1)).onThermalHeadroomChanged(anyFloat(), anyFloat(), anyInt(), any());
         reset(mHeadroomListener2);
         // Remove listener1
         mPm.removeThermalHeadroomListener(mHeadroomListener1);
@@ -582,4 +591,338 @@ public class PowerManagerTest {
         assertFalse("SleepLock should NOT be reference counted", lock.isHeld());
     }
 
+
+    @Test
+    public void testWakeLockTimeout() throws Exception {
+        TestWakeLockEnv env = new TestWakeLockEnv();
+        PowerManager.WakeLock wl = createTestWakeLock(env,
+                PowerManager.PARTIAL_WAKE_LOCK, "testTimeout");
+
+        // Acquire with 100ms timeout.
+        wl.acquire(100);
+        assertTrue(wl.isHeld());
+
+        // Wait for it to expire.
+        env.advanceTime(200);
+
+        // Verify it was released.
+        assertFalse(wl.isHeld());
+    }
+
+    @Test
+    public void testWakeLockTimeoutReschedule() throws Exception {
+        TestWakeLockEnv env = new TestWakeLockEnv();
+        PowerManager.WakeLock wl = createTestWakeLock(env,
+                PowerManager.PARTIAL_WAKE_LOCK, "testReschedule");
+        wl.setReferenceCounted(false);
+
+        // Acquire with 500ms timeout.
+        wl.acquire(500);
+        assertTrue(wl.isHeld());
+        assertEquals(1, env.testHandler.getMessagesPosted());
+        env.testHandler.resetCount();
+
+        // Wait 200ms.
+        env.advanceTime(200);
+        assertTrue(wl.isHeld());
+
+        // Acquire again with 500ms timeout (extends to now + 500 = 700ms from start).
+        // With lazy rescheduling, this should NOT post a new message immediately.
+        wl.acquire(500);
+        assertTrue(wl.isHeld());
+        assertEquals(0, env.testHandler.getMessagesPosted());
+        env.testHandler.resetCount();
+
+        // Wait 400ms (total 600ms from start).
+        // The first timeout (500ms) has passed, but the second one (700ms) has not.
+        // The first timeout firing should have rescheduled the message to 700ms.
+        env.advanceTime(400);
+        assertTrue(wl.isHeld()); // Should still be held!
+        assertEquals(1, env.testHandler.getMessagesPosted()); // Rescheduled message posted
+        env.testHandler.resetCount();
+
+        // Wait 200ms (total 800ms from start).
+        env.advanceTime(200);
+        assertFalse(wl.isHeld()); // Should be released now.
+        assertEquals(0, env.testHandler.getMessagesPosted());
+    }
+
+    @Test
+    public void testWakeLockTimeoutReduction() throws Exception {
+        TestWakeLockEnv env = new TestWakeLockEnv();
+        PowerManager.WakeLock wl = createTestWakeLock(env,
+                PowerManager.PARTIAL_WAKE_LOCK, "testReduction");
+        wl.setReferenceCounted(false);
+
+        // Acquire with 500ms timeout.
+        wl.acquire(500);
+        assertTrue(wl.isHeld());
+
+        // Let's advance time first to make it more interesting.
+        env.advanceTime(200);
+        // Now at T=200. Acquire with 100ms timeout -> expires at T=300.
+        wl.acquire(100);
+        assertTrue(wl.isHeld());
+
+        // Wait 150ms (total 350ms from start).
+        // It should have expired at T=300.
+        env.advanceTime(150);
+        assertFalse(wl.isHeld()); // Should be released!
+    }
+
+    @Test
+    public void testWakeLockManualReleaseWithPendingTimeout() throws Exception {
+        TestWakeLockEnv env = new TestWakeLockEnv();
+        PowerManager.WakeLock wl = createTestWakeLock(env,
+                PowerManager.PARTIAL_WAKE_LOCK, "testManualReleasePending");
+        wl.setReferenceCounted(false);
+
+        // Acquire with 500ms timeout.
+        wl.acquire(500);
+        assertTrue(wl.isHeld());
+
+        // Manually release at T=200.
+        env.advanceTime(200);
+        wl.release();
+        assertFalse(wl.isHeld());
+
+        verify(env.mockService).acquireWakeLock(
+                any(), anyInt(), any(), any(), any(), any(), anyInt(), any());
+        verify(env.mockService).releaseWakeLock(any(), anyInt());
+
+        // Reset mock to track subsequent calls.
+        reset(env.mockService);
+
+        // Advance past original timeout (T=500).
+        env.advanceTime(400); // Now T=600.
+
+        // Verify no more binder calls were made.
+        verifyNoMoreInteractions(env.mockService);
+    }
+
+    @Test
+    public void testWakeLockRefCountedTimeout() throws Exception {
+        TestWakeLockEnv env = new TestWakeLockEnv();
+        PowerManager.WakeLock wl = createTestWakeLock(env,
+                PowerManager.PARTIAL_WAKE_LOCK, "testRefCountedTimeout");
+        wl.setReferenceCounted(true);
+
+        // Acquire 1: 500ms timeout.
+        wl.acquire(500);
+        assertTrue(wl.isHeld());
+
+        // Acquire 2: 1_000ms timeout at T=200.
+        env.advanceTime(200);
+        wl.acquire(1_000); // expires at T=1_200.
+        assertTrue(wl.isHeld());
+
+        // Wait past first timeout (T=600).
+        env.advanceTime(400); // Now T=600.
+        assertTrue(wl.isHeld());
+
+        // Wait past second timeout (T=1_300).
+        env.advanceTime(700); // Now T=1_300.
+        assertFalse(wl.isHeld());
+    }
+
+    @Test
+    public void testWakeLockTimeoutOverriddenByIndefiniteAcquire() throws Exception {
+        TestWakeLockEnv env = new TestWakeLockEnv();
+        PowerManager.WakeLock wl = createTestWakeLock(env,
+                PowerManager.PARTIAL_WAKE_LOCK, "testTimeoutOverridden");
+        wl.setReferenceCounted(false);
+
+        // Acquire with 500ms timeout.
+        wl.acquire(500);
+        assertTrue(wl.isHeld());
+
+        // Acquire indefinitely at T=200.
+        env.advanceTime(200);
+        wl.acquire();
+        assertTrue(wl.isHeld());
+
+        // Advance past original timeout (T=600).
+        env.advanceTime(400);
+        assertTrue(wl.isHeld());
+    }
+
+    @Test
+    public void testWakeLockRefCountedTimeoutMixedWithManualRelease() throws Exception {
+        TestWakeLockEnv env = new TestWakeLockEnv();
+        PowerManager.WakeLock wl = createTestWakeLock(env,
+                PowerManager.PARTIAL_WAKE_LOCK, "testRefCountedMixed");
+        wl.setReferenceCounted(true);
+
+        // 1. wl.acquire(1_000) -> count=1, timeout=1_000.
+        wl.acquire(1_000); // expires at T=1_000.
+        assertTrue(wl.isHeld());
+
+        // 2. wl.acquire() -> count=2. (does NOT cancel 1_000).
+        env.advanceTime(200); // T=200.
+        wl.acquire();
+        assertTrue(wl.isHeld());
+
+        // 3. wl.release() (manual) -> count=1. (releases indefinite, does NOT cancel 1_000).
+        wl.release();
+        assertTrue(wl.isHeld());
+
+        // 4. Advance past original timeout (T=1_200).
+        env.advanceTime(1_000); // T=1_200.
+        assertFalse(wl.isHeld());
+    }
+
+    @Test
+    public void testWakeLockRefCountedMultipleTimeoutsMixed() throws Exception {
+        TestWakeLockEnv env = new TestWakeLockEnv();
+        PowerManager.WakeLock wl = createTestWakeLock(env,
+                PowerManager.PARTIAL_WAKE_LOCK, "testRefCountedMultipleMixed");
+        wl.setReferenceCounted(true);
+
+        // 1. wl.acquire(1_000) -> count=1, timeout=1_000.
+        wl.acquire(1_000);
+        assertTrue(wl.isHeld());
+
+        // 2. wl.acquire(2_000) -> count=2, cancels 1_000, timeout=2_000 scheduled.
+        env.advanceTime(200); // T=200
+        wl.acquire(2_000); // expires at T=2_200
+        assertTrue(wl.isHeld());
+
+        // 3. wl.release() (manual) -> count=1.
+        env.advanceTime(300); // T=500
+        wl.release();
+        assertTrue(wl.isHeld());
+
+        // 4. Advance past first timeout (T=1_500).
+        env.advanceTime(1_000); // T=1_500
+        assertTrue(wl.isHeld());
+
+        // 5. Advance past second timeout (T=2_500).
+        env.advanceTime(1_000); // T=2_500
+        assertFalse(wl.isHeld());
+    }
+
+    @Test
+    public void testWakeLockGCedAfterEarlyRelease() throws Exception {
+        TestWakeLockEnv env = new TestWakeLockEnv();
+        PowerManager.WakeLock wl = createTestWakeLock(env,
+                PowerManager.PARTIAL_WAKE_LOCK, "testGC");
+        wl.setReferenceCounted(false);
+
+        ReferenceQueue<PowerManager.WakeLock> queue = new ReferenceQueue<>();
+        WeakReference<PowerManager.WakeLock> weakWl = new WeakReference<>(wl, queue);
+
+        // Acquire with 10 minutes timeout.
+        wl.acquire(600_000);
+        assertTrue(wl.isHeld());
+
+        // Release early.
+        wl.release();
+        assertFalse(wl.isHeld());
+
+        // Null out strong reference.
+        wl = null;
+
+        // Force GC and wait for enqueue.
+        java.lang.ref.Reference<? extends PowerManager.WakeLock> ref = null;
+        for (int i = 0; i < 10; i++) {
+            Runtime.getRuntime().gc();
+            System.runFinalization();
+            ref = queue.remove(100);
+            if (ref != null) {
+                break;
+            }
+        }
+
+        org.junit.Assert.assertNotNull("WakeLock was not GC'ed", ref);
+        org.junit.Assert.assertNull(weakWl.get());
+    }
+
+    @Test
+    public void testWakeLockGCedRetentionWhileHeld() throws Exception {
+        TestWakeLockEnv env = new TestWakeLockEnv();
+        PowerManager.WakeLock wl = createTestWakeLock(env,
+                PowerManager.PARTIAL_WAKE_LOCK, "testGCRetention");
+        wl.setReferenceCounted(false);
+
+        ReferenceQueue<PowerManager.WakeLock> queue = new ReferenceQueue<>();
+        WeakReference<PowerManager.WakeLock> weakWl = new WeakReference<>(wl, queue);
+
+        // Acquire with 1_000ms timeout.
+        wl.acquire(1_000);
+        assertTrue(wl.isHeld());
+
+        // Null out strong reference.
+        wl = null;
+
+        // Force GC.
+        Runtime.getRuntime().gc();
+        System.runFinalization();
+
+        // Verify it was NOT enqueued because the handler holds it strongly.
+        java.lang.ref.Reference<? extends PowerManager.WakeLock> ref = queue.remove(200);
+        org.junit.Assert.assertNull("WakeLock was prematurely GC'ed while held", ref);
+        assertNotNull(weakWl.get());
+
+        // Now advance time past timeout (T=1_000).
+        // This should release the lock and clear the strong reference.
+        env.advanceTime(1_100);
+
+        // Verify it is released in mockService.
+        verify(env.mockService).releaseWakeLock(any(), anyInt());
+
+        // Force GC again. Now it should be GC'ed.
+        for (int i = 0; i < 10; i++) {
+            Runtime.getRuntime().gc();
+            System.runFinalization();
+            ref = queue.remove(100);
+            if (ref != null) {
+                break;
+            }
+        }
+        org.junit.Assert.assertNotNull("WakeLock was not GC'ed after timeout", ref);
+        org.junit.Assert.assertNull(weakWl.get());
+    }
+
+    private static class TestHandler extends Handler {
+        private int mMessagesPosted = 0;
+
+        TestHandler(Looper looper) {
+            super(looper);
+        }
+
+        @Override
+        public boolean sendMessageAtTime(Message msg, long uptimeMillis) {
+            mMessagesPosted++;
+            return super.sendMessageAtTime(msg, uptimeMillis);
+        }
+
+        int getMessagesPosted() {
+            return mMessagesPosted;
+        }
+
+        void resetCount() {
+            mMessagesPosted = 0;
+        }
+    }
+
+    private static class TestWakeLockEnv {
+        long time = 0;
+        final TestLooper.Clock looperClock = () -> time;
+        final TestLooper testLooper = new TestLooper(looperClock);
+        final TestHandler testHandler = new TestHandler(testLooper.getLooper());
+        final IPowerManager mockService = mock(IPowerManager.class);
+        final LongSupplier clock = () -> time;
+
+        void advanceTime(long ms) {
+            time += ms;
+            testLooper.dispatchAll();
+        }
+    }
+
+    private PowerManager.WakeLock createTestWakeLock(TestWakeLockEnv env, int flags, String tag) {
+        PowerManager pm = new PowerManager(mContext, env.mockService,
+                mock(IThermalService.class), env.testHandler);
+        return pm.new WakeLock(flags, tag, mContext.getOpPackageName(),
+                Display.DEFAULT_DISPLAY, env.clock);
+    }
 }
