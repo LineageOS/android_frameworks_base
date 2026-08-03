@@ -65,6 +65,10 @@ interface ShadeModeInteractor {
      * The horizontal alignment of the notification stack on the screen. This determines the
      * position of the notifications shade, lockscreen content columns, HUNs, etc.
      */
+    @Deprecated(
+        "Remove once unified_shade_dimensions is enabled by default",
+        ReplaceWith("ShadeDimens.Notifications.horizontalAlignment"),
+    )
     val notificationStackHorizontalAlignment: Alignment.Horizontal
 
     /** Convenience shortcut for querying whether the current [shadeMode] is [ShadeMode.Dual]. */
@@ -81,8 +85,8 @@ class ShadeModeInteractorImpl
 constructor(
     @Background applicationScope: CoroutineScope,
     private val shadeConfigRepository: ShadeConfigRepository,
-    @SceneFrameworkTableLog private val tableLogBuffer: TableLogBuffer,
-    @Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
+    @param:SceneFrameworkTableLog private val tableLogBuffer: TableLogBuffer,
+    @param:Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
 ) : ShadeModeInteractor {
 
     init {
@@ -134,8 +138,9 @@ constructor(
         }
 
     @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("isFullWidthShade"))
-    override val isFullWidthShadeFlow: Flow<Boolean> =
-        snapshotFlowBuilder.snapshotFlow { isFullWidthShade }
+    override val isFullWidthShadeFlow: Flow<Boolean> = snapshotFlowBuilder.snapshotFlow {
+        isFullWidthShade
+    }
 
     override val shadeMode: ShadeMode
         get() {
@@ -149,6 +154,10 @@ constructor(
     @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("shadeMode"))
     override val shadeModeFlow: Flow<ShadeMode> = snapshotFlowBuilder.snapshotFlow { shadeMode }
 
+    @Deprecated(
+        "Remove once unified_shade_dimensions is enabled by default",
+        ReplaceWith("ShadeDimens.Notifications.horizontalAlignment"),
+    )
     override val notificationStackHorizontalAlignment: Alignment.Horizontal
         get() {
             return when (shadeMode) {
@@ -169,16 +178,22 @@ constructor(
 
 open class ShadeModeInteractorEmptyImpl
 @Inject
-constructor(@Main private val snapshotFlowBuilder: SnapshotFlowBuilder) : ShadeModeInteractor {
+constructor(@param:Main private val snapshotFlowBuilder: SnapshotFlowBuilder) :
+    ShadeModeInteractor {
     override val shadeMode: ShadeMode by mutableStateOf(ShadeMode.Single)
     @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("shadeMode"))
     override val shadeModeFlow: Flow<ShadeMode> = snapshotFlowBuilder.snapshotFlow { shadeMode }
 
     override val isFullWidthShade: Boolean by mutableStateOf(true)
     @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("isFullWidthShade"))
-    override val isFullWidthShadeFlow: Flow<Boolean> =
-        snapshotFlowBuilder.snapshotFlow { isFullWidthShade }
+    override val isFullWidthShadeFlow: Flow<Boolean> = snapshotFlowBuilder.snapshotFlow {
+        isFullWidthShade
+    }
 
+    @Deprecated(
+        "Remove once unified_shade_dimensions is enabled by default",
+        ReplaceWith("ShadeDimens.Notifications.horizontalAlignment"),
+    )
     override val notificationStackHorizontalAlignment: Alignment.Horizontal by
         mutableStateOf(Alignment.CenterHorizontally)
 }

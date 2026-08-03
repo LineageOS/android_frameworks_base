@@ -23,7 +23,6 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.provider.AlarmClock
 import android.testing.TestableLooper
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Rect
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -81,7 +80,6 @@ import org.mockito.Mockito.verify
 class NotificationsShadeOverlayContentViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val fakeUserRepository by lazy { kosmos.fakeUserRepository }
     private val Kosmos.underTest by Fixture { notificationsShadeOverlayContentViewModel }
 
     @Before
@@ -93,152 +91,111 @@ class NotificationsShadeOverlayContentViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun showHeader_desktopStatusBarDisabled_true() =
-        kosmos.runTest {
-            setUseDesktopStatusBar(false)
+    fun showHeader_desktopStatusBarDisabled_true() = kosmos.runTest {
+        setUseDesktopStatusBar(false)
 
-            assertThat(underTest.showHeader).isTrue()
-        }
+        assertThat(underTest.showHeader).isTrue()
+    }
 
     @Test
     @EnableFlags(StatusBarForDesktop.FLAG_NAME)
-    fun showHeader_desktopStatusBarEnabled_statusBarForDesktopEnabled_false() =
-        kosmos.runTest {
-            setUseDesktopStatusBar(true)
+    fun showHeader_desktopStatusBarEnabled_statusBarForDesktopEnabled_false() = kosmos.runTest {
+        setUseDesktopStatusBar(true)
 
-            assertThat(underTest.showHeader).isFalse()
-        }
+        assertThat(underTest.showHeader).isFalse()
+    }
 
     @Test
     @DisableFlags(StatusBarForDesktop.FLAG_NAME)
-    fun showHeader_desktopStatusBarEnabled_statusBarForDesktopDisabled_true() =
-        kosmos.runTest {
-            setUseDesktopStatusBar(true)
+    fun showHeader_desktopStatusBarEnabled_statusBarForDesktopDisabled_true() = kosmos.runTest {
+        setUseDesktopStatusBar(true)
 
-            assertThat(underTest.showHeader).isTrue()
-        }
-
-    @Test
-    @DisableFlags(StatusBarForDesktop.FLAG_NAME)
-    fun alignmentOnWideScreens_statusBarForDesktopDisabled_start() =
-        kosmos.runTest {
-            setUseDesktopStatusBar(false)
-
-            assertThat(underTest.alignmentOnWideScreens).isEqualTo(Alignment.Start)
-        }
+        assertThat(underTest.showHeader).isTrue()
+    }
 
     @Test
-    @EnableFlags(StatusBarForDesktop.FLAG_NAME)
-    fun alignmentOnWideScreens_configDisabled_statusBarForDesktopEnabled_start() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_notificationShadeOnTopEnd, false)
-            enableDualShade(wideLayout = true)
+    fun onScrimClicked_hidesShade() = kosmos.runTest {
+        val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+        sceneInteractor.showOverlay(Overlays.NotificationsShade, "test")
+        assertThat(currentOverlays).contains(Overlays.NotificationsShade)
 
-            assertThat(underTest.alignmentOnWideScreens).isEqualTo(Alignment.Start)
-        }
+        underTest.onScrimClicked()
 
-    @Test
-    @EnableFlags(StatusBarForDesktop.FLAG_NAME)
-    fun alignmentOnWideScreens_configEnabled_statusBarForDesktopEnabled_end() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_notificationShadeOnTopEnd, true)
-            enableDualShade(wideLayout = true)
-
-            assertThat(underTest.alignmentOnWideScreens).isEqualTo(Alignment.End)
-        }
+        assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
+    }
 
     @Test
-    fun onScrimClicked_hidesShade() =
-        kosmos.runTest {
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
-            sceneInteractor.showOverlay(Overlays.NotificationsShade, "test")
-            assertThat(currentOverlays).contains(Overlays.NotificationsShade)
+    fun deviceLocked_hidesShade() = kosmos.runTest {
+        val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+        unlockDevice()
+        sceneInteractor.showOverlay(Overlays.NotificationsShade, "test")
+        assertThat(currentOverlays).contains(Overlays.NotificationsShade)
 
-            underTest.onScrimClicked()
+        lockDevice()
 
-            assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
-        }
-
-    @Test
-    fun deviceLocked_hidesShade() =
-        kosmos.runTest {
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
-            unlockDevice()
-            sceneInteractor.showOverlay(Overlays.NotificationsShade, "test")
-            assertThat(currentOverlays).contains(Overlays.NotificationsShade)
-
-            lockDevice()
-
-            assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
-        }
+        assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
+    }
 
     @Test
-    fun shadeNotTouchable_hidesShade() =
-        kosmos.runTest {
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
-            val isShadeTouchable by collectLastValue(shadeInteractor.isShadeTouchable)
-            assertThat(isShadeTouchable).isTrue()
-            sceneInteractor.showOverlay(Overlays.NotificationsShade, "test")
-            assertThat(currentOverlays).contains(Overlays.NotificationsShade)
+    fun shadeNotTouchable_hidesShade() = kosmos.runTest {
+        val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+        val isShadeTouchable by collectLastValue(shadeInteractor.isShadeTouchable)
+        assertThat(isShadeTouchable).isTrue()
+        sceneInteractor.showOverlay(Overlays.NotificationsShade, "test")
+        assertThat(currentOverlays).contains(Overlays.NotificationsShade)
 
-            lockDevice()
-            assertThat(isShadeTouchable).isFalse()
-            assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
-        }
-
-    @Test
-    fun showMedia_activeMedia_true() =
-        kosmos.runTest {
-            mediaPipelineRepository.addCurrentUserMediaEntry(MediaData(active = true))
-
-            assertThat(underTest.showMedia).isTrue()
-        }
+        lockDevice()
+        assertThat(isShadeTouchable).isFalse()
+        assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
+    }
 
     @Test
-    fun showMedia_InactiveMedia_false() =
-        kosmos.runTest {
-            mediaPipelineRepository.addCurrentUserMediaEntry(MediaData(active = false))
+    fun showMedia_activeMedia_true() = kosmos.runTest {
+        mediaPipelineRepository.addCurrentUserMediaEntry(MediaData(active = true))
 
-            assertThat(underTest.showMedia).isFalse()
-        }
-
-    @Test
-    fun showMedia_noMedia_false() =
-        kosmos.runTest {
-            mediaPipelineRepository.addCurrentUserMediaEntry(MediaData(active = true))
-            mediaPipelineRepository.clearCurrentUserMedia()
-
-            assertThat(underTest.showMedia).isFalse()
-        }
+        assertThat(underTest.showMedia).isTrue()
+    }
 
     @Test
-    fun showMedia_qsDisabled_false() =
-        kosmos.runTest {
-            mediaPipelineRepository.addCurrentUserMediaEntry(MediaData(active = true))
-            fakeDisableFlagsRepository.disableFlags.update {
-                it.copy(disable2 = DISABLE2_QUICK_SETTINGS)
-            }
+    fun showMedia_InactiveMedia_false() = kosmos.runTest {
+        mediaPipelineRepository.addCurrentUserMediaEntry(MediaData(active = false))
 
-            assertThat(underTest.showMedia).isFalse()
-        }
+        assertThat(underTest.showMedia).isFalse()
+    }
 
     @Test
-    fun transparencyEnabled_blurredWallpaperNotSupported_isDisabled() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_supportBlurredWallpaper, false)
-            fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+    fun showMedia_noMedia_false() = kosmos.runTest {
+        mediaPipelineRepository.addCurrentUserMediaEntry(MediaData(active = true))
+        mediaPipelineRepository.clearCurrentUserMedia()
 
-            assertThat(underTest.isTransparencyEnabled).isFalse()
-        }
+        assertThat(underTest.showMedia).isFalse()
+    }
 
     @Test
-    fun transparencyEnabled_blurredWallpaperSupported_blurSupported_isEnabled() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_supportBlurredWallpaper, true)
-            fakeWindowRootViewBlurRepository.isBlurSupported.value = true
-
-            assertThat(underTest.isTransparencyEnabled).isTrue()
+    fun showMedia_qsDisabled_false() = kosmos.runTest {
+        mediaPipelineRepository.addCurrentUserMediaEntry(MediaData(active = true))
+        fakeDisableFlagsRepository.disableFlags.update {
+            it.copy(disable2 = DISABLE2_QUICK_SETTINGS)
         }
+
+        assertThat(underTest.showMedia).isFalse()
+    }
+
+    @Test
+    fun transparencyEnabled_blurredWallpaperNotSupported_isDisabled() = kosmos.runTest {
+        overrideResource(R.bool.config_supportBlurredWallpaper, false)
+        fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+
+        assertThat(underTest.isTransparencyEnabled).isFalse()
+    }
+
+    @Test
+    fun transparencyEnabled_blurredWallpaperSupported_blurSupported_isEnabled() = kosmos.runTest {
+        overrideResource(R.bool.config_supportBlurredWallpaper, true)
+        fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+
+        assertThat(underTest.isTransparencyEnabled).isTrue()
+    }
 
     @Test
     fun transparencyEnabled_blurredWallpaperSupported_blurUnsupported_isDisabled() =
@@ -250,62 +207,59 @@ class NotificationsShadeOverlayContentViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun calculateTargetBlurRadius() =
-        kosmos.runTest {
-            fakeWindowRootViewBlurRepository.isBlurSupported.value = true
-            overrideResource(R.bool.config_supportBlurredWallpaper, true)
+    fun calculateTargetBlurRadius() = kosmos.runTest {
+        fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+        overrideResource(R.bool.config_supportBlurredWallpaper, true)
 
-            // Only bouncer shown: no blur.
-            assertThat(
-                    underTest.calculateTargetBlurRadius(
-                        transitionState =
-                            TransitionState.Idle(
-                                currentScene = Scenes.Lockscreen,
-                                currentOverlays = setOf(Overlays.Bouncer),
-                            )
-                    )
+        // Only bouncer shown: no blur.
+        assertThat(
+                underTest.calculateTargetBlurRadius(
+                    transitionState =
+                        TransitionState.Idle(
+                            currentScene = Scenes.Lockscreen,
+                            currentOverlays = setOf(Overlays.Bouncer),
+                        )
                 )
-                .isEqualTo(0f)
+            )
+            .isEqualTo(0f)
 
-            // Notifications shade and bouncer shown: apply blur.
-            assertThat(
-                    underTest.calculateTargetBlurRadius(
-                        transitionState =
-                            TransitionState.Idle(
-                                currentScene = Scenes.Lockscreen,
-                                currentOverlays =
-                                    setOf(Overlays.Bouncer, Overlays.NotificationsShade),
-                            )
-                    )
+        // Notifications shade and bouncer shown: apply blur.
+        assertThat(
+                underTest.calculateTargetBlurRadius(
+                    transitionState =
+                        TransitionState.Idle(
+                            currentScene = Scenes.Lockscreen,
+                            currentOverlays = setOf(Overlays.Bouncer, Overlays.NotificationsShade),
+                        )
                 )
-                .isEqualTo(blurConfig.maxBlurRadiusPx)
+            )
+            .isEqualTo(blurConfig.maxBlurRadiusPx)
 
-            // No bouncer shown: no blur.
-            assertThat(
-                    underTest.calculateTargetBlurRadius(
-                        transitionState =
-                            TransitionState.Idle(
-                                currentScene = Scenes.Lockscreen,
-                                currentOverlays = setOf(Overlays.NotificationsShade),
-                            )
-                    )
+        // No bouncer shown: no blur.
+        assertThat(
+                underTest.calculateTargetBlurRadius(
+                    transitionState =
+                        TransitionState.Idle(
+                            currentScene = Scenes.Lockscreen,
+                            currentOverlays = setOf(Overlays.NotificationsShade),
+                        )
                 )
-                .isEqualTo(0)
+            )
+            .isEqualTo(0)
 
-            // Blur not supported: no blur.
-            fakeWindowRootViewBlurRepository.isBlurSupported.value = false
-            assertThat(
-                    underTest.calculateTargetBlurRadius(
-                        transitionState =
-                            TransitionState.Idle(
-                                currentScene = Scenes.Lockscreen,
-                                currentOverlays =
-                                    setOf(Overlays.Bouncer, Overlays.NotificationsShade),
-                            )
-                    )
+        // Blur not supported: no blur.
+        fakeWindowRootViewBlurRepository.isBlurSupported.value = false
+        assertThat(
+                underTest.calculateTargetBlurRadius(
+                    transitionState =
+                        TransitionState.Idle(
+                            currentScene = Scenes.Lockscreen,
+                            currentOverlays = setOf(Overlays.Bouncer, Overlays.NotificationsShade),
+                        )
                 )
-                .isEqualTo(0f)
-        }
+            )
+            .isEqualTo(0f)
+    }
 
     @Test
     fun calculateTargetBlurRadius_noBlurredWallpaper_stillBlurOnBouncer() =
@@ -327,39 +281,37 @@ class NotificationsShadeOverlayContentViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun replaceOverlayIfStale_toSingleShade_switchesToShadeScene() =
-        kosmos.runTest {
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+    fun replaceOverlayIfStale_toSingleShade_switchesToShadeScene() = kosmos.runTest {
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
+        val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
-            enableDualShade()
-            shadeInteractor.expandNotificationsShade("test")
-            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(currentOverlays).contains(Overlays.NotificationsShade)
+        enableDualShade()
+        shadeInteractor.expandNotificationsShade("test")
+        assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+        assertThat(currentOverlays).contains(Overlays.NotificationsShade)
 
-            enableSingleShade()
-            underTest.replaceOverlayIfStale()
-            assertThat(currentScene).isEqualTo(Scenes.Shade)
-            assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
-        }
+        enableSingleShade()
+        underTest.replaceOverlayIfStale()
+        assertThat(currentScene).isEqualTo(Scenes.Shade)
+        assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
+    }
 
     @Test
-    fun replaceOverlayIfStale_toLockscreen_doesNotSwitchToShadeScene() =
-        kosmos.runTest {
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+    fun replaceOverlayIfStale_toLockscreen_doesNotSwitchToShadeScene() = kosmos.runTest {
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
+        val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
 
-            enableDualShade()
-            shadeInteractor.expandNotificationsShade("test")
-            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(currentOverlays).contains(Overlays.NotificationsShade)
+        enableDualShade()
+        shadeInteractor.expandNotificationsShade("test")
+        assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+        assertThat(currentOverlays).contains(Overlays.NotificationsShade)
 
-            enableSingleShade()
-            sceneInteractor.changeScene(Scenes.Lockscreen, "test")
-            underTest.replaceOverlayIfStale()
-            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
-        }
+        enableSingleShade()
+        sceneInteractor.changeScene(Scenes.Lockscreen, "test")
+        underTest.replaceOverlayIfStale()
+        assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+        assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
+    }
 
     private fun Kosmos.lockDevice() {
         val currentScene by collectLastValue(sceneInteractor.currentScene)
@@ -378,72 +330,68 @@ class NotificationsShadeOverlayContentViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun onShadeBoundsChanged_forwardsToShadeOverlayInteractor() =
-        kosmos.runTest {
-            var shadeBounds: android.graphics.Rect? = null
-            shadeInteractor.addShadeOverlayBoundsListener { shadeBounds = it }
-            assertThat(shadeBounds).isNull()
+    fun onShadeBoundsChanged_forwardsToShadeOverlayInteractor() = kosmos.runTest {
+        var shadeBounds: android.graphics.Rect? = null
+        shadeInteractor.addShadeOverlayBoundsListener { shadeBounds = it }
+        assertThat(shadeBounds).isNull()
 
-            val bounds = Rect(0f, 0f, 100f, 100f)
-            val expectedShadeBounds = android.graphics.Rect(0, 0, 100, 100)
-            underTest.onShadeOverlayBoundsChanged(bounds)
+        val bounds = Rect(0f, 0f, 100f, 100f)
+        val expectedShadeBounds = android.graphics.Rect(0, 0, 100, 100)
+        underTest.onShadeOverlayBoundsChanged(bounds)
 
-            assertThat(shadeBounds).isEqualTo(expectedShadeBounds)
-        }
+        assertThat(shadeBounds).isEqualTo(expectedShadeBounds)
+    }
 
     @Test
     @DisableFlags(com.android.systemui.shared.Flags.FLAG_ENABLE_SURFACE_SHADOW)
-    fun addShadow_changesBasedonHsuAndBlur() =
-        kosmos.runTest {
-            fakeUserRepository.setIsCurrentUserHeadlessSystemUser(false)
-            kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = true
-            runCurrent()
-            assertThat(underTest.addShadow).isFalse()
+    fun addShadow_changesBasedonHsuAndBlur() = kosmos.runTest {
+        fakeUserRepository.setIsCurrentUserHeadlessSystemUser(false)
+        kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+        runCurrent()
+        assertThat(underTest.addShadow).isFalse()
 
-            fakeUserRepository.setIsCurrentUserHeadlessSystemUser(true)
-            runCurrent()
-            assertThat(underTest.addShadow).isFalse()
+        fakeUserRepository.setIsCurrentUserHeadlessSystemUser(true)
+        runCurrent()
+        assertThat(underTest.addShadow).isFalse()
 
-            kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = false
-            runCurrent()
-            assertThat(underTest.addShadow).isTrue()
+        kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = false
+        runCurrent()
+        assertThat(underTest.addShadow).isTrue()
 
-            fakeUserRepository.setIsCurrentUserHeadlessSystemUser(false)
-            runCurrent()
-            assertThat(underTest.addShadow).isFalse()
-        }
+        fakeUserRepository.setIsCurrentUserHeadlessSystemUser(false)
+        runCurrent()
+        assertThat(underTest.addShadow).isFalse()
+    }
 
     @Test
     @EnableFlags(com.android.systemui.shared.Flags.FLAG_ENABLE_SURFACE_SHADOW)
-    fun addShadow_flagEnabled_changesBasedOnConfig() =
-        kosmos.runTest {
-            overrideResource(com.android.internal.R.bool.config_enableSurfaceShadow, false)
-            runCurrent()
-            assertThat(underTest.addShadow).isFalse()
+    fun addShadow_flagEnabled_changesBasedOnConfig() = kosmos.runTest {
+        overrideResource(com.android.internal.R.bool.config_enableSurfaceShadow, false)
+        runCurrent()
+        assertThat(underTest.addShadow).isFalse()
 
-            overrideResource(com.android.internal.R.bool.config_enableSurfaceShadow, true)
-            runCurrent()
-            assertThat(underTest.addShadow).isTrue()
-        }
+        overrideResource(com.android.internal.R.bool.config_enableSurfaceShadow, true)
+        runCurrent()
+        assertThat(underTest.addShadow).isTrue()
+    }
 
     @Test
-    fun onClockClicked_collapsesShadeAndLaunchesClock() =
-        kosmos.runTest {
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
-            shadeInteractor.expandNotificationsShade("test")
-            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(currentOverlays).contains(Overlays.NotificationsShade)
+    fun onClockClicked_collapsesShadeAndLaunchesClock() = kosmos.runTest {
+        val currentScene by collectLastValue(sceneInteractor.currentScene)
+        val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+        shadeInteractor.expandNotificationsShade("test")
+        assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+        assertThat(currentOverlays).contains(Overlays.NotificationsShade)
 
-            underTest.onClockClicked()
+        underTest.onClockClicked()
 
-            assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
-            verify(activityStarter)
-                .postStartActivityDismissingKeyguard(
-                    argThat(IntentMatcherAction(AlarmClock.ACTION_SHOW_ALARMS)),
-                    anyInt(),
-                )
-        }
+        assertThat(currentOverlays).doesNotContain(Overlays.NotificationsShade)
+        verify(activityStarter)
+            .postStartActivityDismissingKeyguard(
+                argThat(IntentMatcherAction(AlarmClock.ACTION_SHOW_ALARMS)),
+                anyInt(),
+            )
+    }
 
     private fun Kosmos.setUseDesktopStatusBar(enable: Boolean) {
         enableDualShade(wideLayout = true)

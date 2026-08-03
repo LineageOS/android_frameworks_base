@@ -49,12 +49,12 @@ import kotlinx.coroutines.launch
 class ShadeConfigRepository
 @Inject
 constructor(
-    @Background private val backgroundDispatcher: CoroutineDispatcher,
-    @ShadeDisplayAware private val resources: Resources,
-    @ShadeDisplayAware private val configurationRepository: ConfigurationRepository,
+    @param:Background private val backgroundDispatcher: CoroutineDispatcher,
+    @param:ShadeDisplayAware private val resources: Resources,
+    @param:ShadeDisplayAware private val configurationRepository: ConfigurationRepository,
     private val secureSettingsRepository: SecureSettingsRepository,
     private val featureFlags: FeatureFlagsClassic,
-    @Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
+    @param:Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
 ) : HydratedActivatable() {
 
     /** @see ShadeModeInteractor.isFullWidthShade */
@@ -92,6 +92,7 @@ constructor(
      * screen in an LTR locale) on wide screens. Only used in Dual Shade mode, when
      * `config_isFullWidthShade` is `false`. Ignored in all other cases.
      */
+    @Deprecated("Remove once unified_shade_dimensions is enabled by default")
     var isNotificationShadeOnTopEnd: Boolean by mutableStateOf(false)
         private set
 

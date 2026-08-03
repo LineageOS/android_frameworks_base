@@ -70,11 +70,11 @@ import kotlinx.coroutines.withContext
 class NotificationsShadeOverlayContentViewModel
 @AssistedInject
 constructor(
-    @Main private val mainDispatcher: CoroutineDispatcher,
+    @param:Main private val mainDispatcher: CoroutineDispatcher,
     val shadeHeaderViewModelFactory: ShadeHeaderViewModel.Factory,
     val notificationsPlaceholderViewModelFactory: NotificationsPlaceholderViewModel.Factory,
-    @ShadeDisplayAware private val resources: Resources,
-    @ShadeDisplayAware private val systemBarUtilsState: SystemBarUtilsState,
+    @param:ShadeDisplayAware private val resources: Resources,
+    @param:ShadeDisplayAware private val systemBarUtilsState: SystemBarUtilsState,
     desktopInteractor: DesktopInteractor,
     val sceneInteractor: SceneInteractor,
     private val shadeInteractor: ShadeInteractor,
@@ -85,7 +85,7 @@ constructor(
     private val blurConfig: BlurConfig,
     private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
     shadeStatusBarComponentsInteractor: ShadeStatusBarComponentsInteractor,
-    private val selectedUserInteractor: SelectedUserInteractor,
+    selectedUserInteractor: SelectedUserInteractor,
 ) : HydratedActivatable() {
 
     /**
@@ -154,7 +154,10 @@ constructor(
                 addShadowInternal
             }
 
-    /** @see ShadeModeInteractor.notificationStackHorizontalAlignment */
+    @Deprecated(
+        "Remove once unified_shade_dimensions is enabled by default",
+        ReplaceWith("ShadeDimens.Notifications.horizontalAlignment"),
+    )
     val alignmentOnWideScreens: Alignment.Horizontal
         get() = shadeModeInteractor.notificationStackHorizontalAlignment
 
@@ -163,6 +166,7 @@ constructor(
         get() = shadeModeInteractor.isDualShade
 
     /** @see SystemBarUtilsState.statusBarHeight */
+    @Deprecated("Remove once unified_shade_dimensions is enabled by default")
     val statusBarHeightPx: Int by
         systemBarUtilsState.statusBarHeight.hydratedStateOf(
             traceName = "NotificationsShadeOverlayContentViewModel#statusBarHeight",
@@ -241,15 +245,14 @@ constructor(
 
     /** Notifies that the bounds of the shade panel have changed. */
     fun onShadeOverlayBoundsChanged(bounds: Rect?) {
-        val boundsRect =
-            bounds?.let {
-                android.graphics.Rect(
-                    it.left.roundToInt(),
-                    it.top.roundToInt(),
-                    it.right.roundToInt(),
-                    it.bottom.roundToInt(),
-                )
-            }
+        val boundsRect = bounds?.let {
+            android.graphics.Rect(
+                it.left.roundToInt(),
+                it.top.roundToInt(),
+                it.right.roundToInt(),
+                it.bottom.roundToInt(),
+            )
+        }
         shadeInteractor.setShadeOverlayBounds(boundsRect)
     }
 
