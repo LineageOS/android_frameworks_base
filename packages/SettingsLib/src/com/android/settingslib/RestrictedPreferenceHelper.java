@@ -694,6 +694,10 @@ public class RestrictedPreferenceHelper {
         return mDisabledByEcm;
     }
 
+    public boolean isDisabledBySupervisionOverridable() {
+        return mDisabledBySupervisionOverridable;
+    }
+
     public void updatePackageDetails(String packageName, int uid) {
         this.packageName = packageName;
         this.uid = uid;

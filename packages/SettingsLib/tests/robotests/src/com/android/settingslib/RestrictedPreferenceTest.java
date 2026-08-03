@@ -211,5 +211,32 @@ public class RestrictedPreferenceTest {
         assertThat(supervisionIcon).isNotNull();
         assertThat(supervisionIcon.getVisibility()).isEqualTo(View.VISIBLE);
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void setEnabled_true_whenDisabledByAdmin_clearsAdminDisabledState() {
+        mPreference.setDisabledByAdmin(mSupervisionAdmin);
+        assertThat(mPreference.isDisabledByAdmin()).isTrue();
+
+        mPreference.setEnabled(true);
+
+        assertThat(mPreference.isDisabledByAdmin()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void checkRestrictionAndSetDisabled_restrictionEnforced_disablesPreference() {
+        final String restriction = UserManager.DISALLOW_FACTORY_RESET;
+        final PolicyEnforcementInfo policyEnforcementInfo = new PolicyEnforcementInfo(
+                List.of(mSupervisionAdmin));
+
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(
+                DevicePolicyIdentifiers.getIdentifierForUserRestriction(restriction),
+                UserHandle.myUserId())).thenReturn(policyEnforcementInfo);
+
+        mPreference.checkRestrictionAndSetDisabled(restriction);
+
+        assertThat(mPreference.isDisabledByAdmin()).isTrue();
+    }
 }
 
