@@ -521,37 +521,22 @@ public final class DisconnectCause implements Parcelable {
      */
     @Hide
     public static String disconnectCodeToString(int code) {
-        switch (code) {
-            case UNKNOWN:
-                return "UNKNOWN";
-            case ERROR:
-                return "ERROR";
-            case LOCAL:
-                return "LOCAL";
-            case REMOTE:
-                return "REMOTE";
-
-            case CANCELED:
-                return "CANCELED";
-            case MISSED:
-                return "MISSED";
-            case REJECTED:
-                return "REJECTED";
-            case BUSY:
-                return "BUSY";
-            case RESTRICTED:
-                return "RESTRICTED";
-            case OTHER:
-                return "OTHER";
-            case CONNECTION_MANAGER_NOT_SUPPORTED:
-                return "CONNECTION_MANAGER_NOT_SUPPORTED";
-            case CALL_PULLED:
-                return "CALL_PULLED";
-            case ANSWERED_ELSEWHERE:
-                return "ANSWERED_ELSEWHERE";
-            default:
-                return ("invalid code: " + code);
-        }
+        return switch (code) {
+            case UNKNOWN -> "UNKNOWN";
+            case ERROR -> "ERROR";
+            case LOCAL -> "LOCAL";
+            case REMOTE -> "REMOTE";
+            case CANCELED -> "CANCELED";
+            case MISSED -> "MISSED";
+            case REJECTED -> "REJECTED";
+            case BUSY -> "BUSY";
+            case RESTRICTED -> "RESTRICTED";
+            case OTHER -> "OTHER";
+            case CONNECTION_MANAGER_NOT_SUPPORTED -> "CONNECTION_MANAGER_NOT_SUPPORTED";
+            case CALL_PULLED -> "CALL_PULLED";
+            case ANSWERED_ELSEWHERE -> "ANSWERED_ELSEWHERE";
+            default -> "invalid code: " + code;
+        };
     }
 
     @Override
