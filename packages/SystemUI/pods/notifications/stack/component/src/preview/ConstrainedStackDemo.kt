@@ -31,11 +31,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,6 +48,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,8 +70,8 @@ fun ConstrainedStackDemo(modifier: Modifier = Modifier) {
     val demoItems = remember(config.count) { Fakes.fakeItems(n = config.count) }
     Column(modifier = modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ConfigPanel(config)
-        Column(Modifier.fillMaxSize()) {
-            ExpandableSibling()
+        Column(Modifier.fillMaxSize().testTag("demo-stage")) {
+            ExpandableSibling(Modifier.testTag("upper-spacer"))
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 ConstrainedNotificationStack(
                     modifier =
@@ -80,7 +84,7 @@ fun ConstrainedStackDemo(modifier: Modifier = Modifier) {
                     demoItems = demoItems,
                 )
             }
-            ExpandableSibling()
+            ExpandableSibling(Modifier.testTag("lower-spacer"))
         }
     }
 }
@@ -90,39 +94,49 @@ data class DemoItem(val key: String, val initial: Char, val title: String)
 /** Cockpit for adjusting the levers on this layout and its parents. */
 @Composable
 private fun ConfigPanel(config: ConstrainedStackConfig, modifier: Modifier = Modifier) {
-    Column(modifier) {
+    Column(modifier.testTag("demo-cockpit")) {
+        fun setCount(target: Int) {
+            config.count = target.coerceIn(ItemsRange)
+        }
+
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                modifier = Modifier.padding(4.dp),
+                modifier = Modifier.testTag("text-count").padding(4.dp).widthIn(min = 72.dp),
                 text = "Items: ${config.count}",
                 style = MaterialTheme.typography.labelLarge,
             )
+            StepperButton("−", Modifier.testTag("button-count-dec")) { setCount(config.count - 1) }
             Slider(
-                modifier = Modifier.fillMaxWidth().padding(4.dp),
+                modifier = Modifier.weight(1f).padding(4.dp),
                 value = config.count.toFloat(),
-                valueRange = 2f..20f,
+                valueRange = ItemsRange.first.toFloat()..ItemsRange.last.toFloat(),
                 onValueChange = { config.count = it.toInt() },
             )
+            StepperButton("+", Modifier.testTag("button-count-inc")) { setCount(config.count + 1) }
         }
         Row(
             horizontalArrangement = Arrangement.spacedBy(space = 4.dp, alignment = Alignment.Start)
         ) {
             FilterChip(
+                modifier = Modifier.testTag("chip-layout-align-bottom"),
                 selected = config.layoutAlignBottom,
                 onClick = { config.layoutAlignBottom = !config.layoutAlignBottom },
                 label = { Text(if (config.layoutAlignBottom) "Layout:Bottom" else "Layout:Top") },
             )
             FilterChip(
+                modifier = Modifier.testTag("chip-align-end"),
                 selected = config.alignEnd,
                 onClick = { config.alignEnd = !config.alignEnd },
                 label = { Text(if (config.alignEnd) "End" else "Start") },
             )
             FilterChip(
+                modifier = Modifier.testTag("chip-align-bottom"),
                 selected = config.alignBottom,
                 onClick = { config.alignBottom = !config.alignBottom },
                 label = { Text(if (config.alignBottom) "Bottom" else "Top") },
             )
             FilterChip(
+                modifier = Modifier.testTag("chip-fill-max-height"),
                 selected = config.fillMaxHeight,
                 onClick = { config.fillMaxHeight = !config.fillMaxHeight },
                 label = { Text(if (config.fillMaxHeight) "FillMaxHeight" else "WrapHeight") },
@@ -159,7 +173,11 @@ private fun ConstrainedNotificationStack(
             key = { i -> demoItems[i].key },
             content = { i ->
                 val item = demoItems[i]
-                DemoCard(title = item.title, letter = item.initial)
+                DemoCard(
+                    modifier = Modifier.testTag("item-${item.key}"),
+                    title = item.title,
+                    letter = item.initial,
+                )
             },
         )
         overflow(height = 40.dp) { foldIndex ->
@@ -176,13 +194,17 @@ private fun Shelf(items: List<DemoItem>, alignToEnd: Boolean) {
         fillDirection = if (alignToEnd) FillDirection.FromEnd else FillDirection.FromStart,
         overflowColor = MaterialTheme.colorScheme.primary,
         modifier =
-            Modifier.clip(RoundedCornerShape(28.dp))
+            Modifier.testTag("shelf")
+                .clip(RoundedCornerShape(28.dp))
                 .background(MaterialTheme.colorScheme.secondaryContainer)
                 .padding(8.dp),
     ) {
         items.forEach { item ->
             item(key = item.key) {
-                LetterAvatar(modifier = Modifier.size(28.dp), letter = item.initial)
+                LetterAvatar(
+                    modifier = Modifier.size(28.dp).testTag("minimized-item-${item.key}"),
+                    letter = item.initial,
+                )
             }
         }
     }
@@ -225,6 +247,19 @@ private fun LetterAvatar(letter: Char, modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
+private fun StepperButton(symbol: String, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = modifier.size(28.dp).clickable(role = Role.Button, onClick = onClick),
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(symbol, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
 /** Dummy Box which can abruptly change its height to simulate other Lockscreen content changes. */
 @Composable
 private fun ExpandableSibling(modifier: Modifier = Modifier) {
@@ -247,6 +282,9 @@ private fun ExpandableSibling(modifier: Modifier = Modifier) {
         )
     }
 }
+
+/** Number of items that can be set by the [ConfigPanel]. */
+private val ItemsRange = 0..30
 
 /** @see ConfigPanel */
 private class ConstrainedStackConfig {

@@ -47,6 +47,10 @@ internal object Fakes {
     fun fakeItems(n: Int): List<DemoItem> =
         (0 until n).map { i ->
             val releaseName = ANDROID_RELEASES[i % ANDROID_RELEASES.size]
-            DemoItem(initial = releaseName.first(), title = releaseName, key = releaseName)
+            DemoItem(
+                initial = releaseName.first(),
+                title = releaseName,
+                key = "${i / ANDROID_RELEASES.size}-[$releaseName]",
+            )
         }
 }
