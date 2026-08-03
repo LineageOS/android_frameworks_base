@@ -296,9 +296,9 @@ private fun TransitionBuilder.hunTransition() {
         fractionRange(start = 0.8f) { fade(appearingPill) }
         fractionRange(start = 0.8f) { fade(overflowDots) }
     } else {
-        spec = tween(50)
+        spec = tween(250)
         fade(disappearingPill)
-        fade(overflowDots)
+        fractionRange(end = 0.2f) { fade(overflowDots) }
     }
 }
 
