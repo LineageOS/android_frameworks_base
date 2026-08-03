@@ -33,8 +33,10 @@ import static java.util.Objects.requireNonNull;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.KeyguardManager;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.os.ResultReceiver;
 import android.util.Log;
 import android.view.View;
@@ -124,6 +126,12 @@ public class TrustPairingResponderActivity extends Activity {
     protected void onStop() {
         super.onStop();
         if (!mResultSent && !isChangingConfigurations()) {
+            PowerManager pm = getSystemService(PowerManager.class);
+            KeyguardManager km = getSystemService(KeyguardManager.class);
+            if ((pm != null && !pm.isInteractive()) || (km != null && km.isKeyguardLocked())) {
+                Log.i(LOG_TAG, "Screen non-interactive or Keyguard locked; keeping dialog alive.");
+                return;
+            }
             Log.i(LOG_TAG, "Dialog moved to background or stopped without result; "
                     + "cancelling trust pairing.");
             disallow();
