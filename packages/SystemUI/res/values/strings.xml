@@ -4042,6 +4042,8 @@
     <string name="controls_media_dismiss_button">Hide</string>
     <!-- Label for button to go to media control settings screen [CHAR_LIMIT=NONE] -->
     <string name="controls_media_settings_button">Media settings</string>
+    <!-- Description for media control's playing media item, including information for the media's title and source app [CHAR LIMIT=NONE]-->
+    <string name="controls_media_playing_item_description_no_artist"><xliff:g id="song_name" example="Daily mix">%1$s</xliff:g> is playing from <xliff:g id="app_label" example="Spotify">%2$s</xliff:g></string>
     <!-- Description for media control's playing media item, including information for the media's title, the artist, and source app [CHAR LIMIT=NONE]-->
     <string name="controls_media_playing_item_description"><xliff:g id="song_name" example="Daily mix">%1$s</xliff:g> by <xliff:g id="artist_name" example="Various artists">%2$s</xliff:g> is playing from <xliff:g id="app_label" example="Spotify">%3$s</xliff:g></string>
     <!-- Content description for media controls progress bar [CHAR_LIMIT=NONE] -->

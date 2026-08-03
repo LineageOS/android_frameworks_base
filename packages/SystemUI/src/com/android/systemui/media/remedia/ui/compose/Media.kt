@@ -1699,12 +1699,12 @@ private fun ContentScope.AppIcon(
 @Composable
 private fun ContentScope.Metadata(
     title: String,
-    subtitle: String,
+    subtitle: String?,
     isExplicit: Boolean,
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    val hasSubtitle = subtitle.isNotBlank()
+    val hasSubtitle = !subtitle.isNullOrBlank()
     // This element can be animated when switching between scenes inside a media card.
     Element(key = Media.Elements.Metadata, modifier = modifier) {
         // When the title and/or subtitle change, crossfade between the old and the new.
@@ -1739,7 +1739,7 @@ private fun ContentScope.Metadata(
 
                         if (hasSubtitle) {
                             Text(
-                                text = subtitle,
+                                text = subtitle!!,
                                 modifier = Modifier.sysuiResTag(MediaRes.ARTIST),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = color,

@@ -40,7 +40,7 @@ interface MediaCardViewModel {
 
     val title: String
 
-    val subtitle: String
+    val subtitle: String?
 
     val isExplicit: Boolean
 
