@@ -920,6 +920,9 @@ private fun ContentScope.SplitShade(
                                                     } else {
                                                         { tileSquishiness }
                                                     },
+                                                // In Split Shade, the notification scrim does not
+                                                // slide down from the top of the screen.
+                                                enableRevealEffect = false,
                                             )
                                         }
                                         FooterActionsWithAnimatedVisibility(

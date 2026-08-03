@@ -71,6 +71,7 @@ fun ContentScope.QuickSettingsContent(
     modifier: Modifier = Modifier,
     isTransitioningFromQuickSettingsToShade: () -> Boolean = { false },
     mediaSquishiness: () -> Float = { 1f },
+    enableRevealEffect: Boolean = TileRevealFlag.isEnabledInSingleShade,
 ) {
     val contentScope = this
     // Create the QsShadeComponentsViewModel only if layout mode is enabled
@@ -124,7 +125,6 @@ fun ContentScope.QuickSettingsContent(
 
                 Box {
                     GridAnchor()
-                    val enableRevealEffect = TileRevealFlag.isEnabledInSingleShade
                     val revealModifier =
                         if (enableRevealEffect) {
                             val marginBottom =
