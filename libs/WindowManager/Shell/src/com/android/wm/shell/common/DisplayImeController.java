@@ -513,11 +513,15 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
          */
         private void setVisibleDirectly(boolean visible, @Nullable ImeTracker.Token statsToken) {
             mInsetsState.setSourceVisible(InsetsSource.ID_IME, visible);
-            int visibleTypes = visible ? WindowInsets.Type.ime() : 0;
-            try {
-                mWmService.updateDisplayWindowRequestedVisibleTypes(mDisplayId,
-                        visibleTypes, WindowInsets.Type.ime(), statsToken);
-            } catch (RemoteException e) {
+            if (!Flags.delayStartInputWhenWindowWithUnfocusedEditorLaunches()) {
+                int visibleTypes = visible ? WindowInsets.Type.ime() : 0;
+                try {
+                    mWmService.updateDisplayWindowRequestedVisibleTypes(mDisplayId,
+                            visibleTypes, WindowInsets.Type.ime(), statsToken);
+                } catch (RemoteException e) {
+                    ProtoLog.e(e, WM_SHELL_IME_CONTROLLER,
+                            "Failed to update display window requested visible types");
+                }
             }
         }
 
@@ -719,8 +723,8 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
 
                     // Updating the animatingTypes when starting the animation is not the
                     // trigger to show the IME. Thus, not sending the statsToken here.
-                    if (!android.view.inputmethod.Flags
-                                .delayStartInputWhenWindowWithUnfocusedEditorLaunches()) {
+                    if (!Flags.delayStartInputWhenWindowWithUnfocusedEditorLaunches()
+                                && !Flags.displayImeControllerAnimationLiberation()) {
                         setAnimating(true /* imeAnimationOngoing */, null /* statsToken */);
                     }
                     int flags = dispatchStartPositioning(mDisplayId, imeTop(hiddenY, defaultY),
@@ -781,8 +785,8 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
                             t.setAlpha(animatingLeash, 1f);
                         }
                     }
-                    if (!android.view.inputmethod.Flags
-                                .delayStartInputWhenWindowWithUnfocusedEditorLaunches()) {
+                    if (!Flags.delayStartInputWhenWindowWithUnfocusedEditorLaunches()
+                                && !Flags.displayImeControllerAnimationLiberation()) {
                         setAnimating(
                                 false /* imeAnimationOngoing */,
                                 mAnimationDirection == DIRECTION_HIDE ? statsToken : null);

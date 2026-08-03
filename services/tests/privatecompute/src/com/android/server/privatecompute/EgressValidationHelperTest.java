@@ -71,10 +71,10 @@ import java.util.concurrent.TimeUnit;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
-public class EgressValidationHelperServiceTest {
+public class EgressValidationHelperTest {
 
     private Context mContext;
-    private EgressValidationHelperService mService;
+    private EgressValidationHelper mHelper;
     private EgressValidationHelperInternal mLocalService;
     private TestInjector mInjector;
     private PccSandboxManagerInternal mMockPccManager;
@@ -102,13 +102,13 @@ public class EgressValidationHelperServiceTest {
         }).when(mMockBackgroundExecutor).execute(any(Runnable.class));
 
         mInjector = new TestInjector(mMockPccManager);
-        mService = new EgressValidationHelperService(
+        mHelper = new EgressValidationHelper(
                 mContext, mInjector, mMockBackgroundExecutor);
 
         LocalServices.removeServiceForTest(EgressValidationHelperInternal.class);
 
-        // Trigger startup (submits async clearAllTables task and schedules periodic cleanup)
-        mService.onStart();
+        // Trigger startup (submits async clearAllTables task)
+        mHelper.start();
 
         // Reset the mock executor so that startup tasks do not pollute our test assertions!
         Mockito.reset(mMockBackgroundExecutor);
@@ -164,27 +164,27 @@ public class EgressValidationHelperServiceTest {
         assertThat(streamSuccess).isTrue();
 
         String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
-        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+        Map<String, SessionInfo> activeSessions = mHelper.getActiveSessionsForTesting();
         assertThat(activeSessions).containsKey(scopedKey);
         assertThat(activeSessions.get(scopedKey).getHintCount()).isEqualTo(2);
-        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(2);
+        assertThat(mHelper.getTotalInMemoryHintsForTesting()).isEqualTo(2);
 
         boolean validateSuccess1 = mLocalService.validateSession(TEST_USER_ID, sessionId);
         assertThat(validateSuccess1).isTrue();
-        activeSessions = mService.getActiveSessionsForTesting();
+        activeSessions = mHelper.getActiveSessionsForTesting();
         assertThat(activeSessions.get(scopedKey).getHintCount()).isEqualTo(2);
 
         AssistantQueryRequest mockRequest = createMockRequest(sessionId);
         mLocalService.onEgressSuccess(
                 TEST_USER_ID, TEST_CALLING_UID, TEST_TARGET_UID, TEST_PACKAGE_NAME, mockRequest);
-        activeSessions = mService.getActiveSessionsForTesting();
+        activeSessions = mHelper.getActiveSessionsForTesting();
         assertThat(activeSessions.get(scopedKey).getHintCount()).isEqualTo(1);
 
         assertThat(mLocalService.validateSession(TEST_USER_ID, sessionId)).isTrue();
 
         mLocalService.onEgressSuccess(
                 TEST_USER_ID, TEST_CALLING_UID, TEST_TARGET_UID, TEST_PACKAGE_NAME, mockRequest);
-        activeSessions = mService.getActiveSessionsForTesting();
+        activeSessions = mHelper.getActiveSessionsForTesting();
         assertThat(activeSessions).containsKey(scopedKey);
         assertThat(activeSessions.get(scopedKey).getHintCount()).isEqualTo(0);
 
@@ -192,9 +192,9 @@ public class EgressValidationHelperServiceTest {
         assertThat(validateSuccess3).isFalse();
 
         mLocalService.endSession(TEST_USER_ID, sessionId);
-        activeSessions = mService.getActiveSessionsForTesting();
+        activeSessions = mHelper.getActiveSessionsForTesting();
         assertThat(activeSessions).doesNotContainKey(scopedKey);
-        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(0);
+        assertThat(mHelper.getTotalInMemoryHintsForTesting()).isEqualTo(0);
     }
 
     @Test
@@ -206,7 +206,7 @@ public class EgressValidationHelperServiceTest {
         mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(1));
 
         String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
-        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+        Map<String, SessionInfo> activeSessions = mHelper.getActiveSessionsForTesting();
         assertThat(activeSessions).containsKey(scopedKey);
 
         mLocalService.onEgressSuccess(
@@ -216,9 +216,9 @@ public class EgressValidationHelperServiceTest {
                 TEST_PACKAGE_NAME,
                 createMockRequest(sessionId));
 
-        activeSessions = mService.getActiveSessionsForTesting();
+        activeSessions = mHelper.getActiveSessionsForTesting();
         assertThat(activeSessions).doesNotContainKey(scopedKey);
-        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(0);
+        assertThat(mHelper.getTotalInMemoryHintsForTesting()).isEqualTo(0);
     }
 
     @Test
@@ -228,9 +228,9 @@ public class EgressValidationHelperServiceTest {
         mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(1));
 
         String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
-        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+        Map<String, SessionInfo> activeSessions = mHelper.getActiveSessionsForTesting();
         assertThat(activeSessions).containsKey(scopedKey);
-        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(1);
+        assertThat(mHelper.getTotalInMemoryHintsForTesting()).isEqualTo(1);
 
         mLocalService.onEgressSuccess(
                 TEST_USER_ID,
@@ -239,15 +239,15 @@ public class EgressValidationHelperServiceTest {
                 TEST_PACKAGE_NAME,
                 createMockRequest(sessionId));
 
-        activeSessions = mService.getActiveSessionsForTesting();
+        activeSessions = mHelper.getActiveSessionsForTesting();
         assertThat(activeSessions).containsKey(scopedKey);
         assertThat(activeSessions.get(scopedKey).getHintCount()).isEqualTo(0);
-        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(1);
+        assertThat(mHelper.getTotalInMemoryHintsForTesting()).isEqualTo(1);
 
         mLocalService.endSession(TEST_USER_ID, sessionId);
-        activeSessions = mService.getActiveSessionsForTesting();
+        activeSessions = mHelper.getActiveSessionsForTesting();
         assertThat(activeSessions).doesNotContainKey(scopedKey);
-        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(0);
+        assertThat(mHelper.getTotalInMemoryHintsForTesting()).isEqualTo(0);
     }
 
     @Test
@@ -259,14 +259,14 @@ public class EgressValidationHelperServiceTest {
         assertThat(success).isTrue();
 
         String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
-        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+        Map<String, SessionInfo> activeSessions = mHelper.getActiveSessionsForTesting();
         SessionInfo sessionInfo = activeSessions.get(scopedKey);
 
         assertThat(sessionInfo).isNotNull();
         assertThat(sessionInfo.getHintCount()).isEqualTo(500);
         assertThat(sessionInfo.getHints()).hasSize(500);
         assertThat(sessionInfo.isFlushedToDb()).isFalse();
-        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(500);
+        assertThat(mHelper.getTotalInMemoryHintsForTesting()).isEqualTo(500);
 
         EgressValidationDatabase db = mInjector.getDatabase(mContext);
         assertThat(db.getHintsForSession(scopedKey)).isEmpty();
@@ -277,13 +277,13 @@ public class EgressValidationHelperServiceTest {
         String sessionId = "session_over_limit";
 
         mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(500));
-        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(500);
+        assertThat(mHelper.getTotalInMemoryHintsForTesting()).isEqualTo(500);
 
         boolean success = mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(1));
         assertThat(success).isTrue();
 
         String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
-        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+        Map<String, SessionInfo> activeSessions = mHelper.getActiveSessionsForTesting();
         SessionInfo sessionInfo = activeSessions.get(scopedKey);
 
         assertThat(sessionInfo).isNotNull();
@@ -291,7 +291,7 @@ public class EgressValidationHelperServiceTest {
         assertThat(sessionInfo.getHints()).isNull();
         assertThat(sessionInfo.isFlushedToDb()).isTrue();
 
-        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(0);
+        assertThat(mHelper.getTotalInMemoryHintsForTesting()).isEqualTo(0);
 
         EgressValidationDatabase db = mInjector.getDatabase(mContext);
         assertThat(db.getHintsForSession(scopedKey)).isNotEmpty();
@@ -304,7 +304,7 @@ public class EgressValidationHelperServiceTest {
         String sessionIdB = "session_b";
 
         mLocalService.streamHints(TEST_USER_ID, sessionIdA, createSampleHints(300));
-        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(300);
+        assertThat(mHelper.getTotalInMemoryHintsForTesting()).isEqualTo(300);
 
         boolean success = mLocalService.streamHints(
                 TEST_USER_ID_2, sessionIdB, createSampleHints(201));
@@ -312,7 +312,7 @@ public class EgressValidationHelperServiceTest {
 
         String scopedKeyA = getSessionIdWithUid(TEST_USER_ID, sessionIdA);
         String scopedKeyB = getSessionIdWithUid(TEST_USER_ID_2, sessionIdB);
-        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+        Map<String, SessionInfo> activeSessions = mHelper.getActiveSessionsForTesting();
 
         assertThat(activeSessions.get(scopedKeyA).isFlushedToDb()).isFalse();
         assertThat(activeSessions.get(scopedKeyA).getHints()).hasSize(300);
@@ -320,7 +320,7 @@ public class EgressValidationHelperServiceTest {
         assertThat(activeSessions.get(scopedKeyB).isFlushedToDb()).isTrue();
         assertThat(activeSessions.get(scopedKeyB).getHints()).isNull();
 
-        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(300);
+        assertThat(mHelper.getTotalInMemoryHintsForTesting()).isEqualTo(300);
 
         EgressValidationDatabase db = mInjector.getDatabase(mContext);
         assertThat(db.getHintsForSession(scopedKeyB)).isNotEmpty();
@@ -332,10 +332,10 @@ public class EgressValidationHelperServiceTest {
         String sessionId = "end_reclaims_budget";
 
         mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(300));
-        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(300);
+        assertThat(mHelper.getTotalInMemoryHintsForTesting()).isEqualTo(300);
 
         mLocalService.endSession(TEST_USER_ID, sessionId);
-        assertThat(mService.getTotalInMemoryHintsForTesting()).isEqualTo(0);
+        assertThat(mHelper.getTotalInMemoryHintsForTesting()).isEqualTo(0);
     }
 
     @Test
@@ -363,7 +363,7 @@ public class EgressValidationHelperServiceTest {
                 TEST_PACKAGE_NAME,
                 createMockRequest(sessionId));
 
-        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+        Map<String, SessionInfo> activeSessions = mHelper.getActiveSessionsForTesting();
         assertThat(activeSessions.get(scopedKey).getHintCount()).isEqualTo(500);
 
         assertThat(db.getHintsForSession(scopedKey)).hasSize(501);
@@ -459,11 +459,11 @@ public class EgressValidationHelperServiceTest {
         mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(501));
 
         String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
-        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+        Map<String, SessionInfo> activeSessions = mHelper.getActiveSessionsForTesting();
         activeSessions.get(scopedKey).setCreationTimestamp(
                 SystemClock.elapsedRealtime() - TimeUnit.HOURS.toMillis(25));
 
-        mService.onPruneStaleData();
+        mHelper.onPruneStaleData();
 
         EgressValidationDatabase db = mInjector.getDatabase(mContext);
         assertThat(db.getHintsForSession(scopedKey)).isEmpty();
@@ -607,7 +607,7 @@ public class EgressValidationHelperServiceTest {
             assertThat(success).isTrue();
         }
 
-        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+        Map<String, SessionInfo> activeSessions = mHelper.getActiveSessionsForTesting();
         assertThat(activeSessions).hasSize(limit);
 
         String extraSessionId = "session_" + limit;
@@ -615,7 +615,7 @@ public class EgressValidationHelperServiceTest {
                 TEST_USER_ID, extraSessionId, createSampleHints(1));
         assertThat(success).isFalse();
 
-        activeSessions = mService.getActiveSessionsForTesting();
+        activeSessions = mHelper.getActiveSessionsForTesting();
         assertThat(activeSessions).hasSize(limit);
         String extraScopedKey = getSessionIdWithUid(TEST_USER_ID, extraSessionId);
         assertThat(activeSessions).doesNotContainKey(extraScopedKey);
@@ -636,12 +636,12 @@ public class EgressValidationHelperServiceTest {
         EgressValidationDatabase db = mInjector.getDatabase(mContext);
         assertThat(db.getHintsForSession(scopedKey)).isNotEmpty();
 
-        Map<String, SessionInfo> activeSessions = mService.getActiveSessionsForTesting();
+        Map<String, SessionInfo> activeSessions = mHelper.getActiveSessionsForTesting();
         activeSessions.get(scopedKey).setCreationTimestamp(
                 SystemClock.elapsedRealtime() - TimeUnit.HOURS.toMillis(25));
 
-        EgressValidationHelperService.EgressValidationCleanupJobService jobService =
-                new EgressValidationHelperService.EgressValidationCleanupJobService();
+        EgressValidationHelper.EgressValidationCleanupJobService jobService =
+                new EgressValidationHelper.EgressValidationCleanupJobService();
         attachContextToService(jobService);
         jobService.onBind(null);
 
@@ -673,8 +673,8 @@ public class EgressValidationHelperServiceTest {
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testInjector_auditModeEnabled_flagEnabled() {
-        EgressValidationHelperService.Injector injector =
-                new EgressValidationHelperService.Injector();
+        EgressValidationHelper.Injector injector =
+                new EgressValidationHelper.Injector();
 
         try {
             PccProperties.audit_mode_status(PccProperties.audit_mode_status_values.OFF);
@@ -692,7 +692,7 @@ public class EgressValidationHelperServiceTest {
         }
     }
 
-    private static class TestInjector extends EgressValidationHelperService.Injector {
+    private static class TestInjector extends EgressValidationHelper.Injector {
         private final PccSandboxManagerInternal mPccManager;
         private boolean mAuditModeEnabled = true;
         private EgressValidationDatabase mDb;

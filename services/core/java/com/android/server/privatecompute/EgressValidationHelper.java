@@ -40,7 +40,6 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
 import com.android.server.LocalServices;
-import com.android.server.SystemService;
 import com.android.server.privatecompute.AssistantQueryEgressValidationProcessor.SessionInfo;
 
 import java.util.List;
@@ -72,8 +71,8 @@ import java.util.concurrent.TimeUnit;
  * <p>To recover cleanly from any past system crashes and prevent database bloat,
  * the database is completely cleared asynchronously during service startup.
  */
-public final class EgressValidationHelperService extends SystemService {
-    private static final String TAG = "EgressValidationHelperService";
+public final class EgressValidationHelper implements EgressValidationHelperInternal {
+    private static final String TAG = "EgressValidationHelper";
     private static final long CLEANUP_INTERVAL_HOURS = 12;
     private static final String JOB_NAMESPACE =
             "com.android.server.privatecompute.egress_validation";
@@ -94,18 +93,17 @@ public final class EgressValidationHelperService extends SystemService {
     private EgressValidationDatabase mDatabase;
 
     /**
-     * Constructs a new {@link EgressValidationHelperService}.
+     * Constructs a new {@link EgressValidationHelper}.
      *
      * @param context The system {@link Context}.
      */
-    public EgressValidationHelperService(final Context context) {
+    public EgressValidationHelper(final Context context) {
         this(context, new Injector(), BackgroundThread.getExecutor());
     }
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-    EgressValidationHelperService(final Context context, final Injector injector,
+    EgressValidationHelper(final Context context, final Injector injector,
             final Executor backgroundExecutor) {
-        super(context);
         mContext = context;
         mInjector = injector;
         mBackgroundExecutor = backgroundExecutor;
@@ -119,10 +117,8 @@ public final class EgressValidationHelperService extends SystemService {
      * and triggers an asynchronous task to clear the local SQLite database
      * to recover from any potential past crashes.
      */
-    @Override
-    public void onStart() {
-        LocalServices.addService(EgressValidationHelperInternal.class,
-                new EgressValidationHelperInternalImpl());
+    public void start() {
+        LocalServices.addService(EgressValidationHelperInternal.class, this);
 
         // Wipe the database on startup asynchronously to recover from any past crashes
         mBackgroundExecutor.execute(() -> {
@@ -134,22 +130,11 @@ public final class EgressValidationHelperService extends SystemService {
         });
     }
 
-    /**
-     * Handles boot phase transitions. Specifically, when {@link #PHASE_SYSTEM_SERVICES_READY}
-     * is reached, it schedules the periodic cleanup job to prune stale sessions.
-     *
-     * @param phase The boot phase identifier.
-     */
-    @Override
-    public void onBootPhase(int phase) {
-        if (phase == PHASE_SYSTEM_SERVICES_READY) {
-            scheduleCleanupJob();
-        }
-    }
+
 
     @SuppressLint("JobSchedulerService")
     @SuppressWarnings("AndroidFrameworkRequiresPermission")
-    private void scheduleCleanupJob() {
+    void scheduleCleanupJob() {
         final JobScheduler jobScheduler = mContext.getSystemService(JobScheduler.class);
         if (jobScheduler == null) {
             Log.w(TAG, "JobScheduler not available");
@@ -211,14 +196,16 @@ public final class EgressValidationHelperService extends SystemService {
      * Does not store the session ID locally.
      */
     @NonNull
-    private String startSessionInternal() {
+    @Override
+    public String startSession() {
         String sessionId = UUID.randomUUID().toString();
         Log.d(TAG, "Generated new session ID: " + sessionId);
         return sessionId;
     }
 
     // Delegates streaming logic to the processor.
-    private boolean streamHintsInternal(
+    @Override
+    public boolean streamHints(
             @UserIdInt final int userId,
             @NonNull final String sessionId,
             @NonNull final List<ContextHint> hints) {
@@ -230,7 +217,8 @@ public final class EgressValidationHelperService extends SystemService {
         return mEgressValidationProcessor.onStreamHints(userId, sessionId, hints);
     }
 
-    private void onEgressSuccessInternal(
+    @Override
+    public void onEgressSuccess(
             @UserIdInt final int userId,
             final int callingUid,
             final int targetUid,
@@ -249,7 +237,8 @@ public final class EgressValidationHelperService extends SystemService {
         }
     }
 
-    private void onQueryResponseReceivedInternal(
+    @Override
+    public void onQueryResponseReceived(
             @UserIdInt final int userId,
             final int callingUid,
             final int targetUid,
@@ -272,7 +261,8 @@ public final class EgressValidationHelperService extends SystemService {
         }
     }
 
-    private void endSessionInternal(@UserIdInt final int userId, @NonNull final String sessionId) {
+    @Override
+    public void endSession(@UserIdInt final int userId, @NonNull final String sessionId) {
         if (sessionId == null) {
             Log.w(TAG, "endSession: Null parameters provided");
             return;
@@ -280,7 +270,8 @@ public final class EgressValidationHelperService extends SystemService {
         mEgressValidationProcessor.onEndSession(userId, sessionId);
     }
 
-    private boolean validateSessionInternal(
+    @Override
+    public boolean validateSession(
             @UserIdInt final int userId,
             @NonNull final String sessionId) {
         if (sessionId == null) {
@@ -288,49 +279,6 @@ public final class EgressValidationHelperService extends SystemService {
             return false;
         }
         return mEgressValidationProcessor.onValidateSession(userId, sessionId);
-    }
-
-    private final class EgressValidationHelperInternalImpl
-            implements EgressValidationHelperInternal {
-        EgressValidationHelperService getService() {
-            return EgressValidationHelperService.this;
-        }
-
-        @NonNull
-        @Override
-        public String startSession() {
-            return startSessionInternal();
-        }
-
-        @Override
-        public boolean streamHints(@UserIdInt int userId, @NonNull String sessionId,
-                @NonNull List<ContextHint> hints) {
-            return streamHintsInternal(userId, sessionId, hints);
-        }
-
-        @Override
-        public void endSession(@UserIdInt int userId, @NonNull String sessionId) {
-            endSessionInternal(userId, sessionId);
-        }
-
-        @Override
-        public boolean validateSession(@UserIdInt int userId, @NonNull String sessionId) {
-            return validateSessionInternal(userId, sessionId);
-        }
-
-        @Override
-        public void onEgressSuccess(@UserIdInt int userId, int callingUid, int targetUid,
-                @NonNull String packageName, @NonNull EgressRequest<?> request) {
-            onEgressSuccessInternal(userId, callingUid, targetUid, packageName, request);
-        }
-
-        @Override
-        public void onQueryResponseReceived(@UserIdInt int userId, int callingUid, int targetUid,
-                @NonNull String packageName, @NonNull EgressRequest<?> request,
-                @NonNull EgressResponse response) {
-            onQueryResponseReceivedInternal(
-                    userId, callingUid, targetUid, packageName, request, response);
-        }
     }
 
     /**
@@ -363,10 +311,11 @@ public final class EgressValidationHelperService extends SystemService {
         }
 
         AssistantQueryEgressValidationProcessor getEgressValidationProcessor(
-                EgressValidationHelperService service,
+                EgressValidationHelper egressValidationHelper,
                 EgressAuditLogger auditLogger,
                 Executor executor) {
-            return new AssistantQueryEgressValidationProcessor(service, auditLogger, executor);
+            return new AssistantQueryEgressValidationProcessor(
+                    egressValidationHelper, auditLogger, executor);
         }
     }
 
@@ -379,17 +328,17 @@ public final class EgressValidationHelperService extends SystemService {
             Log.d(TAG, "Periodic cleanup job started.");
             final EgressValidationHelperInternal localService =
                     LocalServices.getService(EgressValidationHelperInternal.class);
-            if (localService instanceof EgressValidationHelperInternalImpl) {
-                final EgressValidationHelperService service =
-                        ((EgressValidationHelperInternalImpl) localService).getService();
+            if (localService instanceof EgressValidationHelper) {
+                final EgressValidationHelper helper =
+                        (EgressValidationHelper) localService;
                 BackgroundThread.getExecutor().execute(() -> {
-                    service.onPruneStaleData();
+                    helper.onPruneStaleData();
                     jobFinished(params, false);
                     Log.d(TAG, "Periodic cleanup job finished.");
                 });
                 return true;
             }
-            Log.w(TAG, "EgressValidationHelperService instance not found via LocalServices.");
+            Log.w(TAG, "EgressValidationHelper instance not found via LocalServices.");
             return false;
         }
 

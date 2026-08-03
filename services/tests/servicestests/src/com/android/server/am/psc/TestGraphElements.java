@@ -68,8 +68,6 @@ final class TestGraphElements {
         private final boolean mHasNonShortForegroundServices;
         private final boolean mAreAllShortForegroundServicesProcstateTimedOut;
         private final boolean mIsTreatLikeActivity;
-        private final boolean mCachedCompatChangeCameraMicrophoneCapability;
-        private final boolean mCachedCompatChangeProcessCapability;
         private final boolean mIsCurAllowListed;
         private final boolean mHasForegroundActivities;
         private final boolean mHasExecutingServices;
@@ -111,9 +109,6 @@ final class TestGraphElements {
             mAreAllShortForegroundServicesProcstateTimedOut =
                     builder.mAreAllShortForegroundServicesProcstateTimedOut;
             mIsTreatLikeActivity = builder.mIsTreatLikeActivity;
-            mCachedCompatChangeCameraMicrophoneCapability =
-                    builder.mCachedCompatChangeCameraMicrophoneCapability;
-            mCachedCompatChangeProcessCapability = builder.mCachedCompatChangeProcessCapability;
             mIsCurAllowListed = builder.mIsCurAllowListed;
             mHasForegroundActivities = builder.mHasForegroundActivities;
             mHasExecutingServices = builder.mHasExecutingServices;
@@ -234,15 +229,6 @@ final class TestGraphElements {
             return mIsTreatLikeActivity;
         }
 
-        @Override
-        boolean getCachedCompatChangeCameraMicrophoneCapability() {
-            return mCachedCompatChangeCameraMicrophoneCapability;
-        }
-
-        @Override
-        boolean getCachedCompatChangeProcessCapability() {
-            return mCachedCompatChangeProcessCapability;
-        }
 
         @Override
         boolean isCurAllowListed() {
@@ -370,8 +356,6 @@ final class TestGraphElements {
             private boolean mHasNonShortForegroundServices = false;
             private boolean mAreAllShortForegroundServicesProcstateTimedOut = false;
             private boolean mIsTreatLikeActivity = false;
-            private boolean mCachedCompatChangeCameraMicrophoneCapability = false;
-            private boolean mCachedCompatChangeProcessCapability = false;
             private boolean mIsCurAllowListed = false;
             private boolean mHasForegroundActivities = false;
             private boolean mHasExecutingServices = false;
@@ -460,15 +444,6 @@ final class TestGraphElements {
                 return this;
             }
 
-            Builder withCachedCompatChangeCameraMicrophoneCapability(boolean enabled) {
-                mCachedCompatChangeCameraMicrophoneCapability = enabled;
-                return this;
-            }
-
-            Builder withCachedCompatChangeProcessCapability(boolean enabled) {
-                mCachedCompatChangeProcessCapability = enabled;
-                return this;
-            }
 
             Builder withCurAllowListed(boolean isCurAllowListed) {
                 mIsCurAllowListed = isCurAllowListed;

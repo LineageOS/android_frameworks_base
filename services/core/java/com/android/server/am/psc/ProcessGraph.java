@@ -25,8 +25,6 @@ import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_NONE;
 import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_NONE;
 import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_OTHER;
 import static com.android.server.am.psc.OomAdjusterImpl.Connection.CPU_TIME_TRANSMISSION_NORMAL;
-import static com.android.server.am.psc.PlatformCompatCache.CACHED_COMPAT_CHANGE_CAMERA_MICROPHONE_CAPABILITY;
-import static com.android.server.am.psc.PlatformCompatCache.CACHED_COMPAT_CHANGE_PROCESS_CAPABILITY;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -866,16 +864,6 @@ final class ProcessGraph {
             return mProc.getProviders().getProviderInternalAt(index).getHasExternalProcessHandles();
         }
 
-        @GuardedBy("mServiceLock")
-        boolean getCachedCompatChangeCameraMicrophoneCapability() {
-            return mProc.getCachedCompatChange(
-                    CACHED_COMPAT_CHANGE_CAMERA_MICROPHONE_CAPABILITY);
-        }
-
-        @GuardedBy("mServiceLock")
-        boolean getCachedCompatChangeProcessCapability() {
-            return mProc.getCachedCompatChange(CACHED_COMPAT_CHANGE_PROCESS_CAPABILITY);
-        }
 
         @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
         @ProcessState int getCurProcState() {

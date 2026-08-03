@@ -85,14 +85,11 @@ public abstract class CellLocation {
     public static CellLocation newFromBundle(Bundle bundle) {
         // TelephonyManager.getDefault().getCurrentPhoneType() handles the case when
         // ITelephony interface is not up yet.
-        switch(TelephonyManager.getDefault().getCurrentPhoneType()) {
-        case PhoneConstants.PHONE_TYPE_CDMA:
-            return new CdmaCellLocation(bundle);
-        case PhoneConstants.PHONE_TYPE_GSM:
-            return new GsmCellLocation(bundle);
-        default:
-            return null;
-        }
+        return switch (TelephonyManager.getDefault().getCurrentPhoneType()) {
+            case PhoneConstants.PHONE_TYPE_CDMA -> new CdmaCellLocation(bundle);
+            case PhoneConstants.PHONE_TYPE_GSM -> new GsmCellLocation(bundle);
+            default -> null;
+        };
     }
 
     @Hide
@@ -120,13 +117,10 @@ public abstract class CellLocation {
     public static CellLocation getEmpty() {
         // TelephonyManager.getDefault().getCurrentPhoneType() handles the case when
         // ITelephony interface is not up yet.
-        switch(TelephonyManager.getDefault().getCurrentPhoneType()) {
-        case PhoneConstants.PHONE_TYPE_CDMA:
-            return new CdmaCellLocation();
-        case PhoneConstants.PHONE_TYPE_GSM:
-            return new GsmCellLocation();
-        default:
-            return null;
-        }
+        return switch (TelephonyManager.getDefault().getCurrentPhoneType()) {
+            case PhoneConstants.PHONE_TYPE_CDMA -> new CdmaCellLocation();
+            case PhoneConstants.PHONE_TYPE_GSM -> new GsmCellLocation();
+            default -> null;
+        };
     }
 }

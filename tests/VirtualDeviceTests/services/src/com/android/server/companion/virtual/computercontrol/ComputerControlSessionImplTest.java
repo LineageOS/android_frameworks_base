@@ -641,7 +641,7 @@ public class ComputerControlSessionImplTest {
         when(mDisplayManager.getDisplayInfo(secondaryDisplayId)).thenReturn(secondaryInfo);
 
         createComputerControlSession(mDefaultParams, GLOBAL_TIMEOUT_MILLIS,
-                String.valueOf(physicalAddress));
+                new ComputerControlDisplayConfig(String.valueOf(physicalAddress), -1, -1, -1));
 
         verify(mVirtualDevice).createVirtualDisplay(
                 mVirtualDisplayConfigArgumentCaptor.capture(), any(), any());
@@ -672,7 +672,7 @@ public class ComputerControlSessionImplTest {
     @Test
     public void createSession_canCloseSessionBeforeInitializing() throws Exception {
         createComputerControlSessionWithoutInitializing(mDefaultParams,
-                GLOBAL_TIMEOUT_MILLIS, /* referenceDisplayAddress= */ null);
+                GLOBAL_TIMEOUT_MILLIS);
         mSession.close();
         waitForIdle();
 
@@ -694,8 +694,7 @@ public class ComputerControlSessionImplTest {
         // ensuring that creation failures are propagated to the caller.
         final RuntimeException thrown = assertThrows(RuntimeException.class,
                 () -> createComputerControlSessionWithoutInitializing(
-                        mDefaultParams, GLOBAL_TIMEOUT_MILLIS,
-                        /* referenceDisplayAddress= */ null));
+                        mDefaultParams, GLOBAL_TIMEOUT_MILLIS));
         assertThat(thrown).isEqualTo(expectedException);
     }
 
@@ -852,6 +851,24 @@ public class ComputerControlSessionImplTest {
     @Test
     public void getVirtualDisplayHeight_returnsConfiguredHeight() {
         createComputerControlSession(mDefaultParams);
+        assertThat(mSession.getVirtualDisplayHeight()).isEqualTo(DISPLAY_HEIGHT);
+    }
+
+    @Test
+    public void createSession_withCustomDimensions_usesCustomDimensions() {
+        createComputerControlSession(mDefaultParams, GLOBAL_TIMEOUT_MILLIS,
+                new ComputerControlDisplayConfig(null, 1080, 2400, 480));
+
+        assertThat(mSession.getVirtualDisplayWidth()).isEqualTo(1080);
+        assertThat(mSession.getVirtualDisplayHeight()).isEqualTo(2400);
+    }
+
+    @Test
+    public void createSession_withUnconfiguredCustomDimensions_fallsBackToReferenceDimensions() {
+        createComputerControlSession(mDefaultParams, GLOBAL_TIMEOUT_MILLIS,
+                ComputerControlDisplayConfig.EMPTY_DISPLAY_CONFIG);
+
+        assertThat(mSession.getVirtualDisplayWidth()).isEqualTo(DISPLAY_WIDTH);
         assertThat(mSession.getVirtualDisplayHeight()).isEqualTo(DISPLAY_HEIGHT);
     }
 
@@ -2050,8 +2067,7 @@ public class ComputerControlSessionImplTest {
 
     @Test
     public void notifyActivityListener_beforeInitialization_doesNotSetSurface() {
-        createComputerControlSessionWithoutInitializing(mDefaultParams, GLOBAL_TIMEOUT_MILLIS,
-                /* referenceDisplayAddress= */ null);
+        createComputerControlSessionWithoutInitializing(mDefaultParams, GLOBAL_TIMEOUT_MILLIS);
         verify(mVirtualDevice).addActivityListener(any(),
                 mActivityListenerArgumentCaptor.capture());
 
@@ -3565,21 +3581,28 @@ public class ComputerControlSessionImplTest {
     private void createComputerControlSession(
             ComputerControlSessionParams params, long globalSessionTimeoutDurationMs) {
         createComputerControlSession(params,
-                globalSessionTimeoutDurationMs, /* referenceDisplayAddress = */ null);
+                globalSessionTimeoutDurationMs, ComputerControlDisplayConfig.EMPTY_DISPLAY_CONFIG);
     }
 
     private void createComputerControlSession(
             ComputerControlSessionParams params, long globalSessionTimeoutDurationMs,
-            String referenceDisplayAddress) {
+            ComputerControlDisplayConfig displayConfig) {
         createComputerControlSessionWithoutInitializing(params, globalSessionTimeoutDurationMs,
-                referenceDisplayAddress);
+                displayConfig);
         mSession.initialize(mLifecycleCallback, mClientSurface);
         waitForIdle();
     }
 
     private void createComputerControlSessionWithoutInitializing(
+            ComputerControlSessionParams params, long globalSessionTimeoutDurationMs) {
+        createComputerControlSessionWithoutInitializing(
+                params, globalSessionTimeoutDurationMs,
+                ComputerControlDisplayConfig.EMPTY_DISPLAY_CONFIG);
+    }
+
+    private void createComputerControlSessionWithoutInitializing(
             ComputerControlSessionParams params, long globalSessionTimeoutDurationMs,
-            String referenceDisplayAddress) {
+            ComputerControlDisplayConfig displayConfig) {
         DisplayManagerGlobal displayManagerGlobal = new DisplayManagerGlobal(mDisplayManager);
         displayManagerGlobal.disableLocalDisplayInfoCaches();
         var attributionSource = new AttributionSource(
@@ -3590,7 +3613,7 @@ public class ComputerControlSessionImplTest {
                 mContext, displayManagerGlobal, mAllowlistController, mViewConfiguration,
                 globalSessionTimeoutDurationMs, () -> mTransaction, request,
                 mVirtualDeviceFactory, mPendingIntentFactory, mOnClosedListener, Runnable::run,
-                referenceDisplayAddress, mScheduler, mBinderDelegate,
+                displayConfig, mScheduler, mBinderDelegate,
                 Mockito.mock(BiConsumer.class), java.util.function.Function.identity());
         verify(mActivityTaskManagerInternal)
                 .registerTaskStackListener(mTaskStackListenerCaptor.capture());

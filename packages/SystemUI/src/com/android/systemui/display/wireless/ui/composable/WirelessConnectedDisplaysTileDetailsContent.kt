@@ -70,16 +70,21 @@ import com.android.app.displaylib.wireless.shared.model.WirelessDisplayType.TV
 import com.android.app.displaylib.wireless.shared.model.WirelessDisplayType.UNKNOWN
 import com.android.compose.dialog.AlertDialogContent
 import com.android.systemui.display.wireless.ui.viewmodel.WirelessDisplaysTileDetailsUiState
-import com.android.systemui.display.wireless.ui.viewmodel.WirelessDisplaysTileDetailsViewModel
+import com.android.systemui.display.wireless.ui.viewmodel.WirelessDisplaysViewModel
+import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
 
 @Composable
 fun WirelessConnectedDisplaysTileDialogContent(
-    viewModel: WirelessDisplaysTileDetailsViewModel,
+    viewModelFactory: WirelessDisplaysViewModel.Factory,
     modifier: Modifier = Modifier,
     onDoneClick: () -> Unit,
     onSettingsClick: () -> Unit,
 ) {
+    val viewModel =
+        rememberViewModel(traceName = "WirelessConnectedDisplaysTileDialogContent") {
+            viewModelFactory.create()
+        }
     WirelessConnectedDisplaysTileDialogContent(
         uiState = viewModel.uiState,
         modifier = modifier,
@@ -166,12 +171,16 @@ fun WirelessConnectedDisplaysTileDialogContent(
 
 @Composable
 fun WirelessConnectedDisplaysTileDetailsContent(
-    tileDetailsViewModel: WirelessDisplaysTileDetailsViewModel,
+    viewModelFactory: WirelessDisplaysViewModel.Factory,
     modifier: Modifier = Modifier,
 ) {
+    val viewModel =
+        rememberViewModel("wirelessConnectedDisplaysTileDetailsContent") {
+            viewModelFactory.create()
+        }
     WirelessConnectedDisplaysTileDetailsContent(
-        uiState = tileDetailsViewModel.uiState,
-        onClick = { tileDetailsViewModel.clickOnDisplay(it) },
+        uiState = viewModel.uiState,
+        onClick = { viewModel.clickOnDisplay(it) },
         modifier = modifier,
     )
 }

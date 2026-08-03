@@ -47,11 +47,6 @@ public class ProcessRecordInternalTest {
             }
 
             @Override
-            public boolean hasCompatChange(int cachedCompatChangeId) {
-                return false;
-            }
-
-            @Override
             public void setPendingUiClean(boolean pendingUiClean) {
                 // Not needed.
             }

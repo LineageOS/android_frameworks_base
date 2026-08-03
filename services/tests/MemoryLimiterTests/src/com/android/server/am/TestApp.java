@@ -137,14 +137,6 @@ public class TestApp extends LimiterTarget {
         return (app != null) ? app.mLimiter : null;
     }
 
-    int getPid() {
-        return mPid;
-    }
-
-    int getUid() {
-        return mUid;
-    }
-
     static int getHelperUid() throws Exception {
         return TestUtils.findUid(HELPER);
     }
@@ -221,12 +213,6 @@ public class TestApp extends LimiterTarget {
         intent.setAction(mProcessName + ".EXIT");
         intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
         sContext.sendBroadcast(intent);
-    }
-
-    // Configure a manual limit on the in-process limiter.  This is a simple redirect to the local
-    // limiter.  The limit is in units of bytes.
-    void setManualLimit(long limit) {
-        mLimiter.setManualLimit(limit);
     }
 
     // Configure a manual limit in the system_server limiter.  This is not to be confused with

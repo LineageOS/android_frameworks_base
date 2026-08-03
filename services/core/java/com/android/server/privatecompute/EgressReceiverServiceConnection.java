@@ -20,6 +20,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
 import android.app.privatecompute.AssistantQueryRequest;
+import android.app.privatecompute.AssistantQueryResponse;
 import android.app.privatecompute.EgressReceiverService;
 import android.app.privatecompute.EgressRequest;
 import android.app.privatecompute.EgressResponse;
@@ -35,13 +36,16 @@ import android.content.pm.ResolveInfo;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.Process;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
+import com.android.server.LocalServices;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -88,10 +92,19 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
         }
     }
 
+    @VisibleForTesting
+    static void clearActiveConnections() {
+        synchronized (sActiveConnectionsLock) {
+            sActiveConnections.clear();
+        }
+    }
+
     private final Context mContext;
     private final String mTargetPackage;
+    private int mTargetUid = android.os.Process.INVALID_UID;
     private final int mUserId;
     private final PccSandboxManagerServiceImpl mImpl;
+    private final EgressValidationHelperInternal mValidationHelper;
     private final AssistantQueryEgressRateLimiter mRateLimiter;
 
     private final Object mConnectionLock = new Object();
@@ -121,13 +134,21 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
         final IEgressCallback mCallback;
         final String mRequestId;
         final long mTimestamp;
+        final int mCallingUid;
+        final String mCallingPackage;
 
         PendingRequest(
-                EgressRequest request, IEgressCallback callback, String requestId) {
+                EgressRequest request,
+                IEgressCallback callback,
+                String requestId,
+                int callingUid,
+                String callingPackage) {
             mRequest = request;
             mCallback = callback;
             mRequestId = requestId;
             mTimestamp = SystemClock.elapsedRealtime();
+            mCallingUid = callingUid;
+            mCallingPackage = callingPackage;
         }
     }
 
@@ -141,6 +162,7 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
         mTargetPackage = targetPackage;
         mUserId = userId;
         mImpl = impl;
+        mValidationHelper = LocalServices.getService(EgressValidationHelperInternal.class);
         mRateLimiter = rateLimiter;
         mHandler = new Handler(BackgroundThread.getHandler().getLooper());
         mBindTimeoutRunnable =
@@ -160,7 +182,8 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
 
     void enqueueRequest(
             @NonNull EgressRequest request,
-            @NonNull IEgressCallback callback) {
+            @NonNull IEgressCallback callback,
+            int callingUid) {
 
         final String requestId = getRequestId(request);
         if (requestId == null) {
@@ -168,13 +191,16 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
             return;
         }
 
+        final String callingPackage = mContext.getPackageManager().getNameForUid(callingUid);
+
         synchronized (mConnectionLock) {
-            final PendingRequest pendingRequest = new PendingRequest(request, callback, requestId);
+            final PendingRequest pendingRequest =
+                    new PendingRequest(request, callback, requestId, callingUid, callingPackage);
             if (mService != null) {
                 synchronized (mPendingRequestsLock) {
                     updatePendingRequests(pendingRequest);
                 }
-                dispatchRequestLocked(request, requestId);
+                dispatchRequestLocked(pendingRequest);
             } else {
                 if (!mBinding) {
                     initiateBindLocked(pendingRequest);
@@ -233,67 +259,82 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
     }
 
     @GuardedBy("mConnectionLock")
-    private void dispatchRequestLocked(@NonNull EgressRequest request, @NonNull String requestId) {
+    private void dispatchRequestLocked(PendingRequest pendingRequest) {
         resetWatchdog();
         try {
             mService.requestReceived(
-                    request,
+                    pendingRequest.mRequest,
                     new IEgressCallback.Stub() {
                         @Override
                         @RequiresNoPermission
                         public void onResult(EgressResponse response) {
-                            final int callingUid = Binder.getCallingUid();
-                            handleResponse(requestId, response, null, callingUid);
+                            handleResponse(pendingRequest, response, null, Binder.getCallingUid());
                         }
 
                         @Override
                         @RequiresNoPermission
                         public void onError(PccEgressException error) {
-                            final int callingUid = Binder.getCallingUid();
-                            handleResponse(requestId, null, error, callingUid);
+                            handleResponse(pendingRequest, null, error, Binder.getCallingUid());
                         }
                     });
         } catch (RemoteException e) {
             Log.e(TAG, "Failed to route request to proxy service.", e);
             handleResponse(
-                    requestId,
+                    pendingRequest,
                     null,
                     new PccEgressException(
                             PccEgressException.ERROR_UNABLE_TO_DELIVER_REQUEST,
                             e.getMessage()),
                     Binder.getCallingUid());
         } finally {
+            onMaybeEgressSuccess(pendingRequest);
             mRateLimiter.logSuccess(mUserId, mTargetPackage);
         }
     }
 
+    private void onMaybeEgressSuccess(PendingRequest pendingRequest) {
+        if (mValidationHelper != null && pendingRequest.mCallingPackage != null) {
+            // Audit the egress request.
+            mValidationHelper.onEgressSuccess(
+                    mUserId,
+                    pendingRequest.mCallingUid,
+                    mTargetUid,
+                    pendingRequest.mCallingPackage,
+                    pendingRequest.mRequest);
+        } else {
+            Log.w(TAG, "Failed to audit egress request for requestId: "
+                    + pendingRequest.mRequestId);
+        }
+    }
+
     private void handleResponse(
-            @NonNull String requestId,
+            @NonNull PendingRequest pendingRequest,
             @Nullable EgressResponse response,
             @Nullable PccEgressException error,
-            int callingUid) {
+            int binderCallingUid) {
 
-        final PendingRequest pending;
         boolean shouldUnbind = false;
         boolean isValid = true;
+        int targetUid;
 
         synchronized (mConnectionLock) {
+            targetUid = mTargetUid;
             synchronized (mPendingRequestsLock) {
-                pending = mPendingRequests.get(requestId);
-                if (pending == null) {
+                if (!mPendingRequests.containsKey(pendingRequest.mRequestId)) {
                     Log.w(
                             TAG,
                             "Received late response for request "
-                                    + requestId
+                                    + pendingRequest.mRequestId
                                     + " after timeout. Ignoring.");
                     return;
                 }
 
-                mPendingRequests.remove(requestId);
+                mPendingRequests.remove(pendingRequest.mRequestId);
                 shouldUnbind = mPendingRequests.isEmpty();
 
-                if (pending.mRequest instanceof AssistantQueryRequest) {
-                    if (!mImpl.isCallerDefaultAssistant(callingUid, mTargetPackage)) {
+                if (pendingRequest.mRequest instanceof AssistantQueryRequest
+                        && binderCallingUid != Process.SYSTEM_UID) {
+                    if (!mImpl.isCallerDefaultAssistant(binderCallingUid, mTargetPackage)) {
                         isValid = false;
                     }
                 }
@@ -313,14 +354,51 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
             }
         }
 
-        if (response != null) {
-            notifySuccess(pending.mCallback, response);
-        } else if (error != null) {
-            notifyError(pending.mCallback, error);
-        } else {
-            notifyError(
-                    pending.mCallback,
-                    new PccEgressException(PccEgressException.ERROR_UNKNOWN));
+        onQueryResponseReceived(pendingRequest, response, error, targetUid, binderCallingUid);
+    }
+
+    private void onQueryResponseReceived(
+            @NonNull PendingRequest pendingRequest,
+            @Nullable EgressResponse response,
+            @Nullable PccEgressException error,
+            int targetUid,
+            int binderCallingUid) {
+        try {
+            if (mValidationHelper == null || pendingRequest.mCallingPackage == null) {
+                Log.w(TAG, "Failed to audit egress response for requestId: "
+                        + pendingRequest.mRequestId);
+            } else {
+                final EgressResponse queryResponse;
+                if (response != null) {
+                    queryResponse = response;
+                } else {
+                    queryResponse =
+                            new AssistantQueryResponse.Builder()
+                                    .setQueryResponse("")
+                                    .build();
+                }
+                final int destinationUid = (binderCallingUid == Process.SYSTEM_UID)
+                        ? targetUid
+                        : binderCallingUid;
+                // Audit the egress response.
+                mValidationHelper.onQueryResponseReceived(
+                        mUserId,
+                        pendingRequest.mCallingUid,
+                        destinationUid,
+                        pendingRequest.mCallingPackage,
+                        pendingRequest.mRequest,
+                        queryResponse);
+            }
+        } finally {
+            if (response != null) {
+                notifySuccess(pendingRequest.mCallback, response);
+            } else if (error != null) {
+                notifyError(pendingRequest.mCallback, error);
+            } else {
+                notifyError(
+                        pendingRequest.mCallback,
+                        new PccEgressException(PccEgressException.ERROR_UNKNOWN));
+            }
         }
     }
 
@@ -406,6 +484,7 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
         }
         mService = null;
         mBinding = false;
+        mTargetUid = android.os.Process.INVALID_UID;
         // mPendingRequests should already be empty as it is cleared on service disconnections,
         // but this is a sanity check to ensure no requests are leaked.
         synchronized (mPendingRequestsLock) {
@@ -427,6 +506,8 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
             Log.i(TAG, "Connected to egress receiver service: " + name);
             mService = IEgressReceiver.Stub.asInterface(service);
 
+            mTargetUid = getTargetUid();
+
             // Dispatch all pending requests that were queued during binding on background thread
             BackgroundThread.getExecutor().execute(() -> {
                 synchronized (mConnectionLock) {
@@ -434,9 +515,8 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
                         return;
                     }
                     synchronized (mPendingRequestsLock) {
-                        for (Map.Entry<String, PendingRequest> entry :
-                                mPendingRequests.entrySet()) {
-                            dispatchRequestLocked(entry.getValue().mRequest, entry.getKey());
+                        for (PendingRequest pending : mPendingRequests.values()) {
+                            dispatchRequestLocked(pending);
                         }
                     }
                 }
@@ -483,11 +563,16 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
     }
 
     @Nullable
-    private ComponentName getReceiverComponent() {
+    private ResolveInfo resolveReceiverService() {
         final PackageManager pm = mContext.getPackageManager();
         final Intent intent = new Intent(EgressReceiverService.SERVICE_INTERFACE);
         intent.setPackage(mTargetPackage);
-        final ResolveInfo ri = pm.resolveServiceAsUser(intent, 0, mUserId);
+        return pm.resolveServiceAsUser(intent, 0, mUserId);
+    }
+
+    @Nullable
+    private ComponentName getReceiverComponent() {
+        final ResolveInfo ri = resolveReceiverService();
         if (ri == null || ri.serviceInfo == null) {
             return null;
         }
@@ -540,6 +625,19 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
         } catch (RemoteException e) {
             Log.e(TAG, "Failed to notify success callback", e);
         }
+    }
+
+    /**
+     * Resolves the target receiver service and retrieves its UID.
+     * Returns {@link Process#INVALID_UID} if resolution fails.
+     */
+    private int getTargetUid() {
+        final ResolveInfo ri = resolveReceiverService();
+        if (ri == null || ri.serviceInfo == null) {
+            Log.w(TAG, "Failed to resolve target UID for package: " + mTargetPackage);
+            return Process.INVALID_UID;
+        }
+        return ri.serviceInfo.getUid();
     }
 
     private static class ConnectionKey {

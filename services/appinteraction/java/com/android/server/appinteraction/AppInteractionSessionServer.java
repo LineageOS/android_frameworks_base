@@ -28,6 +28,7 @@ import android.app.IAppInteractionSession;
 import android.app.IAppInteractionSessionUpdateCallback;
 import android.app.IAppInteractionLifecycleListener;
 import android.content.Context;
+import android.content.IntentSender;
 import android.content.pm.PackageManager;
 import android.os.Binder;
 import android.os.Handler;
@@ -36,7 +37,9 @@ import android.os.Process;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.util.ArraySet;
 import android.util.Slog;
+import com.android.internal.annotations.GuardedBy;
 import com.android.server.FgThread;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -53,6 +56,11 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
     private final Context mContext;
     private final int mTargetUserId;
     private final int mCallingUid;
+    private final String mCallingPackageName;
+    private final int mDisplayId;
+
+    private final Object mAllowThisTimePackageNamesLock = new Object();
+    @GuardedBy("mAllowThisTimePackageNamesLock")
     private final ArrayList<String> mAllowThisTimePackageNames;
 
     private final AtomicInteger mClosedReason = new AtomicInteger(CLOSED_REASON_UNSET);
@@ -76,6 +84,8 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
             @NonNull Context context,
             int targetUserId,
             int callingUid,
+            @NonNull String callingPackageName,
+            int displayId,
             @NonNull ArrayList<String> allowThisTimePackageNames,
             @NonNull IBinder callerBinder,
             @NonNull ServiceConfig serviceConfig,
@@ -83,6 +93,8 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
         mContext = Objects.requireNonNull(context);
         mTargetUserId = targetUserId;
         mCallingUid = callingUid;
+        mCallingPackageName = Objects.requireNonNull(callingPackageName);
+        mDisplayId = displayId;
         mAllowThisTimePackageNames = Objects.requireNonNull(allowThisTimePackageNames);
         mCallerBinder = Objects.requireNonNull(callerBinder);
         mServiceConfig = Objects.requireNonNull(serviceConfig);
@@ -184,11 +196,60 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
             return;
         }
 
-        // TODO(b/526928327): Implement actual update logic
+        ArraySet<String> curAllowThisTimePackageNames = new ArraySet<>();
+        synchronized (mAllowThisTimePackageNamesLock) {
+            curAllowThisTimePackageNames.addAll(mAllowThisTimePackageNames);
+        }
+        ArrayList<String> requestableAdditionalTargetPackages = new ArrayList<>();
+        for (int i = 0; i < additionalTargetPackages.size(); i++) {
+            String targetPackageName = additionalTargetPackages.get(i);
+            if (!curAllowThisTimePackageNames.contains(targetPackageName)) {
+                requestableAdditionalTargetPackages.add(targetPackageName);
+            }
+        }
+
+        final long token = Binder.clearCallingIdentity();
         try {
-            callback.onUpdated();
-        } catch (RemoteException e) {
-            Slog.w(TAG, "Failed to send update callback", e);
+            AppInteractionAccessRequestHelper.checkAccessAndRequestIfNeeded(
+                    mAppInteractionManagerInternal,
+                    mCallingPackageName,
+                    requestableAdditionalTargetPackages,
+                    mTargetUserId,
+                    mDisplayId,
+                    AppInteractionExecutors.THREAD_POOL_EXECUTOR,
+                    new AppInteractionAccessRequestHelper.AccessRequestCallback() {
+                        @Override
+                        public void onSuccess(@NonNull List<String> allowThisTimePackageNames) {
+                            synchronized (mAllowThisTimePackageNamesLock) {
+                                mAllowThisTimePackageNames.addAll(allowThisTimePackageNames);
+                            }
+                            try {
+                                callback.onUpdated();
+                            } catch (RemoteException e) {
+                                Slog.w(TAG, "Failed to send update callback", e);
+                            }
+                        }
+
+                        @Override
+                        public void onPending(@NonNull IntentSender intentSender) {
+                            try {
+                                callback.onUpdatePending(intentSender);
+                            } catch (RemoteException e) {
+                                Slog.w(TAG, "Failed to send pending callback", e);
+                            }
+                        }
+
+                        @Override
+                        public void onError(int errorCode, @NonNull String errorMessage) {
+                            try {
+                                callback.onError(errorCode, errorMessage);
+                            } catch (RemoteException e) {
+                                Slog.w(TAG, "Failed to send error callback", e);
+                            }
+                        }
+                    });
+        } finally {
+            Binder.restoreCallingIdentity(token);
         }
     }
 
@@ -201,7 +262,11 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
         int accessState =
                 mAppInteractionManagerInternal.checkAccess(
                         interactorPackageName, targetPackageName, userId);
-        if (mAllowThisTimePackageNames.contains(targetPackageName)) {
+        boolean allowedThisTime;
+        synchronized (mAllowThisTimePackageNamesLock) {
+            allowedThisTime = mAllowThisTimePackageNames.contains(targetPackageName);
+        }
+        if (allowedThisTime) {
             if (accessState == AppInteractionManagerInternal.ACCESS_DENIED) {
                 // The access has been overridden by user even when they originally allowed the
                 // access for this session.
@@ -263,6 +328,8 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
             @NonNull Context context,
             int targetUserId,
             int callingUid,
+            @NonNull String callingPackageName,
+            int displayId,
             @NonNull ArrayList<String> allowThisTimePackageNames,
             @NonNull IBinder callerBinder,
             @NonNull ServiceConfig serviceConfig,
@@ -272,6 +339,8 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
                         context,
                         targetUserId,
                         callingUid,
+                        callingPackageName,
+                        displayId,
                         allowThisTimePackageNames,
                         callerBinder,
                         serviceConfig,

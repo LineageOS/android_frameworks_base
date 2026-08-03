@@ -17,7 +17,7 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-cc_test_library {
+cc_library {
 
     name: "libhwaccelerationtest_jni",
 
@@ -25,8 +25,6 @@ cc_test_library {
         "-Werror",
         "-Wno-error=deprecated-declarations",
     ],
-
-    gtest: false,
 
     srcs: [
         "native-lib.cpp",
@@ -36,10 +34,7 @@ cc_test_library {
         "libnativehelper",
         "libandroid",
         "liblog",
+        "libnativewindow",
     ],
-
-    stl: "c++_static",
-
-    sdk_version: "current",
 
 }

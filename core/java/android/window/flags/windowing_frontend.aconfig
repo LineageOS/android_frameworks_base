@@ -767,3 +767,24 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "always_create_root_task_for_dream"
+    namespace: "windowing_frontend"
+    description: "Enforce single organized root task containers for dream tasks to prevent exit freezes."
+    bug: "529960066"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+
+flag {
+    name: "fix_redundant_notify_insets_changed"
+    namespace: "windowing_frontend"
+    description: "Update mLastState in notifyInsetsChanged to prevent redundant notification from onPostLayout"
+    bug: "540428073"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

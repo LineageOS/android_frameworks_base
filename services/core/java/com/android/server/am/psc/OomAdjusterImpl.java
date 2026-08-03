@@ -85,8 +85,6 @@ import static com.android.server.am.psc.Constants.SYSTEM_ADJ;
 import static com.android.server.am.psc.Constants.UNKNOWN_ADJ;
 import static com.android.server.am.psc.Constants.VISIBLE_APP_ADJ;
 import static com.android.server.am.psc.Constants.VISIBLE_APP_MAX_ADJ;
-import static com.android.server.am.psc.PlatformCompatCache.CACHED_COMPAT_CHANGE_CAMERA_MICROPHONE_CAPABILITY;
-import static com.android.server.am.psc.PlatformCompatCache.CACHED_COMPAT_CHANGE_PROCESS_CAPABILITY;
 import static com.android.server.am.psc.ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_BACKUP;
 import static com.android.server.am.psc.ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_CLIENT_ACT_TREAT_LIKE_ACT;
 import static com.android.server.am.psc.ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_FORCE_IMP;
@@ -1813,20 +1811,12 @@ public class OomAdjusterImpl extends OomAdjuster {
                         //  when it can be limited to specific FGS types
                         capabilityFromFGS |= PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL;
                     }
-
-                    final boolean enabled = app.getCachedCompatChange(
-                            CACHED_COMPAT_CHANGE_CAMERA_MICROPHONE_CAPABILITY);
-                    if (enabled) {
-                        capabilityFromFGS |=
-                                (fgsType & FOREGROUND_SERVICE_TYPE_CAMERA)
-                                        != 0 ? PROCESS_CAPABILITY_FOREGROUND_CAMERA : 0;
-                        capabilityFromFGS |=
-                                (fgsType & FOREGROUND_SERVICE_TYPE_MICROPHONE)
-                                        != 0 ? PROCESS_CAPABILITY_FOREGROUND_MICROPHONE : 0;
-                    } else {
-                        capabilityFromFGS |= PROCESS_CAPABILITY_FOREGROUND_CAMERA
-                                | PROCESS_CAPABILITY_FOREGROUND_MICROPHONE;
-                    }
+                    capabilityFromFGS |=
+                            (fgsType & FOREGROUND_SERVICE_TYPE_CAMERA)
+                                    != 0 ? PROCESS_CAPABILITY_FOREGROUND_CAMERA : 0;
+                    capabilityFromFGS |=
+                            (fgsType & FOREGROUND_SERVICE_TYPE_MICROPHONE)
+                                    != 0 ? PROCESS_CAPABILITY_FOREGROUND_MICROPHONE : 0;
                 }
             }
             // LINT.ThenChange(CapabilityController.java:getForegroundServiceCapability)
@@ -2310,15 +2300,6 @@ public class OomAdjusterImpl extends OomAdjuster {
                     // Go at most to BOUND_TOP, unless requested to elevate
                     // to client's state.
                     clientProcState = PROCESS_STATE_BOUND_TOP;
-                    // When CACHED_COMPAT_CHANGE_PROCESS_CAPABILITY is enabled, whether capabilities
-                    // are propagated from the TOP process relies on the BIND_INCLUDE_CAPABILITIES
-                    // flag, and this is already considered in preceding code, so within this
-                    // specific block we only need to consider the case when the compat change is
-                    // disabled.
-                    if (!client.getCachedCompatChange(CACHED_COMPAT_CHANGE_PROCESS_CAPABILITY)) {
-                        // TOP process passes all capabilities to the service.
-                        capability |= client.getCurCapability();
-                    }
                 }
             } else if (cr.notHasFlag(Context.BIND_IMPORTANT_BACKGROUND)) {
                 if (clientProcState < PROCESS_STATE_TRANSIENT_BACKGROUND) {
@@ -2331,9 +2312,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                             PROCESS_STATE_IMPORTANT_BACKGROUND;
                 }
             }
-            // LINT.ThenChange(
-            //     CapabilityController.java:evaluateTopSourcePolicy|
-            //     ProcStateController.java:ServiceBindingEdge_evaluateMainPolicy)
+            // LINT.ThenChange(ProcStateController.java:ServiceBindingEdge_evaluateMainPolicy)
 
             if (cr.hasFlag(Context.BIND_SCHEDULE_LIKE_TOP_APP) && clientIsSystem) {
                 schedGroup = SCHED_GROUP_TOP_APP;

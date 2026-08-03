@@ -61,6 +61,14 @@ class LimiterTarget {
         this(uid, 0);
     }
 
+    int getPid() {
+        return mPid;
+    }
+
+    int getUid() {
+        return mUid;
+    }
+
     // Return the path to the memcg file.  A null file returns the directory.
     private String file(String file) {
         if (file == null) {

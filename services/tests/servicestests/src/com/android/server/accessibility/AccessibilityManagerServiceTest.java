@@ -99,6 +99,7 @@ import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.pm.UserInfo;
 import android.content.res.XmlResourceParser;
+import android.graphics.Rect;
 import android.graphics.drawable.Icon;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayManagerGlobal;
@@ -841,6 +842,44 @@ public class AccessibilityManagerServiceTest {
         mA11yms.readAlwaysOnMagnificationLocked(userState);
 
         verify(mMockMagnificationController, never()).setAlwaysOnMagnificationEnabled(anyBoolean());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_KEYGUARD)
+    public void testSetMagnificationGestureExclusionBounds_typeKeyguard_delegatesToController() {
+        mFakePermissionEnforcer.grant(Manifest.permission.STATUS_BAR_SERVICE);
+        Rect bounds = new Rect(0, 0, 100, 100);
+        mA11yms.setMagnificationGestureExclusionBounds(new Binder(), Display.DEFAULT_DISPLAY,
+                bounds, AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN);
+
+        verify(mMockMagnificationController).setMagnificationGestureExclusionBounds(
+                Display.DEFAULT_DISPLAY,
+                AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN,
+                bounds);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_KEYGUARD)
+    public void testSetMagnificationGestureExclusionBounds_typeUnknown_throwsException() {
+        mFakePermissionEnforcer.grant(Manifest.permission.STATUS_BAR_SERVICE);
+        Rect bounds = new Rect(0, 0, 100, 100);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> mA11yms.setMagnificationGestureExclusionBounds(new Binder(),
+                        Display.DEFAULT_DISPLAY,
+                        bounds, AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_UNKNOWN));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_KEYGUARD)
+    public void testSetMagnificationGestureExclusionBounds_flagOff_doesNothing() {
+        mFakePermissionEnforcer.grant(Manifest.permission.STATUS_BAR_SERVICE);
+        Rect bounds = new Rect(0, 0, 100, 100);
+        mA11yms.setMagnificationGestureExclusionBounds(new Binder(), Display.DEFAULT_DISPLAY,
+                bounds, AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN);
+
+        verify(mMockMagnificationController, never()).setMagnificationGestureExclusionBounds(
+                anyInt(), anyInt(), any(Rect.class));
     }
 
     @Test
@@ -2837,6 +2876,34 @@ public class AccessibilityManagerServiceTest {
 
         verify(mUserInitializationCompleteCallback, never())
                 .onUserInitializationComplete(newUserId);
+    }
+
+    @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_NEW_SHORTCUT_LIFECYCLE)
+    public void switchUser_removesRequireShortcutServicesFromSettings() throws Exception {
+        AccessibilityServiceInfo requireShortcutServiceInfo = mockAccessibilityServiceInfo(
+                TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE,
+                /* isSystemApp= */ false,
+                /* isAlwaysOnService= */ false);
+        requireShortcutServiceInfo.flags |= AccessibilityServiceInfo.FLAG_REQUIRE_SHORTCUT;
+
+        setUpMockInstalledServices(List.of(requireShortcutServiceInfo));
+
+        int newUserId = mA11yms.getCurrentUserId() + 1;
+        Settings.Secure.putStringForUser(
+                mTestableContext.getContentResolver(),
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE.flattenToString(),
+                newUserId);
+
+        switchUser(newUserId);
+
+        final Set<String> enabledServices =
+                readStringsFromSetting(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        assertThat(enabledServices).isEmpty();
+
+        AccessibilityUserState userState = mA11yms.getCurrentUserState();
+        assertThat(userState.mEnabledServices).doesNotContain(TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE);
     }
 
     @Test

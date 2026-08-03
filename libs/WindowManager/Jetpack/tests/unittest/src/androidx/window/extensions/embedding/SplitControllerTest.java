@@ -1790,6 +1790,44 @@ public class SplitControllerTest {
                 configuration) > 0);
     }
 
+    @Test
+    public void testUnregisterActivityStackCallback_clearsLastReportedActivityStacks() {
+        // Register an ActivityStack callback and simulate a state where ActivityStack states
+        // were previously reported and cached in mLastReportedActivityStacks.
+        final androidx.window.extensions.core.util.function.Consumer<List<ActivityStack>>
+                callback = stacks -> {};
+        mSplitController.registerActivityStackCallback(Runnable::run, callback);
+
+        final ActivityStack stack = mock(ActivityStack.class);
+        mSplitController.mLastReportedActivityStacks.add(stack);
+        assertFalse(mSplitController.mLastReportedActivityStacks.isEmpty());
+
+        // When the last remaining callback is unregistered, verify that
+        // mLastReportedActivityStacks is cleared immediately so obsolete ActivityStack references
+        // (and underlying Activity instances) are not leaked.
+        mSplitController.unregisterActivityStackCallback(callback);
+
+        assertTrue(mSplitController.mLastReportedActivityStacks.isEmpty());
+    }
+
+    @Test
+    public void testClearSplitInfoCallback_clearsLastReportedSplitStates() {
+        // Register a SplitInfo callback and simulate a state where SplitInfo states
+        // were previously reported and cached in mLastReportedSplitStates.
+        final Consumer<List<SplitInfo>> callback = splits -> {};
+        mSplitController.setSplitInfoCallback(callback);
+
+        final SplitInfo splitInfo = mock(SplitInfo.class);
+        mSplitController.mLastReportedSplitStates.add(splitInfo);
+        assertFalse(mSplitController.mLastReportedSplitStates.isEmpty());
+
+        // When clearSplitInfoCallback() is called, verify that mLastReportedSplitStates
+        // is cleared immediately so obsolete SplitInfo and ActivityStack references are not leaked.
+        mSplitController.clearSplitInfoCallback();
+
+        assertTrue(mSplitController.mLastReportedSplitStates.isEmpty());
+    }
+
     /** Creates a mock activity in the organizer process. */
     private Activity createMockActivity() {
         return createMockActivity(TASK_ID);

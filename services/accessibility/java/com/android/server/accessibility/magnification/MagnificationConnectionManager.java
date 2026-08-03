@@ -47,6 +47,7 @@ import android.util.SparseArray;
 import android.util.SparseBooleanArray;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.IMagnificationConnection;
 import android.view.accessibility.IMagnificationConnectionCallback;
 import android.view.accessibility.MagnificationAnimationCallback;
@@ -152,6 +153,8 @@ public class MagnificationConnectionManager implements
     private final SparseBooleanArray mIsImeVisibleArray = new SparseBooleanArray();
     @GuardedBy("mLock")
     private final SparseArray<Region> mImeRegionArray = new SparseArray<>();
+    @GuardedBy("mLock")
+    private final SparseArray<Region> mGestureExclusionRegionArray = new SparseArray<>();
     @GuardedBy("mLock")
     private final SparseArray<Region> mNavBarRegionArray = new SparseArray<>();
     @GuardedBy("mLock")
@@ -398,6 +401,12 @@ public class MagnificationConnectionManager implements
                 }
             }
             mNavBarRegionArray.clear();
+            for (int i = 0; i < mGestureExclusionRegionArray.size(); i++) {
+                if (mGestureExclusionRegionArray.valueAt(i) != null) {
+                    mGestureExclusionRegionArray.valueAt(i).recycle();
+                }
+            }
+            mGestureExclusionRegionArray.clear();
         }
     }
 
@@ -575,6 +584,47 @@ public class MagnificationConnectionManager implements
     boolean navBarRegionContains(int displayId, float x, float y) {
         synchronized (mLock) {
             return containsPointLocked(mNavBarRegionArray.get(displayId), displayId, x, y);
+        }
+    }
+
+    boolean magnificationGestureExclusionRegionContains(int displayId,
+            @AccessibilityManager.MagnificationGestureExclusionType int type, int x, int y) {
+        synchronized (mLock) {
+            if (type != AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN) {
+                throw new IllegalArgumentException("Unsupported exclusion type: " + type);
+            }
+            return containsPointLocked(mGestureExclusionRegionArray.get(displayId),
+                    displayId, x, y);
+        }
+    }
+
+    /**
+     * Updates the magnification gesture exclusion bounds for the specified display.
+     */
+    void setMagnificationGestureExclusionBounds(int displayId,
+            @AccessibilityManager.MagnificationGestureExclusionType int type,
+            @Nullable Rect bounds) {
+        synchronized (mLock) {
+            // Note: Currently, only TYPE_KEYGUARD_PIN is supported. If multiple exclusion types
+            // are introduced in the future, this logic must be updated to store and merge
+            // bounds per type so they don't overwrite each other.
+            if (type != AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN) {
+                throw new IllegalArgumentException("Unsupported exclusion type: " + type);
+            }
+
+            Region displayRegion = mGestureExclusionRegionArray.get(displayId);
+            if (bounds == null || bounds.isEmpty()) {
+                if (displayRegion != null) {
+                    displayRegion.recycle();
+                    mGestureExclusionRegionArray.delete(displayId);
+                }
+            } else {
+                if (displayRegion == null) {
+                    displayRegion = Region.obtain();
+                    mGestureExclusionRegionArray.put(displayId, displayRegion);
+                }
+                displayRegion.set(bounds);
+            }
         }
     }
 
@@ -808,6 +858,11 @@ public class MagnificationConnectionManager implements
                 if (navBarRegion != null) {
                     navBarRegion.recycle();
                     mNavBarRegionArray.delete(displayId);
+                }
+                final Region gestureExclusionRegion = mGestureExclusionRegionArray.get(displayId);
+                if (gestureExclusionRegion != null) {
+                    gestureExclusionRegion.recycle();
+                    mGestureExclusionRegionArray.delete(displayId);
                 }
             }
         }

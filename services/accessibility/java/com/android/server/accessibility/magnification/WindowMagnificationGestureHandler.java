@@ -34,6 +34,7 @@ import android.util.MathUtils;
 import android.util.Slog;
 import android.view.Display;
 import android.view.MotionEvent;
+import android.view.accessibility.AccessibilityManager;
 
 import com.android.internal.accessibility.util.AccessibilityStatsLogUtils;
 import com.android.internal.annotations.VisibleForTesting;
@@ -505,6 +506,11 @@ public class WindowMagnificationGestureHandler extends MagnificationGestureHandl
                 }
             }
 
+            if (Flags.enableMagnificationSkipTripleTapOnKeyguard()
+                    && tripleTapExclusionRegionContains(motionEvent.getX(), motionEvent.getY())) {
+                return true;
+            }
+
             return false;
         }
 
@@ -568,5 +574,16 @@ public class WindowMagnificationGestureHandler extends MagnificationGestureHandl
                 + ", mMagnificationConnectionManager=" + mMagnificationConnectionManager
                 + ", mDisplayId=" + mDisplayId
                 + '}';
+    }
+
+    @Override
+    protected boolean tripleTapExclusionRegionContains(float x, float y) {
+        if (mMagnificationConnectionManager != null) {
+            return mMagnificationConnectionManager.magnificationGestureExclusionRegionContains(
+                    mDisplayId,
+                    AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN,
+                    (int) x, (int) y);
+        }
+        return false;
     }
 }

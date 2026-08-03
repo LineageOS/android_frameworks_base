@@ -45,6 +45,8 @@ import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.ui.model.TestTags.ShortWhisperContent
 import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModelFactory
+import com.android.systemui.graphics.imageLoader
+import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.testKosmosNew
@@ -77,7 +79,10 @@ class ShortWhisperSceneTest : SysuiTestCase() {
             val viewModel =
                 rememberViewModel("AgentIconTest") { kosmos.agentIconViewModelFactory.create() }
             Box(Modifier.size(400.dp, 100.dp)) {
-                AgentIconImpl()
+                AgentIconImpl(
+                        imageLoader = imageLoader,
+                        backgroundCoroutineContext = backgroundCoroutineContext,
+                    )
                     .Content(
                         viewModel = viewModel,
                         iconColor = Color.Black,
@@ -112,7 +117,10 @@ class ShortWhisperSceneTest : SysuiTestCase() {
             val viewModel =
                 rememberViewModel("AgentIconTest") { kosmos.agentIconViewModelFactory.create() }
             Box(Modifier.size(400.dp, 100.dp)) {
-                AgentIconImpl()
+                AgentIconImpl(
+                        imageLoader = imageLoader,
+                        backgroundCoroutineContext = backgroundCoroutineContext,
+                    )
                     .Content(
                         viewModel = viewModel,
                         iconColor = Color.Black,
@@ -150,7 +158,10 @@ class ShortWhisperSceneTest : SysuiTestCase() {
             val viewModel =
                 rememberViewModel("AgentIconTest") { kosmos.agentIconViewModelFactory.create() }
             Box(Modifier.size(400.dp, 100.dp)) {
-                AgentIconImpl()
+                AgentIconImpl(
+                        imageLoader = imageLoader,
+                        backgroundCoroutineContext = backgroundCoroutineContext,
+                    )
                     .Content(
                         viewModel = viewModel,
                         iconColor = Color.Black,
@@ -189,7 +200,10 @@ class ShortWhisperSceneTest : SysuiTestCase() {
             val viewModel =
                 rememberViewModel("AgentIconTest") { kosmos.agentIconViewModelFactory.create() }
             Box(Modifier.size(400.dp, 100.dp)) {
-                AgentIconImpl()
+                AgentIconImpl(
+                        imageLoader = imageLoader,
+                        backgroundCoroutineContext = backgroundCoroutineContext,
+                    )
                     .Content(
                         viewModel = viewModel,
                         iconColor = Color.Black,

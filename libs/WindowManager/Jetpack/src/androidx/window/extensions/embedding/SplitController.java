@@ -195,7 +195,8 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
     @GuardedBy("mLock")
     @Nullable
     private Consumer<List<SplitInfo>> mSplitInfoCallback;
-    private final List<SplitInfo> mLastReportedSplitStates = new ArrayList<>();
+    @VisibleForTesting
+    final List<SplitInfo> mLastReportedSplitStates = new ArrayList<>();
 
     /**
      * Stores callbacks to Jetpack to notify about changes to {@link ActivityStack activityStacks}
@@ -206,7 +207,8 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
     private final ArrayMap<Consumer<List<ActivityStack>>, Executor> mActivityStackCallbacks =
             new ArrayMap<>();
 
-    private final List<ActivityStack> mLastReportedActivityStacks = new ArrayList<>();
+    @VisibleForTesting
+    final List<ActivityStack> mLastReportedActivityStacks = new ArrayList<>();
 
     /** WM Jetpack set callback for {@link EmbeddedActivityWindowInfo}. */
     @GuardedBy("mLock")
@@ -487,6 +489,7 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
     public void clearSplitInfoCallback() {
         synchronized (mLock) {
             mSplitInfoCallback = null;
+            mLastReportedSplitStates.clear();
         }
     }
 
@@ -515,6 +518,9 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
 
         synchronized (mLock) {
             mActivityStackCallbacks.remove(callback);
+            if (mActivityStackCallbacks.isEmpty()) {
+                mLastReportedActivityStacks.clear();
+            }
         }
     }
 

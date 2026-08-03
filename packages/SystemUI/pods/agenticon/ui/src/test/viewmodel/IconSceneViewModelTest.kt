@@ -147,6 +147,17 @@ class IconSceneViewModelTest : SysuiTestCase() {
         assertThat(underTest.isEgressShowing).isFalse()
     }
 
+    @Test
+    fun onAnimationCompleted_delegatesToInteractor() = kosmos.runTest {
+        enableAgentIconSetting()
+        runCurrent()
+        assertThat(underTest.iconAnimatedAtLeastOnce).isFalse()
+
+        underTest.onIconAnimated()
+
+        assertThat(iconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
+    }
+
     private companion object {
         const val USER_ID = 0
         const val PKG = "pkg"

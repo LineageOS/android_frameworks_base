@@ -60,7 +60,6 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
 import com.android.server.am.psc.OomAdjuster;
-import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.pm.UserManagerInternal;
@@ -140,8 +139,6 @@ public final class ContentProviderHelperTest {
 
     @Before
     public void setUp() throws Exception {
-        PlatformCompatCache.resetForTesting();
-
         mMockingSession = mockitoSession()
                 .initMocks(this)
                 .mockStatic(AppGlobals.class)
@@ -183,7 +180,6 @@ public final class ContentProviderHelperTest {
 
     @After
     public void tearDown() {
-        PlatformCompatCache.resetForTesting();
         LocalServices.removeAllServicesForTest();
         try {
             if (mMockingSession != null) {

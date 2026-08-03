@@ -74,6 +74,7 @@ import android.util.DisplayMetrics;
 import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.View;
+import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.IRemoteMagnificationAnimationCallback;
 import android.view.accessibility.MagnificationAnimationCallback;
 import android.widget.Scroller;
@@ -310,6 +311,21 @@ public class MagnificationControllerTest {
     }
 
     @Test
+    public void testSetMagnificationGestureExclusionBounds_delegatesToManagers() {
+        Rect bounds = new Rect(0, 0, 100, 100);
+        mMagnificationController.setMagnificationGestureExclusionBounds(
+                TEST_DISPLAY,
+                AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN, bounds);
+
+        verify(mScreenMagnificationController).setMagnificationGestureExclusionBounds(
+                TEST_DISPLAY,
+                AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN, bounds);
+        verify(mMagnificationConnectionManager).setMagnificationGestureExclusionBounds(
+                TEST_DISPLAY,
+                AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN, bounds);
+    }
+
+    @Test
     public void transitionToWindowMode_notMagnifying_doNothing() throws RemoteException {
         setMagnificationModeSettings(MODE_FULLSCREEN);
         mMagnificationController.transitionMagnificationModeLocked(TEST_DISPLAY,
@@ -404,8 +420,8 @@ public class MagnificationControllerTest {
         // The first time is triggered when window mode is activated.
         // The second time is triggered when activating the window mode again.
         // The third time is triggered when the transition is completed.
-        verify(mMagnificationConnectionManager, times(3)).showMagnificationButton(eq(TEST_DISPLAY),
-                eq(MODE_WINDOW));
+        verify(mMagnificationConnectionManager, times(3))
+                .showMagnificationButton(eq(TEST_DISPLAY), eq(MODE_WINDOW));
     }
 
     @Test

@@ -66,7 +66,6 @@ import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.AlarmManagerInternal;
 import com.android.server.DropBoxManagerInternal;
 import com.android.server.LocalServices;
-import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.firewall.IntentFirewall;
@@ -173,7 +172,6 @@ public abstract class BaseBroadcastQueueTest {
     SparseArray<ReceiverList> mRegisteredReceivers = new SparseArray<>();
 
     public void setUp() throws Exception {
-        PlatformCompatCache.resetForTesting();
         System.loadLibrary("mockingservicestestjni");
 
         MockitoAnnotations.initMocks(this);
@@ -243,7 +241,6 @@ public abstract class BaseBroadcastQueueTest {
     }
 
     public void tearDown() throws Exception {
-        PlatformCompatCache.resetForTesting();
         if (mHandlerThread != null) {
             mHandlerThread.quit();
         }

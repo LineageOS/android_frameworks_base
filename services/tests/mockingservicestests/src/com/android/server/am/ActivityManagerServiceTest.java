@@ -195,8 +195,6 @@ import com.android.server.am.BroadcastController.StickyBroadcast;
 import com.android.server.am.ProcessList.IsolatedUidRange;
 import com.android.server.am.ProcessList.IsolatedUidRangeAllocator;
 import com.android.server.am.UidObserverController.ChangeRecord;
-import com.android.server.am.psc.OomAdjuster;
-import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessServiceRecordInternal;
 import com.android.server.appop.AppOpsService;
@@ -373,7 +371,6 @@ public class ActivityManagerServiceTest {
 
     @Before
     public void setUp() throws Exception {
-        PlatformCompatCache.resetForTesting();
         LocalServices.removeAllServicesForTest();
         LocalServices.addService(PackageManagerInternal.class, mPackageManagerInternal);
         LocalServices.addService(ActivityTaskManagerInternal.class, mActivityTaskManagerInternal);
@@ -427,9 +424,6 @@ public class ActivityManagerServiceTest {
         mHandler.setRunnablesToIgnore(
                 List.of(mAms.mUidObserverController.getDispatchRunnableForTest()));
 
-        OomAdjuster.Injector oomAdjInjector = spy(new OomAdjuster.Injector());
-        doReturn(true).when(oomAdjInjector).isChangeEnabled(anyInt(), any(), anyBoolean());
-        setFieldValue(OomAdjuster.class, mAms.mOomAdjuster, "mInjector", (Object) oomAdjInjector);
 
         // Required for updating DeviceConfig.
         InstrumentationRegistry.getInstrumentation()
@@ -444,9 +438,9 @@ public class ActivityManagerServiceTest {
 
         // Ensure certain services and constants are defined properly.
         assertEquals(USAGE_STATS_INTERACTION,
-                mAms.mConstants.USAGE_STATS_INTERACTION_INTERVAL_POST_S);
+                mAms.mConstants.USAGE_STATS_INTERACTION_INTERVAL);
         assertEquals(SERVICE_USAGE_INTERACTION,
-                mAms.mConstants.SERVICE_USAGE_INTERACTION_TIME_POST_S);
+                mAms.mConstants.SERVICE_USAGE_INTERACTION_TIME);
     }
 
     private static <T> void setFieldValue(Class<?> clazz, Object obj, String fieldName, T val) {
@@ -1171,7 +1165,6 @@ public class ActivityManagerServiceTest {
 
     @After
     public void tearDown() {
-        PlatformCompatCache.resetForTesting();
         if (mHandlerThread != null) {
             mHandlerThread.quit();
         }

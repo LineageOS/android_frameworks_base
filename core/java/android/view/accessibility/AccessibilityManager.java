@@ -50,6 +50,7 @@ import android.content.pm.ParceledListSlice;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
+import android.graphics.Rect;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
@@ -259,6 +260,23 @@ public final class AccessibilityManager {
      * @see #getRecommendedTimeoutMillis(int, int)
      */
     public static final int FLAG_CONTENT_CONTROLS = 4;
+
+    @Hide
+    public static final int MAGNIFICATION_GESTURE_EXCLUSION_TYPE_UNKNOWN = -1;
+
+    @Hide
+    public static final int MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN = 0;
+
+    /**
+     * Types of exclusion bounds used to restrict specific magnification gestures.
+     */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(prefix = { "MAGNIFICATION_GESTURE_EXCLUSION_TYPE_" }, value = {
+            MAGNIFICATION_GESTURE_EXCLUSION_TYPE_UNKNOWN,
+            MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN
+    })
+    public @interface MagnificationGestureExclusionType {}
 
     @UnsupportedAppUsage
     static final Object sInstanceSync = new Object();
@@ -2837,6 +2855,38 @@ public final class AccessibilityManager {
         }
         try {
             service.enableMagnificationAndZoomIn(displayId);
+        } catch (RemoteException re) {
+            throw re.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Sets the bounding area to exclude specific magnification gestures.
+     * The specific gestures to be blocked are determined by the provided exclusion type.
+     *
+     * <p> Note that each call to this method replaces the previous exclusion bounds for the
+     * specified type. Passing {@code null} or an empty {@link Rect} will clear the bounds.
+     *
+     * @param token An identifier to distinguish the caller requesting the exclusion.
+     * @param displayId The logical display id.
+     * @param bounds The exact bounds of the exclusion area in absolute physical screen coordinates.
+     *               Pass {@code null} or an empty {@link Rect} to clear the exclusion bounds.
+     * @param type The specific type of the magnification gesture exclusion.
+     */
+    @Hide
+    @RequiresPermission(Manifest.permission.STATUS_BAR_SERVICE)
+    public void setMagnificationGestureExclusionBounds(
+            @NonNull IBinder token, int displayId, @Nullable Rect bounds,
+            @MagnificationGestureExclusionType int type) {
+        final IAccessibilityManager service;
+        synchronized (mLock) {
+            service = getServiceLocked();
+            if (service == null) {
+                return;
+            }
+        }
+        try {
+            service.setMagnificationGestureExclusionBounds(token, displayId, bounds, type);
         } catch (RemoteException re) {
             throw re.rethrowFromSystemServer();
         }

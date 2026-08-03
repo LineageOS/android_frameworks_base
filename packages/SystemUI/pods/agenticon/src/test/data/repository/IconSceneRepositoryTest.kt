@@ -70,6 +70,7 @@ class IconSceneRepositoryTest : SysuiTestCase() {
         assertThat(underTest.shouldLoopAnimation).isTrue()
         assertThat(underTest.shouldPlayAnimation).isTrue()
         assertThat(underTest.isShowingDefaultState).isFalse()
+        assertThat(underTest.iconAnimatedAtLeastOnce).isFalse()
     }
 
     @Test
@@ -89,6 +90,7 @@ class IconSceneRepositoryTest : SysuiTestCase() {
         assertThat(underTest.shouldLoopAnimation).isFalse()
         assertThat(underTest.shouldPlayAnimation).isFalse()
         assertThat(underTest.isShowingDefaultState).isTrue()
+        assertThat(underTest.iconAnimatedAtLeastOnce).isFalse()
     }
 
     @Test
@@ -112,6 +114,15 @@ class IconSceneRepositoryTest : SysuiTestCase() {
         assertThat(underTest.clickIntent).isNull()
         assertThat(underTest.shouldLoopAnimation).isNull()
         assertThat(underTest.shouldPlayAnimation).isNull()
+    }
+
+    @Test
+    fun clearIcon_resetsHasAnimatedOnceToFalse() = kosmos.runTest {
+        underTest.iconAnimatedAtLeastOnce = true
+
+        underTest.clearIcon()
+
+        assertThat(underTest.iconAnimatedAtLeastOnce).isFalse()
     }
 
     @Test
@@ -165,6 +176,35 @@ class IconSceneRepositoryTest : SysuiTestCase() {
         underTest.updateAgentIconBounds(displayId = 2, bounds = null)
 
         assertThat(underTest.iconBounds).isEqualTo(mapOf(0 to primaryBounds))
+    }
+
+    @Test
+    fun clearAnimatedOnce_newTaskIcon_resetsHasAnimatedAtLeastOnceFalse() = kosmos.runTest {
+        underTest.iconAnimatedAtLeastOnce = true
+
+        val state =
+            AgentTaskStateModel(
+                icon = icon,
+                clickAction = fakeClickAction,
+                shouldLoopAnimation = true,
+            )
+        underTest.setToTaskIcon(state)
+        assertThat(underTest.iconAnimatedAtLeastOnce).isFalse()
+    }
+
+    @Test
+    fun clearAnimatedOnce_newDefaultIcon_resetsHasAnimatedAtLeastOnceFalse() = kosmos.runTest {
+        underTest.iconAnimatedAtLeastOnce = true
+
+        val defaultState =
+            AgentDefaultStateModel(
+                packageName = FAKE_PACKAGE,
+                userId = userRepository.getSelectedUserInfo().id,
+                icon = icon,
+                clickAction = fakeClickAction,
+            )
+        underTest.setToDefaultIcon(defaultState)
+        assertThat(underTest.iconAnimatedAtLeastOnce).isFalse()
     }
 
     companion object {

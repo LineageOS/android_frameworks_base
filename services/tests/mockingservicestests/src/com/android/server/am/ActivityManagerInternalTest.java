@@ -49,7 +49,6 @@ import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.LocalServices;
-import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.am.psc.ProcessStateController;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.wm.ActivityTaskManagerService;
@@ -103,7 +102,6 @@ public class ActivityManagerInternalTest {
 
     @Before
     public void setUp() {
-        PlatformCompatCache.resetForTesting();
         MockitoAnnotations.initMocks(this);
 
         doReturn(InstrumentationRegistry.getInstrumentation().getContext()).when(mMockInjector)
@@ -138,7 +136,6 @@ public class ActivityManagerInternalTest {
 
     @After
     public void tearDown() {
-        PlatformCompatCache.resetForTesting();
         LocalServices.removeServiceForTest(PackageManagerInternal.class);
     }
 

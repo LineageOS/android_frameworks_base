@@ -50,11 +50,10 @@ import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Process;
 import android.os.SystemClock;
-import android.util.Log;
-
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.util.Log;
 
 import androidx.test.filters.MediumTest;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -65,7 +64,6 @@ import com.android.server.LocalServices;
 import com.android.server.am.ActivityManagerService.HiddenApiSettings;
 import com.android.server.am.ActivityManagerService.Injector;
 import com.android.server.am.ProcessList.ProcStartHandler;
-import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.uri.UriGrantsManagerInternal;
@@ -136,7 +134,6 @@ public class AsyncProcessStartTest {
 
     @Before
     public void setUp() throws Exception {
-        PlatformCompatCache.resetForTesting();
         MockitoAnnotations.initMocks(this);
         mMockitoSession = mockitoSession()
                 .spyStatic(Process.class)
@@ -219,7 +216,6 @@ public class AsyncProcessStartTest {
 
     @After
     public void tearDown() throws Exception {
-        PlatformCompatCache.resetForTesting();
         if (mMockitoSession != null) {
             mMockitoSession.finishMocking();
         }

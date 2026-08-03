@@ -59,7 +59,9 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
+import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.util.jank.traceJank
+import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -84,6 +86,8 @@ fun ContentScope.IconScene(
     insetStart: Dp,
     onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
     modifier: Modifier = Modifier,
+    imageLoader: ImageLoader? = null,
+    imageLoaderCoroutineContext: CoroutineContext,
 ) {
     AgentIconContent(
         viewModel = viewModel,
@@ -91,6 +95,8 @@ fun ContentScope.IconScene(
         insetStart = insetStart,
         onAgentIconBoundsChangedForExternalApp = onAgentIconBoundsChangedForExternalApp,
         modifier = modifier.element(AgentIconStl.Elements.Icon),
+        imageLoader = imageLoader,
+        imageLoaderCoroutineContext = imageLoaderCoroutineContext,
     )
 }
 
@@ -108,6 +114,8 @@ fun AgentIconContent(
     insetStart: Dp,
     onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
     modifier: Modifier = Modifier,
+    imageLoader: ImageLoader? = null,
+    imageLoaderCoroutineContext: CoroutineContext,
 ) {
     val icon = viewModel.icon
     // TODO(b/514310130): Don't transition to scene when icon is null?
@@ -125,7 +133,12 @@ fun AgentIconContent(
                     .padding(start = insetStart)
         ) {
             Image(
-                painter = rememberIconDrawablePainter(viewModel = viewModel),
+                painter =
+                    rememberIconDrawablePainter(
+                        viewModel = viewModel,
+                        imageLoader = imageLoader,
+                        imageLoaderCoroutineContext = imageLoaderCoroutineContext,
+                    ),
                 contentDescription = icon.contentDescription,
                 colorFilter = ColorFilter.tint(iconColor),
                 modifier =
@@ -158,7 +171,11 @@ fun AgentIconContent(
 
 /** Remembers a painter for a specific [IconSceneViewModel]. */
 @Composable
-private fun rememberIconDrawablePainter(viewModel: IconSceneViewModel): Painter {
+private fun rememberIconDrawablePainter(
+    viewModel: IconSceneViewModel,
+    imageLoader: ImageLoader? = null,
+    imageLoaderCoroutineContext: CoroutineContext,
+): Painter {
     val context = LocalContext.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
@@ -168,19 +185,23 @@ private fun rememberIconDrawablePainter(viewModel: IconSceneViewModel): Painter 
 
     val drawable by
         produceState<Drawable?>(initialValue = null, viewModel.icon, context) {
-            value =
-                viewModel.loadIconDrawable(
-                    context,
-                    ImageLoaderDimensions.createSquareDimensions(sizePx),
+            val iconModel = viewModel.icon ?: return@produceState
+            value = imageLoader?.let { loader ->
+                iconModel.loadDrawable(
+                    context = context,
+                    imageLoader = loader,
+                    coroutineContext = imageLoaderCoroutineContext,
+                    dimensions = ImageLoaderDimensions.createSquareDimensions(sizePx),
                 )
+            }
         }
     val painter = rememberDrawablePainter(drawable)
     if (viewModel.shouldPlayAnimation) {
         val shouldLoopAnimation = viewModel.shouldLoopAnimation
-        DisposableEffect(painter, shouldLoopAnimation) {
+        DisposableEffect(drawable, painter, shouldLoopAnimation) {
             val loadedDrawable = drawable
             var animatedIconJob: Job? = null
-            if (loadedDrawable is Animatable) {
+            if (loadedDrawable is Animatable && !viewModel.iconAnimatedAtLeastOnce) {
                 val animationDuration =
                     if (shouldLoopAnimation) LOOPING_ICON_ANIMATION_DURATION
                     else ICON_ANIMATION_DURATION
@@ -212,6 +233,7 @@ private fun rememberIconDrawablePainter(viewModel: IconSceneViewModel): Painter 
                             delay(remainingDuration)
                         }
                     } finally {
+                        viewModel.onIconAnimated()
                         loadedDrawable.stop()
                     }
                 }

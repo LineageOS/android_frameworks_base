@@ -54,7 +54,6 @@ import com.android.server.am.Flags;
 import com.android.server.am.ProcessOomProto;
 import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.am.psc.Constants.SchedGroup;
-import com.android.server.am.psc.PlatformCompatCache.CachedCompatChangeId;
 import com.android.server.am.psc.ProcessGraph.ProcessEdge;
 import com.android.server.am.psc.ProcessGraph.ProcessNode;
 
@@ -148,14 +147,6 @@ public abstract class ProcessRecordInternal {
 
     /** Retrieves the last reported RSS (Resident Set Size) for this process. */
     public abstract long getLastRss();
-
-    /**
-     * Checks if a specific compatibility change is enabled for the process.
-     *
-     * @param cachedCompatChangeId The ID of the compatibility change to check.
-     * @return {@code true} if the change is enabled.
-     */
-    public abstract boolean hasCompatChange(@CachedCompatChangeId int cachedCompatChangeId);
 
     /** Returns true if there is an active instrumentation running in this process. */
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
@@ -771,21 +762,6 @@ public abstract class ProcessRecordInternal {
     /** Process finish attach application is pending. */
     @GuardedBy("mServiceLock")
     private boolean mPendingFinishAttach;
-
-    // Below are the cached task info for OomAdjuster only
-    private static final int VALUE_INVALID = -1;
-    private static final int VALUE_FALSE = 0;
-    private static final int VALUE_TRUE = 1;
-
-    /**
-     * Cache the return value of PlatformCompat.isChangeEnabled().
-     */
-    @GuardedBy("mServiceLock")
-    private int[] mCachedCompatChanges = new int[] {
-        VALUE_INVALID, // CACHED_COMPAT_CHANGE_PROCESS_CAPABILITY
-        VALUE_INVALID, // CACHED_COMPAT_CHANGE_CAMERA_MICROPHONE_CAPABILITY
-        VALUE_INVALID, // CACHED_COMPAT_CHANGE_USE_SHORT_FGS_USAGE_INTERACTION_TIME
-    };
 
     @GuardedBy("mServiceLock")
     private String mCachedAdjType = null;
@@ -1505,22 +1481,6 @@ public abstract class ProcessRecordInternal {
         return mHasRecentTask;
     }
 
-    /**
-     * Returns whether a specific compatibility change is enabled for the process, using a cached
-     * value or pulling it.
-     *
-     * @param cachedCompatChangeId The ID of the compatibility change to check.
-     * @return True if the change is enabled, false otherwise.
-     */
-    @GuardedBy("mServiceLock")
-    public boolean getCachedCompatChange(@CachedCompatChangeId int cachedCompatChangeId) {
-        if (mCachedCompatChanges[cachedCompatChangeId] == VALUE_INVALID) {
-            mCachedCompatChanges[cachedCompatChangeId] =
-                    hasCompatChange(cachedCompatChangeId) ? VALUE_TRUE : VALUE_FALSE;
-        }
-        return mCachedCompatChanges[cachedCompatChangeId] == VALUE_TRUE;
-    }
-
     @GuardedBy("mServiceLock")
     @OomAdjust int getCachedAdj() {
         return mCachedAdj;
@@ -1619,9 +1579,6 @@ public abstract class ProcessRecordInternal {
         mCurCapability = mSetCapability = PROCESS_CAPABILITY_NONE;
         mCurSchedGroup = mSetSchedGroup = SCHED_GROUP_BACKGROUND;
         mCurProcState = mCurRawProcState = mSetProcState = PROCESS_STATE_NONEXISTENT;
-        for (int i = 0; i < mCachedCompatChanges.length; i++) {
-            mCachedCompatChanges[i] = VALUE_INVALID;
-        }
         mHasActivities = false;
         mActivityStateFlags = ACTIVITY_STATE_FLAG_MASK_MIN_TASK_LAYER;
         mPerceptibleTaskStoppedTimeMillis = Long.MIN_VALUE;

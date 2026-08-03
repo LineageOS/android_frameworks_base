@@ -423,7 +423,7 @@ class MemoryLimiter implements AutoCloseable {
 
         final Limits withBudget(long memHigh) {
             checkArgument(memHigh >= 0, "Invalid memHigh %d", memHigh);
-            return new Limits(memHigh, this.swapHigh, this.anonSwap);
+            return new Limits(min(this.memHigh, memHigh), this.swapHigh, this.anonSwap);
         }
 
         // Return true if the single limit value A contains the limit value B.  A contains B if A
@@ -442,6 +442,11 @@ class MemoryLimiter implements AutoCloseable {
             }
         }
 
+        // Return the minimum of two values, accounting for the special limit values.
+        static long min(long a, long b) {
+            return contains(a, b) ? b : a;
+        }
+
         // Return true if the right hand side is contained within this.memHigh.  This predicate
         // allows the caller to compare a new memHigh value when swap will be ignored, without
         // creating a new Limits object.
@@ -449,10 +454,11 @@ class MemoryLimiter implements AutoCloseable {
             return contains(memHigh, rhs);
         }
 
-        // Return true if "this" contains the right hand side.  The function only evaluates the
-        // memory limit, because the swap limit is only important in ceilings.
+        // Return true if "this" contains the right hand side.
         final boolean contains(@NonNull Limits rhs) {
-            return contains(memHigh, rhs.memHigh);
+            return contains(memHigh, rhs.memHigh)
+                && contains(swapHigh, rhs.swapHigh)
+                && contains(anonSwap, rhs.anonSwap);
         }
 
         // Return a string value for a single limit.  Numeric limits are converted to MB.
@@ -559,6 +565,14 @@ class MemoryLimiter implements AutoCloseable {
             return foreground.contains(rhs.foreground)
                 && perceptible.contains(rhs.perceptible)
                 && background.contains(rhs.background);
+        }
+
+        // Return true if the proposed memory limit is within the limits of all buckets in this
+        // object.
+        final boolean contains(long proposed) {
+            return foreground.contains(proposed)
+                    && perceptible.contains(proposed)
+                    && background.contains(proposed);
         }
 
         @Override
@@ -1908,58 +1922,31 @@ class MemoryLimiter implements AutoCloseable {
                 }
             }
 
-            // Set or clear dynamic limits for the process.  This will throw an
-            // InvalidLimitsException if the new limits exceed the system limits or the manifest
-            // limits (if any).
+            // Set or clear dynamic limits for the process.  It is the caller's responsibility to
+            // ensure that the limits are valid.
             @VisibleForTesting
             void setDynamicLimits(@Nullable ProcessLimits proposed) {
                 synchronized (this) {
-                    try {
-                        if (proposed == null) {
-                            // It is always okay to clear the dynamic limits.
-                            mDynamic = null;
-                        } else {
-                            ProcessLimits reference = baseLimits(LIMIT_SOURCE_DYNAMIC);
-                            if (!reference.contains(proposed)) {
-                                throw new InvalidLimitsException(
-                                    formatSimple("limit %s out of bounds %s",
-                                            proposed.toString(), reference.toString()));
-                            }
-                            mDynamic = proposed;
-                        }
-                    } finally {
-                        computeSource();
-                    }
+                    mDynamic = proposed;
+                    computeSource();
                 }
             }
 
-            // Set or clear override limits for the process.  This will throw an
-            // InvalidLimitsException if the new limits exceed the system limits or the manifest
-            // limits (if any).  This method is only used for testing.
+            // Set or clear override limits for the process.  It is the caller's responsibility to
+            // ensure that the limits are valid. This method is only used for testing.
             @VisibleForTesting
             void setOverrideLimits(@Nullable ProcessLimits proposed) {
                 synchronized (this) {
-                    try {
-                        if (proposed == null) {
-                            mOverride = null;
-                        } else {
-                            ProcessLimits reference = baseLimits(LIMIT_SOURCE_OVERRIDE);
-                            if (!reference.contains(proposed)) {
-                                throw new InvalidLimitsException(
-                                    formatSimple("limit %s out of bounds %s",
-                                            proposed.toString(), reference.toString()));
-                            }
-                            mOverride = proposed;
-                        }
-                    } finally {
-                        computeSource();
-                    }
+                    mOverride = proposed;
+                    computeSource();
                 }
             }
 
             /**
              * Override the existing limits with the new value.  Use LIMIT_IS_IGNORED to clear the
-             * override.
+             * override.  This throws {@link InvalidLimitsException} and does not change the
+             * manual limits if the requested limit would be clipped.  LIMIT_IS_DISABLED is
+             * invalid.
              */
             @Override
             public void setManualLimit(long limit) {
@@ -1969,7 +1956,13 @@ class MemoryLimiter implements AutoCloseable {
                         setOverrideLimits(null);
                     } else {
                         Limits manual = new Limits(limit, limit);
-                        setOverrideLimits(new ProcessLimits(manual, manual, manual));
+                        ProcessLimits baseline = baseLimits(LIMIT_SOURCE_OVERRIDE);
+                        ProcessLimits proposed = new ProcessLimits(manual, manual, manual);
+                        if (!baseline.contains(proposed)) {
+                            throw new InvalidLimitsException("manual limit "
+                                    + Limits.limStr(limit) + " is too large");
+                        }
+                        setOverrideLimits(proposed);
                     }
                     refreshLimitsLocked();
                 }
@@ -1977,18 +1970,26 @@ class MemoryLimiter implements AutoCloseable {
 
             /**
              * Set a budget.  This sets the dynamic budget value.  The budget is constructed as a
-             * limit on memory that is the same in all buckets.
+             * limit on memory that is the same in all buckets.  The budget is always set but at
+             * the end, if the requested budget was clipped by enclosing limits, an
+             * {@link InvalidLimitsException} will be thrown.  LIMIT_IS_DISABLED is invalid.
              */
             @Override
             public void setBudget(long budget) {
+                boolean accepted = true;
                 synchronized (this) {
                     if (budget == LIMIT_IS_IGNORED) {
                         setDynamicLimits(null);
                     } else {
                         ProcessLimits reference = baseLimits(LIMIT_SOURCE_DYNAMIC);
+                        accepted = reference.contains(budget);
                         setDynamicLimits(reference.withBudget(budget));
                     }
                     refreshLimitsLocked();
+                }
+                if (!accepted) {
+                    throw new InvalidLimitsException("budget "
+                            + Limits.limStr(budget) + " is too large");
                 }
             }
 

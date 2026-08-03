@@ -16,11 +16,13 @@
 
 package com.android.server.wm;
 
+import static android.app.WindowConfiguration.ACTIVITY_TYPE_DREAM;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
+import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.content.pm.ActivityInfo.FLAG_SHOW_WHEN_LOCKED;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_BEHIND;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
@@ -4066,6 +4068,32 @@ public class DisplayContentTests extends WindowTestsBase {
         final InOrder inOrder = Mockito.inOrder(bottomRootTask, topRootTask);
         inOrder.verify(bottomRootTask).ensureActivitiesVisible(null);
         inOrder.verify(topRootTask).ensureActivitiesVisible(null);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALWAYS_CREATE_ROOT_TASK_FOR_DREAM)
+    public void testAlwaysCreateRootTaskForDream() {
+        assertTrue(DisplayContent.alwaysCreateRootTask(
+                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_DREAM));
+        assertTrue(DisplayContent.alwaysCreateRootTask(
+                WINDOWING_MODE_FREEFORM, ACTIVITY_TYPE_DREAM));
+        assertTrue(DisplayContent.alwaysCreateRootTask(
+                WINDOWING_MODE_MULTI_WINDOW, ACTIVITY_TYPE_DREAM));
+        assertFalse(DisplayContent.alwaysCreateRootTask(
+                WINDOWING_MODE_UNDEFINED, ACTIVITY_TYPE_DREAM));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ALWAYS_CREATE_ROOT_TASK_FOR_DREAM)
+    public void testAlwaysCreateRootTaskForDream_disabled() {
+        assertFalse(DisplayContent.alwaysCreateRootTask(
+                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_DREAM));
+        assertFalse(DisplayContent.alwaysCreateRootTask(
+                WINDOWING_MODE_FREEFORM, ACTIVITY_TYPE_DREAM));
+        assertFalse(DisplayContent.alwaysCreateRootTask(
+                WINDOWING_MODE_MULTI_WINDOW, ACTIVITY_TYPE_DREAM));
+        assertFalse(DisplayContent.alwaysCreateRootTask(
+                WINDOWING_MODE_UNDEFINED, ACTIVITY_TYPE_DREAM));
     }
 }
 

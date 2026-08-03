@@ -54,6 +54,8 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -230,7 +232,11 @@ public class NotificationStackScrollLayout
     // Record the pointerId for the MotionEvents that's outside of drawBounds
     private int mOutBoundsEventId = -1;
 
-    @Nullable private SectionOverlay mSectionOverlay;
+    @VisibleForTesting @Nullable SectionOverlay mSectionOverlay;
+    private final Matrix mSectionOverlayShaderMatrix = new Matrix();
+    private LinearGradient mSectionOverlayFadeGradient;
+
+    private float mShelfFadeHeight;
 
     private final boolean mDebugLines;
     private Paint mDebugPaint;
@@ -996,6 +1002,23 @@ public class NotificationStackScrollLayout
         mHeadsUpInset = mStatusBarHeight + res.getDimensionPixelSize(
                 R.dimen.heads_up_status_bar_padding);
         mQsScrollBoundaryPosition = SystemBarUtils.getQuickQsOffsetHeight(mContext);
+
+        if (HighlightsSectionUi.isEnabled()) {
+            mShelfFadeHeight =
+                    res.getDimensionPixelSize(R.dimen.notification_overlay_shelf_fade_height);
+
+            // We only allocate the gradient once per view (re)initialization, afterward we directly
+            // modify the matrix only.
+            mSectionOverlayFadeGradient =
+                    new LinearGradient(
+                            0,
+                            0,
+                            0,
+                            mShelfFadeHeight,
+                            new int[] {0xFF000000, 0x00000000},
+                            new float[] {0.0f, 1.0f},
+                            Shader.TileMode.CLAMP);
+        }
     }
 
     void updateSidePadding(int viewWidth) {
@@ -7339,10 +7362,6 @@ public class NotificationStackScrollLayout
         if (firstChild != null && lastChild != null) {
             float top = firstChild.getTranslationY();
             float bottom = lastChild.getTranslationY() + lastChild.getActualHeight();
-            // TODO(b/517167992): Refine the interaction between the glow and the shelf.
-            if (mShelf != null && mShelf.getVisibility() != GONE) {
-                bottom = Math.min(bottom, mShelf.getTranslationY());
-            }
 
             if (bottom > top) {
                 float left = mSidePaddings;
@@ -7350,6 +7369,8 @@ public class NotificationStackScrollLayout
 
                 Drawable drawable = mSectionOverlay.getDrawable();
                 drawable.setBounds((int) left, (int) top, (int) right, (int) bottom);
+
+                maybeFadeOverlayForShelf(bottom);
 
                 int saveCount = canvas.save();
                 applyClipToCanvas(canvas);
@@ -7360,6 +7381,38 @@ public class NotificationStackScrollLayout
         }
 
         return false;
+    }
+
+    /**
+     * If the shelf is present and the section overlay is within a certain threshold of it, apply a
+     * fade effect near the shelf so that the overlay isn't displayed directly above it.
+     *
+     * <p>This essentially creates a ribbon of height {@code notification_overlay_shelf_fade_height}
+     * at the bottom of the visible overlay, where the alpha of the overlay decays from 1 to 0 along
+     * the y-axis, so that the overlay is completely invisible where the shelf starts.
+     *
+     * @param bottom the bottom of the section overlay
+     */
+    private void maybeFadeOverlayForShelf(float bottom) {
+        if (mSectionOverlay == null) {
+            return;
+        }
+
+        boolean hasShelf = mShelf != null && mShelf.getVisibility() == VISIBLE;
+        float shelfTop = hasShelf ? mShelf.getTranslationY() : Float.MAX_VALUE;
+        float fadeStart = shelfTop - mShelfFadeHeight;
+        // The fade is meant to achieve a smoother transition when notifications are scrolled into
+        // the shelf. We cannot scroll on the lockscreen even if the shelf is present, so the
+        // overlay can always be shown without a fade there.
+        boolean shouldFade = !mAmbientState.isOnKeyguard() && hasShelf && bottom > fadeStart;
+
+        if (shouldFade) {
+            mSectionOverlayShaderMatrix.setTranslate(0f, fadeStart);
+            mSectionOverlayFadeGradient.setLocalMatrix(mSectionOverlayShaderMatrix);
+            mSectionOverlay.setCompositeShader(mSectionOverlayFadeGradient);
+        } else {
+            mSectionOverlay.setCompositeShader(null);
+        }
     }
 
     private void applyClipToCanvas(Canvas canvas) {

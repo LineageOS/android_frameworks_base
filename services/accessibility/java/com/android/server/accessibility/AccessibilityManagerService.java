@@ -2582,6 +2582,31 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                         });
     }
 
+    @Override
+    @EnforcePermission(android.Manifest.permission.STATUS_BAR_SERVICE)
+    public void setMagnificationGestureExclusionBounds(@NonNull IBinder token, int displayId,
+            @Nullable Rect bounds,
+            @AccessibilityManager.MagnificationGestureExclusionType int type) {
+        // Implement token-based multi-client region merging in a follow-up CL.
+        // For now, we only pass the bounds to the controller, replacing any existing ones.
+        setMagnificationGestureExclusionBounds_enforcePermission();
+        if (!Flags.enableMagnificationSkipTripleTapOnKeyguard()) {
+            return;
+        }
+
+        if (type == AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_UNKNOWN) {
+            throw new IllegalArgumentException("Unsupported exclusion type: " + type);
+        }
+
+        synchronized (mLock) {
+            if (getMagnificationController() != null) {
+                getMagnificationController().setMagnificationGestureExclusionBounds(
+                        displayId, type, bounds);
+            }
+        }
+    }
+
+
     /**
      * Called when a gesture is detected on a display by the framework.
      *
@@ -2881,6 +2906,9 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             mCurrentUserId = userId;
             AccessibilityUserState userState = getCurrentUserStateLocked();
             userState.setPermittedAccessibilityServicesLocked(permittedServices);
+
+            cleanUpRequireShortcutServicesFromSettingsLocked(
+                    userState, parsedAccessibilityServiceInfos);
 
             readConfigurationForUserStateLocked(userState,
                     parsedAccessibilityServiceInfos, parsedAccessibilityShortcutInfos,
@@ -3467,6 +3495,35 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         }
         mTempComponentNameSet.clear();
         return false;
+    }
+
+    @GuardedBy("mLock")
+    private void cleanUpRequireShortcutServicesFromSettingsLocked(
+            AccessibilityUserState userState,
+            List<AccessibilityServiceInfo> parsedAccessibilityServiceInfos) {
+        if (!android.view.accessibility.Flags.newShortcutLifecycle()) {
+            return;
+        }
+        mTempComponentNameSet.clear();
+        readComponentNamesFromSettingLocked(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                userState.mUserId, mTempComponentNameSet);
+
+        boolean settingsMutated = false;
+        final int size = parsedAccessibilityServiceInfos.size();
+        for (int i = 0; i < size; i++) {
+            final AccessibilityServiceInfo info = parsedAccessibilityServiceInfos.get(i);
+            if ((info.flags & FLAG_REQUIRE_SHORTCUT) != 0) {
+                if (mTempComponentNameSet.remove(info.getComponentName())) {
+                    settingsMutated = true;
+                }
+            }
+        }
+
+        if (settingsMutated) {
+            persistComponentNamesToSettingLocked(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                    mTempComponentNameSet, userState.mUserId);
+        }
+        mTempComponentNameSet.clear();
     }
 
     private boolean readTouchExplorationGrantedAccessibilityServicesLocked(

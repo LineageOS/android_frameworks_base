@@ -239,7 +239,6 @@ public class CapabilityControllerTest {
         final TestProcessNode node = new TestProcessNode.Builder()
                 .withHasForegroundServices(true)
                 .addService(service)
-                .withCachedCompatChangeCameraMicrophoneCapability(true)
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
@@ -247,20 +246,6 @@ public class CapabilityControllerTest {
                 PROCESS_CAPABILITY_FOREGROUND_CAMERA | PROCESS_CAPABILITY_FOREGROUND_MICROPHONE);
     }
 
-    @Test
-    public void testEvaluateForegroundServicePolicy_FgsWithCompatDisabled_GrantsCameraMic() {
-        // No specific FGS type, but compat change is off.
-        final TestServiceRecord service = new TestServiceRecord.Builder().build();
-        final TestProcessNode node = new TestProcessNode.Builder()
-                .withHasForegroundServices(true)
-                .addService(service)
-                .withCachedCompatChangeCameraMicrophoneCapability(false)
-                .build();
-        final ProcessEdge edge = new ProcessEdge(node);
-
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(
-                PROCESS_CAPABILITY_FOREGROUND_CAMERA | PROCESS_CAPABILITY_FOREGROUND_MICROPHONE);
-    }
 
     @Test
     @RequiresFlagsEnabled(android.media.audio.Flags.FLAG_RO_FOREGROUND_AUDIO_CONTROL)
@@ -285,7 +270,6 @@ public class CapabilityControllerTest {
                 .addService(service1)
                 .addService(service2)
                 .addService(service3)
-                .withCachedCompatChangeCameraMicrophoneCapability(true)
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
@@ -585,7 +569,6 @@ public class CapabilityControllerTest {
     public void testEvaluateServiceBindingEdge_WaivePriority_GrantsOnlyDefault() {
         final TestProcessNode source = new TestProcessNode.Builder()
                 .withCurProcState(PROCESS_STATE_TOP)
-                .withCachedCompatChangeProcessCapability(false)
                 .build();
 
         final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
@@ -631,59 +614,6 @@ public class CapabilityControllerTest {
         assertThat(edge.evaluateCapabilityFilter()).isEqualTo(PROCESS_CAPABILITY_ALL);
     }
 
-    @Test
-    public void testEvaluateTopSourcePolicy_TopSourceNoCompatChange_GrantsAll() {
-        final TestProcessNode source = new TestProcessNode.Builder()
-                .withCurProcState(PROCESS_STATE_TOP)
-                .withCachedCompatChangeProcessCapability(false)
-                .build();
-        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
-                .withSource(source)
-                .build();
-
-        assertThat(edge.evaluateCapabilityFilter()).isEqualTo(PROCESS_CAPABILITY_ALL);
-    }
-
-    @Test
-    public void testEvaluateTopSourcePolicy_TopSourceWithCompatChange_NotAll() {
-        final TestProcessNode source = new TestProcessNode.Builder()
-                .withCurProcState(PROCESS_STATE_TOP)
-                .withCachedCompatChangeProcessCapability(true)
-                .build();
-        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
-                .withSource(source)
-                .build();
-
-        assertThat(edge.evaluateCapabilityFilter()).isNotEqualTo(PROCESS_CAPABILITY_ALL);
-    }
-
-    @Test
-    public void testEvaluateTopSourcePolicy_TopSourceNotForeground_NotAll() {
-        final TestProcessNode source = new TestProcessNode.Builder()
-                .withCurProcState(PROCESS_STATE_TOP)
-                .withCachedCompatChangeProcessCapability(false)
-                .build();
-        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
-                .withSource(source)
-                .withFlags(Context.BIND_NOT_FOREGROUND)
-                .build();
-
-        assertThat(edge.evaluateCapabilityFilter()).isNotEqualTo(PROCESS_CAPABILITY_ALL);
-    }
-
-    @Test
-    public void testEvaluateTopSourcePolicy_TopSourceImportantBackground_NotAll() {
-        final TestProcessNode source = new TestProcessNode.Builder()
-                .withCurProcState(PROCESS_STATE_TOP)
-                .withCachedCompatChangeProcessCapability(false)
-                .build();
-        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
-                .withSource(source)
-                .withFlags(Context.BIND_IMPORTANT_BACKGROUND)
-                .build();
-
-        assertThat(edge.evaluateCapabilityFilter()).isNotEqualTo(PROCESS_CAPABILITY_ALL);
-    }
 
     @Test
     public void testEvaluateNetworkPolicy_HasPowerNetworkFlag_GrantsPowerNetwork() {

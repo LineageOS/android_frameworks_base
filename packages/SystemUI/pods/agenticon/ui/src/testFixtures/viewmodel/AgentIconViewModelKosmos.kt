@@ -33,8 +33,6 @@ val Kosmos.iconSceneViewModelImpl by Kosmos.Fixture {
     IconSceneViewModelImpl(
         interactor = iconSceneInteractor,
         agentIconViewModelHelper = agentIconViewModelHelper,
-        imageLoader = imageLoader,
-        uiBackgroundCoroutineContext = backgroundCoroutineContext,
         egressInteractor = agentEgressInteractor,
     )
 }
@@ -68,3 +66,5 @@ val Kosmos.agentIconViewModelFactory: AgentIconViewModel.Factory by Kosmos.Fixtu
         }
     }
 }
+
+val Kosmos.fakeIconSceneViewModel by Kosmos.Fixture { FakeIconSceneViewModel() }

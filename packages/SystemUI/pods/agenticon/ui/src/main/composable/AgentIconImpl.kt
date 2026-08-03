@@ -39,9 +39,17 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
+import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.graphics.ImageLoader
 import javax.inject.Inject
+import kotlin.coroutines.CoroutineContext
 
-class AgentIconImpl @Inject constructor() : AgentIcon {
+class AgentIconImpl
+@Inject
+constructor(
+    private val imageLoader: ImageLoader? = null,
+    @Background private val backgroundCoroutineContext: CoroutineContext,
+) : AgentIcon {
     @Composable
     override fun Content(
         viewModel: AgentIconViewModel,
@@ -58,6 +66,8 @@ class AgentIconImpl @Inject constructor() : AgentIcon {
             onAgentIconWidthChangedForStatusBar = onAgentIconWidthChangedForStatusBar,
             onAgentIconBoundsChangedForExternalApp = onAgentIconBoundsChangedForExternalApp,
             modifier = modifier,
+            imageLoader = imageLoader,
+            imageLoaderCoroutineContext = backgroundCoroutineContext,
         )
     }
 
@@ -73,6 +83,8 @@ class AgentIconImpl @Inject constructor() : AgentIcon {
             insetStart = 0.dp,
             onAgentIconBoundsChangedForExternalApp = {},
             modifier = modifier,
+            imageLoader = imageLoader,
+            imageLoaderCoroutineContext = backgroundCoroutineContext,
         )
     }
 }
@@ -86,6 +98,8 @@ private fun AgentUi(
     onAgentIconWidthChangedForStatusBar: (Dp) -> Unit,
     onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
     modifier: Modifier = Modifier,
+    imageLoader: ImageLoader? = null,
+    imageLoaderCoroutineContext: CoroutineContext,
 ) {
     val density = LocalDensity.current
     val view = LocalView.current
@@ -161,6 +175,8 @@ private fun AgentUi(
                             )
                         }
                     },
+                imageLoader = imageLoader,
+                imageLoaderCoroutineContext = imageLoaderCoroutineContext,
             )
         }
 

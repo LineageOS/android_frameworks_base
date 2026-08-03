@@ -16,7 +16,6 @@
 
 package com.android.server.input;
 
-import static android.companion.virtualdevice.flags.Flags.supportSingleAppMirroring;
 import static android.os.IServiceManager.DUMP_FLAG_PRIORITY_CRITICAL;
 import static android.provider.DeviceConfig.NAMESPACE_INPUT_NATIVE_BOOT;
 import static android.view.KeyEvent.KEYCODE_UNKNOWN;
@@ -48,10 +47,10 @@ import android.graphics.PixelFormat;
 import android.graphics.PointF;
 import android.gui.StalledTransactionInfo;
 import android.hardware.SensorPrivacyManager;
-import android.hardware.devicestate.DeviceState;
-import android.hardware.devicestate.DeviceStateManager;
 import android.hardware.SensorPrivacyManager.Sensors;
 import android.hardware.SensorPrivacyManagerInternal;
+import android.hardware.devicestate.DeviceState;
+import android.hardware.devicestate.DeviceStateManager;
 import android.hardware.display.DisplayManagerInternal;
 import android.hardware.display.DisplayTopologyGraph;
 import android.hardware.display.DisplayViewport;
@@ -1518,8 +1517,14 @@ public class InputManagerService extends IInputManager.Stub
         mNative.setInputDispatchMode(enabled, frozen);
     }
 
-    public void setSystemUiLightsOut(boolean lightsOut) {
-        mNative.setSystemUiLightsOut(lightsOut);
+    /**
+     * Sets whether System UI is in "lights out" mode on the specified display.
+     *
+     * @param displayId The ID of the display
+     * @param lightsOut True if lights out mode is active, false otherwise.
+     */
+    public void setSystemUiLightsOut(int displayId, boolean lightsOut) {
+        mNative.setSystemUiLightsOut(displayId, lightsOut);
     }
 
     /**

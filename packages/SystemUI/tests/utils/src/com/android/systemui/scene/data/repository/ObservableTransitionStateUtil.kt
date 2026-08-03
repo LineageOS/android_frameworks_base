@@ -33,32 +33,43 @@ fun ObservableTransitionState.toTransitionState(): TransitionState {
         is ObservableTransitionState.Transition -> {
             when (this) {
                 is ObservableTransitionState.Transition.ChangeScene ->
-                    object :
-                            TransitionState.Transition.ChangeScene(
-                                fromScene = fromScene,
-                                toScene = toScene,
-                            ) {
-                            override val currentScene: SceneKey
-                                get() = runBlocking { this@toTransitionState.currentScene.first() }
+                    if (fromScene == toScene) {
+                        return TransitionState.Idle(fromScene, currentOverlays)
+                    } else {
+                        object :
+                                TransitionState.Transition.ChangeScene(
+                                    fromScene = fromScene,
+                                    toScene = toScene,
+                                ) {
+                                override val currentScene: SceneKey
+                                    get() = runBlocking {
+                                        this@toTransitionState.currentScene.first()
+                                    }
 
-                            override val progress: Float
-                                get() = runBlocking { this@toTransitionState.progress.first() }
+                                override val progress: Float
+                                    get() = runBlocking { this@toTransitionState.progress.first() }
 
-                            override val progressVelocity: Float = 0f
+                                override val progressVelocity: Float = 0f
 
-                            override val isInitiatedByUserInput: Boolean
-                                get() = this@toTransitionState.isInitiatedByUserInput
+                                override val isInitiatedByUserInput: Boolean
+                                    get() = this@toTransitionState.isInitiatedByUserInput
 
-                            override val isUserInputOngoing: Boolean
-                                get() = runBlocking {
-                                    this@toTransitionState.isUserInputOngoing.first()
-                                }
+                                override val isUserInputOngoing: Boolean
+                                    get() = runBlocking {
+                                        this@toTransitionState.isUserInputOngoing.first()
+                                    }
 
-                            override suspend fun run() {}
+                                override suspend fun run() {}
 
-                            override fun freezeAndAnimateToCurrentState() {}
-                        }
-                        .also { it.setCurrentOverlaysWhenTransitionStarted(currentOverlays) }
+                                override fun freezeAndAnimateToCurrentState() {}
+                            }
+                            .also {
+                                it.setCurrentSceneWhenTransitionStarted(
+                                    runBlocking { currentScene.first() }
+                                )
+                                it.setCurrentOverlaysWhenTransitionStarted(currentOverlays)
+                            }
+                    }
 
                 is ObservableTransitionState.Transition.ShowOrHideOverlay ->
                     object :
@@ -91,10 +102,10 @@ fun ObservableTransitionState.toTransitionState(): TransitionState {
                                 get() = true
                         }
                         .also {
+                            it.setCurrentSceneWhenTransitionStarted(currentScene)
                             it.setCurrentOverlaysWhenTransitionStarted(
                                 runBlocking { currentOverlays.first() }
                             )
-                            it.setCurrentSceneWhenTransitionStarted(runBlocking { currentScene })
                         }
 
                 is ObservableTransitionState.Transition.ReplaceOverlay ->
@@ -124,10 +135,10 @@ fun ObservableTransitionState.toTransitionState(): TransitionState {
                                 get() = fromOverlay
                         }
                         .also {
+                            it.setCurrentSceneWhenTransitionStarted(currentScene)
                             it.setCurrentOverlaysWhenTransitionStarted(
                                 runBlocking { currentOverlays.first() }
                             )
-                            it.setCurrentSceneWhenTransitionStarted(runBlocking { currentScene })
                         }
             }
         }
