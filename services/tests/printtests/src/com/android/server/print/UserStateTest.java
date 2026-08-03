@@ -310,6 +310,7 @@ public class UserStateTest {
         mUserState.onPrintJobStateChanged(job2);
 
         assertThat(mStateStore.hasPrintJobsToPrune()).isFalse();
+        verify(mMockSpooler).setHasActivePrintJobs(false);
     }
 
     @Test
@@ -327,6 +328,7 @@ public class UserStateTest {
         mUserState.removeObsoletePrintJobs();
 
         assertThat(mStateStore.hasPrintJobsToPrune()).isTrue();
+        verify(mMockSpooler).setHasActivePrintJobs(true);
     }
 
     @Test
@@ -341,5 +343,6 @@ public class UserStateTest {
         mUserState.removeObsoletePrintJobs();
 
         assertThat(mStateStore.hasPrintJobsToPrune()).isFalse();
+        verify(mMockSpooler).setHasActivePrintJobs(false);
     }
 }

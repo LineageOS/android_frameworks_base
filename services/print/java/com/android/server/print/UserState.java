@@ -277,7 +277,7 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
                         }
                     }
                 }
-                mUserStateStore.writeHasPrintJobs(hasPrintJobsLocked());
+                updateHasActivePrintJobsLocked(hasPrintJobsLocked());
             }
         }
     }
@@ -286,6 +286,12 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
     // persistent state for failed jobs (allowing users to restart or cancel them).
     private static boolean isTerminalState(int state) {
         return state == PrintJobInfo.STATE_COMPLETED || state == PrintJobInfo.STATE_CANCELED;
+    }
+
+    @GuardedBy("mLock")
+    private void updateHasActivePrintJobsLocked(boolean hasActiveJobs) {
+        mUserStateStore.writeHasPrintJobs(hasActiveJobs);
+        mSpooler.setHasActivePrintJobs(hasActiveJobs);
     }
 
     @GuardedBy("mLock")
@@ -336,7 +342,7 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
             if (Flags.skipUnneededPrintCleanup()) {
                 synchronized (mLock) {
                     mActivePrintJobs.add(printJob.getId());
-                    mUserStateStore.writeHasPrintJobs(true);
+                    updateHasActivePrintJobsLocked(true);
                 }
             }
 
@@ -800,7 +806,7 @@ final class UserState implements PrintSpoolerCallbacks, PrintServiceCallbacks,
                 } else {
                     mActivePrintJobs.add(printJob.getId());
                 }
-                mUserStateStore.writeHasPrintJobs(hasPrintJobsLocked());
+                updateHasActivePrintJobsLocked(hasPrintJobsLocked());
             }
         }
         Handler.getMain().sendMessage(obtainMessage(
