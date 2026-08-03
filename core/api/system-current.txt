@@ -3030,6 +3030,52 @@ package android.app.people {
     method @NonNull public android.app.people.Operator.Builder setReduce(boolean);
   }
 
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class PeopleEvent implements android.os.Parcelable {
+    method public int describeContents();
+    method public long getEventTimeMillis();
+    method @NonNull public java.util.List<android.app.people.PeopleEvent.Subject> getSubjects();
+    method public int getType();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.people.PeopleEvent> CREATOR;
+    field public static final int POSITION_COLUMN = 2; // 0x2
+    field public static final int POSITION_ROW = 1; // 0x1
+    field public static final int TYPE_CLICK = 2; // 0x2
+    field public static final int TYPE_DESELECT = 4; // 0x4
+    field public static final int TYPE_DISMISS = 3; // 0x3
+    field public static final int TYPE_SHOW = 1; // 0x1
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class PeopleEvent.Builder {
+    ctor public PeopleEvent.Builder(int);
+    method @NonNull public android.app.people.PeopleEvent build();
+    method @NonNull public android.app.people.PeopleEvent.Builder setEventTimeMillis(long);
+    method @NonNull public android.app.people.PeopleEvent.Builder setSubjects(@NonNull java.util.List<android.app.people.PeopleEvent.Subject>);
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class PeopleEvent.Subject implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public android.app.people.EntityId getId();
+    method @NonNull public java.util.Map<Integer, Integer> getPosition();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.people.PeopleEvent.Subject> CREATOR;
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public static final class PeopleEvent.Subject.Builder {
+    ctor public PeopleEvent.Subject.Builder(@NonNull android.app.people.EntityId);
+    method @NonNull public android.app.people.PeopleEvent.Subject build();
+    method @NonNull public android.app.people.PeopleEvent.Subject.Builder setPosition(@NonNull java.util.Map<Integer, Integer>);
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class PeopleEventSessionId implements android.os.Parcelable {
+    ctor public PeopleEventSessionId(@NonNull String, @NonNull android.app.people.GetPeopleByIdResponse);
+    ctor public PeopleEventSessionId(@NonNull String, @NonNull android.app.people.ListTopPeopleResponse);
+    method public int describeContents();
+    method @NonNull public String getId();
+    method public long getInferenceTimeMillis();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.people.PeopleEventSessionId> CREATOR;
+  }
+
   @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class PeopleInferenceConfig implements android.os.Parcelable {
     method public int describeContents();
     method @Nullable public android.app.people.RankingSpec getRankingSpec();
@@ -3042,6 +3088,12 @@ package android.app.people {
     ctor public PeopleInferenceConfig.Builder(@NonNull String);
     method @NonNull public android.app.people.PeopleInferenceConfig build();
     method @NonNull public android.app.people.PeopleInferenceConfig.Builder setRankingSpec(@Nullable android.app.people.RankingSpec);
+  }
+
+  @FlaggedApi("android.app.people.flags.enable_pwm_service") public final class PeopleInferenceException extends RuntimeException {
+    ctor public PeopleInferenceException(@NonNull String);
+    ctor public PeopleInferenceException(@NonNull String, @NonNull Throwable);
+    ctor public PeopleInferenceException(@NonNull Throwable);
   }
 
   @RestrictedForEnvironment(environments="SDK Runtime", from=android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) public final class PeopleManager {
