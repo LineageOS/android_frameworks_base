@@ -42,6 +42,7 @@ import static com.android.server.uri.UriGrantsMockContext.USER_SECONDARY;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -630,6 +631,57 @@ public class UriGrantsManagerServiceTest {
         } finally {
             fis.close();
         }
+    }
+
+    @Test
+    public void testNeededUriGrants_retainAll() {
+        final Uri uri1 = Uri.parse("content://com.example.provider/1");
+        final Uri uri2 = Uri.parse("content://com.example.provider/2");
+        final Uri uri3 = Uri.parse("content://com.example.provider/3");
+
+        final GrantUri grantUri1 = new GrantUri(USER_PRIMARY, uri1, FLAG_READ);
+        final GrantUri grantUri2 = new GrantUri(USER_PRIMARY, uri2, FLAG_READ);
+        final GrantUri grantUri3 = new GrantUri(USER_PRIMARY, uri3, FLAG_READ);
+
+        // Test null case on other
+        NeededUriGrants a = new NeededUriGrants(PKG_SOCIAL, UID_PRIMARY_SOCIAL, FLAG_READ);
+        a.uris.add(grantUri1);
+        assertTrue(a.retainAll(null));
+        assertTrue(a.isEmpty());
+
+        // Test empty intersection
+        a = new NeededUriGrants(PKG_SOCIAL, UID_PRIMARY_SOCIAL, FLAG_READ);
+        NeededUriGrants b = new NeededUriGrants(PKG_SOCIAL, UID_PRIMARY_SOCIAL, FLAG_READ);
+        a.uris.add(grantUri1);
+        b.uris.add(grantUri2);
+        assertTrue(a.retainAll(b));
+        assertTrue(a.isEmpty());
+
+        // Test non-empty intersection
+        a = new NeededUriGrants(PKG_SOCIAL, UID_PRIMARY_SOCIAL, FLAG_READ);
+        b = new NeededUriGrants(PKG_SOCIAL, UID_PRIMARY_SOCIAL, FLAG_READ);
+        a.uris.add(grantUri1);
+        a.uris.add(grantUri2);
+        b.uris.add(grantUri2);
+        b.uris.add(grantUri3);
+
+        assertTrue(a.retainAll(b));
+        assertFalse(a.isEmpty());
+        assertEquals(1, a.uris.size());
+        assertTrue(a.uris.contains(grantUri2));
+        assertFalse(a.uris.contains(grantUri1));
+        assertFalse(a.uris.contains(grantUri3));
+
+        // Test no change intersection
+        a = new NeededUriGrants(PKG_SOCIAL, UID_PRIMARY_SOCIAL, FLAG_READ);
+        b = new NeededUriGrants(PKG_SOCIAL, UID_PRIMARY_SOCIAL, FLAG_READ);
+        a.uris.add(grantUri1);
+        b.uris.add(grantUri1);
+        b.uris.add(grantUri2);
+        assertFalse(a.retainAll(b));
+        assertFalse(a.isEmpty());
+        assertEquals(1, a.uris.size());
+        assertTrue(a.uris.contains(grantUri1));
     }
 
     private String readFileToString(File file) throws Exception {

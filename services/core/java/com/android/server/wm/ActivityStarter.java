@@ -453,6 +453,7 @@ class ActivityStarter {
         PendingIntentRecord originatingPendingIntent;
         boolean allowBalExemptionForSystemProcess;
         boolean freezeScreen;
+        int requestHashCode;
 
         final StringBuilder logMessage = new StringBuilder();
 
@@ -554,6 +555,7 @@ class ActivityStarter {
             freezeScreen = false;
             errorCallbackToken = null;
             mOriginalCallerUid = DEFAULT_REAL_CALLING_UID;
+            requestHashCode = 0;
         }
 
         /**
@@ -600,6 +602,7 @@ class ActivityStarter {
             freezeScreen = request.freezeScreen;
             errorCallbackToken = request.errorCallbackToken;
             mOriginalCallerUid = request.mOriginalCallerUid;
+            requestHashCode = request.requestHashCode;
         }
 
         /**
@@ -691,7 +694,8 @@ class ActivityStarter {
                 final String targetPkg = activityInfo.applicationInfo.packageName;
                 if (android.security.Flags.contentUriPermissionApis()) {
                     final int permission = activityInfo.requireContentUriPermissionFromCaller;
-                    final int requestHash = this.hashCode();
+                    final int requestHash = requestHashCode != 0
+                            ? requestHashCode : this.hashCode();
                     intentGrants = service.mUgmInternal.checkGrantUriPermissionFromIntent(intent,
                             resolvedCallingUid, targetPkg, targetUserId, permission, requestHash);
                     if (android.security.Flags.fixWmDeadlockInContentUriPermissionApis()) {
@@ -706,16 +710,26 @@ class ActivityStarter {
                         // ActivityRecord#validateAndAddPrecomputedCallerInfo depending on the
                         // caller type.
                     }
-                    if (intentCreatorUid != DEFAULT_INTENT_CREATOR_UID) {
+                    if (intentCreatorUid != DEFAULT_INTENT_CREATOR_UID && intentGrants != null) {
                         try {
                             final NeededUriGrants creatorIntentGrants = service.mUgmInternal
                                     .checkGrantUriPermissionFromIntent(intent, intentCreatorUid,
-                                            targetPkg, targetUserId, permission, requestHash);
-                            // Only both calling UID and creator UID has permission to grant uri,
-                            // then we grant uri permission to intentGrants. Otherwise, we clear
-                            // intentGrants.
-                            if (intentGrants == null || creatorIntentGrants == null) {
-                                intentGrants = null;
+                                             targetPkg, targetUserId, permission, requestHash);
+                            // Only URIs common to both the calling UID and creator UID are granted.
+                            if (android.security.Flags.fixIntentRedirectUriGrantIntersection()) {
+                                if (intentGrants.retainAll(creatorIntentGrants)) {
+                                    NeededUriGrants.logStrippedUriGrants(targetPkg,
+                                            activityInfo.getUid(), intentCreatorUid,
+                                            intentCreatorPackage, resolvedCallingUid,
+                                            resolvedCallingPackage);
+                                }
+                                if (intentGrants.isEmpty()) {
+                                    intentGrants = null;
+                                }
+                            } else {
+                                if (creatorIntentGrants == null) {
+                                    intentGrants = null;
+                                }
                             }
                         } catch (SecurityException securityException) {
                             logAndThrowExceptionForIntentRedirect(service.mContext,
@@ -732,11 +746,21 @@ class ActivityStarter {
                             final NeededUriGrants creatorIntentGrants = service.mUgmInternal
                                     .checkGrantUriPermissionFromIntent(intent, intentCreatorUid,
                                             targetPkg, targetUserId);
-                            // Only both calling UID and creator UID has permission to grant uri,
-                            // then we grant uri permission to intentGrants. Otherwise, we clear
-                            // intentGrants.
-                            if (intentGrants == null || creatorIntentGrants == null) {
-                                intentGrants = null;
+                            // Only URIs common to both the calling UID and creator UID are granted.
+                            if (android.security.Flags.fixIntentRedirectUriGrantIntersection()) {
+                                if (intentGrants.retainAll(creatorIntentGrants)) {
+                                    NeededUriGrants.logStrippedUriGrants(targetPkg,
+                                            activityInfo.getUid(), intentCreatorUid,
+                                            intentCreatorPackage, resolvedCallingUid,
+                                            resolvedCallingPackage);
+                                }
+                                if (intentGrants.isEmpty()) {
+                                    intentGrants = null;
+                                }
+                            } else {
+                                if (creatorIntentGrants == null) {
+                                    intentGrants = null;
+                                }
                             }
                         } catch (SecurityException securityException) {
                             logAndThrowExceptionForIntentRedirect(service.mContext,
@@ -991,7 +1015,9 @@ class ActivityStarter {
                 mRequest.activityInfo != null ? mRequest.activityInfo.name : null;
         final boolean isStartActivityForResult =
                 isSuccessfulLaunch && launchingRecord.resultTo != null;
-        mService.mUgmInternal.notifyActivityLaunchRequestCompleted(mRequest.hashCode(),
+        final int requestHash = mRequest.requestHashCode != 0
+                ? mRequest.requestHashCode : mRequest.hashCode();
+        mService.mUgmInternal.notifyActivityLaunchRequestCompleted(requestHash,
                 isSuccessfulLaunch, intentAction, mRequest.realCallingUid, callerActivityName,
                 calleeUid, calleeActivityName, isStartActivityForResult);
     }
@@ -3555,6 +3581,11 @@ class ActivityStarter {
 
     ActivityStarter setIntentGrants(NeededUriGrants intentGrants) {
         mRequest.intentGrants = intentGrants;
+        return this;
+    }
+
+    ActivityStarter setRequestHashCode(int requestHashCode) {
+        mRequest.requestHashCode = requestHashCode;
         return this;
     }
 

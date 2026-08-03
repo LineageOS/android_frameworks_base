@@ -206,6 +206,16 @@ flag {
 }
 
 flag {
+    name: "fix_intent_redirect_uri_grant_intersection"
+    namespace: "responsible_apis"
+    description: "Perform strict per-URI intersection on granted URIs during intent-redirect hardening dual-check."
+    bug: "527036444"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_wm_deadlock_in_content_uri_permission_apis"
     namespace: "responsible_apis"
     description: "Flag for the WindowManager deadlock fix for content URI permission APIs"
