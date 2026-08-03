@@ -584,7 +584,8 @@ public class BroadcastSkipPolicy {
         // Ensure that broadcasts are only sent to other apps if they are explicitly marked as
         // exported, or are System level broadcasts
         final int originalCallingUid = r.sticky ? r.originalStickyCallingUid : r.callingUid;
-        if (!filter.exported && checkComponentPermission(null, r.callingPid,
+        final int originalCallingPid = r.sticky ? Process.INVALID_PID : r.callingPid;
+        if (!filter.exported && checkComponentPermission(null, originalCallingPid,
                 originalCallingUid, filter.receiverList.uid, filter.exported)
                 != PackageManager.PERMISSION_GRANTED) {
             return "Exported Denial: sending "
