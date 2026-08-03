@@ -642,6 +642,8 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         mMenuViewController.updateMenu(bubble);
         if (mBubble != null) {
             getHandleView().setContentDescription(mBubble.getAppName());
+            setAccessibilityPaneTitle(mContext.getString(R.string.bubble_accessibility_pane_title,
+                    mBubble.getAppName()));
         }
     }
 
