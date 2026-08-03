@@ -2174,4 +2174,116 @@ public class RootWindowContainerTests extends WindowTestsBase {
                         anyBoolean(),
                         eq(true) /* onTop */);
     }
+
+    @Test
+    public void testStartHomeOnDisplay_hsumUser0_secondaryNotOnTop() {
+        final TestDisplayContent secondDisplay =
+                new TestDisplayContent.Builder(mAtm, 1000, 1500).setSystemDecorations(true).build();
+
+        // HSUM and User 0
+        spyOn(mWm.mUmInternal);
+        doReturn(true).when(mWm.mUmInternal).isHeadlessSystemUserMode();
+
+        // Home activity starts on secondary display
+        final ActivityInfo aInfoSecondary = getFakeHomeActivityInfo(false /* primaryHome*/);
+        doReturn(aInfoSecondary).when(mRootWindowContainer).resolveHomeActivity(anyInt(), any());
+
+        doReturn(true)
+                .when(mRootWindowContainer)
+                .startHomeOnTaskDisplayArea(
+                        anyInt(), anyString(), any(), anyBoolean(), anyBoolean(), anyBoolean());
+
+        mRootWindowContainer.mCurrentUser = UserHandle.USER_SYSTEM;
+        mRootWindowContainer.startHomeOnDisplay(
+                UserHandle.USER_SYSTEM, "test", secondDisplay.mDisplayId);
+
+        // Verify that onTop == false was passed to startHomeOnTaskDisplayArea because it should not
+        // be on top for User 0 in HSUM (login screen).
+        final TaskDisplayArea expectedTda = secondDisplay.getDefaultTaskDisplayArea();
+        verify(mRootWindowContainer)
+                .startHomeOnTaskDisplayArea(
+                        eq(UserHandle.USER_SYSTEM),
+                        anyString(),
+                        eq(expectedTda),
+                        anyBoolean(),
+                        anyBoolean(),
+                        eq(false) /* onTop */);
+    }
+
+    @Test
+    public void testStartHomeOnDisplay_hsumNotUser0_secondaryOnTop() {
+        final TestDisplayContent secondDisplay =
+                new TestDisplayContent.Builder(mAtm, 1000, 1500).setSystemDecorations(true).build();
+
+        // HSUM but NOT User 0
+        spyOn(mWm.mUmInternal);
+        doReturn(true).when(mWm.mUmInternal).isHeadlessSystemUserMode();
+
+        // Keyguard is NOT showing
+        final KeyguardController keyguardController = mSupervisor.getKeyguardController();
+        spyOn(keyguardController);
+        doReturn(false).when(keyguardController).isKeyguardShowing(eq(DEFAULT_DISPLAY));
+
+        // Home activity starts on secondary display
+        final ActivityInfo aInfoSecondary = getFakeHomeActivityInfo(false /* primaryHome*/);
+        doReturn(aInfoSecondary).when(mRootWindowContainer).resolveHomeActivity(anyInt(), any());
+
+        doReturn(true)
+                .when(mRootWindowContainer)
+                .startHomeOnTaskDisplayArea(
+                        anyInt(), anyString(), any(), anyBoolean(), anyBoolean(), anyBoolean());
+
+        mRootWindowContainer.mCurrentUser = 10;
+        mRootWindowContainer.startHomeOnDisplay(10, "test", secondDisplay.mDisplayId);
+
+        // Verify that onTop == true
+        final TaskDisplayArea expectedTda = secondDisplay.getDefaultTaskDisplayArea();
+        verify(mRootWindowContainer)
+                .startHomeOnTaskDisplayArea(
+                        eq(10),
+                        anyString(),
+                        eq(expectedTda),
+                        anyBoolean(),
+                        anyBoolean(),
+                        eq(true) /* onTop */);
+    }
+
+    @Test
+    public void testStartHomeOnDisplay_notHsumUser0_secondaryOnTop() {
+        final TestDisplayContent secondDisplay =
+                new TestDisplayContent.Builder(mAtm, 1000, 1500).setSystemDecorations(true).build();
+
+        // NOT HSUM but User 0
+        spyOn(mWm.mUmInternal);
+        doReturn(false).when(mWm.mUmInternal).isHeadlessSystemUserMode();
+
+        // Keyguard is NOT showing
+        final KeyguardController keyguardController = mSupervisor.getKeyguardController();
+        spyOn(keyguardController);
+        doReturn(false).when(keyguardController).isKeyguardShowing(eq(DEFAULT_DISPLAY));
+
+        // Home activity starts on secondary display
+        final ActivityInfo aInfoSecondary = getFakeHomeActivityInfo(false /* primaryHome*/);
+        doReturn(aInfoSecondary).when(mRootWindowContainer).resolveHomeActivity(anyInt(), any());
+
+        doReturn(true)
+                .when(mRootWindowContainer)
+                .startHomeOnTaskDisplayArea(
+                        anyInt(), anyString(), any(), anyBoolean(), anyBoolean(), anyBoolean());
+
+        mRootWindowContainer.mCurrentUser = UserHandle.USER_SYSTEM;
+        mRootWindowContainer.startHomeOnDisplay(
+                UserHandle.USER_SYSTEM, "test", secondDisplay.mDisplayId);
+
+        // Verify that onTop == true
+        final TaskDisplayArea expectedTda = secondDisplay.getDefaultTaskDisplayArea();
+        verify(mRootWindowContainer)
+                .startHomeOnTaskDisplayArea(
+                        eq(UserHandle.USER_SYSTEM),
+                        anyString(),
+                        eq(expectedTda),
+                        anyBoolean(),
+                        anyBoolean(),
+                        eq(true) /* onTop */);
+    }
 }
