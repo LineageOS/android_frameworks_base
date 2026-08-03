@@ -43,6 +43,7 @@ import com.android.internal.widget.ImageMessageConsumer
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.NotifInflation
 import com.android.systemui.notifications.visualalerts.briefs.domain.NotificationBriefContentExtractor
+import com.android.systemui.notifications.visualalerts.briefs.shared.NotificationBriefs
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.InflationTask
 import com.android.systemui.statusbar.NotificationLockscreenUserManager.REDACTION_TYPE_OTP
@@ -714,11 +715,17 @@ constructor(
                     }
 
             val briefContent =
-                notificationBriefContentExtractor.extractContent(entry, imageModelProvider).also {
-                    logger.logAsyncTaskProgress(
-                        entry.logKey,
-                        "extracted notification brief content: ${it.toRedactedString()}",
-                    )
+                if (NotificationBriefs.isEnabled) {
+                    notificationBriefContentExtractor
+                        .extractContent(entry, imageModelProvider)
+                        .also {
+                            logger.logAsyncTaskProgress(
+                                entry.logKey,
+                                "extracted notification brief content: ${it.toRedactedString()}",
+                            )
+                        }
+                } else {
+                    null
                 }
 
             // process conversations and extract the messaging style
