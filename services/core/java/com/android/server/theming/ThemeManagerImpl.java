@@ -545,16 +545,24 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
             userListeners = mThemeChangedListeners.get(userId);
         }
 
-        if (userListeners != null) {
+        if (userListeners == null) {
+            return;
+        }
+
+        synchronized (userListeners) {
             final int count = userListeners.beginBroadcast();
-            for (int i = 0; i < count; i++) {
-                try {
-                    userListeners.getBroadcastItem(i).onThemeChanged(getUserThemeInfo(userId));
-                } catch (RemoteException e) {
-                    // The RemoteCallbackList will take care of removing the dead listener.
+            ThemeInfo themeInfo = getUserThemeInfo(userId);
+            try {
+                for (int i = 0; i < count; i++) {
+                    try {
+                        userListeners.getBroadcastItem(i).onThemeChanged(themeInfo);
+                    } catch (RemoteException e) {
+                        // The RemoteCallbackList will take care of removing the dead listener.
+                    }
                 }
+            } finally {
+                userListeners.finishBroadcast();
             }
-            userListeners.finishBroadcast();
         }
     }
 
@@ -573,14 +581,21 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
             userListeners = mSettingsListeners.get(userId);
         }
 
-        if (userListeners != null) {
+        if (userListeners == null) {
+            return;
+        }
+
+        synchronized (userListeners) {
+            final int count = userListeners.beginBroadcast();
             try {
-                final int count = userListeners.beginBroadcast();
                 for (int i = 0; i < count; i++) {
-                    userListeners.getBroadcastItem(i).onSettingsChanged(oldSettings, newSettings);
+                    try {
+                        userListeners.getBroadcastItem(i).onSettingsChanged(
+                                oldSettings, newSettings);
+                    } catch (RemoteException e) {
+                        Slog.w(TAG, "Error while broadcasting settings changes", e);
+                    }
                 }
-            } catch (RemoteException e) {
-                Slog.w(TAG, "Error while broadcasting settings changes", e);
             } finally {
                 userListeners.finishBroadcast();
             }

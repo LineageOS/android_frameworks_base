@@ -19,6 +19,7 @@ package android.content.theming;
 import android.content.theming.ThemeSettings;
 
 /** @hide */
-interface IThemeSettingsCallback{
+oneway interface IThemeSettingsCallback {
+    /** @hide */
     void onSettingsChanged(in ThemeSettings oldSettings, in ThemeSettings newSettings);
 }
