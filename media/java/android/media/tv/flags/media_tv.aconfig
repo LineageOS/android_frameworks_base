@@ -179,3 +179,10 @@ flag {
     description: "Feature flag to enable the new features in android 18 Media Quality framework"
     bug: "495507311"
 }
+
+flag {
+    name: "tuner_v5_apis"
+    namespace: "tv_os"
+    description: "Tuner V5.0 APIs for Android 18"
+    bug: "541933929"
+}
