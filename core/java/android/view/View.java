@@ -4130,6 +4130,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *                            1     PFLAG5_CONTENT_CAPTURE_2_INITIAL_PROVIDE_CALL
      *                           1      PFLAG5_CONTENT_CAPTURE_2_REMOVED_FROM_VIEW_HIERARCHY
      *                          1       PFLAG5_CONTENT_CAPTURE_2_BOUNDS_DIRTY
+     *                1                 PFLAG5_IS_DELEGATING_RECTANGLE_ON_SCREEN
+     *             111                  PFLAG5_RECTANGLE_ON_SCREEN_SOURCE_MASK
      * |-------|-------|-------|-------|
      */
 
@@ -4165,6 +4167,23 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      */
     private static final int PFLAG5_CONTENT_CAPTURE_2_BOUNDS_DIRTY = 0x00000020;
 
+    /**
+     * Indicates whether this View is delegating the 3-parameter implementation of
+     * requestRectangleOnScreen to the legacy 2-parameter implementation.
+     */
+    private static final int PFLAG5_IS_DELEGATING_RECTANGLE_ON_SCREEN = 0x00020000;
+
+    /**
+     * Mask for the bits in {@link #mPrivateFlags5} representing the pending rectangle on
+     * screen source.
+     */
+    private static final int PFLAG5_RECTANGLE_ON_SCREEN_SOURCE_MASK = 0x001C0000;
+
+    /**
+     * Shift for the bits in {@link #mPrivateFlags5} representing the pending rectangle on
+     * screen source.
+     */
+    private static final int PFLAG5_RECTANGLE_ON_SCREEN_SOURCE_SHIFT = 18;
     /* End of masks for mPrivateFlags5 */
 
 
@@ -5572,6 +5591,30 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @see #dispatchTouchExplorationHoverEvent
      */
     private boolean mHoveringTouchDelegate = false;
+
+    boolean isDelegatingRectangleOnScreen() {
+        return (mPrivateFlags5 & PFLAG5_IS_DELEGATING_RECTANGLE_ON_SCREEN) != 0;
+    }
+
+    void setIsDelegatingRectangleOnScreen(boolean delegating) {
+        if (delegating) {
+            mPrivateFlags5 |= PFLAG5_IS_DELEGATING_RECTANGLE_ON_SCREEN;
+        } else {
+            mPrivateFlags5 &= ~PFLAG5_IS_DELEGATING_RECTANGLE_ON_SCREEN;
+        }
+    }
+
+    void setPendingRectangleOnScreenSource(@RectangleOnScreenRequestSource int source) {
+        mPrivateFlags5 = (mPrivateFlags5 & ~PFLAG5_RECTANGLE_ON_SCREEN_SOURCE_MASK)
+                | ((source << PFLAG5_RECTANGLE_ON_SCREEN_SOURCE_SHIFT)
+                        & PFLAG5_RECTANGLE_ON_SCREEN_SOURCE_MASK);
+    }
+
+    @RectangleOnScreenRequestSource
+    int getPendingRectangleOnScreenSource() {
+        return (mPrivateFlags5 & PFLAG5_RECTANGLE_ON_SCREEN_SOURCE_MASK)
+                >> PFLAG5_RECTANGLE_ON_SCREEN_SOURCE_SHIFT;
+    }
 
     // These two fields are set if the view is a handwriting delegator.
     private Runnable mHandwritingDelegatorCallback;
@@ -8735,8 +8778,12 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * invocations of this original API.
      */
     public boolean requestRectangleOnScreen(Rect rectangle, boolean immediate) {
-        return requestRectangleOnScreen(rectangle, immediate,
-                RECTANGLE_ON_SCREEN_REQUEST_SOURCE_UNDEFINED);
+        if (!android.view.accessibility.Flags.supportLegacyRequestRectangleOnScreenOverrides()) {
+            return requestRectangleOnScreenInternal(rectangle, immediate,
+                    RECTANGLE_ON_SCREEN_REQUEST_SOURCE_UNDEFINED);
+        }
+        return requestRectangleOnScreenInternal(rectangle, immediate,
+                getPendingRectangleOnScreenSource());
     }
 
     /**
@@ -8769,6 +8816,28 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @return Whether any parent scrolled.
      */
     public boolean requestRectangleOnScreen(@NonNull Rect rectangle, boolean immediate,
+            @RectangleOnScreenRequestSource int source) {
+        if (!android.view.accessibility.Flags.supportLegacyRequestRectangleOnScreenOverrides()) {
+            return requestRectangleOnScreenInternal(rectangle, immediate, source);
+        }
+
+        if (isDelegatingRectangleOnScreen()) {
+            return requestRectangleOnScreenInternal(rectangle, immediate,
+                    getPendingRectangleOnScreenSource());
+        }
+
+        setIsDelegatingRectangleOnScreen(true);
+        int previousSource = getPendingRectangleOnScreenSource();
+        setPendingRectangleOnScreenSource(source);
+        try {
+            return requestRectangleOnScreen(rectangle, immediate);
+        } finally {
+            setPendingRectangleOnScreenSource(previousSource);
+            setIsDelegatingRectangleOnScreen(false);
+        }
+    }
+
+    private boolean requestRectangleOnScreenInternal(@NonNull Rect rectangle, boolean immediate,
             @RectangleOnScreenRequestSource int source) {
         if (mParent == null) {
             return false;

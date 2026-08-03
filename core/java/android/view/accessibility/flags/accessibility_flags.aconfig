@@ -341,6 +341,16 @@ flag {
 }
 
 flag {
+    name: "support_legacy_request_rectangle_on_screen_overrides"
+    namespace: "accessibility"
+    description: "Guard supporting legacy 2-parameter requestRectangleOnScreen overrides"
+    bug: "542338877"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "motion_event_observing"
     is_exported: true
     namespace: "accessibility"

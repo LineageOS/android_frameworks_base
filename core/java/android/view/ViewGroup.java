@@ -1108,6 +1108,29 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
     }
 
     @Override
+    public boolean requestChildRectangleOnScreen(@NonNull View child, @NonNull Rect rectangle,
+            boolean immediate, @View.RectangleOnScreenRequestSource int source) {
+        if (!android.view.accessibility.Flags.supportLegacyRequestRectangleOnScreenOverrides()) {
+            return ViewParent.super.requestChildRectangleOnScreen(child, rectangle, immediate,
+                    source);
+        }
+
+        if (isDelegatingRectangleOnScreen()) {
+            return false;
+        }
+
+        setIsDelegatingRectangleOnScreen(true);
+        int previousSource = getPendingRectangleOnScreenSource();
+        setPendingRectangleOnScreenSource(source);
+        try {
+            return requestChildRectangleOnScreen(child, rectangle, immediate);
+        } finally {
+            setPendingRectangleOnScreenSource(previousSource);
+            setIsDelegatingRectangleOnScreen(false);
+        }
+    }
+
+    @Override
     public boolean requestSendAccessibilityEvent(View child, AccessibilityEvent event) {
         ViewParent parent = mParent;
         if (parent == null) {
