@@ -27,6 +27,7 @@ android_library {
         // go/keep-sorted start
         "com.android.systemui.apps.apppicker.quickaffordances_dagger",
         "com.android.systemui.apps.data_dagger",
+        "com.android.systemui.auth.biometrics.fingerprint.udfps_dagger",
         // go/keep-sorted end
     ],
 

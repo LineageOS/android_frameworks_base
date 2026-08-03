@@ -15,7 +15,7 @@
  *
  */
 
-package com.android.systemui.deviceentry.domain.interactor
+package com.android.systemui.auth.biometrics.fingerprint.udfps.interactor
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest

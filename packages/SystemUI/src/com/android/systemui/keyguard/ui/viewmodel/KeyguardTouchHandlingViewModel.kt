@@ -21,7 +21,7 @@ import android.graphics.Rect
 import androidx.compose.runtime.getValue
 import com.android.systemui.Flags
 import com.android.systemui.communal.domain.interactor.CommunalInteractor
-import com.android.systemui.deviceentry.domain.interactor.DeviceEntryUdfpsInteractor
+import com.android.systemui.auth.biometrics.fingerprint.udfps.interactor.DeviceEntryUdfpsInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTouchHandlingInteractor
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.plugins.FalsingManager

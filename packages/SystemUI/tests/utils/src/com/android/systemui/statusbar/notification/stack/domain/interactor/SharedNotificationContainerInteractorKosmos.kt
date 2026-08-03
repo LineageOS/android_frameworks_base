@@ -18,7 +18,7 @@ package com.android.systemui.statusbar.notification.stack.domain.interactor
 
 import android.content.applicationContext
 import com.android.systemui.common.ui.domain.interactor.configurationInteractor
-import com.android.systemui.deviceentry.domain.interactor.deviceEntryUdfpsInteractor
+import com.android.systemui.auth.biometrics.fingerprint.udfps.interactor.deviceEntryUdfpsInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.shade.largeScreenHeaderHelper

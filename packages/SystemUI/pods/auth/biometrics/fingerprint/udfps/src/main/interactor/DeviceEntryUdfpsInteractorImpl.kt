@@ -14,14 +14,16 @@
  * limitations under the License.
  */
 
-package com.android.systemui.deviceentry.domain.interactor
+package com.android.systemui.auth.biometrics.fingerprint.udfps.interactor
 
+import androidx.annotation.OptIn
 import com.android.systemui.biometrics.domain.interactor.FingerprintPropertyInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.data.repository.BiometricSettingsRepository
 import com.android.systemui.keyguard.data.repository.DeviceEntryFingerprintAuthRepository
 import com.android.systemui.shared.customization.data.SensorLocation
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -29,48 +31,47 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 
 /** Encapsulates business logic for device entry under-display fingerprint state changes. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @SysUISingleton
-class DeviceEntryUdfpsInteractor
+class DeviceEntryUdfpsInteractorImpl
 @Inject
 constructor(
     private val fingerprintPropertyInteractor: FingerprintPropertyInteractor,
     // TODO (b/309655554): create & use interactors for these repositories
     fingerprintAuthRepository: DeviceEntryFingerprintAuthRepository,
     biometricSettingsRepository: BiometricSettingsRepository,
-) {
+) : DeviceEntryUdfpsInteractor {
     /** Whether the device supports an under display fingerprint sensor. */
-    val isUdfpsSupported: StateFlow<Boolean> = fingerprintPropertyInteractor.isUdfps
+    override val isUdfpsSupported: StateFlow<Boolean> = fingerprintPropertyInteractor.isUdfps
 
     /** Whether the under-display fingerprint sensor is enrolled and enabled for device entry. */
-    val isUdfpsEnrolledAndEnabled: Flow<Boolean> =
+    override val isUdfpsEnrolledAndEnabled: Flow<Boolean> =
         combine(isUdfpsSupported, biometricSettingsRepository.isFingerprintEnrolledAndEnabled) {
             udfps,
             fpEnrolledAndEnabled ->
             udfps && fpEnrolledAndEnabled
         }
     /** Whether the under display fingerprint sensor is currently running. */
-    val isListeningForUdfps =
-        isUdfpsSupported.flatMapLatest { isUdfps ->
-            if (isUdfps) {
-                fingerprintAuthRepository.isRunning
-            } else {
-                flowOf(false)
-            }
+    override val isListeningForUdfps = isUdfpsSupported.flatMapLatest { isUdfps ->
+        if (isUdfps) {
+            fingerprintAuthRepository.isRunning
+        } else {
+            flowOf(false)
         }
+    }
 
     /**
      * Location of the under-display fingerprint sensor on the display. Null if the device does not
      * support UDFPS.
      */
-    val udfpsLocation: Flow<SensorLocation?> =
-        isUdfpsSupported.flatMapLatest {
-            if (it) {
-                fingerprintPropertyInteractor.sensorLocation
-            } else {
-                flowOf(null)
-            }
+    override val udfpsLocation: Flow<SensorLocation?> = isUdfpsSupported.flatMapLatest {
+        if (it) {
+            fingerprintPropertyInteractor.sensorLocation
+        } else {
+            flowOf(null)
         }
+    }
 
-    val scaleFactor: Float
+    override val scaleFactor: Float
         get() = fingerprintPropertyInteractor.scaleFactor
 }
