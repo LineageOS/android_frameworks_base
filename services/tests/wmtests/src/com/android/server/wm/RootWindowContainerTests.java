@@ -31,6 +31,7 @@ import static android.window.DisplayAreaOrganizer.FEATURE_VENDOR_FIRST;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doNothing;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
+import static com.android.hardware.input.Flags.FLAG_ENABLE_HID_API_INPUT_REPORTS;
 import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT;
 import static com.android.server.wm.ActivityRecord.State.FINISHING;
 import static com.android.server.wm.ActivityRecord.State.PAUSED;
@@ -67,6 +68,7 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import android.annotation.SuppressLint;
 import android.app.ActivityOptions;
@@ -75,12 +77,14 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayManagerInternal;
+import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
@@ -89,6 +93,7 @@ import android.platform.test.annotations.Presubmit;
 import android.util.Pair;
 import android.util.SparseArray;
 import android.view.DisplayInfo;
+import android.view.IFocusListener;
 
 import androidx.test.filters.MediumTest;
 
@@ -119,6 +124,9 @@ public class RootWindowContainerTests extends WindowTestsBase {
     public void setUp() throws Exception {
         doNothing().when(mAtm).sleepIfNeededLocked();
         doNothing().when(mAtm).wakeIfNeededLocked();
+        // By default, simulate that the caller has permission to make focus listener tests pass
+        doReturn(PackageManager.PERMISSION_GRANTED).when(mWm.mContext)
+                .checkCallingPermission(android.Manifest.permission.MONITOR_INPUT);
     }
 
     @Test
@@ -2286,5 +2294,217 @@ public class RootWindowContainerTests extends WindowTestsBase {
                         anyBoolean(),
                         anyBoolean(),
                         eq(true) /* onTop */);
+    }
+
+    /**
+     * Verifies that when a secondary display gains focus and becomes the top focused display,
+     * the focus listener is notified of the new focused display ID.
+     */
+    @Test
+    @EnableFlags(FLAG_ENABLE_HID_API_INPUT_REPORTS)
+    public void testTopFocusedDisplayChange_notifiesListener()
+            throws Exception {
+        final IFocusListener mockListener = mock(IFocusListener.class);
+        final IBinder mockBinder = mock(IBinder.class);
+        when(mockListener.asBinder()).thenReturn(mockBinder);
+
+        mWm.mWindowManagerNativeService.registerFocusListener(mockListener);
+
+        try {
+            // Create a second display
+            final TestDisplayContent secondDisplay =
+                    addNewDisplayContentAt(DisplayContent.POSITION_TOP);
+            spyOn(secondDisplay);
+            // Prevent updateFocusedWindowLocked from overwriting mCurrentFocus on second display
+            doReturn(false).when(secondDisplay).updateFocusedWindowLocked(anyInt(), anyBoolean(),
+                    anyInt());
+
+            // Create a window on the second display
+            final WindowState window = newWindowBuilder("testWindow", TYPE_BASE_APPLICATION)
+                    .setDisplay(secondDisplay).build();
+            secondDisplay.mCurrentFocus = window;
+
+            // Trigger focus update
+            mRootWindowContainer.updateFocusedWindowLocked(
+                    WindowManagerService.UPDATE_FOCUS_NORMAL, true /* updateInputWindows */);
+            waitHandlerIdle(mWm.mH);
+
+            // Verify listener got notified about the new globally focused display
+            verify(mockListener).onFocusedDisplayChanged(secondDisplay.getDisplayId());
+        } finally {
+            // Clean up
+            mWm.mWindowManagerNativeService.unregisterFocusListener(mockListener);
+        }
+    }
+
+    /**
+     * Verifies that if no display has focus, the globally focused display falls back to
+     * the default display and the listener is notified.
+     */
+    @Test
+    @EnableFlags(FLAG_ENABLE_HID_API_INPUT_REPORTS)
+    public void testNoDisplayHasFocus_notifiesDefaultDisplay() throws Exception {
+        // Create second display with focus, so it starts as top focused
+        final TestDisplayContent secondDisplay =
+                addNewDisplayContentAt(DisplayContent.POSITION_TOP);
+        spyOn(secondDisplay);
+        doReturn(false).when(secondDisplay).updateFocusedWindowLocked(anyInt(), anyBoolean(),
+                anyInt());
+        final WindowState window = newWindowBuilder("testWindow", TYPE_BASE_APPLICATION)
+                .setDisplay(secondDisplay).build();
+        secondDisplay.mCurrentFocus = window;
+
+        // Ensure default display has no focus to force fallback when second display loses focus
+        mDefaultDisplay.mCurrentFocus = null;
+
+        // Trigger initial focus update to set mTopFocusedDisplayId to secondDisplay
+        mRootWindowContainer.updateFocusedWindowLocked(
+                WindowManagerService.UPDATE_FOCUS_NORMAL, true /* updateInputWindows */);
+
+        final IFocusListener mockListener = mock(IFocusListener.class);
+        final IBinder mockBinder = mock(IBinder.class);
+        when(mockListener.asBinder()).thenReturn(mockBinder);
+
+        // Register listener (will receive secondDisplay ID as initial state)
+        mWm.mWindowManagerNativeService.registerFocusListener(mockListener);
+
+        try {
+            waitHandlerIdle(mWm.mH);
+            verify(mockListener).onFocusedDisplayChanged(secondDisplay.getDisplayId());
+            reset(mockListener);
+
+            // Clear focus from second display
+            secondDisplay.mCurrentFocus = null;
+
+            // Trigger focus update -> should fallback to DEFAULT_DISPLAY
+            mRootWindowContainer.updateFocusedWindowLocked(
+                    WindowManagerService.UPDATE_FOCUS_NORMAL, true /* updateInputWindows */);
+            waitHandlerIdle(mWm.mH);
+
+            // Verify listener notified of DEFAULT_DISPLAY
+            verify(mockListener).onFocusedDisplayChanged(mDefaultDisplay.getDisplayId());
+        } finally {
+            mWm.mWindowManagerNativeService.unregisterFocusListener(mockListener);
+        }
+    }
+
+    /**
+     * Verifies that when multiple displays have focus, changing their Z-order redefines
+     * which display is the top focused one and notifies the listener.
+     */
+    @Test
+    @EnableFlags(FLAG_ENABLE_HID_API_INPUT_REPORTS)
+    public void testDisplayReordering_notifiesNewTopFocusedDisplay() throws Exception {
+        // Ensure default display has focus
+        spyOn(mDefaultDisplay);
+        doReturn(false).when(mDefaultDisplay).updateFocusedWindowLocked(anyInt(), anyBoolean(),
+                anyInt());
+        final WindowState window1 = newWindowBuilder("window1", TYPE_BASE_APPLICATION)
+                .setDisplay(mDefaultDisplay).build();
+        mDefaultDisplay.mCurrentFocus = window1;
+
+        // Create second display with focus at the bottom
+        final TestDisplayContent secondDisplay =
+                addNewDisplayContentAt(DisplayContent.POSITION_BOTTOM);
+        spyOn(secondDisplay);
+        doReturn(false).when(secondDisplay).updateFocusedWindowLocked(anyInt(), anyBoolean(),
+                anyInt());
+        final WindowState window2 = newWindowBuilder("window2", TYPE_BASE_APPLICATION)
+                .setDisplay(secondDisplay).build();
+        secondDisplay.mCurrentFocus = window2;
+
+        // Force second display back to bottom if window creation moved it to top
+        mRootWindowContainer.positionChildAt(DisplayContent.POSITION_BOTTOM, secondDisplay,
+                false /* includingParents */);
+
+        // Trigger initial focus update to set mTopFocusedDisplayId to mDefaultDisplay
+        mRootWindowContainer.updateFocusedWindowLocked(
+                WindowManagerService.UPDATE_FOCUS_NORMAL, true /* updateInputWindows */);
+
+        final IFocusListener mockListener = mock(IFocusListener.class);
+        final IBinder mockBinder = mock(IBinder.class);
+        when(mockListener.asBinder()).thenReturn(mockBinder);
+
+        // Register listener (will receive mDefaultDisplay ID as initial state)
+        mWm.mWindowManagerNativeService.registerFocusListener(mockListener);
+
+        try {
+            waitHandlerIdle(mWm.mH);
+            verify(mockListener).onFocusedDisplayChanged(mDefaultDisplay.getDisplayId());
+            reset(mockListener);
+
+            // Move second display to top
+            mRootWindowContainer.positionChildAt(DisplayContent.POSITION_TOP, secondDisplay,
+                    false /* includingParents */);
+
+            // Trigger focus update
+            mRootWindowContainer.updateFocusedWindowLocked(
+                    WindowManagerService.UPDATE_FOCUS_NORMAL, true /* updateInputWindows */);
+            waitHandlerIdle(mWm.mH);
+
+            // Verify listener notified of secondDisplay ID
+            verify(mockListener).onFocusedDisplayChanged(secondDisplay.getDisplayId());
+        } finally {
+            mWm.mWindowManagerNativeService.unregisterFocusListener(mockListener);
+        }
+    }
+
+    /**
+     * Verifies that when the top focused display is removed, the global focus falls back
+     * to the remaining display (usually default) and notifies the listener.
+     */
+    @Test
+    @EnableFlags(FLAG_ENABLE_HID_API_INPUT_REPORTS)
+    public void testFocusedDisplayRemoval_notifiesRemainingDisplay() throws Exception {
+        // Ensure default display has focus
+        spyOn(mDefaultDisplay);
+        doReturn(false).when(mDefaultDisplay).updateFocusedWindowLocked(anyInt(), anyBoolean(),
+                anyInt());
+        final WindowState window1 = newWindowBuilder("window1", TYPE_BASE_APPLICATION)
+                .setDisplay(mDefaultDisplay).build();
+        mDefaultDisplay.mCurrentFocus = window1;
+
+        // Create second display with focus at the top
+        final TestDisplayContent secondDisplay =
+                addNewDisplayContentAt(DisplayContent.POSITION_TOP);
+        spyOn(secondDisplay);
+        doReturn(false).when(secondDisplay).updateFocusedWindowLocked(anyInt(), anyBoolean(),
+                anyInt());
+        final WindowState window2 = newWindowBuilder("window2", TYPE_BASE_APPLICATION)
+                .setDisplay(secondDisplay).build();
+        secondDisplay.mCurrentFocus = window2;
+
+        // Trigger initial focus update to set mTopFocusedDisplayId to secondDisplay
+        mRootWindowContainer.updateFocusedWindowLocked(
+                WindowManagerService.UPDATE_FOCUS_NORMAL, true /* updateInputWindows */);
+
+        final IFocusListener mockListener = mock(IFocusListener.class);
+        final IBinder mockBinder = mock(IBinder.class);
+        when(mockListener.asBinder()).thenReturn(mockBinder);
+
+        // Register listener (will receive secondDisplay ID as initial state)
+        mWm.mWindowManagerNativeService.registerFocusListener(mockListener);
+
+        try {
+            waitHandlerIdle(mWm.mH);
+            verify(mockListener).onFocusedDisplayChanged(secondDisplay.getDisplayId());
+            reset(mockListener);
+
+            // Remove second display
+            secondDisplay.remove();
+
+            // Trigger focus update -> should fallback to mDefaultDisplay
+            mRootWindowContainer.updateFocusedWindowLocked(
+                    WindowManagerService.UPDATE_FOCUS_NORMAL, true /* updateInputWindows */);
+            waitHandlerIdle(mWm.mH);
+            waitHandlerIdle(com.android.internal.os.BackgroundThread.getHandler());
+
+            // Verify listener notified of mDefaultDisplay ID
+            verify(mockListener).onFocusedDisplayChanged(mDefaultDisplay.getDisplayId());
+            // Verify focus loss on removed display
+            verify(mockListener).onFocusChanged(secondDisplay.getDisplayId(), -1, -1);
+        } finally {
+            mWm.mWindowManagerNativeService.unregisterFocusListener(mockListener);
+        }
     }
 }

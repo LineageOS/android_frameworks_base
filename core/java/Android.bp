@@ -1122,3 +1122,22 @@ aidl_interface {
         },
     },
 }
+
+aidl_interface {
+    name: "android.view.window_manager_native_aidl",
+    unstable: true,
+    local_include_dir: ".",
+    srcs: [
+        "android/view/IFocusListener.aidl",
+        "android/view/IWindowManagerNative.aidl",
+    ],
+    backend: {
+        java: {
+            // java code is generated through framework-core-sources.
+            enabled: false,
+        },
+        rust: {
+            enabled: true,
+        },
+    },
+}

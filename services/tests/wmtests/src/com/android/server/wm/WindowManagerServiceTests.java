@@ -55,6 +55,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.never;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
+import static com.android.hardware.input.Flags.FLAG_ENABLE_HID_API_INPUT_REPORTS;
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_BACKGROUND_APP_COLOR_BACKGROUND;
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_BACKGROUND_APP_COLOR_BACKGROUND_FLOATING;
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_BACKGROUND_SOLID_COLOR;
@@ -117,6 +118,7 @@ import android.view.AddWindowResult;
 import android.view.ContentRecordingSession;
 import android.view.Display;
 import android.view.DisplayInfo;
+import android.view.IFocusListener;
 import android.view.IWindow;
 import android.view.InputChannel;
 import android.view.InputDevice;
@@ -3567,6 +3569,197 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         // Assert that even though displayContent is null (fakeDisplayId is not registered in WMS),
         // it falls back to DisplayManagerInternal + DisplayWindowSettings and returns true!
         assertTrue(wmInternal.isSensitiveContentProtectionEnabled(fakeDisplayId));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_HID_API_INPUT_REPORTS)
+    public void testReportFocusChanged_notifiesFocusController_EmbeddedWindow()
+            throws Exception {
+        final IFocusListener mockListener = mock(IFocusListener.class);
+        final IBinder mockBinder = mock(IBinder.class);
+        when(mockListener.asBinder()).thenReturn(mockBinder);
+
+        doReturn(PackageManager.PERMISSION_GRANTED).when(mWm.mContext)
+                .checkCallingPermission(android.Manifest.permission.MONITOR_INPUT);
+        mWm.mWindowManagerNativeService.registerFocusListener(mockListener);
+
+        try {
+            final IBinder embeddedToken = new Binder();
+            final int embeddedUid = 10100;
+            final int embeddedPid = 2000;
+            final int displayId = DEFAULT_DISPLAY;
+
+            // Mock EmbeddedWindow
+            final EmbeddedWindowController.EmbeddedWindow embeddedWindow =
+                    mock(EmbeddedWindowController.EmbeddedWindow.class);
+            when(embeddedWindow.getUid()).thenReturn(embeddedUid);
+            when(embeddedWindow.getPid()).thenReturn(embeddedPid);
+            when(embeddedWindow.getDisplayId()).thenReturn(displayId);
+
+            // Spy on EmbeddedWindowController
+            spyOn(mWm.mEmbeddedWindowController);
+            doReturn(embeddedWindow).when(mWm.mEmbeddedWindowController).get(embeddedToken);
+
+            // Trigger focus change
+            mWm.reportFocusChanged(null /* oldToken */, embeddedToken /* newToken */);
+            waitHandlerIdle(mWm.mH);
+            waitHandlerIdle(com.android.internal.os.BackgroundThread.getHandler());
+
+            // Verify listener got called with embedded window details
+            verify(mockListener).onFocusChanged(displayId, embeddedUid, embeddedPid);
+        } finally {
+            // Clean up listener
+            mWm.mWindowManagerNativeService.unregisterFocusListener(mockListener);
+
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_HID_API_INPUT_REPORTS)
+    public void testReportFocusChanged_notifiesFocusController_RegularWindow()
+            throws Exception {
+        final IFocusListener mockListener = mock(IFocusListener.class);
+        final IBinder mockBinder = mock(IBinder.class);
+        when(mockListener.asBinder()).thenReturn(mockBinder);
+
+        doReturn(PackageManager.PERMISSION_GRANTED).when(mWm.mContext)
+                .checkCallingPermission(android.Manifest.permission.MONITOR_INPUT);
+        mWm.mWindowManagerNativeService.registerFocusListener(mockListener);
+
+        WindowState window = null;
+        InputChannel channel = null;
+        try {
+            // Create a regular window
+            window = newWindowBuilder("testWindow", TYPE_APPLICATION).build();
+            // Open input channel to populate mInputToWindowMap
+            channel = window.openInputChannel();
+
+            final IBinder inputToken = window.mInputChannelToken;
+            final int uid = window.getUid();
+            final int pid = window.getPid();
+            final int displayId = window.getDisplayId();
+
+            // Trigger focus change
+            mWm.reportFocusChanged(null /* oldToken */, inputToken /* newToken */);
+            waitHandlerIdle(mWm.mH);
+            waitHandlerIdle(com.android.internal.os.BackgroundThread.getHandler());
+
+            // Verify listener got called with window details
+            verify(mockListener).onFocusChanged(displayId, uid, pid);
+        } finally {
+            if (channel != null) {
+                channel.dispose();
+            }
+            if (window != null) {
+                window.disposeInputChannel();
+            }
+            // Clean up listener
+            mWm.mWindowManagerNativeService.unregisterFocusListener(mockListener);
+
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_HID_API_INPUT_REPORTS)
+    public void testReportFocusChanged_focusLoss_notifiesFocusController()
+            throws Exception {
+        final IFocusListener mockListener = mock(IFocusListener.class);
+        final IBinder mockBinder = mock(IBinder.class);
+        when(mockListener.asBinder()).thenReturn(mockBinder);
+
+        doReturn(PackageManager.PERMISSION_GRANTED).when(mWm.mContext)
+                .checkCallingPermission(android.Manifest.permission.MONITOR_INPUT);
+        mWm.mWindowManagerNativeService.registerFocusListener(mockListener);
+
+        WindowState window = null;
+        InputChannel channel = null;
+        try {
+            window = newWindowBuilder("testWindow", TYPE_APPLICATION).build();
+            channel = window.openInputChannel();
+            final IBinder inputToken = window.mInputChannelToken;
+
+            // Set initial focus
+            mWm.reportFocusChanged(null /* oldToken */, inputToken /* newToken */);
+            waitHandlerIdle(mWm.mH);
+            waitHandlerIdle(com.android.internal.os.BackgroundThread.getHandler());
+            reset(mockListener); // Clear initial notifications
+
+            // Action: Clear focus (newToken is null)
+            mWm.reportFocusChanged(inputToken /* oldToken */, null /* newToken */);
+            waitHandlerIdle(mWm.mH);
+            waitHandlerIdle(com.android.internal.os.BackgroundThread.getHandler());
+
+            // Verify: Focus loss reported
+            verify(mockListener).onFocusChanged(window.getDisplayId(), -1, -1);
+        } finally {
+            if (channel != null) {
+                channel.dispose();
+            }
+            if (window != null) {
+                window.disposeInputChannel();
+            }
+            mWm.mWindowManagerNativeService.unregisterFocusListener(mockListener);
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_HID_API_INPUT_REPORTS)
+    public void testReportFocusChanged_crossDisplay_notifiesLossAndGain()
+            throws Exception {
+        final IFocusListener mockListener = mock(IFocusListener.class);
+        final IBinder mockBinder = mock(IBinder.class);
+        when(mockListener.asBinder()).thenReturn(mockBinder);
+
+        doReturn(PackageManager.PERMISSION_GRANTED).when(mWm.mContext)
+                .checkCallingPermission(android.Manifest.permission.MONITOR_INPUT);
+        mWm.mWindowManagerNativeService.registerFocusListener(mockListener);
+
+        WindowState windowA = null;
+        WindowState windowB = null;
+        InputChannel channelA = null;
+        InputChannel channelB = null;
+        try {
+            windowA = newWindowBuilder("windowA", TYPE_APPLICATION)
+                    .setDisplay(mDefaultDisplay).build();
+            channelA = windowA.openInputChannel();
+
+            final TestDisplayContent secondDisplay =
+                    addNewDisplayContentAt(DisplayContent.POSITION_TOP);
+            windowB = newWindowBuilder("windowB", TYPE_APPLICATION)
+                    .setDisplay(secondDisplay).build();
+            channelB = windowB.openInputChannel();
+
+            // Set initial focus to Window A
+            mWm.reportFocusChanged(null /* oldToken */, windowA.mInputChannelToken /* newToken */);
+            waitHandlerIdle(mWm.mH);
+            waitHandlerIdle(com.android.internal.os.BackgroundThread.getHandler());
+            reset(mockListener);
+
+            // Action: Move focus to Window B
+            mWm.reportFocusChanged(windowA.mInputChannelToken /* oldToken */,
+                    windowB.mInputChannelToken /* newToken */);
+            waitHandlerIdle(mWm.mH);
+            waitHandlerIdle(com.android.internal.os.BackgroundThread.getHandler());
+
+            // Verify: Loss on A, Gain on B
+            verify(mockListener).onFocusChanged(mDefaultDisplay.getDisplayId(), -1, -1);
+            verify(mockListener).onFocusChanged(
+                    secondDisplay.getDisplayId(), windowB.getUid(), windowB.getPid());
+        } finally {
+            if (channelA != null) {
+                channelA.dispose();
+            }
+            if (windowA != null) {
+                windowA.disposeInputChannel();
+            }
+            if (channelB != null) {
+                channelB.dispose();
+            }
+            if (windowB != null) {
+                windowB.disposeInputChannel();
+            }
+            mWm.mWindowManagerNativeService.unregisterFocusListener(mockListener);
+        }
     }
 }
 
