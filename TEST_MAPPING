@@ -72,6 +72,34 @@
     },
     {
       "name": "FrameworksCoreTests_jank"
+    },
+    {
+      "name": "CtsMemoryBudgetManagerTestCases",
+      "file_patterns": [
+        "(/|^)MemoryBudgetManager\\.java",
+        "(/|^)MemoryBudget\\.java",
+        "(/|^)MemoryLimiter\\.java",
+        "(/|^)ManifestMemoryBudgets\\.java"
+      ]
+    },
+    {
+      "name": "MemoryLimiterTests",
+      "file_patterns": [
+        "(/|^)MemoryLimiter\\.java",
+        "services/tests/MemoryLimiterTests/.*"
+      ]
+    },
+    {
+      "name": "FrameworksServicesTests",
+      "options": [
+        {
+          "include-filter": "com.android.server.am.ManifestMemoryBudgetsTest"
+        }
+      ],
+      "file_patterns": [
+        "(/|^)MemoryLimiter\\.java",
+        "(/|^)ManifestMemoryBudgets\\.java"
+      ]
     }
   ],
   "postsubmit-managedprofile-stress": [
