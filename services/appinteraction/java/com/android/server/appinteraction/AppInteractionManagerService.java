@@ -49,6 +49,7 @@ import com.android.server.LocalServices;
 import com.android.server.SystemService;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -218,159 +219,65 @@ public class AppInteractionManagerService extends SystemService {
 
             final long token = Binder.clearCallingIdentity();
             try {
-                ArrayList<String> requestablePackageNames = new ArrayList<>();
-                ArrayList<String> autoDeniedPackageNames = new ArrayList<>();
-                for (int i = 0; i < targetPackageNames.length; i++) {
-                    String targetPackageName = targetPackageNames[i];
-                    int accessState = mInternalService.checkAccess(
-                                callingPackageName, targetPackageName, targetUserId);
-                    if (accessState == AppInteractionManagerInternal.ACCESS_ALLOWED) {
-                        // Do nothing, always allowed.
-                    } else if (accessState == AppInteractionManagerInternal.ACCESS_REQUESTABLE) {
-                        requestablePackageNames.add(targetPackageName);
-                    } else if (accessState == AppInteractionManagerInternal.ACCESS_DENIED) {
-                        autoDeniedPackageNames.add(targetPackageName);
-                    } else {
-                        Slog.w(TAG,
-                                "Unknown access state from AppInteractionManager: " + accessState);
-                    }
-                }
-                if (!autoDeniedPackageNames.isEmpty()) {
-                    try {
-                        callback.onError(
-                                AppInteractionException.ERROR_ACCESS_DENIED_AUTO_DENIED,
-                                "User had already denied access to " + autoDeniedPackageNames);
-                    } catch (RemoteException re) {
-                        Slog.w(TAG, "Failed to send error callback", re);
-                    }
-                    return;
-                }
+                AppInteractionAccessRequestHelper.checkAccessAndRequestIfNeeded(
+                        mInternalService,
+                        callingPackageName,
+                        Arrays.asList(targetPackageNames),
+                        targetUserId,
+                        displayId,
+                        AppInteractionExecutors.THREAD_POOL_EXECUTOR,
+                        new AppInteractionAccessRequestHelper.AccessRequestCallback() {
+                            @Override
+                            public void onSuccess(
+                                    @NonNull List<String> allowThisTimePackageNames) {
+                                AppInteractionSessionServer session =
+                                        AppInteractionSessionServer.startSession(
+                                                getContext(),
+                                                targetUserId,
+                                                callingUid,
+                                                callingPackageName,
+                                                displayId,
+                                                new ArrayList<>(allowThisTimePackageNames),
+                                                callback.asBinder(),
+                                                mServiceConfig,
+                                                mInternalService);
+                                if (session == null) {
+                                    try {
+                                        callback.onError(
+                                                AppInteractionException.ERROR_UNKNOWN,
+                                                "Failed to start session");
+                                    } catch (RemoteException re) {
+                                        Slog.w(TAG, "Failed to send error callback", re);
+                                    }
+                                    return;
+                                }
+                                try {
+                                    callback.onSessionCreated(session);
+                                } catch (RemoteException e) {
+                                    Slog.w(TAG, "Failed to send session callback", e);
+                                }
+                            }
 
-                // None of the target packages requires user consent, start the session
-                // immediately.
-                if (requestablePackageNames.isEmpty()) {
-                    AppInteractionSessionServer session =
-                            AppInteractionSessionServer.startSession(
-                                    getContext(),
-                                    targetUserId,
-                                    callingUid,
-                                    new ArrayList<>(),
-                                    callback.asBinder(),
-                                    mServiceConfig,
-                                    mInternalService);
-                    if (session == null) {
-                        try {
-                            callback.onError(
-                                    AppInteractionException.ERROR_UNKNOWN,
-                                    "Failed to start session");
-                        } catch (RemoteException re) {
-                            Slog.w(TAG, "Failed to send error callback", re);
-                        }
-                        return;
-                    }
-                    try {
-                        callback.onSessionCreated(session);
-                    } catch (RemoteException e) {
-                        Slog.w(TAG, "Failed to send session callback", e);
-                    }
-                    return;
-                }
+                            @Override
+                            public void onPending(@NonNull IntentSender intentSender) {
+                                try {
+                                    callback.onSessionPending(intentSender);
+                                } catch (RemoteException e) {
+                                    Slog.w(TAG, "Failed to send pending callback", e);
+                                }
+                            }
 
-                IntentSender intentSender =
-                        mInternalService.createRequestAccessIntentSender(
-                            callingPackageName,
-                            requestablePackageNames.toArray(new String[0]),
-                            targetUserId,
-                            displayId,
-                            Runnable::run,
-                            result -> handleRequestAccessResult(
-                                    result,
-                                    requestablePackageNames,
-                                    callback,
-                                    targetUserId,
-                                    callingUid));
-                if (intentSender == null) {
-                    try {
-                        callback.onError(
-                                AppInteractionException.ERROR_UNKNOWN,
-                                "Failed to create intent sender");
-                    } catch (RemoteException re) {
-                        Slog.w(TAG, "Failed to send error callback", re);
-                    }
-                    return;
-                }
-                try {
-                    callback.onSessionPending(intentSender);
-                } catch (RemoteException e) {
-                    Slog.w(TAG, "Failed to send pending callback", e);
-                }
+                            @Override
+                            public void onError(int errorCode, @NonNull String errorMessage) {
+                                try {
+                                    callback.onError(errorCode, errorMessage);
+                                } catch (RemoteException e) {
+                                    Slog.w(TAG, "Failed to send error callback", e);
+                                }
+                            }
+                        });
             } finally {
                 Binder.restoreCallingIdentity(token);
-            }
-        }
-
-        private void handleRequestAccessResult(
-                @NonNull int[] result,
-                @NonNull List<String> requestablePackageNames,
-                @NonNull IAppInteractionSessionCreateCallback callback,
-                int targetUserId,
-                int callingUid) {
-            // Keep track of the allow this time packages separately from
-            // always allowed because the app interaction backend will return
-            // REQUESTABLE instead of ALLOWED, and it is the session's
-            // responsibility to keep track of these packages.
-            ArrayList<String> allowThisTimePackageNames = new ArrayList<>();
-            ArrayList<String> deniedPackageNames = new ArrayList<>();
-            for (int i = 0; i < requestablePackageNames.size(); i++) {
-                String requestablePackageName = requestablePackageNames.get(i);
-                int resultFlag = result[i];
-                if (resultFlag == REQUEST_ACCESS_RESULT_ALLOWED) {
-                    // Do nothing, always allowed.
-                } else if (resultFlag == REQUEST_ACCESS_RESULT_ONE_TIME) {
-                    allowThisTimePackageNames.add(requestablePackageName);
-                } else if (resultFlag == REQUEST_ACCESS_RESULT_DENIED) {
-                    deniedPackageNames.add(requestablePackageName);
-                } else {
-                    Slog.w(
-                            TAG,
-                            "Unknown result flag from AppInteractionManager: "
-                                    + resultFlag);
-                }
-            }
-            if (!deniedPackageNames.isEmpty()) {
-                try {
-                    callback.onError(
-                            AppInteractionException.ERROR_ACCESS_DENIED_USER_DENIED,
-                            "User denied access to " + deniedPackageNames);
-                } catch (RemoteException re) {
-                    Slog.w(TAG, "Failed to send error callback", re);
-                }
-                return;
-            }
-
-            AppInteractionSessionServer session =
-                    AppInteractionSessionServer.startSession(
-                            getContext(),
-                            targetUserId,
-                            callingUid,
-                            allowThisTimePackageNames,
-                            callback.asBinder(),
-                            mServiceConfig,
-                            mInternalService);
-            if (session == null) {
-                try {
-                    callback.onError(
-                            AppInteractionException.ERROR_UNKNOWN,
-                            "Failed to start session");
-                } catch (RemoteException re) {
-                    Slog.w(TAG, "Failed to send error callback", re);
-                }
-                return;
-            }
-            try {
-                callback.onSessionCreated(session);
-            } catch (RemoteException e) {
-                Slog.w(TAG, "Failed to send session callback", e);
             }
         }
 
