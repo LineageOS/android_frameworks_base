@@ -40,6 +40,8 @@ import org.xmlpull.v1.XmlPullParserException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
+import java.lang.ref.Cleaner;
+import java.lang.ref.Reference;
 
 /**
  * Wrapper around a compiled XML file.
@@ -54,16 +56,20 @@ public final class XmlBlock implements AutoCloseable {
     @UnsupportedAppUsage
     public XmlBlock(byte[] data) {
         mAssets = null;
-        mNative = nativeCreate(data, 0, data.length);
-        mStrings = new StringBlock(nativeGetStringBlock(mNative), false);
+        long xmlBlock = nativeCreate(data, 0, data.length);
+        mStrings = new StringBlock(nativeGetStringBlock(xmlBlock), false);
         mUsesFeatureFlags = true;
+        mState = new NativeState(xmlBlock, null, hashCode(), mStrings);
+        mCleanable = AssetManager.getCleaner().register(this, new Destroyer(mState));
     }
 
     public XmlBlock(byte[] data, int offset, int size) {
         mAssets = null;
-        mNative = nativeCreate(data, offset, size);
-        mStrings = new StringBlock(nativeGetStringBlock(mNative), false);
+        long xmlBlock = nativeCreate(data, offset, size);
+        mStrings = new StringBlock(nativeGetStringBlock(xmlBlock), false);
         mUsesFeatureFlags = true;
+        mState = new NativeState(xmlBlock, null, hashCode(), mStrings);
+        mCleanable = AssetManager.getCleaner().register(this, new Destroyer(mState));
     }
 
     @Override
@@ -71,19 +77,7 @@ public final class XmlBlock implements AutoCloseable {
         synchronized (this) {
             if (mOpen) {
                 mOpen = false;
-                decOpenCountLocked();
-            }
-        }
-    }
-
-    private void decOpenCountLocked() {
-        mOpenCount--;
-        if (mOpenCount == 0) {
-            mStrings.close();
-            nativeDestroy(mNative);
-            mNative = 0;
-            if (mAssets != null) {
-                mAssets.xmlBlockGone(hashCode());
+                mCleanable.clean();
             }
         }
     }
@@ -94,9 +88,9 @@ public final class XmlBlock implements AutoCloseable {
     }
 
     public XmlResourceParser newParser(@AnyRes int resId) {
-        synchronized (this) {
-            if (mNative != 0) {
-                return new Parser(nativeCreateParseState(mNative, resId), this);
+        synchronized (mState) {
+            if (mState.mNative != 0) {
+                return new Parser(nativeCreateParseState(mState.mNative, resId), this);
             }
             return null;
         }
@@ -106,9 +100,9 @@ public final class XmlBlock implements AutoCloseable {
      * Returns a XmlResourceParser that validates the xml using the given validator.
      */
     public XmlResourceParser newParser(@AnyRes int resId, Validator validator) {
-        synchronized (this) {
-            if (mNative != 0) {
-                return new Parser(nativeCreateParseState(mNative, resId), this, validator);
+        synchronized (mState) {
+            if (mState.mNative != 0) {
+                return new Parser(nativeCreateParseState(mState.mNative, resId), this, validator);
             }
             return null;
         }
@@ -127,11 +121,17 @@ public final class XmlBlock implements AutoCloseable {
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public final class Parser implements XmlResourceParser {
         Validator mValidator;
+        private final Cleaner.Cleanable mCleanable;
+        private final NativeState mState;
 
         Parser(long parseState, XmlBlock block) {
             mParseState = parseState;
-            mBlock = block;
-            block.mOpenCount++;
+            mState = block.mState;
+            synchronized (mState) {
+                mState.mOpenCount++;
+            }
+            mCleanable = AssetManager.getCleaner().register(this,
+                    new ParserDestroyer(parseState, mState));
         }
 
         Parser(long parseState, XmlBlock block, Validator validator) {
@@ -141,7 +141,11 @@ public final class XmlBlock implements AutoCloseable {
 
         @AnyRes
         public int getSourceResId() {
-            return nativeGetSourceResId(mParseState);
+            try {
+                return nativeGetSourceResId(mParseState);
+            } finally {
+                Reference.reachabilityFence(this);
+            }
         }
 
         public void setFeature(String name, boolean state) throws XmlPullParserException {
@@ -203,15 +207,23 @@ public final class XmlBlock implements AutoCloseable {
         }
         @Nullable
         public String getText() {
-            int id = nativeGetText(mParseState);
-            return id >= 0 ? getSequenceString(mStrings.getSequence(id)) : null;
+            try {
+                int id = nativeGetText(mParseState);
+                return id >= 0 ? getSequenceString(mStrings.getSequence(id)) : null;
+            } finally {
+                Reference.reachabilityFence(this);
+            }
         }
         public int getLineNumber() {
-            final int lineNumber = nativeGetLineNumber(mParseState);
-            if (lineNumber == ERROR_NULL_DOCUMENT) {
-                throw new NullPointerException("Null document");
+            try {
+                final int lineNumber = nativeGetLineNumber(mParseState);
+                if (lineNumber == ERROR_NULL_DOCUMENT) {
+                    throw new NullPointerException("Null document");
+                }
+                return lineNumber;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            return lineNumber;
         }
         public int getEventType() throws XmlPullParserException {
             return mEventType;
@@ -236,34 +248,53 @@ public final class XmlBlock implements AutoCloseable {
         }
         @Nullable
         public String getNamespace() {
-            int id = nativeGetNamespace(mParseState);
-            return id >= 0 ? getSequenceString(mStrings.getSequence(id)) : "";
+            try {
+                int id = nativeGetNamespace(mParseState);
+                return id >= 0 ? getSequenceString(mStrings.getSequence(id)) : "";
+            } finally {
+                Reference.reachabilityFence(this);
+            }
         }
         @Nullable
         public String getName() {
-            int id = nativeGetName(mParseState);
-            return id >= 0 ? getSequenceString(mStrings.getSequence(id)) : null;
+            try {
+                int id = nativeGetName(mParseState);
+                return id >= 0 ? getSequenceString(mStrings.getSequence(id)) : null;
+            } finally {
+                Reference.reachabilityFence(this);
+            }
         }
         @NonNull
         public String getAttributeNamespace(int index) {
-            final int id = nativeGetAttributeNamespace(mParseState, index);
-            if (id == ERROR_NULL_DOCUMENT) {
-                throw new NullPointerException("Null document");
+            try {
+                final int id = nativeGetAttributeNamespace(mParseState, index);
+                if (id == ERROR_NULL_DOCUMENT) {
+                    throw new NullPointerException("Null document");
+                }
+                if (DEBUG) System.out.println("getAttributeNamespace of " + index + " = " + id);
+                if (id >= 0) {
+                    return getSequenceString(mStrings.getSequence(id));
+                } else if (id == -1) {
+                    return "";
+                }
+                throw new IndexOutOfBoundsException(String.valueOf(index));
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            if (DEBUG) System.out.println("getAttributeNamespace of " + index + " = " + id);
-            if (id >= 0) return getSequenceString(mStrings.getSequence(id));
-            else if (id == -1) return "";
-            throw new IndexOutOfBoundsException(String.valueOf(index));
         }
         @NonNull
         public String getAttributeName(int index) {
-            final int id = nativeGetAttributeName(mParseState, index);
-            if (DEBUG) System.out.println("getAttributeName of " + index + " = " + id);
-            if (id == ERROR_NULL_DOCUMENT) {
-                throw new NullPointerException("Null document");
+            try {
+                final int id = nativeGetAttributeName(mParseState, index);
+                if (DEBUG) System.out.println("getAttributeName of " + index + " = " + id);
+                if (id == ERROR_NULL_DOCUMENT) {
+                    throw new NullPointerException("Null document");
+                }
+                if (id >= 0) return getSequenceString(mStrings.getSequence(id));
+                throw new IndexOutOfBoundsException(String.valueOf(index));
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            if (id >= 0) return getSequenceString(mStrings.getSequence(id));
-            throw new IndexOutOfBoundsException(String.valueOf(index));
         }
         public String getAttributePrefix(int index) {
             throw new RuntimeException("getAttributePrefix not supported");
@@ -274,38 +305,46 @@ public final class XmlBlock implements AutoCloseable {
         }
         public int getAttributeCount() {
             if (mEventType == START_TAG) {
-                final int count = nativeGetAttributeCount(mParseState);
-                if (count == ERROR_NULL_DOCUMENT) {
-                    throw new NullPointerException("Null document");
+                try {
+                    final int count = nativeGetAttributeCount(mParseState);
+                    if (count == ERROR_NULL_DOCUMENT) {
+                        throw new NullPointerException("Null document");
+                    }
+                    return count;
+                } finally {
+                    Reference.reachabilityFence(this);
                 }
-                return count;
             } else {
                 return -1;
             }
         }
         @NonNull
         public String getAttributeValue(int index) {
-            final int id = nativeGetAttributeStringValue(mParseState, index);
-            if (id == ERROR_NULL_DOCUMENT) {
-                throw new NullPointerException("Null document");
-            }
-            if (DEBUG) System.out.println("getAttributeValue of " + index + " = " + id);
-            if (id >= 0) return getSequenceString(mStrings.getSequence(id));
+            try {
+                final int id = nativeGetAttributeStringValue(mParseState, index);
+                if (id == ERROR_NULL_DOCUMENT) {
+                    throw new NullPointerException("Null document");
+                }
+                if (DEBUG) System.out.println("getAttributeValue of " + index + " = " + id);
+                if (id >= 0) return getSequenceString(mStrings.getSequence(id));
 
-            // May be some other type...  check and try to convert if so.
-            final int t = nativeGetAttributeDataType(mParseState, index);
-            if (t == ERROR_NULL_DOCUMENT) {
-                throw new NullPointerException("Null document");
-            }
-            if (t == TypedValue.TYPE_NULL) {
-                throw new IndexOutOfBoundsException(String.valueOf(index));
-            }
+                // May be some other type...  check and try to convert if so.
+                final int t = nativeGetAttributeDataType(mParseState, index);
+                if (t == ERROR_NULL_DOCUMENT) {
+                    throw new NullPointerException("Null document");
+                }
+                if (t == TypedValue.TYPE_NULL) {
+                    throw new IndexOutOfBoundsException(String.valueOf(index));
+                }
 
-            final int v = nativeGetAttributeData(mParseState, index);
-            if (v == ERROR_NULL_DOCUMENT) {
-                throw new NullPointerException("Null document");
+                final int v = nativeGetAttributeData(mParseState, index);
+                if (v == ERROR_NULL_DOCUMENT) {
+                    throw new NullPointerException("Null document");
+                }
+                return TypedValue.coerceToString(t, v);
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            return TypedValue.coerceToString(t, v);
         }
         public String getAttributeType(int index) {
             return "CDATA";
@@ -317,80 +356,92 @@ public final class XmlBlock implements AutoCloseable {
             return next();
         }
         public String getAttributeValue(String namespace, String name) {
-            int idx = nativeGetAttributeIndex(mParseState, namespace, name);
-            if (idx >= 0) {
-                if (DEBUG) System.out.println("getAttributeName of "
-                        + namespace + ":" + name + " index = " + idx);
-                if (DEBUG) System.out.println(
-                        "Namespace=" + getAttributeNamespace(idx)
-                        + "Name=" + getAttributeName(idx)
-                        + ", Value=" + getAttributeValue(idx));
-                String value = getAttributeValue(idx);
-                if (mValidator != null) {
-                    mValidator.validateStrAttr(this, name, value);
+            try {
+                int idx = nativeGetAttributeIndex(mParseState, namespace, name);
+                if (idx >= 0) {
+                    if (DEBUG) {
+                        System.out.println("getAttributeName of "
+                                + namespace + ":" + name + " index = " + idx);
+                    }
+                    if (DEBUG) {
+                        System.out.println(
+                                "Namespace=" + getAttributeNamespace(idx)
+                                + "Name=" + getAttributeName(idx)
+                                + ", Value=" + getAttributeValue(idx));
+                    }
+                    String value = getAttributeValue(idx);
+                    if (mValidator != null) {
+                        mValidator.validateStrAttr(this, name, value);
+                    }
+                    return value;
                 }
-                return value;
+                return null;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            return null;
         }
         public int next() throws XmlPullParserException,IOException {
-            if (!mStarted) {
-                mStarted = true;
-                return START_DOCUMENT;
-            }
-            if (mParseState == 0) {
-                return END_DOCUMENT;
-            }
-            int ev = nativeNext(mParseState);
-            if (ev == ERROR_BAD_DOCUMENT) {
-                throw new XmlPullParserException("Corrupt XML binary file");
-            }
+            try {
+                if (!mStarted) {
+                    mStarted = true;
+                    return START_DOCUMENT;
+                }
+                if (mParseState == 0) {
+                    return END_DOCUMENT;
+                }
+                int ev = nativeNext(mParseState);
+                if (ev == ERROR_BAD_DOCUMENT) {
+                    throw new XmlPullParserException("Corrupt XML binary file");
+                }
 
-            if (Flags.layoutReadwriteFlags() && mUsesFeatureFlags && ev == START_TAG) {
-                FlagInfo flag = nativeGetFlagInfo(mParseState);
-                if (flag != null && flag.mNameIndex > 0) {
-                    AconfigFlags flags = AconfigFlags.getInstance();
-                    String flagName = getSequenceString(mStrings.getSequence(flag.mNameIndex));
-                    if (flags.skip(/* pkg= */ null, flagName, flag.mNegated)) {
-                        int depth = 1;
-                        while (depth > 0) {
-                            int ev2 = nativeNext(mParseState);
-                            if (ev2 == ERROR_BAD_DOCUMENT) {
-                                throw new XmlPullParserException("Corrupt XML binary file");
-                            } else if (ev2 == START_TAG) {
-                                depth++;
-                            } else if (ev2 == END_TAG) {
-                                depth--;
+                if (Flags.layoutReadwriteFlags() && mUsesFeatureFlags && ev == START_TAG) {
+                    FlagInfo flag = nativeGetFlagInfo(mParseState);
+                    if (flag != null && flag.mNameIndex > 0) {
+                        AconfigFlags flags = AconfigFlags.getInstance();
+                        String flagName = getSequenceString(mStrings.getSequence(flag.mNameIndex));
+                        if (flags.skip(/* pkg= */ null, flagName, flag.mNegated)) {
+                            int depth = 1;
+                            while (depth > 0) {
+                                int ev2 = nativeNext(mParseState);
+                                if (ev2 == ERROR_BAD_DOCUMENT) {
+                                    throw new XmlPullParserException("Corrupt XML binary file");
+                                } else if (ev2 == START_TAG) {
+                                    depth++;
+                                } else if (ev2 == END_TAG) {
+                                    depth--;
+                                }
                             }
+                            return next();
                         }
-                        return next();
                     }
                 }
+                if (mDecNextDepth) {
+                    mDepth--;
+                    mDecNextDepth = false;
+                }
+                switch (ev) {
+                    case START_TAG:
+                        mDepth++;
+                        break;
+                    case END_TAG:
+                        mDecNextDepth = true;
+                        break;
+                }
+                mEventType = ev;
+                if (mValidator != null) {
+                    mValidator.validate(this);
+                }
+                if (ev == END_DOCUMENT) {
+                    // Automatically close the parse when we reach the end of
+                    // a document, since the standard XmlPullParser interface
+                    // doesn't have such an API so most clients will leave us
+                    // dangling.
+                    close();
+                }
+                return ev;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            if (mDecNextDepth) {
-                mDepth--;
-                mDecNextDepth = false;
-            }
-            switch (ev) {
-            case START_TAG:
-                mDepth++;
-                break;
-            case END_TAG:
-                mDecNextDepth = true;
-                break;
-            }
-            mEventType = ev;
-            if (mValidator != null) {
-                mValidator.validate(this);
-            }
-            if (ev == END_DOCUMENT) {
-                // Automatically close the parse when we reach the end of
-                // a document, since the standard XmlPullParser interface
-                // doesn't have such an API so most clients will leave us
-                // dangling.
-                close();
-            }
-            return ev;
         }
 
         public void require(int type, String namespace, String name) throws XmlPullParserException,IOException {
@@ -437,175 +488,235 @@ public final class XmlBlock implements AutoCloseable {
         }
 
         public int getAttributeNameResource(int index) {
-            final int resourceNameId = nativeGetAttributeResource(mParseState, index);
-            if (resourceNameId == ERROR_NULL_DOCUMENT) {
-                throw new NullPointerException("Null document");
+            try {
+                final int resourceNameId = nativeGetAttributeResource(mParseState, index);
+                if (resourceNameId == ERROR_NULL_DOCUMENT) {
+                    throw new NullPointerException("Null document");
+                }
+                return resourceNameId;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            return resourceNameId;
         }
 
         public int getAttributeListValue(String namespace, String attribute,
                 String[] options, int defaultValue) {
-            int idx = nativeGetAttributeIndex(mParseState, namespace, attribute);
-            if (idx >= 0) {
-                return getAttributeListValue(idx, options, defaultValue);
+            try {
+                int idx = nativeGetAttributeIndex(mParseState, namespace, attribute);
+                if (idx >= 0) {
+                    return getAttributeListValue(idx, options, defaultValue);
+                }
+                return defaultValue;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            return defaultValue;
         }
         public boolean getAttributeBooleanValue(String namespace, String attribute,
                 boolean defaultValue) {
-            int idx = nativeGetAttributeIndex(mParseState, namespace, attribute);
-            if (idx >= 0) {
-                return getAttributeBooleanValue(idx, defaultValue);
+            try {
+                int idx = nativeGetAttributeIndex(mParseState, namespace, attribute);
+                if (idx >= 0) {
+                    return getAttributeBooleanValue(idx, defaultValue);
+                }
+                return defaultValue;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            return defaultValue;
         }
         public int getAttributeResourceValue(String namespace, String attribute,
                 int defaultValue) {
-            int idx = nativeGetAttributeIndex(mParseState, namespace, attribute);
-            if (idx >= 0) {
-                return getAttributeResourceValue(idx, defaultValue);
+            try {
+                int idx = nativeGetAttributeIndex(mParseState, namespace, attribute);
+                if (idx >= 0) {
+                    return getAttributeResourceValue(idx, defaultValue);
+                }
+                return defaultValue;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            return defaultValue;
         }
         public int getAttributeIntValue(String namespace, String attribute,
                 int defaultValue) {
-            int idx = nativeGetAttributeIndex(mParseState, namespace, attribute);
-            if (idx >= 0) {
-                return getAttributeIntValue(idx, defaultValue);
+            try {
+                int idx = nativeGetAttributeIndex(mParseState, namespace, attribute);
+                if (idx >= 0) {
+                    return getAttributeIntValue(idx, defaultValue);
+                }
+                return defaultValue;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            return defaultValue;
         }
         public int getAttributeUnsignedIntValue(String namespace, String attribute,
                                                 int defaultValue)
         {
-            int idx = nativeGetAttributeIndex(mParseState, namespace, attribute);
-            if (idx >= 0) {
-                return getAttributeUnsignedIntValue(idx, defaultValue);
+            try {
+                int idx = nativeGetAttributeIndex(mParseState, namespace, attribute);
+                if (idx >= 0) {
+                    return getAttributeUnsignedIntValue(idx, defaultValue);
+                }
+                return defaultValue;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            return defaultValue;
         }
         public float getAttributeFloatValue(String namespace, String attribute,
                 float defaultValue) {
-            int idx = nativeGetAttributeIndex(mParseState, namespace, attribute);
-            if (idx >= 0) {
-                return getAttributeFloatValue(idx, defaultValue);
+            try {
+                int idx = nativeGetAttributeIndex(mParseState, namespace, attribute);
+                if (idx >= 0) {
+                    return getAttributeFloatValue(idx, defaultValue);
+                }
+                return defaultValue;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            return defaultValue;
         }
 
         public int getAttributeListValue(int idx,
                 String[] options, int defaultValue) {
-            final int t = nativeGetAttributeDataType(mParseState, idx);
-            if (t == ERROR_NULL_DOCUMENT) {
-                throw new NullPointerException("Null document");
+            try {
+                final int t = nativeGetAttributeDataType(mParseState, idx);
+                if (t == ERROR_NULL_DOCUMENT) {
+                    throw new NullPointerException("Null document");
+                }
+                final int v = nativeGetAttributeData(mParseState, idx);
+                if (v == ERROR_NULL_DOCUMENT) {
+                    throw new NullPointerException("Null document");
+                }
+                if (t == TypedValue.TYPE_STRING) {
+                    return XmlUtils.convertValueToList(
+                        mStrings.getSequence(v), options, defaultValue);
+                }
+                return v;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            final int v = nativeGetAttributeData(mParseState, idx);
-            if (v == ERROR_NULL_DOCUMENT) {
-                throw new NullPointerException("Null document");
-            }
-            if (t == TypedValue.TYPE_STRING) {
-                return XmlUtils.convertValueToList(
-                    mStrings.getSequence(v), options, defaultValue);
-            }
-            return v;
         }
         public boolean getAttributeBooleanValue(int idx,
                 boolean defaultValue) {
-            final int t = nativeGetAttributeDataType(mParseState, idx);
-            if (t == ERROR_NULL_DOCUMENT) {
-                throw new NullPointerException("Null document");
-            }
-            // Note: don't attempt to convert any other types, because
-            // we want to count on aapt doing the conversion for us.
-            if (t >= TypedValue.TYPE_FIRST_INT && t <= TypedValue.TYPE_LAST_INT) {
-                final int v = nativeGetAttributeData(mParseState, idx);
-                if (v == ERROR_NULL_DOCUMENT) {
+            try {
+                final int t = nativeGetAttributeDataType(mParseState, idx);
+                if (t == ERROR_NULL_DOCUMENT) {
                     throw new NullPointerException("Null document");
                 }
-                return v != 0;
+                // Note: don't attempt to convert any other types, because
+                // we want to count on aapt doing the conversion for us.
+                if (t >= TypedValue.TYPE_FIRST_INT && t <= TypedValue.TYPE_LAST_INT) {
+                    final int v = nativeGetAttributeData(mParseState, idx);
+                    if (v == ERROR_NULL_DOCUMENT) {
+                        throw new NullPointerException("Null document");
+                    }
+                    return v != 0;
+                }
+                return defaultValue;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            return defaultValue;
         }
         public int getAttributeResourceValue(int idx, int defaultValue) {
-            final int t = nativeGetAttributeDataType(mParseState, idx);
-            if (t == ERROR_NULL_DOCUMENT) {
-                throw new NullPointerException("Null document");
-            }
-            // Note: don't attempt to convert any other types, because
-            // we want to count on aapt doing the conversion for us.
-            if (t == TypedValue.TYPE_REFERENCE) {
-                final int v = nativeGetAttributeData(mParseState, idx);
-                if (v == ERROR_NULL_DOCUMENT) {
+            try {
+                final int t = nativeGetAttributeDataType(mParseState, idx);
+                if (t == ERROR_NULL_DOCUMENT) {
                     throw new NullPointerException("Null document");
                 }
-                return v;
+                // Note: don't attempt to convert any other types, because
+                // we want to count on aapt doing the conversion for us.
+                if (t == TypedValue.TYPE_REFERENCE) {
+                    final int v = nativeGetAttributeData(mParseState, idx);
+                    if (v == ERROR_NULL_DOCUMENT) {
+                        throw new NullPointerException("Null document");
+                    }
+                    return v;
+                }
+                return defaultValue;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            return defaultValue;
         }
         public int getAttributeIntValue(int idx, int defaultValue) {
-            final int t = nativeGetAttributeDataType(mParseState, idx);
-            if (t == ERROR_NULL_DOCUMENT) {
-                throw new NullPointerException("Null document");
-            }
-            // Note: don't attempt to convert any other types, because
-            // we want to count on aapt doing the conversion for us.
-            if (t >= TypedValue.TYPE_FIRST_INT && t <= TypedValue.TYPE_LAST_INT) {
-                final int v = nativeGetAttributeData(mParseState, idx);
-                if (v == ERROR_NULL_DOCUMENT) {
+            try {
+                final int t = nativeGetAttributeDataType(mParseState, idx);
+                if (t == ERROR_NULL_DOCUMENT) {
                     throw new NullPointerException("Null document");
                 }
-                return v;
+                // Note: don't attempt to convert any other types, because
+                // we want to count on aapt doing the conversion for us.
+                if (t >= TypedValue.TYPE_FIRST_INT && t <= TypedValue.TYPE_LAST_INT) {
+                    final int v = nativeGetAttributeData(mParseState, idx);
+                    if (v == ERROR_NULL_DOCUMENT) {
+                        throw new NullPointerException("Null document");
+                    }
+                    return v;
+                }
+                return defaultValue;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            return defaultValue;
         }
         public int getAttributeUnsignedIntValue(int idx, int defaultValue) {
-            int t = nativeGetAttributeDataType(mParseState, idx);
-            if (t == ERROR_NULL_DOCUMENT) {
-                throw new NullPointerException("Null document");
-            }
-            // Note: don't attempt to convert any other types, because
-            // we want to count on aapt doing the conversion for us.
-            if (t >= TypedValue.TYPE_FIRST_INT && t <= TypedValue.TYPE_LAST_INT) {
-                final int v = nativeGetAttributeData(mParseState, idx);
-                if (v == ERROR_NULL_DOCUMENT) {
+            try {
+                int t = nativeGetAttributeDataType(mParseState, idx);
+                if (t == ERROR_NULL_DOCUMENT) {
                     throw new NullPointerException("Null document");
                 }
-                return v;
+                // Note: don't attempt to convert any other types, because
+                // we want to count on aapt doing the conversion for us.
+                if (t >= TypedValue.TYPE_FIRST_INT && t <= TypedValue.TYPE_LAST_INT) {
+                    final int v = nativeGetAttributeData(mParseState, idx);
+                    if (v == ERROR_NULL_DOCUMENT) {
+                        throw new NullPointerException("Null document");
+                    }
+                    return v;
+                }
+                return defaultValue;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            return defaultValue;
         }
         public float getAttributeFloatValue(int idx, float defaultValue) {
-            final int t = nativeGetAttributeDataType(mParseState, idx);
-            if (t == ERROR_NULL_DOCUMENT) {
-                throw new NullPointerException("Null document");
-            }
-            // Note: don't attempt to convert any other types, because
-            // we want to count on aapt doing the conversion for us.
-            if (t == TypedValue.TYPE_FLOAT) {
-                final int v = nativeGetAttributeData(mParseState, idx);
-                if (v == ERROR_NULL_DOCUMENT) {
+            try {
+                final int t = nativeGetAttributeDataType(mParseState, idx);
+                if (t == ERROR_NULL_DOCUMENT) {
                     throw new NullPointerException("Null document");
                 }
-                return Float.intBitsToFloat(v);
+                // Note: don't attempt to convert any other types, because
+                // we want to count on aapt doing the conversion for us.
+                if (t == TypedValue.TYPE_FLOAT) {
+                    final int v = nativeGetAttributeData(mParseState, idx);
+                    if (v == ERROR_NULL_DOCUMENT) {
+                        throw new NullPointerException("Null document");
+                    }
+                    return Float.intBitsToFloat(v);
+                }
+                throw new RuntimeException("not a float!");
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            throw new RuntimeException("not a float!");
         }
         @Nullable
         public String getIdAttribute() {
-            final int id = nativeGetIdAttribute(mParseState);
-            if (id == ERROR_NULL_DOCUMENT) {
-                throw new NullPointerException("Null document");
+            try {
+                final int id = nativeGetIdAttribute(mParseState);
+                if (id == ERROR_NULL_DOCUMENT) {
+                    throw new NullPointerException("Null document");
+                }
+                return id >= 0 ? getSequenceString(mStrings.getSequence(id)) : null;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            return id >= 0 ? getSequenceString(mStrings.getSequence(id)) : null;
         }
         @Nullable
         public String getClassAttribute() {
-            final int id = nativeGetClassAttribute(mParseState);
-            if (id == ERROR_NULL_DOCUMENT) {
-                throw new NullPointerException("Null document");
+            try {
+                final int id = nativeGetClassAttribute(mParseState);
+                if (id == ERROR_NULL_DOCUMENT) {
+                    throw new NullPointerException("Null document");
+                }
+                return id >= 0 ? getSequenceString(mStrings.getSequence(id)) : null;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            return id >= 0 ? getSequenceString(mStrings.getSequence(id)) : null;
         }
 
         public int getIdAttributeResourceValue(int defaultValue) {
@@ -614,11 +725,15 @@ public final class XmlBlock implements AutoCloseable {
         }
 
         public int getStyleAttribute() {
-            final int styleAttributeId = nativeGetStyleAttribute(mParseState);
-            if (styleAttributeId == ERROR_NULL_DOCUMENT) {
-                throw new NullPointerException("Null document");
+            try {
+                final int styleAttributeId = nativeGetStyleAttribute(mParseState);
+                if (styleAttributeId == ERROR_NULL_DOCUMENT) {
+                    throw new NullPointerException("Null document");
+                }
+                return styleAttributeId;
+            } finally {
+                Reference.reachabilityFence(this);
             }
-            return styleAttributeId;
         }
 
         private String getSequenceString(@Nullable CharSequence str) {
@@ -633,17 +748,34 @@ public final class XmlBlock implements AutoCloseable {
         }
 
         public void close() {
-            synchronized (mBlock) {
+            boolean performClean = false;
+            synchronized (mState) {
                 if (mParseState != 0) {
-                    nativeDestroyParseState(mParseState);
                     mParseState = 0;
-                    mBlock.decOpenCountLocked();
+                    performClean = true;
                 }
+            }
+            if (performClean) {
+                mCleanable.clean();
             }
         }
 
-        protected void finalize() throws Throwable {
-            close();
+        private static final class ParserDestroyer implements Runnable {
+            private final long mParseState;
+            private final NativeState mState;
+
+            ParserDestroyer(long parseState, NativeState state) {
+                mParseState = parseState;
+                mState = state;
+            }
+
+            @Override
+            public void run() {
+                if (mParseState != 0) {
+                    nativeDestroyParseState(mParseState);
+                }
+                mState.decOpenCount();
+            }
         }
 
         @Nullable
@@ -653,16 +785,10 @@ public final class XmlBlock implements AutoCloseable {
 
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         /*package*/ long mParseState;
-        @UnsupportedAppUsage
-        private final XmlBlock mBlock;
         private boolean mStarted = false;
         private boolean mDecNextDepth = false;
         private int mDepth = 0;
         private int mEventType = START_DOCUMENT;
-    }
-
-    protected void finalize() throws Throwable {
-        close();
     }
 
     /**
@@ -673,18 +799,65 @@ public final class XmlBlock implements AutoCloseable {
      */
     XmlBlock(@Nullable AssetManager assets, long xmlBlock, boolean usesFeatureFlags) {
         mAssets = assets;
-        mNative = xmlBlock;
         mStrings = new StringBlock(nativeGetStringBlock(xmlBlock), false);
         mUsesFeatureFlags = usesFeatureFlags;
+        mState = new NativeState(xmlBlock, assets, hashCode(), mStrings);
+        mCleanable = AssetManager.getCleaner().register(this, new Destroyer(mState));
     }
 
     private @Nullable final AssetManager mAssets;
-    private long mNative;   // final, but gets reset on close
     /*package*/ final StringBlock mStrings;
     private boolean mOpen = true;
-    private int mOpenCount = 1;
-
     private final boolean mUsesFeatureFlags;
+    private final NativeState mState;
+    private final Cleaner.Cleanable mCleanable;
+
+    private static final class NativeState {
+        long mNative;
+        int mOpenCount;
+        final StringBlock mStrings;
+        final AssetManager mAssets;
+        final int mHashCode;
+
+        NativeState(long nativePtr, AssetManager assets, int hashCode, StringBlock strings) {
+            mNative = nativePtr;
+            mAssets = assets;
+            mHashCode = hashCode;
+            mStrings = strings;
+            mOpenCount = 1;
+        }
+
+        void decOpenCount() {
+            synchronized (this) {
+                mOpenCount--;
+                if (mOpenCount == 0) {
+                    if (mStrings != null) {
+                        mStrings.close();
+                    }
+                    if (mNative != 0) {
+                        nativeDestroy(mNative);
+                        mNative = 0;
+                    }
+                    if (mAssets != null) {
+                        mAssets.xmlBlockGone(mHashCode);
+                    }
+                }
+            }
+        }
+    }
+
+    private static final class Destroyer implements Runnable {
+        private final NativeState mState;
+
+        Destroyer(NativeState state) {
+            mState = state;
+        }
+
+        @Override
+        public void run() {
+            mState.decOpenCount();
+        }
+    }
 
     // This class only exists for JNI communication
     private static class FlagInfo {

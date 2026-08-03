@@ -181,7 +181,8 @@ public final class AssetManager implements AutoCloseable {
 
     private final Cleaner.Cleanable mCleanable;
 
-    private static Cleaner getCleaner() {
+    @Hide
+    public static Cleaner getCleaner() {
         return SystemCleaner.cleaner();
     }
 
@@ -1312,13 +1313,17 @@ public final class AssetManager implements AutoCloseable {
             @Nullable XmlBlock.Parser parser, @NonNull int[] inAttrs, long outValuesAddress,
             long outIndicesAddress) {
         Objects.requireNonNull(inAttrs, "inAttrs");
-        synchronized (this) {
-            // Need to synchronize on AssetManager because we will be accessing
-            // the native implementation of AssetManager.
-            ensureValidLocked();
-            nativeApplyStyle(mObject, themePtr, defStyleAttr, defStyleRes,
-                    parser != null ? parser.mParseState : 0, inAttrs, outValuesAddress,
-                    outIndicesAddress);
+        try {
+            synchronized (this) {
+                // Need to synchronize on AssetManager because we will be accessing
+                // the native implementation of AssetManager.
+                ensureValidLocked();
+                nativeApplyStyle(mObject, themePtr, defStyleAttr, defStyleRes,
+                        parser != null ? parser.mParseState : 0, inAttrs, outValuesAddress,
+                        outIndicesAddress);
+            }
+        } finally {
+            Reference.reachabilityFence(parser);
         }
     }
 
@@ -1354,12 +1359,16 @@ public final class AssetManager implements AutoCloseable {
         Objects.requireNonNull(inAttrs, "inAttrs");
         Objects.requireNonNull(outValues, "outValues");
         Objects.requireNonNull(outIndices, "outIndices");
-        synchronized (this) {
-            // Need to synchronize on AssetManager because we will be accessing
-            // the native implementation of AssetManager.
-            ensureValidLocked();
-            return nativeRetrieveAttributes(
-                    mObject, parser.mParseState, inAttrs, outValues, outIndices);
+        try {
+            synchronized (this) {
+                // Need to synchronize on AssetManager because we will be accessing
+                // the native implementation of AssetManager.
+                ensureValidLocked();
+                return nativeRetrieveAttributes(
+                        mObject, parser.mParseState, inAttrs, outValues, outIndices);
+            }
+        } finally {
+            Reference.reachabilityFence(parser);
         }
     }
 
@@ -1374,12 +1383,10 @@ public final class AssetManager implements AutoCloseable {
     }
 
     void releaseTheme(long themePtr) {
+        nativeThemeDestroy(themePtr);
         decRefs(themePtr);
     }
 
-    static long getThemeFreeFunction() {
-        return nativeGetThemeFreeFunction();
-    }
 
     void applyStyleToTheme(long themePtr, @StyleRes int resId, boolean force) {
         synchronized (this) {
@@ -1411,6 +1418,7 @@ public final class AssetManager implements AutoCloseable {
             }
         } finally {
             Reference.reachabilityFence(newAssetManager);
+            Reference.reachabilityFence(this);
         }
         return newAssetManager;
     }
@@ -1852,7 +1860,7 @@ public final class AssetManager implements AutoCloseable {
 
     // Theme related native methods
     private static native long nativeThemeCreate(long ptr);
-    private static native long nativeGetThemeFreeFunction();
+    private static native void nativeThemeDestroy(long themePtr);
     private static native void nativeThemeApplyStyle(long ptr, long themePtr, @StyleRes int resId,
             boolean force);
     private static native void nativeThemeRebase(long ptr, long themePtr, @NonNull int[] styleIds,
@@ -1907,13 +1915,17 @@ public final class AssetManager implements AutoCloseable {
         Objects.requireNonNull(inAttrs, "inAttrs");
         final int[] outValues = RavenwoodHelperBridge.fromAddress(outValuesAddress);
         final int[] outIndices = RavenwoodHelperBridge.fromAddress(outIndicesAddress);
-        synchronized (this) {
-            // Need to synchronize on AssetManager because we will be accessing
-            // the native implementation of AssetManager.
-            ensureValidLocked();
-            nativeApplyStyleWithArray(mObject, themePtr, defStyleAttr, defStyleRes,
-                    parser != null ? parser.mParseState : 0, inAttrs, outValues,
-                    outIndices);
+        try {
+            synchronized (this) {
+                // Need to synchronize on AssetManager because we will be accessing
+                // the native implementation of AssetManager.
+                ensureValidLocked();
+                nativeApplyStyleWithArray(mObject, themePtr, defStyleAttr, defStyleRes,
+                        parser != null ? parser.mParseState : 0, inAttrs, outValues,
+                        outIndices);
+            }
+        } finally {
+            Reference.reachabilityFence(parser);
         }
     }
 
