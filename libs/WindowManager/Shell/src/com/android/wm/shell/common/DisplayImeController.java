@@ -432,7 +432,10 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
             }
 
             if (pendingImeStartAnimation) {
-                startAnimation(mImeRequestedVisible, true /* forceRestart */);
+                startAnimation(
+                        mImeRequestedVisible,
+                        true /* forceRestart */,
+                        SoftInputShowHideReason.DISPLAY_CONTROLS_CHANGED);
             } else if (positionChanged) {
                 // If the leash is the same, but it has changed its position while no
                 // animation is ongoing, just update the position without starting a new
@@ -465,7 +468,14 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
                 return;
             }
             ProtoLog.d(WM_SHELL_IME_CONTROLLER, "Ime shown, statsToken=%s", statsToken);
-            startAnimation(true /* show */, false /* forceRestart */, statsToken);
+            if (statsToken != null) {
+                startAnimation(true /* show */, false /* forceRestart */, statsToken);
+            } else {
+                startAnimation(
+                        true /* show */,
+                        false /* forceRestart */,
+                        SoftInputShowHideReason.DISPLAY_SHOW_INSETS);
+            }
         }
 
         @Override
@@ -474,7 +484,14 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
                 return;
             }
             ProtoLog.d(WM_SHELL_IME_CONTROLLER, "Ime hidden, statsToken=%s", statsToken);
-            startAnimation(false /* show */, false /* forceRestart */, statsToken);
+            if (statsToken != null) {
+                startAnimation(false /* show */, false /* forceRestart */, statsToken);
+            } else {
+                startAnimation(
+                        false /* show */,
+                        false /* forceRestart */,
+                        SoftInputShowHideReason.DISPLAY_HIDE_INSETS);
+            }
         }
 
         @Override
@@ -501,8 +518,14 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
             if (Flags.displayImeControllerAnimationLiberation() || visible || mImeShowing) {
                 // only start the animation if we're either already showing or becoming visible.
                 // otherwise starting another hide animation causes flickers.
-                startAnimation(mImeRequestedVisible /* show */, false /* forceRestart */,
-                        statsToken);
+                startAnimation(
+                        mImeRequestedVisible /* show */,
+                        false /* forceRestart */,
+                        ImeTracker.forLogging()
+                            .onFork(
+                                statsToken,
+                                ImeTracker
+                                    .PHASE_SHELL_DISPLAY_IME_CONTROLLER_SET_IME_REQUESTED_VISIBLE));
             }
 
             setVisibleDirectly(mImeRequestedVisible, statsToken);
@@ -511,7 +534,7 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
         /**
          * Sends the local visibility state back to window manager. Needed for legacy adjustForIme.
          */
-        private void setVisibleDirectly(boolean visible, @Nullable ImeTracker.Token statsToken) {
+        private void setVisibleDirectly(boolean visible, @NonNull ImeTracker.Token statsToken) {
             mInsetsState.setSourceVisible(InsetsSource.ID_IME, visible);
             if (!Flags.delayStartInputWhenWindowWithUnfocusedEditorLaunches()) {
                 int visibleTypes = visible ? WindowInsets.Type.ime() : 0;
@@ -522,11 +545,15 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
                     ProtoLog.e(e, WM_SHELL_IME_CONTROLLER,
                             "Failed to update display window requested visible types");
                 }
+            } else {
+                ImeTracker.forLogging().onCancelled(
+                        statsToken,
+                        ImeTracker.PHASE_SERVER_UPDATE_DISPLAY_WINDOW_REQUESTED_VISIBLE_TYPES);
             }
         }
 
         private void setAnimating(boolean imeAnimationOngoing,
-                @Nullable ImeTracker.Token statsToken) {
+                @NonNull ImeTracker.Token statsToken) {
             int animatingTypes = imeAnimationOngoing ? WindowInsets.Type.ime() : 0;
             try {
                 mWmService.updateDisplayWindowAnimatingTypes(mDisplayId, animatingTypes,
@@ -553,18 +580,6 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
             // be floating.
             return frame.height() <= mDisplayController.getDisplayLayout(mDisplayId)
                     .navBarFrameHeight();
-        }
-
-        private void startAnimation(final boolean show, final boolean forceRestart) {
-            final var imeSource = mInsetsState.peekSource(InsetsSource.ID_IME);
-            if (imeSource == null || mImeSourceControl == null) {
-                return;
-            }
-            // TODO(b/353463205): For hide: this still has the statsToken from the previous show
-            //  request
-            final var statsToken = mImeSourceControl.getImeStatsToken();
-
-            startAnimation(show, forceRestart, statsToken);
         }
 
         private void startAnimation(final boolean show, final boolean forceRestart,
@@ -605,7 +620,8 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
                 // we have a control with leash, but the IME was not requested visible before,
                 // therefore aborting the show animation.
                 Slog.e(TAG, "IME was not requested visible, not starting the show animation.");
-                // TODO(b/353463205) fail statsToken here
+                ImeTracker.forLogging()
+                        .onFailed(statsToken, ImeTracker.PHASE_SHELL_ANIMATION_CREATE);
                 return;
             }
             final InsetsSource imeSource = mInsetsState.peekSource(InsetsSource.ID_IME);
@@ -721,12 +737,16 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
                             mDisplayId, imeTop(hiddenY, defaultY), imeTop(shownY, defaultY),
                             (mAnimationDirection == DIRECTION_SHOW));
 
-                    // Updating the animatingTypes when starting the animation is not the
-                    // trigger to show the IME. Thus, not sending the statsToken here.
+                    // Sending a child stats token here just in case this setAnimating results in an
+                    // IME show/hide request.
                     if (!Flags.delayStartInputWhenWindowWithUnfocusedEditorLaunches()
                                 && !Flags.displayImeControllerAnimationLiberation()) {
-                        setAnimating(true /* imeAnimationOngoing */, null /* statsToken */);
+                        setAnimating(
+                                true /* imeAnimationOngoing */,
+                                ImeTracker.forLogging()
+                                    .onFork(mStatsToken, ImeTracker.PHASE_SHELL_ANIMATION_RUNNING));
                     }
+
                     int flags = dispatchStartPositioning(mDisplayId, imeTop(hiddenY, defaultY),
                             imeTop(shownY, defaultY), mAnimationDirection == DIRECTION_SHOW,
                             isFloating, t);
@@ -743,8 +763,9 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
                         }
                     }
                     if (DEBUG_IME_VISIBILITY) {
-                        EventLog.writeEvent(IMF_IME_REMOTE_ANIM_START,
-                                mStatsToken != null ? mStatsToken.getTag() : ImeTracker.TOKEN_NONE,
+                        EventLog.writeEvent(
+                                IMF_IME_REMOTE_ANIM_START,
+                                mStatsToken.getTag(),
                                 mDisplayId, mAnimationDirection, alpha, value, endY,
                                 Objects.toString(animatingLeash),
                                 Objects.toString(animatingControl.getInsetsHint()),
@@ -759,8 +780,9 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
                 public void onAnimationCancel(Animator animation) {
                     mCancelled = true;
                     if (DEBUG_IME_VISIBILITY) {
-                        EventLog.writeEvent(IMF_IME_REMOTE_ANIM_CANCEL,
-                                mStatsToken != null ? mStatsToken.getTag() : ImeTracker.TOKEN_NONE,
+                        EventLog.writeEvent(
+                                IMF_IME_REMOTE_ANIM_CANCEL,
+                                mStatsToken.getTag(),
                                 mDisplayId,
                                 Objects.toString(animatingControl.getInsetsHint()));
                     }
@@ -789,7 +811,8 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
                                 && !Flags.displayImeControllerAnimationLiberation()) {
                         setAnimating(
                                 false /* imeAnimationOngoing */,
-                                mAnimationDirection == DIRECTION_HIDE ? statsToken : null);
+                                ImeTracker.forLogging()
+                                    .onFork(mStatsToken, ImeTracker.PHASE_SHELL_ANIMATION_RUNNING));
                     }
                     if (mAnimationDirection == DIRECTION_HIDE && !mCancelled) {
                         ImeTracker.forLogging().onProgress(mStatsToken,
@@ -797,10 +820,11 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
                         if (animatingLeash != null) {
                             t.hide(animatingLeash);
                         }
-                        // Updating the client visibility will not hide the IME, unless it is
-                        // not animating anymore. Thus, not sending a statsToken here, but
-                        // only later when we're updating the animatingTypes.
-                        setVisibleDirectly(false /* visible */, null /* statsToken */);
+                        // Sending stats token here just in case.
+                        setVisibleDirectly(
+                                false /* visible */,
+                                ImeTracker.forLogging()
+                                    .onFork(mStatsToken, ImeTracker.PHASE_SHELL_ANIMATION_RUNNING));
                     } else if (mAnimationDirection == DIRECTION_SHOW && !mCancelled) {
                         ImeTracker.forLogging().onShown(mStatsToken);
                     } else if (mCancelled) {
@@ -814,8 +838,9 @@ public class DisplayImeController implements DisplayController.OnDisplaysChanged
                     // after reporting that the IME is hidden to system server.
                     dispatchEndPositioning(mDisplayId, mCancelled, t);
                     if (DEBUG_IME_VISIBILITY) {
-                        EventLog.writeEvent(IMF_IME_REMOTE_ANIM_END,
-                                mStatsToken != null ? mStatsToken.getTag() : ImeTracker.TOKEN_NONE,
+                        EventLog.writeEvent(
+                                IMF_IME_REMOTE_ANIM_END,
+                                mStatsToken.getTag(),
                                 mDisplayId, mAnimationDirection, endY,
                                 Objects.toString(animatingLeash),
                                 Objects.toString(animatingControl.getInsetsHint()),

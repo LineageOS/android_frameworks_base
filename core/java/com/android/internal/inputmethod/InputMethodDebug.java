@@ -307,6 +307,16 @@ public final class InputMethodDebug {
                 return "IME_REQUESTED_CHANGED_LISTENER";
             case SoftInputShowHideReason.HIDE_FOR_BUBBLES_WHEN_LOCKED:
                 return "HIDE_FOR_BUBBLES_WHEN_LOCKED";
+            case SoftInputShowHideReason.ISP_UPDATE_CLIENT_VISIBILITY:
+                return "ISP_UPDATE_CLIENT_VISIBILITY";
+            case SoftInputShowHideReason.ISP_ON_ANIMATING_TYPES_CHANGED:
+                return "ISP_ON_ANIMATING_TYPES_CHANGED";
+            case SoftInputShowHideReason.ISP_UPDATE_CONTROL_FOR_TARGET:
+                return "ISP_UPDATE_CONTROL_FOR_TARGET";
+            case SoftInputShowHideReason.DISPLAY_SHOW_INSETS:
+                return "DISPLAY_SHOW_INSETS";
+            case SoftInputShowHideReason.DISPLAY_HIDE_INSETS:
+                return "DISPLAY_HIDE_INSETS";
             default:
                 return "Unknown=" + reason;
         }
