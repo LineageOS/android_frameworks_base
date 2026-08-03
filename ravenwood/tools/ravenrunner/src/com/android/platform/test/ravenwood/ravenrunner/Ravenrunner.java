@@ -43,7 +43,6 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -74,7 +73,6 @@ public class Ravenrunner {
     private static int sTerminalColumns = 80;
     private static int sTerminalLines = 0;
     private static int sProgressHeight = 0;
-    private static ScheduledExecutorService sProgressExecutor = null;
     private static volatile boolean sMarginsReset = false;
     private static int sMaxProgressHeight = 50;
     private static volatile int sTotalClasses = 0;
@@ -839,18 +837,6 @@ public class Ravenrunner {
                     Runtime.getRuntime().addShutdownHook(new Thread(() -> {
                         restoreTerminal();
                     }));
-
-                    // Spawn progress updater thread
-                    if (!IS_TESTING) {
-                        sProgressExecutor = Executors.newSingleThreadScheduledExecutor(
-                                r -> {
-                                    Thread t = new Thread(r);
-                                    t.setDaemon(true);
-                                    return t;
-                                });
-                        sProgressExecutor.scheduleAtFixedRate(
-                                Ravenrunner::updateProgress, 1, 1, TimeUnit.SECONDS);
-                    }
                 }
             }
         }
@@ -862,14 +848,6 @@ public class Ravenrunner {
 
     private static void restoreTerminal() {
         if (sProgressEnabled && sTerminalLines > 0 && sProgressHeight > 0) {
-            if (sProgressExecutor != null) {
-                sProgressExecutor.shutdown();
-                try {
-                    sProgressExecutor.awaitTermination(1, TimeUnit.SECONDS);
-                } catch (InterruptedException e) {
-                    // Ignore
-                }
-            }
             if (!sMarginsReset) {
                 sMarginsReset = true;
                 int scrollingHeight = sTerminalLines - sProgressHeight;
@@ -1394,10 +1372,17 @@ public class Ravenrunner {
         sCompletedClasses++;
     }
 
+    private static volatile long sLastProgressUpdateMs = 0;
+
     private static synchronized void updateProgress() {
         if (!sProgressEnabled || sTerminalLines <= 0 || sProgressHeight <= 0) {
             return;
         }
+        long now = System.currentTimeMillis();
+        if (now - sLastProgressUpdateMs < 1000) {
+            return;
+        }
+        sLastProgressUpdateMs = now;
         // Save cursor
         System.out.print("\u001B7");
 
