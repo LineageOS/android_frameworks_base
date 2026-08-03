@@ -53,9 +53,12 @@ import static org.mockito.Mockito.when;
 
 import android.annotation.DimenRes;
 import android.content.res.Configuration;
+import android.graphics.Canvas;
 import android.graphics.Insets;
+import android.graphics.LinearGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -2865,5 +2868,93 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
 
         // THEN: Transient Views are cleared.
         assertThat(row.getTransientContainer()).isNull();
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI)
+    public void dispatchDraw_shelfVisibleInShade_setsCompositeShaderOnOverlay() {
+        // Given: SectionOverlay returned by NotificationSectionsManager, shelf visible in expanded
+        // shade
+        SectionOverlay sectionOverlay = setupSectionOverlayMock();
+        setupNotificationSectionMock(100f, 600f);
+
+        when(mNotificationShelf.getVisibility()).thenReturn(View.VISIBLE);
+        doReturn(40).when(mNotificationShelf).getActualHeight();
+        doReturn(540f).when(mAmbientState).getStackCutoff();
+        when(mAmbientState.isOnKeyguard()).thenReturn(false);
+        when(mAmbientState.getExpansionFraction()).thenReturn(1.0f);
+
+        // When: dispatchDraw is called
+        Canvas canvas = mock(Canvas.class);
+        mStackScroller.dispatchDraw(canvas);
+
+        // Then: setCompositeShader is called with a LinearGradient
+        verify(sectionOverlay).setCompositeShader(any(LinearGradient.class));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI)
+    public void dispatchDraw_onKeyguard_clearsCompositeShaderOnOverlay() {
+        // Given: SectionOverlay returned by NotificationSectionsManager, but on Keyguard lockscreen
+        SectionOverlay sectionOverlay = setupSectionOverlayMock();
+        setupNotificationSectionMock(100f, 600f);
+
+        when(mNotificationShelf.getVisibility()).thenReturn(View.VISIBLE);
+        doReturn(40).when(mNotificationShelf).getActualHeight();
+        doReturn(540f).when(mAmbientState).getStackCutoff();
+        when(mAmbientState.isOnKeyguard()).thenReturn(true); // On lockscreen
+        when(mAmbientState.getExpansionFraction()).thenReturn(1.0f);
+
+        // When: dispatchDraw is called
+        Canvas canvas = mock(Canvas.class);
+        mStackScroller.dispatchDraw(canvas);
+
+        // Then: fade is suppressed on lockscreen (setCompositeShader is called with null)
+        verify(sectionOverlay).setCompositeShader(null);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI)
+    public void dispatchDraw_shelfGone_clearsCompositeShaderOnOverlay() {
+        // Given: SectionOverlay returned by NotificationSectionsManager, but shelf is hidden/GONE
+        SectionOverlay sectionOverlay = setupSectionOverlayMock();
+        setupNotificationSectionMock(100f, 600f);
+
+        when(mNotificationShelf.getVisibility()).thenReturn(View.GONE); // Shelf hidden
+        doReturn(40).when(mNotificationShelf).getActualHeight();
+        doReturn(540f).when(mAmbientState).getStackCutoff();
+        when(mAmbientState.isOnKeyguard()).thenReturn(false);
+        when(mAmbientState.getExpansionFraction()).thenReturn(1.0f);
+
+        // When: dispatchDraw is called
+        Canvas canvas = mock(Canvas.class);
+        mStackScroller.dispatchDraw(canvas);
+
+        // Then: composite shader is set to null
+        verify(sectionOverlay).setCompositeShader(null);
+    }
+
+    private void setupNotificationSectionMock(float top, float bottom) {
+        NotificationSection section = mock(NotificationSection.class);
+        ExpandableNotificationRow firstChild = mock(ExpandableNotificationRow.class);
+        ExpandableNotificationRow lastChild = mock(ExpandableNotificationRow.class);
+        when(section.getFirstVisibleChild()).thenReturn(firstChild);
+        when(section.getLastVisibleChild()).thenReturn(lastChild);
+        when(firstChild.getTranslationY()).thenReturn(top);
+        float lastChildHeight = 100f;
+        when(lastChild.getTranslationY()).thenReturn(bottom - lastChildHeight);
+        when(lastChild.getActualHeight()).thenReturn((int) lastChildHeight);
+        when(mNotificationSectionsManager.getSection(anyInt())).thenReturn(section);
+    }
+
+    private SectionOverlay setupSectionOverlayMock() {
+        SectionOverlay sectionOverlay = mock(SectionOverlay.class);
+        Drawable mockDrawable = mock(Drawable.class);
+        when(sectionOverlay.getDrawable()).thenReturn(mockDrawable);
+        when(sectionOverlay.isShowing()).thenReturn(true);
+        when(mNotificationSectionsManager.getSectionOverlay()).thenReturn(sectionOverlay);
+        mStackScroller.mSectionOverlay = sectionOverlay;
+        mStackScrollerInternal.mSectionOverlay = sectionOverlay;
+        return sectionOverlay;
     }
 }
