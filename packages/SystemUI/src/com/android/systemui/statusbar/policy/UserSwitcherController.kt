@@ -81,15 +81,14 @@ constructor(
 
     /** The name of the current user of the device or `null`, when none is selected. */
     val currentUserName: String?
-        get() =
-            currentUserRecord?.let {
-                LegacyUserUiHelper.getUserRecordName(
-                    context = applicationContext,
-                    record = it,
-                    isGuestUserAutoCreated = mUserSwitcherInteractor.isGuestUserAutoCreated,
-                    isGuestUserResetting = mUserSwitcherInteractor.isGuestUserResetting,
-                )
-            }
+        get() = currentUserRecord?.let {
+            LegacyUserUiHelper.getUserRecordName(
+                context = applicationContext,
+                record = it,
+                isGuestUserAutoCreated = mUserSwitcherInteractor.isGuestUserAutoCreated,
+                isGuestUserResetting = mUserSwitcherInteractor.isGuestUserResetting,
+            )
+        }
 
     /**
      * Notifies that a user has been selected.
