@@ -42,6 +42,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Message;
 import android.os.RemoteException;
+import android.os.SystemClock;
 import android.os.TestLooperManager;
 import android.platform.test.annotations.Presubmit;
 
@@ -81,9 +82,11 @@ public class ComputerControlCdmMonitorTest {
     private ComputerControlCdmMonitor mMonitor;
     private TestLooperManager mTestLooperManager;
     private HandlerThread mHandlerThread;
+    private long mUptimeMillis;
 
     @Before
     public void setUp() throws Exception {
+        mUptimeMillis = SystemClock.uptimeMillis();
         when(mMockContext.getUserId()).thenReturn(USER_ID);
         when(mMockContext.getOpPackageName()).thenReturn("pkg");
         when(mMockService.getAllAssociationsForUser(anyInt())).thenReturn(Collections.emptyList());
@@ -96,11 +99,12 @@ public class ComputerControlCdmMonitorTest {
         Handler handler = mHandlerThread.getThreadHandler();
         mTestLooperManager = InstrumentationRegistry.getInstrumentation().acquireLooperManager(
                 mHandlerThread.getLooper());
-        mMonitor = new ComputerControlCdmMonitor(handler, companionDeviceManager, USER_ID);
+        mMonitor = new ComputerControlCdmMonitor(handler, () -> mUptimeMillis,
+                companionDeviceManager, USER_ID);
         mMonitor.addListener(mMockListener);
         mMonitor.start();
 
-        flushLooper();
+        flushCurrentMessages();
     }
 
     @After
@@ -123,7 +127,7 @@ public class ComputerControlCdmMonitorTest {
         AssociationInfo association = createAssociation(1, true);
 
         captor.getValue().onAssociationsChanged(List.of(association));
-        flushLooper();
+        flushCurrentMessages();
 
         verify(mMockService).setOnDevicePresenceEventListener(
                 aryEq(new int[]{1}), eq(SERVICE_NAME), any(), eq(USER_ID));
@@ -138,7 +142,7 @@ public class ComputerControlCdmMonitorTest {
         AssociationInfo association = createAssociation(1, false);
 
         captor.getValue().onAssociationsChanged(List.of(association));
-        flushLooper();
+        flushCurrentMessages();
 
         // Should NOT call setOnDevicePresenceEventListener, but instead remove any existing ones
         verify(mMockService, atLeastOnce()).removeOnDevicePresenceEventListener(eq(SERVICE_NAME),
@@ -156,7 +160,7 @@ public class ComputerControlCdmMonitorTest {
         AssociationInfo nonAgent = createAssociation(2, false);
 
         captor.getValue().onAssociationsChanged(List.of(agent, nonAgent));
-        flushLooper();
+        flushCurrentMessages();
 
         // Verify that only the agent's ID is passed to the presence listener
         verify(mMockService).setOnDevicePresenceEventListener(
@@ -173,7 +177,7 @@ public class ComputerControlCdmMonitorTest {
         AssociationInfo association = createAssociation(associationId, true);
 
         assocCaptor.getValue().onAssociationsChanged(List.of(association));
-        flushLooper();
+        flushCurrentMessages();
 
         ArgumentCaptor<IOnDevicePresenceEventListener> presenceCaptor =
                 ArgumentCaptor.forClass(IOnDevicePresenceEventListener.class);
@@ -186,7 +190,7 @@ public class ComputerControlCdmMonitorTest {
                 .build();
 
         presenceCaptor.getValue().onDevicePresence(event);
-        flushLooper();
+        flushCurrentMessages();
 
         verify(mMockListener).onAgentConnectionStopped(associationId);
     }
@@ -202,7 +206,7 @@ public class ComputerControlCdmMonitorTest {
         when(mMockService.getAllAssociationsForUser(eq(USER_ID))).thenReturn(List.of(association));
 
         assocCaptor.getValue().onAssociationsChanged(List.of(association));
-        flushLooper();
+        flushCurrentMessages();
 
         ArgumentCaptor<IOnDevicePresenceEventListener> presenceCaptor =
                 ArgumentCaptor.forClass(IOnDevicePresenceEventListener.class);
@@ -215,7 +219,7 @@ public class ComputerControlCdmMonitorTest {
                 .build();
 
         presenceCaptor.getValue().onDevicePresence(event);
-        flushLooper();
+        flushCurrentMessages();
 
         ArgumentCaptor<ActionRequest> actionCaptor = ArgumentCaptor.forClass(ActionRequest.class);
         verify(mMockService).requestAction(
@@ -238,7 +242,7 @@ public class ComputerControlCdmMonitorTest {
         when(mMockService.getAllAssociationsForUser(eq(USER_ID))).thenReturn(List.of(association));
 
         assocCaptor.getValue().onAssociationsChanged(List.of(association));
-        flushLooper();
+        flushCurrentMessages();
 
         ArgumentCaptor<IOnDevicePresenceEventListener> presenceCaptor =
                 ArgumentCaptor.forClass(IOnDevicePresenceEventListener.class);
@@ -251,7 +255,7 @@ public class ComputerControlCdmMonitorTest {
                 .setEvent(DevicePresenceEvent.EVENT_BT_CONNECTED)
                 .build();
         presenceCaptor.getValue().onDevicePresence(connectEvent);
-        flushLooper();
+        flushCurrentMessages();
 
         // 2. Now disconnect
         DevicePresenceEvent disconnectEvent = new DevicePresenceEvent.Builder()
@@ -260,7 +264,7 @@ public class ComputerControlCdmMonitorTest {
                 .build();
 
         presenceCaptor.getValue().onDevicePresence(disconnectEvent);
-        flushLooper();
+        flushCurrentMessages();
 
         ArgumentCaptor<ActionRequest> actionCaptor = ArgumentCaptor.forClass(ActionRequest.class);
         verify(mMockService, times(2)).requestAction(
@@ -287,7 +291,7 @@ public class ComputerControlCdmMonitorTest {
 
         final byte[] payload = new byte[]{1, 2, 3};
         mMonitor.sendPayload(deviceId, payload);
-        flushLooper();
+        flushCurrentMessages();
 
         verify(mMockService).sendMessage(
                 eq(CompanionDeviceManager.MESSAGE_ONEWAY_COMPUTER_CONTROL_CROSS_DEVICE_PAYLOAD),
@@ -315,7 +319,7 @@ public class ComputerControlCdmMonitorTest {
 
         final byte[] payload = new byte[]{1, 2, 3};
         mMonitor.sendPayload(deviceId, payload);
-        flushLooper();
+        flushCurrentMessages();
 
         // Verify message NOT sent yet
         verify(mMockService, never()).sendMessage(anyInt(), any(), any());
@@ -331,7 +335,7 @@ public class ComputerControlCdmMonitorTest {
 
         // Simulate transport connected
         transportsListener.onTransportsChanged(List.of(association));
-        flushLooper();
+        flushCurrentMessages();
 
         // Verify message is now sent (flushed)
         verify(mMockService).sendMessage(
@@ -341,10 +345,89 @@ public class ComputerControlCdmMonitorTest {
         );
     }
 
-    private void flushLooper() {
-        Message msg;
-        while ((msg = mTestLooperManager.poll()) != null) {
-            mTestLooperManager.execute(msg);
+    @Test
+    public void sendPayload_transportNotReady_queuesAndFlushes_maxSizeEvictsOldest()
+            throws Exception {
+        final int associationId = 123;
+        final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
+        final AssociationInfo association = createAssociation(associationId, true);
+
+        when(mMockService.getAssociationByDeviceId(eq(USER_ID), eq(deviceId)))
+                .thenReturn(association);
+        when(mMockService.isSystemDataTransportAttached(associationId))
+                .thenReturn(false);
+
+        // Capture transport listener
+        ArgumentCaptor<IOnTransportsChangedListener> transportCaptor =
+                ArgumentCaptor.forClass(IOnTransportsChangedListener.class);
+        verify(mMockService).addOnTransportsChangedListener(transportCaptor.capture());
+        final IOnTransportsChangedListener transportsListener = transportCaptor.getValue();
+
+        // Enqueue more than MAX_PENDING_MESSAGES
+        for (int i = 0; i <= ComputerControlCdmMonitor.MAX_PENDING_MESSAGES; i++) {
+            mMonitor.sendPayload(deviceId, new byte[]{(byte) i});
+            flushCurrentMessages();
+        }
+
+        // Simulate transport connected
+        transportsListener.onTransportsChanged(List.of(association));
+        flushCurrentMessages();
+
+        // Should have sent only the last 20 ones (payloads 1 to 20, missing 0)
+        ArgumentCaptor<byte[]> payloadCaptor = ArgumentCaptor.forClass(byte[].class);
+        verify(mMockService, times(20)).sendMessage(
+                eq(CompanionDeviceManager.MESSAGE_ONEWAY_COMPUTER_CONTROL_CROSS_DEVICE_PAYLOAD),
+                payloadCaptor.capture(),
+                aryEq(new int[]{associationId})
+        );
+
+        List<byte[]> capturedValues = payloadCaptor.getAllValues();
+        assertThat(capturedValues.get(0)).isEqualTo(new byte[]{1});
+        assertThat(capturedValues.get(19)).isEqualTo(new byte[]{20});
+    }
+
+    @Test
+    public void sendPayload_transportNotReady_expiresAfterTtl() throws Exception {
+        final int associationId = 123;
+        final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
+        final AssociationInfo association = createAssociation(associationId, true);
+
+        when(mMockService.getAssociationByDeviceId(eq(USER_ID), eq(deviceId)))
+                .thenReturn(association);
+        when(mMockService.isSystemDataTransportAttached(associationId))
+                .thenReturn(false);
+
+        // Capture transport listener
+        ArgumentCaptor<IOnTransportsChangedListener> transportCaptor =
+                ArgumentCaptor.forClass(IOnTransportsChangedListener.class);
+        verify(mMockService).addOnTransportsChangedListener(transportCaptor.capture());
+        final IOnTransportsChangedListener transportsListener = transportCaptor.getValue();
+
+        // Enqueue item
+        mMonitor.sendPayload(deviceId, new byte[]{1, 2, 3});
+        flushCurrentMessages();
+
+        // Wait for TTL to ensure it gets naturally/actively evicted
+        mUptimeMillis += ComputerControlCdmMonitor.MESSAGE_TTL_MS + 1;
+        // Flush looper to execute the active eviction delayed runnable
+        flushCurrentMessages();
+
+        // Simulate transport connected
+        transportsListener.onTransportsChanged(List.of(association));
+        flushCurrentMessages();
+
+        // Verify message was dropped and NOT sent
+        verify(mMockService, never()).sendMessage(anyInt(), any(), any());
+    }
+
+    private void flushCurrentMessages() {
+        Long nextWhen = mTestLooperManager.peekWhen();
+        while (nextWhen != null && nextWhen <= mUptimeMillis + 1000L) {
+            Message msg = mTestLooperManager.poll();
+            if (msg != null) {
+                mTestLooperManager.execute(msg);
+            }
+            nextWhen = mTestLooperManager.peekWhen();
         }
     }
 

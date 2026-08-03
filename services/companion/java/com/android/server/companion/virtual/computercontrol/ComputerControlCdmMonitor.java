@@ -27,6 +27,7 @@ import android.companion.CompanionDeviceManager;
 import android.companion.DeviceId;
 import android.companion.DevicePresenceEvent;
 import android.os.Handler;
+import android.os.SystemClock;
 import android.util.ArraySet;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -34,9 +35,11 @@ import android.util.SparseArray;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.LongSupplier;
 
 /**
  * Monitors CompanionDeviceManager events and handles sending and receiving computer control
@@ -46,15 +49,20 @@ import java.util.Objects;
 class ComputerControlCdmMonitor {
     private static final String TAG = "ComputerControlCdmMonitor";
     private static final String SERVICE_NAME = TAG;
+    @VisibleForTesting
+    static final int MAX_PENDING_MESSAGES = 20;
+    @VisibleForTesting
+    static final long MESSAGE_TTL_MS = 10000L;
 
+    private final LongSupplier mClock;
     private final Handler mHandler;
     private final CompanionDeviceManager mCompanionDeviceManager;
     private final int mUserId;
     private final ArraySet<Listener> mListeners = new ArraySet<>();
     private final ArraySet<Integer> mAttachedTransports = new ArraySet<>();
-    // Mapping of associationId -> pending payloads.
-    // TODO(b/522271783): Add a TTL and a maximum limit of messages.
-    private final SparseArray<List<byte[]>> mPendingMessages = new SparseArray<>();
+    // Mapping of associationId -> list of pending payloads
+    private final SparseArray<BoundedShortLivedQueue<byte[]>> mPendingMessages =
+            new SparseArray<>();
 
     interface Listener {
         void onMessageReceived(int associationId, byte[] message);
@@ -64,14 +72,16 @@ class ComputerControlCdmMonitor {
 
     ComputerControlCdmMonitor(
             @NonNull CompanionDeviceManager companionDeviceManager, int userId) {
-        this(BackgroundThread.getHandler(), companionDeviceManager, userId);
+        this(BackgroundThread.getHandler(), SystemClock::uptimeMillis, companionDeviceManager,
+                userId);
     }
 
     @VisibleForTesting
-    ComputerControlCdmMonitor(@NonNull Handler handler,
+    ComputerControlCdmMonitor(@NonNull Handler handler, @NonNull LongSupplier clock,
             @NonNull CompanionDeviceManager companionDeviceManager,
             int userId) {
         mHandler = Objects.requireNonNull(handler);
+        mClock = clock;
         mCompanionDeviceManager = Objects.requireNonNull(companionDeviceManager);
         mUserId = userId;
     }
@@ -136,12 +146,13 @@ class ComputerControlCdmMonitor {
             } else {
                 Slog.d(TAG,
                         "Queuing payload - no system transport for associationId " + associationId);
-                List<byte[]> pending = mPendingMessages.get(associationId);
-                if (pending == null) {
-                    pending = new ArrayList<>();
-                    mPendingMessages.put(associationId, pending);
+                BoundedShortLivedQueue<byte[]> queue = mPendingMessages.get(associationId);
+                if (queue == null) {
+                    queue = new BoundedShortLivedQueue<>(mHandler, mClock,
+                            MAX_PENDING_MESSAGES, MESSAGE_TTL_MS);
+                    mPendingMessages.put(associationId, queue);
                 }
-                pending.add(payload);
+                queue.add(payload);
                 requestTransportActivation(associationId);
             }
         });
@@ -170,14 +181,16 @@ class ComputerControlCdmMonitor {
         // Flush pending messages
         for (int i = 0; i < newlyAttached.size(); i++) {
             final int associationId = newlyAttached.get(i);
-            final List<byte[]> pending = mPendingMessages.removeReturnOld(associationId);
-            if (pending != null) {
-                Slog.i(TAG, "Flushing " + pending.size()
+            final BoundedShortLivedQueue<byte[]> queue =
+                    mPendingMessages.removeReturnOld(associationId);
+            if (queue != null) {
+                List<byte[]> validMessages = queue.flushAllValid();
+                Slog.i(TAG, "Flushing " + validMessages.size()
                         + " pending messages for newly connected associationId: " + associationId);
-                for (int j = 0; j < pending.size(); j++) {
+                for (int j = 0; j < validMessages.size(); j++) {
                     mCompanionDeviceManager.sendMessage(
                             MESSAGE_ONEWAY_COMPUTER_CONTROL_CROSS_DEVICE_PAYLOAD,
-                            pending.get(j), new int[]{associationId});
+                            validMessages.get(j), new int[]{associationId});
                 }
             }
         }
@@ -246,6 +259,11 @@ class ComputerControlCdmMonitor {
     }
 
     private void onDisconnected(int associationId) {
+        final BoundedShortLivedQueue<byte[]> queue =
+                mPendingMessages.removeReturnOld(associationId);
+        if (queue != null) {
+            queue.destroy();
+        }
         Slog.v(TAG, "onDisconnected: " + associationId);
         requestTransportDeactivation(associationId);
 
@@ -273,6 +291,82 @@ class ComputerControlCdmMonitor {
             runnable.run();
         } else {
             mHandler.post(runnable);
+        }
+    }
+
+    /**
+     * A bounded queue that holds messages for a fixed duration. Messages are automatically
+     * pruned after their time-to-live (TTL) expires. This queue is NOT thread-safe and calls must
+     * be made from the {@link Handler} passed in the constructor.
+     */
+    private static final class BoundedShortLivedQueue<T> {
+        private final ArrayDeque<PendingMessage<T>> mPending = new ArrayDeque<>();
+        private final Runnable mPruneRunnable = this::pruneExpired;
+        private final Handler mHandler;
+        private final LongSupplier mClock;
+        private final int mMaxSize;
+        private final long mEntryTtlMs;
+        private boolean mEvictionScheduled = false;
+
+        BoundedShortLivedQueue(@NonNull Handler handler, @NonNull LongSupplier clock,
+                int maxSize, long entryTtlMs) {
+            mHandler = handler;
+            mClock = clock;
+            mMaxSize = maxSize;
+            mEntryTtlMs = entryTtlMs;
+        }
+
+        void add(@NonNull T payload) {
+            long expirationTimeMs = mClock.getAsLong() + mEntryTtlMs;
+            mPending.addLast(new PendingMessage<>(payload, expirationTimeMs));
+
+            // 1. Enforce maximum size (Least recently added / oldest is at the front)
+            while (mPending.size() > mMaxSize) {
+                mPending.removeFirst();
+            }
+
+            // 2. Active Eviction: Post a task to prune it when it expires
+            if (!mEvictionScheduled) {
+                mEvictionScheduled = true;
+                mHandler.postDelayed(mPruneRunnable, mEntryTtlMs);
+            }
+        }
+
+        private void pruneExpired() {
+            mEvictionScheduled = false;
+            long now = mClock.getAsLong();
+            while (!mPending.isEmpty() && mPending.peekFirst().expirationTimeMs <= now) {
+                mPending.removeFirst();
+            }
+            if (!mPending.isEmpty()) {
+                mEvictionScheduled = true;
+                mHandler.postAtTime(mPruneRunnable, mPending.peekFirst().expirationTimeMs);
+            }
+        }
+
+        List<T> flushAllValid() {
+            pruneExpired();
+            List<T> valid = new ArrayList<>();
+            while (!mPending.isEmpty()) {
+                valid.add(mPending.removeFirst().payload);
+            }
+            cancelEviction();
+            return valid;
+        }
+
+        void destroy() {
+            cancelEviction();
+            mPending.clear();
+        }
+
+        private void cancelEviction() {
+            if (mEvictionScheduled) {
+                mHandler.removeCallbacks(mPruneRunnable);
+                mEvictionScheduled = false;
+            }
+        }
+
+        private record PendingMessage<T>(T payload, long expirationTimeMs) {
         }
     }
 }
