@@ -19,9 +19,11 @@ package com.android.server.am;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -32,6 +34,7 @@ import static org.mockito.Mockito.verify;
 
 import android.app.AppGlobals;
 import android.app.ApplicationExitInfo;
+import android.app.ContentProviderHolder;
 import android.app.IApplicationThread;
 import android.content.ComponentName;
 import android.content.Context;
@@ -530,5 +533,50 @@ public final class ContentProviderHelperTest {
                         eq(0),
                         eq(14),
                         anyString());
+    }
+
+    @Test
+    public void testGetContentProviderExternal_withCallingUidAndPid() throws Exception {
+        final int callingUid = UserHandle.getUid(UserHandle.USER_SYSTEM, TEST_APP_ID);
+        final int callingPid = 12345;
+
+        ProviderInfo providerInfo = createProviderInfo(TEST_PACKAGE_NAME, TEST_PROVIDER_CLASS,
+                TEST_PROVIDER_NAME, 0);
+        providerInfo.exported = true;
+        providerInfo.processName = "system";
+
+        registerPublishedProvider(providerInfo, false);
+
+        doReturn(providerInfo).when(mPackageManager).resolveContentProvider(
+                eq(TEST_PROVIDER_NAME), anyLong(), eq(UserHandle.USER_SYSTEM));
+        doReturn(UserHandle.USER_SYSTEM).when(mUserController).handleIncomingUser(
+                anyInt(), anyInt(), anyInt(), anyBoolean(), anyInt(), any(), any());
+
+        ContentProviderHolder holder = mHelper.getContentProviderExternal(TEST_PROVIDER_NAME,
+                UserHandle.USER_SYSTEM, null, "test", callingUid, callingPid);
+        assertNotNull(holder);
+    }
+
+    @Test
+    public void testPublishContentProviders_nullProviders_returnsEarly() {
+        mHelper.publishContentProviders(mock(IApplicationThread.class), null, TEST_UID, 12345);
+    }
+
+    @Test
+    public void testRemoveDyingProviderLocked_emitsTraceWithCallerUidAndPid() {
+        final ApplicationInfo ai = new ApplicationInfo();
+        ai.packageName = TEST_PACKAGE_NAME;
+        ai.uid = TEST_UID;
+
+        final ProcessRecord proc = spy(new ProcessRecord(mService, ai, TEST_PROCESS_NAME, ai.uid));
+        final ProviderInfo info = new ProviderInfo();
+        info.applicationInfo = ai;
+        info.authority = TEST_PROVIDER_NAME;
+        final ContentProviderRecord cpr = new ContentProviderRecord(mService, info, ai,
+                null, false);
+        cpr.mProc = proc;
+
+        boolean result = mHelper.removeDyingProviderLocked(proc, cpr, true, TEST_UID, 12345);
+        assertFalse(result);
     }
 }

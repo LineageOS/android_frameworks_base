@@ -1332,7 +1332,8 @@ class BroadcastController {
                                     }
                                     mService.cleanupDisabledPackageComponentsLocked(ssp, userId,
                                             intent.getStringArrayExtra(
-                                                    Intent.EXTRA_CHANGED_COMPONENT_NAME_LIST));
+                                                    Intent.EXTRA_CHANGED_COMPONENT_NAME_LIST),
+                                            Binder.getCallingUid(), Binder.getCallingPid());
                                     mService.mServices.schedulePendingServiceStartLocked(
                                             ssp, userId);
                                 }

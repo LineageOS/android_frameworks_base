@@ -53,6 +53,8 @@ final class ProcessProviderRecord extends ProcessProviderRecordInternal {
     @GuardedBy("mService")
     boolean onCleanupApplicationRecordLocked(boolean allowRestart) {
         boolean restart = false;
+        final int callingUid = mService.mInjector.getCallingUid();
+        final int callingPid = mService.mInjector.getCallingPid();
         // Remove published content providers.
         for (int i = numberOfProviders() - 1; i >= 0; i--) {
             final ContentProviderRecord cpr = getProviderAt(i);
@@ -62,7 +64,8 @@ final class ProcessProviderRecord extends ProcessProviderRecordInternal {
             }
             final boolean alwaysRemove = mApp.mErrorState.isBad() || !allowRestart;
             final boolean inLaunching = mService.mCpHelper
-                    .removeDyingProviderLocked(mApp, cpr, alwaysRemove);
+                    .removeDyingProviderLocked(mApp, cpr, alwaysRemove,
+                            callingUid, callingPid);
             if (!alwaysRemove && inLaunching && cpr.hasConnectionOrHandle()) {
                 // We left the provider in the launching list, need to
                 // restart it.
