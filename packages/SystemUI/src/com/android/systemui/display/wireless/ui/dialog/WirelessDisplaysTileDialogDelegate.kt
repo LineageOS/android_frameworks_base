@@ -27,8 +27,7 @@ import com.android.systemui.animation.Expandable
 import com.android.systemui.animation.TransitionAnimator
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.display.wireless.ui.composable.WirelessConnectedDisplaysTileDialogContent
-import com.android.systemui.display.wireless.ui.viewmodel.WirelessDisplaysTileDetailsViewModel
-import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.display.wireless.ui.viewmodel.WirelessDisplaysViewModel
 import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractor
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
@@ -45,7 +44,7 @@ constructor(
     @param:Main private val mainCoroutineContext: CoroutineContext,
     private val shadeDisplayContextInteractor: ShadeDialogContextInteractor,
     private val sysUIDialogFactory: SystemUIDialogFactory,
-    private val viewModelFactory: WirelessDisplaysTileDetailsViewModel.Factory,
+    private val viewModelFactory: WirelessDisplaysViewModel.Factory,
 ) : SystemUIDialog.Delegate {
 
     private var currentDialog: SystemUIDialog? = null
@@ -82,12 +81,8 @@ constructor(
     @Composable
     private fun TileDialogContent(dialog: Dialog) {
         PlatformTheme {
-            val viewModel =
-                rememberViewModel(traceName = "WirelessConnectedDisplaysTileDialogContent") {
-                    viewModelFactory.create()
-                }
             WirelessConnectedDisplaysTileDialogContent(
-                viewModel,
+                viewModelFactory,
                 onDoneClick = {
                     dialog.dismiss()
                     currentDialog = null
@@ -100,7 +95,6 @@ constructor(
     }
 
     companion object {
-        @VisibleForTesting
-        const val INTERACTION_JANK_TAG = "wireless_connected_displays"
+        @VisibleForTesting const val INTERACTION_JANK_TAG = "wireless_connected_displays"
     }
 }

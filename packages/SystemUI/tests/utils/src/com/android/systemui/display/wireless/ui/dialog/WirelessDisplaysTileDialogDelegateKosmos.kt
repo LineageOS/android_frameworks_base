@@ -17,7 +17,7 @@
 package com.android.systemui.display.wireless.ui.dialog
 
 import com.android.systemui.animation.dialogTransitionAnimator
-import com.android.systemui.display.wireless.ui.viewmodel.wirelessDisplaysTileDetailsViewModel
+import com.android.systemui.display.wireless.ui.viewmodel.wirelessDisplaysViewModelFactory
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.mainCoroutineContext
 import com.android.systemui.shade.data.repository.shadeDialogContextInteractor
@@ -34,7 +34,6 @@ val Kosmos.wirelessDisplaysTileDialogDelegate by Kosmos.Fixture {
         mainCoroutineContext,
         shadeDialogContextInteractor,
         systemUIDialogFactory,
-    ) {
-        wirelessDisplaysTileDetailsViewModel
-    }
+        wirelessDisplaysViewModelFactory,
+    )
 }

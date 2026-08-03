@@ -17,10 +17,8 @@
 package com.android.systemui.display.wireless.ui.viewmodel
 
 import android.content.applicationContext
-import com.android.systemui.display.wireless.domain.wirelessDisplaysInteractor
 import com.android.systemui.kosmos.Kosmos
 
-val Kosmos.wirelessDisplaysTileDetailsViewModel by
-    Kosmos.Fixture {
-        WirelessDisplaysTileDetailsViewModel(applicationContext, wirelessDisplaysInteractor)
-    }
+val Kosmos.wirelessDisplaysTileDetailsViewModel by Kosmos.Fixture {
+    WirelessDisplaysTileDetailsViewModel(applicationContext, wirelessDisplaysViewModelFactory)
+}
