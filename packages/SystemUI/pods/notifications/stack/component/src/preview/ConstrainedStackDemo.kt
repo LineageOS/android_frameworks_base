@@ -256,39 +256,3 @@ private class ConstrainedStackConfig {
     var alignBottom by mutableStateOf(false)
     var alignEnd by mutableStateOf(false)
 }
-
-// TODO(b/537164873) Move Fakes to its own file.
-private object Fakes {
-    private val ANDROID_RELEASES: List<String> =
-        listOf(
-            "Cupcake",
-            "Donut",
-            "Eclair",
-            "Froyo",
-            "Gingerbread",
-            "Honeycomb",
-            "Ice Cream Sandwich",
-            "Jelly Bean",
-            "KitKat",
-            "Lollipop",
-            "Marshmallow",
-            "Nougat",
-            "Oreo",
-            "Pie",
-            "Quince Tart",
-            "Red Velvet Cake",
-            "Snow Cone",
-            "Tiramisu",
-            "Upside Down Cake",
-            "Vanilla Ice Cream",
-            "Baklava",
-            "Cinnamon Bun",
-        )
-
-    /** Build [n] number of fake items. */
-    fun fakeItems(n: Int): List<DemoItem> =
-        (0 until n).map { i ->
-            val releaseName = ANDROID_RELEASES[i % ANDROID_RELEASES.size]
-            DemoItem(initial = releaseName.first(), title = releaseName, key = releaseName)
-        }
-}
