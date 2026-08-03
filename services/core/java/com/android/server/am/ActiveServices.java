@@ -103,6 +103,8 @@ import static android.os.Process.SYSTEM_UID;
 import static android.os.Process.ZYGOTE_POLICY_FLAG_EMPTY;
 import static android.os.Process.ZYGOTE_POLICY_FLAG_NATIVE_PROCESS;
 
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.BIND_FLAGS_32;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.BIND_FLAGS_32_TO_64;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.CALLER_PID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.CALLER_UID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidServiceStateChangedEvent.COMPONENT_NAME;
@@ -1692,6 +1694,7 @@ public final class ActiveServices {
                 firstLaunch,
                 0L /* TODO: stoppedDuration */);
 
+        final long combinedFlags = r.getCombinedServiceBindFlags();
         PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_start")
                 .usingProcessNamedTrack(
                         SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
@@ -1703,6 +1706,8 @@ public final class ActiveServices {
                 .addField(INTENT_ACTION, service.getAction())
                 .addField(CALLER_UID, callingUid)
                 .addField(CALLER_PID, callingPid)
+                .addField(BIND_FLAGS_32, getBindFlags32(combinedFlags))
+                .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(combinedFlags))
                 .endNested()
                 .endProto()
                 .emit();
@@ -1772,6 +1777,7 @@ public final class ActiveServices {
             final String packageName = service.name.getPackageName();
             final String serviceName = service.name.getClassName();
 
+            final long combinedFlags = service.getCombinedServiceBindFlags();
             PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_stop")
                     .usingProcessNamedTrack(
                             SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
@@ -1782,6 +1788,8 @@ public final class ActiveServices {
                     .addField(CALLER_UID, callingUid)
                     .addField(CALLER_PID, callingPid)
                     .addField(COMPONENT_NAME, service.shortInstanceName)
+                    .addField(BIND_FLAGS_32, getBindFlags32(combinedFlags))
+                    .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(combinedFlags))
                     .endNested()
                     .endProto()
                     .emit();
@@ -2015,6 +2023,7 @@ public final class ActiveServices {
             final String packageName = r.name.getPackageName();
             final String serviceName = r.name.getClassName();
 
+            final long combinedFlags = r.getCombinedServiceBindFlags();
             PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_stop")
                     .usingProcessNamedTrack(
                             SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
@@ -2025,6 +2034,8 @@ public final class ActiveServices {
                     .addField(CALLER_UID, callingUid)
                     .addField(CALLER_PID, callingPid)
                     .addField(COMPONENT_NAME, r.shortInstanceName)
+                    .addField(BIND_FLAGS_32, getBindFlags32(combinedFlags))
+                    .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(combinedFlags))
                     .endNested()
                     .endProto()
                     .emit();
@@ -2873,6 +2884,7 @@ public final class ActiveServices {
                         }
                         mAm.mProcessStateController.setIsForegroundService(r, true);
 
+                        final long combinedFlags = r.getCombinedServiceBindFlags();
                         PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "fgs_start")
                                 .usingProcessNamedTrack(FG_SERVICE_STATE_TRACK_NAME.hashCode(),
                                         FG_SERVICE_STATE_TRACK_NAME)
@@ -2884,6 +2896,9 @@ public final class ActiveServices {
                                 .addField(CALLER_PID, callingPidIfStart)
                                 .addField(COMPONENT_NAME, r.shortInstanceName)
                                 .addField(FOREGROUND_SERVICE_TYPE, foregroundServiceType)
+                                .addField(BIND_FLAGS_32, getBindFlags32(combinedFlags))
+                                .addField(BIND_FLAGS_32_TO_64,
+                                        getBindFlags32To64(combinedFlags))
                                 .endNested()
                                 .endProto()
                                 .emit();
@@ -3016,6 +3031,7 @@ public final class ActiveServices {
 
                 mAm.mProcessStateController.setIsForegroundService(r, false);
 
+                final long combinedFlags = r.getCombinedServiceBindFlags();
                 PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "fgs_stop")
                         .usingProcessNamedTrack(
                                 FG_SERVICE_STATE_TRACK_NAME.hashCode(), FG_SERVICE_STATE_TRACK_NAME)
@@ -3026,6 +3042,8 @@ public final class ActiveServices {
                         .addField(CALLER_UID, callingUidIfStart)
                         .addField(CALLER_PID, callingPidIfStart)
                         .addField(COMPONENT_NAME, r.shortInstanceName)
+                        .addField(BIND_FLAGS_32, getBindFlags32(combinedFlags))
+                        .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(combinedFlags))
                         .endNested()
                         .endProto()
                         .emit();
@@ -4699,6 +4717,8 @@ public final class ActiveServices {
                     .addField(INTENT_ACTION, service.getAction())
                     .addField(CALLER_UID, callingUid)
                     .addField(CALLER_PID, callingPid)
+                    .addField(BIND_FLAGS_32, getBindFlags32(flags))
+                    .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(flags))
                     .endNested()
                     .endProto()
                     .emit();
@@ -4792,6 +4812,7 @@ public final class ActiveServices {
                     + " " + b.intent.getIntent() + ": " + service);
 
             if (r != null) {
+                final long combinedFlags = r.getCombinedServiceBindFlags();
                 PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_published")
                         .usingProcessNamedTrack(
                                 SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
@@ -4802,6 +4823,8 @@ public final class ActiveServices {
                         .addField(CALLER_UID, callingUid)
                         .addField(CALLER_PID, callingPid)
                         .addField(COMPONENT_NAME, r.shortInstanceName)
+                        .addField(BIND_FLAGS_32, getBindFlags32(combinedFlags))
+                        .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(combinedFlags))
                         .endNested()
                         .endProto()
                         .emit();
@@ -6013,6 +6036,7 @@ public final class ActiveServices {
 
         final int callingUid = mAm.mInjector.getCallingUid();
         final int callingPid = mAm.mInjector.getCallingPid();
+        final long combinedFlags = r.getCombinedServiceBindFlags();
         PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_restart_scheduled")
                 .usingProcessNamedTrack(
                         SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
@@ -6024,6 +6048,8 @@ public final class ActiveServices {
                 .addField(CALLER_PID, callingPid)
                 .addField(COMPONENT_NAME, r.shortInstanceName)
                 .addField(REASON_ENUM, serviceRestartReasonToProtoEnum(reason))
+                .addField(BIND_FLAGS_32, getBindFlags32(combinedFlags))
+                .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(combinedFlags))
                 .endNested()
                 .endProto()
                 .emit();
@@ -7141,6 +7167,7 @@ public final class ActiveServices {
                 }
             }
 
+            final long combinedFlags = r.getCombinedServiceBindFlags();
             PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_destroy")
                     .usingProcessNamedTrack(
                             SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
@@ -7151,6 +7178,8 @@ public final class ActiveServices {
                     .addField(CALLER_UID, callingUid)
                     .addField(CALLER_PID, callingPid)
                     .addField(COMPONENT_NAME, r.shortInstanceName)
+                    .addField(BIND_FLAGS_32, getBindFlags32(combinedFlags))
+                    .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(combinedFlags))
                     .endNested()
                     .endProto()
                     .emit();
@@ -7387,6 +7416,8 @@ public final class ActiveServices {
                 .addField(COMPONENT_NAME, s.shortInstanceName)
                 .addField(CALLER_UID, b.client.uid)
                 .addField(CALLER_PID, b.client.getPid())
+                .addField(BIND_FLAGS_32, getBindFlags32(c.getFlags()))
+                .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(c.getFlags()))
                 .endNested()
                 .endProto()
                 .emit();
@@ -7531,6 +7562,8 @@ public final class ActiveServices {
                 .addField(UID, getServiceUid(s))
                 .addField(PID, s.getHostPid())
                 .addField(COMPONENT_NAME, s.shortInstanceName)
+                .addField(BIND_FLAGS_32, getBindFlags32(c.getFlags()))
+                .addField(BIND_FLAGS_32_TO_64, getBindFlags32To64(c.getFlags()))
                 .endNested()
                 .endProto()
                 .emit();
@@ -10702,5 +10735,13 @@ public final class ActiveServices {
         }
         return mCachedDeviceProvisioningPackage != null
                 && mCachedDeviceProvisioningPackage.equals(packageName);
+    }
+
+    private static int getBindFlags32(@Context.BindServiceFlagsLongBits long flags) {
+        return (int) flags;
+    }
+
+    private static int getBindFlags32To64(@Context.BindServiceFlagsLongBits long flags) {
+        return (int) (flags >>> 32);
     }
 }
