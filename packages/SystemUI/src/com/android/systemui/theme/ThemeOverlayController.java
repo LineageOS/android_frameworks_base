@@ -1020,7 +1020,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
     }
 
     private WallpaperColors getWallpaperColors() {
-        return mWallpaperManager.getWallpaperColors(WALLPAPER_COLORS_SOURCE);
+        return mWallpaperManager.getWallpaperColors(WALLPAPER_COLORS_SOURCE, mCurrentUser);
     }
 
     @Override
