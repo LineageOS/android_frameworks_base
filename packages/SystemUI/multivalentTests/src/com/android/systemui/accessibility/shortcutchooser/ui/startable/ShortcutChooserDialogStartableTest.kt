@@ -90,14 +90,13 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
     private val viewModel = kosmos.shortcutChooserDialogViewModelFactory.create()
     private val fakeRepository = kosmos.fakeAccessibilityShortcutsRepository
 
-    private val Kosmos.underTest by
-        Kosmos.Fixture {
-            ShortcutChooserDialogStartable(
-                shortcutChooserDialogViewModelFactory,
-                systemUIDialogFactory,
-                backgroundScope,
-            )
-        }
+    private val Kosmos.underTest by Kosmos.Fixture {
+        ShortcutChooserDialogStartable(
+            shortcutChooserDialogViewModelFactory,
+            systemUIDialogFactory,
+            backgroundScope,
+        )
+    }
 
     @Before
     fun setUp() {
@@ -624,6 +623,60 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(android.view.accessibility.Flags.FLAG_A11Y_BUTTON_USABILITY_IMPROVEMENTS)
+    fun createDialog_softwareShortcut_editButtonIsNotDisplayed() = runTestAndDismiss {
+        setOobeCompleted(true)
+        fakeKeyguardRepository.setKeyguardShowing(false)
+        setTalkbackAndMagnificationSelected(UserShortcutType.SOFTWARE)
+        // These should be valid conditions for edit button to appear,
+        // but without the flag enabled it should not.
+
+        underTest.start()
+
+        sendIntentInMainThreadWaitForIdle(UserShortcutType.SOFTWARE)
+
+        assertCurrentDialog(DialogType.NAV_BAR_CHOOSER)
+        composeTestRule.onEditButton().assertDoesNotExist()
+    }
+
+    @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_A11Y_BUTTON_USABILITY_IMPROVEMENTS)
+    fun createDialog_softwareShortcut_editButtonIsDisplayed() = runTestAndDismiss {
+        setOobeCompleted(true)
+        fakeKeyguardRepository.setKeyguardShowing(false)
+        setTalkbackAndMagnificationSelected(UserShortcutType.SOFTWARE)
+        // These should be valid conditions for edit button to appear.
+
+        underTest.start()
+
+        sendIntentInMainThreadWaitForIdle(UserShortcutType.SOFTWARE)
+
+        assertCurrentDialog(DialogType.NAV_BAR_CHOOSER)
+        composeTestRule.onEditButton().assertIsDisplayed()
+    }
+
+    @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_A11Y_BUTTON_USABILITY_IMPROVEMENTS)
+    fun createDialog_softwareShortcut_clickDoneButton_performsTarget() = runTestAndDismiss {
+        setOobeCompleted(true)
+        fakeKeyguardRepository.setKeyguardShowing(false)
+        setTalkbackAndMagnificationSelected(UserShortcutType.SOFTWARE)
+        fakeAccessibilityShortcutsRepository.setAccessibilityButtonTargetComponent(
+            TALKBACK_TARGET_NAME
+        )
+
+        underTest.start()
+
+        sendIntentInMainThreadWaitForIdle(UserShortcutType.SOFTWARE)
+        assertThat(fakeRepository.isTargetEnabled(TALKBACK_TARGET_NAME)).isFalse()
+
+        composeTestRule.onDoneButton().performClick()
+        composeTestRule.waitForIdle()
+
+        assertThat(fakeRepository.isTargetEnabled(TALKBACK_TARGET_NAME)).isTrue()
+    }
+
+    @Test
     fun navBarChooser_selectTarget_updatesSecureSettings() = runTestAndDismiss {
         setTalkBackSelected(UserShortcutType.SOFTWARE)
         underTest.start()
@@ -818,20 +871,19 @@ class ShortcutChooserDialogStartableTest : SysuiTestCase() {
         SemanticsMatcher("isNotToggleable") { node -> !isToggleable().matches(node) }
 
     /** Runs the given test block and dismisses any dialog at the end. */
-    private fun runTestAndDismiss(block: suspend Kosmos.() -> Unit) =
-        kosmos.runTest {
-            try {
-                block()
-            } catch (e: Throwable) {
-                Log.d(TAG, "Printing View hierarchy:")
-                composeTestRule.onRoot().printToLog(TAG)
-                throw e
-            } finally {
-                runOnMainThreadAndWaitForIdleSync {
-                    runBlocking { viewModel.dismissDialog() }
-                    viewModel.dismissWarningDialog()
-                }
-                composeTestRule.waitForIdle()
+    private fun runTestAndDismiss(block: suspend Kosmos.() -> Unit) = kosmos.runTest {
+        try {
+            block()
+        } catch (e: Throwable) {
+            Log.d(TAG, "Printing View hierarchy:")
+            composeTestRule.onRoot().printToLog(TAG)
+            throw e
+        } finally {
+            runOnMainThreadAndWaitForIdleSync {
+                runBlocking { viewModel.dismissDialog() }
+                viewModel.dismissWarningDialog()
             }
+            composeTestRule.waitForIdle()
         }
+    }
 }
