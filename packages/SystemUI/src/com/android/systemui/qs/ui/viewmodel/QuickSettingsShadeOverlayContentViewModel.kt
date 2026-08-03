@@ -16,7 +16,6 @@
 
 package com.android.systemui.qs.ui.viewmodel
 
-import android.content.Context
 import android.content.res.Resources
 import android.graphics.Rect
 import android.media.AudioManager
@@ -75,7 +74,7 @@ import kotlinx.coroutines.withContext
 class QuickSettingsShadeOverlayContentViewModel
 @AssistedInject
 constructor(
-    @Main private val mainDispatcher: CoroutineDispatcher,
+    @param:Main private val mainDispatcher: CoroutineDispatcher,
     val desktopInteractor: DesktopInteractor,
     audioStreamSliderViewModelFactory: AudioStreamSliderViewModel.Factory,
     val audioDetailsViewModelFactory: AudioDetailsViewModel.Factory,
@@ -85,17 +84,16 @@ constructor(
     val shadeModeInteractor: ShadeModeInteractor,
     val sceneInteractor: SceneInteractor,
     val notificationStackAppearanceInteractor: NotificationStackAppearanceInteractor,
-    @ShadeDisplayAware private val context: Context,
-    @ShadeDisplayAware private val resources: Resources,
+    @param:ShadeDisplayAware private val resources: Resources,
     @ShadeDisplayAware systemBarUtilsState: SystemBarUtilsState,
     @Assisted private val volumeSliderCoroutineScope: CoroutineScope?,
     val toolbarViewModelFactory: ToolbarViewModel.Factory,
     private val blurConfig: BlurConfig,
     private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
     private val qsPanelAppearanceInteractor: QSPanelAppearanceInteractor,
-    private val selectedUserInteractor: SelectedUserInteractor,
+    selectedUserInteractor: SelectedUserInteractor,
     private val nightDisplayButtonInteractor: NightDisplayButtonInteractor,
-    private val accessibilityRepository: AccessibilityRepository,
+    accessibilityRepository: AccessibilityRepository,
 ) : HydratedActivatable(enableEnqueuedActivations = true) {
 
     val isTouchExplorationEnabled: Boolean by
@@ -159,6 +157,7 @@ constructor(
             return result
         }
 
+    @Deprecated("Remove once unified_shade_dimensions is enabled by default")
     val statusBarHeightPx: Int by
         systemBarUtilsState.statusBarHeight.hydratedStateOf(
             traceName = "QuickSettingsShadeOverlayContentViewModel#statusBarHeight",

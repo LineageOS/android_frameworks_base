@@ -17,7 +17,6 @@
 package com.android.systemui.statusbar.notification.stack.ui.viewmodel
 
 import android.annotation.SuppressLint
-import android.content.Context
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
@@ -36,10 +35,8 @@ import com.android.systemui.notifications.stack.emptyshade.ui.composable.EmptySh
 import com.android.systemui.notifications.ui.NotificationPlaceholderStateStorage
 import com.android.systemui.notifications.ui.YSpace
 import com.android.systemui.notifications.ui.viewmodel.NotificationScrimViewModel
-import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
@@ -204,7 +201,10 @@ constructor(
         placeholderStateStorage.resetStackScale(contentKey)
     }
 
-    /** @see NotificationStackAppearanceInteractor.notificationStackHorizontalAlignment */
+    @Deprecated(
+        "Remove once unified_shade_dimensions is enabled by default",
+        ReplaceWith("ShadeDimens.Notifications.horizontalAlignment"),
+    )
     val horizontalAlignment: Alignment.Horizontal
         get() = shadeModeInteractor.notificationStackHorizontalAlignment
 

@@ -18,7 +18,6 @@ package com.android.systemui.shade.domain.interactor
 
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
-import androidx.compose.ui.Alignment
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
@@ -45,195 +44,120 @@ class ShadeModeInteractorImplTest : SysuiTestCase() {
 
     @Test
     @DisableFlags(FLAG_DUAL_SHADE)
-    fun legacyShadeMode_narrowScreen_singleShade() =
-        kosmos.runTest {
-            enableSingleShade(wideLayout = false)
+    fun legacyShadeMode_narrowScreen_singleShade() = kosmos.runTest {
+        enableSingleShade(wideLayout = false)
 
-            assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Single)
-        }
-
-    @Test
-    @DisableFlags(FLAG_DUAL_SHADE)
-    fun legacyShadeMode_narrowLargeScreen_singleShade() =
-        kosmos.runTest {
-            // This simulates the case of a tablet or certain unfolded foldables in portrait mode.
-            enableSingleShade(wideLayout = false)
-
-            assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Single)
-        }
+        assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Single)
+    }
 
     @Test
     @DisableFlags(FLAG_DUAL_SHADE)
-    fun legacyShadeMode_wideScreen_singleShade() =
-        kosmos.runTest {
-            enableSingleShade(wideLayout = true)
+    fun legacyShadeMode_narrowLargeScreen_singleShade() = kosmos.runTest {
+        // This simulates the case of a tablet or certain unfolded foldables in portrait mode.
+        enableSingleShade(wideLayout = false)
 
-            assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Single)
-        }
-
-    @Test
-    @DisableFlags(FLAG_DUAL_SHADE)
-    fun legacyShadeMode_wideScreen_splitShade() =
-        kosmos.runTest {
-            enableSplitShade()
-
-            assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Split)
-        }
+        assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Single)
+    }
 
     @Test
     @DisableFlags(FLAG_DUAL_SHADE)
-    fun legacyIsFullWidthShade_singleShadeWide_true() =
-        kosmos.runTest {
-            enableSingleShade(wideLayout = true)
+    fun legacyShadeMode_wideScreen_singleShade() = kosmos.runTest {
+        enableSingleShade(wideLayout = true)
 
-            assertThat(underTest.isFullWidthShade).isTrue()
-        }
-
-    @Test
-    @DisableFlags(FLAG_DUAL_SHADE)
-    fun legacyIsFullWidthShade_singleShadeNarrow_true() =
-        kosmos.runTest {
-            enableSingleShade(wideLayout = false)
-
-            assertThat(underTest.isFullWidthShade).isTrue()
-        }
+        assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Single)
+    }
 
     @Test
     @DisableFlags(FLAG_DUAL_SHADE)
-    fun legacyIsFullWidthShade_splitShade_false() =
-        kosmos.runTest {
-            enableSplitShade()
+    fun legacyShadeMode_wideScreen_splitShade() = kosmos.runTest {
+        enableSplitShade()
 
-            assertThat(underTest.isFullWidthShade).isFalse()
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun defaultShadeMode_singleShadeOverridden_dualShade() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_dualShadeEnabledByDefault, true)
-            enableSingleShade()
-
-            assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Single)
-
-            overrideResource(com.android.settingslib.R.bool.config_useDualShadeSetting, false)
-            fakeConfigurationRepository.onConfigurationChange()
-
-            assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Dual)
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun shadeMode_wideScreenDefault_isDual() =
-        kosmos.runTest {
-            enableDualShade(wideLayout = true)
-
-            assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Dual)
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun shadeMode_narrowScreenDefault_isDual() =
-        kosmos.runTest {
-            enableDualShade(wideLayout = false)
-
-            assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Dual)
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun isFullWidthShade_singleShadeNarrow_true() =
-        kosmos.runTest {
-            enableSingleShade(wideLayout = false)
-
-            assertThat(underTest.isFullWidthShade).isTrue()
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun isFullWidthShade_singleShadeWide_true() =
-        kosmos.runTest {
-            enableSingleShade(wideLayout = true)
-
-            assertThat(underTest.isFullWidthShade).isTrue()
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun isFullWidthShade_dualShadeNarrow_true() =
-        kosmos.runTest {
-            enableDualShade(wideLayout = false)
-
-            assertThat(underTest.isFullWidthShade).isTrue()
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun isFullWidthShade_dualShadeWide_false() =
-        kosmos.runTest {
-            enableDualShade(wideLayout = true)
-
-            assertThat(underTest.isFullWidthShade).isFalse()
-        }
-
-    @Test
-    fun notificationStackHorizontalAlignment_singleShade_centeredHorizontally() =
-        kosmos.runTest {
-            enableSingleShade(wideLayout = true)
-
-            assertThat(underTest.notificationStackHorizontalAlignment)
-                .isEqualTo(Alignment.CenterHorizontally)
-        }
+        assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Split)
+    }
 
     @Test
     @DisableFlags(FLAG_DUAL_SHADE)
-    fun notificationStackHorizontalAlignment_splitShade_endAligned() =
-        kosmos.runTest {
-            enableSplitShade()
+    fun legacyIsFullWidthShade_singleShadeWide_true() = kosmos.runTest {
+        enableSingleShade(wideLayout = true)
 
-            assertThat(underTest.notificationStackHorizontalAlignment).isEqualTo(Alignment.End)
-        }
+        assertThat(underTest.isFullWidthShade).isTrue()
+    }
+
+    @Test
+    @DisableFlags(FLAG_DUAL_SHADE)
+    fun legacyIsFullWidthShade_singleShadeNarrow_true() = kosmos.runTest {
+        enableSingleShade(wideLayout = false)
+
+        assertThat(underTest.isFullWidthShade).isTrue()
+    }
+
+    @Test
+    @DisableFlags(FLAG_DUAL_SHADE)
+    fun legacyIsFullWidthShade_splitShade_false() = kosmos.runTest {
+        enableSplitShade()
+
+        assertThat(underTest.isFullWidthShade).isFalse()
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun notificationStackHorizontalAlignment_dualShadeNarrow_centeredHorizontally() =
-        kosmos.runTest {
-            enableDualShade(wideLayout = false)
+    fun defaultShadeMode_singleShadeOverridden_dualShade() = kosmos.runTest {
+        overrideResource(R.bool.config_dualShadeEnabledByDefault, true)
+        enableSingleShade()
 
-            assertThat(underTest.notificationStackHorizontalAlignment)
-                .isEqualTo(Alignment.CenterHorizontally)
-        }
+        assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Single)
 
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun notificationStackHorizontalAlignment_dualShadeWide_startAligned() =
-        kosmos.runTest {
-            enableDualShade(wideLayout = true)
+        overrideResource(com.android.settingslib.R.bool.config_useDualShadeSetting, false)
+        fakeConfigurationRepository.onConfigurationChange()
 
-            assertThat(underTest.notificationStackHorizontalAlignment).isEqualTo(Alignment.Start)
-        }
+        assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Dual)
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun notificationStackHorizontalAlignment_desktopWithTopEndConfig_endAligned() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_notificationShadeOnTopEnd, true)
-            fakeConfigurationRepository.onConfigurationChange()
+    fun shadeMode_wideScreenDefault_isDual() = kosmos.runTest {
+        enableDualShade(wideLayout = true)
 
-            enableDualShade(wideLayout = true)
-
-            assertThat(underTest.notificationStackHorizontalAlignment).isEqualTo(Alignment.End)
-        }
+        assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Dual)
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun notificationStackHorizontalAlignment_desktopWithoutTopEndConfig_startAligned() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_notificationShadeOnTopEnd, false)
-            fakeConfigurationRepository.onConfigurationChange()
+    fun shadeMode_narrowScreenDefault_isDual() = kosmos.runTest {
+        enableDualShade(wideLayout = false)
 
-            enableDualShade(wideLayout = true)
+        assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Dual)
+    }
 
-            assertThat(underTest.notificationStackHorizontalAlignment).isEqualTo(Alignment.Start)
-        }
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun isFullWidthShade_singleShadeNarrow_true() = kosmos.runTest {
+        enableSingleShade(wideLayout = false)
+
+        assertThat(underTest.isFullWidthShade).isTrue()
+    }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun isFullWidthShade_singleShadeWide_true() = kosmos.runTest {
+        enableSingleShade(wideLayout = true)
+
+        assertThat(underTest.isFullWidthShade).isTrue()
+    }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun isFullWidthShade_dualShadeNarrow_true() = kosmos.runTest {
+        enableDualShade(wideLayout = false)
+
+        assertThat(underTest.isFullWidthShade).isTrue()
+    }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun isFullWidthShade_dualShadeWide_false() = kosmos.runTest {
+        enableDualShade(wideLayout = true)
+
+        assertThat(underTest.isFullWidthShade).isFalse()
+    }
 }

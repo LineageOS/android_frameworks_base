@@ -42,7 +42,10 @@ constructor(
 ) : HydratedActivatable() {
     val burnIn: BurnInMovementState = burnInMovementFactory.create()
 
-    /** @see ShadeModeInteractor.isFullWidthShade */
+    @Deprecated(
+        "Remove once unified_shade_dimensions is enabled by default",
+        ReplaceWith("ShadeDimens.IsFullWidth"),
+    )
     val isFullWidthShade: Boolean
         get() = shadeModeInteractor.isFullWidthShade
 
