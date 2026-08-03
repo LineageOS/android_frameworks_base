@@ -782,30 +782,6 @@ private constructor(
         setPreconditions(precondition)
     }
 
-    /** @deprecated Use [precondition] instead. */
-    @Deprecated(
-        message = "Use precondition instead",
-        replaceWith = ReplaceWith("precondition(description, lambda)"),
-    )
-    protected fun preconditions(
-        @StringRes description: Int,
-        lambda: suspend ApiOperationContext.() -> ApiPreconditions,
-    ) {
-        precondition(description, lambda)
-    }
-
-    /** @deprecated Use [precondition] instead. */
-    @Deprecated(
-        message = "Use precondition instead",
-        replaceWith = ReplaceWith("precondition(description, lambda)"),
-    )
-    protected fun preconditions(
-        description: String,
-        lambda: suspend ApiOperationContext.() -> ApiPreconditions,
-    ) {
-        precondition(description, lambda)
-    }
-
     private fun setPreconditions(config: Precondition) {
         if (preferences.isNotEmpty()) {
             throw ApiDslValidationException(getExceptionMessageWrongOrder("preconditions"))
