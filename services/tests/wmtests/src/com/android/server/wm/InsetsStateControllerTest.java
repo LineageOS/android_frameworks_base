@@ -44,10 +44,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
 import android.graphics.Rect;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.util.SparseArray;
 import android.util.proto.ProtoOutputStream;
@@ -60,6 +62,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.internal.tracing.winscope.protos.lite.Windowmanagerservice;
 import com.android.internal.util.function.TriFunction;
+import com.android.window.flags.Flags;
 
 import com.google.protobuf.InvalidProtocolBufferException;
 
@@ -744,5 +747,21 @@ public class InsetsStateControllerTest extends WindowTestsBase {
         assertEquals(1, controllerProto.getInsetsSourceProvidersCount());
         assertEquals(statusBarProvider.getSource().getType(),
                 controllerProto.getInsetsSourceProviders(0).getSource().getTypeNumber());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_REDUNDANT_NOTIFY_INSETS_CHANGED)
+    public void testNotifyInsetsChanged_updatesLastState_flagEnabled() {
+        final InsetsStateController controller = getController();
+        spyOn(controller);
+        controller.getOrCreateSourceProvider(ID_STATUS_BAR, statusBars());
+        controller.getRawInsetsState().setSourceVisible(ID_STATUS_BAR, true);
+
+        controller.notifyInsetsChanged();
+        clearInvocations(controller);
+
+        controller.onPostLayout();
+
+        verify(controller, never()).notifyInsetsChanged();
     }
 }
