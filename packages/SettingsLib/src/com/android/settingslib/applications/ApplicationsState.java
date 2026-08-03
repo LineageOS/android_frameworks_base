@@ -300,7 +300,26 @@ public class ApplicationsState {
 
         final List<ApplicationInfo> prevApplications = mApplications;
         mApplications = new ArrayList<>();
-        for (UserInfo user : mUm.getProfiles(UserHandle.myUserId())) {
+        int myUserId = UserHandle.myUserId();
+        List<UserInfo> users = mUm.getProfiles(myUserId);
+
+        // In Headless System User Mode (HSUM), user 0 (system user) is not a profile of the
+        // current user (e.g. user 10). When HSU app management is enabled, explicitly include
+        // user 0 so HSU apps are loaded into ApplicationsState and available for display.
+        if (android.multiuser.Flags.hsuAppManagement()
+                && UserManager.isHeadlessSystemUserMode()
+                && myUserId != UserHandle.USER_SYSTEM) {
+            UserInfo systemUser = mUm.getUserInfo(UserHandle.USER_SYSTEM);
+            if (systemUser != null) {
+                users = new ArrayList<>(users);
+                users.add(systemUser);
+            } else {
+                Log.e(TAG, "Failed to retrieve system user info for HSUM");
+            }
+        }
+
+        for (int i = 0; i < users.size(); i++) {
+            UserInfo user = users.get(i);
             try {
                 // If this user is new, it needs a map created.
                 if (mEntriesMap.indexOfKey(user.id) < 0) {
@@ -1947,8 +1966,31 @@ public class ApplicationsState {
         }
 
         @Override
-        public boolean filterApp(AppEntry entry) {
+        public boolean filterApp(@NonNull AppEntry entry) {
+            // In Headless System User Mode, allow HSU (user 0) apps to pass FILTER_PERSONAL
+            // so they can be shown when "Show System" is enabled (or filtered out by
+            // FILTER_NOT_HSU_USER when "Show System" is disabled).
+            if (android.multiuser.Flags.hsuAppManagement()
+                    && UserManager.isHeadlessSystemUserMode()
+                    && UserHandle.getUserId(entry.info.uid) == UserHandle.USER_SYSTEM
+                    && (entry.mProfileType == null
+                            || entry.mProfileType.equals(UserManager.USER_TYPE_FULL_SYSTEM))) {
+                return true;
+            }
             return entry.showInPersonalTab;
+        }
+    };
+
+    /**
+     * Filters out apps belonging to the Headless System User (user 0).
+     */
+    public static final AppFilter FILTER_NOT_HSU_USER = new AppFilter() {
+        @Override
+        public void init() {}
+
+        @Override
+        public boolean filterApp(@NonNull AppEntry entry) {
+            return UserHandle.getUserId(entry.info.uid) != UserHandle.USER_SYSTEM;
         }
     };
 
