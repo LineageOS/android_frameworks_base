@@ -30,6 +30,8 @@ import com.android.systemui.agenticon.domain.interactor.IconSceneInteractorImpl
 import com.android.systemui.agenticon.domain.interactor.ShortWhisperSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.ShortWhisperSceneInteractorImpl
 import com.android.systemui.agenticon.shared.AgentIconLog
+import com.android.systemui.agenticon.shared.metrics.AgentIconEventLogger
+import com.android.systemui.agenticon.shared.metrics.AgentIconEventLoggerImpl
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.LogBufferFactory
@@ -76,6 +78,8 @@ interface AgentIconModule {
     @IntoMap
     @ClassKey(AgentIconDemoCommandInteractor::class)
     fun bindDemoCommandAsCoreStartable(impl: AgentIconDemoCommandInteractor): CoreStartable
+
+    @Binds fun bindAgentIconEventLogger(impl: AgentIconEventLoggerImpl): AgentIconEventLogger
 
     companion object {
         @Provides
