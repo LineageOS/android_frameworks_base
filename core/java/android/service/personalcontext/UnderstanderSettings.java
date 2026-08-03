@@ -291,9 +291,9 @@ public class UnderstanderSettings {
     /**
      * Finds the personal context understander component associated with a package and returns
      * its component name. If multiple understander services are found in the package, the first
-     * one is returned.
+     * one is returned (the system enforces a guarantee that there is at most one understander
+     * per package).
      *
-     * @param pm A PackageManager from which the services can be queried.
      * @param packageName The package name of the application.
      * @return the ComponentName of the understander service, or {@code null} if none is
      *         specified or query fails.

@@ -748,8 +748,12 @@ public final class PersonalContextManager {
      * manufacturer, implementing
      * {@link android.service.personalcontext.understander.ContextUnderstanderService}.
      *
-     * <p>Like {@link #UNDERSTANDER_TYPE_AGENT}, the user must consent before the understander
-     * can participate in the personal context flow.
+     * <p>Like {@link #UNDERSTANDER_TYPE_AGENT}, the user must consent before the
+     * understander can participate in the personal context flow.
+     *
+     * <p>Data egress will be more limited for an OEM understander. For instance,
+     * {@link android.service.personalcontext.understander.UnderstandRequest#getSessionId}
+     * will return null.
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
