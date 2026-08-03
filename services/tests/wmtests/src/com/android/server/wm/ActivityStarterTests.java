@@ -2311,6 +2311,119 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
                 .build();
     }
 
+    /**
+     * Verifies that launching a HOME activity originating from a secondary virtual display that
+     * does not support home tasks (e.g., Android Auto / VDM secondary display) returns {@link
+     * ActivityManager#START_CANCELED} and moves the calling task to back, preventing the HOME
+     * launcher from popping up on the primary display.
+     */
+    @Test
+    public void testStartHomeActivity_fromVirtualDisplayWithoutHomeSupport_returnsStartCanceled() {
+        // Create a secondary virtual display that cannot host home tasks.
+        final TestDisplayContent virtualDisplay =
+                new TestDisplayContent.Builder(mAtm, 1000, 1500)
+                        .setType(Display.TYPE_VIRTUAL)
+                        .build();
+        final TaskDisplayArea virtualTda = virtualDisplay.getDefaultTaskDisplayArea();
+        spyOn(virtualTda);
+        doReturn(false).when(virtualTda).canHostHomeTask();
+
+        // Create a source activity and task running on this virtual display.
+        final Task virtualTask =
+                virtualTda.createRootTask(
+                        WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD, true /* onTop */);
+        final ActivityRecord sourceRecord = new ActivityBuilder(mAtm).setTask(virtualTask).build();
+        spyOn(sourceRecord.getRootTask());
+
+        // Create a HOME intent activity record (triggered when an app on the secondary display
+        // receives an unhandled BACK key press).
+        final Intent homeIntent = new Intent(Intent.ACTION_MAIN);
+        homeIntent.addCategory(Intent.CATEGORY_HOME);
+        homeIntent.setComponent(ActivityBuilder.getDefaultComponent());
+        final ActivityRecord homeRecord = new ActivityBuilder(mAtm).setIntent(homeIntent).build();
+
+        final ActivityStarter starter = prepareStarter(0);
+
+        // Attempt to start the HOME activity with sourceRecord originating from the virtual
+        // display.
+        final int result =
+                starter.startActivityInner(
+                        homeRecord,
+                        sourceRecord,
+                        null /* voiceSession */,
+                        null /* voiceInteractor */,
+                        0 /* startFlags */,
+                        null /* options */,
+                        null /* inTask */,
+                        null /* inTaskFragment */,
+                        BalVerdict.ALLOW_PRIVILEGED,
+                        null /* intentGrants */,
+                        -1 /* realCallingUid */,
+                        null /* resolvedCallerInfo */);
+
+        // Verify that starting HOME is canceled and the source task is moved to back instead of
+        // rerouting the HOME launcher onto the primary display.
+        assertEquals(START_ABORTED, result);
+        verify(sourceRecord.getRootTask()).moveToBack(anyString(), any());
+    }
+
+    /**
+     * Verifies that launching a HOME activity from a secondary virtual display is NOT blocked when
+     * an explicit target launch display ID is specified in {@link ActivityOptions}.
+     */
+    @Test
+    public void testStartHomeActivity_fromVirtualDisplayWithExplicitLaunchDisplay_allowed() {
+        // Create a secondary virtual display that cannot host home tasks.
+        final TestDisplayContent virtualDisplay =
+                new TestDisplayContent.Builder(mAtm, 1000, 1500)
+                        .setType(Display.TYPE_VIRTUAL)
+                        .build();
+        final TaskDisplayArea virtualTda = virtualDisplay.getDefaultTaskDisplayArea();
+        spyOn(virtualTda);
+        doReturn(false).when(virtualTda).canHostHomeTask();
+
+        // Create a source activity and task running on this virtual display.
+        final Task virtualTask =
+                virtualTda.createRootTask(
+                        WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD, true /* onTop */);
+        final ActivityRecord sourceRecord = new ActivityBuilder(mAtm).setTask(virtualTask).build();
+        spyOn(sourceRecord.getRootTask());
+
+        // Create a HOME intent activity record.
+        final Intent homeIntent = new Intent(Intent.ACTION_MAIN);
+        homeIntent.addCategory(Intent.CATEGORY_HOME);
+        homeIntent.setComponent(ActivityBuilder.getDefaultComponent());
+        final ActivityRecord homeRecord = new ActivityBuilder(mAtm).setIntent(homeIntent).build();
+
+        final ActivityStarter starter = prepareStarter(0);
+        spyOn(starter);
+        doReturn(START_ABORTED).when(starter).isAllowedToStart(any(), anyBoolean(), any());
+
+        // Explicitly set launch display ID in options.
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        options.setLaunchDisplayId(Display.DEFAULT_DISPLAY);
+
+        // Execute starter with options containing explicit launch display ID.
+        final int result =
+                starter.startActivityInner(
+                        homeRecord,
+                        sourceRecord,
+                        null /* voiceSession */,
+                        null /* voiceInteractor */,
+                        0 /* startFlags */,
+                        options /* options */,
+                        null /* inTask */,
+                        null /* inTaskFragment */,
+                        BalVerdict.ALLOW_PRIVILEGED,
+                        null /* intentGrants */,
+                        -1 /* realCallingUid */,
+                        null /* resolvedCallerInfo */);
+
+        // Verify that starting HOME is NOT canceled and source task is never moved to back.
+        assertNotEquals(START_CANCELED, result);
+        verify(sourceRecord.getRootTask(), never()).moveToBack(anyString(), any());
+    }
+
     private static void startActivityInner(ActivityStarter starter, ActivityRecord target,
             ActivityRecord source, ActivityOptions options, Task inTask,
             TaskFragment inTaskFragment) {
