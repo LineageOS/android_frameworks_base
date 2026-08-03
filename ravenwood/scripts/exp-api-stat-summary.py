@@ -109,6 +109,7 @@ def main() -> None:
     for sig, data in stats.items():
         package, outer_class, class_name, method, method_desc = parse_signature(sig)
         class_groups[(package, class_name)].append({
+            'signature': sig,
             'outer_class': outer_class,
             'method': method,
             'method_desc': method_desc,
@@ -118,7 +119,7 @@ def main() -> None:
         })
 
     # Process and sort results
-    parsed_results: List[Tuple[str, str, str, str, str, int, int, int]] = []
+    parsed_results: List[Tuple[str, str, str, str, str, str, int, int, int]] = []
     for (package, class_name), entries in class_groups.items():
         methods = {e['method'] for e in entries}
 
@@ -145,6 +146,7 @@ def main() -> None:
                 class_name,
                 m,
                 e['method_desc'],
+                e['signature'].replace("#", "."),
                 e['count'],
                 e['unique_classes'],
                 e['unique_methods']
@@ -155,7 +157,7 @@ def main() -> None:
 
     # Write to stdout as CSV
     writer = csv.writer(sys.stdout, lineterminator='\n')
-    writer.writerow(["Package", "OuterClass", "Class", "Method", "MethodDesc", "Count", "UniqueClasses", "UniqueMethods"])
+    writer.writerow(["Package", "OuterClass", "Class", "Method", "MethodDesc", "Signature", "Count", "UniqueClasses", "UniqueMethods"])
     for row in parsed_results:
         writer.writerow(row)
 
