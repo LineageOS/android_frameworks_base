@@ -216,6 +216,12 @@ run_all_commands() {
     run_test "Even more impatient" run-ravenwood-tests-wrapper -II FilterRegex
     run_test "Even more impatient (long option)" run-ravenwood-tests-wrapper --impatient --impatient FilterRegex
 
+    run_test "3 times impatient" run-ravenwood-tests-wrapper -III FilterRegex
+    run_test "3 times impatient (long option)" run-ravenwood-tests-wrapper --impatient --impatient --impatient FilterRegex
+
+    run_test "4 times impatient" run-ravenwood-tests-wrapper -IIII FilterRegex
+    run_test "4 times impatient (long option)" run-ravenwood-tests-wrapper --impatient --impatient --impatient --impatient FilterRegex
+
     # Replace "atest" with a touch command to pretend a bugreport was
     # generated. Note it's not a dry-run, so that touch is actually
     # executed.

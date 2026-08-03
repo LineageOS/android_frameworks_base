@@ -28,7 +28,9 @@
 # * Whenever you modify this script or list-ravenwood-tests.sh, you MUST run
 #   the golden test to ensure no regressions:
 #   frameworks/base/ravenwood/scripts/tests/ravenwood-scripts-sh-golden-test.sh
-#   (Run it with `-u` to update the golden output file)
+# * Run `ravenwood-scripts-sh-golden-test.sh` with `-u` to update the golden
+#   output file, as needed. ALWAYS MAKE SURE TO CHECK THE DIFF TO ENSURE
+#   THE CHANGE IS CORRECT.
 
 set -e
 shopt -s nullglob # if a glob matches no file, expands to an empty string.
@@ -122,7 +124,7 @@ $my_command: Run all or specified ravenwood tests
      -F, --filter-re REGEX
         Set enable filter regex
      -I, --impatient
-        Inpatient mode -- shorten "slow test" timeout (-II to shorten more)
+        Inpatient mode -- shorten "slow test" timeout (-II, -III, -IIII to shorten more)
      -m, --test-module MODULE (deprecated)
         Specify test module name. Same as just adding a test module name.
      -E, --no-experimental
@@ -213,6 +215,7 @@ exclude_re=""
 smoke_exclude_re=""
 dry_run=""
 exclude_large_tests=0
+impatient=0
 
 # Options supported both by atest and ravenrunner. Basically -b and -t.
 core_opts=()
@@ -320,13 +323,25 @@ while true; do
             shift 2
             ;;
         -I|--impatient)
-            if [[ "$RAVENWOOD_SLOW_TIMEOUT_SECONDS" == "" ]] ; then
-                run export RAVENWOOD_SLOW_TIMEOUT_SECONDS=4
-                run export RAVENWOOD_DIE_TIMEOUT_SECONDS=8
-            else
-                run export RAVENWOOD_SLOW_TIMEOUT_SECONDS=2
-                run export RAVENWOOD_DIE_TIMEOUT_SECONDS=3
-            fi
+            impatient=$(( impatient + 1 ))
+            case "$impatient" in
+                1)
+                    run export RAVENWOOD_SLOW_TIMEOUT_SECONDS=40
+                    run export RAVENWOOD_DIE_TIMEOUT_SECONDS=30
+                    ;;
+                2)
+                    run export RAVENWOOD_SLOW_TIMEOUT_SECONDS=30
+                    run export RAVENWOOD_DIE_TIMEOUT_SECONDS=20
+                    ;;
+                3)
+                    run export RAVENWOOD_SLOW_TIMEOUT_SECONDS=20
+                    run export RAVENWOOD_DIE_TIMEOUT_SECONDS=10
+                    ;;
+                *)
+                    run export RAVENWOOD_SLOW_TIMEOUT_SECONDS=10
+                    run export RAVENWOOD_DIE_TIMEOUT_SECONDS=5
+                    ;;
+            esac
             shift
             ;;
         -m|--test-module)
