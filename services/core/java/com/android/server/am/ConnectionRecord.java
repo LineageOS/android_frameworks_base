@@ -40,6 +40,7 @@ import com.android.server.am.psc.ConnectionRecordInternal;
 import com.android.server.wm.ActivityServiceConnectionsHolder;
 
 import java.io.PrintWriter;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Description of a single binding to a service.
@@ -64,6 +65,12 @@ final class ConnectionRecord extends ConnectionRecordInternal {
      */
     @Nullable
     final ComponentName aliasComponent;
+
+    /** Monotonic generator for {@link #getBindId()}. */
+    private static final AtomicInteger sNextBindId = new AtomicInteger(1);
+
+    /** Stable connection identifier assigned at construction; see {@link #getBindId()}. */
+    private final int mBindId;
 
     // Please keep the following two enum list synced.
     private static final int[] BIND_ORIG_ENUMS = new int[] {
@@ -140,6 +147,7 @@ final class ConnectionRecord extends ConnectionRecordInternal {
         clientProcessName = _clientProcessName;
         clientPackageName = _clientPackageName;
         aliasComponent = _aliasComponent;
+        mBindId = sNextBindId.getAndIncrement();
     }
 
     @Override
@@ -173,6 +181,16 @@ final class ConnectionRecord extends ConnectionRecordInternal {
 
     public String getClientPackageName() {
         return clientPackageName;
+    }
+
+    /**
+     * Returns the monotonic connection identifier for tracing purposes.
+     * Note: We are okay with 32-bit integer wraparound since this bind_id is meant to be
+     * used for tracing; as long as we can distinguish connections across a trace window,
+     * a 32-bit integer is sufficient.
+     */
+    public int getBindId() {
+        return mBindId;
     }
 
     public void startAssociationIfNeeded() {
