@@ -26,7 +26,9 @@ import android.app.Notification.EXTRA_PROGRESS_MAX
 import android.app.Notification.MetricStyle
 import android.app.Notification.ProgressStyle
 import android.app.Notification.ResolvedBasicCompactContent
+import android.app.Notification.ResolvedCompactIcon
 import android.content.Context
+import android.graphics.drawable.Drawable
 import android.os.UserHandle
 import android.service.notification.StatusBarNotification
 import android.view.LayoutInflater
@@ -50,7 +52,6 @@ import com.android.systemui.notifications.shared.ImageModelProvider.ImageSizeCla
 import com.android.systemui.notifications.shared.extractMetrics
 import com.android.systemui.notifications.util.extensions.chronometerCountDown
 import com.android.systemui.notifications.util.extensions.preferSmallIcon
-import com.android.systemui.notifications.util.extensions.preferSmallIconOptional
 import com.android.systemui.notifications.util.extensions.subText
 import com.android.systemui.notifications.util.extensions.text
 import com.android.systemui.notifications.util.extensions.title
@@ -231,20 +232,6 @@ constructor(
         // FLAG_PROMOTED_ONGOING is set reliably and we're not testing status bar chips.
         contentBuilder.preferSmallIcon = notification.preferSmallIcon()
 
-        val preferSmallIconOpt = notification.preferSmallIconOptional()
-        val preferSmallIconForChip = preferSmallIconOpt ?: !Flags.preferAppIconInHeadlineByDefault()
-
-        contentBuilder.chipAppIcon =
-            if (!StatusBarHeadline.isEnabled || preferSmallIconForChip) {
-                null
-            } else {
-                appIconProvider.getOrFetchAppIcon(
-                    sbn.packageName,
-                    UserHandle.of(sbn.normalizedUserId),
-                    instanceKey = "chip",
-                )
-            }
-
         contentBuilder.skeletonNotifIcon =
             sbn.skeletonAppIcon(packageContext)
                 ?: notification.skeletonSmallIcon(imageModelProvider)
@@ -252,7 +239,9 @@ constructor(
         contentBuilder.appName = notification.loadHeaderAppName(packageContext)
         contentBuilder.subText = notification.subText()
         contentBuilder.time = notification.extractWhen()
-        contentBuilder.compactContent = notification.resolveCompactContent(packageContext)
+        val compactContent = notification.resolveCompactContent(packageContext)
+        contentBuilder.compactContent = compactContent
+        contentBuilder.chipAppIcon = getOptionalChipAppIcon(sbn, compactContent, appIconProvider)
         contentBuilder.lastAudiblyAlertedMs = lastAudiblyAlertedMs
         contentBuilder.profileBadgeBitmap = recoveredBuilder.profileBadge
         contentBuilder.title = notification.title(expanded = true)
@@ -323,6 +312,25 @@ constructor(
             Style.MetricSingle -> R.layout.notification_template_promoted_single_metric
             Style.Ineligible -> null
         }
+    }
+
+    private fun getOptionalChipAppIcon(
+        sbn: StatusBarNotification,
+        compactContent: Notification.ResolvedCompactContent,
+        appIconProvider: AppIconProvider,
+    ): Drawable? {
+        if (!StatusBarHeadline.isEnabled) {
+            return null
+        }
+        val iconSource = (compactContent as ResolvedBasicCompactContent).icon.source
+        if (iconSource == Notification.ResolvedCompactIcon.SOURCE_PACKAGE_APP_ICON) {
+            return appIconProvider.getOrFetchAppIcon(
+                sbn.packageName,
+                UserHandle.of(sbn.normalizedUserId),
+                instanceKey = "chip",
+            )
+        }
+        return null
     }
 
     private fun Notification.skeletonSmallIcon(

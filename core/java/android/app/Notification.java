@@ -15650,21 +15650,48 @@ public class Notification implements Parcelable
             }
         }
 
-        private static ResolvedCompactIcon resolveCompactIcon(Context context,
+        private static boolean appIconAllowedInCompactContent() {
+            return Flags.statusBarHeadline() && Flags.appIconInHeadlineAllowed();
+        }
+
+        private static boolean preferSmallIconDefaultForCompactContent(
+                Resources resources, ApplicationInfo appInfo) {
+            if (!appIconAllowedInCompactContent()) {
+                return true;
+            }
+            if (!Flags.appIconInHeadlinePreferred()) {
+                return true;
+            }
+            // TODO(b/528328468): add exceptions for compatibility.
+            return false;
+        }
+
+        private static boolean useAppIconInCompactContent(Context context,
                 Notification notification, CompactIcon icon) {
-            ApplicationInfo appInfo = requireNonNull(notification.getApplicationInfo(context));
-            if (icon.mWhich == CompactIcon.ICON_AUTO) {
-                boolean useSmall = notification.extras.getBoolean(EXTRA_PREFER_SMALL_ICON, true);
-                return useSmall
-                        ? new ResolvedCompactIcon(ResolvedCompactIcon.SOURCE_SMALL_ICON,
-                                notification.getSmallIcon())
-                        : new ResolvedCompactIcon(ResolvedCompactIcon.SOURCE_PACKAGE_APP_ICON,
-                                Icon.createWithResource(appInfo.packageName, appInfo.icon));
-            } else if (icon.mWhich == CompactIcon.ICON_SMALL) {
-                return new ResolvedCompactIcon(ResolvedCompactIcon.SOURCE_SMALL_ICON,
-                        notification.getSmallIcon());
+            if (icon.mWhich == CompactIcon.ICON_SMALL) {
+                return false;
+            } else if (icon.mWhich == CompactIcon.ICON_AUTO) {
+                if (!appIconAllowedInCompactContent()) {
+                    return false;
+                }
+                ApplicationInfo appInfo = requireNonNull(notification.getApplicationInfo(context));
+                final boolean preferSmallDefault =
+                        preferSmallIconDefaultForCompactContent(context.getResources(), appInfo);
+                return !notification.extras.getBoolean(EXTRA_PREFER_SMALL_ICON, preferSmallDefault);
             } else {
                 throw new IllegalArgumentException("Unexpected CompactIcon: " + icon.mWhich);
+            }
+        }
+
+        private static ResolvedCompactIcon resolveCompactIcon(Context context,
+                Notification notification, CompactIcon icon) {
+            if (useAppIconInCompactContent(context, notification, icon)) {
+                ApplicationInfo appInfo = requireNonNull(notification.getApplicationInfo(context));
+                return new ResolvedCompactIcon(ResolvedCompactIcon.SOURCE_PACKAGE_APP_ICON,
+                        Icon.createWithResource(appInfo.packageName, appInfo.icon));
+            } else {
+                return new ResolvedCompactIcon(ResolvedCompactIcon.SOURCE_SMALL_ICON,
+                        notification.getSmallIcon());
             }
         }
 
