@@ -821,14 +821,6 @@ class FullscreenHeaderController(
             }
 
     /**
-     * Announces that the app window is now being focused for accessibility. This is used after a
-     * window is minimized/closed, and a new app window gains focus.
-     */
-    fun a11yAnnounceFocused() {
-        viewHolder.a11yAnnounceFocused()
-    }
-
-    /**
      * Called when the hover state of the status bar changes. Updates the internal state for
      * [isStatusBarHovered].
      */

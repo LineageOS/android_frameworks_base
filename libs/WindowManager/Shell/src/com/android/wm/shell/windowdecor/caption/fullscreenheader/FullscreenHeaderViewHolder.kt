@@ -135,7 +135,8 @@ class FullscreenHeaderViewHolder(
         context.getString(R.string.desktop_mode_talkback_state_minimizing)
     private val a11yAnnounceTextClosing: String =
         context.getString(R.string.desktop_mode_talkback_state_closing)
-    private lateinit var a11yAnnounceTextFocused: String
+    private var a11yAnnounceTextFocused: String? = null
+    private var a11yAnnounceTextNotFocused: String? = null
 
     private lateinit var currentTaskInfo: RunningTaskInfo
 
@@ -429,8 +430,13 @@ class FullscreenHeaderViewHolder(
     }
 
     /** Announces app window name as "focused" via Talkback */
-    fun a11yAnnounceFocused() {
-        captionHandle.stateDescription = a11yAnnounceTextFocused
+    private fun updateA11yFocus(isFocused: Boolean) {
+        captionHandle.stateDescription =
+            if (isFocused) {
+                a11yAnnounceTextFocused
+            } else {
+                a11yAnnounceTextNotFocused
+            }
     }
 
     /** Sets the app's name in the header. */
@@ -456,6 +462,8 @@ class FullscreenHeaderViewHolder(
 
         a11yAnnounceTextFocused =
             context.getString(R.string.desktop_mode_talkback_state_focused, name)
+        a11yAnnounceTextNotFocused =
+            context.getString(R.string.desktop_mode_talkback_state_not_focused, name)
     }
 
     /** Sets the app's icon in the header. */
@@ -493,6 +501,8 @@ class FullscreenHeaderViewHolder(
         }
 
         val isRestartMenuEnabled = taskInfo.appCompatTaskInfo.isRestartMenuEnabledForDisplayMove
+
+        updateA11yFocus(hasGlobalFocus)
 
         // Caption Background
         when (val background = headerStyle.background) {
