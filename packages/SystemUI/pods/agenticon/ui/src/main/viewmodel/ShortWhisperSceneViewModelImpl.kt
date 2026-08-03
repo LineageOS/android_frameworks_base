@@ -16,12 +16,10 @@
 
 package com.android.systemui.agenticon.ui.viewmodel
 
-import android.app.WallpaperColors
 import android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT
 import android.content.Context
 import android.graphics.ImageDecoder
 import android.graphics.Rect
-import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.Color
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
@@ -36,6 +34,7 @@ import com.android.systemui.dagger.qualifiers.UiBackground
 import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
+import com.android.systemui.wallpaper.WallpaperColorsWrapper
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
@@ -48,6 +47,7 @@ constructor(
     private val interactor: ShortWhisperSceneInteractor,
     private val agentIconViewModelHelper: AgentIconViewModelHelper,
     private val imageLoader: ImageLoader,
+    private val wallpaperColorsWrapper: WallpaperColorsWrapper,
     @UiBackground private val uiBackgroundCoroutineContext: CoroutineContext,
     @AgentIconLog logBuffer: LogBuffer,
 ) : ShortWhisperSceneViewModel {
@@ -99,12 +99,7 @@ constructor(
         return withContext(uiBackgroundCoroutineContext) {
             val wallpaperColors =
                 try {
-                    if (drawable is BitmapDrawable && drawable.bitmap != null) {
-                        // Avoids extra processing if this is already a valid bitmap
-                        WallpaperColors.fromBitmap(drawable.bitmap)
-                    } else {
-                        WallpaperColors.fromDrawable(drawable)
-                    }
+                    wallpaperColorsWrapper.fromDrawableOptimized(drawable)
                 } catch (e: Exception) {
                     logger.e({ "Could not create WallpaperColors from whisper background" }, e) {}
                     null
