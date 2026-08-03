@@ -16,6 +16,7 @@
 
 package com.android.server.privatecompute;
 
+import static android.app.ondeviceintelligence.flags.Flags.onDeviceIntelligence26q4;
 import static android.app.privatecompute.flags.Flags.enablePccWearableSensingService;
 import static android.app.role.RoleManager.ROLE_ASSISTANT;
 import static android.app.role.RoleManager.ROLE_CONTENT_SAFETY;
@@ -350,15 +351,17 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
 
     @VisibleForTesting
     void updateAllowedPackagesForUser(int userId) {
-        String defaultOnDeviceIntelligenceServicePackage = mContext.getString(
-                com.android.internal.R.string.config_defaultOnDeviceIntelligenceService);
         String defaultOnDeviceIntelligencePackageName = null;
-        if (defaultOnDeviceIntelligenceServicePackage != null
-                && !defaultOnDeviceIntelligenceServicePackage.isEmpty()) {
-            ComponentName componentName = ComponentName.unflattenFromString(
-                    defaultOnDeviceIntelligenceServicePackage);
-            if (componentName != null) {
-                defaultOnDeviceIntelligencePackageName = componentName.getPackageName();
+        if (!onDeviceIntelligence26q4()) {
+            String defaultOnDeviceIntelligenceServicePackage = mContext.getString(
+                    com.android.internal.R.string.config_defaultOnDeviceIntelligenceService);
+            if (defaultOnDeviceIntelligenceServicePackage != null
+                    && !defaultOnDeviceIntelligenceServicePackage.isEmpty()) {
+                ComponentName componentName = ComponentName.unflattenFromString(
+                        defaultOnDeviceIntelligenceServicePackage);
+                if (componentName != null) {
+                    defaultOnDeviceIntelligencePackageName = componentName.getPackageName();
+                }
             }
         }
 

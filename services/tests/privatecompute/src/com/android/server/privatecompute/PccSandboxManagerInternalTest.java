@@ -16,6 +16,8 @@
 
 package com.android.server.privatecompute;
 
+import static android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_26Q4;
+
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__INTRA_SANDBOX;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__PCC_TO_TRUSTED_COMPONENT;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__SAFE_BUNDLE;
@@ -35,6 +37,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -133,6 +136,7 @@ public class PccSandboxManagerInternalTest {
     private IBinder mRealBinder;
     private ComponentName mServiceName;
     private Intent mIntent;
+    private Context mContext;
 
     @Mock
     private PackageManagerInternal mPackageManagerInternal;
@@ -148,7 +152,7 @@ public class PccSandboxManagerInternalTest {
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
-        Context context = spy(InstrumentationRegistry.getInstrumentation().getContext());
+        mContext = spy(InstrumentationRegistry.getInstrumentation().getContext());
         LocalServices.removeServiceForTest(PackageManagerInternal.class);
         LocalServices.addService(PackageManagerInternal.class, mPackageManagerInternal);
         LocalServices.removeServiceForTest(android.app.ActivityManagerInternal.class);
@@ -163,15 +167,15 @@ public class PccSandboxManagerInternalTest {
 
         when(mMockPccSandboxManagerService.getExecutorService())
                 .thenReturn(Executors.newSingleThreadExecutor());
-        when(context.getSystemService(RoleManager.class)).thenReturn(mMockRoleManager);
-        when(context.getSystemService(UserManager.class)).thenReturn(mMockUserManager);
+        when(mContext.getSystemService(RoleManager.class)).thenReturn(mMockRoleManager);
+        when(mContext.getSystemService(UserManager.class)).thenReturn(mMockUserManager);
 
         // Mock UserManager to return some users
         when(mMockUserManager.getUserHandles(anyBoolean())).thenReturn(
                 Arrays.asList(UserHandle.of(USER_ID_1), UserHandle.of(USER_ID_2)));
 
         PccSandboxManagerInternal realInstance = new PccSandboxManagerInternal(
-                context, mMockPccSandboxManagerService) {
+                mContext, mMockPccSandboxManagerService) {
             @Override
             protected android.app.IActivityManager getActivityManager() {
                 return mMockActivityManager;
@@ -1785,6 +1789,36 @@ public class PccSandboxManagerInternalTest {
 
         assertTrue(mPccSandboxManagerInternal.writeToAuditLog(
                 bundle, CORRECT_CALLING_PACKAGE, USER_ID_1));
+    }
+
+    @Test
+    @DisableFlags(FLAG_ON_DEVICE_INTELLIGENCE_26Q4)
+    public void testPopulatePccAllowedPackages_onDeviceIntelligence_flagDisabled_isAllowed() {
+        String testPackage = "com.example.ondeviceintelligence";
+        String componentName = testPackage + "/.Service";
+        doReturn(componentName).when(mContext).getString(
+                com.android.internal.R.string.config_defaultOnDeviceIntelligenceService);
+
+        mPccSandboxManagerInternal.updateAllowedPackagesForUser(USER_ID_1);
+
+        assertTrue(
+                "OnDeviceIntelligence package should be allowed when 26q4 flag is disabled",
+                mPccSandboxManagerInternal.isPccAllowedPackage(testPackage, USER_ID_1));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ON_DEVICE_INTELLIGENCE_26Q4)
+    public void testPopulatePccAllowedPackages_onDeviceIntelligence_flagEnabled_isDenied() {
+        String testPackage = "com.example.ondeviceintelligence";
+        String componentName = testPackage + "/.Service";
+        doReturn(componentName).when(mContext).getString(
+                com.android.internal.R.string.config_defaultOnDeviceIntelligenceService);
+
+        mPccSandboxManagerInternal.updateAllowedPackagesForUser(USER_ID_1);
+
+        assertFalse(
+                "OnDeviceIntelligence package should be denied when 26q4 flag is enabled",
+                mPccSandboxManagerInternal.isPccAllowedPackage(testPackage, USER_ID_1));
     }
 }
 
