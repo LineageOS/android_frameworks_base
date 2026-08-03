@@ -681,7 +681,8 @@ public class AnimatedVectorDrawable extends Drawable implements Animatable2 {
 
         if (t != null) {
             if (Flags.fixAvdWrongResources()) {
-                mAnimatedVectorState.inflatePendingAnimators(mRes, t);
+                mAnimatedVectorState.inflatePendingAnimators(
+                        mRes != null ? mRes : t.getResources(), t);
             } else {
                 mAnimatedVectorState.inflatePendingAnimators(t.getResources(), t);
             }
