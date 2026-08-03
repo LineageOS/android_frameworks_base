@@ -37,6 +37,7 @@ import android.content.Context;
 import android.hardware.display.DisplayManagerGlobal.DisplayIdsCache;
 import android.os.Handler;
 import android.os.RemoteException;
+import android.os.TestLooperManager;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.CheckFlagsRule;
@@ -47,12 +48,14 @@ import android.view.DisplayInfo;
 import android.window.InputTransferToken;
 
 import androidx.annotation.Nullable;
-import androidx.test.InstrumentationRegistry;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.display.feature.flags.Flags;
+import com.android.server.testutils.TestUtils;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -114,6 +117,7 @@ public class DisplayManagerGlobalTest {
     private DisplayManagerGlobal mDisplayManagerGlobal;
     private Handler mHandler;
     private Executor mExecutor;
+    private TestLooperManager mLooperManager;
 
     @Before
     public void setUp() throws RemoteException {
@@ -123,6 +127,14 @@ public class DisplayManagerGlobalTest {
         mHandler = mContext.getMainThreadHandler();
         mExecutor = mContext.getMainExecutor();
         mDisplayManagerGlobal = new DisplayManagerGlobal(mDisplayManager);
+        mLooperManager = InstrumentationRegistry.getInstrumentation()
+                .acquireLooperManager(mHandler.getLooper());
+    }
+
+    @After
+    public void tearDown() {
+        TestUtils.flushLoopers(mLooperManager);
+        mLooperManager.release();
     }
 
     @Test
@@ -698,7 +710,6 @@ public class DisplayManagerGlobalTest {
     }
 
     private void waitForHandler() {
-        mHandler.runWithScissors(() -> {
-        }, 0);
+        TestUtils.flushLoopers(mLooperManager);
     }
 }

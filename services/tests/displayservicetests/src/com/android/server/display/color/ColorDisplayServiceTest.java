@@ -84,6 +84,8 @@ import java.util.concurrent.TimeUnit;
 @RunWith(AndroidJUnit4.class)
 public class ColorDisplayServiceTest {
 
+    private static final long TIMEOUT_MILLIS = 1000L;
+
     private Context mContext;
     private int mUserId;
 
@@ -155,7 +157,7 @@ public class ColorDisplayServiceTest {
     @After
     public void tearDown() {
         // synchronously cancel all animations
-        mCds.mHandler.runWithScissors(() -> mCds.cancelAllAnimators(), /* timeout */ 1000);
+        runOnServiceHandlerSync(() -> mCds.cancelAllAnimators());
         mCds = null;
 
         mTwilightManager = null;
@@ -1205,9 +1207,8 @@ public class ColorDisplayServiceTest {
 
         // When Color Mode changes, RBC needs to re-setup
         // onDisplayColorModeChanged cancels animations, and should be called in handler thread
-        mCds.mHandler.runWithScissors(
-                () -> mCds.onDisplayColorModeChanged(ColorDisplayManager.COLOR_MODE_NATURAL),
-                1000);
+        runOnServiceHandlerSync(
+                () -> mCds.onDisplayColorModeChanged(ColorDisplayManager.COLOR_MODE_NATURAL));
         verify(mRbcSpy, times(1)).setUp(eq(mContext), anyBoolean());
     }
 
@@ -1232,9 +1233,8 @@ public class ColorDisplayServiceTest {
         Settings.Secure.putInt(mContext.getContentResolver(),
                 Settings.Secure.REDUCE_BRIGHT_COLORS_LEVEL, 90);
         // update
-        mCds.mHandler.runWithScissors(
-                () -> mCds.onDisplayColorModeChanged(ColorDisplayManager.COLOR_MODE_NATURAL),
-                1000);
+        runOnServiceHandlerSync(
+                () -> mCds.onDisplayColorModeChanged(ColorDisplayManager.COLOR_MODE_NATURAL));
         // verify this:
         assertEquals(90, Settings.Secure.getInt(mContext.getContentResolver(),
                         Settings.Secure.REDUCE_BRIGHT_COLORS_LEVEL, 0));
@@ -1247,9 +1247,8 @@ public class ColorDisplayServiceTest {
         Settings.Secure.putInt(mContext.getContentResolver(),
                 Settings.Secure.REDUCE_BRIGHT_COLORS_LEVEL, 101);
         // update
-        mCds.mHandler.runWithScissors(
-                () -> mCds.onDisplayColorModeChanged(ColorDisplayManager.COLOR_MODE_NATURAL),
-                1000);
+        runOnServiceHandlerSync(
+                () -> mCds.onDisplayColorModeChanged(ColorDisplayManager.COLOR_MODE_NATURAL));
         // verify this:
         assertEquals(101, Settings.Secure.getInt(mContext.getContentResolver(),
                 Settings.Secure.REDUCE_BRIGHT_COLORS_LEVEL, 0));
@@ -1262,9 +1261,8 @@ public class ColorDisplayServiceTest {
         Settings.Secure.putInt(mContext.getContentResolver(),
                 Settings.Secure.REDUCE_BRIGHT_COLORS_LEVEL, -1);
         // update
-        mCds.mHandler.runWithScissors(
-                () -> mCds.onDisplayColorModeChanged(ColorDisplayManager.COLOR_MODE_NATURAL),
-                1000);
+        runOnServiceHandlerSync(
+                () -> mCds.onDisplayColorModeChanged(ColorDisplayManager.COLOR_MODE_NATURAL));
         // verify this, setting will stay the same, strength should set to default?:
         assertEquals(-1, Settings.Secure.getInt(mContext.getContentResolver(),
                 Settings.Secure.REDUCE_BRIGHT_COLORS_LEVEL, 0));
@@ -1279,7 +1277,7 @@ public class ColorDisplayServiceTest {
         doReturn(true).when(mResourcesSpy).getBoolean(
                 R.bool.config_enableColorInversionInSetupWizard);
 
-        mCds.mHandler.runWithScissors(() -> mCds.onUserChanged(mUserId), 1000);
+        runOnServiceHandlerSync(() -> mCds.onUserChanged(mUserId));
 
         assertAccessibilityObserverRegistered(
                 mUserId, Secure.ACCESSIBILITY_DISPLAY_INVERSION_ENABLED);
@@ -1293,7 +1291,7 @@ public class ColorDisplayServiceTest {
         doReturn(false).when(mResourcesSpy).getBoolean(
                 R.bool.config_enableColorInversionInSetupWizard);
 
-        mCds.mHandler.runWithScissors(() -> mCds.onUserChanged(mUserId), 1000);
+        runOnServiceHandlerSync(() -> mCds.onUserChanged(mUserId));
 
         assertAccessibilityObserverNotRegistered(
                 mUserId, Secure.ACCESSIBILITY_DISPLAY_INVERSION_ENABLED);
@@ -1308,7 +1306,7 @@ public class ColorDisplayServiceTest {
                 .when(mResourcesSpy)
                 .getBoolean(R.bool.config_enableColorDaltonizerInSetupWizard);
 
-        mCds.mHandler.runWithScissors(() -> mCds.onUserChanged(mUserId), 1000);
+        runOnServiceHandlerSync(() -> mCds.onUserChanged(mUserId));
 
         assertAccessibilityObserverRegistered(
                 mUserId, Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_ENABLED);
@@ -1323,7 +1321,7 @@ public class ColorDisplayServiceTest {
                 .when(mResourcesSpy)
                 .getBoolean(R.bool.config_enableColorDaltonizerInSetupWizard);
 
-        mCds.mHandler.runWithScissors(() -> mCds.onUserChanged(mUserId), 1000);
+        runOnServiceHandlerSync(() -> mCds.onUserChanged(mUserId));
 
         assertAccessibilityObserverNotRegistered(
                 mUserId, Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_ENABLED);
@@ -1338,7 +1336,7 @@ public class ColorDisplayServiceTest {
                 .when(mResourcesSpy)
                 .getBoolean(R.bool.config_enableColorDaltonizerInSetupWizard);
 
-        mCds.mHandler.runWithScissors(() -> mCds.onUserChanged(mUserId), 1000);
+        runOnServiceHandlerSync(() -> mCds.onUserChanged(mUserId));
 
         assertAccessibilityObserverNotRegistered(
                 mUserId, Secure.ACCESSIBILITY_DISPLAY_DALTONIZER_ENABLED);
@@ -1357,7 +1355,7 @@ public class ColorDisplayServiceTest {
                 .getBoolean(R.bool.config_enableColorDaltonizerInSetupWizard);
         setAccessibilityColorCorrection(true);
 
-        mCds.mHandler.runWithScissors(() -> mCds.onUserChanged(mUserId), 1000);
+        runOnServiceHandlerSync(() -> mCds.onUserChanged(mUserId));
 
         assertActiveColorMode(ColorDisplayManager.COLOR_MODE_NATURAL);
     }
@@ -1383,7 +1381,7 @@ public class ColorDisplayServiceTest {
 
     @Test
     public void getNightDisplayCustomStartTime_whenUserNull_returnsDefault() {
-        mCds.mHandler.runWithScissors(() -> mCds.onUserChanged(UserHandle.USER_NULL), 1000);
+        runOnServiceHandlerSync(() -> mCds.onUserChanged(UserHandle.USER_NULL));
 
         final int defaultStartTimeValue = mContext.getResources().getInteger(
                 R.integer.config_defaultNightDisplayCustomStartTime);
@@ -1396,7 +1394,7 @@ public class ColorDisplayServiceTest {
 
     @Test
     public void getNightDisplayCustomEndTime_whenUserNull_returnsDefault() {
-        mCds.mHandler.runWithScissors(() -> mCds.onUserChanged(UserHandle.USER_NULL), 1000);
+        runOnServiceHandlerSync(() -> mCds.onUserChanged(UserHandle.USER_NULL));
 
         final int defaultEndTimeValue = mContext.getResources().getInteger(
                 R.integer.config_defaultNightDisplayCustomEndTime);
@@ -1409,7 +1407,7 @@ public class ColorDisplayServiceTest {
 
     @Test
     public void getNightDisplayAutoMode_whenUserNull_returnsDefault() {
-        mCds.mHandler.runWithScissors(() -> mCds.onUserChanged(UserHandle.USER_NULL), 1000);
+        runOnServiceHandlerSync(() -> mCds.onUserChanged(UserHandle.USER_NULL));
 
         final int defaultAutoMode = mContext.getResources().getInteger(
                 R.integer.config_defaultNightDisplayAutoMode);
@@ -1436,6 +1434,22 @@ public class ColorDisplayServiceTest {
                 eq(DisplayTransformManager.LEVEL_COLOR_MATRIX_COLOR_FILTER), any());
     }
 
+    private void runOnServiceHandlerSync(Runnable runnable) {
+        final CountDownLatch latch = new CountDownLatch(1);
+        mCds.mHandler.post(() -> {
+            try {
+                runnable.run();
+            } finally {
+                latch.countDown();
+            }
+        });
+        try {
+            assertThat(latch.await(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)).isTrue();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(e);
+        }
+    }
 
     /**
      * Configures Night display to use a custom schedule.
@@ -1550,7 +1564,7 @@ public class ColorDisplayServiceTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync(
                 () -> mCds.onBootPhase(SystemService.PHASE_BOOT_COMPLETED));
         // onUserChanged cancels running animations, and should be called in handler thread
-        mCds.mHandler.runWithScissors(() -> mCds.onUserChanged(mUserId), 1000);
+        runOnServiceHandlerSync(() -> mCds.onUserChanged(mUserId));
     }
 
     /**

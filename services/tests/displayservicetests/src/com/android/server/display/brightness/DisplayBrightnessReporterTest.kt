@@ -22,6 +22,7 @@ import android.hardware.SensorEventListener
 import android.os.Handler
 import android.os.PowerManager
 import androidx.test.filters.SmallTest
+import com.android.internal.os.BackgroundThread
 import com.android.internal.util.FrameworkStatsLog
 import com.android.server.display.DisplayBrightnessState
 import com.android.server.display.createSensor
@@ -30,6 +31,8 @@ import com.google.common.truth.Truth.assertThat
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import com.android.server.display.config.SensorData
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +44,7 @@ import org.mockito.Mockito.anyInt
 import org.mockito.Mockito.anyLong
 import org.mockito.Mockito.eq
 import org.mockito.Mockito.never
+import org.mockito.Mockito.timeout
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when` as whenever
 import org.mockito.MockitoAnnotations
@@ -48,6 +52,11 @@ import org.mockito.MockitoAnnotations
 @SmallTest
 @RunWith(TestParameterInjector::class)
 class DisplayBrightnessReporterTest {
+
+    companion object {
+        private const val TIMEOUT = 1000L
+    }
+
     @Mock
     private lateinit var mockSensorManager: SensorManager
     @Mock
@@ -100,12 +109,10 @@ class DisplayBrightnessReporterTest {
         reporter.report(event, 0.5f, mockBrightnessState,
             0.5f, 0.5f, 0.5f, 0.5f, true)
 
-        verify(mockSensorManager, org.mockito.Mockito.timeout(1000)).
-            registerListener(
+        verify(mockSensorManager, timeout(TIMEOUT)).registerListener(
                 any(SensorEventListener::class.java), eq(lightSensor),
                 anyInt(), any(Handler::class.java))
-        verify(mockSensorManager, org.mockito.Mockito.timeout(1000)).
-            registerListener(
+        verify(mockSensorManager, timeout(TIMEOUT)).registerListener(
                 any(SensorEventListener::class.java), eq(colorSensor),
                 anyInt(), any(Handler::class.java))
     }
@@ -123,8 +130,7 @@ class DisplayBrightnessReporterTest {
         reporter.report(event, 0.5f, mockBrightnessState,
             0.5f, 0.5f, 0.5f, 0.5f, true)
 
-        verify(mockSensorManager, org.mockito.Mockito.timeout(1000))
-            .registerListener(
+        verify(mockSensorManager, timeout(TIMEOUT)).registerListener(
                 any(SensorEventListener::class.java),
                 eq(colorSensor), anyInt(), any(Handler::class.java))
         verify(mockSensorManager, never()).registerListener(
@@ -145,16 +151,15 @@ class DisplayBrightnessReporterTest {
             0.5f, 0.5f, 0.5f, 0.5f, true)
 
         val captor = ArgumentCaptor.forClass(SensorEventListener::class.java)
-        verify(mockSensorManager, org.mockito.Mockito.timeout(1000))
-            .registerListener(
+        verify(mockSensorManager, timeout(TIMEOUT)).registerListener(
                 captor.capture(), eq(lightSensor),
                 anyInt(), any(Handler::class.java))
 
         val sensorEvent = createSensorEvent(lightSensor, 50f)
         captor.value.onSensorChanged(sensorEvent)
 
-        verify(mockSensorManager, org.mockito.Mockito.timeout(1000))
-            .unregisterListener(captor.value)
+        verify(mockSensorManager, timeout(TIMEOUT)).unregisterListener(
+                captor.value)
         // we can't easily assert the passed BrightnessEvent since the event
         // object is cloned, but the fact that it unregisters is proof that
         // it finished
@@ -172,15 +177,14 @@ class DisplayBrightnessReporterTest {
             0.5f, 0.5f, 0.5f, 0.5f, true)
 
         // Wait for it to be registered first so that stop() actually unregisters
-        verify(mockSensorManager, org.mockito.Mockito.timeout(1000))
-            .registerListener(
+        verify(mockSensorManager, timeout(TIMEOUT)).registerListener(
                 any(SensorEventListener::class.java), eq(lightSensor),
                 anyInt(), any(Handler::class.java))
 
         reporter.stop()
 
-        verify(mockSensorManager, org.mockito.Mockito.timeout(1000))
-            .unregisterListener(any(SensorEventListener::class.java))
+        verify(mockSensorManager, timeout(TIMEOUT)).unregisterListener(
+                any(SensorEventListener::class.java))
     }
 
     @Test
@@ -191,11 +195,16 @@ class DisplayBrightnessReporterTest {
         reporter.stop()
 
         // Flush background thread to ensure any posted runnable would have executed
-        com.android.internal.os.BackgroundThread
-            .getHandler().runWithScissors({}, 500)
+        waitForBackgroundThread()
 
         verify(mockSensorManager, never()).unregisterListener(
             any(SensorEventListener::class.java))
+    }
+
+    private fun waitForBackgroundThread() {
+        val latch = CountDownLatch(1)
+        BackgroundThread.getHandler().post { latch.countDown() }
+        assertThat(latch.await(TIMEOUT, TimeUnit.MILLISECONDS)).isTrue()
     }
 
     enum class LuxBucketTestCase(
