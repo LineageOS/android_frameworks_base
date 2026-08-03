@@ -130,8 +130,9 @@ fun AgentIconContent(
                         Modifier.clickable { viewModel.launchAgentClickAction(bounds) }
                     }
                     .fillMaxHeight()
-                    .padding(start = insetStart)
+                    .padding(start = insetStart, end = 10.dp)
         ) {
+            val sizeDp = with(LocalDensity.current) { AgentIconDimensions.IconSize.toDp() }
             Image(
                 painter =
                     rememberIconDrawablePainter(
@@ -142,7 +143,7 @@ fun AgentIconContent(
                 contentDescription = icon.contentDescription,
                 colorFilter = ColorFilter.tint(iconColor),
                 modifier =
-                    Modifier.size(AgentIconDimensions.IconSize)
+                    Modifier.size(sizeDp)
                         .align(Alignment.Center)
                         // Invoke `onAgentIconBoundsChangedForExternalApp` on just the image so that
                         // it's the correct size. (`IconScene` is made much larger for clickability,
@@ -181,7 +182,7 @@ private fun rememberIconDrawablePainter(
     val scope = rememberCoroutineScope()
     // Icons are square-shaped and have the same height and width, as used in ImageLoaderDimensions
     // below.
-    val sizePx = (AgentIconDimensions.IconSize.value * LocalDensity.current.density).toInt()
+    val sizePx = with(LocalDensity.current) { AgentIconDimensions.IconSize.roundToPx() }
 
     val drawable by
         produceState<Drawable?>(initialValue = null, viewModel.icon, context) {

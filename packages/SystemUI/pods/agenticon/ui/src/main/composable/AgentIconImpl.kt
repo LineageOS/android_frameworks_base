@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.android.compose.animation.scene.SceneTransitionLayout
 import com.android.compose.animation.scene.Swipe
 import com.android.compose.animation.scene.UserActionResult
@@ -144,7 +145,7 @@ private fun AgentUi(
     SceneTransitionLayout(
         state = viewModel.stlState,
         transitions = transitions,
-        modifier = modifier,
+        modifier = modifier.fillMaxHeight(),
         debugName = "AgentIcon",
         implicitTestTags = true,
     ) {
@@ -161,7 +162,7 @@ private fun AgentUi(
                 insetStart = insetStart,
                 onAgentIconBoundsChangedForExternalApp = onAgentIconBoundsChangedForExternalApp,
                 modifier =
-                    modifier.onGloballyPositioned { coordinates ->
+                    Modifier.onGloballyPositioned { coordinates ->
                         val agentIconWidthPx = coordinates.size.width
                         // Note: `onAgentIconWidthChangedForStatusBar` will set a value on a view
                         // model, which  means there could be a 1-frame delay between the agent icon
@@ -193,7 +194,9 @@ private fun AgentUi(
 }
 
 object AgentIconDimensions {
-    val IconSize = 24.dp
+    // All icon-only status bar content uses `sp` as the size so that the status bar icons continue
+    // to be readable for users that increase their font size (but not display size).
+    val IconSize = 20.sp
     val WhisperHeight = 36.dp
     val IconInWhisperSize = 20.dp
 }

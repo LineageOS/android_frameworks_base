@@ -560,12 +560,12 @@ fun StatusBarRoot(
                     onAgentIconWidthChangedForStatusBar =
                         statusBarViewModel::onAgentIconWidthChanged,
                     onAgentIconBoundsChangedForExternalApp = { bounds ->
-                        agentIconViewModel?.updateAgentStateIconBounds(
+                        agentIconViewModel.updateAgentStateIconBounds(
                             displayId = displayId,
                             bounds = bounds,
                         )
                     },
-                    modifier = Modifier.fillMaxHeight(),
+                    modifier = Modifier,
                 )
             }
 
