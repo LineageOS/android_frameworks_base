@@ -61,13 +61,11 @@ import android.companion.virtual.computercontrol.IStabilityListener;
 import android.companion.virtual.computercontrol.ITargetPackagesAdditionCallback;
 import android.companion.virtual.computercontrol.LifecycleState;
 import android.companion.virtualdevice.flags.Flags;
-import android.content.ActivityNotFoundException;
 import android.content.AttributionSource;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
-import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.ResolveInfoFlags;
 import android.content.pm.ResolveInfo;
@@ -130,9 +128,11 @@ import com.android.server.companion.virtual.computercontrol.allowlist.ComputerCo
 import com.android.server.input.InputManagerInternal;
 import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
+import com.android.server.pm.LauncherAppsService.LauncherAppsServiceInternal;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.pm.permission.PermissionManagerServiceInterface;
 import com.android.server.wm.ActivityTaskManagerInternal;
+import com.android.server.wm.SafeActivityOptions;
 import com.android.server.wm.WindowManagerInternal;
 
 import java.io.FileDescriptor;
@@ -295,6 +295,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private final ActivityTaskManagerInternal mActivityTaskManagerInternal;
     private final InputManagerInternal mInputManagerInternal;
     private final VirtualDeviceManagerInternal mVirtualDeviceManagerInternal;
+    private final LauncherAppsServiceInternal mLauncherAppsServiceInternal;
     private final DisplayManagerGlobal mDisplayManagerGlobal;
     private final ViewConfiguration mViewConfiguration;
     private final Supplier<SurfaceControl.Transaction> mTransactionSupplier;
@@ -629,6 +630,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mInputManagerInternal = LocalServices.getService(InputManagerInternal.class);
         mVirtualDeviceManagerInternal = LocalServices.getService(
                 VirtualDeviceManagerInternal.class);
+        mLauncherAppsServiceInternal = LocalServices.getService(
+                LauncherAppsServiceInternal.class);
         mDisplayManagerGlobal = displayManagerGlobal;
         mActivityTaskManager = context.getSystemService(ActivityTaskManager.class);
         mStatsController = new ComputerControlStatsController(
@@ -950,7 +953,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         }
 
         launchApplicationWithIntent(intent, /* options */ null, packageName,
-                /* receiver= */ null);
+                /* resultSender= */ null);
     }
 
     @Override
@@ -994,31 +997,24 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             return null;
         }
 
-        // We must create a package context using the owner's package name.
-        // Using mRequest.ownerContext() directly would carry the system server's package
-        // identity ("android"), causing LauncherApps to reject the call because the caller
-        // is not recognized as the default launcher.
-        final Context ownerContext = getOwnerContext();
-        LauncherApps launcherApps = ownerContext.getSystemService(LauncherApps.class);
-        if (launcherApps == null) {
-            throw new RemoteException("LauncherApps service not available");
-        }
-
         Bundle startActivityOptions = populateLaunchOptions(options);
         // The AI Agent (which is the default assistant on the device and is expected to be
         // registered with the active VoiceInteractionService) has the necessary privileges
         // to launch shortcuts. Android's ShortcutService explicitly allows access to
         // applications registered with the VoiceInteractionService.
-        try {
-            launcherApps.startShortcut(
-                    packageName,
-                    shortcutId,
-                    /* sourceBounds= */ null,
-                    startActivityOptions,
-                    UserHandle.of(mRequest.ownerUserId()));
-        } catch (ActivityNotFoundException e) {
-            throw new IllegalArgumentException("Shortcut " + shortcutId + " not found for "
-                    + packageName + " or target activity not found", e);
+        boolean success = mLauncherAppsServiceInternal.startShortcut(
+                mRequest.ownerUid(),
+                mRequest.attributionSource().getPid(),
+                mRequest.ownerPackageName(),
+                packageName,
+                mRequest.attributionSource().getAttributionTag(),
+                shortcutId,
+                /* sourceBounds= */ null,
+                startActivityOptions,
+                mRequest.ownerUserId());
+        if (!success) {
+            throw new IllegalArgumentException(
+                    "Failed to start shortcut: " + shortcutId + " for " + packageName);
         }
 
         // TODO(b/518627748): Also add support for noting the shortcuts usage in
@@ -1206,19 +1202,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         }
     }
 
-    private Context getOwnerContext() throws RemoteException {
-        final long identity = Binder.clearCallingIdentity();
-        try {
-            return mRequest.ownerContext().createPackageContext(
-                    mRequest.ownerPackageName(), 0);
-        } catch (PackageManager.NameNotFoundException e) {
-            throw new RemoteException("Failed to create context for owner "
-                    + mRequest.ownerPackageName() + ": " + e.getMessage());
-        } finally {
-            Binder.restoreCallingIdentity(identity);
-        }
-    }
-
     private boolean checkLaunchAllowed(@NonNull String packageName,
             @NonNull String actionDescription) {
         synchronized (mAllowlistedPackages) {
@@ -1252,6 +1235,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             activityOptions = ActivityOptions.makeBasic();
         }
         activityOptions.setLaunchDisplayId(mVirtualDisplayId);
+        activityOptions.setPendingIntentBackgroundActivityStartMode(
+                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
+        activityOptions.setPendingIntentCreatorBackgroundActivityStartMode(
+                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
         return activityOptions.toBundle();
     }
 
@@ -1268,10 +1255,28 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
         Bundle startActivityOptions = populateLaunchOptions(options);
         if (Flags.fixComputerControlStartActivityIdentity()) {
-            mActivityTaskManagerInternal.startActivityAsUser(
-                    mRequest.appThread(), mRequest.ownerPackageName(),
-                    mRequest.attributionSource().getAttributionTag(), launchIntent, null,
-                    Intent.FLAG_ACTIVITY_NEW_TASK, startActivityOptions, mRequest.ownerUserId());
+            // To allow the activity launch to happen from the system caller identity while
+            // preserving the session owner's UID, PID, and package name, we call
+            // startActivitiesInPackage explicitly. This ensures ActivityTaskManager validates
+            // activity export status and permissions against the client's identity.
+            SafeActivityOptions safeOptions = new SafeActivityOptions(
+                    ActivityOptions.fromBundle(startActivityOptions),
+                    mRequest.attributionSource().getPid(),
+                    mRequest.ownerUid());
+            mActivityTaskManagerInternal.startActivitiesInPackage(
+                    /* uid= */ mRequest.ownerUid(),
+                    /* realCallingPid= */ mRequest.attributionSource().getPid(),
+                    /* realCallingUid= */ mRequest.ownerUid(),
+                    /* callingPackage= */ mRequest.ownerPackageName(),
+                    /* callingFeatureId= */ mRequest.attributionSource().getAttributionTag(),
+                    /* intents= */ new Intent[] { launchIntent },
+                    /* resolvedTypes= */ new String[1],
+                    /* resultTo= */ null,
+                    /* options= */ safeOptions,
+                    /* userId= */ mRequest.ownerUserId(),
+                    /* validateIncomingUser= */ false,
+                    /* originatingPendingIntent= */ null,
+                    /* allowBalExemptionForSystemProcess= */ false);
         } else {
             mBinderDelegate.withCleanCallingIdentity(() -> {
                 mActivityTaskManagerInternal.startActivityAsUser(
