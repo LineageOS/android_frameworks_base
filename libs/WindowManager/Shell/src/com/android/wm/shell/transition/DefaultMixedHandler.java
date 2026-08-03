@@ -20,6 +20,7 @@ import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_RECENTS;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
+import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.view.Display.INVALID_DISPLAY;
 import static android.view.WindowManager.TRANSIT_CHANGE;
 import static android.view.WindowManager.TRANSIT_PIP;
@@ -30,12 +31,15 @@ import static com.android.wm.shell.shared.TransitionUtil.isOpeningType;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_UNDEFINED;
 import static com.android.wm.shell.transition.DefaultMixedHandler.MixedTransition.TYPE_RECENTS_DURING_DESKTOP;
 import static com.android.wm.shell.transition.MixedTransitionHelper.getTopSplitStageToKeep;
+import static com.android.wm.shell.transition.Transitions.TRANSIT_EXIT_PIP;
+import static com.android.wm.shell.transition.Transitions.TRANSIT_REMOVE_PIP;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_SPLIT_DISMISS;
 
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
+import android.app.ActivityTaskManager;
 import android.app.PendingIntent;
 import android.app.TaskInfo;
 import android.os.IBinder;
@@ -183,6 +187,9 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
         /** Displays are disconnecting and changing at the same time (added/updated/removed) */
         static final int TYPE_DISPLAY_DISCONNECT_AND_CHANGE = 19;
 
+        /** A PiP window is closing at the same time another task is closing. */
+        static final int TYPE_MIXED_PIP_AND_CLOSE = 20;
+
         /**
          * Returns {@code true} if the given type is one of the mixed transition type for app
          * bubble transition.
@@ -215,6 +222,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
                 TYPE_LAUNCH_OR_CONVERT_DESKTOP_TASK_TO_BUBBLE,
                 TYPE_ENTER_PIP_WITH_PINNED_LAYER_DISMISS,
                 TYPE_DISPLAY_DISCONNECT_AND_CHANGE,
+                TYPE_MIXED_PIP_AND_CLOSE,
         })
         @Retention(RetentionPolicy.SOURCE)
         @interface MixedTransitionType {
@@ -327,7 +335,8 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
             return true;
         }
 
-        private void onSubAnimationFinished(TransitionInfo info, WindowContainerTransaction wct) {
+        private void onSubAnimationFinished(TransitionInfo info,
+                @Nullable WindowContainerTransaction wct) {
             mInFlightSubAnimations--;
             if (mInfo != null) {
                 ProtoLog.d(ShellProtoLogGroup.WM_SHELL_TRANSITIONS,
@@ -342,7 +351,7 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
             }
         }
 
-        void joinFinishArgs(WindowContainerTransaction wct) {
+        void joinFinishArgs(@Nullable WindowContainerTransaction wct) {
             if (wct != null) {
                 if (mFinishWCT == null) {
                     mFinishWCT = wct;
@@ -715,6 +724,37 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
         return mSplitHandler.hasEmptyStage();
     }
 
+    @VisibleForTesting
+    boolean isMixedPipAndClose(@NonNull TransitionInfo info) {
+        final int type = info.getType();
+        if (mPipHandler == null
+                || !(TransitionUtil.isClosingType(type)
+                        || type == TRANSIT_EXIT_PIP || type == TRANSIT_REMOVE_PIP)) {
+            return false;
+        }
+        boolean hasPipClose = false;
+        boolean hasNonPipClose = false;
+        for (int i = 0; i < info.getChanges().size(); ++i) {
+            final TransitionInfo.Change change = info.getChanges().get(i);
+            if (!TransitionUtil.isClosingMode(change.getMode())
+                    || change.getTaskInfo() == null
+                    || change.getTaskInfo().taskId == ActivityTaskManager.INVALID_TASK_ID
+                    || (change.getFlags() & TransitionInfo.FLAG_IS_WALLPAPER) != 0) {
+                continue;
+            }
+            if (change.getTaskInfo().getWindowingMode() == WINDOWING_MODE_PINNED
+                    || mPipHandler.isTaskActiveInPip(change.getTaskInfo().taskId)) {
+                hasPipClose = true;
+            } else {
+                hasNonPipClose = true;
+            }
+            if (hasPipClose && hasNonPipClose) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private DefaultMixedTransition createDefaultMixedTransition(
             @MixedTransitionType int type, IBinder transition) {
         return new DefaultMixedTransition(
@@ -921,6 +961,14 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
             } else if (mPipHandler != null) {
                 mPipHandler.syncPipSurfaceState(info, startTransaction, finishTransaction);
             }
+        }
+
+        if (mixed == null && isMixedPipAndClose(info)) {
+            ProtoLog.v(ShellProtoLogGroup.WM_SHELL_TRANSITIONS,
+                    " Got a mixed PiP and task close transition");
+            mixed = createDefaultMixedTransition(MixedTransition.TYPE_MIXED_PIP_AND_CLOSE,
+                    transition);
+            mActiveTransitions.add(mixed);
         }
 
         if (mixed == null) return false;

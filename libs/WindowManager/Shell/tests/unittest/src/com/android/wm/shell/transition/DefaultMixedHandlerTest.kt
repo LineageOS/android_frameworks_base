@@ -18,6 +18,8 @@ package com.android.wm.shell.transition
 
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+import android.app.WindowConfiguration.WINDOWING_MODE_PINNED
 import android.os.Binder
 import android.os.IBinder
 import android.platform.test.annotations.RequiresFlagsDisabled
@@ -61,12 +63,14 @@ import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.splitscreen.StageCoordinator
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.DefaultMixedHandler.MixedTransition.TYPE_LAUNCH_OR_CONVERT_TO_BUBBLE
+import com.android.wm.shell.transition.Transitions.TRANSIT_REMOVE_PIP
 import com.android.wm.shell.unfold.UnfoldTransitionHandler
 import com.google.common.truth.Truth.assertThat
 import java.util.Optional
 import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
@@ -586,5 +590,129 @@ class DefaultMixedHandlerTest : ShellTestCase() {
             this.token = MockToken().token()
             this.configuration.windowConfiguration.activityType = ACTIVITY_TYPE_STANDARD
         }
+    }
+
+    @Test
+    fun isMixedPipAndClose_withPipAndTaskClose_returnsTrue() {
+        val info = TransitionInfo(TRANSIT_CLOSE, 0)
+        val pipChange =
+            TransitionInfo.Change(mock<WindowContainerToken>(), mock<SurfaceControl>()).apply {
+                mode = TRANSIT_CLOSE
+                taskInfo =
+                    createRunningTask(1).apply {
+                        configuration.windowConfiguration.windowingMode = WINDOWING_MODE_PINNED
+                    }
+            }
+        val taskChange =
+            TransitionInfo.Change(mock<WindowContainerToken>(), mock<SurfaceControl>()).apply {
+                mode = TRANSIT_CLOSE
+                taskInfo =
+                    createRunningTask(2).apply {
+                        configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+                    }
+            }
+        info.addChange(pipChange)
+        info.addChange(taskChange)
+
+        assertThat(mixedHandler.isMixedPipAndClose(info)).isTrue()
+    }
+
+    @Test
+    fun isMixedPipAndClose_withRemovePipType_returnsTrue() {
+        val info = TransitionInfo(TRANSIT_REMOVE_PIP, 0)
+        val pipChange =
+            TransitionInfo.Change(mock<WindowContainerToken>(), mock<SurfaceControl>()).apply {
+                mode = TRANSIT_CLOSE
+                taskInfo =
+                    createRunningTask(1).apply {
+                        configuration.windowConfiguration.windowingMode = WINDOWING_MODE_PINNED
+                    }
+            }
+        val taskChange =
+            TransitionInfo.Change(mock<WindowContainerToken>(), mock<SurfaceControl>()).apply {
+                mode = TRANSIT_CLOSE
+                taskInfo =
+                    createRunningTask(2).apply {
+                        configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+                    }
+            }
+        info.addChange(pipChange)
+        info.addChange(taskChange)
+
+        assertThat(mixedHandler.isMixedPipAndClose(info)).isTrue()
+    }
+
+    @Test
+    fun isMixedPipAndClose_withoutPipClose_returnsFalse() {
+        val info = TransitionInfo(TRANSIT_CLOSE, 0)
+        val taskChange =
+            TransitionInfo.Change(mock<WindowContainerToken>(), mock<SurfaceControl>()).apply {
+                mode = TRANSIT_CLOSE
+                taskInfo =
+                    createRunningTask(2).apply {
+                        configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+                    }
+            }
+        info.addChange(taskChange)
+
+        assertThat(mixedHandler.isMixedPipAndClose(info)).isFalse()
+    }
+
+    @Test
+    fun startAnimation_mixedPipAndClose_animatesPipAndDispatchesLeftovers() {
+        val transition = mock<IBinder>()
+        val info = TransitionInfo(TRANSIT_CLOSE, 0)
+        val pipChange =
+            TransitionInfo.Change(mock<WindowContainerToken>(), mock<SurfaceControl>()).apply {
+                mode = TRANSIT_CLOSE
+                taskInfo =
+                    createRunningTask(1).apply {
+                        configuration.windowConfiguration.windowingMode = WINDOWING_MODE_PINNED
+                    }
+            }
+        val taskChange =
+            TransitionInfo.Change(mock<WindowContainerToken>(), mock<SurfaceControl>()).apply {
+                mode = TRANSIT_CLOSE
+                taskInfo =
+                    createRunningTask(2).apply {
+                        configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+                    }
+            }
+        info.addChange(pipChange)
+        info.addChange(taskChange)
+
+        doReturn(true)
+            .`when`(pipTransitionController)
+            .startAnimation(any(), any(), any(), any(), any())
+        doReturn(mock<Transitions.TransitionHandler>())
+            .`when`(transitions)
+            .dispatchTransition(any(), any(), any(), any(), any(), any())
+
+        val result = mixedHandler.startAnimation(transition, info, mock(), mock(), {})
+
+        assertThat(result).isTrue()
+        verify(pipTransitionController)
+            .startAnimation(
+                eq(transition),
+                argThat { transitionInfo ->
+                    transitionInfo.changes.contains(pipChange) &&
+                        !transitionInfo.changes.contains(taskChange)
+                },
+                any(),
+                any(),
+                any(),
+            )
+        verify(transitions)
+            .dispatchTransition(
+                eq(transition),
+                argThat { transitionInfo ->
+                    transitionInfo.changes.contains(taskChange) &&
+                        !transitionInfo.changes.contains(pipChange)
+                },
+                any(),
+                any(),
+                any(),
+                eq(mixedHandler),
+            )
     }
 }
