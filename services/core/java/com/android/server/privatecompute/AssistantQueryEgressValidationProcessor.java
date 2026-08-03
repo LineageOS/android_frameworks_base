@@ -49,7 +49,7 @@ final class AssistantQueryEgressValidationProcessor {
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     static final int ACTIVE_SESSION_LIMIT = 100;
 
-    private final EgressValidationHelperService mService;
+    private final EgressValidationHelper mEgressValidationHelper;
     private final EgressAuditLogger mAuditLogger;
     private final Executor mBackgroundExecutor;
 
@@ -60,19 +60,20 @@ final class AssistantQueryEgressValidationProcessor {
     private int mTotalInMemoryHints = 0;
 
     AssistantQueryEgressValidationProcessor(
-            @NonNull final EgressValidationHelperService service,
+            @NonNull final EgressValidationHelper egressValidationHelper,
             @NonNull final EgressAuditLogger auditLogger,
             @NonNull final Executor backgroundExecutor) {
-        mService = service;
+        mEgressValidationHelper = egressValidationHelper;
         mAuditLogger = auditLogger;
         mBackgroundExecutor = backgroundExecutor;
     }
 
     private boolean isAuditModeEnabled() {
         if (Flags.enablePccAuditabilityUpdates()) {
-            return mService.mInjector.getAuditModeStatus() != PccSandboxManager.STATUS_OFF;
+            return mEgressValidationHelper.mInjector.getAuditModeStatus()
+                    != PccSandboxManager.STATUS_OFF;
         }
-        return mService.mInjector.auditModeEnabled();
+        return mEgressValidationHelper.mInjector.auditModeEnabled();
     }
 
     /**
@@ -133,7 +134,7 @@ final class AssistantQueryEgressValidationProcessor {
         final HintWriteOperation hintWriteOperation = writeOperation;
         if (hintWriteOperation != null) {
             mBackgroundExecutor.execute(() -> {
-                hintWriteOperation.execute(mService.getDatabase());
+                hintWriteOperation.execute(mEgressValidationHelper.getDatabase());
             });
         }
         return true;
@@ -240,7 +241,7 @@ final class AssistantQueryEgressValidationProcessor {
             }
 
             if (shouldDeleteFromDb) {
-                final EgressValidationDatabase db = mService.getDatabase();
+                final EgressValidationDatabase db = mEgressValidationHelper.getDatabase();
                 if (db != null) {
                     db.deleteSession(scopedSessionId);
                     Log.d(TAG, "Deleted session " + sessionId + " (user " + userId
@@ -296,7 +297,7 @@ final class AssistantQueryEgressValidationProcessor {
             List<ContextHint> hintsToAudit = null;
             if (isAuditModeEnabled()) {
                 if (isFlushedToDb) {
-                    final EgressValidationDatabase db = mService.getDatabase();
+                    final EgressValidationDatabase db = mEgressValidationHelper.getDatabase();
                     if (db != null) {
                         hintsToAudit = db.getHintsForSession(scopedSessionId);
                     } else {
@@ -349,7 +350,7 @@ final class AssistantQueryEgressValidationProcessor {
         }
 
         if (!sessionsToEvictFromDb.isEmpty()) {
-            final EgressValidationDatabase db = mService.getDatabase();
+            final EgressValidationDatabase db = mEgressValidationHelper.getDatabase();
             if (db == null) {
                 Log.w(TAG, "evictExpiredSessions: Database not available.");
                 return;

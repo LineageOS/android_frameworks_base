@@ -23,6 +23,7 @@ import static com.google.common.util.concurrent.MoreExecutors.newDirectExecutorS
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
@@ -39,6 +40,7 @@ import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -50,29 +52,36 @@ import android.app.privatecompute.AuditLogDataEntry;
 import android.app.privatecompute.AuditLogDataQuery;
 import android.app.privatecompute.AuditLogMetadata;
 import android.app.privatecompute.DataMigrationToPccService;
+import android.app.privatecompute.EgressResponse;
 import android.app.privatecompute.IAuditLogDataCallback;
 import android.app.privatecompute.IAuditLogMetadataCallback;
 import android.app.privatecompute.IAuditModeStatusListener;
 import android.app.privatecompute.IDataMigrationToPccService;
+import android.app.privatecompute.IEgressCallback;
+import android.app.privatecompute.IEgressReceiver;
 import android.app.privatecompute.IMigrationRequestResultReceiver;
 import android.app.privatecompute.IMigrationRequestResultSender;
 import android.app.privatecompute.IPccSandboxManagerNative;
 import android.app.privatecompute.IResultCallback;
 import android.app.privatecompute.MigrationException;
 import android.app.privatecompute.MigrationRequestResult;
+import android.app.privatecompute.PccEgressException;
 import android.app.privatecompute.PccSandboxManager;
 import android.app.privatecompute.flags.Flags;
+import android.app.role.RoleManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ParceledListSlice;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.os.ParcelableException;
@@ -96,6 +105,7 @@ import com.android.server.privatecompute.PccSandboxManagerServiceImpl.Injector;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -117,12 +127,16 @@ import java.util.concurrent.TimeUnit;
 
 /** Unit tests for {@link PccSandboxManagerServiceImpl}. */
 @RunWith(AndroidJUnit4.class)
+@DisableFlags(android.service.personalcontext.Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
 public class PccSandboxManagerServiceImplTest {
     private static final int TEST_UID = 10123;
+    private static final int TEST_TARGET_UID = 10456;
     private static final String TEST_PACKAGE_NAME = "com.example.foo";
     private static final String ANOTHER_PACKAGE_NAME = "com.example.bar";
     private static final String TEST_SERVICE_CLASS = "com.example.foo.MigrationService";
     private static final long TEST_ELAPSED_REALTIME = 1000L;
+    private static final String TEST_SESSION_ID = "test-session-id";
+    private static final String TEST_QUERY_STRING = "query";
 
     @Rule(order = 0)
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
@@ -148,6 +162,8 @@ public class PccSandboxManagerServiceImplTest {
 
     @Mock private Injector mInjector;
     @Mock private PccSandboxManagerInternal mInternal;
+    @Mock private EgressValidationHelperInternal mEgressValidationHelperInternal;
+    @Mock private RoleManager mRoleManager;
     @Mock private KeyguardManager mKeyguardManager;
     private AuditLogDatabaseManager mDatabaseManager;
 
@@ -188,6 +204,18 @@ public class PccSandboxManagerServiceImplTest {
         when(mContext.getSystemService(Context.PERMISSION_ENFORCER_SERVICE))
                 .thenReturn(mPermissionEnforcer);
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
+        when(mPackageManager.getPackageUidAsUser(anyString(), anyInt(), anyInt()))
+                .thenReturn(TEST_TARGET_UID);
+        when(mContext.getSystemService(RoleManager.class)).thenReturn(mRoleManager);
+
+        ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.serviceInfo = new ServiceInfo();
+        resolveInfo.serviceInfo.packageName = TEST_PACKAGE_NAME;
+        resolveInfo.serviceInfo.name = "TestService";
+        resolveInfo.serviceInfo.applicationInfo = new ApplicationInfo();
+        resolveInfo.serviceInfo.applicationInfo.uid = TEST_TARGET_UID;
+        when(mPackageManager.resolveServiceAsUser(any(), anyInt(), anyInt()))
+                .thenReturn(resolveInfo);
         when(mPackageManager.checkPermission(
                         eq(android.Manifest.permission.ACCESS_PRIVATE_COMPUTE_AUDIT_DATA),
                         anyString()))
@@ -200,6 +228,11 @@ public class PccSandboxManagerServiceImplTest {
         when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
         LocalServices.removeServiceForTest(PackageManagerInternal.class);
         LocalServices.addService(PackageManagerInternal.class, mPackageManagerInternal);
+        LocalServices.removeServiceForTest(EgressValidationHelperInternal.class);
+        LocalServices.addService(
+                EgressValidationHelperInternal.class, mEgressValidationHelperInternal);
+        when(mPackageManagerInternal.getPackageUid(anyString(), anyLong(), anyInt()))
+                .thenReturn(TEST_TARGET_UID);
         when(mInjector.getCallingUid()).thenReturn(TEST_UID);
         when(mInjector.getHandler(any())).thenReturn(mHandler);
         when(mInjector.getAlarmManager(any())).thenReturn(mAlarmManager);
@@ -233,10 +266,15 @@ public class PccSandboxManagerServiceImplTest {
         mDatabaseManager =
                 org.mockito.Mockito.spy(new AuditLogDatabaseManager(mContext, dbManagerInjector));
         when(mInjector.getDatabaseManager(any())).thenReturn(mDatabaseManager);
-        mService = new PccSandboxManagerServiceImpl(mContext, mInjector);
+        mService = new PccSandboxManagerServiceImpl(
+                mContext, mEgressValidationHelperInternal, mInjector);
         mService.setPccSandboxManagerInternal(mInternal);
     }
 
+    @After
+    public void tearDown() throws Exception {
+        EgressReceiverServiceConnection.clearActiveConnections();
+    }
 
     @Test
     public void testWhenUserUnlocked_logsAreDeleted() throws Exception {
@@ -1156,6 +1194,135 @@ public class PccSandboxManagerServiceImplTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testEgressData_validationFails_blocksEgress() throws Exception {
+        AssistantQueryRequest mockRequest = createMockRequest(TEST_SESSION_ID, TEST_QUERY_STRING);
+        IEgressCallback mockCallback = mock(IEgressCallback.class);
+
+        when(mPackageManager.getNameForUid(TEST_UID)).thenReturn(TEST_PACKAGE_NAME);
+        when(mInternal.isPccAllowedPackage(TEST_PACKAGE_NAME, UserHandle.getUserId(TEST_UID)))
+                .thenReturn(true);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[]{TEST_PACKAGE_NAME});
+
+        List<String> holders = new ArrayList<>();
+        holders.add(TEST_PACKAGE_NAME);
+        when(mRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any()))
+                .thenReturn(holders);
+
+        when(mEgressValidationHelperInternal.validateSession(anyInt(), eq(TEST_SESSION_ID)))
+                .thenReturn(false);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> mService.egressData(mockRequest, mockCallback));
+
+        verify(mockCallback, never()).onError(any());
+        verify(mContext, never()).bindServiceAsUser(any(), any(), anyInt(), any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testEgressData_validationSucceeds_allowsEgress() throws Exception {
+        AssistantQueryRequest mockRequest = createMockRequest(TEST_SESSION_ID, TEST_QUERY_STRING);
+        IEgressCallback mockCallback = mock(IEgressCallback.class);
+
+        when(mPackageManager.getNameForUid(TEST_UID)).thenReturn(TEST_PACKAGE_NAME);
+        when(mInternal.isPccAllowedPackage(TEST_PACKAGE_NAME, UserHandle.getUserId(TEST_UID)))
+                .thenReturn(true);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[]{TEST_PACKAGE_NAME});
+
+        List<String> holders = new ArrayList<>();
+        holders.add(TEST_PACKAGE_NAME);
+        when(mRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any()))
+                .thenReturn(holders);
+
+        when(mEgressValidationHelperInternal.validateSession(anyInt(), eq(TEST_SESSION_ID)))
+                .thenReturn(true);
+        when(mContext.bindServiceAsUser(any(), any(), anyInt(), any())).thenReturn(true);
+
+        mService.egressData(mockRequest, mockCallback);
+
+        verify(mContext).bindServiceAsUser(any(), any(), eq(Context.BIND_AUTO_CREATE), any());
+        verify(mockCallback, never()).onError(any(PccEgressException.class));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testEgressData_serviceConnected_dispatchesRequestAndAuditsResponse()
+            throws Exception {
+        AssistantQueryRequest mockRequest = createMockRequest(TEST_SESSION_ID, TEST_QUERY_STRING);
+        IEgressCallback mockCallback = mock(IEgressCallback.class);
+
+        when(mPackageManager.getNameForUid(TEST_UID)).thenReturn(TEST_PACKAGE_NAME);
+        when(mInternal.isPccAllowedPackage(TEST_PACKAGE_NAME, UserHandle.getUserId(TEST_UID)))
+                .thenReturn(true);
+        when(mPackageManager.getPackagesForUid(TEST_UID))
+                .thenReturn(new String[]{TEST_PACKAGE_NAME});
+
+        List<String> holders = new ArrayList<>();
+        holders.add(TEST_PACKAGE_NAME);
+        when(mRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_ASSISTANT), any()))
+                .thenReturn(holders);
+
+        when(mEgressValidationHelperInternal.validateSession(anyInt(), eq(TEST_SESSION_ID)))
+                .thenReturn(true);
+
+        ArgumentCaptor<ServiceConnection> connectionCaptor =
+                ArgumentCaptor.forClass(ServiceConnection.class);
+        when(mContext.bindServiceAsUser(any(), connectionCaptor.capture(), anyInt(), any()))
+                .thenReturn(true);
+
+        mService.egressData(mockRequest, mockCallback);
+
+        ServiceConnection connection = connectionCaptor.getValue();
+        IEgressReceiver mockReceiver = mock(IEgressReceiver.class);
+        IBinder mockBinder = mock(IBinder.class);
+        when(mockBinder.queryLocalInterface(anyString())).thenReturn(mockReceiver);
+
+        connection.onServiceConnected(
+                new ComponentName(TEST_PACKAGE_NAME, "TestService"), mockBinder);
+
+        ArgumentCaptor<IEgressCallback> receiverCallbackCaptor =
+                ArgumentCaptor.forClass(IEgressCallback.class);
+        verify(mockReceiver, timeout(3000))
+                .requestReceived(eq(mockRequest), receiverCallbackCaptor.capture());
+        verify(mEgressValidationHelperInternal, timeout(3000))
+                .onEgressSuccess(
+                        anyInt(),
+                        anyInt(),
+                        eq(TEST_TARGET_UID),
+                        eq(TEST_PACKAGE_NAME),
+                        eq(mockRequest));
+
+        IEgressCallback receiverCallback = receiverCallbackCaptor.getValue();
+        receiverCallback.onResult(null);
+
+        ArgumentCaptor<EgressResponse> responseCaptor =
+                ArgumentCaptor.forClass(EgressResponse.class);
+        verify(mEgressValidationHelperInternal, timeout(3000))
+                .onQueryResponseReceived(
+                        anyInt(),
+                        eq(TEST_UID),
+                        eq(Process.myUid()),
+                        eq(TEST_PACKAGE_NAME),
+                        eq(mockRequest),
+                        responseCaptor.capture());
+
+        EgressResponse capturedResponse = responseCaptor.getValue();
+        assertTrue(capturedResponse instanceof AssistantQueryResponse);
+        AssistantQueryResponse assistantResponse = (AssistantQueryResponse) capturedResponse;
+        assertEquals("", assistantResponse.getQueryResponse());
+        assertNull(assistantResponse.getQueryId());
+    }
+
+    private AssistantQueryRequest createMockRequest(String sessionId, String queryString) {
+        AssistantQueryRequest.Query query =
+                new AssistantQueryRequest.Query.Builder(queryString, sessionId).build();
+        return new AssistantQueryRequest.Builder(query).build();
+    }
+
+    @Test
     @DisableFlags(Flags.FLAG_ENABLE_PCC_AUDITABILITY_UPDATES)
     public void testClearAuditLogs_flagDisabled_throwsException() {
         mPermissionEnforcer.grant(android.Manifest.permission.MODIFY_PRIVATE_COMPUTE_AUDIT_STATE);
@@ -1376,8 +1543,8 @@ public class PccSandboxManagerServiceImplTest {
         injectSyncAuditModeContextForUser(userId, mAuditLogDirUser2);
 
         Executor directExecutor = Runnable::run;
-        EgressValidationHelperService.Injector egressInjector =
-                new EgressValidationHelperService.Injector() {
+        EgressValidationHelper.Injector egressInjector =
+                new EgressValidationHelper.Injector() {
                     @Override
                     PccSandboxManagerInternal getPccSandboxManagerInternal() {
                         return mInternal;
@@ -1393,10 +1560,10 @@ public class PccSandboxManagerServiceImplTest {
                         return PccSandboxManager.STATUS_OFF;
                     }
                 };
-        EgressValidationHelperService egressHelper =
-                new EgressValidationHelperService(mContext, egressInjector, directExecutor);
+        EgressValidationHelper egressHelper =
+                new EgressValidationHelper(mContext, egressInjector, directExecutor);
         LocalServices.removeServiceForTest(EgressValidationHelperInternal.class);
-        egressHelper.onStart();
+        egressHelper.start();
         EgressValidationHelperInternal egressHelperInternal =
                 LocalServices.getService(EgressValidationHelperInternal.class);
 
