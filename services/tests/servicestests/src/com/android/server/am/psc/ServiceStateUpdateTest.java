@@ -435,11 +435,6 @@ public class ServiceStateUpdateTest {
         }
 
         @Override
-        public boolean hasCompatChange(int cachedCompatChangeId) {
-            return false;
-        }
-
-        @Override
         public void setPendingUiClean(boolean pendingUiClean) {
         }
 

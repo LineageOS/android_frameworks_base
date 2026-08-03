@@ -144,7 +144,6 @@ import android.app.ActivityManager.ProcessState;
 import android.app.ActivityManagerInternal.OomAdjReason;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
-import android.content.pm.ApplicationInfo;
 import android.net.NetworkPolicyManager;
 import android.os.Handler;
 import android.os.Process;
@@ -166,7 +165,6 @@ import com.android.server.am.ActivityManagerServiceDumpProcessesProto;
 import com.android.server.am.Flags;
 import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.am.psc.Constants.SchedGroup;
-import com.android.server.am.psc.PlatformCompatCache.CachedCompatChangeId;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -561,13 +559,6 @@ public abstract class OomAdjuster {
      */
     @VisibleForTesting
     public static class Injector {
-        /** Checks if a specific compatibility change is enabled for the given application. */
-        public boolean isChangeEnabled(@CachedCompatChangeId int cachedCompatChangeId,
-                ApplicationInfo app, boolean defaultValue) {
-            return PlatformCompatCache.getInstance()
-                    .isChangeEnabled(cachedCompatChangeId, app, defaultValue);
-        }
-
         /** Returns the number of milliseconds since boot, not counting time spent in deep sleep. */
         public long getUptimeMillis() {
             return SystemClock.uptimeMillis();
@@ -749,15 +740,6 @@ public abstract class OomAdjuster {
     }
 
     /**
-     * Checks if a specific compatibility change is enabled for the given application by wrapping
-     * the call to the injector.
-     */
-    public boolean isChangeEnabled(@CachedCompatChangeId int cachedCompatChangeId,
-            ApplicationInfo app, boolean defaultValue) {
-        return mInjector.isChangeEnabled(cachedCompatChangeId, app, defaultValue);
-    }
-
-    /**
      * Creates and starts the service thread used for OomAdjuster operations. This thread
      * runs with a boosted priority to ensure timely OOM adjustments.
      */
@@ -936,16 +918,12 @@ public abstract class OomAdjuster {
     }
 
     /**
-     * Removes a process from the set of pending OOM adjustment targets. If the process died,
-     * its package information may be invalidated from the compatibility cache.
+     * Removes a process from the set of pending OOM adjustment targets.
      */
     @GuardedBy("mServiceLock")
-    void removeOomAdjTargetLocked(ProcessRecordInternal app, boolean procDied) {
+    void removeOomAdjTargetLocked(ProcessRecordInternal app) {
         if (app != null) {
             mPendingProcessSet.remove(app);
-            if (procDied) {
-                PlatformCompatCache.getInstance().invalidate(app.getPackageName());
-            }
         }
     }
 

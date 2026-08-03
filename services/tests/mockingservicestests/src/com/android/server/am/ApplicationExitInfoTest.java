@@ -80,7 +80,6 @@ import com.android.server.LocalServices;
 import com.android.server.PackageWatchdog;
 import com.android.server.ServiceThread;
 import com.android.server.am.psc.MockUtils;
-import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.wm.ActivityTaskManagerService;
@@ -151,7 +150,6 @@ public class ApplicationExitInfoTest {
 
     @Before
     public void setUp() {
-        PlatformCompatCache.resetForTesting();
         MockitoAnnotations.initMocks(this);
 
         mHandlerThread = new HandlerThread(TAG);
@@ -213,7 +211,6 @@ public class ApplicationExitInfoTest {
 
     @After
     public void tearDown() {
-        PlatformCompatCache.resetForTesting();
         LocalServices.removeServiceForTest(PackageManagerInternal.class);
         mHandlerThread.quit();
         ProcessList.sKillHandler = null;

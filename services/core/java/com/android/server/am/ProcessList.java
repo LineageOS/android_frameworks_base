@@ -180,7 +180,6 @@ import com.android.server.StorageManagerInternal;
 import com.android.server.SystemConfig;
 import com.android.server.Watchdog;
 import com.android.server.am.psc.ActiveUidsInternal;
-import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.am.psc.ProcessListInternal;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessStateController;
@@ -3154,7 +3153,7 @@ public final class ProcessList extends ProcessListInternal
                 mLruProcesses.remove(lrui);
             }
         }
-        mService.removeOomAdjTargetLocked(app, true);
+        mService.removeOomAdjTargetLocked(app);
     }
 
     @GuardedBy({"mService", "mProcLock"})
@@ -5545,8 +5544,6 @@ public final class ProcessList extends ProcessListInternal
                             if (ai.packageName.equals(app.info.packageName)) {
                                 app.info = ai;
                                 app.getWindowProcessController().updateApplicationInfo(ai);
-                                PlatformCompatCache.getInstance()
-                                        .onApplicationInfoChanged(ai);
                             }
                             // Service fields rarely matter, but if we're restarting an app's
                             // service when it has no running activities, we're using these cached

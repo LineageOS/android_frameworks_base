@@ -57,7 +57,6 @@ import com.android.internal.os.Clock;
 import com.android.internal.os.MonotonicClock;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
-import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.wm.ActivityTaskManagerService;
@@ -115,7 +114,6 @@ public class ApplicationStartInfoTest {
 
     @Before
     public void setUp() {
-        PlatformCompatCache.resetForTesting();
         MockitoAnnotations.initMocks(this);
 
         mHandlerThread = new HandlerThread(TAG);
@@ -153,7 +151,6 @@ public class ApplicationStartInfoTest {
 
     @After
     public void tearDown() {
-        PlatformCompatCache.resetForTesting();
         mHandlerThread.quit();
     }
 

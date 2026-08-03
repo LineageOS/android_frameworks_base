@@ -71,7 +71,6 @@ import com.android.server.FgThread;
 import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.am.psc.OomAdjuster;
 import com.android.server.am.psc.OomAdjusterImpl.ProcessRecordNode;
-import com.android.server.am.psc.PlatformCompatCache.CachedCompatChangeId;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessServiceRecordInternal;
 import com.android.server.wm.WindowProcessController;
@@ -1237,11 +1236,6 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         return mWindowProcessController.hasRecentTasks();
     }
 
-    @Override
-    public boolean hasCompatChange(@CachedCompatChangeId int cachedCompatChangeId) {
-        return mService.mOomAdjuster.isChangeEnabled(cachedCompatChangeId, info,
-                false/* default */);
-    }
 
     @Override
     public ProcessServiceRecord getServices() {

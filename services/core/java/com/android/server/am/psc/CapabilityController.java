@@ -208,18 +208,11 @@ final class CapabilityController {
             result |= PROCESS_CAPABILITY_FOREGROUND_LOCATION;
         }
 
-        if (node.getCachedCompatChangeCameraMicrophoneCapability()) {
-            if ((fgsType & FOREGROUND_SERVICE_TYPE_CAMERA) != 0) {
-                result |= PROCESS_CAPABILITY_FOREGROUND_CAMERA;
-            }
-            if ((fgsType & FOREGROUND_SERVICE_TYPE_MICROPHONE) != 0) {
-                result |= PROCESS_CAPABILITY_FOREGROUND_MICROPHONE;
-            }
-        } else {
-            // For apps that don't have the compat change enabled, any FGS grants
-            // camera and microphone capabilities.
-            result |= PROCESS_CAPABILITY_FOREGROUND_CAMERA
-                    | PROCESS_CAPABILITY_FOREGROUND_MICROPHONE;
+        if ((fgsType & FOREGROUND_SERVICE_TYPE_CAMERA) != 0) {
+            result |= PROCESS_CAPABILITY_FOREGROUND_CAMERA;
+        }
+        if ((fgsType & FOREGROUND_SERVICE_TYPE_MICROPHONE) != 0) {
+            result |= PROCESS_CAPABILITY_FOREGROUND_MICROPHONE;
         }
 
         return result;
@@ -358,7 +351,6 @@ final class CapabilityController {
                 | evaluateAudioPolicy(edge)
                 | evaluateCpuTimePolicy(edge)
                 | evaluateBindIncludeCapabilitiesPolicy(edge)
-                | evaluateTopSourcePolicy(edge)
                 | evaluateNetworkPolicy(edge);
     }
 
@@ -416,24 +408,6 @@ final class CapabilityController {
         return PROCESS_CAPABILITY_NONE;
     }
 
-    /** Evaluates a filter based on the source process being a TOP process. */
-    // LINT.IfChange(evaluateTopSourcePolicy)
-    private static @ProcessCapability int evaluateTopSourcePolicy(
-            @NonNull ServiceBindingEdge edge) {
-        if (edge.hasFlags(Context.BIND_WAIVE_PRIORITY)) {
-            return PROCESS_CAPABILITY_NONE;
-        }
-
-        final ProcessNode source = edge.getSource();
-        if (source.getCurProcState() == PROCESS_STATE_TOP
-                && !source.getCachedCompatChangeProcessCapability()
-                && !edge.hasFlags(
-                Context.BIND_NOT_FOREGROUND | Context.BIND_IMPORTANT_BACKGROUND)) {
-            return PROCESS_CAPABILITY_ALL;
-        }
-        return PROCESS_CAPABILITY_NONE;
-    }
-    // LINT.ThenChange(OomAdjusterImpl.java:computeServiceHostOomAdjLSP_BindImportantBackground)
 
     /**
      * Evaluates whether network capabilities are propagated to a job (and its reachables).
