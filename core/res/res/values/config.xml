@@ -7773,6 +7773,23 @@
          the session is created -->
     <string name="config_computerControlReferenceDisplayPhysicalAddress" translatable="false"></string>
 
+    <!-- Custom display width (in pixels) for the Computer Control virtual display.
+         If set to a valid positive value alongside config_computerControlVirtualDisplayHeight,
+         these explicit dimensions will be used instead of the reference display dimensions.
+         Set to -1 to disable and rely on config_computerControlReferenceDisplayPhysicalAddress. -->
+    <integer name="config_computerControlVirtualDisplayWidth">-1</integer>
+
+    <!-- Custom display height (in pixels) for the Computer Control virtual display.
+         If set to a valid positive value alongside config_computerControlVirtualDisplayWidth,
+         these explicit dimensions will be used instead of the reference display dimensions.
+         Set to -1 to disable and rely on config_computerControlReferenceDisplayPhysicalAddress. -->
+    <integer name="config_computerControlVirtualDisplayHeight">-1</integer>
+
+    <!-- Custom density DPI for the Computer Control virtual display.
+         Used when config_computerControlVirtualDisplayWidth and Height are configured.
+         Set to -1 to fall back to the reference or default display density. -->
+    <integer name="config_computerControlVirtualDisplayDensityDpi">-1</integer>
+
     <!-- Certificate digests for trusted apps that will be allowed to obtain the knownSigner
          permission for staging HealthConnect's remote data. The digest should be computed over the
          DER encoding of the trusted certificate using the SHA-256 digest algorithm. -->

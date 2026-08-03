@@ -114,8 +114,8 @@ public final class ComputerControlSessionProcessor {
     @VisibleForTesting
     static final int MAXIMUM_CONCURRENT_SESSIONS = 1;
 
-    @Nullable
-    private final String mReferenceDisplayAddress;
+    @NonNull
+    private final ComputerControlDisplayConfig mDisplayConfig;
 
     private final Context mContext;
     private final KeyguardManager mKeyguardManager;
@@ -224,8 +224,7 @@ public final class ComputerControlSessionProcessor {
         mComputerControlPackageManager = new ComputerControlPackageManager(context,
                 allowlistController, mDevicePolicyManagerInternal, mDevicePolicyManager,
                 mUserManager);
-        mReferenceDisplayAddress = context.getString(
-                R.string.config_computerControlReferenceDisplayPhysicalAddress);
+        mDisplayConfig = ComputerControlDisplayConfig.loadFromResources(context);
     }
 
     private void onConsentRevoked(int agentUid, @NonNull String agentPackageName) {
@@ -762,7 +761,7 @@ public final class ComputerControlSessionProcessor {
                         synchronized (mSessions) {
                             mSessions.remove(closedSession);
                         }
-                    }, mReferenceDisplayAddress,
+                    }, mDisplayConfig,
                     (ccSession, targetPackages) ->
                             notifySessionTargetPackagesChanged(ccSession.getDeviceId(),
                                     ccSession.getOwnerPackageName(), ccSession.getOwnerUserId(),
