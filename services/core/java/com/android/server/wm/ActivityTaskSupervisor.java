@@ -58,6 +58,7 @@ import static com.android.server.wm.ActivityRecord.State.PAUSED;
 import static com.android.server.wm.ActivityRecord.State.PAUSING;
 import static com.android.server.wm.ActivityRecord.State.RESTARTING_PROCESS;
 import static com.android.server.wm.ActivityRecord.State.RESUMED;
+import static com.android.server.wm.ActivityRecord.State.STARTED;
 import static com.android.server.wm.ActivityRecord.State.STOPPING;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.DEBUG_ALL;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.DEBUG_CLEANUP;
@@ -160,6 +161,7 @@ import com.android.internal.protolog.ProtoLog;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.function.pooled.PooledLambda;
 import com.android.server.LocalServices;
+import com.android.server.SystemServiceManager;
 import com.android.server.am.ActivityManagerService;
 import com.android.server.am.HostingRecord;
 import com.android.server.am.UserState;
@@ -1571,18 +1573,67 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
             Slogf.i(TAG, "activityIdleInternal(): r=%s, mStartingUsers=%s", r, mStartingUsers);
         }
 
-        if (!mStartingUsers.isEmpty()) {
-            final ArrayList<UserState> startingUsers = new ArrayList<>(mStartingUsers);
-            mStartingUsers.clear();
-            // Complete user switch.
-            for (int i = 0; i < startingUsers.size(); i++) {
-                UserState userState = startingUsers.get(i);
-                Slogf.i(TAG, "finishing switch of user %d", userState.mHandle.getIdentifier());
-                mService.mAmInternal.finishUserSwitch(userState);
+        finishPendingUserSwitches();
+
+        mService.mH.post(() -> mService.mAmInternal.trimApplications());
+    }
+
+    void markUserSwitchToFinishWhenActivityIdle(UserState uss) {
+        if (!mStartingUsers.contains(uss)) {
+            mStartingUsers.add(uss);
+        }
+    }
+
+    private boolean isStartingUser(int userId) {
+        for (UserState uss : mStartingUsers) {
+            if (uss.mHandle.getIdentifier() == userId) {
+                return true;
             }
         }
 
-        mService.mH.post(() -> mService.mAmInternal.trimApplications());
+        return false;
+    }
+
+    /** If the device is still booting and a HOME activity is already idle, finish user switches. */
+    void finishUserSwitchIfActivityIdleDuringBoot() {
+        // It is currently only expected to need this during boot where
+        // ActivityManagerService.systemReady can already launch the HOME intent.
+        final SystemServiceManager ssm = LocalServices.getService(SystemServiceManager.class);
+        if (ssm != null && ssm.isBootCompleted()) {
+            return;
+        }
+
+        final Task topUserTask =
+                mRootWindowContainer.getTask(
+                        t ->
+                                t.isLeafTask()
+                                        && isStartingUser(t.mUserId)
+                                        && t.topRunningActivity() != null,
+                        true /* traverseTopToBottom */);
+        final ActivityRecord top = topUserTask != null ? topUserTask.topRunningActivity() : null;
+        if (top != null && top.isState(STARTED, RESUMED) && top.idle) {
+            int userId = topUserTask.mUserId;
+            Slogf.i(TAG, "top activity for user %d is already idle", userId);
+            if (DEBUG_IDLE) {
+                Slogf.i(TAG, "user %d top activity: %s (state=%s)", userId, top, top.getState());
+            }
+            finishPendingUserSwitches();
+        }
+    }
+
+    private void finishPendingUserSwitches() {
+        if (mStartingUsers.isEmpty()) {
+            return;
+        }
+
+        final ArrayList<UserState> startingUsers = new ArrayList<>(mStartingUsers);
+        mStartingUsers.clear();
+        // Complete user switch.
+        for (int i = 0; i < startingUsers.size(); i++) {
+            UserState userState = startingUsers.get(i);
+            Slogf.i(TAG, "finishing switch of user %d", userState.mHandle.getIdentifier());
+            mService.mAmInternal.finishUserSwitch(userState);
+        }
     }
 
     /** This doesn't just find a task, it also moves the task to front. */
