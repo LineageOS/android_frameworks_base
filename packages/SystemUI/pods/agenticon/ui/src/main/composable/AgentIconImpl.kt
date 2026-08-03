@@ -39,7 +39,7 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
-import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.dagger.qualifiers.UiBackground
 import com.android.systemui.graphics.ImageLoader
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
@@ -48,7 +48,7 @@ class AgentIconImpl
 @Inject
 constructor(
     private val imageLoader: ImageLoader? = null,
-    @Background private val backgroundCoroutineContext: CoroutineContext,
+    @UiBackground private val uiBackgroundCoroutineContext: CoroutineContext,
 ) : AgentIcon {
     @Composable
     override fun Content(
@@ -67,7 +67,7 @@ constructor(
             onAgentIconBoundsChangedForExternalApp = onAgentIconBoundsChangedForExternalApp,
             modifier = modifier,
             imageLoader = imageLoader,
-            imageLoaderCoroutineContext = backgroundCoroutineContext,
+            imageLoaderCoroutineContext = uiBackgroundCoroutineContext,
         )
     }
 
@@ -84,7 +84,7 @@ constructor(
             onAgentIconBoundsChangedForExternalApp = {},
             modifier = modifier,
             imageLoader = imageLoader,
-            imageLoaderCoroutineContext = backgroundCoroutineContext,
+            imageLoaderCoroutineContext = uiBackgroundCoroutineContext,
         )
     }
 }

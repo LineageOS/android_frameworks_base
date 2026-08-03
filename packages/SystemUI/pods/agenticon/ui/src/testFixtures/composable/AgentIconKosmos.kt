@@ -23,6 +23,6 @@ import com.android.systemui.kosmos.backgroundCoroutineContext
 val Kosmos.agentIconComposer by Kosmos.Fixture {
     AgentIconImpl(
         imageLoader = imageLoader,
-        backgroundCoroutineContext = backgroundCoroutineContext,
+        uiBackgroundCoroutineContext = backgroundCoroutineContext,
     )
 }
