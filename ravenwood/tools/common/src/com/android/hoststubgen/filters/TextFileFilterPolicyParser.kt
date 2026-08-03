@@ -86,6 +86,9 @@ data class TypeRenameSpec(
  * This receives [TextFileFilterPolicyBuilder] parsing result.
  */
 interface PolicyFileProcessor {
+    fun onCommentOnlyLine(comment: String) {
+    }
+
     /** "package" directive. */
     fun onPackage(name: String, policy: FilterPolicyWithReason)
     fun onPackageLog(packageName: String)
@@ -371,6 +374,9 @@ class TextFileFilterPolicyParser {
                     currentLineText = line
                     line = normalizeTextLine(line) // Remove comment and trim.
                     if (line.isEmpty()) {
+                        if (currentLineText.contains('#')) {
+                            processor.onCommentOnlyLine(getInlineComment(currentLineText))
+                        }
                         continue
                     }
                     currentInlineComment = getInlineComment(currentLineText)

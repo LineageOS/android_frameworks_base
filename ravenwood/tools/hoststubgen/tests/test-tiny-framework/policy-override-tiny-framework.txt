@@ -93,6 +93,7 @@ class com.android.hoststubgen.test.tinyframework.TinyFrameworkPartiallyAllowlist
 
 
 # Test for Ravenhelper-PTA's golden test.
+# pta-start
 class com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta keep
     method <clinit> keep    # Keep static initializer
     method <init>   keep    # Keep implicit ctor
@@ -103,6 +104,7 @@ class com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest1 keep
 
 class com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest1$Nest2 keep
     method baz   keep
+# pta-end
 
 # For "MoreClasses" in the "exp" package.
 class com.android.hoststubgen.test.tinyframework.exp.ExpC2_WithClassPolicy_keep      keep

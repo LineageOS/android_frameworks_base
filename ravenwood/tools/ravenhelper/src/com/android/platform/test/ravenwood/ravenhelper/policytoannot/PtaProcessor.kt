@@ -15,6 +15,7 @@
  */
 package com.android.platform.test.ravenwood.ravenhelper.policytoannot
 
+import com.android.hoststubgen.GeneralUserErrorException
 import com.android.hoststubgen.LogLevel
 import com.android.hoststubgen.asm.CLASS_INITIALIZER_NAME
 import com.android.hoststubgen.asm.CTOR_NAME
@@ -147,17 +148,27 @@ private class TextPolicyToAnnotationConverter(
      */
     private fun processPolicies() {
         log.i("Loading the policy files and generating operations...")
+        var totalPtaStartCount = 0
         log.withIndent {
             policyFiles.forEach { policyFile ->
                 log.i("Parsing $policyFile ...")
                 log.withIndent {
-                    policyParser.parse(FileReader(policyFile), policyFile, Processor())
+                    val processor = Processor()
+                    policyParser.parse(FileReader(policyFile), policyFile, processor)
+                    totalPtaStartCount += processor.ptaStartCount
                 }
             }
+        }
+        if (totalPtaStartCount == 0) {
+            log.w("No `# pta-start` detected!")
+            throw GeneralUserErrorException("No `# pta-start` detected!")
         }
     }
 
     private inner class Processor : PolicyFileProcessor {
+
+        var inPtaSection = false
+        var ptaStartCount = 0
 
         var classPolicyText = ""
         var classPolicyLine = -1
@@ -168,6 +179,16 @@ private class TextPolicyToAnnotationConverter(
 
         var classLineConverted = false
         var classHasMember = false
+
+        override fun onCommentOnlyLine(comment: String) {
+            val c = comment.trim().lowercase()
+            if (c.startsWith("pta-start")) {
+                inPtaSection = true
+                ptaStartCount++
+            } else if (c.startsWith("pta-end")) {
+                inPtaSection = false
+            }
+        }
 
         private fun currentLineHasSkipMarker(): Boolean {
             val ret = policyParser.currentLineText.contains("no-pta")
@@ -182,8 +203,8 @@ private class TextPolicyToAnnotationConverter(
         }
 
         private fun shouldSkipCurrentLine(): Boolean {
-            // If a line contains a special marker "no-pta", we'll skip it.
-            return classSkipping || currentLineHasSkipMarker()
+            // If a line contains a special marker "no-pta" or is outside of pta-start...pta-end, we'll skip it.
+            return !inPtaSection || classSkipping || currentLineHasSkipMarker()
         }
 
         /** Print a warning about an unsupported policy directive. */
@@ -204,11 +225,12 @@ private class TextPolicyToAnnotationConverter(
         }
 
         override fun onPackage(name: String, policy: FilterPolicyWithReason) {
+            if (shouldSkipCurrentLine()) return
             warnOnCurrentPolicy("'package' directive isn't supported (yet).")
         }
 
         override fun onPackageLog(packageName: String) {
-            warnOnCurrentPolicy("'log' package policy is not supported for annotation conversion.")
+            // "log" will never be supported, so don't show a warning.
         }
 
         override fun onRename(pattern: Pattern, prefix: String) {
@@ -216,10 +238,12 @@ private class TextPolicyToAnnotationConverter(
         }
 
         override fun onClassLog(className: String) {
+            if (shouldSkipCurrentLine()) return
             warnOnCurrentPolicy("'log' class policy is not supported for annotation conversion.")
         }
 
         override fun onMethodLog(className: String, methodName: String, descriptor: String) {
+            if (shouldSkipCurrentLine()) return
             warnOnCurrentPolicy("'log' method policy is not supported for annotation conversion.")
         }
 
@@ -309,6 +333,9 @@ private class TextPolicyToAnnotationConverter(
         }
 
         override fun onSubClassPolicy(superClassName: String, policy: FilterPolicyWithReason) {
+            if (shouldSkipCurrentLine()) {
+                return
+            }
             warnOnCurrentPolicy("Subclass policies isn't supported (yet).")
         }
 
@@ -492,6 +519,7 @@ private class TextPolicyToAnnotationConverter(
             targetName: String,
             policy: FilterPolicyWithReason
         ) {
+            if (shouldSkipCurrentLine()) return
             warnOnCurrentPolicy("Found method replace but it's not supported yet: "
                 + "$className.$methodName$methodDesc - $targetName")
         }
@@ -502,6 +530,7 @@ private class TextPolicyToAnnotationConverter(
             methodDesc: String,
             replaceSpec: MethodCallReplaceSpec,
         ) {
+            if (shouldSkipCurrentLine()) return
             // This can't be converted to an annotation.
             classHasMember = true
         }
