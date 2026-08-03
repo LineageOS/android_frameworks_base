@@ -33,7 +33,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -514,6 +518,55 @@ class RepeatWhenAttachedTest : SysuiTestCase() {
             verify(vto2, never()).removeOnWindowFocusChangeListener(any())
             verify(vto2, never()).removeOnWindowVisibilityChangeListener(any())
         }
+
+    /**
+     * Regression test for b/528692876. When a [ViewLifecycleOwner] is driven off the main thread
+     * (as UDFPS overlays are, via `useSeparateThreadUnsafe`/`assertOnUiThread = false`), detaching
+     * the view must deterministically cancel the launched block on the same (non-main) thread.
+     *
+     * Previously, cancellation was delegated to the androidx `lifecycleScope`, whose cancel
+     * observer is registered on `Dispatchers.Main.immediate`. When the owner lives on a background
+     * thread and the main thread is busy, that observer never observes `ON_DESTROY`, so the scope
+     * is never cancelled and the block's live collectors keep the detached [View] alive.
+     */
+    @Test
+    fun repeatWhenAttached_offMainThread_viewDetached_cancelsBlock() = testScope.runTest {
+        // A separate scheduler models the udfps.uithread. It is pumped independently of the main
+        // test scheduler, so the main-thread lifecycleScope cancel-observer never runs.
+        val bgScheduler = TestCoroutineScheduler()
+        val bgDispatcher = StandardTestDispatcher(bgScheduler)
+        // A never-completing upstream flow so that a live collector exists while attached.
+        val upstream = MutableStateFlow(0)
+        var innerJob: Job? = null
+
+        // The view starts detached so that the owner is created lazily by the attach listener
+        // (mirroring an overlay attached off the main thread), never on the main thread.
+        whenever(view.isAttachedToWindow).thenReturn(false)
+        val handle =
+            view.repeatWhenAttached(coroutineContext = bgDispatcher, assertOnUiThread = false) {
+                coroutineScope { innerJob = launch { upstream.collect {} } }
+            }
+
+        whenever(view.isAttachedToWindow).thenReturn(true)
+        attachListeners.last().onViewAttachedToWindow(view)
+        bgScheduler.runCurrent()
+
+        // A live collector is holding the block (and thus the View) alive.
+        assertThat(innerJob?.isActive).isEqualTo(true)
+        assertThat(upstream.subscriptionCount.value).isEqualTo(1)
+
+        // Detach on the same background thread. We intentionally never advance the main
+        // scheduler, so any lifecycleScope auto-cancel path cannot fire.
+        whenever(view.isAttachedToWindow).thenReturn(false)
+        attachListeners.last().onViewDetachedFromWindow(view)
+        bgScheduler.runCurrent()
+
+        // With the fix, onDestroy() explicitly cancelled the retained block Job.
+        assertThat(innerJob?.isCancelled).isEqualTo(true)
+        assertThat(upstream.subscriptionCount.value).isEqualTo(0)
+
+        handle.dispose()
+    }
 
     private fun CoroutineScope.repeatWhenAttached(): DisposableHandle {
         return view.repeatWhenAttached(
