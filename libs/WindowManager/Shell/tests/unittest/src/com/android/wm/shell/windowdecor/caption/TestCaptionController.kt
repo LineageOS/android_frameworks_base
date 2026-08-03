@@ -22,6 +22,7 @@ import android.view.View
 import android.window.WindowContainerTransaction
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.windowdecor.WindowDecorLinearLayout
+import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
 import kotlinx.coroutines.CoroutineScope
@@ -33,6 +34,7 @@ class TestCaptionController(
     override val captionType: CaptionType,
     taskInfo: ActivityManager.RunningTaskInfo,
     windowDecorViewHostSupplier: WindowDecorViewHostSupplier<WindowDecorViewHost> = mock(),
+    taskResourceLoader: WindowDecorTaskResourceLoader = mock(),
     taskOrganizer: ShellTaskOrganizer = mock(),
     testScope: CoroutineScope = mock(),
     bgScope: CoroutineScope = testScope,
@@ -41,6 +43,7 @@ class TestCaptionController(
     CaptionController<WindowDecorLinearLayout>(
         taskInfo,
         windowDecorViewHostSupplier,
+        taskResourceLoader,
         taskOrganizer,
         bgScope,
         testScope,
