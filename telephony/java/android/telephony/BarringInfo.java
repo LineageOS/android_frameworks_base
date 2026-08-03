@@ -28,8 +28,6 @@ import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.SparseArray;
 
-import com.android.internal.telephony.flags.Flags;
-
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Objects;
@@ -307,7 +305,6 @@ public final class BarringInfo implements Parcelable {
      * @return the {@link CellIdentity} of the cell that is broadcasting this barring information.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_CELL_IDENTITY_FOR_BARRING_INFO)
     public @Nullable CellIdentity getCellIdentity() {
         return mCellIdentity;
     }
