@@ -721,6 +721,24 @@ public class HighBrightnessModeControllerTest {
                         .DISPLAY_HBM_STATE_CHANGED__REASON__HBM_SV_OFF_LOW_REQUESTED_BRIGHTNESS));
     }
 
+    @Test
+    public void testDoesNotAcceptExternalHdrLayerUpdates_hdrBoostEnabled() {
+        final HighBrightnessModeController hbmc = createDefaultHbm();
+        assertFalse(hbmc.isHdrLayerPresent());
+
+        hbmc.onHdrBoostApplied(true);
+        assertFalse(hbmc.isHdrLayerPresent());
+    }
+
+    @Test
+    public void testAcceptsExternalHdrLayerUpdates_hdrBoostDisabled() {
+        final HighBrightnessModeController hbmc = createDefaultHbm();
+        hbmc.disableHdrBoost();
+        assertFalse(hbmc.isHdrLayerPresent());
+
+        hbmc.onHdrBoostApplied(true);
+        assertTrue(hbmc.isHdrLayerPresent());
+    }
 
     @Test
     public void testHbmDisabled_FlagEnabled() {
