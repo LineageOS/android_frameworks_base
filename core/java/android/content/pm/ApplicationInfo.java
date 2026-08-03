@@ -119,7 +119,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * The {@code MemoryLimiter} consumes this list and resolves overlapping budgets.
      */
     @Hide
-    public final @NonNull List<MemoryBudget> memoryBudgets = new ArrayList<>();
+    public @Nullable List<MemoryBudget> memoryBudgets;
 
     /**
      * A style resource identifier (in the package's resources) of the
@@ -2127,8 +2127,10 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         mKnownActivityEmbeddingCerts = orig.mKnownActivityEmbeddingCerts;
         processName = orig.processName;
         className = orig.className;
-        this.memoryBudgets.clear();
-        if (orig.memoryBudgets != null) {
+        if (orig.memoryBudgets == null) {
+            this.memoryBudgets = null;
+        } else {
+            this.memoryBudgets = new ArrayList<>();
             for (MemoryBudget budget : orig.memoryBudgets) {
                 this.memoryBudgets.add(new MemoryBudget(budget));
             }
@@ -2452,7 +2454,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         if (mKnownActivityEmbeddingCerts.isEmpty()) {
             mKnownActivityEmbeddingCerts = null;
         }
-        source.readTypedList(this.memoryBudgets, MemoryBudget.CREATOR);
+        this.memoryBudgets = source.createTypedArrayList(MemoryBudget.CREATOR);
     }
 
     /**
@@ -3171,15 +3173,5 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     @Hide
     public int getBackupAgentUid() {
         return shouldBackupAgentRunInPccProcess() ? pccUid : uid;
-    }
-
-    /**
-     * Return the memory budgets for this application.
-     * @return The list of {@code MemoryBudget}s declared in the manifest.
-     */
-    @NonNull
-    @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED)
-    public List<MemoryBudget> getMemoryBudgets() {
-        return Collections.unmodifiableList(memoryBudgets);
     }
 }

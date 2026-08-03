@@ -37,6 +37,7 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
@@ -733,7 +734,7 @@ public class ActivityStartInterceptorTest {
         when(mContext.getPackageManager()).thenReturn(mockPm);
         when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
 
-        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
+        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyLong(), anyInt(), anyInt()))
                 .thenReturn(new ResolveInfo());
         when(mSupervisor.resolveActivity(any(), any(), anyInt(), any()))
                 .thenReturn(new ActivityInfo());
@@ -770,7 +771,7 @@ public class ActivityStartInterceptorTest {
         when(mContext.getPackageManager()).thenReturn(mockPm);
         when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
 
-        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
+        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyLong(), anyInt(), anyInt()))
                 .thenReturn(new ResolveInfo());
         when(mSupervisor.resolveActivity(any(), any(), anyInt(), any()))
                 .thenReturn(new ActivityInfo());
@@ -812,7 +813,7 @@ public class ActivityStartInterceptorTest {
         when(mContext.getPackageManager()).thenReturn(mockPm);
         when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
 
-        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
+        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyLong(), anyInt(), anyInt()))
                 .thenReturn(new ResolveInfo());
         when(mSupervisor.resolveActivity(any(), any(), anyInt(), any()))
                 .thenReturn(new ActivityInfo());
@@ -847,7 +848,7 @@ public class ActivityStartInterceptorTest {
         when(mContext.getPackageManager()).thenReturn(mockPm);
         when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
 
-        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
+        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyLong(), anyInt(), anyInt()))
                 .thenReturn(new ResolveInfo());
         when(mSupervisor.resolveActivity(any(), any(), anyInt(), any()))
                 .thenReturn(new ActivityInfo());
@@ -882,7 +883,7 @@ public class ActivityStartInterceptorTest {
         when(mContext.getPackageManager()).thenReturn(mockPm);
         when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
 
-        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
+        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyLong(), anyInt(), anyInt()))
                 .thenReturn(new ResolveInfo());
         when(mSupervisor.resolveActivity(any(), any(), anyInt(), any()))
                 .thenReturn(new ActivityInfo());
@@ -914,7 +915,7 @@ public class ActivityStartInterceptorTest {
         when(mContext.getPackageManager()).thenReturn(mockPm);
         when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
 
-        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
+        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyLong(), anyInt(), anyInt()))
                 .thenReturn(new ResolveInfo());
         when(mSupervisor.resolveActivity(any(), any(), anyInt(), any()))
                 .thenReturn(new ActivityInfo());
@@ -946,7 +947,7 @@ public class ActivityStartInterceptorTest {
         when(mContext.getPackageManager()).thenReturn(mockPm);
         when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
 
-        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
+        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyLong(), anyInt(), anyInt()))
                 .thenReturn(new ResolveInfo());
         when(mSupervisor.resolveActivity(any(), any(), anyInt(), any()))
                 .thenReturn(new ActivityInfo());
@@ -979,7 +980,7 @@ public class ActivityStartInterceptorTest {
         when(mContext.getPackageManager()).thenReturn(mockPm);
         when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
 
-        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
+        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyLong(), anyInt(), anyInt()))
                 .thenReturn(new ResolveInfo());
         when(mSupervisor.resolveActivity(any(), any(), anyInt(), any()))
                 .thenReturn(null);

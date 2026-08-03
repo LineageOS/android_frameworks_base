@@ -7609,7 +7609,8 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                     return;
                 }
                 final ResolveInfo ri = mContext.getPackageManager()
-                        .resolveActivity(new Intent(Intent.ACTION_FACTORY_TEST), STOCK_PM_FLAGS);
+                        .resolveActivity(new Intent(Intent.ACTION_FACTORY_TEST),
+                                PackageManager.ResolveInfoFlags.of(STOCK_PM_FLAGS));
                 final CharSequence errorMsg;
                 if (ri != null) {
                     final ActivityInfo ai = ri.activityInfo;

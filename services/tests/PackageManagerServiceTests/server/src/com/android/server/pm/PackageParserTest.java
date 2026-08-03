@@ -364,7 +364,8 @@ public class PackageParserTest {
         pkg.addMemoryBudget(new MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, 10, 4));
         assertEquals(1, pkg.getMemoryBudgets().size());
         AndroidPackage androidPackage = pkg.hideAsParsed().hideAsFinal();
-        ApplicationInfo aInfo = PackageInfoUtils.generateApplicationInfo(androidPackage, 0,
+        ApplicationInfo aInfo = PackageInfoUtils.generateApplicationInfo(androidPackage,
+                PackageManager.GET_MEMORY_BUDGETS,
                 PackageUserStateInternal.DEFAULT, 0, mockPkgSetting(androidPackage));
         assertNotNull(aInfo);
         assertEquals(1, aInfo.memoryBudgets.size());

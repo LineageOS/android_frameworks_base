@@ -60,7 +60,7 @@ public class ManifestMemoryBudgetsTest {
 
     private ApplicationInfo createApplicationInfo(MemoryBudget... budgets) {
         ApplicationInfo appInfo = new ApplicationInfo();
-        appInfo.memoryBudgets.addAll(Arrays.asList(budgets));
+        appInfo.memoryBudgets = new java.util.ArrayList<>(Arrays.asList(budgets));
         return appInfo;
     }
 

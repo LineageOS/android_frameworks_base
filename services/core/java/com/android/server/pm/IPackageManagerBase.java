@@ -528,7 +528,7 @@ public abstract class IPackageManagerBase extends IPackageManager.Stub {
     @Override
     @Deprecated
     public final InstrumentationInfo getInstrumentationInfoAsUser(@NonNull ComponentName component,
-            int flags, int userId) {
+            long flags, int userId) {
         return snapshot().getInstrumentationInfoAsUser(component, flags, userId);
     }
 
@@ -673,7 +673,7 @@ public abstract class IPackageManagerBase extends IPackageManager.Stub {
     @Override
     @Deprecated
     public final @NonNull
-    ParceledListSlice<ApplicationInfo> getPersistentApplications(int flags) {
+    ParceledListSlice<ApplicationInfo> getPersistentApplications(long flags) {
         final Computer snapshot = snapshot();
         if (snapshot.getInstantAppPackageName(Binder.getCallingUid()) != null) {
             return ParceledListSlice.emptyList();
@@ -1026,7 +1026,7 @@ public abstract class IPackageManagerBase extends IPackageManager.Stub {
     @Override
     @Deprecated
     public final ParceledListSlice<InstrumentationInfo> queryInstrumentationAsUser(
-            @NonNull String targetPackage, int flags, int userId) {
+            @NonNull String targetPackage, long flags, int userId) {
         return snapshot().queryInstrumentationAsUser(targetPackage, flags, userId);
     }
 
