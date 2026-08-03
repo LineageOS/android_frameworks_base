@@ -800,7 +800,10 @@ public final class CachedAppOptimizerTest {
                 .containsExactlyElementsIn(expected);
     }
 
-    @EnableFlags(com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK)
+    @EnableFlags({
+            com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK,
+            com.android.server.am.Flags.FLAG_CANCEL_ZRAM_WRITEBACK_ON_UNFREEZE
+    })
     @Test
     public void zramWritebackInitiated() throws Exception {
         initActivityManagerService();
@@ -893,6 +896,7 @@ public final class CachedAppOptimizerTest {
                 /*shouldBeCalled*/ false);
     }
 
+    @EnableFlags(com.android.server.am.Flags.FLAG_CANCEL_ZRAM_WRITEBACK_ON_UNFREEZE)
     @Test
     public void zramWritebackEnabledByForceConfig() throws Exception {
         initActivityManagerService();
@@ -1056,6 +1060,13 @@ public final class CachedAppOptimizerTest {
         ProcessRecord processRecord = spy(makeProcessRecord(pid, 2, 3, "p1", "app1"));
         doReturn(hasActivities).when(processRecord).hasActivities();
         doReturn(supportsZramOps).when(mIMmd).supportsProcessMemoryZramOps();
+
+        final ActivityManagerService ams = mAms;
+        synchronized (ams) {
+            synchronized (ams.mProcLock) {
+                processRecord.mOptRecord.setFrozen(true);
+            }
+        }
 
         mProcessDependencies.setRss(rssBefore);
         mProcessDependencies.setRssAfterCompaction(rssAfter);
