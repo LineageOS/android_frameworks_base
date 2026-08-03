@@ -3701,7 +3701,7 @@ public class NotificationStackScrollLayout
                 logHunSkippedForUnexpectedState(row, isHeadsUp, row.isHeadsUp());
                 // Remove the HUN from the active list now since no event will be created.
                 if (HeadlineHunAnimation.isEnabled() && !isHeadsUp) {
-                    mController.onOriginDisappearAnimationAborted(row);
+                    mController.onOriginAnimationAborted(row, /* chipExpandable */ null);
                     mController.removeActiveHun(row.getKey());
                 }
                 continue;
@@ -3750,7 +3750,7 @@ public class NotificationStackScrollLayout
                 }
             } else {
                 if (HeadlineHunAnimation.isEnabled() && !isHeadsUp) {
-                    mController.onOriginDisappearAnimationAborted(row);
+                    mController.onOriginAnimationAborted(row, /* chipExpandable */ null);
                 }
 
                 ExpandableViewState viewState = row.getViewState();
@@ -3766,9 +3766,16 @@ public class NotificationStackScrollLayout
                         row instanceof ExpandableNotificationRow enr
                                 && enr.usingAnimatedBackground();
                 if (isHeadsUp) {
+                    boolean hasTriggeredOriginAnimation = false;
                     if (HeadlineHunAnimation.isEnabled() && headsUpEvent.getHasStatusBarChip()) {
-                        type = AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR;
-                    } else if (mAddedHeadsUpChildren.contains(row) || pinnedAndClosed) {
+                        hasTriggeredOriginAnimation = mController.performOriginAppearAnimation(row);
+                        if (hasTriggeredOriginAnimation) {
+                            type = AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR;
+                        }
+                    }
+
+                    if (!hasTriggeredOriginAnimation
+                            && (mAddedHeadsUpChildren.contains(row) || pinnedAndClosed)) {
                         if (pinnedAndClosed
                                 || shouldHunAppearFromTheBottom || hasAnimatedBackground) {
                             // Our custom add animation

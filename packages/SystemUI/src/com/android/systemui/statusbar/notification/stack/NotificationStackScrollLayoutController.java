@@ -1113,6 +1113,47 @@ public class NotificationStackScrollLayoutController implements Dumpable {
     }
 
     /**
+     * Triggers an origin appear animation for the given notification row from the matching chip.
+     *
+     * @param row The notification view to animate from the chip.
+     * @return true if the origin animation was successfully requested, and false otherwise.
+     */
+    public boolean performOriginAppearAnimation(ExpandableNotificationRow row) {
+        HeadlineHunAnimation.expectInNewMode();
+
+        Expandable chipExpandable = mChipExpandables.get(row.getKey());
+        Expandable hunExpandable = row.getViewState().getExpandable();
+        if (chipExpandable == null || hunExpandable == null) {
+            // The origin animation won't run, so this state needs to be reset here.
+            onOriginAnimationAborted(row, /* chipExpandable */ null);
+            return false;
+        }
+
+        // Make sure that the HUN is marked to be invisible to avoid flickers before the animation
+        // starts.
+        hunExpandable.markWaitingToAnimateIn();
+
+        mJavaAdapter.runSuspend(
+                mSharedContainerTransitionAnimator.createRunAnimationTask(
+                        chipExpandable,
+                        hunExpandable,
+                        /* onStart= */ () ->
+                                mHeadsUpNotificationInteractor.addVisibleHun(row.getKey()),
+                        /* onEnd= */ () -> {}),
+                unused -> Unit.INSTANCE,
+                exception -> {
+                    onOriginAnimationAborted(row, chipExpandable);
+                    return Unit.INSTANCE;
+                },
+                throwable -> {
+                    onOriginAnimationAborted(row, chipExpandable);
+                    return Unit.INSTANCE;
+                });
+
+        return true;
+    }
+
+    /**
      * Triggers an origin disappear animation for the given notification row into the matching chip,
      * then executes the requested follow-up. If no chip is available, the follow-up is executed
      * directly.
@@ -1128,8 +1169,8 @@ public class NotificationStackScrollLayoutController implements Dumpable {
         Expandable chipExpandable = mChipExpandables.get(row.getKey());
         Expandable hunExpandable = row.getViewState().getExpandable();
         if (chipExpandable == null || hunExpandable == null) {
-            // The animation won't run, so this state needs to be reset here.
-            onOriginDisappearAnimationAborted(row);
+            // The origin animation won't run, so this state needs to be reset here.
+            onOriginAnimationAborted(row, /* chipExpandable */ null);
             then.accept(/* success */ false);
             return;
         }
@@ -1139,7 +1180,6 @@ public class NotificationStackScrollLayoutController implements Dumpable {
         chipExpandable.markWaitingToAnimateIn();
         mHeadsUpNotificationInteractor.removeVisibleHun(row.getKey());
 
-        // TODO(b/515411162): add better error handling for timeouts / exceptions.
         mJavaAdapter.runSuspend(
                 mSharedContainerTransitionAnimator.createRunAnimationTask(
                         hunExpandable,
@@ -1148,25 +1188,26 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                         () -> then.accept(/* success */ true)),
                 unused -> Unit.INSTANCE,
                 exception -> {
-                    chipExpandable.resetVisibilityOverrides();
-                    onOriginDisappearAnimationAborted(row);
+                    onOriginAnimationAborted(row, chipExpandable);
                     then.accept(/* success */ false);
                     return Unit.INSTANCE;
                 },
                 throwable -> {
-                    chipExpandable.resetVisibilityOverrides();
-                    onOriginDisappearAnimationAborted(row);
+                    onOriginAnimationAborted(row, chipExpandable);
                     then.accept(/* success */ false);
                     return Unit.INSTANCE;
                 });
     }
 
-    /**
-     * Resets a row's internal state following a failure to run or complete an origin disappear
-     * animation.
-     */
-    public void onOriginDisappearAnimationAborted(ExpandableNotificationRow row) {
+    /** Resets a row's internal state following a failure to run or complete an origin animation. */
+    public void onOriginAnimationAborted(ExpandableNotificationRow row, @Nullable Expandable chip) {
         row.setSharedContainerAnimationRunning(false);
+        if (row.getViewState().getExpandable() != null) {
+            row.getViewState().getExpandable().resetVisibilityOverrides();
+        }
+        if (chip != null) {
+            chip.resetVisibilityOverrides();
+        }
     }
 
     public void setApplyHunTranslation(boolean apply) {

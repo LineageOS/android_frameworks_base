@@ -27,7 +27,6 @@ import com.android.internal.logging.InstanceId
 import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.animation.ComposableControllerFactory
 import com.android.systemui.animation.Expandable
-import com.android.systemui.animation.SharedContainerTransitionAnimator
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
@@ -35,7 +34,6 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
-import com.android.systemui.notifications.shared.Metric
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.chips.StatusBarChipLogTags.pad
@@ -75,7 +73,6 @@ constructor(
     @Application private val applicationScope: CoroutineScope,
     private val notifChipsInteractor: StatusBarNotificationChipsInteractor,
     private val headsUpNotificationInteractor: HeadsUpNotificationInteractor,
-    private val sharedContainerTransitionAnimator: SharedContainerTransitionAnimator,
     private val systemClock: SystemClock,
     private val activityStarter: ActivityStarter,
     @StatusBarChipsLog private val logBuffer: LogBuffer,
@@ -231,28 +228,27 @@ constructor(
                     val oldTransitionStates = latestTransitionStates
                     latestTransitionStates = transitionStates
 
-                    val chips =
-                        notifications.map {
-                            val transitionAwareChip =
-                                TransitionAwareChipModel.Active(
-                                    cookie = buildCookie(it.packageName, it.appName),
-                                    component = it.componentName,
-                                    isAppVisible = it.isAppVisible,
-                                    returnCujType = Cuj.CUJ_STATUS_BAR_APP_RETURN_TO_ONGOING_CHIP,
-                                )
-                            newChips[it.key] = transitionAwareChip
+                    val chips = notifications.map {
+                        val transitionAwareChip =
+                            TransitionAwareChipModel.Active(
+                                cookie = buildCookie(it.packageName, it.appName),
+                                component = it.componentName,
+                                isAppVisible = it.isAppVisible,
+                                returnCujType = Cuj.CUJ_STATUS_BAR_APP_RETURN_TO_ONGOING_CHIP,
+                            )
+                        newChips[it.key] = transitionAwareChip
 
-                            val isHidden =
-                                shouldChipBeHidden(
-                                    oldState = oldChips[it.key],
-                                    newState = transitionAwareChip,
-                                    oldTransitionState =
-                                        oldTransitionStates[it.key] ?: TransitionState.NoTransition,
-                                    newTransitionState =
-                                        transitionStates[it.key] ?: TransitionState.NoTransition,
-                                )
-                            it.toActivityChipModel(headsUpState, transitionAwareChip, isHidden)
-                        }
+                        val isHidden =
+                            shouldChipBeHidden(
+                                oldState = oldChips[it.key],
+                                newState = transitionAwareChip,
+                                oldTransitionState =
+                                    oldTransitionStates[it.key] ?: TransitionState.NoTransition,
+                                newTransitionState =
+                                    transitionStates[it.key] ?: TransitionState.NoTransition,
+                            )
+                        it.toActivityChipModel(headsUpState, transitionAwareChip, isHidden)
+                    }
 
                     latestChips = newChips
                     chips
@@ -312,8 +308,6 @@ constructor(
             createNotificationToggleClickBehavior(
                 applicationScope = applicationScope,
                 notifChipsInteractor = notifChipsInteractor,
-                headsUpNotificationInteractor = headsUpNotificationInteractor,
-                sharedContainerTransitionAnimator = sharedContainerTransitionAnimator,
                 logger = logger,
                 notificationKey = this.key,
                 isShowingHeadsUpFromChipTap = isShowingHeadsUpFromChipTap,

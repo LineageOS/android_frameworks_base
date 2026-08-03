@@ -17,7 +17,6 @@
 package com.android.systemui.statusbar.chips.notification.ui.viewmodel
 
 import android.content.applicationContext
-import com.android.systemui.animation.sharedContainerTransitionAnimator
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.plugins.activityStarter
@@ -26,16 +25,14 @@ import com.android.systemui.statusbar.chips.statusBarChipsLogger
 import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.util.time.fakeSystemClock
 
-val Kosmos.notifChipsViewModel: NotifChipsViewModel by
-    Kosmos.Fixture {
-        NotifChipsViewModel(
-            applicationContext,
-            applicationCoroutineScope,
-            statusBarNotificationChipsInteractor,
-            headsUpNotificationInteractor,
-            sharedContainerTransitionAnimator = sharedContainerTransitionAnimator,
-            fakeSystemClock,
-            activityStarter,
-            logBuffer = statusBarChipsLogger,
-        )
-    }
+val Kosmos.notifChipsViewModel: NotifChipsViewModel by Kosmos.Fixture {
+    NotifChipsViewModel(
+        applicationContext,
+        applicationCoroutineScope,
+        statusBarNotificationChipsInteractor,
+        headsUpNotificationInteractor,
+        fakeSystemClock,
+        activityStarter,
+        logBuffer = statusBarChipsLogger,
+    )
+}
