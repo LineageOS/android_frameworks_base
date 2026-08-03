@@ -251,15 +251,15 @@ public final class AppInteractionManager {
     public static final int ACCESS_FLAG_PREGRANTED = 1 << 8;
 
     /**
-     * All USER flags
+     * Mask for {@link #ACCESS_FLAG_USER_GRANTED} and {@link #ACCESS_FLAG_USER_REVOKED} flags
      */
     @SuppressLint("OverlappingConstants")
     @TestApi
     public static final int ACCESS_FLAG_MASK_USER =
-            ACCESS_FLAG_USER_GRANTED | ACCESS_FLAG_USER_REVOKED | ACCESS_FLAG_ONE_TIME;
+            ACCESS_FLAG_USER_GRANTED | ACCESS_FLAG_USER_REVOKED;
 
     /**
-     * All OTHER flags
+     * Mask for {@link #ACCESS_FLAG_OTHER_GRANTED} and {@link #ACCESS_FLAG_OTHER_REVOKED} flags
      */
     @TestApi
     public static final int ACCESS_FLAG_MASK_OTHER =
