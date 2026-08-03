@@ -2194,29 +2194,41 @@ private fun gridContentPadding(isEditMode: Boolean, toolbarHeight: Dp): PaddingV
         if (isCompactWindow()) Dimensions.ItemSpacingCompact
         else if (isMediumWindow()) hubDimensions.ItemSpacingMedium else Dimensions.ItemSpacing
     val editModeTopPadding = toolbarPadding().calculateTopPadding() + toolbarHeight + itemSpacing
-    // For compact windows, allow the bottom spacing to be minimum so that all items shift
-    // down. For medium and large windows, use top padding for both vertical directions to
-    // ensure items are centered vertically.
-    val editModeBottomPadding =
-        if (isCompactWindow()) {
-            itemSpacing
-        } else if (communalFloatingEditMenu()) {
-            floatingMenuBottomPadding() + CommunalFloatingMenuDimens.Height + itemSpacing
-        } else {
-            editModeTopPadding
-        }
-
     val finalTopPadding: Dp
     val finalBottomPadding: Dp
-    if (isEditMode) {
-        finalTopPadding = editModeTopPadding
-        finalBottomPadding = editModeBottomPadding
+
+    if (communalFloatingEditMenu()) {
+        val editModeBottomPadding =
+            floatingMenuBottomPadding() + CommunalFloatingMenuDimens.Height + itemSpacing
+
+        if (isEditMode) {
+            finalTopPadding = editModeTopPadding
+            finalBottomPadding = editModeBottomPadding
+        } else {
+            // In view mode distribute the paddings evenly to ensure the widgets are centered
+            // For compact window, allow the bottom spacing to be minimum so that all items shift
+            // down.
+            val viewModeBottomPadding =
+                if (isCompactWindow()) itemSpacing else editModeBottomPadding
+            finalTopPadding = (editModeTopPadding + viewModeBottomPadding) / 2
+            finalBottomPadding = finalTopPadding
+        }
     } else {
-        // When in non edit mode, distribute the paddings needed for edit mode evenly on top
-        // and bottom. This allows the paddings to shift, keeping the widget size consistent
-        // between the two modes.
-        finalTopPadding = (editModeTopPadding + editModeBottomPadding) / 2
-        finalBottomPadding = finalTopPadding
+        // For compact windows, allow the bottom spacing to be minimum so that all items shift
+        // down. For medium and large windows, use top padding for both vertical directions to
+        // ensure items are centered vertically.
+        val editModeBottomPadding = if (isCompactWindow()) itemSpacing else editModeTopPadding
+
+        if (isEditMode) {
+            finalTopPadding = editModeTopPadding
+            finalBottomPadding = editModeBottomPadding
+        } else {
+            // When in non edit mode, distribute the paddings needed for edit mode evenly on top
+            // and bottom. This allows the paddings to shift, keeping the widget size consistent
+            // between the two modes.
+            finalTopPadding = (editModeTopPadding + editModeBottomPadding) / 2
+            finalBottomPadding = finalTopPadding
+        }
     }
 
     return PaddingValues(
