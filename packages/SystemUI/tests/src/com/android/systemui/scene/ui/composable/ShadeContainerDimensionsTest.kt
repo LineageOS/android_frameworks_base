@@ -78,8 +78,15 @@ class ShadeContainerDimensionsTest : SysuiTestCase() {
             assertThat(contentPaddingHorizontal).isEqualTo(4.dp)
         }
 
-        // QS should be the same as Notifications.
-        assertThat(result.quickSettingsShadeDimens).isEqualTo(result.notificationsShadeDimens)
+        // Quick Settings
+        with(result.quickSettingsShadeDimens) {
+            assertThat(horizontalAlignment).isEqualTo(Alignment.CenterHorizontally)
+            assertPaddingValues(margins, start = 0.dp, top = 0.dp, end = 0.dp, bottom = 0.dp)
+            assertThat(width).isEqualTo(400.dp)
+            assertThat(contentPaddingTop).isEqualTo(4.dp)
+            assertThat(contentPaddingBottom).isEqualTo(24.dp)
+            assertThat(contentPaddingHorizontal).isEqualTo(8.dp)
+        }
 
         val rtlResult =
             calculatePreloadedResources(
