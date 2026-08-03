@@ -30,13 +30,11 @@ import android.window.WindowContainerTransaction
 import com.android.app.tracing.traceSection
 import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
-import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.EnterReason
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ExitReason
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
-import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController
 import com.android.wm.shell.keyguard.KeyguardTransitionHandler.isKeyguardAppearing
@@ -66,7 +64,6 @@ class DesksTransitionObserver(
     private val displayController: DisplayController,
     private val desktopHomeScreenPeekController: DesktopHomeScreenPeekController,
     private val desktopState: DesktopState,
-    private val rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
 ) {
     // Tracks the desk transitions used to keep track of the desk state. This is usually removed
     // when the transition is ready. This map represents what a single shell transition is causing
@@ -422,13 +419,7 @@ class DesksTransitionObserver(
                     )
                     continue
                 }
-                handleHomeChange(
-                    info,
-                    fullImmersiveDesktopTaskChanges,
-                    desksToActivate,
-                    change,
-                    wct,
-                )
+                handleHomeChange(info, fullImmersiveDesktopTaskChanges, change, wct)
                 continue
             }
             handleDeskChange(desksToActivate, change, hasSeenOpeningTask, wct)
@@ -505,7 +496,6 @@ class DesksTransitionObserver(
     private fun handleHomeChange(
         info: TransitionInfo,
         fullImmersiveDesktopTaskChanges: List<TransitionInfo.Change>,
-        desksToActivate: MutableList<Int>,
         change: TransitionInfo.Change,
         wct: WindowContainerTransaction,
     ) {
@@ -518,24 +508,6 @@ class DesksTransitionObserver(
                 change,
                 userId,
                 wct,
-            )
-        } else if (change.isToTop()) {
-            val displayId = change.endDisplayId
-            // If home is opening on a desktop-first display that shows home behind the desk,
-            // add the currently active desk to desksToActivate, as we only want the home
-            // launch to minimize tasks, not deactivate the desk.
-            if (
-                !desktopState.shouldShowHomeBehindDesktop(displayId) ||
-                    !rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(displayId)
-            ) {
-                return
-            }
-            val repository = desktopUserRepositories.getProfile(userId)
-            repository.getActiveDeskId(displayId)?.let { desksToActivate.add(it) } ?: return
-            ProtoLog.d(
-                WM_SHELL_DESKTOP_MODE,
-                "home moved to front, " +
-                    "will let the organizer and repository reactivate active desk.",
             )
         }
     }
