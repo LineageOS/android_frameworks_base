@@ -2840,6 +2840,34 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_NEW_SHORTCUT_LIFECYCLE)
+    public void switchUser_removesRequireShortcutServicesFromSettings() throws Exception {
+        AccessibilityServiceInfo requireShortcutServiceInfo = mockAccessibilityServiceInfo(
+                TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE,
+                /* isSystemApp= */ false,
+                /* isAlwaysOnService= */ false);
+        requireShortcutServiceInfo.flags |= AccessibilityServiceInfo.FLAG_REQUIRE_SHORTCUT;
+
+        setUpMockInstalledServices(List.of(requireShortcutServiceInfo));
+
+        int newUserId = mA11yms.getCurrentUserId() + 1;
+        Settings.Secure.putStringForUser(
+                mTestableContext.getContentResolver(),
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE.flattenToString(),
+                newUserId);
+
+        switchUser(newUserId);
+
+        final Set<String> enabledServices =
+                readStringsFromSetting(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        assertThat(enabledServices).isEmpty();
+
+        AccessibilityUserState userState = mA11yms.getCurrentUserState();
+        assertThat(userState.mEnabledServices).doesNotContain(TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE);
+    }
+
+    @Test
     @DisableFlags(Flags.FLAG_MANAGER_LIFECYCLE_USER_CHANGE)
     public void intent_user_switched_switchesUser() throws RemoteException {
         mA11yms.mUserInitializationCompleteCallbacks.add(mUserInitializationCompleteCallback);
