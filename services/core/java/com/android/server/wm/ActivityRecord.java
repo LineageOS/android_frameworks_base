@@ -1770,7 +1770,6 @@ final class ActivityRecord extends WindowToken {
             }
         }
 
-        mAppCompatController.getLetterboxPolicy().onMovedToDisplay(mDisplayContent.getDisplayId());
         mAppCompatController.getDisplayCompatPolicy().onMovedToDisplay(prevDc, dc);
         if (Flags.cameraCompatConnectedDisplayTreatmentReenable()) {
             AppCompatCameraPolicy.onActivityDisplayChanged(this, prevDc, dc);

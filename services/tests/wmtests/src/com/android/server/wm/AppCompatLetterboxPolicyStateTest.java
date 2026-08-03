@@ -112,7 +112,7 @@ public class AppCompatLetterboxPolicyStateTest extends WindowTestsBase {
         }
 
         @NonNull
-        private AppCompatLetterboxPolicyState getLetterboxPolicyState() {
+        private AppCompatLetterboxPolicy.ShellLetterboxPolicyState getLetterboxPolicyState() {
             return activity().top().mAppCompatController.getLetterboxPolicy().mLetterboxPolicyState;
         }
     }
