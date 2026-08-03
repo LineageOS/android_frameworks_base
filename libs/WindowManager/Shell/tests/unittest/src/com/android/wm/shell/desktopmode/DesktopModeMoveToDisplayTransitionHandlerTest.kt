@@ -37,6 +37,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.spy
 import org.mockito.kotlin.verify
 
@@ -178,7 +179,8 @@ class DesktopModeMoveToDisplayTransitionHandlerTest : ShellTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_REMOVE_MOVE_TO_DISPLAY_ANIMATION)
     fun startAnimation_removeAnimationFlagEnabled_returnsTrueAndFinishes() {
-        val leash = mock<SurfaceControl>()
+        val closingLeash = mock<SurfaceControl>()
+        val changeLeash = mock<SurfaceControl>()
         val startTransaction = spy(StubTransaction())
         val finishTransaction = spy(StubTransaction())
         val finishCallback = mock<Transitions.TransitionFinishCallback>()
@@ -190,7 +192,17 @@ class DesktopModeMoveToDisplayTransitionHandlerTest : ShellTestCase() {
                     TransitionInfo(WindowManager.TRANSIT_CHANGE, /* flags= */ 0).apply {
                         addChange(
                             TransitionInfo.Change(mock(), mock()).apply {
-                                this.leash = leash
+                                mode = WindowManager.TRANSIT_CLOSE
+                                this.leash = closingLeash
+                                setDisplayId(/* start= */ 1, /* end= */ 2)
+                                setEndAbsBounds(Rect(0, 0, 100, 100))
+                                setEndRelOffset(0, 0)
+                            }
+                        )
+                        addChange(
+                            TransitionInfo.Change(mock(), mock()).apply {
+                                mode = WindowManager.TRANSIT_CHANGE
+                                this.leash = changeLeash
                                 setDisplayId(/* start= */ 1, /* end= */ 2)
                                 setEndAbsBounds(Rect(0, 0, 100, 100))
                                 setEndRelOffset(0, 0)
@@ -203,7 +215,14 @@ class DesktopModeMoveToDisplayTransitionHandlerTest : ShellTestCase() {
             )
 
         assertTrue("Should return true for display change transition", animates)
-        verify(startTransaction).setAlpha(leash, 1f)
+        verify(startTransaction).hide(closingLeash)
+        verify(startTransaction, never()).show(closingLeash)
+        verify(startTransaction, never()).setAlpha(closingLeash, 1f)
+
+        verify(startTransaction).show(changeLeash)
+        verify(startTransaction).setAlpha(changeLeash, 1f)
+        verify(startTransaction, never()).hide(changeLeash)
+
         verify(startTransaction).apply()
         verify(finishCallback).onTransitionFinished(anyOrNull())
     }
