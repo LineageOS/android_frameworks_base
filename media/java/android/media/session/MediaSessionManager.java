@@ -1109,13 +1109,14 @@ public final class MediaSessionManager {
         Objects.requireNonNull(listener, "listener shouldn't be null");
         synchronized (mLock) {
             try {
-                mOnMediaKeyEventDispatchedListeners.removeIf(pair -> pair.first.equals(listener));
-                if (mOnMediaKeyEventDispatchedListeners.isEmpty()) {
+                if (mOnMediaKeyEventDispatchedListeners.removeIf(
+                                pair -> pair.first.equals(listener))
+                        && mOnMediaKeyEventDispatchedListeners.isEmpty()) {
                     mService.removeOnMediaKeyEventDispatchedListener(
                             mOnMediaKeyEventDispatchedListenerStub);
                 }
             } catch (RemoteException e) {
-                Log.e(TAG, "Failed to set media key event dispatched listener", e);
+                Log.e(TAG, "Failed to remove media key event dispatched listener", e);
             }
         }
     }
