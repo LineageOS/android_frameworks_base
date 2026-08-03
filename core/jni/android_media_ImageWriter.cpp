@@ -75,7 +75,8 @@ public:
     // has returned a buffer and it is ready for ImageWriter to dequeue.
     virtual void onBufferReleased();
     virtual bool needsReleaseNotify() override { return true; };
-    virtual void onBuffersDiscarded(const std::vector<sp<GraphicBuffer>>& /*buffers*/) override {};
+    virtual void onBuffersDiscarded(const std::vector<sp<GraphicBuffer>>& /*buffers*/,
+                                    const std::vector<uint64_t>& /*bufferIds*/) override {};
     virtual void onBufferDetached(uint64_t /*bufferId*/) override {};
 
     void setProducer(const sp<Surface>& producer) { mProducer = producer; }
