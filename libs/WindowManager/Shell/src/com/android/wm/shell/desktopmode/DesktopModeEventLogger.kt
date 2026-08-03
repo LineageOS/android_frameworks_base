@@ -668,10 +668,6 @@ class DesktopModeEventLogger {
                 FrameworkStatsLog
                     .DESKTOP_MODE_SESSION_TASK_UPDATE__MINIMIZE_REASON__MINIMIZE_TASKBAR_ICON_TAP
             ),
-            HOME_GESTURE(
-                FrameworkStatsLog
-                    .DESKTOP_MODE_SESSION_TASK_UPDATE__MINIMIZE_REASON__MINIMIZE_HOME_GESTURE
-            ),
         }
 
         // Default value used when the task was not unminimized.
