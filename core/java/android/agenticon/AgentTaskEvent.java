@@ -212,8 +212,8 @@ public final class AgentTaskEvent implements Parcelable, IconUriPermissionChecka
      * Background icon to use behind the text.
      *
      * <p>This icon will be masked to an appropriate shape and size, without changing the
-     * underlying proportions of the icon. The mask will be centered on the scaled icon.
-     * It is recommended for the icon to be "wide", to ensure that top and bottom are not
+     * underlying proportions of the icon. The mask will clip the scaled icon with center-start
+     * alignment. It is recommended for the icon to be "wide", to ensure that top and bottom are not
      * cropped.
      *
      * <p>If {@code null}, the text background will be chosen by the implementation.
