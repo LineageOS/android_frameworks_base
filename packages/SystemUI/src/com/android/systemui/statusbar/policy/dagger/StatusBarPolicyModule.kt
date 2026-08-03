@@ -41,6 +41,8 @@ import com.android.systemui.statusbar.connectivity.AccessPointControllerImpl
 import com.android.systemui.statusbar.connectivity.NetworkController
 import com.android.systemui.statusbar.connectivity.NetworkControllerImpl
 import com.android.systemui.statusbar.connectivity.WifiPickerTrackerFactory
+import com.android.systemui.statusbar.connectivity.ui.MobileContextProvider
+import com.android.systemui.statusbar.connectivity.ui.MobileContextProviderImpl
 import com.android.systemui.statusbar.phone.ConfigurationControllerImpl
 import com.android.systemui.statusbar.phone.ConfigurationForwarder
 import com.android.systemui.statusbar.policy.BatteryControllerLogger
@@ -173,6 +175,9 @@ interface StatusBarPolicyModule {
 
     /**  */
     @Binds fun provideNetworkController(controllerImpl: NetworkControllerImpl): NetworkController
+
+    /**  */
+    @Binds fun provideMobileContextProvider(impl: MobileContextProviderImpl): MobileContextProvider
 
     /**  */
     @Binds

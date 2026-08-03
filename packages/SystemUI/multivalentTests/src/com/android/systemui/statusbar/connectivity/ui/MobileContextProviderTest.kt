@@ -48,12 +48,7 @@ class MobileContextProviderTest : SysuiTestCase() {
     @Before
     fun setup() {
         MockitoAnnotations.initMocks(this)
-        provider =
-            MobileContextProvider(
-                networkController,
-                dumpManager,
-                demoModeController,
-            )
+        provider = MobileContextProviderImpl(networkController, dumpManager, demoModeController)
 
         signalCallback = withArgCaptor { verify(networkController).addCallback(capture()) }
     }
