@@ -46,7 +46,6 @@ import com.android.systemui.graphics.imageLoader
 import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
@@ -79,7 +78,7 @@ class AgentIconTest : SysuiTestCase() {
             Box(Modifier.size(400.dp, 100.dp)) {
                 AgentIconImpl(
                         imageLoader = imageLoader,
-                        backgroundCoroutineContext = backgroundCoroutineContext,
+                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
                     )
                     .Content(
                         viewModel = viewModel,
@@ -133,7 +132,7 @@ class AgentIconTest : SysuiTestCase() {
                 onAgentIconBoundsChangedForExternalApp = {},
                 modifier = Modifier.fillMaxSize(),
                 imageLoader = fakeAnimatableImageLoader,
-                imageLoaderCoroutineContext = testDispatcher,
+                imageLoaderCoroutineContext = backgroundCoroutineContext,
             )
         }
 
@@ -166,7 +165,7 @@ class AgentIconTest : SysuiTestCase() {
                 onAgentIconBoundsChangedForExternalApp = {},
                 modifier = Modifier.fillMaxSize(),
                 imageLoader = fakeAnimatableImageLoader,
-                imageLoaderCoroutineContext = testDispatcher,
+                imageLoaderCoroutineContext = backgroundCoroutineContext,
             )
         }
 
