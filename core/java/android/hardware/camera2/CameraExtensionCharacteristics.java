@@ -349,8 +349,13 @@ public final class CameraExtensionCharacteristics {
                 ServiceConnection connection = new ServiceConnection() {
                     @Override
                     public void onServiceDisconnected(ComponentName component) {
-                        mConnectionManager.setConnection(extension, null);
-                        mConnectionManager.setProxy(extension, null);
+                        synchronized (mLock) {
+                            if (mConnectionManager.getConnection(extension) == this) {
+                                mConnectionManager.setConnection(extension, null);
+                                mConnectionManager.setProxy(extension, null);
+                                ctx.unbindService(this);
+                            }
+                        }
                     }
 
                     @Override
@@ -493,17 +498,19 @@ public final class CameraExtensionCharacteristics {
 
         public void unregisterClient(Context ctx, IBinder token, int extension) {
             synchronized (mLock) {
-                if (mConnectionManager.getProxy(extension) != null) {
-                    try {
-                        mConnectionManager.getProxy(extension).unregisterClient(token);
-                    } catch (RemoteException e) {
-                        Log.e(TAG, "Failed to de-initialize extension! Extension service does"
-                                + " not respond!");
-                    } finally {
-                        mConnectionManager.decrementConnectionCount(extension);
-                        if (mConnectionManager.getConnectionCount(extension) <= 0) {
-                            releaseProxyConnectionLocked(ctx, extension);
+                if (mConnectionManager.getConnectionCount(extension) > 0) {
+                    if (mConnectionManager.getProxy(extension) != null) {
+                        try {
+                            mConnectionManager.getProxy(extension).unregisterClient(token);
+                        } catch (RemoteException e) {
+                            Log.e(TAG, "Failed to de-initialize extension! Extension service does"
+                                    + " not respond!");
                         }
+                    }
+
+                    mConnectionManager.decrementConnectionCount(extension);
+                    if (mConnectionManager.getConnectionCount(extension) <= 0) {
+                        releaseProxyConnectionLocked(ctx, extension);
                     }
                 }
             }
