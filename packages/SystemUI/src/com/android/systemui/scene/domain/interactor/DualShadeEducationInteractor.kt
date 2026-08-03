@@ -54,7 +54,7 @@ import kotlinx.coroutines.launch
 class DualShadeEducationInteractor
 @Inject
 constructor(
-    @Background private val backgroundScope: CoroutineScope,
+    @param:Background private val backgroundScope: CoroutineScope,
     private val sceneInteractor: LegacySceneInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
     private val selectedUserInteractor: SelectedUserInteractor,
@@ -67,7 +67,13 @@ constructor(
 
     /** Whether the educational tooltips are important for accessibility. */
     val isImportantForAccessibility: Boolean
-        get() = sceneInteractor.currentOverlaysAsState.lastOrNull() != Overlays.Bouncer
+        get() {
+            val topmostOverlay =
+                sceneInteractor.allContentKeys.findLast {
+                    it in sceneInteractor.currentOverlaysAsState
+                }
+            return topmostOverlay != Overlays.Bouncer
+        }
 
     /** The education that's still needed, regardless of the tooltip that needs to be shown. */
     var education: DualShadeEducationModel by mutableStateOf(DualShadeEducationModel.None)
