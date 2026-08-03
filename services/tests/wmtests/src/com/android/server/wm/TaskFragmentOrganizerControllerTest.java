@@ -1866,6 +1866,54 @@ public class TaskFragmentOrganizerControllerTest extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_SKIP_TF_TRANSITION_DEFER_FOR_STARTING_WINDOW)
+    public void testDispatchTransaction_skipDeferIfTaskHasStartingWindow() {
+        setupMockParent(mTaskFragment, mTask);
+        doReturn(mock(WindowState.class)).when(mTask).topStartingWindow();
+
+        registerTestTransitionPlayer();
+        final Transition transit = mTransitionController.createTransition(TRANSIT_CHANGE);
+
+        mController.onTaskFragmentAppeared(mTaskFragment.getTaskFragmentOrganizer(), mTaskFragment);
+        mController.dispatchPendingEvents();
+
+        // Should NOT defer transition because the task has a starting window.
+        assertFalse(hasReadyCondition(transit, "task-fragment transaction", false /* met */));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SKIP_TF_TRANSITION_DEFER_FOR_STARTING_WINDOW)
+    public void testDispatchTransaction_skipDeferIfTaskHasSharedStartingData() {
+        setupMockParent(mTaskFragment, mTask);
+        mTask.mSharedStartingData = mock(StartingData.class);
+
+        registerTestTransitionPlayer();
+        final Transition transit = mTransitionController.createTransition(TRANSIT_CHANGE);
+
+        mController.onTaskFragmentAppeared(mTaskFragment.getTaskFragmentOrganizer(), mTaskFragment);
+        mController.dispatchPendingEvents();
+
+        // Should NOT defer transition because the task has shared starting data.
+        assertFalse(hasReadyCondition(transit, "task-fragment transaction", false /* met */));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_SKIP_TF_TRANSITION_DEFER_FOR_STARTING_WINDOW)
+    public void testDispatchTransaction_deferIfTaskHasStartingWindowFlagDisabled() {
+        setupMockParent(mTaskFragment, mTask);
+        doReturn(mock(WindowState.class)).when(mTask).topStartingWindow();
+
+        registerTestTransitionPlayer();
+        final Transition transit = mTransitionController.createTransition(TRANSIT_CHANGE);
+
+        mController.onTaskFragmentAppeared(mTaskFragment.getTaskFragmentOrganizer(), mTaskFragment);
+        mController.dispatchPendingEvents();
+
+        // Should STILL defer transition because the flag is disabled.
+        assertTrue(hasReadyCondition(transit, "task-fragment transaction", false /* met */));
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_SKIP_TF_TRANSITION_DEFER_FOR_INVISIBLE_TASK)
     public void testDispatchTransaction_deferIfTaskInvisibleForSystemOrganizer() {
         mController.unregisterOrganizer(mIOrganizer);

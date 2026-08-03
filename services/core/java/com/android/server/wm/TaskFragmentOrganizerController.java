@@ -548,6 +548,16 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
             for (int i = 0; i < size; i++) {
                 final Task task = resolveTask(changes.get(i));
                 if (task != null && task.isVisibleRequested()) {
+                    if (Flags.skipTfTransitionDeferForStartingWindow()
+                            && changes.get(i).getType() != TYPE_TASK_FRAGMENT_PARENT_INFO_CHANGED
+                            && (task.mSharedStartingData != null
+                                    || task.topStartingWindow() != null)) {
+                        ProtoLog.v(WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS_MIN,
+                                "Skip defer transition for TaskFragmentTransaction=%s "
+                                + "because Task=%d has a starting window",
+                                transaction.getTransactionToken(), task.mTaskId);
+                        continue;
+                    }
                     return true;
                 }
             }
