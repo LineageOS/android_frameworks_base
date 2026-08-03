@@ -788,9 +788,9 @@ public class RemoteCallbackList<E extends IInterface> {
     /**
      * Performs {@code callback} on each registered interface.
      *
-     * This is equivalent to #beginBroadcast, followed by iterating over the items using
-     * #getBroadcastItem and then @finishBroadcast, except that this method supports
-     * frozen callee policies.
+     * This is equivalent to {@link #beginBroadcast()}, followed by iterating over the
+     * items using {@link #getBroadcastItem(int)} and then {@link #finishBroadcast()},
+     * except that this method supports frozen callee policies.
      */
     public void broadcast(@NonNull Consumer<E> callback) {
         int itemCount = beginBroadcastInternal();
@@ -804,15 +804,19 @@ public class RemoteCallbackList<E extends IInterface> {
     }
 
     /**
-     * Performs {@code callback} for each cookie associated with an interface, calling
-     * {@link #beginBroadcast()}/{@link #finishBroadcast()} before/after looping
+     * Performs {@code callback} for each cookie associated with an interface.
+     *
+     * This is equivalent to {@link #beginBroadcast()}, followed by iterating over the
+     * items using {@link #getBroadcastItem(int)} and then {@link #finishBroadcast()},
+     * except that this method supports frozen callee policies.
      */
     @Hide
-    public <C> void broadcastForEachCookie(Consumer<C> callback) {
-        int itemCount = beginBroadcast();
+    public <C> void broadcastForEachCookie(@NonNull Consumer<C> callback) {
+        int itemCount = beginBroadcastInternal();
         try {
             for (int i = 0; i < itemCount; i++) {
-                callback.accept((C) getBroadcastCookie(i));
+                final Interface iface = (Interface) mActiveBroadcast[i];
+                iface.addCallback(cb -> callback.accept((C) iface.mCookie));
             }
         } finally {
             finishBroadcast();
@@ -820,8 +824,11 @@ public class RemoteCallbackList<E extends IInterface> {
     }
 
     /**
-     * Performs {@code callback} on each interface and associated cookie, calling {@link
-     * #beginBroadcast()}/{@link #finishBroadcast()} before/after looping.
+     * Performs {@code callback} on each interface and associated cookie.
+     *
+     * This is equivalent to {@link #beginBroadcast()}, followed by iterating over the
+     * items using {@link #getBroadcastItem(int)} and then {@link #finishBroadcast()},
+     * except that this method supports frozen callee policies.
      */
     @Hide
     public <C> void broadcast(@NonNull BiConsumer<E, C> callback) {
