@@ -69,6 +69,7 @@ LIBHWUI_PLATFORM {
       SkFILEStream::SkFILEStream*;
       SkImageInfo::*;
       SkMemoryStream::SkMemoryStream*;
+      SkRegion::*;
       android::uirenderer::logBitmapDecode*;
       android::MinikinFontSkiaFactory::init*;
     };
