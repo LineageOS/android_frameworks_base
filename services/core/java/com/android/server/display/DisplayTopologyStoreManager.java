@@ -74,6 +74,7 @@ class DisplayTopologyStoreManager {
     @Nullable
     private final DisplayTopologyStore mSystemStore;
     private final DisplayTopologyStore mUserStore;
+    private boolean mMainStoresLoaded;
 
     DisplayTopologyStoreManager(SparseArray<String> displayIdToUniqueIdMapping,
             Map<String, Integer> uniqueIdToDisplayIdMapping, String fileName,
@@ -151,31 +152,38 @@ class DisplayTopologyStoreManager {
      * The user store should be loaded separately using {@link #reloadUserTopologies}.
      */
     void loadTopologies() {
+        if (mMainStoresLoaded) {
+            return;
+        }
         mVendorStore.reloadTopologies(getVendorTopologyFile(mFileName));
         mProductStore.reloadTopologies(getProductTopologyFile(mFileName));
         if (mSystemStore != null) {
             mSystemStore.reloadTopologies(getSystemTopologyFile(mFileName));
         }
+        mMainStoresLoaded = true;
     }
 
     /**
      * Reload the user store.
+     *
      * @param userId The user ID
+     * @return True if the store was reloaded
      */
-    void reloadUserTopologies(int userId) {
-        Slog.d(TAG, "reloadUserTopologies mUserId=" + mUserId + "->userId=" + userId);
+    boolean reloadUserTopologies(int userId) {
         if (mUserId == userId) {
-            return;
+            return false;
         }
+        Slog.d(TAG, "reloadUserTopologies mUserId=" + mUserId + "->userId=" + userId);
         mUserId = userId;
         if (mUserId < 0) {
             Slog.e(TAG, "Can't reload topologies for userId=" + mUserId);
-            return;
+            return false;
         }
         if (!shouldUseUserStore()) {
-            return;
+            return false;
         }
         mUserStore.reloadTopologies(getUserTopologyFile(userId, mFileName));
+        return true;
     }
 
     /**

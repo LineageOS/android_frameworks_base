@@ -345,14 +345,14 @@ public class DisplayTopologyStoreManagerTest {
     @EnableFlags(Flags.FLAG_LAST_USED_TOPOLOGIES_STORE)
     public void testReloadUserTopologies_nonSystemUser_reloadsUserStore() {
         ExtendedMockito.doReturn(true).when(UserManager::isHeadlessSystemUserMode);
-        mStoreManager.reloadUserTopologies(10);
+        assertThat(mStoreManager.reloadUserTopologies(10)).isTrue();
         verify(mUserStore).reloadTopologies(getUserTopologyFile(/* userId= */ 10, TEST_FILE_NAME));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_LAST_USED_TOPOLOGIES_STORE)
     public void testReloadUserTopologies_nonHeadlessSystemUser_reloadsUserStore() {
-        mStoreManager.reloadUserTopologies(UserHandle.USER_SYSTEM);
+        assertThat(mStoreManager.reloadUserTopologies(UserHandle.USER_SYSTEM)).isTrue();
         verify(mUserStore).reloadTopologies(
                 getUserTopologyFile(UserHandle.USER_SYSTEM, TEST_FILE_NAME));
     }
@@ -361,23 +361,23 @@ public class DisplayTopologyStoreManagerTest {
     @DisableFlags(Flags.FLAG_LAST_USED_TOPOLOGIES_STORE)
     public void testReloadUserTopologies_systemStoreDisabled_reloadsUserStore() {
         ExtendedMockito.doReturn(true).when(UserManager::isHeadlessSystemUserMode);
-        mStoreManager.reloadUserTopologies(UserHandle.USER_SYSTEM);
+        assertThat(mStoreManager.reloadUserTopologies(UserHandle.USER_SYSTEM)).isTrue();
         verify(mUserStore).reloadTopologies(
                 getUserTopologyFile(UserHandle.USER_SYSTEM, TEST_FILE_NAME));
     }
 
     @Test
     public void testReloadUserTopologies_sameUserId_doesNotReloadUserStore() {
-        mStoreManager.reloadUserTopologies(10);
+        assertThat(mStoreManager.reloadUserTopologies(10)).isTrue();
         clearInvocations(mUserStore);
 
-        mStoreManager.reloadUserTopologies(10);
+        assertThat(mStoreManager.reloadUserTopologies(10)).isFalse();
         verify(mUserStore, never()).reloadTopologies(any());
     }
 
     @Test
     public void testReloadUserTopologies_invalidUserId_doesNotReloadUserStore() {
-        mStoreManager.reloadUserTopologies(-1);
+        assertThat(mStoreManager.reloadUserTopologies(-1)).isFalse();
         verify(mUserStore, never()).reloadTopologies(any());
     }
 
@@ -385,7 +385,7 @@ public class DisplayTopologyStoreManagerTest {
     @EnableFlags(Flags.FLAG_LAST_USED_TOPOLOGIES_STORE)
     public void testReloadUserTopologies_headlessSystemUser_doesNotReloadUserStore() {
         ExtendedMockito.doReturn(true).when(UserManager::isHeadlessSystemUserMode);
-        mStoreManager.reloadUserTopologies(UserHandle.USER_SYSTEM);
+        assertThat(mStoreManager.reloadUserTopologies(UserHandle.USER_SYSTEM)).isFalse();
         verify(mUserStore, never()).reloadTopologies(any());
     }
 }
