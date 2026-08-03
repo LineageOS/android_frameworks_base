@@ -249,8 +249,6 @@ fun CastControllerDisconnectButton(contentManager: MediaRouteControllerContentMa
 private fun customizeView(listView: ListView) {
     val context = listView.context
 
-    listView.itemsCanFocus = true
-
     // This code will run after the ListView has had a chance to complete its layout.
     listView.post {
         val visibleChildCount = listView.childCount
@@ -265,26 +263,17 @@ private fun customizeView(listView: ListView) {
             val child = listView.getChildAt(i) as LinearLayout
             val adapterPosition = listView.getPositionForView(child)
             if (adapterPosition != ListView.INVALID_POSITION) {
-                child.background = null
                 val entry = child.getChildAt(0) as LinearLayout
                 entry.background =
                     when {
                         totalItemCount == 1 ->
-                            context
-                                .getDrawable(SystemUiR.drawable.settingslib_entry_bg_off)
-                                ?.mutate()
+                            context.getDrawable(SystemUiR.drawable.settingslib_entry_bg_off)
                         adapterPosition == 0 ->
-                            context
-                                .getDrawable(SystemUiR.drawable.settingslib_entry_bg_off_start)
-                                ?.mutate()
+                            context.getDrawable(SystemUiR.drawable.settingslib_entry_bg_off_start)
                         adapterPosition == totalItemCount - 1 ->
-                            context
-                                .getDrawable(SystemUiR.drawable.settingslib_entry_bg_off_end)
-                                ?.mutate()
+                            context.getDrawable(SystemUiR.drawable.settingslib_entry_bg_off_end)
                         else ->
-                            context
-                                .getDrawable(SystemUiR.drawable.settingslib_entry_bg_off_middle)
-                                ?.mutate()
+                            context.getDrawable(SystemUiR.drawable.settingslib_entry_bg_off_middle)
                     }
 
                 setPadding(context, child)
