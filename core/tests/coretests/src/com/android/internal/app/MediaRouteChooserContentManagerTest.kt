@@ -20,6 +20,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.hardware.devicestate.DeviceStateManager
+import android.hardware.devicestate.feature.flags.Flags as deviceStateFlags
 import android.media.MediaRouter
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -319,7 +321,7 @@ class MediaRouteChooserContentManagerTest {
             setupContentManager(
                 shareCastRouteIdCorrectFormat = true,
                 shareCastConfigReady = true,
-                isTablet = true,
+                isLargeScreen = true,
             )
         val containerView = inflateMediaRouteChooserDialog()
         contentManager.bindViews(containerView)
@@ -352,6 +354,98 @@ class MediaRouteChooserContentManagerTest {
         assertThat(shareCast.visibility).isEqualTo(View.GONE)
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SHARE_CAST_IN_MEDIA_CHOOSER_DIALOG)
+    @EnableFlags(Flags.FLAG_ALLOW_SHARE_CAST_FOLDABLE_PHONE_IN_MEDIA_CHOOSER_DIALOG)
+    @DisableFlags(deviceStateFlags.FLAG_DEVICE_STATE_PROPERTY_MIGRATION)
+    fun onAttachedToWindow_isFoldableAndAllowShareCastFoldablePhone_shareCastButtonEnabled() {
+        val contentManager =
+            setupContentManager(
+                shareCastRouteIdCorrectFormat = true,
+                shareCastConfigReady = true,
+                isFoldable = true,
+            )
+        val containerView = inflateMediaRouteChooserDialog()
+        contentManager.bindViews(containerView)
+
+        contentManager.onAttachedToWindow()
+
+        val mediaRouteList = containerView.findViewById<View>(R.id.media_route_list) as ListView
+        assertThat(mediaRouteList.adapter.getCount()).isEqualTo(0)
+        val shareCast = containerView.findViewById<View>(R.id.media_route_cast_to_others_button)
+        assertThat(shareCast.visibility).isEqualTo(View.VISIBLE)
+        assertThat(shareCast.isEnabled).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SHARE_CAST_IN_MEDIA_CHOOSER_DIALOG)
+    @DisableFlags(Flags.FLAG_ALLOW_SHARE_CAST_FOLDABLE_PHONE_IN_MEDIA_CHOOSER_DIALOG)
+    @DisableFlags(deviceStateFlags.FLAG_DEVICE_STATE_PROPERTY_MIGRATION)
+    fun onAttachedToWindow_isFoldableAndNotAllowShareCastFoldablePhone_shareCastButtonNotVisible() {
+        val contentManager =
+            setupContentManager(
+                shareCastRouteIdCorrectFormat = true,
+                shareCastConfigReady = true,
+                isFoldable = true,
+            )
+        val containerView = inflateMediaRouteChooserDialog()
+        contentManager.bindViews(containerView)
+
+        contentManager.onAttachedToWindow()
+
+        val mediaRouteList = containerView.findViewById<View>(R.id.media_route_list) as ListView
+        assertThat(mediaRouteList.adapter.getCount()).isEqualTo(0)
+        val shareCast = containerView.findViewById<View>(R.id.media_route_cast_to_others_button)
+        assertThat(shareCast.visibility).isEqualTo(View.GONE)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SHARE_CAST_IN_MEDIA_CHOOSER_DIALOG)
+    @EnableFlags(Flags.FLAG_ALLOW_SHARE_CAST_FOLDABLE_PHONE_IN_MEDIA_CHOOSER_DIALOG)
+    @DisableFlags(deviceStateFlags.FLAG_DEVICE_STATE_PROPERTY_MIGRATION)
+    fun onAttachedToWindow_isUnfoldedFoldableAndAllowShareCastFoldablePhone_shareCastButtonEnabled() {
+        val contentManager =
+            setupContentManager(
+                shareCastRouteIdCorrectFormat = true,
+                shareCastConfigReady = true,
+                isFoldable = true,
+                isLargeScreen = true,
+            )
+        val containerView = inflateMediaRouteChooserDialog()
+        contentManager.bindViews(containerView)
+
+        contentManager.onAttachedToWindow()
+
+        val mediaRouteList = containerView.findViewById<View>(R.id.media_route_list) as ListView
+        assertThat(mediaRouteList.adapter.getCount()).isEqualTo(0)
+        val shareCast = containerView.findViewById<View>(R.id.media_route_cast_to_others_button)
+        assertThat(shareCast.visibility).isEqualTo(View.VISIBLE)
+        assertThat(shareCast.isEnabled).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SHARE_CAST_IN_MEDIA_CHOOSER_DIALOG)
+    @DisableFlags(Flags.FLAG_ALLOW_SHARE_CAST_FOLDABLE_PHONE_IN_MEDIA_CHOOSER_DIALOG)
+    @DisableFlags(deviceStateFlags.FLAG_DEVICE_STATE_PROPERTY_MIGRATION)
+    fun onAttachedToWindow_isUnfoldedFoldableAndNotAllowShareCastFoldablePhone_shareCastButtonNotVisible() {
+        val contentManager =
+            setupContentManager(
+                shareCastRouteIdCorrectFormat = true,
+                shareCastConfigReady = true,
+                isFoldable = true,
+                isLargeScreen = true,
+            )
+        val containerView = inflateMediaRouteChooserDialog()
+        contentManager.bindViews(containerView)
+
+        contentManager.onAttachedToWindow()
+
+        val mediaRouteList = containerView.findViewById<View>(R.id.media_route_list) as ListView
+        assertThat(mediaRouteList.adapter.getCount()).isEqualTo(0)
+        val shareCast = containerView.findViewById<View>(R.id.media_route_cast_to_others_button)
+        assertThat(shareCast.visibility).isEqualTo(View.GONE)
+    }
+
     private fun inflateMediaRouteChooserDialog(): View {
         val view =
             LayoutInflater.from(context).inflate(R.layout.media_route_chooser_dialog, null, false)
@@ -363,12 +457,13 @@ class MediaRouteChooserContentManagerTest {
         shareCastRouteIdCorrectFormat: Boolean = false,
         shareCastConfigReady: Boolean = false,
         showShareCastButton: Boolean = true,
-        isTablet: Boolean = false,
+        isLargeScreen: Boolean = false,
         isDesktop: Boolean = false,
+        isFoldable: Boolean = false,
     ): MediaRouteChooserContentManager {
         val configuration = Configuration()
         configuration.smallestScreenWidthDp =
-            if (isTablet) SMALLEST_TABLET_SCREEN_WIDTH
+            if (isLargeScreen) SMALLEST_TABLET_SCREEN_WIDTH
             else Configuration.SMALLEST_SCREEN_WIDTH_DP_UNDEFINED
         val routeId = if (shareCastRouteIdCorrectFormat) SHARE_CAST_ROUTE_ID else INCORRECT_ROUTE_ID
         val delegate: MediaRouteChooserContentManager.Delegate = mock {
@@ -395,7 +490,8 @@ class MediaRouteChooserContentManagerTest {
                 on { getString(R.string.config_shareCastRouteId) } doReturn
                     if (shareCastConfigReady) SHARE_CAST_ID else ""
                 on { getConfiguration() } doReturn configuration
-                on { getIntArray(R.array.config_foldedDeviceStates) } doReturn intArrayOf()
+                on { getIntArray(R.array.config_foldedDeviceStates) } doReturn
+                    if (isFoldable) intArrayOf(1) else intArrayOf()
             }
         val packageManager: PackageManager =
             mock<PackageManager> {
@@ -410,6 +506,7 @@ class MediaRouteChooserContentManagerTest {
                 on { getSystemService(Context.LAYOUT_INFLATER_SERVICE) } doReturn layoutInflater
                 on { getResources() } doReturn resources
                 on { getPackageManager() } doReturn packageManager
+                on { getSystemService(Context.DEVICE_STATE_SERVICE) } doReturn DeviceStateManager()
             }
         val contentManager = MediaRouteChooserContentManager(mockContext, delegate)
         return contentManager

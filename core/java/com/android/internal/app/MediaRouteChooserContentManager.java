@@ -21,6 +21,7 @@ import static android.hardware.devicestate.DeviceState.PROPERTY_FOLDABLE_DISPLAY
 import static android.hardware.devicestate.DeviceState.PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY;
 import static android.hardware.devicestate.feature.flags.Flags.deviceStatePropertyMigration;
 import static com.android.media.flags.Flags.enableShareCastInMediaChooserDialog;
+import static com.android.media.flags.Flags.allowShareCastFoldablePhoneInMediaChooserDialog;
 
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -363,8 +364,11 @@ public class MediaRouteChooserContentManager {
         }
 
         private boolean checkIsSupportedDeviceType() {
-            // Tablet, Foldable and Desktop are restricted in MVP scope
-            return !isTablet() && !isDeviceFoldable() && !isDesktop();
+            // Tablet and Desktop are restricted in MVP scope. Foldables are only allowed
+            // if the feature flag is enabled.
+            return !isTablet()
+                    && !isDesktop()
+                    && (!isDeviceFoldable() || allowShareCastFoldablePhoneInMediaChooserDialog());
         }
 
         private boolean isDeviceFoldable() {
@@ -391,7 +395,11 @@ public class MediaRouteChooserContentManager {
         }
 
         private boolean isTablet() {
-            return context.getResources().getConfiguration().smallestScreenWidthDp >= 600;
+            // A Tablet is defined as a device with a screen width greater than 600dp and is not a
+            // foldable device.
+            boolean largeScreen =
+                    context.getResources().getConfiguration().smallestScreenWidthDp >= 600;
+            return largeScreen && !isDeviceFoldable();
         }
 
         private boolean isDesktop() {

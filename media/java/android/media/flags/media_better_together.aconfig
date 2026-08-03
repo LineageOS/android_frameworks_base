@@ -218,6 +218,16 @@ flag {
     bug: "408003639"
 }
 
+flag {
+    name: "allow_share_cast_foldable_phone_in_media_chooser_dialog"
+    namespace: "media_better_together"
+    description: "Bugfix flag for allowing Share Cast in Media Chooser Dialog for foldable phones"
+    bug: "540183524"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
 # Removed exported flags below this line.
 # ###############################
 # These are exported flags that:
