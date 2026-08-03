@@ -418,8 +418,38 @@ class TextFileFilterPolicyParser {
                 finishLastClass()
                 parseRename(fields)
             }
+            "s", "sig", "signature" -> {
+                finishLastClass()
+                parseSignature(fields)
+            }
             else -> throw ParseException("Unknown directive \"${fields[0]}\"")
         }
+    }
+
+    private fun parseSignature(fields: Array<String>) {
+        if (fields.size < 2 || fields.size > 3) {
+            throw ParseException("Signature directive expects 1 or 2 fields.")
+        }
+        val targetSig = fields[1]
+        val rawPolicy = if (fields.size > 2) { fields[2] } else { FilterPolicy.Keep.policyStringOrPrefix }
+
+        val classAndMethod = splitWithLastPeriod(targetSig)
+            ?: throw ParseException("Invalid signature \"$targetSig\"")
+
+        val className = classAndMethod.first
+        val methodSpec = classAndMethod.second
+
+        val parenIdx = methodSpec.indexOf('(')
+        val methodFields = if (parenIdx < 0) {
+            arrayOf("method", methodSpec, rawPolicy)
+        } else {
+            val methodName = methodSpec.substring(0, parenIdx)
+            val methodDesc = methodSpec.substring(parenIdx)
+            arrayOf("method", methodName, methodDesc, rawPolicy)
+        }
+
+        parseClass(arrayOf("class", className))
+        parseMethod(methodFields)
     }
 
     private fun resolveSpecialClass(className: String): SpecialClass {

@@ -1,9 +1,9 @@
 class com/android/hoststubgen/test/tinyframework/TinyFrameworkForTextPolicy	keep
   field stub	keep # test policy on field
   # field remove	remove # Implicitly remove
-  method <init>	()V	            keep # test keep policy on ctor
-  method addOne	(I)I	        keep # test keep policy on method
-  method toBeRemoved	(Ljava/lang/String;)V	remove
+sig com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.<init>()V # test keep policy on ctor
+s com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.addOne(I)I keep # test keep policy on method
+signature com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeRemoved(Ljava/lang/String;)V remove
   method addTwo	(I)I	        @addTwo_host
   # method addTwo_host	(I)I	# used as a substitute
   method nativeAddThree	        @addThree_host

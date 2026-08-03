@@ -1,0 +1,102 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.android.hoststubgen.filters
+
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+import java.io.StringReader
+
+class TextFileFilterPolicyParserTest {
+    private class TestPolicyProcessor : PolicyFileProcessor {
+        val classStartCalls = mutableListOf<String>()
+        val classEndCalls = mutableListOf<String>()
+        val simpleMethodCalls = mutableListOf<String>()
+
+        override fun onPackage(name: String, policy: FilterPolicyWithReason) {}
+        override fun onPackageLog(packageName: String) {}
+        override fun onRename(pattern: java.util.regex.Pattern, prefix: String) {}
+        override fun onClassStart(className: String) {
+            classStartCalls.add(className)
+        }
+        override fun onSimpleClassPolicy(className: String, policy: FilterPolicyWithReason) {}
+        override fun onClassEnd(className: String) {
+            classEndCalls.add(className)
+        }
+        override fun onSubClassPolicy(superClassName: String, policy: FilterPolicyWithReason) {}
+        override fun onRedirectionClass(fromClassName: String, toClassName: String) {}
+        override fun onClassLoadHook(className: String, callback: String) {}
+        override fun onSpecialClassPolicy(type: SpecialClass, policy: FilterPolicyWithReason) {}
+        override fun onClassLog(className: String) {}
+        override fun onField(className: String, fieldName: String, policy: FilterPolicyWithReason) {}
+        override fun onSimpleMethodPolicy(
+            className: String,
+            methodName: String,
+            methodDesc: String,
+            policy: FilterPolicyWithReason,
+        ) {
+            simpleMethodCalls.add("$className | $methodName | $methodDesc | ${policy.policy.policyStringOrPrefix}")
+        }
+        override fun onMethodInClassReplace(
+            className: String,
+            methodName: String,
+            methodDesc: String,
+            targetName: String,
+            policy: FilterPolicyWithReason,
+        ) {}
+        override fun onMethodOutClassReplace(
+            className: String,
+            methodName: String,
+            methodDesc: String,
+            replaceSpec: MethodCallReplaceSpec,
+        ) {}
+        override fun onMethodLog(className: String, methodName: String, descriptor: String) {}
+    }
+
+    @Test
+    fun testSignatureDirectiveParsing() {
+        val input = """
+            s android.app.ActionBar.onDestroy
+            sig android.app.ActionBar$LayoutParams.<init>(II)V keep
+            signature android.app.Activity.<clinit>()V throw
+            s android.app.Activity.<init>()V
+        """.trimIndent()
+
+        val parser = TextFileFilterPolicyParser()
+        val processor = TestPolicyProcessor()
+        parser.parse(StringReader(input), "test-input", processor)
+
+        assertThat(processor.classStartCalls).containsExactly(
+            "android.app.ActionBar",
+            "android.app.ActionBar$LayoutParams",
+            "android.app.Activity",
+            "android.app.Activity",
+        ).inOrder()
+
+        assertThat(processor.classEndCalls).containsExactly(
+            "android.app.ActionBar",
+            "android.app.ActionBar$LayoutParams",
+            "android.app.Activity",
+            "android.app.Activity",
+        ).inOrder()
+
+        assertThat(processor.simpleMethodCalls).containsExactly(
+            "android.app.ActionBar | onDestroy | * | keep",
+            "android.app.ActionBar$LayoutParams | <init> | (II)V | keep",
+            "android.app.Activity | <clinit> | ()V | throw",
+            "android.app.Activity | <init> | ()V | keep",
+        ).inOrder()
+    }
+}
