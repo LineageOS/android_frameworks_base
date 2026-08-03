@@ -2,13 +2,6 @@ package: "com.android.server.job"
 container: "system"
 
 flag {
-    name: "batch_active_bucket_jobs"
-    namespace: "backstage_power"
-    description: "Include jobs in the ACTIVE bucket in the job batching effort. Don't let them run as freely as they're ready."
-    bug: "326607666"
-}
-
-flag {
     name: "batch_connectivity_jobs_per_network"
     namespace: "backstage_power"
     description: "Have JobScheduler attempt to delay the start of some connectivity jobs until there are several ready or the network is active"
