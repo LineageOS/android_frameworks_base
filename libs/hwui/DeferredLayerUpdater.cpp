@@ -165,13 +165,14 @@ void DeferredLayerUpdater::apply() {
             bool newContent = false;
             ARect currentCrop;
             uint32_t outTransform;
+            uint32_t scalingMode;
             // Note: ASurfaceTexture_dequeueBuffer discards all but the last frame. This
             // is necessary if the SurfaceTexture queue is in synchronous mode, and we
             // cannot tell which mode it is in.
             AHardwareBuffer* hardwareBuffer = ASurfaceTexture_dequeueBuffer(
                     mSurfaceTexture.get(), &slot, &dataspace, &hdrMetadataType, &cta861_3,
-                    &smpte2086, transformMatrix, &outTransform, &newContent, createReleaseFence,
-                    fenceWait, this, &currentCrop);
+                    &smpte2086, transformMatrix, &outTransform, &scalingMode, &newContent,
+                    createReleaseFence, fenceWait, this, &currentCrop);
 
             if (hardwareBuffer) {
                 mCurrentSlot = slot;
@@ -201,7 +202,7 @@ void DeferredLayerUpdater::apply() {
                                 std::max(cta861_3.maxContentLightLevel, maxLuminanceNits);
                     }
                     mLayer->setBufferFormat(bufferDesc.format);
-                    updateLayer(forceFilter, layerImage, outTransform, currentCropRect,
+                    updateLayer(forceFilter, layerImage, outTransform, scalingMode, currentCropRect,
                                 maxLuminanceNits);
                 }
 
@@ -230,11 +231,12 @@ void DeferredLayerUpdater::apply() {
 }
 
 void DeferredLayerUpdater::updateLayer(bool forceFilter, const sk_sp<SkImage>& layerImage,
-                                       const uint32_t transform, SkRect currentCrop,
-                                       float maxLuminanceNits) {
+                                       const uint32_t transform, uint32_t scalingMode,
+                                       SkRect currentCrop, float maxLuminanceNits) {
     mLayer->setBlend(mBlend);
     mLayer->setForceFilter(forceFilter);
     mLayer->setSize(mWidth, mHeight);
+    mLayer->setScalingMode(scalingMode);
     mLayer->setCurrentCropRect(currentCrop);
     mLayer->setWindowTransform(transform);
     mLayer->setImage(layerImage);

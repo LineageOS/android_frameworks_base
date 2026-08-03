@@ -106,7 +106,9 @@ public:
 
     uint32_t getBufferFormat() const { return mBufferFormat; }
 
-    void draw(SkCanvas* canvas);
+    void setScalingMode(uint32_t mode) { mScalingMode = mode; }
+
+    uint32_t getScalingMode() const { return mScalingMode; }
 
 protected:
 
@@ -174,6 +176,8 @@ private:
     float mMaxLuminanceNits = -1;
 
     uint32_t mBufferFormat = 0;
+
+    uint32_t mScalingMode = 0;
 
 };  // struct Layer
 

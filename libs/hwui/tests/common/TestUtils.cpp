@@ -83,7 +83,7 @@ sp<DeferredLayerUpdater> TestUtils::createTextureLayerUpdater(
     layerUpdater->setTransform(&transform);
 
     // updateLayer so it's ready to draw
-    layerUpdater->updateLayer(true, nullptr, 0, SkRect::MakeEmpty());
+    layerUpdater->updateLayer(true, nullptr, 0, 1, SkRect::MakeEmpty(), -1.0f);
     return layerUpdater;
 }
 

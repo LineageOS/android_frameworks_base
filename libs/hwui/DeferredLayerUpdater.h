@@ -94,7 +94,7 @@ public:
     void detachSurfaceTexture();
 
     void updateLayer(bool forceFilter, const sk_sp<SkImage>& layerImage, const uint32_t transform,
-                     SkRect currentCrop, float maxLuminanceNits = -1.f);
+                     uint32_t scalingMode, SkRect currentCrop, float maxLuminanceNits);
 
     void destroyLayer();
 
