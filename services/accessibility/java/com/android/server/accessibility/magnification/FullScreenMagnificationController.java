@@ -52,6 +52,7 @@ import android.view.DisplayInfo;
 import android.view.MagnificationSpec;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.MagnificationAnimationCallback;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.Scroller;
@@ -257,6 +258,7 @@ public class FullScreenMagnificationController implements
         private final Region mMagnificationRegion = Region.obtain();
         private final Rect mMagnificationBounds = new Rect();
         private final Region mImeRegion = Region.obtain();
+        private final Region mGestureExclusionRegion = Region.obtain();
 
         private final Rect mTempRect = new Rect();
         private final Rect mTempRect1 = new Rect();
@@ -549,6 +551,24 @@ public class FullScreenMagnificationController implements
             mImeRegion.set(imeRegion);
         }
 
+        @GuardedBy("mLock")
+        void updateMagnificationGestureExclusionBoundsLocked(
+                @AccessibilityManager.MagnificationGestureExclusionType int type,
+                @Nullable Rect bounds) {
+            // Note: Currently, only TYPE_KEYGUARD_PIN is supported. If multiple exclusion types
+            // are introduced in the future, this logic must be updated to store and merge
+            // bounds per type so they don't overwrite each other.
+            if (type != AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN) {
+                throw new IllegalArgumentException("Unsupported exclusion type: " + type);
+            }
+
+            if (bounds == null || bounds.isEmpty()) {
+                mGestureExclusionRegion.setEmpty();
+            } else {
+                mGestureExclusionRegion.set(bounds);
+            }
+        }
+
         void sendSpecToAnimation(MagnificationSpec spec,
                 MagnificationAnimationCallback animationCallback) {
             if (DEBUG) {
@@ -668,11 +688,41 @@ public class FullScreenMagnificationController implements
 
         @GuardedBy("mLock")
         boolean imeRegionContains(float x, float y) {
-            // mImeRegion uses global unmagnified coordinates, so convert screen-relative
+            return regionContainsUnmagnified(mImeRegion, x, y);
+        }
+
+        @GuardedBy("mLock")
+        boolean magnificationGestureExclusionRegionContains(
+                @AccessibilityManager.MagnificationGestureExclusionType int type,
+                float x, float y) {
+            if (type != AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_KEYGUARD_PIN) {
+                throw new IllegalArgumentException("Unsupported exclusion type: " + type);
+            }
+            return regionContainsUnmagnified(mGestureExclusionRegion, x, y);
+        }
+
+        /**
+         * Checks whether the given unmagnified {@link Region} contains the specified point.
+         *
+         * <p>The input coordinates ({@code x}, {@code y}) are screen-relative touch coordinates.
+         * If magnification is active, they are inverse-mapped using the current magnification spec
+         * (scale and offset) to unmagnified screen coordinates before testing containment.
+         *
+         * @param region The region in global unmagnified screen coordinates.
+         * @param x The screen-relative X touch coordinate.
+         * @param y The screen-relative Y touch coordinate.
+         * @return {@code true} if the unmagnified region contains the point.
+         */
+        @GuardedBy("mLock")
+        private boolean regionContainsUnmagnified(Region region, float x, float y) {
+            if (region.isEmpty()) {
+                return false;
+            }
+            // region uses global unmagnified coordinates, so convert screen-relative
             // coordinates (x,y) to global unmagnified coordinates first.
             x = (x - mCurrentMagnificationSpec.offsetX) / mCurrentMagnificationSpec.scale;
             y = (y - mCurrentMagnificationSpec.offsetY) / mCurrentMagnificationSpec.scale;
-            return mImeRegion.contains((int) x, (int) y);
+            return region.contains((int) x, (int) y);
         }
 
         @GuardedBy("mLock")
@@ -1483,6 +1533,30 @@ public class FullScreenMagnificationController implements
     }
 
     /**
+     * Returns whether the magnification gesture exclusion region contains the specified
+     * screen-relative coordinates.
+     *
+     * @param displayId The logical display id.
+     * @param x the screen-relative X coordinate to check
+     * @param y the screen-relative Y coordinate to check
+     * @return {@code true} if the coordinate is contained within the
+     *         magnification gesture exclusion region, otherwise {@code false}
+     */
+    @SuppressWarnings("GuardedBy")
+    // error prone cannot recognize an inner class guarded by an outer class member.
+    public boolean magnificationGestureExclusionRegionContains(int displayId,
+            @AccessibilityManager.MagnificationGestureExclusionType int type,
+            float x, float y) {
+        synchronized (mLock) {
+            final DisplayMagnification display = mDisplays.get(displayId);
+            if (display == null) {
+                return false;
+            }
+            return display.magnificationGestureExclusionRegionContains(type, x, y);
+        }
+    }
+
+    /**
      * Gets the full screen magnification data needed by
      * {@link FullScreenMagnificationPointerMotionEventFilter}.
      *
@@ -1756,6 +1830,26 @@ public class FullScreenMagnificationController implements
                 return false;
             }
             return display.reset(animationCallback);
+        }
+    }
+
+    /**
+     * Updates the magnification gesture exclusion bounds for a specific exclusion type.
+     *
+     * @param displayId The logical display id.
+     * @param type The specific type of the magnification gesture exclusion.
+     * @param bounds The bounds of the exclusion area.
+     */
+    @SuppressWarnings("GuardedBy")
+    // error prone cannot recognize an inner class guarded by an outer class member.
+    public void setMagnificationGestureExclusionBounds(int displayId,
+            @AccessibilityManager.MagnificationGestureExclusionType int type,
+            @Nullable Rect bounds) {
+        synchronized (mLock) {
+            final DisplayMagnification display = mDisplays.get(displayId);
+            if (display != null) {
+                display.updateMagnificationGestureExclusionBoundsLocked(type, bounds);
+            }
         }
     }
 

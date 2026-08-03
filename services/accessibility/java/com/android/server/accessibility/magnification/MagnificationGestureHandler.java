@@ -244,4 +244,8 @@ public abstract class MagnificationGestureHandler extends BaseEventStreamTransfo
      * @see android.provider.Settings.Secure#ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW
      */
     public abstract int getMode();
+
+    protected boolean tripleTapExclusionRegionContains(float x, float y) {
+        return false;
+    }
 }

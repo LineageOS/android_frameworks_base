@@ -2582,6 +2582,31 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                         });
     }
 
+    @Override
+    @EnforcePermission(android.Manifest.permission.STATUS_BAR_SERVICE)
+    public void setMagnificationGestureExclusionBounds(@NonNull IBinder token, int displayId,
+            @Nullable Rect bounds,
+            @AccessibilityManager.MagnificationGestureExclusionType int type) {
+        // Implement token-based multi-client region merging in a follow-up CL.
+        // For now, we only pass the bounds to the controller, replacing any existing ones.
+        setMagnificationGestureExclusionBounds_enforcePermission();
+        if (!Flags.enableMagnificationSkipTripleTapOnKeyguard()) {
+            return;
+        }
+
+        if (type == AccessibilityManager.MAGNIFICATION_GESTURE_EXCLUSION_TYPE_UNKNOWN) {
+            throw new IllegalArgumentException("Unsupported exclusion type: " + type);
+        }
+
+        synchronized (mLock) {
+            if (getMagnificationController() != null) {
+                getMagnificationController().setMagnificationGestureExclusionBounds(
+                        displayId, type, bounds);
+            }
+        }
+    }
+
+
     /**
      * Called when a gesture is detected on a display by the framework.
      *

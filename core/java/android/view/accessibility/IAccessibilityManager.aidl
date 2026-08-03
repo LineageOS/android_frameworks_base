@@ -17,6 +17,7 @@
 package android.view.accessibility;
 
 import android.app.RemoteAction;
+import android.graphics.Rect;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.IAccessibilityServiceConnection;
 import android.accessibilityservice.IAccessibilityServiceClient;
@@ -213,4 +214,7 @@ interface IAccessibilityManager {
 
     @EnforcePermission("MANAGE_ACCESSIBILITY")
     oneway void enableMagnificationAndZoomIn(int displayId);
+
+    @EnforcePermission("STATUS_BAR_SERVICE")
+    oneway void setMagnificationGestureExclusionBounds(in IBinder token, int displayId, in @nullable Rect rect, int type);
 }
