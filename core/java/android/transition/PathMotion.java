@@ -37,6 +37,7 @@ import android.util.AttributeSet;
  * }
  * </pre>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class PathMotion {
 
     public PathMotion() {}

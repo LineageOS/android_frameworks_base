@@ -58,6 +58,9 @@ import com.android.internal.R;
  * attributes of {@link android.R.styleable#Fade} and
  * {@link android.R.styleable#Transition}.</p>
  */
+@android.ravenwood.annotation.RavenwoodKeepPartialClass(
+        comment = "only enable bare minimum to start activity")
+@android.ravenwood.annotation.RavenwoodKeepStaticInitializer
 public class Fade extends Visibility {
     static final String PROPNAME_TRANSITION_ALPHA = "android:fade:transitionAlpha";
 
@@ -84,6 +87,7 @@ public class Fade extends Visibility {
     /**
      * Constructs a Fade transition that will fade targets in and out.
      */
+    @android.ravenwood.annotation.RavenwoodKeep
     public Fade() {
     }
 
@@ -94,10 +98,12 @@ public class Fade extends Visibility {
      * @param fadingMode The behavior of this transition, a combination of
      * {@link #IN} and {@link #OUT}.
      */
+    @android.ravenwood.annotation.RavenwoodKeep
     public Fade(@VisibilityMode int fadingMode) {
         setMode(fadingMode);
     }
 
+    @android.ravenwood.annotation.RavenwoodKeep
     public Fade(Context context, AttributeSet attrs) {
         super(context, attrs);
         TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.Fade);

@@ -76,10 +76,14 @@ class android.hardware.display.DisplayManagerInternal$AmbientLightSensorData kee
 # Experimental APIs
 #####################
 
-# Make sure accessibility won't be exposed as experimental
+# Make sure the following packages won't be exposed as experimental APIs.
 package android.view.accessibility throw
 package com.android.internal.accessibility throw
 package android.accessibilityservice throw
+package android.transition throw
+package android.view.translation throw
+package com.android.internal.transition throw
+
 
 # For testing experimental API
 class com.android.internal.ravenwood.RavenwoodHelperBridge
@@ -349,3 +353,4 @@ class com.android.internal.dev.perfetto.sdk.PerfettoTrackEventExtra keepclass # 
 # - For per-class logging, use "class".
 # - "package" and "method" level logging works too.
 class android.view.ViewRootImpl log
+

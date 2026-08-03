@@ -44,6 +44,9 @@ import java.lang.reflect.InvocationTargetException;
  * {@link android.R.styleable#TransitionTarget}, {@link android.R.styleable#Fade},
  * and {@link android.R.styleable#TransitionManager}.
  */
+@android.ravenwood.annotation.RavenwoodKeepPartialClass(
+        comment = "only enable bare minimum to start activity")
+@android.ravenwood.annotation.RavenwoodKeepStaticInitializer
 public class TransitionInflater {
 
     private static final Class<?>[] sConstructorSignature = new Class[] {
@@ -53,6 +56,7 @@ public class TransitionInflater {
 
     private Context mContext;
 
+    @android.ravenwood.annotation.RavenwoodKeep
     private TransitionInflater(Context context) {
         mContext = context;
     }
@@ -60,6 +64,7 @@ public class TransitionInflater {
     /**
      * Obtains the TransitionInflater from the given context.
      */
+    @android.ravenwood.annotation.RavenwoodKeep
     public static TransitionInflater from(Context context) {
         return new TransitionInflater(context);
     }
@@ -72,6 +77,7 @@ public class TransitionInflater {
      * @throws android.content.res.Resources.NotFoundException when the
      * transition cannot be loaded
      */
+    @android.ravenwood.annotation.RavenwoodKeep
     public Transition inflateTransition(@TransitionRes int resource) {
         //noinspection ResourceType
         XmlResourceParser parser =  mContext.getResources().getXml(resource);
@@ -124,6 +130,7 @@ public class TransitionInflater {
     //
     // Transition loading
     //
+    @android.ravenwood.annotation.RavenwoodKeep
     private Transition createTransitionFromXml(XmlPullParser parser,
             AttributeSet attrs, Transition parent)
             throws XmlPullParserException, IOException {
