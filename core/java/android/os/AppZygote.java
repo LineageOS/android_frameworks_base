@@ -95,6 +95,19 @@ public class AppZygote {
     }
 
     /**
+     * Returns the IZygoteProcess for this app zygote, or falls back to the regular
+     * zygote if the app zygote is not initialized or fails to connect.
+     */
+    private IZygoteProcess getZygoteProcessOrDefault() {
+        ChildZygoteProcess zygote = getProcess();
+        if (zygote != null) {
+            return zygote.getZygoteProcess();
+        }
+        Log.wtf(LOG_TAG, "App zygote is not initialized, falling back to regular zygote");
+        return mIsNativeService ? Process.NATIVE_ZYGOTE_PROCESS : Process.ZYGOTE_PROCESS;
+    }
+
+    /**
      * Stops the Zygote and kills the zygote process.
      */
     public void stopZygote() {
@@ -170,7 +183,7 @@ public class AppZygote {
             long startSeq,
             @Nullable String[] zygoteArgs) {
         try {
-            return getProcess().getZygoteProcess().start(processClass,
+            return getZygoteProcessOrDefault().start(processClass,
                     niceName, uid, uid, uid, gids, runtimeFlags, mountExternal,
                     targetSdkVersion, seInfo, abi, instructionSet,
                     appDataDir, null, packageName,
@@ -180,7 +193,8 @@ public class AppZygote {
                     false, false, false, startSeq,
                     zygoteArgs);
         } catch (RuntimeException e) {
-            final boolean zygote_dead = getProcess().isDead();
+            ChildZygoteProcess zygote = getProcess();
+            final boolean zygote_dead = (zygote == null || zygote.isDead());
             if (!zygote_dead) {
                 throw e; // Zygote process is alive. Do nothing.
             }
@@ -188,7 +202,7 @@ public class AppZygote {
         // Retry here if the previous start fails.
         Log.w(LOG_TAG, "retry starting process " + niceName);
         stopZygote();
-        return getProcess().getZygoteProcess().start(processClass,
+        return getZygoteProcessOrDefault().start(processClass,
                 niceName, uid, uid, uid, gids, runtimeFlags, mountExternal,
                 targetSdkVersion, seInfo, abi, instructionSet,
                 appDataDir, null, packageName,
