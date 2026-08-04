@@ -181,7 +181,8 @@ public class LocalTaskStoreTest extends TaskContinuityTest {
                                 .build());
         int uid = 10000 + task.taskId;
         try {
-            when(mMockPackageManager.getPackageUid(task.packageName, 0)).thenReturn(uid);
+            when(mMockPackageManager.getPackageUidAsUser(task.packageName, task.userId))
+                    .thenReturn(uid);
         } catch (NameNotFoundException e) {
             // Do nothing.
         }
