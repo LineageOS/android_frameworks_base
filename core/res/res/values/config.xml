@@ -8354,6 +8354,10 @@
          3 = Bottom -->
     <integer name="config_defaultExternalDisplayPosition">1</integer>
 
+    <!-- [Non-production use only] List of apps (package names) that will default to showing a small icon in their promoted notification chip. This is unused without enabling the "Small Icon Preferred" test flag. -->
+    <string-array name="config_testOnly_smallIconPreferredForPromotedNotificationApps" translatable="false">
+    </string-array>
+
     <!-- Supported formats for primitive fallbacks:
          * waveform:amplitude,duration
          * basicPwle:sharpness,intensity,duration

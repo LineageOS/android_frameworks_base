@@ -157,6 +157,7 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -15662,8 +15663,10 @@ public class Notification implements Parcelable
             if (!Flags.appIconInHeadlinePreferred()) {
                 return true;
             }
-            // TODO(b/528328468): add exceptions for compatibility.
-            return false;
+            String[] preferSmallIconApps =
+                    resources.getStringArray(
+                            R.array.config_testOnly_smallIconPreferredForPromotedNotificationApps);
+            return Arrays.asList(preferSmallIconApps).contains(appInfo.packageName);
         }
 
         private static boolean useAppIconInCompactContent(Context context,
