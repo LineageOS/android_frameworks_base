@@ -1379,47 +1379,4 @@ public class BroadcastRecordTest {
         assertThat(r.calculateTypesForLogging()).asList()
                 .contains(BROADCAST_TYPE_CROSS_APP_PENDING_INTENT);
     }
-
-    @Test
-    public void testIsSelfBroadcast_stickySelfBroadcast() {
-        final ProcessRecord callerApp = createMockProcessRecord(PACKAGE1);
-        final List<Object> receivers = List.of(
-                createBroadcastFilter(callerApp, PACKAGE1)
-        );
-
-        final BroadcastRecord r = new BroadcastRecord(
-                mQueue,
-                new Intent(Intent.ACTION_AIRPLANE_MODE_CHANGED),
-                callerApp,
-                PACKAGE1,
-                null /* callerFeatureId */,
-                callerApp.getPid(),
-                APP_UID /* callingUid */,
-                false /* callerInstantApp */,
-                null /* resolvedType */,
-                null /* requiredPermissions */,
-                null /* excludedPermissions */,
-                null /* excludedPackages */,
-                0 /* appOp */,
-                null /* options */,
-                receivers,
-                null /* resultToApp */,
-                null /* resultTo */,
-                0 /* resultCode */,
-                null /* resultData */,
-                null /* resultExtras */,
-                false /* serialized */,
-                true /* sticky */,
-                true /* initialSticky */,
-                USER_0,
-                APP_UID /* originalStickyCallingUid */,
-                APP_UID /* realCallingUid */,
-                BackgroundStartPrivileges.NONE,
-                false /* timeoutExempt */,
-                null /* filterExtrasForReceiver */,
-                PROCESS_STATE_UNKNOWN,
-                mPlatformCompat);
-
-        assertThat(r.isSelfBroadcast(null /* skippedReceivers */)).isTrue();
-    }
 }

@@ -620,12 +620,12 @@ class BroadcastController {
                         sticky = broadcast.intent;
                     }
                     BroadcastQueue queue = mBroadcastQueue;
-                    BroadcastRecord r = new BroadcastRecord(queue, broadcast.intent, callerApp,
-                            callerPackage, null, callingPid, callingUid, false, null, null, null,
+                    BroadcastRecord r = new BroadcastRecord(queue, broadcast.intent, null, null,
+                            null, -1  /*callingPid*/, -1 /*callingUid*/, false, null, null, null,
                             null, OP_NONE,
                             BroadcastOptions.makeWithDeferUntilActive(broadcast.deferUntilActive),
                             receivers, null, null, 0, null, null, false, true, true, -1 /*userId*/,
-                            originalStickyCallingUid, callingUid /*realCallingUid*/,
+                            originalStickyCallingUid, -1 /*realCallingPid*/,
                             BackgroundStartPrivileges.NONE,
                             false /* only PRE_BOOT_COMPLETED should be exempt, no stickies */,
                             null /* filterExtrasForReceiver */,
