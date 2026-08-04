@@ -437,7 +437,7 @@ pub extern "C" fn MemoryBudgetManager_getProcessCurrentUsageBytes() -> i64 {
 
 fn get_package_memory_events_fd() -> Result<RawFd, c_int> {
     let dir_fd = get_cgroup_dir_fd().map_err(|_| libc::EBADF)?;
-    let path_str = get_user_attribute_path("MemEvents")?;
+    let path_str = get_user_attribute_path("MemEventsLocal")?;
     let file = safe_openat(dir_fd, &path_str)?;
     Ok(file.into_raw_fd())
 }
@@ -459,7 +459,7 @@ pub extern "C" fn MemoryBudgetManager_getPackageMemoryEventsFd() -> c_int {
 fn get_process_memory_events_fd() -> Result<RawFd, c_int> {
     let dir_fd = get_cgroup_dir_fd().map_err(|_| libc::EBADF)?;
     let pid = std::process::id() as libc::pid_t;
-    let path_str = get_process_attribute_path("MemEvents", pid)?;
+    let path_str = get_process_attribute_path("MemEventsLocal", pid)?;
     let file = safe_openat(dir_fd, &path_str)?;
     Ok(file.into_raw_fd())
 }
