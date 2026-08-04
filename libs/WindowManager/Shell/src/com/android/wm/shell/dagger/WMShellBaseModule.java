@@ -871,6 +871,7 @@ public abstract class WMShellBaseModule {
             @ShellMainThread ShellExecutor mainExecutor,
             @ShellMainThread Handler mainHandler,
             @ShellAnimationThread ShellExecutor animExecutor,
+            @ShellAnimationThread Handler animHandler,
             TransitionLeashManager transitionLeashManager,
             RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer,
             HomeTransitionObserver homeTransitionObserver,
@@ -878,7 +879,7 @@ public abstract class WMShellBaseModule {
             Lazy<Optional<DesktopTasksController>> desktopTasksController) {
         return new Transitions(context, shellInit, shellCommandHandler, shellController, organizer,
                 pool, displayController, displayInsetsController, mainExecutor, mainHandler,
-                animExecutor, transitionLeashManager, rootTaskDisplayAreaOrganizer,
+                animExecutor, animHandler, transitionLeashManager, rootTaskDisplayAreaOrganizer,
                 homeTransitionObserver, focusTransitionObserver, desktopTasksController);
     }
 
