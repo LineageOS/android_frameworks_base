@@ -195,7 +195,7 @@ class MockMagnificationConnection {
             throw new IllegalStateException("There is no any pending callbacks");
         }
         if (mWindowMagnificationEnabled && mIMagnificationCallback != null) {
-            mIMagnificationCallback.onWindowMagnifierBoundsChanged(TEST_DISPLAY,
+            mIMagnificationCallback.onWindowMagnificationBoundsChanged(TEST_DISPLAY,
                     mMirrorWindowFrame);
             mIMagnificationCallback.onSourceBoundsChanged(TEST_DISPLAY,
                     mSourceBounds);

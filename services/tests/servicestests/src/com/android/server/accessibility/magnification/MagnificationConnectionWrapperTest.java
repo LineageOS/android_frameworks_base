@@ -88,16 +88,16 @@ public class MagnificationConnectionWrapperTest {
     }
 
     @Test
-    public void moveWindowMagnifier() throws RemoteException {
-        mConnectionWrapper.moveWindowMagnifier(TEST_DISPLAY, 100, 150);
-        verify(mConnection).moveWindowMagnifier(TEST_DISPLAY, 100, 150);
+    public void moveWindowMagnification() throws RemoteException {
+        mConnectionWrapper.moveWindowMagnification(TEST_DISPLAY, 100, 150);
+        verify(mConnection).moveWindowMagnification(TEST_DISPLAY, 100, 150);
     }
 
     @Test
-    public void moveWindowMagnifierToPosition() throws RemoteException {
-        mConnectionWrapper.moveWindowMagnifierToPosition(TEST_DISPLAY, 100, 150,
+    public void moveWindowMagnificationToPosition() throws RemoteException {
+        mConnectionWrapper.moveWindowMagnificationToPosition(TEST_DISPLAY, 100, 150,
                 mAnimationCallback);
-        verify(mConnection).moveWindowMagnifierToPosition(eq(TEST_DISPLAY),
+        verify(mConnection).moveWindowMagnificationToPosition(eq(TEST_DISPLAY),
                 eq(100f), eq(150f), any(IRemoteMagnificationAnimationCallback.class));
     }
 
@@ -116,17 +116,17 @@ public class MagnificationConnectionWrapperTest {
     }
 
     @Test
-    public void removeMagnificationSettingsPanel() throws RemoteException {
-        mConnectionWrapper.removeMagnificationSettingsPanel(TEST_DISPLAY);
-        verify(mConnection).removeMagnificationSettingsPanel(eq(TEST_DISPLAY));
+    public void removeMagnificationPanel() throws RemoteException {
+        mConnectionWrapper.removeMagnificationPanel(TEST_DISPLAY);
+        verify(mConnection).removeMagnificationPanel(eq(TEST_DISPLAY));
     }
 
     @Test
-    public void onUserMagnificationScaleChanged() throws RemoteException {
+    public void onMagnificationScaleChanged() throws RemoteException {
         final int testUserId = 1;
         final float testScale = 3f;
-        mConnectionWrapper.onUserMagnificationScaleChanged(testUserId, TEST_DISPLAY, testScale);
-        verify(mConnection).onUserMagnificationScaleChanged(
+        mConnectionWrapper.onMagnificationScaleChanged(testUserId, TEST_DISPLAY, testScale);
+        verify(mConnection).onMagnificationScaleChanged(
                 eq(testUserId), eq(TEST_DISPLAY), eq(testScale));
     }
 
