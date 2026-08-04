@@ -458,13 +458,12 @@ public class ActivityStartController {
                 // Check if the Intent was redirected
                 if ((intent.getExtendedFlags()
                         & Intent.EXTENDED_FLAG_MISSING_CREATOR_OR_INVALID_TOKEN) != 0) {
-                    if (ActivityStarter.logAndAbortForIntentRedirect(mService.mContext,
+                    ActivityStarter.logIntentRedirectPrevented(
                             ActivityStarter.INTENT_REDIRECT_EXCEPTION_MISSING_OR_INVALID_TOKEN,
                             intent, creatorUid, creatorPackage, filterCallingUid,
-                            callingPackage)) {
-                        Slog.d(TAG, "Not allowed to start activity since no intent creator token.");
-                        return START_CANCELED;
-                    }
+                            callingPackage);
+                    Slog.d(TAG, "Not allowed to start activity since no intent creator token.");
+                    return START_CANCELED;
                 }
 
                 if (ActivityManagerService.IntentCreatorToken.isValid(intent)) {
@@ -533,7 +532,7 @@ public class ActivityStartController {
                                 intentGrants = null;
                             }
                         } catch (SecurityException securityException) {
-                            ActivityStarter.logAndThrowExceptionForIntentRedirect(mService.mContext,
+                            ActivityStarter.logAndThrowExceptionForIntentRedirect(
                                     ActivityStarter.INTENT_REDIRECT_EXCEPTION_GRANT_URI_PERMISSION,
                                     intent, creatorUid, creatorPackage, filterCallingUid,
                                     callingPackage, securityException);

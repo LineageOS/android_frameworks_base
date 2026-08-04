@@ -21782,7 +21782,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         int callingUid = Binder.getCallingUid();
         if (((intent.getExtendedFlags() & Intent.EXTENDED_FLAG_NESTED_INTENT_KEYS_COLLECTED) == 0)
                 && intent.getExtras() != null && intent.getExtras().hasIntent()) {
-            Slog.wtf(
+            Slog.w(
                     TAG,
                     "[IntentRedirect Hardening] The intent does not have its nested keys collected"
                         + " as a preparation for creating intent creator tokens. Intent: "

@@ -55,7 +55,6 @@ import static android.content.pm.ActivityInfo.LAUNCH_SINGLE_TOP;
 import static android.content.pm.ActivityInfo.launchModeToString;
 import static android.os.Process.INVALID_UID;
 import static android.os.Process.SYSTEM_UID;
-import static android.security.Flags.preventIntentRedirectShowToast;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.INVALID_DISPLAY;
 import static android.view.WindowManager.TRANSIT_FLAG_AVOID_MOVE_TO_FRONT;
@@ -105,10 +104,7 @@ import android.app.PendingIntent;
 import android.app.ProfilerInfo;
 import android.app.WaitResult;
 import android.app.WindowConfiguration;
-import android.app.compat.CompatChanges;
-import android.compat.annotation.ChangeId;
-import android.compat.annotation.Overridable;
-import android.content.Context;
+
 import android.content.IIntentSender;
 import android.content.Intent;
 import android.content.IntentSender;
@@ -133,7 +129,7 @@ import android.service.voice.IVoiceInteractionSession;
 import android.text.TextUtils;
 import android.util.Pools.SynchronizedPool;
 import android.util.Slog;
-import android.widget.Toast;
+
 import android.window.RemoteTransition;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -141,7 +137,7 @@ import com.android.internal.app.HeavyWeightSwitcherActivity;
 import com.android.internal.app.IVoiceInteractor;
 import com.android.internal.protolog.ProtoLog;
 import com.android.internal.util.FrameworkStatsLog;
-import com.android.server.UiThread;
+
 import com.android.server.am.ActivityManagerService.IntentCreatorToken;
 import com.android.server.am.PendingIntentRecord;
 import com.android.server.pm.InstantAppResolver;
@@ -186,9 +182,7 @@ class ActivityStarter {
      */
     private static final long MAX_TASK_WEIGHT_FOR_ADDING_ACTIVITY = 300;
 
-    @ChangeId
-    @Overridable
-    private static final long ENABLE_PREVENT_INTENT_REDIRECT_TAKE_ACTION = 29623414L;
+
 
     private final ActivityTaskManagerService mService;
     private final RootWindowContainer mRootWindowContainer;
@@ -656,7 +650,7 @@ class ActivityStarter {
             // Check if the Intent was redirected
             if ((intent.getExtendedFlags() & Intent.EXTENDED_FLAG_MISSING_CREATOR_OR_INVALID_TOKEN)
                     != 0) {
-                logAndThrowExceptionForIntentRedirect(service.mContext,
+                logAndThrowExceptionForIntentRedirect(
                         ActivityStarter.INTENT_REDIRECT_EXCEPTION_MISSING_OR_INVALID_TOKEN, intent,
                         intentCreatorUid, intentCreatorPackage, resolvedCallingUid,
                         resolvedCallingPackage, null);
@@ -718,7 +712,7 @@ class ActivityStarter {
                                 intentGrants = null;
                             }
                         } catch (SecurityException securityException) {
-                            logAndThrowExceptionForIntentRedirect(service.mContext,
+                            logAndThrowExceptionForIntentRedirect(
                                     ActivityStarter.INTENT_REDIRECT_EXCEPTION_GRANT_URI_PERMISSION,
                                     intent, intentCreatorUid, intentCreatorPackage,
                                     resolvedCallingUid, resolvedCallingPackage, securityException);
@@ -739,7 +733,7 @@ class ActivityStarter {
                                 intentGrants = null;
                             }
                         } catch (SecurityException securityException) {
-                            logAndThrowExceptionForIntentRedirect(service.mContext,
+                            logAndThrowExceptionForIntentRedirect(
                                     ActivityStarter.INTENT_REDIRECT_EXCEPTION_GRANT_URI_PERMISSION,
                                     intent, intentCreatorUid, intentCreatorPackage,
                                     resolvedCallingUid, resolvedCallingPackage, securityException);
@@ -1360,29 +1354,32 @@ class ActivityStarter {
                 if (!mSupervisor.checkStartAnyActivityPermission(intent, aInfo, resultWho,
                         requestCode, 0, intentCreatorUid, intentCreatorPackage, "",
                         request.ignoreTargetSecurity, inTask != null, null, resultRecord)) {
-                    abort = logAndAbortForIntentRedirect(mService.mContext,
+                    logIntentRedirectPrevented(
                             ActivityStarter.INTENT_REDIRECT_ABORT_START_ANY_ACTIVITY_PERMISSION,
                             intent, intentCreatorUid, intentCreatorPackage, callingUid,
                             callingPackage);
+                    abort = true;
                 }
             } catch (SecurityException e) {
-                logAndThrowExceptionForIntentRedirect(mService.mContext,
+                logAndThrowExceptionForIntentRedirect(
                         ActivityStarter.INTENT_REDIRECT_EXCEPTION_START_ANY_ACTIVITY_PERMISSION,
                         intent, intentCreatorUid, intentCreatorPackage, callingUid, callingPackage,
                         e);
             }
             if (!mService.mIntentFirewall.checkStartActivity(intent, intentCreatorUid,
                     0, resolvedType, aInfo.applicationInfo)) {
-                abort = logAndAbortForIntentRedirect(mService.mContext,
+                logIntentRedirectPrevented(
                         ActivityStarter.INTENT_REDIRECT_ABORT_INTENT_FIREWALL_START_ACTIVITY,
                         intent, intentCreatorUid, intentCreatorPackage, callingUid, callingPackage);
+                abort = true;
             }
 
             if (!mService.getPermissionPolicyInternal().checkStartActivity(intent,
                     intentCreatorUid, intentCreatorPackage)) {
-                abort = logAndAbortForIntentRedirect(mService.mContext,
+                logIntentRedirectPrevented(
                         ActivityStarter.INTENT_REDIRECT_ABORT_PERMISSION_POLICY_START_ACTIVITY,
                         intent, intentCreatorUid, intentCreatorPackage, callingUid, callingPackage);
+                abort = true;
             }
         }
         intent.removeCreatorToken();
@@ -3868,45 +3865,24 @@ class ActivityStarter {
     static final int INTENT_REDIRECT_ABORT_INTENT_FIREWALL_START_ACTIVITY = 5;
     static final int INTENT_REDIRECT_ABORT_PERMISSION_POLICY_START_ACTIVITY = 6;
 
-    static void logAndThrowExceptionForIntentRedirect(@NonNull Context context,
-            @IntentRedirectErrorCode int errorCode, @NonNull Intent intent, int intentCreatorUid,
-            @Nullable String intentCreatorPackage, int callingUid, @Nullable String callingPackage,
-            @Nullable SecurityException originalException) {
-        handleIntentRedirect(context, errorCode, intent, intentCreatorUid,
-                intentCreatorPackage, callingUid, callingPackage, originalException,
-                true /* shouldThrow */);
-    }
-
-    static boolean logAndAbortForIntentRedirect(@NonNull Context context,
+    static String logIntentRedirectPrevented(
             @IntentRedirectErrorCode int errorCode, @NonNull Intent intent, int intentCreatorUid,
             @Nullable String intentCreatorPackage, int callingUid,
             @Nullable String callingPackage) {
-        return handleIntentRedirect(context, errorCode, intent, intentCreatorUid,
-                intentCreatorPackage, callingUid, callingPackage, null /* originalException */,
-                false /* shouldThrow */);
-    }
-
-    private static boolean handleIntentRedirect(@NonNull Context context,
-            @IntentRedirectErrorCode int errorCode, @NonNull Intent intent, int intentCreatorUid,
-            @Nullable String intentCreatorPackage, int callingUid,
-            @Nullable String callingPackage, @Nullable SecurityException originalException,
-            boolean shouldThrow) {
         final String msg = getIntentRedirectPreventedLogMessage(errorCode, intent, intentCreatorUid,
                 intentCreatorPackage, callingUid, callingPackage);
-        Slog.wtf(TAG, msg);
+        Slog.w(TAG, msg);
         FrameworkStatsLog.write(INTENT_REDIRECT_BLOCKED, intentCreatorUid, callingUid, errorCode);
-        if (preventIntentRedirectShowToast()) {
-            UiThread.getHandler().post(
-                    () -> Toast.makeText(context,
-                            "Activity launch blocked. go/report-bug-intentRedir to report a bug",
-                            Toast.LENGTH_LONG).show());
-        }
-        final boolean isChangeEnabled = CompatChanges.isChangeEnabled(
-                ENABLE_PREVENT_INTENT_REDIRECT_TAKE_ACTION, callingUid);
-        if (isChangeEnabled && shouldThrow) {
-            throw new SecurityException(msg, originalException);
-        }
-        return isChangeEnabled;
+        return msg;
+    }
+
+    static void logAndThrowExceptionForIntentRedirect(
+            @IntentRedirectErrorCode int errorCode, @NonNull Intent intent, int intentCreatorUid,
+            @Nullable String intentCreatorPackage, int callingUid, @Nullable String callingPackage,
+            @Nullable SecurityException originalException) {
+        final String msg = logIntentRedirectPrevented(errorCode, intent, intentCreatorUid,
+                intentCreatorPackage, callingUid, callingPackage);
+        throw new SecurityException(msg, originalException);
     }
 
     private static String getIntentRedirectPreventedLogMessage(
@@ -3929,7 +3905,7 @@ class ActivityStarter {
                     "INTENT_REDIRECT_EXCEPTION_GRANT_URI_PERMISSION"
                             + " (Creator URI permission grant throw exception.)";
             case INTENT_REDIRECT_EXCEPTION_START_ANY_ACTIVITY_PERMISSION ->
-                    "INTENT_REDIRECT_ABORT_START_ANY_ACTIVITY_PERMISSION"
+                    "INTENT_REDIRECT_EXCEPTION_START_ANY_ACTIVITY_PERMISSION"
                             + " (Creator checkStartAnyActivityPermission, throw exception)";
             case INTENT_REDIRECT_ABORT_START_ANY_ACTIVITY_PERMISSION ->
                     "INTENT_REDIRECT_ABORT_START_ANY_ACTIVITY_PERMISSION"
