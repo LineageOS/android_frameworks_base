@@ -1100,6 +1100,7 @@ public abstract class WMShellModule {
     @WMSingleton
     @Provides
     static Optional<DesktopTaskExemptionChangeHandler> provideTaskExemptionHandler(
+            Context context,
             ShellInit shellInit,
             @DynamicOverride DesksOrganizer desksOrganizer,
             Lazy<Optional<DesktopTasksController>> desktopTasksControllerLazy,
@@ -1109,6 +1110,7 @@ public abstract class WMShellModule {
         if (desktopState.canEnterDesktopMode()) {
             return Optional.of(
                     new DesktopTaskExemptionChangeHandler(
+                            context,
                             shellInit,
                             desksOrganizer,
                             desktopTasksControllerLazy,

@@ -17,7 +17,10 @@
 package com.android.wm.shell.desktopmode.compatui
 
 import android.app.ActivityManager.RunningTaskInfo
+import android.content.Context
+import com.android.internal.app.AssistUtils
 import com.android.internal.policy.DesktopModeCompatPolicy
+import com.android.window.flags.Flags
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
@@ -28,13 +31,17 @@ import dagger.Lazy
 import java.util.Optional
 
 /** Handles task windowing mode change when the exemption state of a task is altered. */
-class DesktopTaskExemptionChangeHandler(
+class DesktopTaskExemptionChangeHandler
+@JvmOverloads
+constructor(
+    context: Context,
     shellInit: ShellInit,
     private val desksOrganizer: DesksOrganizer,
     private val desktopTasksController: Lazy<Optional<DesktopTasksController>>,
     private val desktopUserRepositories: DesktopUserRepositories,
     private val desktopModeCompatPolicy: DesktopModeCompatPolicy,
     desktopState: DesktopState,
+    private val assistUtils: AssistUtils = AssistUtils(context),
 ) {
 
     init {
@@ -47,32 +54,46 @@ class DesktopTaskExemptionChangeHandler(
         desksOrganizer.addOnDesktopTaskInfoChangedListener { taskInfo ->
             if (
                 taskInfo.isFreeform &&
-                    desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(taskInfo)
+                    desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(taskInfo) &&
+                    (isAssistantPackage(taskInfo) || isExemptionPropertyEnabled())
             ) {
                 handleExemptionChange(taskInfo)
             }
         }
     }
 
+    private fun isAssistantPackage(taskInfo: RunningTaskInfo): Boolean {
+        val packageName = taskInfo.baseActivity?.packageName ?: return false
+        val assistComponent = assistUtils.getAssistComponentForUser(taskInfo.userId)
+        val assistantPackageName = assistComponent?.packageName ?: return false
+        return packageName == assistantPackageName
+    }
+
+    private fun isExemptionPropertyEnabled(): Boolean =
+        Flags.enableFullscreenInNewTaskPreference() &&
+            Flags.enablePropertyBasedTransparentWindowExemptions()
+
     /** Triggered when a freeform task changes and becomes exempt. */
     fun handleExemptionChange(taskInfo: RunningTaskInfo) {
+        val controller = desktopTasksController.get().orElse(null) ?: return
+
+        val repository = desktopUserRepositories.getProfile(taskInfo.userId)
         // Only act if desktop mode is active
-        if (!desktopUserRepositories.current.isAnyDeskActive(taskInfo.displayId)) {
+        if (!repository.isAnyDeskActive(taskInfo.displayId)) {
             return
         }
 
         if (desktopModeCompatPolicy.isTransparentTask(taskInfo)) {
             // Transparent task will stay in desktop so set the top transparent task with the
             // active desk repository.
-            val deskId = desktopUserRepositories.current.getActiveDeskId(taskInfo.displayId)
-            deskId?.let {
-                desktopUserRepositories.current.setTopTransparentFullscreenTaskData(it, taskInfo)
-            }
+            val deskId = repository.getActiveDeskId(taskInfo.displayId)
+            deskId?.let { repository.setTopTransparentFullscreenTaskData(it, taskInfo) }
         }
 
         // Move the exempt task back to fullscreen
-        desktopTasksController.get().ifPresent {
-            it.moveToFullscreen(taskInfo.taskId, DesktopModeTransitionSource.FULLSCREEN_EXEMPTION)
-        }
+        controller.moveToFullscreen(
+            taskInfo.taskId,
+            DesktopModeTransitionSource.FULLSCREEN_EXEMPTION,
+        )
     }
 }
