@@ -1372,6 +1372,10 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
         /**
          * Called when an unrecoverable error has been encountered and the operation is complete.
          * No further actions will be made on this object.
+         *
+         * <p>Note that when the user triggers a back gesture, {@link #onBackPressed()} is called
+         * instead of this method.
+         *
          * @param errorCode An integer from {@link BiometricConstants.Errors} identifying the error
          *                  message
          * @param errString A human-readable error string that can be shown on an UI
@@ -1425,7 +1429,10 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
          * Called when the user triggers a back gesture or back key press.
          *
          * <p>Note that when a back gesture is triggered, the prompt is automatically dismissed
-         * and the authentication session is terminated.
+         * and the authentication session is terminated. Unlike standard {@link BiometricPrompt},
+         * this callback is invoked directly instead of
+         * {@link #onAuthenticationError(int, CharSequence)} with
+         * {@link BiometricPrompt#BIOMETRIC_ERROR_USER_CANCELED}.
          */
         public void onBackPressed() {}
     }
