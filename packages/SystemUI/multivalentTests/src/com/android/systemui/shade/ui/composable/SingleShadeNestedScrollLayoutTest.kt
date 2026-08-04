@@ -82,271 +82,257 @@ class SingleShadeNestedScrollLayoutTest : SysuiTestCase() {
 
     // region Layout tests
     @Test
-    fun scrimAtRest_laidOutCorrectly() =
-        kosmos.runTest {
-            // Given: Scrim sits at its default position (QQS fully visible).
-            setTestContent(contentHeight = { LayoutSize })
+    fun scrimAtRest_laidOutCorrectly() = kosmos.runTest {
+        // Given: Scrim sits at its default position (QQS fully visible).
+        setTestContent(contentHeight = { LayoutSize })
 
-            // Initial layout placement
-            assertNode(TAG_LAYOUT, width = LayoutSize, height = LayoutSize, top = 0.dp)
-            // StatusBar is matching its size constraints and is placed on top
-            assertNode(TAG_SB, width = LayoutSize, height = StatusBarHeight, top = 0.dp)
-            // Headers are matching their size constraints and are placed below the StatusBar
-            assertNode(TAG_HEADER, width = LayoutSize, height = HeaderHeight, top = StatusBarHeight)
-            // The Scrim is filling the Layout size, and is sitting below the Headers
-            assertScrimAtRest()
-        }
-
-    @Test
-    fun scrimScrolledToTop_laidOutCorrectly() =
-        kosmos.runTest {
-            // Given the content is tall enough to scroll, and scrim is at rest
-            setTestContent(contentHeight = { 1000.dp })
-            assertScrimAtRest()
-
-            // When swiped up
-            swipeScrimUp()
-
-            // Then scrim moves up
-            assertScrimScrolledToTop()
-        }
+        // Initial layout placement
+        assertNode(TAG_LAYOUT, width = LayoutSize, height = LayoutSize, top = 0.dp)
+        // StatusBar is matching its size constraints and is placed on top
+        assertNode(TAG_SB, width = LayoutSize, height = StatusBarHeight, top = 0.dp)
+        // Headers are matching their size constraints and are placed below the StatusBar
+        assertNode(TAG_HEADER, width = LayoutSize, height = HeaderHeight, top = StatusBarHeight)
+        // The Scrim is filling the Layout size, and is sitting below the Headers
+        assertScrimAtRest()
+    }
 
     @Test
-    fun scrimScrolledUpAndDown() =
-        kosmos.runTest {
-            // Given a scrim tall enough to scroll, and is at rest
-            setTestContent(contentHeight = { 1000.dp })
+    fun scrimScrolledToTop_laidOutCorrectly() = kosmos.runTest {
+        // Given the content is tall enough to scroll, and scrim is at rest
+        setTestContent(contentHeight = { TallContentHeight })
+        assertScrimAtRest()
 
-            // When swiped up
-            swipeScrimUp()
-            // Then scrim moves up
-            assertScrimScrolledToTop()
+        // When swiped up
+        swipeScrimUp()
 
-            // When swiped down
-            swipeScrimDown()
-            // Then the scrim returns to rest
-            assertScrimAtRest()
-        }
+        // Then scrim moves up
+        assertScrimScrolledToTop()
+    }
 
     @Test
-    fun scrimDoesNotScrollWhenContentIsShort() =
-        kosmos.runTest {
-            // Given content that is shorter than the available space (LayoutSize - SB - Header)
-            setTestContent(contentHeight = { 100.dp })
-            assertScrimAtRest()
+    fun scrimScrolledUpAndDown() = kosmos.runTest {
+        // Given a scrim tall enough to scroll, and is at rest
+        setTestContent(contentHeight = { TallContentHeight })
 
-            // When swiped up
-            swipeScrimUp()
+        // When swiped up
+        swipeScrimUp()
+        // Then scrim moves up
+        assertScrimScrolledToTop()
 
-            // Then it should STILL be at rest (did not move because content is short)
-            assertScrimAtRest()
-        }
-
-    @Test
-    fun scrimSnapsToRestWhenContentShrinks() =
-        kosmos.runTest {
-            // Given tall content, scrolled all the way to the top
-            var contentHeight by mutableStateOf(1000.dp)
-            setTestContent(contentHeight = { contentHeight })
-            swipeScrimUp()
-            assertScrimScrolledToTop()
-
-            // When content suddenly becomes short (shorter than available space at rest)
-            contentHeight = 100.dp
-            rule.waitForIdle()
-
-            // Then the scrim snaps back to rest automatically
-            assertScrimAtRest()
-        }
+        // When swiped down
+        swipeScrimDown()
+        // Then the scrim returns to rest
+        assertScrimAtRest()
+    }
 
     @Test
-    fun scrimAtRest_isSwipeDownExpandAllowed_true() =
-        kosmos.runTest {
-            lateinit var isSwipeDownExpandAllowed: () -> Boolean
+    fun scrimDoesNotScrollWhenContentIsShort() = kosmos.runTest {
+        // Given content that is shorter than the available space (LayoutSize - SB - Header)
+        setTestContent(contentHeight = { ShortContentHeight })
+        assertScrimAtRest()
 
-            // Given: Scrim sits at its default position (QQS fully visible).
-            setTestContent { onHeightChanged: (Int) -> Unit, isScrimAtRest: () -> Boolean ->
-                // Capture the lambda, so it can be called outside setTestContent
-                isSwipeDownExpandAllowed = isScrimAtRest
+        // When swiped up
+        swipeScrimUp()
 
-                // Emulate the content structure of the real shade.
-                Box(
-                    Modifier.fillMaxWidth().height(LayoutSize).onSizeChanged {
-                        onHeightChanged(it.height)
-                    }
-                )
-            }
-
-            assertThat(isSwipeDownExpandAllowed()).isTrue()
-        }
+        // Then it should STILL be at rest (did not move because content is short)
+        assertScrimAtRest()
+    }
 
     @Test
-    fun scrimScrolledToTop__isSwipeDownExpandAllowed_false() =
-        kosmos.runTest {
-            lateinit var isSwipeDownExpandAllowed: () -> Boolean
+    fun scrimSnapsToRestWhenContentShrinks() = kosmos.runTest {
+        // Given tall content, scrolled all the way to the top
+        var contentHeight by mutableStateOf(TallContentHeight)
+        setTestContent(contentHeight = { contentHeight })
+        swipeScrimUp()
+        assertScrimScrolledToTop()
 
-            // Given the content is tall enough to scroll, and scrim is at rest
-            setTestContent { onHeightChanged: (Int) -> Unit, isScrimAtRest: () -> Boolean ->
-                // Capture the lambda, so it can be called outside setTestContent
-                isSwipeDownExpandAllowed = isScrimAtRest
+        // When content suddenly becomes short (shorter than available space at rest)
+        contentHeight = ShortContentHeight
+        rule.waitForIdle()
 
-                // Emulate the content structure of the real shade.
-                Box(
-                    Modifier.fillMaxWidth().height(1000.dp).onSizeChanged {
-                        onHeightChanged(it.height)
-                    }
-                )
-            }
-            assertThat(isSwipeDownExpandAllowed()).isTrue()
-
-            // When swiped up
-            swipeScrimUp()
-
-            // Then scrim moves up
-            assertThat(isSwipeDownExpandAllowed()).isFalse()
-        }
+        // Then the scrim snaps back to rest automatically
+        assertScrimAtRest()
+    }
 
     @Test
-    fun afterScrimSnapsToRestAfterContentShrinks_isSwipeDownExpandAllowed_true() =
-        kosmos.runTest {
-            lateinit var isSwipeDownExpandAllowed: () -> Boolean
+    fun scrimAtRest_isSwipeDownExpandAllowed_true() = kosmos.runTest {
+        lateinit var isSwipeDownExpandAllowed: () -> Boolean
 
-            // Given tall content, scrolled all the way to the top
-            var contentHeight by mutableStateOf(1000.dp)
+        // Given: Scrim sits at its default position (QQS fully visible).
+        setTestContent { onHeightChanged: (Int) -> Unit, isScrimAtRest: () -> Boolean ->
+            // Capture the lambda, so it can be called outside setTestContent
+            isSwipeDownExpandAllowed = isScrimAtRest
 
-            setTestContent { onHeightChanged: (Int) -> Unit, isScrimAtRest: () -> Boolean ->
-                // Capture the lambda, so it can be called outside setTestContent
-                isSwipeDownExpandAllowed = isScrimAtRest
-
-                // Emulate the content structure of the real shade.
-                Box(
-                    Modifier.fillMaxWidth().height(contentHeight).onSizeChanged {
-                        onHeightChanged(it.height)
-                    }
-                )
-            }
-            swipeScrimUp()
-            assertThat(isSwipeDownExpandAllowed()).isFalse()
-
-            // When content suddenly becomes short (shorter than available space at rest)
-            contentHeight = 100.dp
-            rule.waitForIdle() // wait for compose
-
-            // Then the gesture is allowed again
-            assertThat(isSwipeDownExpandAllowed()).isTrue()
+            // Emulate the content structure of the real shade.
+            Box(
+                Modifier.fillMaxWidth().height(LayoutSize).onSizeChanged {
+                    onHeightChanged(it.height)
+                }
+            )
         }
+
+        assertThat(isSwipeDownExpandAllowed()).isTrue()
+    }
+
+    @Test
+    fun scrimScrolledToTop__isSwipeDownExpandAllowed_false() = kosmos.runTest {
+        lateinit var isSwipeDownExpandAllowed: () -> Boolean
+
+        // Given the content is tall enough to scroll, and scrim is at rest
+        setTestContent { onHeightChanged: (Int) -> Unit, isScrimAtRest: () -> Boolean ->
+            // Capture the lambda, so it can be called outside setTestContent
+            isSwipeDownExpandAllowed = isScrimAtRest
+
+            // Emulate the content structure of the real shade.
+            Box(
+                Modifier.fillMaxWidth().height(TallContentHeight).onSizeChanged {
+                    onHeightChanged(it.height)
+                }
+            )
+        }
+        assertThat(isSwipeDownExpandAllowed()).isTrue()
+
+        // When swiped up
+        swipeScrimUp()
+
+        // Then scrim moves up
+        assertThat(isSwipeDownExpandAllowed()).isFalse()
+    }
+
+    @Test
+    fun afterScrimSnapsToRestAfterContentShrinks_isSwipeDownExpandAllowed_true() = kosmos.runTest {
+        lateinit var isSwipeDownExpandAllowed: () -> Boolean
+
+        // Given tall content, scrolled all the way to the top
+        var contentHeight by mutableStateOf(TallContentHeight)
+
+        setTestContent { onHeightChanged: (Int) -> Unit, isScrimAtRest: () -> Boolean ->
+            // Capture the lambda, so it can be called outside setTestContent
+            isSwipeDownExpandAllowed = isScrimAtRest
+
+            // Emulate the content structure of the real shade.
+            Box(
+                Modifier.fillMaxWidth().height(contentHeight).onSizeChanged {
+                    onHeightChanged(it.height)
+                }
+            )
+        }
+        swipeScrimUp()
+        assertThat(isSwipeDownExpandAllowed()).isFalse()
+
+        // When content suddenly becomes short (shorter than available space at rest)
+        contentHeight = ShortContentHeight
+        rule.waitForIdle() // wait for compose
+
+        // Then the gesture is allowed again
+        assertThat(isSwipeDownExpandAllowed()).isTrue()
+    }
 
     // endregion
 
     // region Side effect tests
     @Test
-    fun scrollState_scrimAtRest() =
-        kosmos.runTest {
-            val contentScrollState by
-                collectLastValue(notificationPlaceholderRepository.shadeScrollState)
+    fun scrollState_scrimAtRest() = kosmos.runTest {
+        val contentScrollState by
+            collectLastValue(notificationPlaceholderRepository.shadeScrollState)
 
-            // When the scrim is at rest
-            setTestContent(contentHeight = { LayoutSize })
-            runCurrent()
+        // When the scrim is at rest
+        setTestContent(contentHeight = { LayoutSize })
+        runCurrent()
 
-            // Then the content is "scrolledToTop"
-            assertThat(contentScrollState?.isScrolledToTop).isTrue()
-            assertThat(contentScrollState?.scrollPosition).isEqualTo(0)
-        }
-
-    @Test
-    fun scrollState_scrimScrolledToTop() =
-        kosmos.runTest {
-            val contentScrollState by
-                collectLastValue(notificationPlaceholderRepository.shadeScrollState)
-
-            // Given the content is tall enough to scroll, and the scrim is at rest
-            setTestContent(contentHeight = { 1000.dp })
-            runCurrent()
-            assertThat(contentScrollState?.isScrolledToTop).isTrue()
-
-            // When the scrim is swiped up
-            swipeScrimUp()
-            runCurrent()
-
-            // Then the content is not "scrolledToTop" anymore
-            assertThat(contentScrollState?.isScrolledToTop).isFalse()
-        }
+        // Then the content is "scrolledToTop"
+        assertThat(contentScrollState?.isScrolledToTop).isTrue()
+        assertThat(contentScrollState?.scrollPosition).isEqualTo(0)
+    }
 
     @Test
-    fun scrollState_scrimDoesNotScrollToTop_whileExpandingNotificationGesture() =
-        kosmos.runTest {
-            val contentScrollState by
-                collectLastValue(notificationPlaceholderRepository.shadeScrollState)
+    fun scrollState_scrimScrolledToTop() = kosmos.runTest {
+        val contentScrollState by
+            collectLastValue(notificationPlaceholderRepository.shadeScrollState)
 
-            // Given the content is tall enough to scroll, and the scrim is at rest
-            setTestContent(contentHeight = { 1000.dp })
+        // Given the content is tall enough to scroll, and the scrim is at rest
+        setTestContent(contentHeight = { TallContentHeight })
+        runCurrent()
+        assertThat(contentScrollState?.isScrolledToTop).isTrue()
 
-            // Given the current gesture is expanding a notification
-            kosmos.notificationStackAppearanceInteractor.setCurrentGestureExpandingNotif(true)
-            kosmos.notificationsPlaceholderViewModel.activateIn(kosmos.testScope)
-            runCurrent()
+        // When the scrim is swiped up
+        swipeScrimUp()
+        runCurrent()
 
-            // When the scrim is swiped up
-            swipeScrimUp()
-            // Then scrim does NOT move up
-            assertScrimAtRest()
-            assertThat(contentScrollState?.isScrolledToTop).isFalse()
-
-            // When the current gesture is no longer expanding a notification
-            kosmos.notificationStackAppearanceInteractor.setCurrentGestureExpandingNotif(false)
-            runCurrent()
-
-            // When the scrim is swiped up
-            swipeScrimUp()
-            // Then scrim moves up
-            assertScrimScrolledToTop()
-        }
+        // Then the content is not "scrolledToTop" anymore
+        assertThat(contentScrollState?.isScrolledToTop).isFalse()
+    }
 
     @Test
-    fun scrollState_whenScrimSnapsToRestAfterContentShrinks() =
-        kosmos.runTest {
-            val contentScrollState by
-                collectLastValue(notificationPlaceholderRepository.shadeScrollState)
+    fun scrollState_scrimDoesNotScrollToTop_whileExpandingNotificationGesture() = kosmos.runTest {
+        val contentScrollState by
+            collectLastValue(notificationPlaceholderRepository.shadeScrollState)
 
-            // Given tall content, scrolled all the way to the top
-            var contentHeight by mutableStateOf(1000.dp)
-            setTestContent(contentHeight = { contentHeight })
-            swipeScrimUp()
-            runCurrent()
-            assertThat(contentScrollState?.isScrolledToTop).isFalse()
+        // Given the content is tall enough to scroll, and the scrim is at rest
+        setTestContent(contentHeight = { TallContentHeight })
 
-            // When content suddenly becomes short (shorter than available space at rest)
-            contentHeight = 100.dp
-            rule.waitForIdle() // wait for compose
-            runCurrent() // wait for the flow
+        // Given the current gesture is expanding a notification
+        kosmos.notificationStackAppearanceInteractor.setCurrentGestureExpandingNotif(true)
+        kosmos.notificationsPlaceholderViewModel.activateIn(kosmos.testScope)
+        runCurrent()
 
-            // Then the content is "scrolledToTop" again
-            assertThat(contentScrollState?.isScrolledToTop).isTrue()
-        }
+        // When the scrim is swiped up
+        swipeScrimUp()
+        // Then scrim does NOT move up
+        assertScrimAtRest()
+        assertThat(contentScrollState?.isScrolledToTop).isFalse()
+
+        // When the current gesture is no longer expanding a notification
+        kosmos.notificationStackAppearanceInteractor.setCurrentGestureExpandingNotif(false)
+        runCurrent()
+
+        // When the scrim is swiped up
+        swipeScrimUp()
+        // Then scrim moves up
+        assertScrimScrolledToTop()
+    }
 
     @Test
-    fun scrollState_scrimScrollingUpdatesJankMonitor() =
-        kosmos.runTest {
-            val contentScrollState by
-                collectLastValue(notificationPlaceholderRepository.shadeScrollState)
+    fun scrollState_whenScrimSnapsToRestAfterContentShrinks() = kosmos.runTest {
+        val contentScrollState by
+            collectLastValue(notificationPlaceholderRepository.shadeScrollState)
 
-            // Given the content is tall enough to scroll, and the scrim is at rest
-            setTestContent(contentHeight = { 1000.dp })
-            runCurrent()
-            assertThat(contentScrollState?.isScrolledToTop).isTrue()
+        // Given tall content, scrolled all the way to the top
+        var contentHeight by mutableStateOf(TallContentHeight)
+        setTestContent(contentHeight = { contentHeight })
+        swipeScrimUp()
+        runCurrent()
+        assertThat(contentScrollState?.isScrolledToTop).isFalse()
 
-            // When the scrim is swiped up
-            reset(kosmos.interactionJankMonitor)
-            swipeScrimUp()
-            runCurrent()
+        // When content suddenly becomes short (shorter than available space at rest)
+        contentHeight = ShortContentHeight
+        rule.waitForIdle() // wait for compose
+        runCurrent() // wait for the flow
 
-            // Then the jankMonitor is called with begin/end
-            verify(kosmos.interactionJankMonitor, times(1))
-                .begin(any(), eq(CUJ_NOTIFICATION_SHADE_SCROLL_FLING))
-            verify(kosmos.interactionJankMonitor, times(1))
-                .end(eq(CUJ_NOTIFICATION_SHADE_SCROLL_FLING))
-        }
+        // Then the content is "scrolledToTop" again
+        assertThat(contentScrollState?.isScrolledToTop).isTrue()
+    }
+
+    @Test
+    fun scrollState_scrimScrollingUpdatesJankMonitor() = kosmos.runTest {
+        val contentScrollState by
+            collectLastValue(notificationPlaceholderRepository.shadeScrollState)
+
+        // Given the content is tall enough to scroll, and the scrim is at rest
+        setTestContent(contentHeight = { TallContentHeight })
+        runCurrent()
+        assertThat(contentScrollState?.isScrolledToTop).isTrue()
+
+        // When the scrim is swiped up
+        reset(kosmos.interactionJankMonitor)
+        swipeScrimUp()
+        runCurrent()
+
+        // Then the jankMonitor is called with begin/end
+        verify(kosmos.interactionJankMonitor, times(1))
+            .begin(any(), eq(CUJ_NOTIFICATION_SHADE_SCROLL_FLING))
+        verify(kosmos.interactionJankMonitor, times(1)).end(eq(CUJ_NOTIFICATION_SHADE_SCROLL_FLING))
+    }
 
     // endregion
 
@@ -464,9 +450,11 @@ class SingleShadeNestedScrollLayoutTest : SysuiTestCase() {
     // endregion
 
     companion object {
-        private val LayoutSize = 300.dp
-        private val StatusBarHeight = 30.dp
-        private val HeaderHeight = 70.dp
+        private val LayoutSize = 320.dp
+        private val StatusBarHeight = 32.dp
+        private val HeaderHeight = 64.dp
+        private val ShortContentHeight = 120.dp
+        private val TallContentHeight = 1000.dp
 
         private const val TAG_LAYOUT = "layout"
         private const val TAG_SB = "sb"
