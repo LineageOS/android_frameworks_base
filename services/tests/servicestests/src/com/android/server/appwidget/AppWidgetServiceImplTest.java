@@ -68,10 +68,12 @@ import android.graphics.Point;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.DeadObjectException;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Process;
 import android.os.RemoteException;
+import android.os.TransactionTooLargeException;
 import android.os.UserHandle;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -423,6 +425,48 @@ public class AppWidgetServiceImplTest {
 
         flushMainThread();
         verify(mMockHost, times(4)).updateAppWidget(eq(widgetId), any(RemoteViews.class));
+    }
+
+    @Test
+    public void testUpdateAppWidget_transactionTooLarge_doesNotClearCallbacks() throws Exception {
+        int widgetId = setupHostAndWidget();
+        RemoteViews view = new RemoteViews(mPkgName, android.R.layout.simple_list_item_1);
+
+        doThrow(new TransactionTooLargeException())
+                .doNothing()
+                .when(mMockHost)
+                .updateAppWidget(eq(widgetId), any(RemoteViews.class));
+
+        // First update fails due to TransactionTooLargeException
+        mManager.updateAppWidget(widgetId, view);
+        flushMainThread();
+
+        // Second update should succeed because callback is not set to null
+        mManager.updateAppWidget(widgetId, view);
+        flushMainThread();
+
+        verify(mMockHost, times(2)).updateAppWidget(eq(widgetId), any(RemoteViews.class));
+    }
+
+    @Test
+    public void testUpdateAppWidget_deadObject_clearsCallbacks() throws Exception {
+        int widgetId = setupHostAndWidget();
+        RemoteViews view = new RemoteViews(mPkgName, android.R.layout.simple_list_item_1);
+
+        doThrow(new DeadObjectException())
+                .doNothing()
+                .when(mMockHost)
+                .updateAppWidget(eq(widgetId), any(RemoteViews.class));
+
+        // First update fails due to DeadObjectException
+        mManager.updateAppWidget(widgetId, view);
+        flushMainThread();
+
+        // Second update should NOT be sent to the host mock because callbacks was set to null
+        mManager.updateAppWidget(widgetId, view);
+        flushMainThread();
+
+        verify(mMockHost, times(1)).updateAppWidget(eq(widgetId), any(RemoteViews.class));
     }
 
     @Test

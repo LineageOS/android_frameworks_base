@@ -107,6 +107,7 @@ import android.os.RemoteException;
 import android.os.StrictMode;
 import android.os.SystemClock;
 import android.os.Trace;
+import android.os.TransactionTooLargeException;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.DeviceConfig;
@@ -3043,6 +3044,9 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
             Slog.d(TAG, "Trying to notify widget update deferred for id: " + appWidgetId);
             callbacks.updateAppWidgetDeferred(appWidgetId);
             host.lastWidgetUpdateSequenceNo = requestId;
+        } catch (TransactionTooLargeException e) {
+            Slog.e(TAG, "Transaction too large notifying widget update deferred for id: "
+                    + appWidgetId + ", host: " + host.id, e);
         } catch (RemoteException re) {
             synchronized (mLock) {
                 Slog.e(TAG, "Widget host dead: " + host.id, re);
@@ -3059,6 +3063,9 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
                     + " with widget id: " + appWidgetId);
             callbacks.updateAppWidget(appWidgetId, views);
             host.lastWidgetUpdateSequenceNo = requestId;
+        } catch (TransactionTooLargeException e) {
+            Slog.e(TAG, "Transaction too large notifying widget update for id: "
+                    + appWidgetId + ", host: " + host.id, e);
         } catch (RemoteException re) {
             synchronized (mLock) {
                 Slog.e(TAG, "Widget host dead: " + host.id, re);
@@ -3098,6 +3105,9 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub implements WidgetBacku
             Slog.d(TAG, "Trying to notify provider update");
             callbacks.providerChanged(appWidgetId, info);
             host.lastWidgetUpdateSequenceNo = requestId;
+        } catch (TransactionTooLargeException e) {
+            Slog.e(TAG, "Transaction too large notifying provider changed for id: "
+                    + appWidgetId + ", host: " + host.id, e);
         } catch (RemoteException re) {
             synchronized (mLock){
                 Slog.e(TAG, "Widget host dead: " + host.id, re);
