@@ -83,6 +83,7 @@ class NightDisplayTileUserActionInteractorTest : SysuiTestCase() {
             listenerBuilder,
             userScopedColorDisplayManager,
             locationController,
+            context,
         )
 
     private val underTest =
@@ -93,85 +94,79 @@ class NightDisplayTileUserActionInteractorTest : SysuiTestCase() {
         )
 
     @Test
-    fun handleClick_inactive_activates() =
-        scope.runTest {
-            val startingModel = NightDisplayTileModel.AutoModeOff(false, false)
+    fun handleClick_inactive_activates() = scope.runTest {
+        val startingModel = NightDisplayTileModel.AutoModeOff(false, false)
 
-            underTest.handleInput(QSTileInputTestKtx.click(startingModel, testUser))
+        underTest.handleInput(QSTileInputTestKtx.click(startingModel, testUser))
 
-            verify(colorDisplayManager).setNightDisplayActivated(true)
-        }
-
-    @Test
-    fun handleClick_active_disables() =
-        scope.runTest {
-            val startingModel = NightDisplayTileModel.AutoModeOff(true, false)
-
-            underTest.handleInput(QSTileInputTestKtx.click(startingModel, testUser))
-
-            verify(colorDisplayManager).setNightDisplayActivated(false)
-        }
+        verify(colorDisplayManager).setNightDisplayActivated(true)
+    }
 
     @Test
-    fun handleClick_whenAutoModeTwilight_flipsState() =
-        scope.runTest {
-            val originalState = true
-            val startingModel = NightDisplayTileModel.AutoModeTwilight(originalState, false, false)
+    fun handleClick_active_disables() = scope.runTest {
+        val startingModel = NightDisplayTileModel.AutoModeOff(true, false)
 
-            underTest.handleInput(QSTileInputTestKtx.click(startingModel, testUser))
+        underTest.handleInput(QSTileInputTestKtx.click(startingModel, testUser))
 
-            verify(colorDisplayManager).setNightDisplayActivated(!originalState)
-        }
+        verify(colorDisplayManager).setNightDisplayActivated(false)
+    }
 
     @Test
-    fun handleClick_whenAutoModeCustom_flipsState() =
-        scope.runTest {
-            val originalState = true
-            val startingModel =
-                NightDisplayTileModel.AutoModeCustom(originalState, false, null, null, false)
+    fun handleClick_whenAutoModeTwilight_flipsState() = scope.runTest {
+        val originalState = true
+        val startingModel = NightDisplayTileModel.AutoModeTwilight(originalState, false, false)
 
-            underTest.handleInput(QSTileInputTestKtx.click(startingModel, testUser))
+        underTest.handleInput(QSTileInputTestKtx.click(startingModel, testUser))
 
-            verify(colorDisplayManager).setNightDisplayActivated(!originalState)
-        }
+        verify(colorDisplayManager).setNightDisplayActivated(!originalState)
+    }
 
     @Test
-    fun handleLongClickWhenEnabled() =
-        scope.runTest {
-            val enabledState = true
+    fun handleClick_whenAutoModeCustom_flipsState() = scope.runTest {
+        val originalState = true
+        val startingModel =
+            NightDisplayTileModel.AutoModeCustom(originalState, false, null, null, false)
 
-            underTest.handleInput(
-                QSTileInputTestKtx.longClick(
-                    NightDisplayTileModel.AutoModeOff(enabledState, false),
-                    testUser,
-                )
+        underTest.handleInput(QSTileInputTestKtx.click(startingModel, testUser))
+
+        verify(colorDisplayManager).setNightDisplayActivated(!originalState)
+    }
+
+    @Test
+    fun handleLongClickWhenEnabled() = scope.runTest {
+        val enabledState = true
+
+        underTest.handleInput(
+            QSTileInputTestKtx.longClick(
+                NightDisplayTileModel.AutoModeOff(enabledState, false),
+                testUser,
             )
+        )
 
-            assertThat(qsTileIntentUserActionHandler.handledInputs).hasSize(1)
+        assertThat(qsTileIntentUserActionHandler.handledInputs).hasSize(1)
 
-            val intentInput = qsTileIntentUserActionHandler.intentInputs.last()
-            val actualIntentAction = intentInput.intent.action
-            val expectedIntentAction = Settings.ACTION_NIGHT_DISPLAY_SETTINGS
-            assertThat(actualIntentAction).isEqualTo(expectedIntentAction)
-        }
+        val intentInput = qsTileIntentUserActionHandler.intentInputs.last()
+        val actualIntentAction = intentInput.intent.action
+        val expectedIntentAction = Settings.ACTION_NIGHT_DISPLAY_SETTINGS
+        assertThat(actualIntentAction).isEqualTo(expectedIntentAction)
+    }
 
     @Test
-    fun handleLongClickWhenDisabled() =
-        scope.runTest {
-            val enabledState = false
+    fun handleLongClickWhenDisabled() = scope.runTest {
+        val enabledState = false
 
-            underTest.handleInput(
-                QSTileInputTestKtx.longClick(
-                    NightDisplayTileModel.AutoModeOff(enabledState, false),
-                    testUser,
-                )
+        underTest.handleInput(
+            QSTileInputTestKtx.longClick(
+                NightDisplayTileModel.AutoModeOff(enabledState, false),
+                testUser,
             )
+        )
 
-            assertThat(qsTileIntentUserActionHandler.handledInputs).hasSize(1)
+        assertThat(qsTileIntentUserActionHandler.handledInputs).hasSize(1)
 
-            val intentInput = qsTileIntentUserActionHandler.intentInputs.last()
-            val actualIntentAction = intentInput.intent.action
-            val expectedIntentAction = Settings.ACTION_NIGHT_DISPLAY_SETTINGS
-            assertThat(actualIntentAction).isEqualTo(expectedIntentAction)
-        }
+        val intentInput = qsTileIntentUserActionHandler.intentInputs.last()
+        val actualIntentAction = intentInput.intent.action
+        val expectedIntentAction = Settings.ACTION_NIGHT_DISPLAY_SETTINGS
+        assertThat(actualIntentAction).isEqualTo(expectedIntentAction)
+    }
 }

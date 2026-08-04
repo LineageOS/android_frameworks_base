@@ -23,7 +23,6 @@ import com.android.systemui.accessibility.data.repository.NightDisplayRepository
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileDataInteractor
 import com.android.systemui.qs.tiles.base.domain.model.DataUpdateTrigger
 import com.android.systemui.qs.tiles.impl.night.domain.model.NightDisplayTileModel
-import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.util.time.DateFormatUtil
 import java.time.LocalTime
@@ -62,9 +61,8 @@ constructor(
             return flowOf(false)
         }
         val isAvailable = ColorDisplayManager.isNightDisplayAvailable(context)
-        val shouldHideTile =
-            context.resources.getBoolean(R.bool.config_qsShowNightLightButtonNextToBrightnessSlider)
-        return flowOf(isAvailable && !shouldHideTile)
+        val isNightLightButtonNextToSlider = nightDisplayRepository.isNightLightButtonNextToSlider
+        return flowOf(isAvailable && !isNightLightButtonNextToSlider)
     }
 
     private fun generateModel(
