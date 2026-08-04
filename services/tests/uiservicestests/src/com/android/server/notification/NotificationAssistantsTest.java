@@ -1969,4 +1969,15 @@ public class NotificationAssistantsTest extends UiServiceTestCase {
         verify(mAssistantZero, never()).onNotificationRuleRemoved(anyInt());
         verify(mAssistantSecondary, times(1)).onNotificationRuleRemoved(123);
     }
+
+    @Test
+    public void testSetAdjustmentKeySupportedState_persistsState() {
+        mAssistants.setNasUnsupportedDefaults(mUserId);
+        mAssistants.setAdjustmentKeySupportedState(mUserId, KEY_TYPE, true);
+        // calling again with the same value shouldn't save again
+        mAssistants.setAdjustmentKeySupportedState(mUserId, KEY_TYPE, true);
+        verify(mNm, times(1)).handleSavePolicyFile();
+        mAssistants.setAdjustmentKeySupportedState(mUserId, KEY_TYPE, false);
+        verify(mNm, times(2)).handleSavePolicyFile();
+    }
 }
