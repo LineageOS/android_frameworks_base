@@ -33,6 +33,7 @@ import android.util.Slog;
 import androidx.annotation.VisibleForTesting;
 
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Abstract parent interceptor providing standard VirtualMouse lifecycle and dispatch facilities.
@@ -43,7 +44,7 @@ public abstract class VirtualMouseInterceptor extends BaseEventStreamTransformat
         implements Handler.Callback, InputManager.InputDeviceListener {
     private static final String LOG_TAG = "VirtualMouseInterceptor";
 
-    private static int sNextVirtualMouseId = 0;
+    private static final AtomicInteger sNextVirtualMouseId = new AtomicInteger(0);
 
     protected final Context mContext;
     protected final Handler mHandler;
@@ -97,7 +98,8 @@ public abstract class VirtualMouseInterceptor extends BaseEventStreamTransformat
         // asynchronous it is possible to create a new virtual mouse before the old virtual mouse
         // is cleaned up. To avoid using the same name for two virtual mouse devices we generate
         // names using with an integer that is incremented each time a virtual mouse is created.
-        final String virtualMouseName = namePrefix + " (" + sNextVirtualMouseId++ + ")";
+        final String virtualMouseName = namePrefix + " (" + sNextVirtualMouseId.getAndIncrement()
+                + ")";
         return mInputManager.createVirtualMouse(new VirtualMouseConfig.Builder()
                 .setInputDeviceName(virtualMouseName)
                 .setAssociatedDisplayId(displayId)
