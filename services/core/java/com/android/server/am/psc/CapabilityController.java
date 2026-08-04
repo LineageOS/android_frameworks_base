@@ -124,6 +124,13 @@ final class CapabilityController {
                     | PROCESS_CAPABILITY_FOREGROUND_MICROPHONE
                     | PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL;
 
+    /**
+     * A bitmask of capabilities that are revoked when the process state is worse than
+     * {@link ActivityManager#PROCESS_STATE_BOUND_FOREGROUND_SERVICE}.
+     */
+    private static final @ProcessCapability int CAPABILITIES_REVOKED_ABOVE_BFGS =
+            PROCESS_CAPABILITY_BFSL | PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL;
+
     private static final Consumer<GraphEdge> sUpdateCachedCapabilityFilterConsumer =
             GraphEdge::updateCachedCapabilityFilter;
     private static final Consumer<GraphEdge> sResetTargetConsumer =
@@ -157,11 +164,22 @@ final class CapabilityController {
             return PROCESS_CAPABILITY_NONE;
         }
         edge.addCpuTimeReasons(CPU_TIME_REASON_OTHER);
-        final @ProcessState int procState = edge.getTarget().getCurProcState();
-        return procState <= PROCESS_STATE_BOUND_FOREGROUND_SERVICE
-                ? PROCESS_CAPABILITY_ALL : (PROCESS_CAPABILITY_ALL & ~PROCESS_CAPABILITY_BFSL);
+        return revokeCapabilitiesAboveBfgs(
+                PROCESS_CAPABILITY_ALL, edge.getTarget().getCurProcState());
     }
     // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_maxAdjBelowForeground)
+
+    /**
+     * Revokes capabilities (BFSL and audio control) that are only allowed for process states
+     * at or better than {@link ActivityManager#PROCESS_STATE_BOUND_FOREGROUND_SERVICE}.
+     */
+    private static @ProcessCapability int revokeCapabilitiesAboveBfgs(
+            @ProcessCapability int capability, @ProcessState int procState) {
+        if (procState <= PROCESS_STATE_BOUND_FOREGROUND_SERVICE) {
+            return capability;
+        }
+        return capability & ~CAPABILITIES_REVOKED_ABOVE_BFGS;
+    }
 
     /**
      * Grants capabilities based on the process's foreground services. This includes BFSL for
@@ -186,14 +204,13 @@ final class CapabilityController {
                 break;
             }
         }
-        return result;
+        return revokeCapabilitiesAboveBfgs(result, node.getCurProcState());
     }
 
     /**
      * Gets foreground service capabilities from the node's service record at index {@code index}.
      */
     // LINT.IfChange(getForegroundServiceCapability)
-    @GuardedBy(anyOf = {"node.mServiceLock", "node.mProcLock"})
     private static @ProcessCapability int getForegroundServiceCapability(@NonNull ProcessNode node,
             int index) {
         if (!node.isForegroundService(index) || !node.isFgsAllowedWiuForCapabilities(index)) {
@@ -203,8 +220,7 @@ final class CapabilityController {
         final int fgsType = node.getForegroundServiceType(index);
         @ProcessCapability int result = PROCESS_CAPABILITY_NONE;
         // Any FGS grants audio control if the flag is enabled.
-        if (roForegroundAudioControl()
-                && node.getCurProcState() <= PROCESS_STATE_BOUND_FOREGROUND_SERVICE) {
+        if (roForegroundAudioControl()) {
             result |= PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL;
         }
 
@@ -338,9 +354,8 @@ final class CapabilityController {
     // TODO: b/514527466 - Reconsider whether we should propagate BFSL through providers.
     @GuardedBy(anyOf = {"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     private static @ProcessCapability int evaluateBfslPolicy(@NonNull ProviderBindingEdge edge) {
-        final @ProcessState int procState = edge.getTarget().getCurProcState();
-        return procState > PROCESS_STATE_BOUND_FOREGROUND_SERVICE
-                ? PROCESS_CAPABILITY_NONE : PROCESS_CAPABILITY_BFSL;
+        return revokeCapabilitiesAboveBfgs(
+                PROCESS_CAPABILITY_BFSL, edge.getTarget().getCurProcState());
     }
 
     /** Evaluates whether a {@link ProviderBindingEdge} propagates CPU time capabilities. */
@@ -367,18 +382,16 @@ final class CapabilityController {
     /** Evaluates whether a {@link ServiceBindingEdge} propagates BFSL. */
     @GuardedBy(anyOf = {"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     private static @ProcessCapability int evaluateBfslPolicy(@NonNull ServiceBindingEdge edge) {
-        final @ProcessState int procState = edge.getTarget().getCurProcState();
-        return procState > PROCESS_STATE_BOUND_FOREGROUND_SERVICE
-                ? PROCESS_CAPABILITY_NONE : PROCESS_CAPABILITY_BFSL;
+        return revokeCapabilitiesAboveBfgs(
+                PROCESS_CAPABILITY_BFSL, edge.getTarget().getCurProcState());
     }
 
     /** Evaluates whether a {@link ServiceBindingEdge} propagates audio control. */
     // LINT.IfChange(evaluateAudioPolicy)
     @GuardedBy(anyOf = {"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     private static @ProcessCapability int evaluateAudioPolicy(@NonNull ServiceBindingEdge edge) {
-        final @ProcessState int procState = edge.getTarget().getCurProcState();
-        return procState > PROCESS_STATE_BOUND_FOREGROUND_SERVICE
-                ? PROCESS_CAPABILITY_NONE : PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL;
+        return revokeCapabilitiesAboveBfgs(
+                PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL, edge.getTarget().getCurProcState());
     }
     // LINT.ThenChange(
     //     OomAdjuster.java:getAudioCapabilitiesFromClient|
@@ -394,13 +407,15 @@ final class CapabilityController {
     }
 
     /** Evaluates a filter based on BIND_INCLUDE_CAPABILITIES flag. */
+    @GuardedBy(anyOf = {"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     private static @ProcessCapability int evaluateBindIncludeCapabilitiesPolicy(
             @NonNull ServiceBindingEdge edge) {
         final long flags = edge.getFlags();
         if ((flags & Integer.toUnsignedLong(Context.BIND_WAIVE_PRIORITY)) != 0) {
             return PROCESS_CAPABILITY_NONE;
         }
-        return getFilterForBindIncludeCapabilities(flags);
+        return revokeCapabilitiesAboveBfgs(
+                getFilterForBindIncludeCapabilities(flags), edge.getTarget().getCurProcState());
     }
 
     /**

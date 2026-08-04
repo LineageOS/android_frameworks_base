@@ -150,14 +150,15 @@ public class CapabilityControllerTest {
     }
 
     @Test
-    public void testEvaluateMaxAdjPolicy_MaxAdjForegroundProcStateImpf_RevokesBfsl() {
+    public void testEvaluateMaxAdjPolicy_MaxAdjForegroundProcStateImpf_RevokesBfslAndAudio() {
         TestProcessNode node = new TestProcessNode.Builder()
                 .withMaxAdj(FOREGROUND_APP_ADJ)
                 .withCurProcState(PROCESS_STATE_IMPORTANT_FOREGROUND)
                 .build();
         ProcessEdge edge = new ProcessEdge(node);
 
-        assertEquals(PROCESS_CAPABILITY_ALL & ~PROCESS_CAPABILITY_BFSL,
+        assertEquals(PROCESS_CAPABILITY_ALL & ~PROCESS_CAPABILITY_BFSL
+                        & ~PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL,
                 edge.evaluateCapabilityFilter());
         FlagAssert.assertThat(edge.getCpuTimeReasons()).hasSet(CPU_TIME_REASON_OTHER);
     }
@@ -172,6 +173,18 @@ public class CapabilityControllerTest {
         final ProcessEdge edge = new ProcessEdge(node);
 
         FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(PROCESS_CAPABILITY_BFSL);
+    }
+
+    @Test
+    public void testEvaluateForegroundServicePolicy_RegularFgsProcStateImpf_DoesNotGrantBfsl() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasForegroundServices(true)
+                .withHasNonShortForegroundServices(true)
+                .withCurProcState(PROCESS_STATE_IMPORTANT_FOREGROUND)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasNotSet(PROCESS_CAPABILITY_BFSL);
     }
 
     @Test
@@ -614,6 +627,20 @@ public class CapabilityControllerTest {
         assertThat(edge.evaluateCapabilityFilter()).isEqualTo(PROCESS_CAPABILITY_ALL);
     }
 
+    @Test
+    public void testEvaluateBindIncludeCapabilitiesPolicy_ImpfTarget_RevokesBfslAndAudio() {
+        final TestProcessNode target = new TestProcessNode.Builder()
+                .withCurProcState(PROCESS_STATE_IMPORTANT_FOREGROUND)
+                .build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withFlags(Context.BIND_INCLUDE_CAPABILITIES)
+                .withTarget(target)
+                .build();
+
+        assertThat(edge.evaluateCapabilityFilter()).isEqualTo(
+                PROCESS_CAPABILITY_ALL & ~PROCESS_CAPABILITY_BFSL
+                        & ~PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL);
+    }
 
     @Test
     public void testEvaluateNetworkPolicy_HasPowerNetworkFlag_GrantsPowerNetwork() {
