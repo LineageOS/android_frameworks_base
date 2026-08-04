@@ -40,7 +40,6 @@ import android.os.PowerManager;
 import android.os.ResultReceiver;
 import android.util.Log;
 import android.view.View;
-import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -76,8 +75,8 @@ public class TrustPairingResponderActivity extends Activity {
 
         TextView titleView = findViewById(R.id.title);
         TextView pinCodeView = findViewById(R.id.pin_code);
-        Button allowButton = findViewById(R.id.btn_positive);
-        Button disallowButton = findViewById(R.id.btn_negative);
+        View allowButton = findViewById(R.id.btn_positive);
+        View disallowButton = findViewById(R.id.btn_negative);
 
         final Intent intent = getIntent();
         mPinCode = intent.getStringExtra(EXTRA_PIN_CODE);
@@ -177,4 +176,3 @@ public class TrustPairingResponderActivity extends Activity {
         outContent.setDefaultIntent(new Intent());
     }
 }
-
