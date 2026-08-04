@@ -231,8 +231,9 @@ class TrackedGraph(
         }
 
         // Field lookup map
-        fingerprintToField =
-            fields.associateBy { FieldFingerprint(it.containingClass.fqn, it.name) }
+        fingerprintToField = fields.associateBy {
+            FieldFingerprint(it.containingClass.fqn, it.name)
+        }
     }
 
     fun getType(classFqn: String): Type? = fqnToType[classFqn]
