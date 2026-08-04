@@ -150,16 +150,122 @@ class AgentIconInteractorTest : SysuiTestCase() {
         }
     }
 
+    /** Regression test for b/542190284. */
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun setDefaultAgentState_settingDisabled_doesNotSetDefaultState() = kosmos.runTest {
-        disableAgentIconSetting()
+    fun receivesSettingEnabledFirst_thenDefaultState_showsDefaultState() = kosmos.runTest {
+        // WHEN the setting is enabled but the default state is off
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(null)
 
+        // THEN nothing is shown yet
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+
+        // WHEN the default state is received
         underTest.setDefaultAgentState(package1DefaultState)
 
-        assertThat(agentIconRepository.defaultState).isNull()
-        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        // THEN we show it
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+        assertThat(agentIconRepository.defaultState).isEqualTo(package1DefaultState)
+        assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
+        assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
     }
+
+    /** Regression test for b/542190284. */
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun receivesDefaultStateFirst_thenSettingEnabled_showsDefaultState() = kosmos.runTest {
+        // WHEN the default state is received while the setting is off
+        disableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        // THEN nothing is shown yet
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+
+        // WHEN the setting gets enabled
+        enableAgentIconSetting()
+
+        // THEN we show the default icon we received earlier
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+        assertThat(agentIconRepository.defaultState).isEqualTo(package1DefaultState)
+        assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
+        assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
+    }
+
+    /** Regression test for b/542190284. */
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun settingDisabled_thenDefaultIconChanges_thenSettingEnabled_usesNewIcon() = kosmos.runTest {
+        underTest.setDefaultAgentState(package1DefaultState)
+        disableAgentIconSetting()
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+
+        // WHEN default icon changes
+        underTest.setDefaultAgentState(package1DefaultStateModified)
+
+        // THEN we're still in Gone because the setting is still off
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+
+        // WHEN the setting is re-enabled
+        enableAgentIconSetting()
+
+        // THEN we switch to the Icon scene
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+
+        // THEN we have the new icon
+        assertThat(agentIconRepository.defaultState).isEqualTo(package1DefaultStateModified)
+        assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIconModified)
+        assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
+    }
+
+    /** Regression test for b/542190284. */
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun settingDisabled_thenCurrentAssistantChanges_thenSettingEnabled_usesIconFromNewAssistant() =
+        kosmos.runTest {
+            underTest.setDefaultAgentState(package1DefaultState)
+            disableAgentIconSetting()
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+
+            // WHEN current assistant changes
+            underTest.setDefaultAgentState(package2DefaultState)
+
+            // THEN we're still in Gone because the setting is still off
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+
+            // WHEN the setting is re-enabled
+            enableAgentIconSetting()
+
+            // THEN we switch to the Icon scene
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+
+            // THEN we have the icon from the new assistant package
+            assertThat(agentIconRepository.defaultState).isEqualTo(package2DefaultState)
+            assertThat(iconSceneRepository.icon).isEqualTo(package2DefaultIcon)
+            assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
+        }
+
+    /** Regression test for b/542190284. */
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun settingDisabled_thenCurrentAssistantChangesAndDoesNotSupportAgentIcon_thenSettingEnabled_stillHidesIcon() =
+        kosmos.runTest {
+            underTest.setDefaultAgentState(package1DefaultState)
+            disableAgentIconSetting()
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+
+            // WHEN current assistant changes and doesn't support agent icon
+            underTest.setDefaultAgentState(null)
+
+            // THEN we're still in Gone because the setting is still off
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+
+            // WHEN the setting is re-enabled
+            enableAgentIconSetting()
+
+            // THEN we're still in Gone
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+        }
 
     @Test
     @DisableFlags(StatusBarAgentIcon.FLAG_NAME)

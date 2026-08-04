@@ -108,13 +108,6 @@ constructor(
     override fun setDefaultAgentState(newDefaultState: AgentDefaultStateModel?) {
         StatusBarAgentIcon.expectInNewMode()
 
-        if (!isAgentIconSettingEnabled) {
-            logger.i({ "User has disabled Agent Icon setting; returning early." }) {}
-            clearAllCustomAgentState()
-            launchTransitionToScene(AgentIconStl.Scenes.Gone)
-            return
-        }
-
         val oldDefaultState = defaultState
         defaultState =
             if (supportsClick) {
@@ -123,34 +116,37 @@ constructor(
                 newDefaultState?.copy(clickAction = null)
             }
 
-        if (newDefaultState == null) {
-            logger.i({ "Default state changed to null; clearing UI" }) {}
-            // Without a default state, the agent UI isn't supported at all, so clear it.
-            clearAllCustomAgentState()
-            launchTransitionToScene(AgentIconStl.Scenes.Gone)
-        } else if (oldDefaultState == null) {
-            logger.i({ "Default state newly not null; showing UI" }) {}
-            // The agent newly supports the agent UI; show the default state.
-            transitionToDefaultStateIcon()
-        } else if (oldDefaultState.packageName != newDefaultState.packageName) {
-            // The current agent app has changed; clear old state.
-            logger.i({ "Default state changed packages; updating to new default" }) {}
-            clearAllCustomAgentState()
-            transitionToDefaultStateIcon()
-        } else {
-            // The agent app itself hasn't changed, but the default state has
+        if (
+            oldDefaultState != null &&
+                newDefaultState != null &&
+                newDefaultState.packageName == oldDefaultState.packageName
+        ) {
+            // The agent app itself hasn't changed, but the default state has.
             if (stlState.currentScene == AgentIconStl.Scenes.Gone) {
-                logger.i({ "Default state changed while Gone; showing UI" }) {}
+                logger.i("Default state changed while Gone; showing UI")
                 transitionToDefaultStateIcon()
             } else if (iconSceneRepository.isShowingDefaultState) {
-                logger.i({
+                logger.i(
                     "Default state changed while icon is in default state; updating to new default"
-                }) {}
+                )
                 transitionToDefaultStateIcon()
             } else {
-                logger.i({
-                    "Default state changed while on-demand icon is present; no UI change"
-                }) {}
+                logger.i("Default state changed while on-demand icon is present; no UI change")
+            }
+        } else {
+            // The default state has changed in some meaningful way, so we should clear everything
+            // and start over.
+            clearAllCustomAgentState()
+
+            if (newDefaultState == null) {
+                logger.i("Default state changed to null; clearing UI")
+                launchTransitionToScene(AgentIconStl.Scenes.Gone)
+            } else if (oldDefaultState == null) {
+                logger.i("Default state newly not null; showing UI")
+                transitionToDefaultStateIcon()
+            } else {
+                logger.i("Current assistant app changed; updating to new default")
+                transitionToDefaultStateIcon()
             }
         }
     }
@@ -290,6 +286,11 @@ constructor(
     }
 
     private fun transitionToDefaultStateIcon(): Boolean {
+        if (!isAgentIconSettingEnabled) {
+            logger.i("Skipping transition to default state because setting disabled")
+            return false
+        }
+
         val currentDefaultState =
             defaultState
                 ?: throw IllegalStateException(
