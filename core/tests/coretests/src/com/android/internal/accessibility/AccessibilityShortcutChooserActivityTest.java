@@ -240,8 +240,8 @@ public class AccessibilityShortcutChooserActivityTest {
         mDevice.findObject(By.text(TEST_LABEL)).click();
         final long timeout = System.currentTimeMillis() + UI_TIMEOUT_MS;
         synchronized (waitObject) {
-            while (!calledSendRestrictedDialogIntent.get() &&
-                    (System.currentTimeMillis() < timeout)) {
+            while (!calledSendRestrictedDialogIntent.get()
+                    && (System.currentTimeMillis() < timeout)) {
                 waitObject.wait(timeout - System.currentTimeMillis());
             }
         }
@@ -255,15 +255,29 @@ public class AccessibilityShortcutChooserActivityTest {
             throws Exception {
         when(mAccessibilityManagerService.isAccessibilityServiceTargetAllowed(
                 eq(mAccessibilityServiceInfo), anyInt())).thenReturn(false);
+        final Object waitObject = new Object();
+        final AtomicBoolean calledSendRestrictedDialogIntent = new AtomicBoolean(false);
+        Mockito.doAnswer((Answer<Void>) invocation -> {
+            synchronized (waitObject) {
+                calledSendRestrictedDialogIntent.set(true);
+                waitObject.notify();
+            }
+            return null;
+        }).when(mAccessibilityManagerService).sendRestrictedDialogIntent(
+                eq(mAccessibilityServiceInfo), anyInt());
         launchActivity();
         openShortcutsList();
 
         mDevice.findObject(By.text(TEST_LABEL)).click();
-        mDevice.waitForIdle();
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        final long timeout = System.currentTimeMillis() + UI_TIMEOUT_MS;
+        synchronized (waitObject) {
+            while (!calledSendRestrictedDialogIntent.get()
+                    && (System.currentTimeMillis() < timeout)) {
+                waitObject.wait(timeout - System.currentTimeMillis());
+            }
+        }
 
-        verify(mAccessibilityManagerService).sendRestrictedDialogIntent(
-                eq(mAccessibilityServiceInfo), anyInt());
+        assertThat(calledSendRestrictedDialogIntent.get()).isTrue();
     }
 
 

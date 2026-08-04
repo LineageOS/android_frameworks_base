@@ -4678,6 +4678,86 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
+    @EnableFlags({
+            Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION,
+            android.view.accessibility.Flags.FLAG_BATCH_ACCESSIBILITY_EVENTS
+    })
+    @TestableLooper.RunWithLooper(setAsMainLooper = true)
+    public void testSendA11yEventBatched_concurrentUiAuto_bgUserWithUiAuto()
+            throws Exception {
+        AccessibilityUserState userState2 = new AccessibilityUserState(TEST_USER_ID_2,
+                mTestableContext, mA11yms, mA11yms.getLock());
+        UiAutomationManager uiAutomationManager2 = userState2.getUiAutomationManager();
+
+        synchronized (mA11yms.getLock()) {
+            mA11yms.mUserStates.put(TEST_USER_ID_2, userState2);
+        }
+
+        IAccessibilityServiceClient mockClient = mock(IAccessibilityServiceClient.class);
+        IBinder mockBinder = mock(IBinder.class);
+        when(mockClient.asBinder()).thenReturn(mockBinder);
+
+        IBinder mockOwner = new Binder();
+        AccessibilityServiceInfo info = new AccessibilityServiceInfo();
+        info.eventTypes = AccessibilityEvent.TYPES_ALL_MASK;
+
+        uiAutomationManager2.registerUiTestAutomationServiceLocked(
+                mockOwner, mockClient, mTestableContext, info, 1,
+                new Handler(Looper.getMainLooper()),
+                mMockSecurityPolicy, mMockSystemSupport, mA11yms.getTraceManager(),
+                mMockWindowManagerService, mMockSystemActionPerformer, mMockA11yWindowManager, 0);
+        mTestableLooper.processAllMessages();
+
+        when(mMockSecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(TEST_USER_ID_2))
+                .thenReturn(TEST_USER_ID_2);
+        when(mMockSecurityPolicy.resolveValidReportedPackageLocked(any(), anyInt(),
+                eq(TEST_USER_ID_2), anyInt())).thenReturn(TEST_PACKAGE_NAME);
+        when(mMockSecurityPolicy.canDispatchAccessibilityEventLocked(eq(TEST_USER_ID_2), any()))
+                .thenReturn(true);
+        when(mMockSecurityPolicy.checkAccessibilityAccess(any())).thenReturn(true);
+
+        AccessibilityEvent event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_VIEW_CLICKED);
+        event.setPackageName(TEST_PACKAGE_NAME);
+
+        mA11yms.sendAccessibilityEvent(event, TEST_USER_ID_2);
+        mTestableLooper.processAllMessages();
+
+        verify(mMockA11yWindowManager).updateActiveAndAccessibilityFocusedWindowLocked(
+                eq(TEST_USER_ID_2), anyInt(), anyLong(), eq(AccessibilityEvent.TYPE_VIEW_CLICKED),
+                anyInt());
+        verify(mockClient).onAccessibilityEvent(any(), anyBoolean());
+    }
+
+    @Test
+    @EnableFlags({
+            Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION,
+            android.view.accessibility.Flags.FLAG_BATCH_ACCESSIBILITY_EVENTS
+    })
+    public void testSendA11yEventBatched_concurrentUiAuto_bgUserWithoutUiAuto()
+            throws Exception {
+        AccessibilityUserState userState2 = new AccessibilityUserState(TEST_USER_ID_2,
+                mTestableContext, mA11yms, mA11yms.getLock());
+
+        synchronized (mA11yms.getLock()) {
+            mA11yms.mUserStates.put(TEST_USER_ID_2, userState2);
+        }
+
+        when(mMockSecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(TEST_USER_ID_2))
+                .thenReturn(TEST_USER_ID_2);
+        when(mMockSecurityPolicy.resolveValidReportedPackageLocked(any(), anyInt(),
+                eq(TEST_USER_ID_2), anyInt())).thenReturn(TEST_PACKAGE_NAME);
+
+        AccessibilityEvent event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_VIEW_CLICKED);
+        event.setPackageName(TEST_PACKAGE_NAME);
+
+        mA11yms.sendAccessibilityEvent(event, TEST_USER_ID_2);
+        mTestableLooper.processAllMessages();
+
+        verify(mMockA11yWindowManager, never()).updateActiveAndAccessibilityFocusedWindowLocked(
+                anyInt(), anyInt(), anyLong(), anyInt(), anyInt());
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
     @SuppressWarnings("GuardedBy")
     public void testOnClientChange_concurrentUiAutomationEnabled_routesToPassedUser() {

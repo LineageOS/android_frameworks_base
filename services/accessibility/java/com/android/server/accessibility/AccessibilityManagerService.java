@@ -1919,20 +1919,37 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
 
                 boolean dispatchEvent = false;
 
-                // This method does nothing for a background user.
-                if (resolvedUserId == mCurrentUserId) {
+                // Dispatch events for the foreground user, or for a background user if concurrent
+                // UiAutomation is enabled and active for that user.
+                boolean shouldDispatch = (resolvedUserId == mCurrentUserId);
+                if (!shouldDispatch && enableConcurrentUiAutomation()) {
+                    shouldDispatch = getUiAutomationManagerLocked(resolvedUserId)
+                            .isUiAutomationRunningLocked();
+                    if (shouldDispatch && DEBUG) {
+                        Slogf.d(LOG_TAG,
+                                "sendAccessibilityEventsInternal: "
+                                        + "dispatching for background user %d"
+                                        + " with active UiAutomation",
+                                resolvedUserId);
+                    }
+                }
+
+                if (shouldDispatch) {
                     if (mSecurityPolicy.canDispatchAccessibilityEventLocked(
-                            mCurrentUserId, event)) {
+                            resolvedUserId, event)) {
                         mA11yWindowManager.updateActiveAndAccessibilityFocusedWindowLocked(
-                                mCurrentUserId, event.getRealWindowId(), event.getSourceNodeId(),
+                                resolvedUserId, event.getRealWindowId(), event.getSourceNodeId(),
                                 event.getEventType(), event.getAction());
                         mSecurityPolicy.updateEventSourceLocked(event);
                         dispatchEvent = true;
                     }
-                    if (mHasInputFilter && mInputFilter != null) {
-                        mMainHandler.sendMessage(obtainMessage(
-                                AccessibilityManagerService::sendAccessibilityEventToInputFilter,
-                                this, new AccessibilityEvent(event)));
+                    if (resolvedUserId == mCurrentUserId) {
+                        if (mHasInputFilter && mInputFilter != null) {
+                            mMainHandler.sendMessage(obtainMessage(
+                                    AccessibilityManagerService
+                                            ::sendAccessibilityEventToInputFilter,
+                                    this, new AccessibilityEvent(event)));
+                        }
                     }
                 }
 
