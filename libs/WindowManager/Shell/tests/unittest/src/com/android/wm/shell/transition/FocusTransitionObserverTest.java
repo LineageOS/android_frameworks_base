@@ -326,6 +326,39 @@ public class FocusTransitionObserverTest extends ShellTestCase {
     }
 
     @Test
+    public void testTaskMoveToAnotherDisplay_updatesGloballyFocusedDisplay()
+            throws RemoteException {
+        // Open a task on the default display.
+        TransitionInfo info = mock(TransitionInfo.class);
+        final List<TransitionInfo.Change> changes = new ArrayList<>();
+        TransitionInfo.Change change1 = setupTaskChange(changes, 1 /* taskId */, TRANSIT_OPEN,
+                DEFAULT_DISPLAY, true /* focused */);
+        when(info.getChanges()).thenReturn(changes);
+        mFocusTransitionObserver.updateFocusState(info);
+        mShellExecutor.flushAll();
+        verify(mListener, never()).onFocusedDisplayChanged(anyInt());
+        verify(mListener, times(1)).onFocusedTaskChanged(
+                argThat(new RunningTaskInfoMatcher(change1.getTaskInfo())),
+                eq(true) /* isFocusedOnDisplay */, eq(true) /* isFocusedGlobally */);
+        clearInvocations(mListener);
+        changes.clear();
+
+        // Move the initially focused task (taskId=1) to the secondary display with MOVED_TO_TOP
+        setupTaskChange(changes, 1 /* taskId */, TRANSIT_CHANGE,
+                DEFAULT_DISPLAY, SECONDARY_DISPLAY_ID, true /* focused */, true /* movedToTop */);
+        when(info.getChanges()).thenReturn(changes);
+        mFocusTransitionObserver.updateFocusState(info);
+        mShellExecutor.flushAll();
+
+        // Verify that the focused display is updated to the new display.
+        verify(mListener, times(1)).onFocusedDisplayChanged(SECONDARY_DISPLAY_ID);
+        verify(mListener, times(1)).onFocusedTaskChanged(
+                argThat(new RunningTaskInfoMatcher(change1.getTaskInfo())),
+                eq(true) /* isFocusedOnDisplay */, eq(true) /* isFocusedGlobally */);
+        clearInvocations(mListener);
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE)
     public void testTaskFocusChange_whenTransitionHasOnlyFocusChange() throws RemoteException {
         final TransitionInfo info = mock(TransitionInfo.class);
