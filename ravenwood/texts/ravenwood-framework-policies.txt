@@ -24,6 +24,7 @@ class com.android.internal.app.EventLogTags keepclass  # no-pta
 class com.android.internal.jank.EventLogTags keepclass  # no-pta
 class com.android.internal.logging.EventLogTags keepclass  # no-pta
 class org.chromium.arc.EventLogTags keepclass  # no-pta
+class com.android.internal.pm.RoSystemFeatures keepclass  # no-pta
 
 # Included in module-utils; cannot use annotations
 class com.android.internal.util.FastXmlSerializer keepclass  # no-pta

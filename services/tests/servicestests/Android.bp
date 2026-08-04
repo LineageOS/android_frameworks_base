@@ -246,6 +246,21 @@ android_ravenwood_test {
     ],
 }
 
+android_ravenwood_test {
+    name: "FrameworksServicesTestsRavenwood_SystemConfig",
+    defaults: ["FrameworksServicesTestsRavenwood-defaults"],
+    static_libs: [
+        "android.content.pm.flags-aconfig-java",
+        "android.permission.flags-aconfig-java",
+        "android.security.flags-aconfig-java",
+        "testng",
+    ],
+    srcs: [
+        "src/com/android/server/systemconfig/**/*.java",
+        "src/com/android/server/systemconfig/**/*.kt",
+    ],
+}
+
 java_library {
     name: "servicestests-core-utils",
     srcs: [
