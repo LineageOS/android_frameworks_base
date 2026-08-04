@@ -23,61 +23,85 @@ import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.FixedDistance
 import com.android.compose.animation.scene.SceneTransitions
 import com.android.compose.animation.scene.TransitionBuilder
+import com.android.compose.animation.scene.TransitionKey
 import com.android.compose.animation.scene.transitions
 import com.android.internal.jank.Cuj
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import kotlin.math.max
 
-internal fun agentIconTransitions(): SceneTransitions = transitions {
-    from(
-        AgentIconStl.Scenes.Icon,
-        to = AgentIconStl.Scenes.ShortWhisper,
-        cuj = Cuj.CUJ_AGENT_ICON_WHISPER_SHORT_ENTER,
-        cujTag = AgentIconStl.CujTags.FROM_ICON,
-    ) {
-        shortWhisperWiggleTransition()
-    }
+internal val SwipeStartDismissKey = TransitionKey("SwipeLeftDismiss")
+internal val SwipeEndDismissKey = TransitionKey("SwipeRightDismiss")
 
-    from(
-        AgentIconStl.Scenes.ShortWhisper,
-        to = AgentIconStl.Scenes.Icon,
-        cuj = Cuj.CUJ_AGENT_ICON_WHISPER_SHORT_EXIT,
-        cujTag = AgentIconStl.CujTags.TO_ICON,
-    ) {
-        distance = FixedDistance(100.dp)
-        spec = tween(durationMillis = 500)
+internal fun agentIconTransitions(): SceneTransitions {
 
-        scaleDraw(
-            matcher = AgentIconStl.Elements.ShortWhisper,
-            scaleX = 0f,
-            scaleY = 0f,
-            pivot = Offset(0f, 0.5f),
-        )
-        fade(AgentIconStl.Elements.ShortWhisper)
-        fade(AgentIconStl.Elements.Icon)
-    }
+    val dismissDistance = 150.dp
+    val translateX = 150.dp
 
-    from(
-        AgentIconStl.Scenes.Gone,
-        to = AgentIconStl.Scenes.ShortWhisper,
-        cuj = Cuj.CUJ_AGENT_ICON_WHISPER_SHORT_ENTER,
-        cujTag = AgentIconStl.CujTags.FROM_GONE,
-    ) {
-        spec = tween(durationMillis = 500)
+    return transitions {
+        from(
+            AgentIconStl.Scenes.Icon,
+            to = AgentIconStl.Scenes.ShortWhisper,
+            cuj = Cuj.CUJ_AGENT_ICON_WHISPER_SHORT_ENTER,
+            cujTag = AgentIconStl.CujTags.FROM_ICON,
+        ) {
+            shortWhisperWiggleTransition()
+        }
 
-        scaleDraw(
-            AgentIconStl.Elements.ShortWhisper,
-            scaleX = 0f,
-            scaleY = 0f,
-            pivot = Offset(0f, 0.5f),
-        )
-        fade(AgentIconStl.Elements.ShortWhisper)
-    }
+        from(
+            AgentIconStl.Scenes.ShortWhisper,
+            to = AgentIconStl.Scenes.Icon,
+            key = SwipeStartDismissKey,
+            cuj = Cuj.CUJ_AGENT_ICON_WHISPER_SHORT_EXIT,
+            cujTag = AgentIconStl.CujTags.TO_ICON,
+        ) {
+            distance = FixedDistance(dismissDistance)
+            spec = tween(durationMillis = 300)
 
-    from(AgentIconStl.Scenes.Gone, to = AgentIconStl.Scenes.Icon) {
-        spec = tween(durationMillis = 500)
+            translate(AgentIconStl.Elements.ShortWhisper, x = translateX * -1)
+            timestampRange(startMillis = 30, endMillis = 150) {
+                fade(AgentIconStl.Elements.ShortWhisper)
+            }
+        }
 
-        fade(AgentIconStl.Elements.Icon)
+        // TODO: b/539987198 - Improve UX of Whisper-to-Icon Transition.
+        from(
+            AgentIconStl.Scenes.ShortWhisper,
+            to = AgentIconStl.Scenes.Icon,
+            key = SwipeEndDismissKey,
+            cuj = Cuj.CUJ_AGENT_ICON_WHISPER_SHORT_EXIT,
+            cujTag = AgentIconStl.CujTags.TO_ICON,
+        ) {
+            distance = FixedDistance(dismissDistance)
+            spec = tween(durationMillis = 300)
+
+            translate(AgentIconStl.Elements.ShortWhisper, x = translateX)
+            timestampRange(startMillis = 30, endMillis = 150) {
+                fade(AgentIconStl.Elements.ShortWhisper)
+            }
+        }
+
+        from(
+            AgentIconStl.Scenes.Gone,
+            to = AgentIconStl.Scenes.ShortWhisper,
+            cuj = Cuj.CUJ_AGENT_ICON_WHISPER_SHORT_ENTER,
+            cujTag = AgentIconStl.CujTags.FROM_GONE,
+        ) {
+            spec = tween(durationMillis = 500)
+
+            scaleDraw(
+                matcher = AgentIconStl.Elements.ShortWhisper,
+                scaleX = 0f,
+                scaleY = 0f,
+                pivot = Offset(0f, 0.5f),
+            )
+            fade(AgentIconStl.Elements.ShortWhisper)
+        }
+
+        from(AgentIconStl.Scenes.Gone, to = AgentIconStl.Scenes.Icon) {
+            spec = tween(durationMillis = 500)
+
+            fade(AgentIconStl.Elements.Icon)
+        }
     }
 }
 
@@ -98,7 +122,7 @@ private fun TransitionBuilder.shortWhisperWiggleTransition() {
 
     fractionRange(start = turningPoint) {
         scaleDraw(
-            AgentIconStl.Elements.ShortWhisper,
+            matcher = AgentIconStl.Elements.ShortWhisper,
             scaleX = 0f,
             scaleY = 0f,
             pivot = Offset(0f, 0.5f),

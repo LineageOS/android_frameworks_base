@@ -149,7 +149,7 @@ private fun AgentUi(
         implicitTestTags = true,
     ) {
         scene(AgentIconStl.Scenes.Gone) {
-            // The gone scene needs to have the same height as the other scenes otherwise the STL
+            // The Gone scene needs to have the same height as the other scenes otherwise the STL
             // size itself is animating which interferes with the defined scene transitions
             Spacer(modifier = Modifier.fillMaxHeight())
         }
@@ -182,7 +182,19 @@ private fun AgentUi(
 
         scene(
             key = AgentIconStl.Scenes.ShortWhisper,
-            userActions = mapOf(Swipe.Start to UserActionResult(AgentIconStl.Scenes.Icon)),
+            userActions =
+                mapOf(
+                    Swipe.Start to
+                        UserActionResult(
+                            AgentIconStl.Scenes.Icon,
+                            transitionKey = SwipeStartDismissKey,
+                        ),
+                    Swipe.End to
+                        UserActionResult(
+                            AgentIconStl.Scenes.Icon,
+                            transitionKey = SwipeEndDismissKey,
+                        ),
+                ),
         ) {
             ShortWhisperScene(
                 viewModel.shortWhisperSceneViewModel,
