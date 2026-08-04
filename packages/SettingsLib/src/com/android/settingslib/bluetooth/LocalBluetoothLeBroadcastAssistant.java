@@ -123,7 +123,6 @@ public class LocalBluetoothLeBroadcastAssistant implements LocalBluetoothProfile
                         device.refresh();
                     }
 
-                    mProfileManager.callServiceConnectedListeners();
                     if (!mIsProfileReady) {
                         mIsProfileReady = true;
                         registerServiceCallBack(mExecutor, mAssistantCallback);
@@ -137,6 +136,7 @@ public class LocalBluetoothLeBroadcastAssistant implements LocalBluetoothProfile
                                 (callback, executor) ->
                                         registerServiceCallBack(executor, callback));
                     }
+                    mProfileManager.callServiceConnectedListeners();
                 }
 
                 @Override

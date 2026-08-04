@@ -44,6 +44,7 @@ constructor(private val localBluetoothManager: LocalBluetoothManager?) : CoreSta
         }
 
     override fun start() {
+        Log.d(TAG, "start() called")
         if (localBluetoothManager == null) {
             Log.e(TAG, "LocalBluetoothManager is null, cannot start monitoring!")
             return
@@ -54,22 +55,29 @@ constructor(private val localBluetoothManager: LocalBluetoothManager?) : CoreSta
             return
         }
 
+        profileManager.addServiceListener(serviceListener)
+
         if (isBroadcastProfilesReady(profileManager)) {
-            Log.d(TAG, "Profiles already ready, starting monitoring immediately...")
+            Log.d(TAG, "Profiles ready at start, starting monitoring immediately...")
             profileManager.broadcastSinkController?.startMonitoring()
+            profileManager.removeServiceListener(serviceListener)
         } else {
-            Log.d(TAG, "Profiles not ready, registering listener to start monitoring later...")
-            profileManager.addServiceListener(serviceListener)
+            Log.d(TAG, "Profiles not ready at start, waiting for callback...")
         }
     }
 
     private fun isBroadcastProfilesReady(profileManager: LocalBluetoothProfileManager): Boolean {
         val sinkProfile = profileManager.leAudioBroadcastSinkProfile
         val assistantProfile = profileManager.leAudioBroadcastAssistantProfile
-        return sinkProfile != null &&
-            sinkProfile.isProfileReady &&
-            assistantProfile != null &&
-            assistantProfile.isProfileReady
+        val sinkReady = sinkProfile?.isProfileReady == true
+        val assistantReady = assistantProfile?.isProfileReady == true
+        Log.d(
+            TAG,
+            "isBroadcastProfilesReady: sinkProfile exists=${sinkProfile != null}, " +
+                "ready=$sinkReady; assistantProfile exists=${assistantProfile != null}, " +
+                "ready=$assistantReady",
+        )
+        return sinkReady && assistantReady
     }
 
     companion object {
