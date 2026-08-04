@@ -16,6 +16,8 @@
 
 package com.android.server.voiceinteraction;
 
+import static android.app.privatecompute.flags.Flags.implementBackoffOnPccServiceCrash;
+
 import static com.android.internal.util.FrameworkStatsLog.HOTWORD_DETECTION_SERVICE_RESTARTED__REASON__AUDIO_SERVICE_DIED;
 import static com.android.internal.util.FrameworkStatsLog.HOTWORD_DETECTION_SERVICE_RESTARTED__REASON__SCHEDULE;
 import static com.android.internal.util.FrameworkStatsLog.HOTWORD_DETECTOR_EVENTS__EVENT__ON_CONNECTED;
@@ -52,6 +54,7 @@ import android.os.PersistableBundle;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.SharedMemory;
+import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.provider.DeviceConfig;
 import android.service.voice.HotwordDetectionService;
@@ -124,6 +127,10 @@ final class HotwordDetectionConnection {
 
     /** Indicates the {@link VisualQueryDetectionService} is created. */
     private static final int DETECTION_SERVICE_TYPE_VISUAL_QUERY = 2;
+
+    private static final long BACKOFF_WINDOW_MS = 60000L;
+    private volatile long mHotwordLastCrashTime = 0;
+    private volatile long mVisualQueryLastCrashTime = 0;
 
     // TODO: This may need to be a Handler(looper)
     private final ScheduledThreadPoolExecutor mScheduledExecutorService =
@@ -947,6 +954,13 @@ final class HotwordDetectionConnection {
                     return;
                 }
                 mIsBound = connected;
+                if (connected && isPccBackoffEnabled()) {
+                    if (mDetectionServiceType == DETECTION_SERVICE_TYPE_HOTWORD) {
+                        mHotwordLastCrashTime = 0;
+                    } else {
+                        mVisualQueryLastCrashTime = 0;
+                    }
+                }
 
                 if (!connected) {
                     if (mDetectionServiceType != DETECTION_SERVICE_TYPE_VISUAL_QUERY) {
@@ -977,8 +991,40 @@ final class HotwordDetectionConnection {
             return -1;
         }
 
+        private boolean isPccBackoffEnabled() {
+            return implementBackoffOnPccServiceCrash() && mServiceType == SERVICE_TYPE_PCC;
+        }
+
+        @Override
+        protected boolean shouldDeferUnbindOnCrash() {
+            return isPccBackoffEnabled();
+        }
+
+        @Override
+        protected boolean shouldRejectNewRequests() {
+            if (!isPccBackoffEnabled()) {
+                return false;
+            }
+            final long lastCrashTime = (mDetectionServiceType == DETECTION_SERVICE_TYPE_HOTWORD)
+                    ? mHotwordLastCrashTime : mVisualQueryLastCrashTime;
+            if (lastCrashTime > 0) {
+                long timeSinceCrash = SystemClock.elapsedRealtime() - lastCrashTime;
+                return timeSinceCrash < BACKOFF_WINDOW_MS;
+            }
+            return false;
+        }
+
         @Override
         public void binderDied() {
+            synchronized (mLock) {
+                if (mRespectServiceConnectionStatusChanged && isPccBackoffEnabled()) {
+                    if (mDetectionServiceType == DETECTION_SERVICE_TYPE_HOTWORD) {
+                        mHotwordLastCrashTime = SystemClock.elapsedRealtime();
+                    } else {
+                        mVisualQueryLastCrashTime = SystemClock.elapsedRealtime();
+                    }
+                }
+            }
             super.binderDied();
             Slog.w(TAG, "binderDied mDetectionServiceType = " + mDetectionServiceType);
             synchronized (mLock) {
