@@ -19,22 +19,20 @@ package com.android.changelogging.tool
 object InjectedNames {
     const val WRITER_CLASS_FQN = "android.tracing.ChangeLoggingWriter"
     const val WRITER_VARIABLE = "\$ChangeLog_writer"
-    const val FORCE_DIRTY_VARIABLE = "\$ChangeLog_forceDirty"
     const val BITSET_VARIABLE = "\$ChangeLog_bitset"
     const val LOOP_VARIABLE = "\$ChangeLog_i"
 
-    const val ENTRYPOINT_UPDATE_DIRTY_STATE_METHOD = "\$ChangeLog_updateDirtyState"
-    const val ENTRYPOINT_LOG_ALL_METHOD = "\$ChangeLog_logAll"
     const val ENTRYPOINT_LOG_CHANGES_METHOD = "\$ChangeLog_logChanges"
+    const val ENTRYPOINT_LOG_ALL_METHOD = "\$ChangeLog_logAll"
+    const val ENTRYPOINT_IS_DIRTY_METHOD = "\$ChangeLog_isDirty"
 
     fun setDirtyMethod(classFqn: String) = "\$ChangeLog_${flatFqn(classFqn)}_setDirty"
 
-    fun updateDirtyStateMethod(classFqn: String) =
-        "\$ChangeLog_${flatFqn(classFqn)}_updateDirtyState"
-
-    fun logAllMethod(classFqn: String) = "\$ChangeLog_${flatFqn(classFqn)}_logAll"
+    fun isDirtyMethod(classFqn: String) = "\$ChangeLog_${flatFqn(classFqn)}_isDirty"
 
     fun logChangesMethod(classFqn: String) = "\$ChangeLog_${flatFqn(classFqn)}_logChanges"
+
+    fun logAllMethod(classFqn: String) = "\$ChangeLog_${flatFqn(classFqn)}_logAll"
 
     fun scopeVariable(counter: Int) = "\$ChangeLog_scope_$counter"
 

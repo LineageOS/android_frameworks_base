@@ -72,13 +72,16 @@ class TrackedGraph(
         val isNested
             get() = type is FieldType.Nested
 
+        val nestedType: Type?
+            get() = (type as? FieldType.Nested)?.type
+
         override fun toString(): String =
             "TrackedGraph.Field(containingClass=${containingClass.fqn}, type=${type.fqn}, name=$name)"
 
         fun toUserFacingString(): String = "${containingClass.fqn}#$name"
     }
 
-    data class TrackedParent(val type: Type, val proto: Proto, var dirtyBitIndex: Int? = null)
+    data class TrackedParent(val type: Type, val proto: Proto)
 
     sealed interface Proto {
         data object Inlined : Proto
