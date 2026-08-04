@@ -28,14 +28,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assertHeightIsEqualTo
-import androidx.compose.ui.test.assertPositionInRootIsEqualTo
-import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.times
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.compose.test.assertPositionInRootIsEqualTo
+import com.android.compose.test.assertSizeIsEqualTo
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,8 +64,7 @@ class BounceableTest {
         repeat(bounceables.size) { i ->
             rule
                 .onNodeWithTag(bounceableTag(i))
-                .assertWidthIsEqualTo(25.dp)
-                .assertHeightIsEqualTo(50.dp)
+                .assertSizeIsEqualTo(25.dp, 50.dp)
                 .assertPositionInRootIsEqualTo(i * 25.dp, 0.dp)
         }
 
@@ -75,8 +73,7 @@ class BounceableTest {
         repeat(bounceables.size) { i ->
             rule
                 .onNodeWithTag(bounceableTag(i))
-                .assertWidthIsEqualTo(25.dp)
-                .assertHeightIsEqualTo(50.dp)
+                .assertSizeIsEqualTo(25.dp, 50.dp)
                 .assertPositionInRootIsEqualTo(i * 25.dp, 0.dp)
         }
 
@@ -92,29 +89,25 @@ class BounceableTest {
         // First one has a width of 25dp + 5dp, located in (0, 0).
         rule
             .onNodeWithTag(bounceableTag(0))
-            .assertWidthIsEqualTo(30.dp)
-            .assertHeightIsEqualTo(50.dp)
+            .assertSizeIsEqualTo(30.dp, 50.dp)
             .assertPositionInRootIsEqualTo(0.dp, 0.dp)
 
         // Second one has a width of 25dp - 5dp - 10dp, located in (30, 0).
         rule
             .onNodeWithTag(bounceableTag(1))
-            .assertWidthIsEqualTo(10.dp)
-            .assertHeightIsEqualTo(50.dp)
+            .assertSizeIsEqualTo(10.dp, 50.dp)
             .assertPositionInRootIsEqualTo(30.dp, 0.dp)
 
         // Third one has a width of 25 + 2 * 10dp, located in (40, 0).
         rule
             .onNodeWithTag(bounceableTag(2))
-            .assertWidthIsEqualTo(45.dp)
-            .assertHeightIsEqualTo(50.dp)
+            .assertSizeIsEqualTo(45.dp, 50.dp)
             .assertPositionInRootIsEqualTo(40.dp, 0.dp)
 
         // First one has a width of 25dp - 10dp, located in (85, 0).
         rule
             .onNodeWithTag(bounceableTag(3))
-            .assertWidthIsEqualTo(15.dp)
-            .assertHeightIsEqualTo(50.dp)
+            .assertSizeIsEqualTo(15.dp, 50.dp)
             .assertPositionInRootIsEqualTo(85.dp, 0.dp)
     }
 
@@ -138,8 +131,7 @@ class BounceableTest {
         repeat(bounceables.size) { i ->
             rule
                 .onNodeWithTag(bounceableTag(i))
-                .assertWidthIsEqualTo(50.dp)
-                .assertHeightIsEqualTo(25.dp)
+                .assertSizeIsEqualTo(50.dp, 25.dp)
                 .assertPositionInRootIsEqualTo(0.dp, i * 25.dp)
         }
 
@@ -148,8 +140,7 @@ class BounceableTest {
         repeat(bounceables.size) { i ->
             rule
                 .onNodeWithTag(bounceableTag(i))
-                .assertWidthIsEqualTo(50.dp)
-                .assertHeightIsEqualTo(25.dp)
+                .assertSizeIsEqualTo(50.dp, 25.dp)
                 .assertPositionInRootIsEqualTo(0.dp, i * 25.dp)
         }
 
@@ -165,29 +156,25 @@ class BounceableTest {
         // First one has a height of 25dp + 5dp, located in (0, 0).
         rule
             .onNodeWithTag(bounceableTag(0))
-            .assertWidthIsEqualTo(50.dp)
-            .assertHeightIsEqualTo(30.dp)
+            .assertSizeIsEqualTo(50.dp, 30.dp)
             .assertPositionInRootIsEqualTo(0.dp, 0.dp)
 
         // Second one has a height of 25dp - 5dp - 10dp, located in (0, 30).
         rule
             .onNodeWithTag(bounceableTag(1))
-            .assertWidthIsEqualTo(50.dp)
-            .assertHeightIsEqualTo(10.dp)
+            .assertSizeIsEqualTo(50.dp, 10.dp)
             .assertPositionInRootIsEqualTo(0.dp, 30.dp)
 
         // Third one has a height of 25 + 2 * 10dp, located in (0, 40).
         rule
             .onNodeWithTag(bounceableTag(2))
-            .assertWidthIsEqualTo(50.dp)
-            .assertHeightIsEqualTo(45.dp)
+            .assertSizeIsEqualTo(50.dp, 45.dp)
             .assertPositionInRootIsEqualTo(0.dp, 40.dp)
 
         // First one has a height of 25dp - 10dp, located in (0, 85).
         rule
             .onNodeWithTag(bounceableTag(3))
-            .assertWidthIsEqualTo(50.dp)
-            .assertHeightIsEqualTo(15.dp)
+            .assertSizeIsEqualTo(50.dp, 15.dp)
             .assertPositionInRootIsEqualTo(0.dp, 85.dp)
     }
 
@@ -222,29 +209,25 @@ class BounceableTest {
         // First one has a height of 25dp + 5dp, located in (0, 0).
         rule
             .onNodeWithTag(bounceableTag(0))
-            .assertWidthIsEqualTo(50.dp)
-            .assertHeightIsEqualTo(30.dp)
+            .assertSizeIsEqualTo(50.dp, 30.dp)
             .assertPositionInRootIsEqualTo(0.dp, 0.dp)
 
         // Second one has a height of 25dp - 5dp - 10dp, located in (0, 30).
         rule
             .onNodeWithTag(bounceableTag(1))
-            .assertWidthIsEqualTo(50.dp)
-            .assertHeightIsEqualTo(10.dp)
+            .assertSizeIsEqualTo(50.dp, 10.dp)
             .assertPositionInRootIsEqualTo(0.dp, 30.dp)
 
         // Third one has a height of 25 + 2 * 10dp, located in (0, 40).
         rule
             .onNodeWithTag(bounceableTag(2))
-            .assertWidthIsEqualTo(50.dp)
-            .assertHeightIsEqualTo(45.dp)
+            .assertSizeIsEqualTo(50.dp, 45.dp)
             .assertPositionInRootIsEqualTo(0.dp, 40.dp)
 
         // First one has a height of 25dp - 10dp, located in (0, 85).
         rule
             .onNodeWithTag(bounceableTag(3))
-            .assertWidthIsEqualTo(50.dp)
-            .assertHeightIsEqualTo(15.dp)
+            .assertSizeIsEqualTo(50.dp, 15.dp)
             .assertPositionInRootIsEqualTo(0.dp, 85.dp)
     }
 
