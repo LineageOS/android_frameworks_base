@@ -976,8 +976,19 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             throw new IllegalArgumentException(
                     "Could not find launcher activity for " + packageName);
         }
-        launchApplicationWithIntent(launchIntent, options, packageName, receiver);
-        return null;
+
+        if (!checkLaunchAllowed(packageName, "launch application")) {
+            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            return null;
+        }
+
+        final var unstablePeriod = mA11yProxy != null
+                ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
+                : null;
+
+        return performAsyncInteraction(receiver, result -> () -> {
+            launchApplicationWithIntent(launchIntent, options, packageName, result);
+        }, unstablePeriod);
     }
 
     @Override
@@ -989,39 +1000,41 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         if (!Flags.computerControlStartShortcut()) {
             throw new UnsupportedOperationException("startShortcut is not enabled");
         }
-        if (mA11yProxy != null) {
-            mA11yProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
-        }
         if (!checkLaunchAllowed(packageName, "launch shortcut")) {
             deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
             return null;
         }
 
         Bundle startActivityOptions = populateLaunchOptions(options);
-        // The AI Agent (which is the default assistant on the device and is expected to be
-        // registered with the active VoiceInteractionService) has the necessary privileges
-        // to launch shortcuts. Android's ShortcutService explicitly allows access to
-        // applications registered with the VoiceInteractionService.
-        boolean success = mLauncherAppsServiceInternal.startShortcut(
-                mRequest.ownerUid(),
-                mRequest.attributionSource().getPid(),
-                mRequest.ownerPackageName(),
-                packageName,
-                mRequest.attributionSource().getAttributionTag(),
-                shortcutId,
-                /* sourceBounds= */ null,
-                startActivityOptions,
-                mRequest.ownerUserId());
-        if (!success) {
-            throw new IllegalArgumentException(
-                    "Failed to start shortcut: " + shortcutId + " for " + packageName);
-        }
+        final var unstablePeriod = mA11yProxy != null
+                ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
+                : null;
 
-        // TODO(b/518627748): Also add support for noting the shortcuts usage in
-        // ComputerControlStats
-        mStatsController.onApplicationLaunched(packageName);
-        deliverResult(receiver, IInteractionResultReceiver.Result.SUCCESS);
-        return null;
+        return performAsyncInteraction(receiver, result -> () -> {
+            // The AI Agent (which is the default assistant on the device and is expected to be
+            // registered with the active VoiceInteractionService) has the necessary privileges
+            // to launch shortcuts. Android's ShortcutService explicitly allows access to
+            // applications registered with the VoiceInteractionService.
+            boolean success = mLauncherAppsServiceInternal.startShortcut(
+                    mRequest.ownerUid(),
+                    mRequest.attributionSource().getPid(),
+                    mRequest.ownerPackageName(),
+                    packageName,
+                    mRequest.attributionSource().getAttributionTag(),
+                    shortcutId,
+                    /* sourceBounds= */ null,
+                    startActivityOptions,
+                    mRequest.ownerUserId());
+            if (!success) {
+                Slog.e(TAG, "Failed to start shortcut: " + shortcutId + " for " + packageName);
+                result.send(IInteractionResultReceiver.Result.FAILED);
+                return;
+            }
+            // TODO(b/518627748): Also add support for noting the shortcuts usage in
+            //  ComputerControlStats
+            mStatsController.onApplicationLaunched(packageName);
+            result.send(IInteractionResultReceiver.Result.SUCCESS);
+        }, unstablePeriod);
     }
 
     @Override
@@ -1029,11 +1042,17 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     public ICancellationSignal handOverApplications(IInteractionResultReceiver receiver) {
         final int callingPid = Binder.getCallingPid();
         final int callingUid = Binder.getCallingUid();
-        mBinderDelegate.withCleanCallingIdentity(
-                () -> moveAllTasks(mVirtualDisplayId, mMainDisplayId, callingPid, callingUid));
-        close(CLOSE_REASON_CALLER_INITIATED);
-        deliverResult(receiver, IInteractionResultReceiver.Result.SUCCESS);
-        return null;
+
+        final var unstablePeriod = mA11yProxy != null
+                ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
+                : null;
+
+        return performAsyncInteraction(receiver, result -> () -> {
+            mBinderDelegate.withCleanCallingIdentity(
+                    () -> moveAllTasks(mVirtualDisplayId, mMainDisplayId, callingPid, callingUid));
+            close(CLOSE_REASON_CALLER_INITIATED);
+            result.send(IInteractionResultReceiver.Result.SUCCESS);
+        }, unstablePeriod);
     }
 
     @Override
@@ -1244,12 +1263,14 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     private void launchApplicationWithIntent(@NonNull Intent launchIntent,
             @Nullable Bundle options, @NonNull String packageName,
-            @Nullable IInteractionResultReceiver receiver) {
+            @Nullable AsyncInteractionResultSender resultSender) {
         if (mA11yProxy != null) {
             mA11yProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
         }
         if (!checkLaunchAllowed(packageName, "launch application")) {
-            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            if (resultSender != null) {
+                resultSender.send(IInteractionResultReceiver.Result.NOT_PERMITTED);
+            }
             return;
         }
 
@@ -1287,7 +1308,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             });
         }
         mStatsController.onApplicationLaunched(packageName);
-        deliverResult(receiver, IInteractionResultReceiver.Result.SUCCESS);
+        if (resultSender != null) {
+            resultSender.send(IInteractionResultReceiver.Result.SUCCESS);
+        }
     }
 
     @Nullable
@@ -2469,17 +2492,22 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 return;
             }
 
-            AsyncInteraction interaction = interactionBuilder.apply(sender);
-            currentInteractionRef.set(interaction);
+            try {
+                AsyncInteraction interaction = interactionBuilder.apply(sender);
+                currentInteractionRef.set(interaction);
 
-            synchronized (mInputInteractionLock) {
-                var ongoingInteraction = mInputInteraction;
-                mInputInteraction = interaction;
-                if (ongoingInteraction != null) {
-                    Slog.d(TAG, "Canceling input interaction: performAsyncInteraction");
-                    ongoingInteraction.cancel(/* isRemoteCancelRequest= */false);
+                synchronized (mInputInteractionLock) {
+                    var ongoingInteraction = mInputInteraction;
+                    mInputInteraction = interaction;
+                    if (ongoingInteraction != null) {
+                        Slog.d(TAG, "Canceling input interaction: performAsyncInteraction");
+                        ongoingInteraction.cancel(/* isRemoteCancelRequest= */false);
+                    }
+                    interaction.run();
                 }
-                interaction.run();
+            } catch (RuntimeException e) {
+                Slog.e(TAG, "Failed to execute async interaction", e);
+                sender.send(IInteractionResultReceiver.Result.FAILED);
             }
         });
 
