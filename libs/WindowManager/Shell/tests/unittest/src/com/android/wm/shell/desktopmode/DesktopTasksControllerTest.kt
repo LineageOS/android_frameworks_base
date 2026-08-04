@@ -13132,9 +13132,57 @@ class DesktopTasksControllerTest : ShellTestCase() {
         assertThat(needCleanup).isTrue()
     }
 
-    private fun getIDesktopMode(): IDesktopMode {
-        val binder = controller.createExternalInterface().asBinder()
-        return IDesktopMode.Stub.asInterface(binder)
+    @Test
+    fun setTaskListener_nonNullListener_registersListener() {
+        val listener = mock<IDesktopTaskListener>()
+        whenever(listener.asBinder()).thenReturn(Binder())
+        val userId = 10
+        val idesktopMode = getIDesktopMode { userId }
+
+        idesktopMode.setTaskListener(listener)
+        shellExecutor.flushAll()
+
+        verify(desktopRemoteListener).register(any(), eq(userId))
+    }
+
+    @Test
+    fun setTaskListener_nullListener_unregistersListener() {
+        val listener = mock<IDesktopTaskListener>()
+        whenever(listener.asBinder()).thenReturn(Binder())
+        val userId = 10
+        val idesktopMode = getIDesktopMode { userId }
+
+        idesktopMode.setTaskListener(listener)
+        shellExecutor.flushAll()
+
+        idesktopMode.setTaskListener(null)
+        shellExecutor.flushAll()
+
+        verify(desktopRemoteListener).unregister(eq(userId))
+    }
+
+    @Test
+    fun setTaskListener_differentUser_unregistersOldAndRegistersNew() {
+        val listener1 = mock<IDesktopTaskListener>()
+        whenever(listener1.asBinder()).thenReturn(Binder())
+        val listener2 = mock<IDesktopTaskListener>()
+        whenever(listener2.asBinder()).thenReturn(Binder())
+        val userId1 = 10
+        val userId2 = 11
+        var currentUserId = userId1
+        val idesktopMode = getIDesktopMode { currentUserId }
+
+        idesktopMode.setTaskListener(listener1)
+        shellExecutor.flushAll()
+
+        verify(desktopRemoteListener).register(any(), eq(userId1))
+
+        currentUserId = userId2
+        idesktopMode.setTaskListener(listener2)
+        shellExecutor.flushAll()
+
+        verify(desktopRemoteListener).unregister(eq(userId1))
+        verify(desktopRemoteListener).register(any(), eq(userId2))
     }
 
     @Test
@@ -13504,6 +13552,13 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 /* dragData= */ eq(null),
                 eq(EntryPoint.APP_HANDLE_MENU),
             )
+    }
+
+    private fun getIDesktopMode(
+        callingUserIdProvider: () -> Int = { Binder.getCallingUserHandle().identifier }
+    ): IDesktopMode {
+        val binder = controller.createExternalInterface(callingUserIdProvider).asBinder()
+        return IDesktopMode.Stub.asInterface(binder)
     }
 
     private companion object {
