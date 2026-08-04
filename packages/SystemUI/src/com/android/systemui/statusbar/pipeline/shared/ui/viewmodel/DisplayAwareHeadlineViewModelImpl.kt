@@ -37,6 +37,7 @@ import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.notifications.data.repository.ActiveNotificationsStore
 import com.android.systemui.notifications.visualalerts.briefs.domain.interactor.NotificationBriefsInteractor
 import com.android.systemui.notifications.visualalerts.briefs.domain.model.NotificationBriefModel
+import com.android.systemui.notifications.visualalerts.briefs.shared.NotificationBriefs
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.ConnectedDisplaysStatusBarNotificationIconViewStore
@@ -86,22 +87,24 @@ constructor(
         coroutineScope {
             launch { iconViewStore.activate() }
             launch { adapter.chips.collect { delegateViewModel.updateChips(it) } }
-            launch {
-                briefsInteractor.currentBrief.collect { brief ->
-                    delegateViewModel.updateBriefs(
-                        brief?.let {
-                            val cachedExpandable = briefExpandable
-                            val expandable =
-                                if (cachedExpandable?.first != it.key) {
-                                    val newExpandable = Expandable.empty()
-                                    briefExpandable = Pair(it.key, newExpandable)
-                                    newExpandable
-                                } else {
-                                    cachedExpandable.second
-                                }
-                            listOf(briefItem(brief, expandable))
-                        } ?: emptyList()
-                    )
+            if (NotificationBriefs.isEnabled) {
+                launch {
+                    briefsInteractor.currentBrief.collect { brief ->
+                        delegateViewModel.updateBriefs(
+                            brief?.let {
+                                val cachedExpandable = briefExpandable
+                                val expandable =
+                                    if (cachedExpandable?.first != it.key) {
+                                        val newExpandable = Expandable.empty()
+                                        briefExpandable = Pair(it.key, newExpandable)
+                                        newExpandable
+                                    } else {
+                                        cachedExpandable.second
+                                    }
+                                listOf(briefItem(brief, expandable))
+                            } ?: emptyList()
+                        )
+                    }
                 }
             }
             if (HeadlineHunAnimation.isEnabled) {
