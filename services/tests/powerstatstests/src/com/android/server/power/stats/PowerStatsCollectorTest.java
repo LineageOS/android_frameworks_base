@@ -33,20 +33,15 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.PersistableBundle;
 import android.platform.test.annotations.DisabledOnRavenwood;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.power.PowerStatsInternal;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.os.PowerStats;
-import com.android.server.power.optimization.Flags;
 import com.android.server.power.stats.format.PowerStatsLayout;
 
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -62,9 +57,6 @@ public class PowerStatsCollectorTest {
     private PowerStatsCollector mCollector;
     private PowerStats mCollectedStats;
     private PowerStatsUidResolver mUidResolver;
-
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Before
     public void setup() {
@@ -206,7 +198,6 @@ public class PowerStatsCollectorTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_UID_PARENT_ATTRIBUTION_PREVENT_OVERWRITE)
     public void checkUidStatsConsumedEnergy_multiChildUid() throws Exception {
         // Arrange block
         int voltageMv = 3500;

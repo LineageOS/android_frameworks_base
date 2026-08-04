@@ -617,13 +617,8 @@ public abstract class PowerStatsCollector {
             for (EnergyConsumerAttribution attribution : perUid) {
                 long lastEnergy = ENERGY_UNSPECIFIED;
                 int ownerUid = mUidResolver.getOwnerUid(attribution.uid);
-                if (Flags.uidParentAttributionPreventOverwrite()) {
-                    lastEnergy = mLastConsumerEnergyPerUid.get(attribution.uid, ENERGY_UNSPECIFIED);
-                    mLastConsumerEnergyPerUid.put(attribution.uid, attribution.energyUWs);
-                } else {
-                    lastEnergy = mLastConsumerEnergyPerUid.get(ownerUid, ENERGY_UNSPECIFIED);
-                    mLastConsumerEnergyPerUid.put(ownerUid, attribution.energyUWs);
-                }
+                lastEnergy = mLastConsumerEnergyPerUid.get(attribution.uid, ENERGY_UNSPECIFIED);
+                mLastConsumerEnergyPerUid.put(attribution.uid, attribution.energyUWs);
                 if (lastEnergy == ENERGY_UNSPECIFIED) {
                     continue;
                 }
