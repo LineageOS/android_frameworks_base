@@ -430,6 +430,21 @@ int main(int argc, char* argv[]) {
         gBenchmarkReporter->ReportContext(context);
     }
 
+    auto renderer = Properties::getRenderPipelineType();
+    auto rendererName = [renderer] -> const char* {
+        switch (renderer) {
+            case RenderPipelineType::SkiaCpu:
+                return "SkiaCpu";
+            case RenderPipelineType::SkiaGL:
+                return "SkiaGL";
+            case RenderPipelineType::SkiaVulkan:
+                return "SkiaVulkan";
+            default:
+                return "Unknown...?";
+        }
+    };
+    printf("Using renderer: %s\n", rendererName());
+
     for (auto&& test : gRunTests) {
         run(test, gOpts, gBenchmarkReporter.get());
     }

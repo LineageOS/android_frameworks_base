@@ -290,7 +290,10 @@ void RenderThread::requireVkContext() {
     if (vulkanManager().hasVkContext() && mGrContext) {
         return;
     }
-    mVkManager->initialize();
+    if (!mVkManager->initialize()) {
+        LOG_ALWAYS_FATAL("Failed to initialize Vulkan: %s",
+                         VulkanManager::getInitFailedReason().c_str());
+    }
     GrContextOptions options;
     initGrContextOptions(options);
     auto vkDriverVersion = mVkManager->getDriverVersion();
@@ -349,7 +352,14 @@ void RenderThread::dumpGraphicsMemory(int fd, bool includeProfileData) {
 
     String8 cachesOutput;
     mCacheManager->dumpMemoryUsage(cachesOutput, mRenderState);
-    dprintf(fd, "\nPipeline=%s\n%s", pipelineToString(), cachesOutput.c_str());
+    dprintf(fd, "\nPipeline=%s\n", pipelineToString());
+    if (Properties::getRenderPipelineType() == RenderPipelineType::SkiaGL) {
+        const std::string& vkError = VulkanManager::getInitFailedReason();
+        if (!vkError.empty()) {
+            dprintf(fd, "Vulkan initialization failed: %s\n", vkError.c_str());
+        }
+    }
+    dprintf(fd, "%s", cachesOutput.c_str());
     for (auto&& context : mCacheManager->mCanvasContexts) {
         context->visitAllRenderNodes([&](const RenderNode& node) {
             if (node.isTextureView()) {

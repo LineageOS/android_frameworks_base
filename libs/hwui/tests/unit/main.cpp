@@ -81,6 +81,7 @@ static constexpr const char* renderPipelineTypeName(const RenderPipelineType ren
 
 struct Options {
     RenderPipelineType renderer = RenderPipelineType::SkiaGL;
+    bool rendererSpecified = false;
 };
 
 Options parseOptions(int argc, char* argv[]) {
@@ -104,6 +105,7 @@ Options parseOptions(int argc, char* argv[]) {
 
             case LongOpts::Renderer:
                 opts.renderer = parseRenderer(optarg);
+                opts.rendererSpecified = true;
                 break;
         }
     }
@@ -131,8 +133,13 @@ int main(int argc, char* argv[]) {
     Properties::isolatedProcess = true;
 
     auto opts = parseOptions(argc, argv);
-    Properties::overrideRenderPipelineType(opts.renderer);
-    ALOGI("Starting HWUI unit tests with %s pipeline", renderPipelineTypeName(opts.renderer));
+    if (opts.rendererSpecified) {
+        Properties::overrideRenderPipelineType(opts.renderer);
+        ALOGI("Starting HWUI unit tests with %s pipeline (overridden)",
+              renderPipelineTypeName(opts.renderer));
+    } else {
+        ALOGI("Starting HWUI unit tests with default pipeline");
+    }
 
     // Run the tests
     testing::InitGoogleTest(&argc, argv);
