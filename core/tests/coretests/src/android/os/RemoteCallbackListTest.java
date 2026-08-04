@@ -292,6 +292,7 @@ public class RemoteCallbackListTest {
             Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION,
             Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
     })
+    @android.platform.test.annotations.DisabledOnRavenwood(reason = "Test too slow")
     public void testCallbackUnfrozen_Concurrency() throws Exception {
         final CountDownLatch callbackStartedLatch = new CountDownLatch(1);
         final CountDownLatch callbackBlockLatch = new CountDownLatch(1);
