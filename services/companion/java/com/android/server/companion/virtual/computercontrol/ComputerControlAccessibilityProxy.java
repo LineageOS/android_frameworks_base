@@ -14,14 +14,14 @@
  * limitations under the License.
  */
 
-package android.companion.virtual.computercontrol;
+package com.android.server.companion.virtual.computercontrol;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.annotation.AnyThread;
 import android.annotation.CallbackExecutor;
-import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.os.Handler;
 import android.os.SystemClock;
 import android.view.accessibility.AccessibilityDisplayProxy;
@@ -37,10 +37,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * {@link AccessibilityDisplayProxy} for gathering A11y signals for apps running on a
  * {@link ComputerControlSession}, and inferring when the session can be considered stable.
  */
-// TODO: b/524223006 - Move this file to frameworks/base/services/companion/.../computercontrol/
-// and make it package-private again after flags are cleaned up.
-@Hide
-public final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy
+final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy
         implements AutoCloseable {
 
     private final Handler mHandler;
@@ -59,7 +56,7 @@ public final class ComputerControlAccessibilityProxy extends AccessibilityDispla
     @GuardedBy("this")
     private boolean mClosed = false;
 
-    public ComputerControlAccessibilityProxy(int displayId, @NonNull Handler handler) {
+    ComputerControlAccessibilityProxy(int displayId, @NonNull Handler handler) {
         super(displayId, handler::post, getAccessibilityServiceInfos());
 
         mHandler = handler;
@@ -78,7 +75,7 @@ public final class ComputerControlAccessibilityProxy extends AccessibilityDispla
     /**
      * Called when a frame is available for the display.
      */
-    public void onImageAvailable() {
+    public void onFirstFrameReceived() {
         synchronized (this) {
             if (mIsFirstFrameReceived) {
                 return;
@@ -155,7 +152,7 @@ public final class ComputerControlAccessibilityProxy extends AccessibilityDispla
                         // Ensure the listener does not fire after it was changed or removed.
                         if (mStabilitySignalTracker == null
                                 || mStabilitySignalTracker.mStabilityListener != this) {
-                          return;
+                            return;
                         }
                     }
                     executor.execute(runnable);
@@ -319,6 +316,7 @@ public final class ComputerControlAccessibilityProxy extends AccessibilityDispla
         private final Handler mHandler;
         private final long mEventIdleTimeoutMs;
 
+        @Nullable
         private Callback mPendingCallback;
 
         private final Runnable mCallbackExecutor = new Runnable() {

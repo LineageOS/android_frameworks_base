@@ -50,7 +50,6 @@ import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceManager.VirtualDevice;
 import android.companion.virtual.VirtualDeviceParams;
 import android.companion.virtual.audio.VirtualAudioDevice;
-import android.companion.virtual.computercontrol.ComputerControlAccessibilityProxy;
 import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.companion.virtual.computercontrol.ComputerControlUiSnapshot;
@@ -250,7 +249,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     private boolean mPrivacyStateRestricted = false;
 
-    @Nullable
     private final ComputerControlAccessibilityProxy mA11yProxy;
     private final AccessibilityManager mAccessibilityManager;
 
@@ -389,9 +387,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     mStatsController.onSessionActive();
                     setAutofillRestriction(/*restricted= */ true);
                     mSessionTimeoutTimer.resume();
-                    if (mA11yProxy != null) {
-                        mAccessibilityManager.registerDisplayProxy(mA11yProxy);
-                    }
+                    mAccessibilityManager.registerDisplayProxy(mA11yProxy);
                 }
 
                 @Override
@@ -403,9 +399,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     mStatsController.onSessionBlocked(reason);
                     setAutofillRestriction(/*restricted= */ false);
                     mSessionTimeoutTimer.pause();
-                    if (mA11yProxy != null) {
-                        mAccessibilityManager.unregisterDisplayProxy(mA11yProxy);
-                    }
+                    mAccessibilityManager.unregisterDisplayProxy(mA11yProxy);
                 }
 
                 // Shared configuration updates when transitioning between non-closed states.
@@ -726,9 +720,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
         VirtualDevice virtualDevice = null;
         try {
-            final AttributionSource attributionSource = Flags.computerControlSystemOwnedA11yProxy()
-                    ? AttributionSource.myAttributionSource()
-                    : request.attributionSource();
+            final AttributionSource attributionSource = AttributionSource.myAttributionSource();
             virtualDevice = virtualDeviceFactory.createVirtualDevice(
                     request.appToken(), attributionSource, virtualDeviceParams);
             mVirtualDevice = virtualDevice;
@@ -816,12 +808,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     () -> close(CLOSE_REASON_SESSION_TIMED_OUT));
 
             mAccessibilityManager = context.getSystemService(AccessibilityManager.class);
-            if (Flags.computerControlSystemOwnedA11yProxy()) {
-                mA11yProxy = new ComputerControlAccessibilityProxy(mVirtualDisplayId,
-                        new Handler(FgThread.get().getLooper()));
-            } else {
-                mA11yProxy = null;
-            }
+            mA11yProxy = new ComputerControlAccessibilityProxy(mVirtualDisplayId,
+                    new Handler(FgThread.get().getLooper()));
         } catch (RemoteException e) {
             if (virtualDevice != null) {
                 virtualDevice.close();
@@ -1029,14 +1017,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     "Could not find launcher activity for " + packageName);
         }
 
-        final var unstablePeriod = mA11yProxy != null
-                ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
-                : null;
-
         return performAsyncInteraction(receiver,
                 (policy, cb) -> policy.checkStartActivity(intent, options, cb),
                 result -> () -> launchApplicationWithIntent(launchIntent, options, packageName,
-                        result), unstablePeriod);
+                        result));
     }
 
     @Override
@@ -1050,9 +1034,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         }
 
         Bundle startActivityOptions = populateLaunchOptions(options);
-        final var unstablePeriod = mA11yProxy != null
-                ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
-                : null;
 
         return performAsyncInteraction(receiver,
                 (policy, cb) -> policy.checkStartShortcut(packageName, shortcutId, options, cb),
@@ -1081,7 +1062,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     // ComputerControlStats
                     mStatsController.onApplicationLaunched(packageName);
                     result.send(IInteractionResultReceiver.Result.SUCCESS);
-                }, unstablePeriod);
+                });
     }
 
     @Override
@@ -1090,10 +1071,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         final int callingPid = Binder.getCallingPid();
         final int callingUid = Binder.getCallingUid();
 
-        final var unstablePeriod = mA11yProxy != null
-                ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
-                : null;
-
         return performAsyncInteraction(receiver,
                 BYPASS_POLICY_CHECK,
                 result -> () -> {
@@ -1101,16 +1078,13 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                             mVirtualDisplayId, mMainDisplayId, callingPid, callingUid));
                     close(CLOSE_REASON_CALLER_INITIATED);
                     result.send(IInteractionResultReceiver.Result.SUCCESS);
-                }, unstablePeriod);
+                });
     }
 
     @Override
     @Nullable
     public ICancellationSignal tap(@IntRange(from = 0) int x, @IntRange(from = 0) int y,
             IInteractionResultReceiver receiver) throws RemoteException {
-        final var unstablePeriod = mA11yProxy != null
-                ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
-                : null;
         mStatsController.onTap();
         return performAsyncInteraction(receiver,
                 (policy, cb) -> policy.checkTap(x, y, cb),
@@ -1120,7 +1094,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     mVirtualTouchscreen.sendTouchEvent(
                             createTouchEvent(x, y, VirtualTouchEvent.ACTION_UP));
                     result.send(IInteractionResultReceiver.Result.SUCCESS);
-                }, unstablePeriod);
+                });
     }
 
     @Override
@@ -1129,23 +1103,16 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             @IntRange(from = 0) int fromX, @IntRange(from = 0) int fromY,
             @IntRange(from = 0) int toX, @IntRange(from = 0) int toY,
             IInteractionResultReceiver receiver) throws RemoteException {
-        final var unstablePeriod = mA11yProxy != null
-                ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
-                : null;
         mStatsController.onSwipe();
         return performAsyncInteraction(receiver,
                 (policy, cb) -> policy.checkSwipe(fromX, fromY, toX, toY, cb),
-                result -> createSwipeInteraction(result, fromX, fromY, toX, toY, SWIPE_STEPS),
-                unstablePeriod);
+                result -> createSwipeInteraction(result, fromX, fromY, toX, toY, SWIPE_STEPS));
     }
 
     @Override
     @Nullable
     public ICancellationSignal longPress(@IntRange(from = 0) int x, @IntRange(from = 0) int y,
             IInteractionResultReceiver receiver) throws RemoteException {
-        final var unstablePeriod = mA11yProxy != null
-                ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
-                : null;
         int longPressStepCount =
                 (int) Math.ceil(
                         (double) mViewConfiguration.getLongPressTimeoutMillis()
@@ -1153,17 +1120,13 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mStatsController.onLongPress();
         return performAsyncInteraction(receiver,
                 (policy, cb) -> policy.checkLongPress(x, y, cb),
-                result -> createSwipeInteraction(result, x, y, x, y, longPressStepCount),
-                unstablePeriod);
+                result -> createSwipeInteraction(result, x, y, x, y, longPressStepCount));
     }
 
     @Override
     @Nullable
     public ICancellationSignal performAction(@ComputerControlSession.Action int actionCode,
             IInteractionResultReceiver receiver) throws RemoteException {
-        final var unstablePeriod = mA11yProxy != null
-                ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
-                : null;
         mStatsController.onPerformAction(actionCode);
         return performAsyncInteraction(receiver,
                 (policy, cb) -> policy.checkPerformAction(actionCode, cb),
@@ -1179,7 +1142,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                                 + ComputerControlSession.actionToString(actionCode));
                         result.send(IInteractionResultReceiver.Result.FAILED);
                     }
-                }, unstablePeriod);
+                });
     }
 
     @Override
@@ -1291,9 +1254,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private void launchApplicationWithIntent(@NonNull Intent launchIntent,
             @Nullable Bundle options, @NonNull String packageName,
             @Nullable AsyncInteractionResultSender resultSender) {
-        if (mA11yProxy != null) {
-            mA11yProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
-        }
+        mA11yProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
         if (!checkLaunchAllowed(packageName, "launch application")) {
             if (resultSender != null) {
                 resultSender.send(IInteractionResultReceiver.Result.NOT_PERMITTED);
@@ -1493,13 +1454,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @Nullable
     public ICancellationSignal insertText(@NonNull String text, boolean replaceExisting,
             boolean commit, IInteractionResultReceiver receiver) {
-        final var unstablePeriod = mA11yProxy != null
-                ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
-                : null;
         return performAsyncInteraction(receiver,
                 (policy, cb) -> policy.checkInsertText(text, replaceExisting, commit, cb),
-                result -> createInsertTextInteraction(result, text, replaceExisting, commit),
-                unstablePeriod);
+                result -> createInsertTextInteraction(result, text, replaceExisting, commit));
     }
 
     @Nullable
@@ -1870,9 +1827,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         if (listener == null) {
             return;
         }
-        if (mA11yProxy == null) {
-            return;
-        }
         synchronized (mStabilityListenerLock) {
             if (mStabilityListener != null) {
                 throw new IllegalStateException("A stability listener is already set.");
@@ -1919,9 +1873,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         if (listener == null) {
             return;
         }
-        if (mA11yProxy == null) {
-            return;
-        }
         synchronized (mStabilityListenerLock) {
             if (mStabilityListener == null
                     || !mStabilityListener.asBinder().equals(listener.asBinder())) {
@@ -1941,10 +1892,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @Override
     public void requestUiSnapshot(IUiSnapshotResultReceiver receiver) throws RemoteException {
         if (receiver == null) {
-            return;
-        }
-        if (mA11yProxy == null) {
-            receiver.onUiSnapshotResult(null, IInteractionResultReceiver.Result.FAILED);
             return;
         }
         int result = getScreenshotAllowedResult();
@@ -1968,9 +1915,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     @Override
     public void notifyFirstFrameReceived() {
-        if (mA11yProxy != null) {
-            mA11yProxy.onImageAvailable();
-        }
+        mA11yProxy.onFirstFrameReceived();
     }
 
     void close(@ComputerControlSession.SessionCloseReason int closeReason) {
@@ -2016,14 +1961,12 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         if (mAudioCapture != null) {
             mAudioCapture.close();
         }
-        if (mA11yProxy != null) {
-            try {
-                mAccessibilityManager.unregisterDisplayProxy(mA11yProxy);
-            } catch (RuntimeException e) {
-                Slog.e(TAG, "Failed to unregister accessibility display proxy", e);
-            }
-            mA11yProxy.close();
+        try {
+            mAccessibilityManager.unregisterDisplayProxy(mA11yProxy);
+        } catch (RuntimeException e) {
+            Slog.e(TAG, "Failed to unregister accessibility display proxy", e);
         }
+        mA11yProxy.close();
         mVirtualDevice.close(); // closes also the VirtualAudioDevice
         mRequest.appToken().unlinkToDeath(this, 0);
         makeSessionNotificationCancellable();
@@ -2331,9 +2274,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         } else {
             wm.updateViewLayout(mInsetsProviderView, mInsetsProviderLayoutParams);
         }
-        if (mA11yProxy != null) {
-            mA11yProxy.resetStabilityState(UNSTABLE_REASON_INSETS_CHANGE);
-        }
+        mA11yProxy.resetStabilityState(UNSTABLE_REASON_INSETS_CHANGE);
     }
 
     private static WindowManager.LayoutParams createInsetsProviderLayoutParams() {
@@ -2478,11 +2419,11 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             IInteractionResultReceiver clientReceiver,
             BiConsumer<ComputerControlInteractionPolicy, ComputerControlInteractionPolicy.Callback>
                     policyCheck,
-            Function<AsyncInteractionResultSender, AsyncInteraction> interactionBuilder,
-            @Nullable ComputerControlAccessibilityProxy.UnstablePeriod unstablePeriod) {
+            Function<AsyncInteractionResultSender, AsyncInteraction> interactionBuilder) {
         final var displayOnCanceller = new CancellationSignal();
         final var currentInteractionRef = new AtomicReference<AsyncInteraction>();
-        final var unstablePeriodRef = new AtomicReference<>(unstablePeriod);
+        final var unstablePeriodRef = new AtomicReference<>(
+                mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION));
         final var isCompleted = new AtomicBoolean(false);
 
         final AsyncInteractionResultSender sender = (result) -> {
