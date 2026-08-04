@@ -61,6 +61,11 @@ impl IAiSealOdimPayloadService for AiSealOdimPayloadService {
         Ok(format!("{} {}", a, b))
     }
 
+    fn testMemory(&self, _key: &str, _size: i64, _pattern: i64) -> BinderResult<()> {
+        // TODO: use AVF API to access shared memory
+        Ok(())
+    }
+
     fn exit(&self, status: i32) -> BinderResult<()> {
         std::process::exit(status);
     }

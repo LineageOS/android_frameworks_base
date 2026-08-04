@@ -48,6 +48,21 @@ rust_ffi {
     ],
 }
 
+cc_library_shared {
+    name: "libtest_aiseal_odim_jni",
+    srcs: ["jni/android_aiseal_tests_odim_AiSealOdimTestService.cpp"],
+    shared_libs: [
+        "libandroid",
+        "libcutils",
+        "liblog",
+        "libnativewindow",
+    ],
+    header_libs: [
+        "jni_headers",
+        "libnativewindow_headers",
+    ],
+}
+
 android_test_helper_app {
     name: "AiSealTestHelperAppOdim",
     srcs: ["java/**/*.java"],
@@ -58,7 +73,10 @@ android_test_helper_app {
         "odim_aidl_interface-java",
     ],
     sdk_version: "system_current",
-    jni_libs: ["libtest_aiseal_odim_payload"],
+    jni_libs: [
+        "libtest_aiseal_odim_jni",
+        "libtest_aiseal_odim_payload",
+    ],
     jni_uses_platform_apis: true,
     use_embedded_native_libs: true,
     compile_multilib: "first",
