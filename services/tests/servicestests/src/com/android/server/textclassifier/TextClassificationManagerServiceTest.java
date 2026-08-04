@@ -188,7 +188,7 @@ public class TextClassificationManagerServiceTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH)
+    @DisableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH_V2)
     public void testNormalFlow_success() throws Exception {
         createService(true);
         TextSelection.Request request = createRequest();
@@ -214,7 +214,7 @@ public class TextClassificationManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH)
+    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH_V2)
     public void testPccServiceCrash_cooldownBlocksBind_failsFast() throws Exception {
         createService(true); // PCC = true
         TextSelection.Request request = createRequest();
@@ -250,7 +250,7 @@ public class TextClassificationManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH)
+    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH_V2)
     public void testPccServiceCrash_cooldownExpired_reconnectsSuccessfully() throws Exception {
         createService(true); // PCC = true
         TextSelection.Request request = createRequest();
@@ -287,7 +287,7 @@ public class TextClassificationManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH)
+    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH_V2)
     public void testNonPccServiceCrash_noCooldown_rebindsImmediately() throws Exception {
         createService(false); // PCC = false (Exempt)
         TextSelection.Request request = createRequest();
@@ -315,7 +315,7 @@ public class TextClassificationManagerServiceTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH)
+    @DisableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH_V2)
     public void testPccServiceCrash_flagDisabled_noCooldown_rebindsImmediately() throws Exception {
         createService(true); // PCC = true, but FLAG = disabled
         TextSelection.Request request = createRequest();
@@ -343,7 +343,7 @@ public class TextClassificationManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH)
+    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH_V2)
     public void testNonBindingRequest_doesNotTriggerCooldown() throws Exception {
         createService(true); // PCC = true
         TextClassificationSessionId sessionId = createSessionId();

@@ -48,11 +48,22 @@ flag {
     }
 }
 
+# Deprecated: Do not use. Superseded by implement_backoff_on_pcc_service_crash_v2.
 flag {
     name: "implement_backoff_on_pcc_service_crash"
     namespace: "private_compute"
     description: "Defer unbinding private compute services on crash to allow auto-restart and backoff."
     bug: "507736524"
+}
+
+flag {
+    name: "implement_backoff_on_pcc_service_crash_v2"
+    namespace: "private_compute"
+    description: "Defer unbinding private compute services on crash to allow auto-restart and backoff."
+    bug: "507736524"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {

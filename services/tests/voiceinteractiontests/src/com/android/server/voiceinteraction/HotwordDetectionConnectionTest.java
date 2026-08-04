@@ -146,7 +146,7 @@ public class HotwordDetectionConnectionTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH)
+    @DisableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH_V2)
     public void testBackoffDisabled_whenFlagOffAndNotPcc() {
         HotwordDetectionConnection connection =
                 createHotwordDetectionConnection(SERVICE_TYPE_ISOLATED);
@@ -158,7 +158,7 @@ public class HotwordDetectionConnectionTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH)
+    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH_V2)
     public void testBackoffDisabled_whenFlagOnAndNotPcc() {
         HotwordDetectionConnection connection =
                 createHotwordDetectionConnection(SERVICE_TYPE_ISOLATED);
@@ -170,7 +170,7 @@ public class HotwordDetectionConnectionTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH)
+    @DisableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH_V2)
     public void testBackoffDisabled_whenFlagOffAndPcc() {
         HotwordDetectionConnection connection =
                 createHotwordDetectionConnection(SERVICE_TYPE_PCC);
@@ -182,7 +182,7 @@ public class HotwordDetectionConnectionTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH)
+    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH_V2)
     public void testBackoffEnabled_whenFlagOnAndPcc() {
         HotwordDetectionConnection connection =
                 createHotwordDetectionConnection(SERVICE_TYPE_PCC);
@@ -193,7 +193,7 @@ public class HotwordDetectionConnectionTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH)
+    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH_V2)
     public void testCooldown_notActiveInitially() {
         HotwordDetectionConnection connection = createHotwordDetectionConnection(SERVICE_TYPE_PCC);
         HotwordDetectionConnection.ServiceConnection serviceConnection =
@@ -203,7 +203,7 @@ public class HotwordDetectionConnectionTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH)
+    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH_V2)
     public void testCooldown_activeOnCrash() {
         HotwordDetectionConnection connection = createHotwordDetectionConnection(SERVICE_TYPE_PCC);
         HotwordDetectionConnection.ServiceConnection serviceConnection =
@@ -216,7 +216,7 @@ public class HotwordDetectionConnectionTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH)
+    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH_V2)
     public void testCooldown_resetsOnReconnect() {
         HotwordDetectionConnection connection = createHotwordDetectionConnection(SERVICE_TYPE_PCC);
         HotwordDetectionConnection.ServiceConnection serviceConnection =
@@ -235,7 +235,7 @@ public class HotwordDetectionConnectionTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH)
+    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH_V2)
     public void testCooldown_persistsAcrossInnerServiceConnectionInstances() {
         HotwordDetectionConnection connection = createHotwordDetectionConnection(SERVICE_TYPE_PCC);
         HotwordDetectionConnection.ServiceConnection serviceConnection1 =
@@ -254,7 +254,7 @@ public class HotwordDetectionConnectionTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH)
+    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH_V2)
     public void testVisualQueryCooldown_activeOnCrash() {
         HotwordDetectionConnection connection = createHotwordDetectionConnection(SERVICE_TYPE_PCC);
         HotwordDetectionConnection.ServiceConnection serviceConnection =
@@ -267,7 +267,7 @@ public class HotwordDetectionConnectionTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH)
+    @EnableFlags(Flags.FLAG_IMPLEMENT_BACKOFF_ON_PCC_SERVICE_CRASH_V2)
     public void testVisualQueryCooldown_resetsOnReconnect() {
         HotwordDetectionConnection connection = createHotwordDetectionConnection(SERVICE_TYPE_PCC);
         HotwordDetectionConnection.ServiceConnection serviceConnection =

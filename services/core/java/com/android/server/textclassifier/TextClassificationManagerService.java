@@ -16,7 +16,7 @@
 
 package com.android.server.textclassifier;
 
-import static android.app.privatecompute.flags.Flags.implementBackoffOnPccServiceCrash;
+import static android.app.privatecompute.flags.Flags.implementBackoffOnPccServiceCrashV2;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -929,7 +929,7 @@ public final class TextClassificationManagerService extends ITextClassifierServi
             for (ServiceState serviceState : getAllServiceStatesLocked()) {
                 if (serviceState.mConnection != null) {
                     serviceState.mConnection.cleanupService();
-                    if (serviceState.mIsPccService && implementBackoffOnPccServiceCrash()) {
+                    if (serviceState.mIsPccService && implementBackoffOnPccServiceCrashV2()) {
                         serviceState.mLastDisconnectTime = 0; // Avoid cooldown on voluntary unbind
                         serviceState.mLastCrashTime = 0;
                     }
@@ -1175,7 +1175,7 @@ public final class TextClassificationManagerService extends ITextClassifierServi
             if (isBoundLocked() || mBinding) {
                 return false;
             }
-            if (mLastCrashTime > 0 && mIsPccService && implementBackoffOnPccServiceCrash()) {
+            if (mLastCrashTime > 0 && mIsPccService && implementBackoffOnPccServiceCrashV2()) {
                 long timeSinceDisconnect = mElapsedRealtimeSupplier.get() - mLastCrashTime;
                 if (timeSinceDisconnect < mSettings.getStabilityCooldownDurationMs()) {
                     return true;
@@ -1195,7 +1195,7 @@ public final class TextClassificationManagerService extends ITextClassifierServi
                 Slog.v(LOG_TAG, "Unbinding " + mBoundComponentName + " for " + mUserId);
                 mContext.unbindService(mConnection);
                 mConnection.cleanupService();
-                if (mIsPccService && implementBackoffOnPccServiceCrash()) {
+                if (mIsPccService && implementBackoffOnPccServiceCrashV2()) {
                     mLastDisconnectTime = 0; // Avoid cooldown on voluntary unbind
                     mLastCrashTime = 0;
                 }
@@ -1212,7 +1212,7 @@ public final class TextClassificationManagerService extends ITextClassifierServi
                 return true;
             }
 
-            if (mIsPccService && implementBackoffOnPccServiceCrash()) {
+            if (mIsPccService && implementBackoffOnPccServiceCrashV2()) {
                 // The stability cooldown has expired, so we are
                 // initiating a new bind. However, because more than PENDING_REQUEST_TIMEOUT_MS
                 // have passed since the crash, the framework's pending request timeout check
