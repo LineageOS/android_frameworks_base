@@ -53,6 +53,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.Flags;
 import android.content.pm.PackageManager;
 import android.content.pm.SharedLibraryInfo;
+import android.content.pm.SignedPackage;
 import android.content.pm.SuspendDialogInfo;
 import android.content.pm.UserInfo;
 import android.content.pm.UserPackage;
@@ -1588,6 +1589,33 @@ public class PackageManagerSettingsTests {
         assertThat(settings.readLPw(computer, createFakeUsers()), is(true));
         assertThat(settings.getPackageLPr(PACKAGE_NAME_1).getAppMetadataSource(),
                 is(PackageManager.APP_METADATA_SOURCE_INSTALLER));
+    }
+
+    @Test
+    public void testWriteReadRegisteredAppStore() {
+        Settings settings = makeSettings();
+        PackageSetting packageSetting = createPackageSetting(PACKAGE_NAME_1);
+        packageSetting.setAppId(Process.FIRST_APPLICATION_UID);
+        packageSetting.setPkg(PackageImpl.forTesting(PACKAGE_NAME_1).hideAsParsed()
+                .setUid(packageSetting.getAppId())
+                .hideAsFinal());
+
+        SignedPackage appStore = SignedPackage.createWithCertificateDigestHistory(
+                "com.example.appstore", List.of(new byte[] { 1, 2, 3 }));
+        InstallSource installSource = new InstallSource.Builder()
+                .setRegisteredAppStore(appStore)
+                .setRegisteredAppStoreClaimedUpdateOwner(true)
+                .build();
+        packageSetting.setInstallSource(installSource);
+        settings.mPackages.put(PACKAGE_NAME_1, packageSetting);
+
+        settings.writeLPr(computer, /*sync=*/true);
+        settings.mPackages.clear();
+
+        assertThat(settings.readLPw(computer, createFakeUsers()), is(true));
+        InstallSource readSource = settings.getPackageLPr(PACKAGE_NAME_1).getInstallSource();
+        assertThat(readSource.mRegisteredAppStore, is(appStore));
+        assertThat(readSource.mRegisteredAppStoreClaimedUpdateOwner, is(true));
     }
 
     @Test

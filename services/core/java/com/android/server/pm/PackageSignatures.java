@@ -18,6 +18,7 @@ package com.android.server.pm;
 
 import android.annotation.NonNull;
 import android.content.pm.Signature;
+import android.content.pm.SignedPackage;
 import android.content.pm.SigningDetails;
 import android.content.pm.SigningDetails.SignatureSchemeMinorVersion;
 import android.content.pm.SigningDetails.SignatureSchemeVersion;
@@ -34,6 +35,8 @@ import org.xmlpull.v1.XmlPullParserException;
 import java.io.IOException;
 import java.security.cert.CertificateException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 class PackageSignatures {
 
@@ -43,6 +46,31 @@ class PackageSignatures {
     private byte[][] mSignaturesSha256Digests;
     // Cached SHA-256 digests of the past signing certificates. Initialized lazily on read.
     private byte[][] mPastSigningCertificatesSha256Digests;
+
+    /**
+     * Creates a {@link SignedPackage} for the given package name using this package's
+     * signing lineage (past signing certificates followed by active signatures, ordered
+     * from oldest to newest).
+     */
+    @NonNull
+    SignedPackage toSignedPackage(@NonNull String packageName) {
+        final byte[][] pastDigests = getPastSigningCertificatesSha256Digests();
+        final byte[][] activeDigests = getSignaturesSha256Digests();
+        List<byte[]> certDigestHistory = null;
+        if (pastDigests != null || activeDigests != null) {
+            certDigestHistory = new ArrayList<>();
+            if (pastDigests != null) {
+                certDigestHistory.addAll(Arrays.asList(pastDigests));
+            }
+            if (activeDigests != null) {
+                certDigestHistory.addAll(Arrays.asList(activeDigests));
+            }
+        }
+        return certDigestHistory != null && !certDigestHistory.isEmpty()
+                ? SignedPackage.createWithCertificateDigestHistory(
+                        packageName, certDigestHistory)
+                : new SignedPackage(packageName, (byte[]) null);
+    }
 
     @NonNull SigningDetails getSigningDetails() {
         return mSigningDetails;

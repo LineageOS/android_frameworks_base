@@ -21,6 +21,7 @@ import static android.os.Process.INVALID_UID;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.pm.PackageInstaller;
+import android.content.pm.SignedPackage;
 
 import com.android.internal.util.Preconditions;
 
@@ -39,6 +40,26 @@ public final class InstallSource {
 
     /** We also memoize this case because it is common - all un-updated system apps. */
     private static final InstallSource EMPTY_ORPHANED = new Builder().setIsOrphaned(true).build();
+
+    /**
+     * If the app was never installed before, and it was first installed by a registered app store,
+     * this is the SignedPackage of the registered app store.
+     * <p>
+     * Unlike other fields in this class, this field (and
+     * {@link #mRegisteredAppStoreClaimedUpdateOwner}) is preserved through app updates, even if
+     * the registered app store is uninstalled.
+     */
+    @Nullable
+    final SignedPackage mRegisteredAppStore;
+
+    /**
+     * Indicates whether the registered app store claimed update ownership when it first installed
+     * this app.
+     * <p>
+     * Unlike other fields in this class, this field (and {@link #mRegisteredAppStore}) is
+     * preserved through app updates, even if the registered app store is uninstalled.
+     */
+    final boolean mRegisteredAppStoreClaimedUpdateOwner;
 
     /**
      * The package that requested the installation, if known. May not correspond to a currently
@@ -152,7 +173,9 @@ public final class InstallSource {
             @Nullable String installerAttributionTag, boolean isOrphaned,
             boolean isInitiatingPackageUninstalled,
             @Nullable PackageSignatures initiatingPackageSignatures,
-            int packageSource) {
+            int packageSource,
+            @Nullable SignedPackage registeredAppStore,
+            boolean registeredAppStoreClaimedUpdateOwner) {
         if (initiatingPackageName == null) {
             Preconditions.checkArgument(initiatingPackageSignatures == null);
             Preconditions.checkArgument(!isInitiatingPackageUninstalled);
@@ -169,6 +192,8 @@ public final class InstallSource {
         mIsInitiatingPackageUninstalled = isInitiatingPackageUninstalled;
         mInitiatingPackageSignatures = initiatingPackageSignatures;
         mPackageSource = packageSource;
+        mRegisteredAppStore = registeredAppStore;
+        mRegisteredAppStoreClaimedUpdateOwner = registeredAppStoreClaimedUpdateOwner;
     }
 
     /**
@@ -235,6 +260,23 @@ public final class InstallSource {
         }
         return new Builder(this)
                 .setInitiatingPackageSignatures(signatures)
+                .build();
+    }
+
+    /**
+     * Return an InstallSource the same as this one except with the specified
+     * {@link #mRegisteredAppStore} and {@link #mRegisteredAppStoreClaimedUpdateOwner}.
+     */
+    InstallSource setRegisteredAppStore(@NonNull SignedPackage registeredAppStore,
+            boolean registeredAppStoreClaimedUpdateOwner) {
+        Objects.requireNonNull(registeredAppStore);
+        if (Objects.equals(registeredAppStore, mRegisteredAppStore)
+                && registeredAppStoreClaimedUpdateOwner == mRegisteredAppStoreClaimedUpdateOwner) {
+            return this;
+        }
+        return new Builder(this)
+                .setRegisteredAppStore(registeredAppStore)
+                .setRegisteredAppStoreClaimedUpdateOwner(registeredAppStoreClaimedUpdateOwner)
                 .build();
     }
 
@@ -315,6 +357,8 @@ public final class InstallSource {
         private boolean mIsOrphaned;
         private boolean mIsInitiatingPackageUninstalled;
         private int mPackageSource = PackageInstaller.PACKAGE_SOURCE_UNSPECIFIED;
+        @Nullable private SignedPackage mRegisteredAppStore;
+        private boolean mRegisteredAppStoreClaimedUpdateOwner;
 
         public Builder() {}
 
@@ -332,6 +376,8 @@ public final class InstallSource {
             mIsOrphaned = source.mIsOrphaned;
             mIsInitiatingPackageUninstalled = source.mIsInitiatingPackageUninstalled;
             mPackageSource = source.mPackageSource;
+            mRegisteredAppStore = source.mRegisteredAppStore;
+            mRegisteredAppStoreClaimedUpdateOwner = source.mRegisteredAppStoreClaimedUpdateOwner;
         }
 
         /** Sets initiating package name. */
@@ -407,6 +453,19 @@ public final class InstallSource {
             return this;
         }
 
+        /** Sets registered app store. */
+        public Builder setRegisteredAppStore(@Nullable SignedPackage registeredAppStore) {
+            mRegisteredAppStore = registeredAppStore;
+            return this;
+        }
+
+        /** Sets whether registered app store claimed update owner. */
+        public Builder setRegisteredAppStoreClaimedUpdateOwner(
+                boolean registeredAppStoreClaimedUpdateOwner) {
+            mRegisteredAppStoreClaimedUpdateOwner = registeredAppStoreClaimedUpdateOwner;
+            return this;
+        }
+
         /** Builds the {@link InstallSource}. */
         public InstallSource build() {
             final String initiatingPackageName = intern(mInitiatingPackageName);
@@ -414,6 +473,7 @@ public final class InstallSource {
             final String installerPackageName = intern(mInstallerPackageName);
             final String originalInstallerPackageName = intern(mOriginalInstallerPackageName);
             final String updateOwnerPackageName = intern(mUpdateOwnerPackageName);
+            final SignedPackage registeredAppStore = mRegisteredAppStore;
 
             if (initiatingPackageName == null && originatingPackageName == null
                     && installerPackageName == null && originalInstallerPackageName == null
@@ -421,7 +481,9 @@ public final class InstallSource {
                     && mInitiatingPackageSignatures == null
                     && !mIsInitiatingPackageUninstalled
                     && mPackageSource == PackageInstaller.PACKAGE_SOURCE_UNSPECIFIED
-                    && mOriginalInstallerUid == INVALID_UID) {
+                    && mOriginalInstallerUid == INVALID_UID
+                    && registeredAppStore == null
+                    && !mRegisteredAppStoreClaimedUpdateOwner) {
                 if (EMPTY != null && EMPTY_ORPHANED != null) {
                     return mIsOrphaned ? EMPTY_ORPHANED : EMPTY;
                 }
@@ -430,7 +492,8 @@ public final class InstallSource {
                     installerPackageName, mInstallerPackageUid, mOriginalInstallerUid,
                     originalInstallerPackageName, updateOwnerPackageName,
                     mInstallerAttributionTag, mIsOrphaned, mIsInitiatingPackageUninstalled,
-                    mInitiatingPackageSignatures, mPackageSource);
+                    mInitiatingPackageSignatures, mPackageSource, registeredAppStore,
+                    mRegisteredAppStoreClaimedUpdateOwner);
         }
     }
 }
