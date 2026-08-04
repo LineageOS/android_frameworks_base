@@ -199,7 +199,7 @@ public:
     DeferredLayerUpdater* createTextureLayer();
 
     void stopDrawing();
-    void notifyFramePending();
+    void notifyFramePending(HintSessionWrapper::CpuLoadResetReason reason);
     void notifyNoFrame();
     void notifyFrameVsyncId(int64_t vsyncId);
 

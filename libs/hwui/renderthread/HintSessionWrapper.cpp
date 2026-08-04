@@ -184,14 +184,17 @@ void HintSessionWrapper::sendCpuLoadResetHint(CpuLoadResetReason reason) {
         return;
     }
     nsecs_t now = systemTime();
-    // We send CPU_LOAD_RESET if:
-    // * The hint cooldown has passed (ensuring we don't send the hint too frequently) and
-    // * We haven't sent a CPU_LOAD_RESET hint since the last work duration report or
-    // * We've only sent one CPU_LOAD_RESET and the hint reason in PointerMove. This last case
+    // We send CPU_LOAD_RESET if the hint cooldown has passed (ensuring we don't send the hint too
+    // frequently) and one of the following is true:
+    // * We haven't sent a CPU_LOAD_RESET hint since the last work duration report
+    // * We've only sent one CPU_LOAD_RESET and the hint reason is PointerMove. This last case
     //   helps ensure we send CPU_LOAD_RESET before rendering during slow scroll events.
+    // * The hint reason is FirstFrame. We need this condition because the current
+    //   delayedDestruction logic is racy. There's no guarantee the hint session state will have
+    //   been reset when an app hot starts.
     bool isHintCooldownExpired = now - mLastUpdate > kResetHintTimeout;
     bool isUnderMaxResetLimit =
-            mResetsSinceLastReport == 0 ||
+            mResetsSinceLastReport == 0 || reason == CpuLoadResetReason::FirstFrame ||
             (mResetsSinceLastReport == 1 && reason == CpuLoadResetReason::PointerMove);
     if (isHintCooldownExpired && isUnderMaxResetLimit) {
         ++mResetsSinceLastReport;

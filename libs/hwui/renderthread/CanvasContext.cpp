@@ -662,11 +662,11 @@ void CanvasContext::stopDrawing() {
     mGenerationID++;
 }
 
-void CanvasContext::notifyFramePending() {
+void CanvasContext::notifyFramePending(HintSessionWrapper::CpuLoadResetReason reason) {
     ATRACE_CALL();
     mPendingVsyncId = VSYNC_ID_UNKNOWN;
     mRenderThread.pushBackFrameCallback(this);
-    sendCpuLoadResetHint(HintSessionWrapper::CpuLoadResetReason::Other);
+    sendCpuLoadResetHint(reason);
 }
 
 void CanvasContext::notifyNoFrame() {

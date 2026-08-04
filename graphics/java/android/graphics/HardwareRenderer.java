@@ -161,11 +161,15 @@ public class HardwareRenderer {
     public static final int CPU_LOAD_RESET_REASON_POINTER_MOVE = 1;
 
     @Hide
+    public static final int CPU_LOAD_RESET_REASON_FIRST_FRAME = 2;
+
+    @Hide
     @IntDef(
             prefix = {"CPU_LOAD_RESET_REASON_"},
             value = {
                 CPU_LOAD_RESET_REASON_OTHER,
-                CPU_LOAD_RESET_REASON_POINTER_MOVE
+                CPU_LOAD_RESET_REASON_POINTER_MOVE,
+                CPU_LOAD_RESET_REASON_FIRST_FRAME
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface CpuLoadResetReason {}
@@ -759,7 +763,18 @@ public class HardwareRenderer {
      * happen as the renderer wants to avoid producing more than one frame per vsync signal.
      */
     public void notifyFramePending() {
-        nNotifyFramePending(mNativeProxy);
+        nNotifyFramePending(mNativeProxy, CPU_LOAD_RESET_REASON_OTHER);
+    }
+
+    /**
+     * See {@link #notifyFramePending()}.
+     *
+     * @param reason The reason for notifying the renderer of a pending frame. Used to determine if
+     * a CPU performance hint should be sent.
+     */
+    @Hide
+    public void notifyFramePending(@CpuLoadResetReason int reason) {
+        nNotifyFramePending(mNativeProxy, reason);
     }
 
     /**
@@ -1878,7 +1893,7 @@ public class HardwareRenderer {
 
     private static native void nStopDrawing(long nativeProxy);
 
-    private static native void nNotifyFramePending(long nativeProxy);
+    private static native void nNotifyFramePending(long nativeProxy, int reason);
 
     private static native void nNotifyNoFrame(long nativeProxy);
 
