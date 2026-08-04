@@ -143,6 +143,7 @@ import com.android.server.power.optimization.Flags;
 import com.android.server.power.stats.counters.TimeBase;
 import com.android.server.power.stats.counters.TimeBaseObs;
 import com.android.server.power.stats.format.MobileRadioPowerStatsLayout;
+import com.android.server.power.stats.format.PowerStatsLayout;
 
 import libcore.util.EmptyArray;
 
@@ -10457,6 +10458,24 @@ public class BatteryStatsImpl extends BatteryStats {
         if (stats.durationMs > 0) {
             synchronized (this) {
                 mHistory.recordPowerStats(elapsedRealtimeMs, uptimeMs, stats);
+
+                ControllerActivityCounterImpl counter = switch (stats.descriptor.powerComponentId) {
+                    case BatteryConsumer.POWER_COMPONENT_MOBILE_RADIO -> mModemActivity;
+                    case BatteryConsumer.POWER_COMPONENT_WIFI -> mWifiActivity;
+                    case BatteryConsumer.POWER_COMPONENT_BLUETOOTH -> mBluetoothActivity;
+                    default -> null;
+                };
+
+                if (counter != null) {
+                    PowerStatsLayout layout = new PowerStatsLayout(stats.descriptor);
+                    long chargeMaMs = 0;
+                    for (int i = 0; i < layout.getEnergyConsumerCount(); i++) {
+                        chargeMaMs += layout.getConsumedEnergy(stats.stats, i);
+                    }
+                    if (chargeMaMs > 0) {
+                        counter.getMonitoredRailChargeConsumedMaMs().addCountLocked(chargeMaMs);
+                    }
+                }
             }
         }
     }
@@ -11675,6 +11694,7 @@ public class BatteryStatsImpl extends BatteryStats {
                 // Converting uWs to mAms.
                 // Conversion: (uWs * (1000ms / 1s) * (1mW / 1000uW)) / mV = mAms
                 long monitoredRailChargeConsumedMaMs = mTmpRailStats != null && opVolt != 0
+                        && !mWifiPowerStatsCollector.isEnabled()
                         ? (long) (mTmpRailStats.getWifiTotalEnergyUseduWs() / opVolt)
                         : 0L;
                 mWifiActivity.getMonitoredRailChargeConsumedMaMs().addCountLocked(
@@ -11780,13 +11800,17 @@ public class BatteryStatsImpl extends BatteryStats {
                     mModemActivity.getPowerCounter().addCountLocked((long) energyUsed);
                     // Converting uWs to mAms.
                     // Conversion: (uWs * (1000ms / 1s) * (1mW / 1000uW)) / mV = mAms
-                    long monitoredRailChargeConsumedMaMs =
-                            (long) (mTmpRailStats.getCellularTotalEnergyUseduWs() / opVolt);
+                    long monitoredRailChargeConsumedMaMs = mTmpRailStats != null && opVolt != 0
+                            && !mMobileRadioPowerStatsCollector.isEnabled()
+                            ? (long) (mTmpRailStats.getCellularTotalEnergyUseduWs() / opVolt)
+                            : 0L;
                     mModemActivity.getMonitoredRailChargeConsumedMaMs().addCountLocked(
                             monitoredRailChargeConsumedMaMs);
                     mHistory.recordWifiConsumedCharge(elapsedRealtimeMs, uptimeMs,
                             (monitoredRailChargeConsumedMaMs / MILLISECONDS_IN_HOUR));
-                    mTmpRailStats.resetCellularTotalEnergyUsed();
+                    if (mTmpRailStats != null) {
+                        mTmpRailStats.resetCellularTotalEnergyUsed();
+                    }
                 }
 
                 incrementPerRatDataLocked(deltaInfo, elapsedRealtimeMs);
