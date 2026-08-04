@@ -101,6 +101,9 @@ public class ExternalStorageProvider extends FileSystemProvider {
 
     public static final String AUTHORITY = DocumentsContract.EXTERNAL_STORAGE_PROVIDER_AUTHORITY;
 
+    private static final String EXTRA_URI = "uri";
+    private static final String EXTRA_URI_PERMISSIONS = "uriPermissions";
+
     private static final Uri BASE_URI =
             new Uri.Builder().scheme(ContentResolver.SCHEME_CONTENT).authority(AUTHORITY).build();
 
@@ -150,8 +153,7 @@ public class ExternalStorageProvider extends FileSystemProvider {
         public String volumeName;
     }
 
-    private static final String ROOT_ID_PRIMARY_EMULATED =
-            DocumentsContract.EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID;
+    private static final String ROOT_ID_PRIMARY_EMULATED = "primary";
 
     private static final String GET_DOCUMENT_URI_CALL = "get_document_uri";
     private static final String GET_MEDIA_URI_CALL = "get_media_uri";
@@ -1057,16 +1059,15 @@ public class ExternalStorageProvider extends FileSystemProvider {
                     // All callers must go through MediaProvider
                     getContext().enforceCallingPermission(
                             android.Manifest.permission.WRITE_MEDIA_STORAGE, TAG);
-
-                    final Uri fileUri = extras.getParcelable(DocumentsContract.EXTRA_URI);
-                    final List<UriPermission> accessUriPermissions = extras
-                            .getParcelableArrayList(DocumentsContract.EXTRA_URI_PERMISSIONS);
+                    final Uri fileUri = extras.getParcelable(EXTRA_URI);
+                    final List<UriPermission> accessUriPermissions =
+                            extras.getParcelableArrayList(EXTRA_URI_PERMISSIONS);
 
                     final String path = fileUri.getPath();
                     try {
                         final Bundle out = new Bundle();
                         final Uri uri = getDocumentUri(path, accessUriPermissions);
-                        out.putParcelable(DocumentsContract.EXTRA_URI, uri);
+                        out.putParcelable(EXTRA_URI, uri);
                         return out;
                     } catch (FileNotFoundException e) {
                         throw new IllegalStateException("File in " + path + " is not found.", e);
@@ -1077,12 +1078,12 @@ public class ExternalStorageProvider extends FileSystemProvider {
                     getContext().enforceCallingPermission(
                             android.Manifest.permission.WRITE_MEDIA_STORAGE, TAG);
 
-                    final Uri documentUri = extras.getParcelable(DocumentsContract.EXTRA_URI);
+                    final Uri documentUri = extras.getParcelable(EXTRA_URI);
                     final String docId = DocumentsContract.getDocumentId(documentUri);
                     try {
                         final Bundle out = new Bundle();
                         final Uri uri = Uri.fromFile(getFileForDocId(docId, true));
-                        out.putParcelable(DocumentsContract.EXTRA_URI, uri);
+                        out.putParcelable(EXTRA_URI, uri);
                         return out;
                     } catch (FileNotFoundException e) {
                         throw new IllegalStateException(e);

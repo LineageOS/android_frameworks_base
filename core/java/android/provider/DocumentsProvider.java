@@ -813,7 +813,10 @@ public abstract class DocumentsProvider extends ContentProvider {
             throws FileNotFoundException {
         Preconditions.checkNotNull(rootId, "rootId can not be null");
         Preconditions.checkNotNull(queryArgs, "queryArgs can not be null");
-        return querySearchDocuments(rootId, DocumentsContract.getSearchDocumentsQuery(queryArgs),
+        return querySearchDocuments(
+                rootId,
+                queryArgs.getString(
+                        DocumentsContract.QUERY_ARG_DISPLAY_NAME, /* defaultValue= */ ""),
                 projection);
     }
 
@@ -907,7 +910,8 @@ public abstract class DocumentsProvider extends ContentProvider {
         Preconditions.checkNotNull(queryArgs, "queryArgs can not be null");
         return querySearchDocuments(
                 parentDocumentId,
-                DocumentsContract.getSearchDocumentsQuery(queryArgs),
+                queryArgs.getString(
+                        DocumentsContract.QUERY_ARG_DISPLAY_NAME, /* defaultValue= */ ""),
                 projection,
                 signal);
     }

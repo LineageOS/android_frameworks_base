@@ -27,12 +27,14 @@ import android.annotation.Nullable;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.MimeTypeFilter;
 import android.content.pm.PackageManager;
 import android.content.res.AssetFileDescriptor;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.database.MatrixCursor.RowBuilder;
 import android.graphics.Point;
+import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
@@ -816,7 +818,7 @@ public abstract class FileSystemProvider extends DocumentsProvider {
             }
         }
 
-        final String[] handledQueryArgs = DocumentsContract.getHandledQueryArguments(queryArgs);
+        final String[] handledQueryArgs = getHandledQueryArguments(queryArgs);
         if (handledQueryArgs.length > 0) {
             final Bundle extras = new Bundle();
             extras.putStringArray(ContentResolver.EXTRA_HONORED_ARGS, handledQueryArgs);
@@ -950,8 +952,83 @@ public abstract class FileSystemProvider extends DocumentsProvider {
             final String extension = fileName.substring(dotPos + 1);
             fileMimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
         }
-        return DocumentsContract.matchSearchQueryArguments(queryArgs, fileName, fileMimeType,
-                file.lastModified(), file.length());
+        return matchSearchQueryArguments(
+                queryArgs, fileName, fileMimeType, file.lastModified(), file.length());
+    }
+
+    protected final boolean matchSearchQueryArguments(
+            Bundle queryArgs, String displayName, String mimeType, long lastModified, long size) {
+        if (queryArgs == null) {
+            return true;
+        }
+
+        final String argDisplayName =
+                queryArgs.getString(DocumentsContract.QUERY_ARG_DISPLAY_NAME, "");
+        if (!argDisplayName.isEmpty()) {
+            if (!displayName.toLowerCase().contains(argDisplayName.toLowerCase())) {
+                return false;
+            }
+        }
+
+        final long argFileSize =
+                queryArgs.getLong(
+                        DocumentsContract.QUERY_ARG_FILE_SIZE_OVER, -1 /* defaultValue */);
+        if (argFileSize != -1 && size < argFileSize) {
+            return false;
+        }
+
+        final long argLastModified =
+                queryArgs.getLong(
+                        DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER, -1 /* defaultValue */);
+        if (argLastModified != -1 && lastModified < argLastModified) {
+            return false;
+        }
+
+        final String[] argMimeTypes =
+                queryArgs.getStringArray(DocumentsContract.QUERY_ARG_MIME_TYPES);
+        if (argMimeTypes != null && argMimeTypes.length > 0) {
+            mimeType = Intent.normalizeMimeType(mimeType);
+            for (String type : argMimeTypes) {
+                if (MimeTypeFilter.matches(mimeType, Intent.normalizeMimeType(type))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return true;
+    }
+
+    protected final String[] getHandledQueryArguments(Bundle queryArgs) {
+        if (queryArgs == null) {
+            return new String[0];
+        }
+
+        final java.util.ArrayList<String> args = new java.util.ArrayList<>();
+
+        if (queryArgs.keySet().contains(DocumentsContract.QUERY_ARG_EXCLUDE_MEDIA)) {
+            args.add(DocumentsContract.QUERY_ARG_EXCLUDE_MEDIA);
+        }
+
+        if (queryArgs.keySet().contains(DocumentsContract.QUERY_ARG_DISPLAY_NAME)) {
+            args.add(DocumentsContract.QUERY_ARG_DISPLAY_NAME);
+        }
+
+        if (queryArgs.keySet().contains(DocumentsContract.QUERY_ARG_FILE_SIZE_OVER)) {
+            args.add(DocumentsContract.QUERY_ARG_FILE_SIZE_OVER);
+        }
+
+        if (queryArgs.keySet().contains(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER)) {
+            args.add(DocumentsContract.QUERY_ARG_LAST_MODIFIED_AFTER);
+        }
+
+        if (queryArgs.keySet().contains(DocumentsContract.QUERY_ARG_MIME_TYPES)) {
+            args.add(DocumentsContract.QUERY_ARG_MIME_TYPES);
+        }
+
+        if (queryArgs.keySet().contains(ContentResolver.QUERY_ARG_LIMIT)) {
+            args.add(ContentResolver.QUERY_ARG_LIMIT);
+        }
+        return args.toArray(new String[0]);
     }
 
     private void scanFile(File visibleFile) {
@@ -965,7 +1042,41 @@ public abstract class FileSystemProvider extends DocumentsProvider {
             String documentId, Point sizeHint, CancellationSignal signal)
             throws FileNotFoundException {
         final File file = getFileForDocId(documentId);
-        return DocumentsContract.openImageThumbnail(file);
+        return openImageThumbnail(file);
+    }
+
+    protected final AssetFileDescriptor openImageThumbnail(File file) throws FileNotFoundException {
+        final ParcelFileDescriptor pfd =
+                ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+        try {
+            final ExifInterface exif = new ExifInterface(file.getAbsolutePath());
+
+            final long[] thumb = exif.getThumbnailRange();
+            if (thumb != null) {
+                // If we use thumb to decode, we need to handle the rotation by ourselves.
+                Bundle extras = null;
+                switch (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, -1)) {
+                    case ExifInterface.ORIENTATION_ROTATE_90:
+                        extras = new Bundle(1);
+                        extras.putInt(DocumentsContract.EXTRA_ORIENTATION, 90);
+                        break;
+                    case ExifInterface.ORIENTATION_ROTATE_180:
+                        extras = new Bundle(1);
+                        extras.putInt(DocumentsContract.EXTRA_ORIENTATION, 180);
+                        break;
+                    case ExifInterface.ORIENTATION_ROTATE_270:
+                        extras = new Bundle(1);
+                        extras.putInt(DocumentsContract.EXTRA_ORIENTATION, 270);
+                        break;
+                }
+
+                return new AssetFileDescriptor(pfd, thumb[0], thumb[1], extras);
+            }
+        } catch (IOException e) {
+        }
+
+        // Do full file decoding, we don't need to handle the orientation
+        return new AssetFileDescriptor(pfd, 0, AssetFileDescriptor.UNKNOWN_LENGTH, null);
     }
 
     @Nullable
