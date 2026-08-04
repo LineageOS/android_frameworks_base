@@ -16,7 +16,9 @@
 
 package com.android.systemui.media
 
+import android.app.Flags.FLAG_STATUS_BAR_HEADLINE
 import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
 import android.testing.TestableLooper
 import androidx.compose.ui.Modifier
@@ -33,6 +35,7 @@ import com.android.compose.animation.scene.TestContentScope
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
+import com.android.systemui.Flags.FLAG_HEADLINE_UMO
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.integration.SystemUiIntegrationTest
@@ -70,6 +73,7 @@ import org.robolectric.annotation.LooperMode
 @LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 @EnableSceneContainer
 @DisableFlags(FLAG_DUAL_SHADE)
+@EnableFlags(FLAG_STATUS_BAR_HEADLINE, FLAG_HEADLINE_UMO)
 @SystemUiIntegrationTest
 /** Tests for dismissing the Universal Media Object (UMO) by swiping it in the shade. */
 class DismissUmoTest : IntegrationTestBase() {
@@ -79,60 +83,57 @@ class DismissUmoTest : IntegrationTestBase() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun dismissUmo_bySwipingLeftInShade() =
-        kosmos.runTest {
-            dismissUmo_bySwiping(
-                swipeAction = { swipeLeft(startX = right, endX = left, durationMillis = 200) }
-            )
-        }
+    fun dismissUmo_bySwipingLeftInShade() = kosmos.runTest {
+        dismissUmo_bySwiping(
+            swipeAction = { swipeLeft(startX = right, endX = left, durationMillis = 200) }
+        )
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun dismissUmo_bySwipingRightInShade() =
-        kosmos.runTest {
-            dismissUmo_bySwiping(
-                swipeAction = { swipeRight(startX = left, endX = right, durationMillis = 200) }
-            )
-        }
+    fun dismissUmo_bySwipingRightInShade() = kosmos.runTest {
+        dismissUmo_bySwiping(
+            swipeAction = { swipeRight(startX = left, endX = right, durationMillis = 200) }
+        )
+    }
 
     @Test
-    fun swipeToDismiss_resumeOff_userInitiated() =
-        kosmos.runTest {
-            var userInitiatedDismiss: Boolean? = null
-            var dismissedKey: String? = null
-            val listener =
-                object : MediaDataProcessor.Listener {
-                    override fun onMediaDataRemoved(key: String, userInitiated: Boolean) {
-                        dismissedKey = key
-                        userInitiatedDismiss = userInitiated
-                    }
+    fun swipeToDismiss_resumeOff_userInitiated() = kosmos.runTest {
+        var userInitiatedDismiss: Boolean? = null
+        var dismissedKey: String? = null
+        val listener =
+            object : MediaDataProcessor.Listener {
+                override fun onMediaDataRemoved(key: String, userInitiated: Boolean) {
+                    dismissedKey = key
+                    userInitiatedDismiss = userInitiated
                 }
-            kosmos.mediaDataProcessor.addInternalListener(listener)
+            }
+        kosmos.mediaDataProcessor.addInternalListener(listener)
 
-            kosmos.fakeSettings.putInt(Settings.Secure.MEDIA_CONTROLS_RESUME, 0)
-            kosmos.unlockDevice()
+        kosmos.fakeSettings.putInt(Settings.Secure.MEDIA_CONTROLS_RESUME, 0)
+        kosmos.unlockDevice()
 
-            // Swipe away carousel
-            dismissUmo_bySwiping(
-                swipeAction = { swipeRight(startX = left, endX = right, durationMillis = 200) }
-            )
-            kosmos.mediaRepository.addCurrentUserMediaEntry(data = kosmos.fakeDismissibleMediaData)
+        // Swipe away carousel
+        dismissUmo_bySwiping(
+            swipeAction = { swipeRight(startX = left, endX = right, durationMillis = 200) }
+        )
+        kosmos.mediaRepository.addCurrentUserMediaEntry(data = kosmos.fakeDismissibleMediaData)
 
-            // Close shade
-            composeTestRule.swipeUpFromCenter()
-            kosmos.setSceneTransition(ObservableTransitionState.Idle(Scenes.Gone))
-            composeTestRule.waitForIdle()
-            kosmos.runCurrent()
-            kosmos.fakeExecutor.runAllReady()
+        // Close shade
+        composeTestRule.swipeUpFromCenter()
+        kosmos.setSceneTransition(ObservableTransitionState.Idle(Scenes.Gone))
+        composeTestRule.waitForIdle()
+        kosmos.runCurrent()
+        kosmos.fakeExecutor.runAllReady()
 
-            // Verify shade is closed and reordering is allowed
-            assertThat(kosmos.sceneInteractor.currentScene.value).isEqualTo(Scenes.Gone)
-            assertThat(kosmos.mediaRepository.isReorderingAllowed).isTrue()
+        // Verify shade is closed and reordering is allowed
+        assertThat(kosmos.sceneInteractor.currentScene.value).isEqualTo(Scenes.Gone)
+        assertThat(kosmos.mediaRepository.isReorderingAllowed).isTrue()
 
-            // Verify media was dismissed as a user-initiated action
-            assertThat(dismissedKey).isEqualTo(kosmos.fakeDismissibleMediaData.notificationKey)
-            assertThat(userInitiatedDismiss).isTrue()
-        }
+        // Verify media was dismissed as a user-initiated action
+        assertThat(dismissedKey).isEqualTo(kosmos.fakeDismissibleMediaData.notificationKey)
+        assertThat(userInitiatedDismiss).isTrue()
+    }
 
     private fun dismissUmo_bySwiping(swipeAction: TouchInjectionScope.() -> Unit) {
         kosmos.usingMediaInComposeFragment = true
