@@ -181,7 +181,12 @@ class BrailleDisplayConnection extends IBrailleDisplayConnection.Stub {
         }
         boolean unableToGetDescriptor = false;
         // For every present HIDRAW device node:
-        for (Path path : hidrawNodePaths) {
+        for (Path rawPath : hidrawNodePaths) {
+            final Path path = rawPath.normalize();
+            if (!path.toString().startsWith("/dev/hidraw")) {
+                Slog.w(LOG_TAG, "Ignoring path not starting with /dev/hidraw: " + rawPath);
+                continue;
+            }
             final byte[] descriptor = mScanner.getDeviceReportDescriptor(path);
             if (descriptor == null) {
                 unableToGetDescriptor = true;
