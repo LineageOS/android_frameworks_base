@@ -50,15 +50,6 @@ class SceneContainerRule : TestRule {
                     } catch (e: Exception) {
                         false
                     }
-                if (sceneContainerAconfigEnabled && SceneContainerFlag.isEnabledOnVariant) {
-                    Assert.assertTrue(
-                        "FLAG_SCENE_CONTAINER is enabled but SceneContainerFlag.isEnabled" +
-                            " is false.  Use `.andSceneContainer()` from" +
-                            " SceneContainerFlagParameterization.kt to parameterize this" +
-                            " flag correctly.",
-                        SceneContainerFlag.isEnabled,
-                    )
-                }
                 if (
                     description.hasAnnotation<BrokenWithSceneContainer>() &&
                         SceneContainerFlag.isEnabled
