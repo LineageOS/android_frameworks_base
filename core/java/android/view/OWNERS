@@ -32,6 +32,7 @@ per-file VibrationEffectInflater.java = file:/services/core/java/com/android/ser
 per-file Ime*.java = file:/core/java/android/view/inputmethod/OWNERS
 
 # Input
+per-file AddWindowResult.aidl = file:/services/core/java/com/android/server/input/OWNERS
 per-file IInput*.aidl = file:/services/core/java/com/android/server/input/OWNERS
 per-file Input*.java = file:/services/core/java/com/android/server/input/OWNERS
 per-file Input*.aidl = file:/services/core/java/com/android/server/input/OWNERS
@@ -93,6 +94,7 @@ per-file view_flags.aconfig = file:/services/core/java/com/android/server/wm/OWN
 per-file *Accessibility*.java = file:/services/accessibility/OWNERS
 
 # WindowManager
+per-file AddWindowResult.aidl = file:/services/core/java/com/android/server/wm/OWNERS
 per-file ContentRecordingSession.aidl = file:/media/java/android/media/projection/OWNERS
 per-file ContentRecordingSession.java = file:/media/java/android/media/projection/OWNERS
 per-file DisplayCutout.aidl = file:/services/core/java/com/android/server/wm/OWNERS
