@@ -472,6 +472,16 @@ flag {
 }
 
 flag {
+    name: "enable_app_handle_edu_popup"
+    namespace: "multitasking"
+    description: "Enables education popup for the application handle"
+    bug: "532654855"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_bubble_focus_outline"
     namespace: "multitasking"
     description: "Enables focus outline for bubble bar expanded view"
