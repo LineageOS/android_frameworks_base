@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.accessibility.accessibilitymenu.settings
+package com.android.systemui.accessibility.accessibilitymenu.settings.ui.view
 
 import android.content.Context
 import android.content.ContextWrapper
@@ -33,10 +33,6 @@ import com.android.systemui.accessibility.accessibilitymenu.A11yMenuApplication
 import com.android.systemui.accessibility.accessibilitymenu.R
 import com.android.systemui.accessibility.accessibilitymenu.settings.data.PreferenceRepository
 import com.android.systemui.accessibility.accessibilitymenu.settings.data.PreferenceRepositoryImpl
-import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.A11yMenuPreferenceFragment
-import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.A11yMenuSettingsActivity
-import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.HelpPreference
-import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.LargeButtonPreference
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
 import org.junit.Assume.assumeFalse
