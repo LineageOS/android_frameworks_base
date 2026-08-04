@@ -14,16 +14,19 @@
  * limitations under the License.
  */
 
-package com.android.systemui.deviceentry.domain.interactor
+package com.android.systemui.auth.biometrics.fingerprint.udfps.interactor
 
+import androidx.annotation.OptIn
 import com.android.systemui.biometrics.domain.interactor.fingerprintPropertyInteractor
 import com.android.systemui.keyguard.data.repository.biometricSettingsRepository
 import com.android.systemui.keyguard.data.repository.deviceEntryFingerprintAuthRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 
-val Kosmos.deviceEntryUdfpsInteractor by Fixture {
-    DeviceEntryUdfpsInteractor(
+@OptIn(ExperimentalCoroutinesApi::class)
+val Kosmos.deviceEntryUdfpsInteractor: DeviceEntryUdfpsInteractor by Fixture {
+    DeviceEntryUdfpsInteractorImpl(
         fingerprintPropertyInteractor = fingerprintPropertyInteractor,
         fingerprintAuthRepository = deviceEntryFingerprintAuthRepository,
         biometricSettingsRepository = biometricSettingsRepository,

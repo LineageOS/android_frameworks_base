@@ -703,6 +703,7 @@ pod_monolith_api_modules = [
     "com.android.systemui.agenticon_api",
     "com.android.systemui.apps.data_api",
     "com.android.systemui.apps_api",
+    "com.android.systemui.auth.biometrics.fingerprint.udfps_api",
     "com.android.systemui.auth.biometrics.prompt.ui_api",
     "com.android.systemui.brightness_api",
     "com.android.systemui.commandqueue_api",

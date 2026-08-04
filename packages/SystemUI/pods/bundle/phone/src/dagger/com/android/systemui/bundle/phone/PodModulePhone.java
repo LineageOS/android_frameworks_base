@@ -18,7 +18,7 @@ package com.android.systemui.bundle.phone;
 
 import com.android.systemui.apps.apppicker.quickaffordances.AppPickerQuickAffordancesModule;
 import com.android.systemui.apps.data.dagger.AppDataModule;
-
+import com.android.systemui.auth.biometrics.fingerprint.udfps.dagger.interactor.UdfpsInteractorModule;
 import dagger.Module;
 
 // Do not convert this file to kotlin. For build speed purposes it should remain Java so we can
@@ -29,6 +29,7 @@ import dagger.Module;
             // go/keep-sorted start
             AppDataModule.class,
             AppPickerQuickAffordancesModule.class,
+            UdfpsInteractorModule.class,
             // go/keep-sorted end
         })
 public interface PodModulePhone {
