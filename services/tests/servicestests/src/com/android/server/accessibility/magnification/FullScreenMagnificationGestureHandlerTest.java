@@ -233,7 +233,7 @@ public class FullScreenMagnificationGestureHandlerTest {
 
     private long mLastDownTime = Integer.MIN_VALUE;
 
-    private float mOriginalMagnificationPersistedScale;
+    private float mOriginalMagnificationPersistedScale = Float.NaN;
 
     private static final Rect INITIAL_MAGNIFICATION_BOUNDS = new Rect(0, 0, 800, 800);
     private static final Rect IME_BOUNDS = new Rect(
@@ -301,14 +301,24 @@ public class FullScreenMagnificationGestureHandlerTest {
 
     @After
     public void tearDown() {
-        mMgh.onDestroy();
-        mFullScreenMagnificationController.unregister(DISPLAY_0);
-        verify(mWindowMagnificationPromptController).onDestroy();
-        verify(mMockOneFingerPanningSettingsProvider).unregister();
-        Settings.Secure.putFloatForUser(mContext.getContentResolver(),
-                Settings.Secure.ACCESSIBILITY_DISPLAY_MAGNIFICATION_SCALE,
-                mOriginalMagnificationPersistedScale,
-                UserHandle.USER_SYSTEM);
+        if (mMgh != null) {
+            mMgh.onDestroy();
+        }
+        if (mFullScreenMagnificationController != null) {
+            mFullScreenMagnificationController.unregister(DISPLAY_0);
+        }
+        if (mWindowMagnificationPromptController != null) {
+            verify(mWindowMagnificationPromptController).onDestroy();
+        }
+        if (mMockOneFingerPanningSettingsProvider != null) {
+            verify(mMockOneFingerPanningSettingsProvider).unregister();
+        }
+        if (!Float.isNaN(mOriginalMagnificationPersistedScale)) {
+            Settings.Secure.putFloatForUser(mContext.getContentResolver(),
+                    Settings.Secure.ACCESSIBILITY_DISPLAY_MAGNIFICATION_SCALE,
+                    mOriginalMagnificationPersistedScale,
+                    UserHandle.USER_SYSTEM);
+        }
     }
 
     @NonNull
