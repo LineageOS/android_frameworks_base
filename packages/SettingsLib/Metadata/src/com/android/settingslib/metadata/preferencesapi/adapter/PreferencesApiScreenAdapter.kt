@@ -101,6 +101,9 @@ abstract class PreferencesApiScreenAdapter : PreferencesApiScreen {
         initAdapter()
     }
 
+    override val introducedVersion: String
+        get() = v1Screen.introducedVersion
+
     protected fun initAdapter() {
         runBlocking {
             val hierarchy = v1Screen.getPreferenceHierarchy(context, this)

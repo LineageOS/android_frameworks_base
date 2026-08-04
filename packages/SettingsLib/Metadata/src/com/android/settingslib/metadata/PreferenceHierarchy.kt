@@ -430,6 +430,8 @@ private object AsyncPreferenceMetadata : PreferenceMetadata {
         get() = ""
     override val purpose: Int
         get() = 0
+    override val introducedVersion: String
+        get() = IntroducedVersion.API_BAKLAVA
 }
 
 /**

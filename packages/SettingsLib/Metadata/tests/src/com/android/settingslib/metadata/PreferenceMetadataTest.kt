@@ -287,6 +287,7 @@ class PreferenceMetadataTest {
             object : PreferenceMetadata {
                 override val key = "my_key"
                 override val purpose = 0
+                override val introducedVersion = IntroducedVersion.API_BAKLAVA
             }
 
         assertThat(preference.delegateKey).isNull()
@@ -298,14 +299,50 @@ class PreferenceMetadataTest {
             object : PreferenceMetadata {
                 override val key = "my_key"
                 override val purpose = 0
+                override val introducedVersion = IntroducedVersion.API_BAKLAVA
             }
 
         assertThat(preference.storageKey).isEqualTo("my_key")
     }
 
+    @Test
+    fun tags_includesIntroducedVersionByDefault() {
+        val preference =
+            object : PreferenceMetadata {
+                override val key = "my_key"
+                override val purpose = 0
+                override val introducedVersion = IntroducedVersion.API_CINNAMON_BUN
+            }
+
+        assertThat(preference.tags(context)).asList().contains(IntroducedVersion.API_CINNAMON_BUN)
+    }
+
+    @Test
+    fun apiPreference_tags_includesIntroducedVersion_BAKLAVA() {
+        val preference =
+            TestApiPreference(
+                key = "my_api_key",
+                introducedVersion = IntroducedVersion.API_BAKLAVA,
+            )
+
+        assertThat(preference.tags(context)).asList().contains(IntroducedVersion.API_BAKLAVA)
+    }
+
+    @Test
+    fun apiPreference_tags_includesIntroducedVersion_CINNAMON_BUN() {
+        val preference =
+            TestApiPreference(
+                key = "my_api_key",
+                introducedVersion = IntroducedVersion.API_CINNAMON_BUN,
+            )
+
+        assertThat(preference.tags(context)).asList().contains(IntroducedVersion.API_CINNAMON_BUN)
+    }
+
     private class TestApiPreference(
         override val key: String = "key",
         override val purpose: Int = 0,
+        override val introducedVersion: String = IntroducedVersion.API_BAKLAVA,
         override val type: ApiType<String, String> = AnyString,
         override val valueType: Class<String> = String::class.java,
         override val getScreenParameters: () -> ValidatedKeyParameters? = { null },

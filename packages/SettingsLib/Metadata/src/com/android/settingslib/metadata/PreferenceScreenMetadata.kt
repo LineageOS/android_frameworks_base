@@ -71,6 +71,9 @@ interface PreferenceScreenMetadata : PreferenceGroup {
      */
     fun getLaunchScreenExtra(context: Context): Bundle? = null
 
+    /** Screens do not include introducedVersion in their tags by default. */
+    override fun tags(context: Context): Array<String> = arrayOf()
+
     /** The default sensitivity level of the screen. */
     override val sensitivityLevel: @SensitivityLevel Int
         get() = SensitivityLevel.NO_SENSITIVITY
