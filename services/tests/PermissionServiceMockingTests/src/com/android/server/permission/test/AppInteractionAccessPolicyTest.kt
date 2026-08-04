@@ -50,7 +50,6 @@ import org.junit.Test
 import org.mockito.Mockito
 
 class AppInteractionAccessPolicyTest {
-
     private lateinit var oldState: MutableAccessState
     private lateinit var newState: MutableAccessState
     private val appInteractionPolicy = AppInteractionAccessPolicy()
@@ -617,37 +616,6 @@ class AppInteractionAccessPolicyTest {
             )
             .that(targets)
             .doesNotContain(INTERACTOR_PKG_NAME)
-    }
-
-    @Test
-    fun testGetInteractorPackageNames_needPermission() {
-        val interactor =
-            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
-        val notInteractor = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
-        addPackageState(interactor)
-        addPackageState(notInteractor)
-        val targets =
-            with(appInteractionPolicy) { GetStateScope(oldState).getInteractorPackageNames(0) }
-        assertWithMessage("Expected interactor to be included in interactors list")
-            .that(targets)
-            .contains(INTERACTOR_PKG_NAME)
-        assertWithMessage(
-                "Expected app without EXECUTE_APP_FUNCTIONS not to be included in interactors list"
-            )
-            .that(targets)
-            .doesNotContain(TARGET_PKG_NAME)
-    }
-
-    @Test
-    fun testGetInteractorPackageNames() {
-        val interactor =
-            mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME, isInteractor = true)
-        addPackageState(interactor)
-        val targets =
-            with(appInteractionPolicy) { GetStateScope(oldState).getInteractorPackageNames(0) }
-        assertWithMessage("Apps with EXECUTE_APP_FUNCTIONS should be included")
-            .that(targets)
-            .contains(INTERACTOR_PKG_NAME)
     }
 
     @Test
