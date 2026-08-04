@@ -933,7 +933,7 @@ public class DisplayDeviceConfig {
     @Nullable
     public EvenDimmerBrightnessData mEvenDimmerBrightnessData;
 
-    private RefreshRateData mRefreshRateData = RefreshRateData.DEFAULT_REFRESH_RATE_DATA;
+    private RefreshRateData mRefreshRateData = RefreshRateData.load(null, null);
 
     /**
      * Maximum screen brightness setting when screen brightness capped in Wear Bedtime mode.
@@ -1920,7 +1920,7 @@ public class DisplayDeviceConfig {
                 mProximitySensor = SensorData.loadProxSensorConfig(config);
                 mTempSensor = SensorData.loadTempSensorConfig(config);
                 mRefreshRateData = RefreshRateData
-                        .loadRefreshRateData(config, mContext.getResources());
+                        .load(config, mContext.getResources());
                 loadAmbientHorizonFromDdc(config);
                 loadBrightnessChangeThresholds(config);
                 loadAutoBrightnessConfigValues(config);
@@ -1958,7 +1958,7 @@ public class DisplayDeviceConfig {
         mProximitySensor = SensorData.loadSensorUnspecifiedConfig();
         mTempSensor = SensorData.loadTempSensorUnspecifiedConfig();
         mRefreshRateData = RefreshRateData
-                .loadRefreshRateData(null, mContext.getResources());
+                .load(null, mContext.getResources());
         loadBrightnessChangeThresholdsFromXml();
         loadAutoBrightnessConfigsFromConfigXml();
         loadAutoBrightnessAvailableFromConfigXml();

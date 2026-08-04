@@ -612,7 +612,7 @@ public class DisplayManagerServiceTest {
             when(mMockDisplayDeviceConfig.getTempSensor()).thenReturn(
                     SensorData.loadTempSensorUnspecifiedConfig());
             when(mMockDisplayDeviceConfig.getRefreshRateData()).thenReturn(
-                    com.android.server.display.config.RefreshRateData.DEFAULT_REFRESH_RATE_DATA);
+                    com.android.server.display.config.RefreshRateData.load(null, null));
             when(mMockDisplayDeviceConfig.getLowDisplayBrightnessThresholds())
                     .thenReturn(new float[0]);
             when(mMockDisplayDeviceConfig.getLowAmbientBrightnessThresholds())

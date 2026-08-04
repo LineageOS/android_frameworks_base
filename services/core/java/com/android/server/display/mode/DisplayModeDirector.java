@@ -412,7 +412,8 @@ public class DisplayModeDirector {
                 if (config != null) {
                     RefreshRateData refreshRateData = config.getRefreshRateData();
                     if (refreshRateData != null) {
-                        primarySummary.workDurationsData = refreshRateData.defaultWorkDurations;
+                        primarySummary.workDurationsData =
+                                refreshRateData.defaults().workDurations();
                     }
                 }
             }
@@ -1066,7 +1067,7 @@ public class DisplayModeDirector {
             mDefaultRefreshRate =
                     (refreshRateData == null) ? (float) mContext.getResources().getInteger(
                             R.integer.config_defaultRefreshRate)
-                            : (float) refreshRateData.defaultRefreshRate;
+                            : (float) refreshRateData.defaults().refreshRate();
         }
 
         public void observe() {
@@ -1151,7 +1152,7 @@ public class DisplayModeDirector {
                         (displayDeviceConfig == null) ? (float) mContext.getResources().getInteger(
                                 R.integer.config_defaultPeakRefreshRate)
                                 : (float) displayDeviceConfig.getRefreshRateData()
-                                        .defaultPeakRefreshRate;
+                                        .defaults().peakRefreshRate();
             }
             mDefaultPeakRefreshRate = defaultPeakRefreshRate;
         }
@@ -1180,12 +1181,12 @@ public class DisplayModeDirector {
                         continue;
                     }
                     List<SupportedModeData> supportedModes = config
-                            .getRefreshRateData().lowPowerSupportedModes;
+                            .getRefreshRateData().lowPower().supportedModes();
                     Vote vote;
                     WorkDuration lowPowerWorkDurations = null;
                     if (config.getRefreshRateData() != null) {
                         lowPowerWorkDurations =
-                                config.getRefreshRateData().lowPowerWorkDurations;
+                                config.getRefreshRateData().lowPower().workDurations();
                     }
                     vote = Vote.forVotes(Arrays.asList(
                             Vote.forSupportedRefreshRates(supportedModes),
@@ -2391,7 +2392,8 @@ public class DisplayModeDirector {
             }
             return config != null
                     && config.isArrSupportEnabled()
-                    && !config.getRefreshRateData().lowLightBlockingZoneSupportedModes.isEmpty();
+                    && !config.getRefreshRateData().lowerBlockingZone()
+                    .supportedModes().isEmpty();
         }
 
         private void restartObserver() {
@@ -2557,7 +2559,7 @@ public class DisplayModeDirector {
             if (insideLowZone) {
                 if (hasLowLightArrConfig()) {
                     refreshRateVote = Vote.forSupportedRefreshRates(mDefaultDisplayDeviceConfig
-                            .getRefreshRateData().lowLightBlockingZoneSupportedModes);
+                            .getRefreshRateData().lowerBlockingZone().supportedModes());
                 } else {
                     refreshRateVote = Vote.forPhysicalRefreshRates(
                             mRefreshRateInLowZone, mRefreshRateInLowZone);
@@ -3122,7 +3124,8 @@ public class DisplayModeDirector {
         private int getRefreshRateInHbmHdr(DisplayDeviceConfig displayDeviceConfig) {
             return getRefreshRate(
                     () -> mConfigParameterProvider.getRefreshRateInHbmHdr(),
-                    () -> displayDeviceConfig.getRefreshRateData().defaultRefreshRateInHbmHdr,
+                    () -> displayDeviceConfig.getRefreshRateData().defaults()
+                            .refreshRateInHbmHdr(),
                     R.integer.config_defaultRefreshRateInHbmHdr,
                     displayDeviceConfig
             );
@@ -3131,7 +3134,8 @@ public class DisplayModeDirector {
         private int getRefreshRateInHbmSunlight(DisplayDeviceConfig displayDeviceConfig) {
             return getRefreshRate(
                     () -> mConfigParameterProvider.getRefreshRateInHbmSunlight(),
-                    () -> displayDeviceConfig.getRefreshRateData().defaultRefreshRateInHbmSunlight,
+                    () -> displayDeviceConfig.getRefreshRateData().defaults()
+                            .refreshRateInHbmSunlight(),
                     R.integer.config_defaultRefreshRateInHbmSunlight,
                     displayDeviceConfig
             );
