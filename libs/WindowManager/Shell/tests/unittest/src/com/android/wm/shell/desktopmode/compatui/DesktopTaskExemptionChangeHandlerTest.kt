@@ -17,13 +17,16 @@
 package com.android.wm.shell.desktopmode.compatui
 
 import android.app.ActivityManager.RunningTaskInfo
-import android.content.pm.ActivityInfo
+import android.content.ComponentName
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession
 import com.android.dx.mockito.inline.extended.StaticMockitoSession
+import com.android.internal.app.AssistUtils
 import com.android.internal.policy.DesktopModeCompatPolicy
+import com.android.window.flags.Flags
 import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.desktopmode.DesktopTasksController
@@ -40,11 +43,13 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
 import org.mockito.Mockito.anyInt
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
@@ -67,9 +72,11 @@ class DesktopTaskExemptionChangeHandlerTest : ShellTestCase() {
     private val desktopModeCompatPolicy: DesktopModeCompatPolicy = mock()
     private val userRepositories: DesktopUserRepositories = mock()
     private val desktopRepository: DesktopRepository = mock()
+    private val assistUtils: AssistUtils = mock()
 
     private lateinit var mockitoSession: StaticMockitoSession
     private lateinit var handler: DesktopTaskExemptionChangeHandler
+    private lateinit var taskInfoChangedListener: (RunningTaskInfo) -> Unit
 
     @Before
     fun setUp() {
@@ -81,16 +88,28 @@ class DesktopTaskExemptionChangeHandlerTest : ShellTestCase() {
         whenever(userRepositories.getProfile(anyInt())).thenReturn(desktopRepository)
         whenever(desktopRepository.isAnyDeskActive(anyInt())).thenReturn(true)
         whenever(desktopRepository.getActiveDeskId(anyInt())).thenReturn(10)
+        whenever(assistUtils.getAssistComponentForUser(anyInt()))
+            .thenReturn(ComponentName("com.test.assistant", "AssistantActivity"))
 
         handler =
             DesktopTaskExemptionChangeHandler(
+                mContext,
                 shellInit,
                 desksOrganizer,
                 { Optional.of(desktopTasksController) },
                 userRepositories,
                 desktopModeCompatPolicy,
                 desktopState,
+                assistUtils,
             )
+
+        val initCallbackCaptor = ArgumentCaptor.forClass(Runnable::class.java)
+        verify(shellInit).addInitCallback(initCallbackCaptor.capture(), eq(handler))
+        initCallbackCaptor.value.run()
+
+        val listenerCaptor = argumentCaptor<(RunningTaskInfo) -> Unit>()
+        verify(desksOrganizer).addOnDesktopTaskInfoChangedListener(listenerCaptor.capture())
+        taskInfoChangedListener = listenerCaptor.firstValue
     }
 
     @After
@@ -98,24 +117,19 @@ class DesktopTaskExemptionChangeHandlerTest : ShellTestCase() {
         mockitoSession.finishMocking()
     }
 
-    private fun triggerExemptionChange(newTask: RunningTaskInfo) {
-        if (
-            newTask.isFreeform &&
-                desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(newTask)
-        ) {
-            handler.handleExemptionChange(newTask)
-        }
-    }
-
     @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_IN_NEW_TASK_PREFERENCE,
+        Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS,
+    )
     fun handleExemptionChange_freeformExemptTask_movesToFullscreen() {
         val task = createFreeformTask()
-        task.topActivityInfo = ActivityInfo().apply { name = "com.test.TransparentActivity" }
+        task.baseActivity = ComponentName("com.test.other", "StandardActivity")
         whenever(desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(task))
             .thenReturn(true)
         whenever(desktopModeCompatPolicy.isTransparentTask(task)).thenReturn(false)
 
-        triggerExemptionChange(task)
+        taskInfoChangedListener.invoke(task)
 
         verify(desktopTasksController)
             .moveToFullscreen(
@@ -126,14 +140,56 @@ class DesktopTaskExemptionChangeHandlerTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_IN_NEW_TASK_PREFERENCE,
+        Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS,
+    )
+    fun handleExemptionChange_freeformAssistantExemptTask_movesToFullscreen() {
+        val task = createFreeformTask()
+        task.baseActivity = ComponentName("com.test.assistant", "AssistantActivity")
+        whenever(desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(task))
+            .thenReturn(true)
+        whenever(desktopModeCompatPolicy.isTransparentTask(task)).thenReturn(false)
+
+        taskInfoChangedListener.invoke(task)
+
+        verify(desktopTasksController)
+            .moveToFullscreen(
+                eq(task.taskId),
+                eq(DesktopModeTransitionSource.FULLSCREEN_EXEMPTION),
+                anyOrNull(),
+            )
+    }
+
+    @Test
+    @DisableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_IN_NEW_TASK_PREFERENCE,
+        Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS,
+    )
+    fun handleExemptionChange_freeformNonAssistantExemptTask_flagsDisabled_doesNotMoveToFullscreen() {
+        val task = createFreeformTask()
+        task.baseActivity = ComponentName("com.test.other", "StandardActivity")
+        whenever(desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(task))
+            .thenReturn(true)
+
+        taskInfoChangedListener.invoke(task)
+
+        verify(desktopTasksController, never()).moveToFullscreen(anyInt(), any(), anyOrNull())
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_IN_NEW_TASK_PREFERENCE,
+        Flags.FLAG_ENABLE_PROPERTY_BASED_TRANSPARENT_WINDOW_EXEMPTIONS,
+    )
     fun handleExemptionChange_freeformTransparentExemptTask_registersTransparentTaskAndMovesToFullscreen() {
         val task = createFreeformTask()
-        task.topActivityInfo = ActivityInfo().apply { name = "com.test.TransparentActivity" }
+        task.baseActivity = ComponentName("com.test.assistant", "AssistantActivity")
         whenever(desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(task))
             .thenReturn(true)
         whenever(desktopModeCompatPolicy.isTransparentTask(task)).thenReturn(true)
 
-        triggerExemptionChange(task)
+        taskInfoChangedListener.invoke(task)
 
         verify(desktopRepository).setTopTransparentFullscreenTaskData(eq(10), eq(task))
         verify(desktopTasksController)
@@ -147,11 +203,11 @@ class DesktopTaskExemptionChangeHandlerTest : ShellTestCase() {
     @Test
     fun handleExemptionChange_nonFreeformTask_doesNotMoveToFullscreen() {
         val task = createFullscreenTask()
-        task.topActivityInfo = ActivityInfo().apply { name = "com.test.TransparentActivity" }
+        task.baseActivity = ComponentName("com.test.assistant", "AssistantActivity")
         whenever(desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(task))
             .thenReturn(true)
 
-        triggerExemptionChange(task)
+        taskInfoChangedListener.invoke(task)
 
         verify(desktopTasksController, never()).moveToFullscreen(anyInt(), any(), anyOrNull())
     }
@@ -159,11 +215,11 @@ class DesktopTaskExemptionChangeHandlerTest : ShellTestCase() {
     @Test
     fun handleExemptionChange_nonExemptTask_doesNotMoveToFullscreen() {
         val task = createFreeformTask()
-        task.topActivityInfo = ActivityInfo().apply { name = "com.test.StandardActivity" }
+        task.baseActivity = ComponentName("com.test.assistant", "AssistantActivity")
         whenever(desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(task))
             .thenReturn(false)
 
-        triggerExemptionChange(task)
+        taskInfoChangedListener.invoke(task)
 
         verify(desktopTasksController, never()).moveToFullscreen(anyInt(), any(), anyOrNull())
     }
