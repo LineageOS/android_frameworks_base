@@ -88,6 +88,17 @@ class E2eTest {
         assertThat(newFileContent).isEqualTo(originalFileContent)
     }
 
+    @Test
+    fun emitCompanionClassesMode() {
+        runChangeLoggingTool("--emit-companion-classes")
+
+        val zip = ZipFile(outputSrcJar)
+        assertThat(zip.getEntry("android/graphics/ChangeLog_Insets.java")).isNotNull()
+        assertThat(zip.getEntry("android/graphics/ChangeLog_Point.java")).isNotNull()
+        assertThat(zip.getEntry("android/graphics/ChangeLog_Rect.java")).isNotNull()
+        assertThat(zip.getEntry("android/graphics/ChangeLog_DirtySet.java")).isNotNull()
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun packagesAllowListGuardrailThrowsOnSkippedAnnotatedFile() {
         // originalFileContent in com.example has @TrackedField. If we restrict packages to
