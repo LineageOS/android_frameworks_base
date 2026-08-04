@@ -1865,6 +1865,7 @@ public class NotificationContentView extends FrameLayout implements Notification
             smartReplyView.setBackgroundTintColor(backgroundColor, colorized);
             smartReplyContainer.setVisibility(View.VISIBLE);
             if (com.android.systemui.Flags.preventClippingSmartActionButtons()) {
+                smartReplyView.setClipChildren(false);
                 smartReplyContainer.setClipChildren(false);
                 smartReplyContainer.setClipToPadding(false);
             }
