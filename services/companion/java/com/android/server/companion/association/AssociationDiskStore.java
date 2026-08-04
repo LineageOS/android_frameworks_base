@@ -721,16 +721,10 @@ public final class AssociationDiskStore {
         if (a.getAssociationToken() != null) {
             writeStringAttribute(serializer, XML_ATTR_ASSOCIATION_TOKEN, a.getAssociationToken().toString());
         }
-        int[] trustTypes = a.getTrustTypes();
-        if (trustTypes != null && trustTypes.length > 0) {
-            writeStringAttribute(serializer, XML_ATTR_TRUST_TYPES,
-                    serializeIntArray(trustTypes));
-        }
-        int[] requestedTrustTypes = a.getRequestedTrustTypes();
-        if (requestedTrustTypes != null && requestedTrustTypes.length > 0) {
-            writeStringAttribute(serializer, XML_ATTR_REQUESTED_TRUST_TYPES,
-                    serializeIntArray(requestedTrustTypes));
-        }
+        writeStringAttribute(serializer, XML_ATTR_TRUST_TYPES,
+                serializeIntArray(a.getTrustTypes()));
+        writeStringAttribute(serializer, XML_ATTR_REQUESTED_TRUST_TYPES,
+                serializeIntArray(a.getRequestedTrustTypes()));
 
         if (a.getDeviceId() != null) {
             writeDeviceId(serializer, a);
