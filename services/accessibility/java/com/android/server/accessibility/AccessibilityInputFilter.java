@@ -1663,6 +1663,8 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
                         joiner.add("MotionEventInjector");
                     } else if (next instanceof MagnificationKeyHandler) {
                         joiner.add("MagnificationKeyHandler");
+                    } else if (next instanceof MouseKeysInterceptor) {
+                        joiner.add("MouseKeysInterceptor");
                     }
                     next = next.getNext();
                 }
