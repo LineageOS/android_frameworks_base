@@ -393,7 +393,7 @@ public class PromptInfo implements Parcelable {
     /**
      * Set the class name of ConfirmDeviceCredentialActivity.
      */
-    void setClassNameIfItIsConfirmDeviceCredentialActivity(String className) {
+    public void setClassNameIfItIsConfirmDeviceCredentialActivity(String className) {
         mClassNameIfItIsConfirmDeviceCredentialActivity = className;
     }
 
