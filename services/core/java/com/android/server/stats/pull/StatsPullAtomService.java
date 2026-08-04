@@ -897,6 +897,7 @@ public class StatsPullAtomService extends SystemService {
                     case FrameworkStatsLog.SLAB_INFO:
                         return pullSlabInfoStats(atomTag, data);
                     case FrameworkStatsLog.KSWAPD_LATENCY:
+                    case FrameworkStatsLog.DIRECT_RECLAIM_LATENCY:
                         return pullKernelTelemetry(atomTag, data);
                     default:
                         throw new UnsupportedOperationException("Unknown tagId=" + atomTag);
@@ -2116,6 +2117,7 @@ public class StatsPullAtomService extends SystemService {
 
     private void registerKernelTelemetry() {
         int[] atoms = new int[] {
+                FrameworkStatsLog.DIRECT_RECLAIM_LATENCY,
                 FrameworkStatsLog.KSWAPD_LATENCY,
         };
         for (int tagId : atoms) {
@@ -2126,6 +2128,8 @@ public class StatsPullAtomService extends SystemService {
 
     private String resolveKernelTelemetryMapPath(int atomTag) {
         return switch (atomTag) {
+            case FrameworkStatsLog.DIRECT_RECLAIM_LATENCY ->
+                "/sys/fs/bpf/kernelstats/map_directReclaim_direct_reclaim_latency_map";
             case FrameworkStatsLog.KSWAPD_LATENCY ->
                 "/sys/fs/bpf/kernelstats/map_kswapdLatency_kswapd_latency_map";
             default -> null;
