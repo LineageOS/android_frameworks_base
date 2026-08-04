@@ -15835,6 +15835,7 @@ package android.service.personalcontext {
     field @FlaggedApi("android.service.personalcontext.public_apis") public static final String ACTION_PERSONAL_CONTEXT_ENABLED_CHANGED = "android.service.personalcontext.action.PERSONAL_CONTEXT_ENABLED_CHANGED";
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String ACTION_REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER = "android.service.personalcontext.action.REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER";
     field @FlaggedApi("android.service.personalcontext.public_apis") public static final int DESTINATION_AUGMENTED_AUTOFILL = 16; // 0x10
+    field @FlaggedApi("android.service.personalcontext.public_apis") public static final int DESTINATION_EMBEDDED = 32; // 0x20
     field @FlaggedApi("android.service.personalcontext.public_apis") public static final int DESTINATION_NOTIFICATION = 2; // 0x2
     field @FlaggedApi("android.service.personalcontext.public_apis") public static final int DESTINATION_REMOTE_AUTOFILL = 8; // 0x8
     field @FlaggedApi("android.service.personalcontext.public_apis") public static final int DESTINATION_SCREEN_WHISPER = 4; // 0x4
@@ -15912,6 +15913,7 @@ package android.service.personalcontext.embedded {
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public class InsightSurfaceClient implements AutoCloseable {
     method public void close();
     method @NonNull public android.graphics.Color getBackgroundColor();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.os.Bundle getExtras();
     method public int getMeasureSpecHeight();
     method public int getMeasureSpecWidth();
     method public int getNestedScrollAxes();
@@ -15929,6 +15931,7 @@ package android.service.personalcontext.embedded {
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClient.Builder addReceiver(@NonNull android.service.personalcontext.embedded.InsightSurfaceClient.InsightReceiver);
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClient build();
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClient.Builder setBackgroundColor(@NonNull android.graphics.Color);
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.embedded.InsightSurfaceClient.Builder setExtras(@NonNull android.os.Bundle);
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClient.Builder setMeasureSpecs(int, int);
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClient.Builder setNestedScrollAxes(int);
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClient.Builder setNestedScrollAxisLocked(boolean);
@@ -15938,6 +15941,9 @@ package android.service.personalcontext.embedded {
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static interface InsightSurfaceClient.ClientCallback {
     method public default void onError(@NonNull android.service.personalcontext.embedded.InsightSurfaceSessionException);
+    method @FlaggedApi("android.service.personalcontext.public_apis") public default void onScrollDelta(float, float);
+    method @FlaggedApi("android.service.personalcontext.public_apis") public default void onScrollStart(int);
+    method @FlaggedApi("android.service.personalcontext.public_apis") public default void onScrollStop(float, float);
     method public default void onSessionCreated(@NonNull android.service.personalcontext.embedded.InsightSurfaceSession);
     method public default void onSessionDestroyed(@NonNull android.service.personalcontext.embedded.InsightSurfaceSession);
     method public default void onSessionUpdated(@NonNull android.service.personalcontext.embedded.InsightSurfaceSession);
@@ -15953,6 +15959,7 @@ package android.service.personalcontext.embedded {
     method @NonNull public android.graphics.Color getBackgroundColor();
     method @NonNull public android.content.res.Configuration getConfiguration();
     method public int getDisplayId();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.os.Bundle getExtras();
     method @NonNull public java.util.UUID getId();
     method public int getMeasureSpecHeight();
     method public int getMeasureSpecWidth();
@@ -15961,6 +15968,9 @@ package android.service.personalcontext.embedded {
     method @NonNull public String getPackageName();
     method @StyleRes public int getThemeResourceId();
     method public void onReceiveInsight(@NonNull android.service.personalcontext.insight.ContextInsight);
+    method @FlaggedApi("android.service.personalcontext.public_apis") public void onScrollDelta(float, float);
+    method @FlaggedApi("android.service.personalcontext.public_apis") public void onScrollStart(int);
+    method @FlaggedApi("android.service.personalcontext.public_apis") public void onScrollStop(float, float);
     method public void onSizeChanged(int, int);
     method public boolean shouldBlur();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
@@ -15971,6 +15981,7 @@ package android.service.personalcontext.embedded {
     method public int describeContents();
     method @Nullable public android.graphics.Color getBackgroundColor();
     method @Nullable public android.content.res.Configuration getConfiguration();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.os.Bundle getExtras();
     method public int getMeasureSpecHeight();
     method public int getMeasureSpecWidth();
     method public int getNestedScrollAxes();
@@ -15981,6 +15992,7 @@ package android.service.personalcontext.embedded {
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.embedded.InsightSurfaceClientUpdate> CREATOR;
     field public static final String KEY_BACKGROUND_COLOR = "key_background_color";
+    field @FlaggedApi("android.service.personalcontext.public_apis") public static final String KEY_BUNDLE = "key_bundle";
     field public static final String KEY_CONFIGURATION = "key_configuration";
     field public static final String KEY_MEASURE_SPEC_HEIGHT = "key_measure_spec_height";
     field public static final String KEY_MEASURE_SPEC_WIDTH = "key_measure_spec_width";
@@ -15995,6 +16007,7 @@ package android.service.personalcontext.embedded {
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClientUpdate build();
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClientUpdate.Builder setBackgroundColor(@NonNull android.graphics.Color);
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClientUpdate.Builder setConfiguration(@NonNull android.content.res.Configuration);
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.embedded.InsightSurfaceClientUpdate.Builder setExtras(@NonNull android.os.Bundle);
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClientUpdate.Builder setMeasureSpecHeight(int);
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClientUpdate.Builder setMeasureSpecWidth(int);
     method @NonNull public android.service.personalcontext.embedded.InsightSurfaceClientUpdate.Builder setNestedScrollAxes(int);
@@ -16025,6 +16038,46 @@ package android.service.personalcontext.embedded {
     method @Nullable public abstract android.view.View onCreateEmbeddedView(@NonNull android.content.Context, @NonNull android.service.personalcontext.insight.PublishedContextInsight, @Nullable android.service.personalcontext.RenderToken, @NonNull android.service.personalcontext.embedded.InsightSurfaceClientInfo);
     method public final void setExecutor(@NonNull java.util.concurrent.Executor);
     field public static final String SERVICE_INTERFACE = "android.service.personalcontext.embedded.InsightSurfaceVisualizerService";
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class InsightVisualizerClientConfig {
+    method @NonNull public android.graphics.Color getBackgroundColor();
+    method @NonNull public android.os.Bundle getExtras();
+    method public int getMaximumHeight();
+    method public int getMaximumWidth();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public interface InsightVisualizerSession extends AutoCloseable {
+    method public void close();
+    method public default void close(int);
+    method @Nullable public android.widget.RemoteViews createRemoteViewsForHints(@NonNull java.util.Set<android.service.personalcontext.hint.ContextHint>, @NonNull android.service.personalcontext.embedded.InsightVisualizerClientConfig);
+    field public static final int CLOSE_REASON_CLIENT_DISCONNECTED = 2; // 0x2
+    field public static final int CLOSE_REASON_ERROR = 4; // 0x4
+    field public static final int CLOSE_REASON_UNKNOWN = 0; // 0x0
+    field public static final int CLOSE_REASON_USER_BUTTON_PRESS = 1; // 0x1
+    field public static final int CLOSE_REASON_VISUALIZER_DECISION = 3; // 0x3
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class VisualizerViewAction implements android.os.Parcelable {
+    method public static void attach(@NonNull android.content.Context, @NonNull android.widget.RemoteViews, int, @Nullable android.service.personalcontext.embedded.VisualizerViewAction, @Nullable android.service.personalcontext.embedded.VisualizerViewAction);
+    method @NonNull public static android.content.Intent createIntent(@Nullable android.service.personalcontext.embedded.VisualizerViewAction, @Nullable android.service.personalcontext.embedded.VisualizerViewAction);
+    method public int describeContents();
+    method @Nullable public android.service.personalcontext.insight.ContextInsight getAttributionInsight();
+    method @Nullable public android.service.personalcontext.insight.ContextInsight getEgressInsight();
+    method @Nullable public android.service.personalcontext.understander.FeedbackRequest getFeedbackRequest();
+    method public boolean getShouldCloseSessionOnTriggered();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.embedded.VisualizerViewAction> CREATOR;
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class VisualizerViewAction.Builder {
+    ctor public VisualizerViewAction.Builder();
+    ctor public VisualizerViewAction.Builder(boolean);
+    method @NonNull public android.service.personalcontext.embedded.VisualizerViewAction build();
+    method @NonNull public android.service.personalcontext.embedded.VisualizerViewAction.Builder setAttributionInsight(@NonNull android.service.personalcontext.insight.ContextInsight);
+    method @NonNull public android.service.personalcontext.embedded.VisualizerViewAction.Builder setEgressInsight(@NonNull android.service.personalcontext.insight.ContextInsight);
+    method @NonNull public android.service.personalcontext.embedded.VisualizerViewAction.Builder setFeedbackRequest(@NonNull android.service.personalcontext.understander.FeedbackRequest);
+    method @NonNull public android.service.personalcontext.embedded.VisualizerViewAction.Builder setShouldCloseSessionOnTriggered(boolean);
   }
 
 }
@@ -16760,6 +16813,7 @@ package android.service.personalcontext.insight.interaction {
     field public static final int EVENT_UNKNOWN = 0; // 0x0
     field public static final int EVENT_USER_ATTRIBUTION_REQUESTED = 6; // 0x6
     field public static final int EVENT_USER_DISMISS = 5; // 0x5
+    field @FlaggedApi("android.service.personalcontext.public_apis") public static final int EVENT_USER_EGRESS_REQUESTED = 9; // 0x9
     field public static final int EVENT_USER_FEEDBACK_NEGATIVE = 8; // 0x8
     field public static final int EVENT_USER_FEEDBACK_POSITIVE = 7; // 0x7
     field public static final int EVENT_USER_LONG_PRESS = 4; // 0x4
@@ -16819,10 +16873,13 @@ package android.service.personalcontext.understander {
     field @FlaggedApi("android.service.personalcontext.allow_understander_registration") public static final String SERVICE_INTERFACE = "android.service.personalcontext.understander.ContextUnderstanderService";
   }
 
-  @FlaggedApi("android.service.personalcontext.public_apis") public final class FeedbackRequest {
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class FeedbackRequest implements android.os.Parcelable {
     ctor public FeedbackRequest(@NonNull android.service.personalcontext.insight.ContextInsight, int);
+    method public int describeContents();
     method public int getProperties();
     method @NonNull public android.service.personalcontext.insight.ContextInsight getSource();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.understander.FeedbackRequest> CREATOR;
     field public static final int FEEDBACK_PROPERTY_NEGATIVE = 2; // 0x2
     field public static final int FEEDBACK_PROPERTY_POSITIVE = 1; // 0x1
     field public static final int FEEDBACK_PROPERTY_UNKNOWN = 0; // 0x0
@@ -16855,6 +16912,7 @@ package android.service.personalcontext.understander {
     method @FlaggedApi("android.service.personalcontext.public_apis") @Nullable public android.app.PendingIntent getFeedbackActivity();
     method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.understander.UnderstandResult setFeedbackActivity(@Nullable android.app.PendingIntent);
     method @NonNull public android.service.personalcontext.understander.UnderstandResult setResponseForDestination(int, @NonNull android.service.personalcontext.insight.ContextInsight);
+    method @NonNull public android.service.personalcontext.understander.UnderstandResult setVisualizerSession(@Nullable android.service.personalcontext.embedded.InsightVisualizerSession);
   }
 
 }

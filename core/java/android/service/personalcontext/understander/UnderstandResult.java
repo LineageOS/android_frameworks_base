@@ -18,15 +18,16 @@ package android.service.personalcontext.understander;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
+import android.annotation.TestApi;
 import android.app.PendingIntent;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
+import android.service.personalcontext.embedded.InsightVisualizerSession;
 import android.service.personalcontext.insight.ContextInsight;
 import android.util.SparseArray;
-
-import androidx.annotation.NonNull;
 
 /** Result data for {@link ContextUnderstanderService#onUnderstand}. */
 @SystemApi
@@ -35,6 +36,7 @@ public final class UnderstandResult {
     private final UnderstandRequest mRequest;
     private final SparseArray<ContextInsight> mInsightMapping = new SparseArray<>();
     private @Nullable PendingIntent mFeedbackActivity;
+    private @Nullable InsightVisualizerSession mVisualizerSession;
 
     /** Constructs a new {@link UnderstandResult} for the given request. */
     public UnderstandResult(@NonNull UnderstandRequest request) {
@@ -71,10 +73,38 @@ public final class UnderstandResult {
         return this;
     }
 
+    /**
+     * Sets an {@link InsightVisualizerSession} to provide interactive visualizations to a client
+     * app.
+     *
+     * <p>This is only allowed when {@link PersonalContextManager#DESTINATION_EMBEDDED} was
+     * requested in the {@link UnderstandRequest}.
+     *
+     * @param session the visualization session to handle requests for this client
+     * @return this {@link UnderstandResult} instance
+     * @throws IllegalArgumentException if {@link PersonalContextManager#DESTINATION_EMBEDDED} was
+     *     not requested
+     */
+    @NonNull
+    public UnderstandResult setVisualizerSession(@Nullable InsightVisualizerSession session) {
+        if ((mRequest.getDestinations() & PersonalContextManager.DESTINATION_EMBEDDED) == 0) {
+            throw new IllegalArgumentException(
+                    "DESTINATION_EMBEDDED wasn't requested, visualizer session cannot be provided");
+        }
+        mVisualizerSession = session;
+        return this;
+    }
+
     /** Internal method for getting the insights back out. */
     @Hide
     @NonNull
     SparseArray<ContextInsight> getInsightMapping() {
         return mInsightMapping;
+    }
+
+    @TestApi
+    @Nullable
+    public InsightVisualizerSession getVisualizerSession() {
+        return mVisualizerSession;
     }
 }

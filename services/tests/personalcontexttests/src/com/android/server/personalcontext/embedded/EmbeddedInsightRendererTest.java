@@ -28,6 +28,7 @@ import static org.mockito.Mockito.when;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Color;
+import android.os.Bundle;
 import android.os.RemoteException;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.embedded.IInsightSurfaceClient;
@@ -41,6 +42,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.ContextSurface;
+import com.android.server.personalcontext.InsightRenderParams;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -129,7 +131,8 @@ public class EmbeddedInsightRendererTest {
 
         final ContextInsight insight = new BundleInsight.Builder().build();
         mEmbeddedInsightRenderer.render(
-                insight, new ContextSurface.RenderTokenContextSurface(renderToken));
+                new InsightRenderParams.Builder(insight).build(),
+                new ContextSurface.RenderTokenContextSurface(renderToken));
 
         verify(mVisualizerRegistry).createVisualizationForClient(
                 eq(insight), eq(client), eq(renderToken));
@@ -178,6 +181,7 @@ public class EmbeddedInsightRendererTest {
                 Resources.ID_NULL,
                 "package.name",
                 new Configuration(),
+                Bundle.EMPTY,
                 client);
     }
 }

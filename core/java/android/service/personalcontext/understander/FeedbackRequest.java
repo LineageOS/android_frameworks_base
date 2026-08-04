@@ -19,11 +19,13 @@ package android.service.personalcontext.understander;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.NonNull;
 import android.annotation.SystemApi;
+import android.os.Parcel;
+import android.os.Parcelable;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.insight.ContextInsight;
-
-import androidx.annotation.NonNull;
+import android.service.personalcontext.insight.ContextInsightWrapper;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -38,7 +40,7 @@ import java.lang.annotation.RetentionPolicy;
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
-public final class FeedbackRequest {
+public final class FeedbackRequest implements Parcelable {
 
     @Hide
     @IntDef(flag = true, prefix = { "FEEDBACK_PROPERTY_" }, value = {
@@ -84,6 +86,11 @@ public final class FeedbackRequest {
         mProperties = properties;
     }
 
+    private FeedbackRequest(Parcel in) {
+        mSource = ContextInsightWrapper.CREATOR.createFromParcel(in).getContextInsight();
+        mProperties = in.readInt();
+    }
+
     /**
      * Returns the source {@link ContextInsight} that this feedback request is for.
      */
@@ -100,4 +107,29 @@ public final class FeedbackRequest {
     public @FeedbackProperty int getProperties() {
         return mProperties;
     }
+
+    @Override
+    public int describeContents() {
+        return 0;
+    }
+
+    @Override
+    public void writeToParcel(@NonNull Parcel dest, int flags) {
+        new ContextInsightWrapper(mSource).writeToParcel(dest, flags);
+        dest.writeInt(mProperties);
+    }
+
+    @NonNull
+    public static final Creator<FeedbackRequest> CREATOR =
+            new Creator<>() {
+                @Override
+                public FeedbackRequest createFromParcel(Parcel source) {
+                    return new FeedbackRequest(source);
+                }
+
+                @Override
+                public FeedbackRequest[] newArray(int size) {
+                    return new FeedbackRequest[size];
+                }
+            };
 }

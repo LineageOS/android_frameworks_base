@@ -28,6 +28,7 @@ import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.content.Context;
 import android.graphics.Color;
+import android.os.Bundle;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.hint.ContextHint;
@@ -57,25 +58,26 @@ import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
 /**
- * A client object that registers with the personal context engine in order to receive a
- * {@link SurfaceControlViewHost.SurfacePackage} that can be installed in a surface view. Apps that
- * need to receive insight surfaces from the personal context engine must instantiate this class and
- * call {@link #register}. If and when a surface is ready, the
- * {@link ClientCallback#onSurfaceCreated} method will be called with a
- * {@link SurfaceControlViewHost.SurfacePackage}. Call {@link #unregister} to unregister the client.
- * The {@link ClientCallback#onSurfaceReleased} method will be called if/when the surface has been
- * released by the personal context engine.
- * <p>
- * The client can also send extra information back to the personal context engine to assist in
+ * A client object that registers with the personal context engine in order to receive a {@link
+ * SurfaceControlViewHost.SurfacePackage} that can be installed in a surface view. Apps that need to
+ * receive insight surfaces from the personal context engine must instantiate this class and call
+ * {@link #register}. If and when a surface is ready, the {@link ClientCallback#onSessionCreated}
+ * method will be called with a {@link SurfaceControlViewHost.SurfacePackage}. Call {@link
+ * #unregister} to unregister the client. The {@link ClientCallback#onSessionDestroyed} method will
+ * be called if/when the surface has been released by the personal context engine.
+ *
+ * <p>The client can also send extra information back to the personal context engine to assist in
  * refining the insight surfaces it receives. This is accomplished by adding {@link ContextHint}s to
  * the client via its builder. For example, if the client app wanted to receive a surface containing
  * a confirmation number, it could add a custom {@link ContextHint}, like this:
+ *
  * <pre>{@code
  * final BundleHint hint = new BundleHint.Builder().build();
  * hint.getDataBundle().putString("field-to-fill", "confirmation-number");
  * final InsightSurfaceClient client =
  *          new InsightSurfaceClient.Builder(context, callbacks).addHint(hint).build();
  * }</pre>
+ *
  * This is an example. In practice, a specific {@link ContextHint} would be defined for this
  * purpose.
  */
@@ -146,6 +148,35 @@ public class InsightSurfaceClient implements AutoCloseable {
          */
         default void onError(@NonNull InsightSurfaceSessionException exception) {
         }
+
+        /**
+         * A nested scroll has started on the embedded surface along the given axes.
+         *
+         * <p>Possible flag values are {@link android.view.View#SCROLL_AXIS_HORIZONTAL} or {@link
+         * android.view.View#SCROLL_AXIS_VERTICAL}.
+         *
+         * @param axes bitmask containing the axes in which the scroll is occurring
+         */
+        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+        default void onScrollStart(int axes) {}
+
+        /**
+         * A nested scroll delta has occurred on the embedded surface.
+         *
+         * @param x scroll delta in pixels in the x direction
+         * @param y scroll delta in pixels in the y direction
+         */
+        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+        default void onScrollDelta(float x, float y) {}
+
+        /**
+         * A nested scroll has stopped on the embedded surface with the given velocity.
+         *
+         * @param velocityX ending fling velocity in the X direction
+         * @param velocityY ending fling velocity in the Y direction
+         */
+        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+        default void onScrollStop(float velocityX, float velocityY) {}
     }
 
     @Hide
@@ -192,6 +223,7 @@ public class InsightSurfaceClient implements AutoCloseable {
             boolean nestedScrollAxisLocked,
             boolean shouldBlur,
             @StyleRes int themeResourceId,
+            @NonNull Bundle extras,
             @NonNull List<InsightReceiver> receivers) {
         mContext = context;
         mInsightReceivers = List.copyOf(receivers);
@@ -208,6 +240,7 @@ public class InsightSurfaceClient implements AutoCloseable {
                 themeResourceId,
                 mContext.getPackageName(),
                 mContext.getResources().getConfiguration(),
+                extras,
                 mClient);
     }
 
@@ -262,6 +295,15 @@ public class InsightSurfaceClient implements AutoCloseable {
      */
     public int getMeasureSpecHeight() {
         return mClientInfo.getMeasureSpecHeight();
+    }
+
+    /**
+     * Return the extra configuration bundle for this client.
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @NonNull
+    public Bundle getExtras() {
+        return mClientInfo.getExtras();
     }
 
     /**
@@ -440,6 +482,7 @@ public class InsightSurfaceClient implements AutoCloseable {
         private boolean mNestedScrollAxisLocked = false;
         private boolean mShouldBlur = false;
         private int mThemeResourceId;
+        private Bundle mExtras = Bundle.EMPTY;
 
         /**
          * Construct a new builder.
@@ -554,6 +597,16 @@ public class InsightSurfaceClient implements AutoCloseable {
         }
 
         /**
+         * Set extra configuration data provided by the client application.
+         */
+        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+        @NonNull
+        public Builder setExtras(@NonNull Bundle extras) {
+            mExtras = Objects.requireNonNull(extras);
+            return this;
+        }
+
+        /**
          * Build and return an {@link InsightSurfaceClient}.
          *
          * @return the {@link InsightSurfaceClient}
@@ -569,6 +622,7 @@ public class InsightSurfaceClient implements AutoCloseable {
                     mNestedScrollAxisLocked,
                     mShouldBlur,
                     mThemeResourceId,
+                    mExtras,
                     mReceivers);
         }
     }
@@ -759,6 +813,44 @@ public class InsightSurfaceClient implements AutoCloseable {
                     client.mPendingHints = null;
                 }
             }
+        }
+
+        @Override
+        public void onScrollStart(int axes) {
+            final InsightSurfaceClient client = mClientRef.get();
+            if (client == null) {
+                return;
+            }
+            if (DEBUG) {
+                Log.d(TAG, "onScrollStart [axes=" + axes + "]");
+            }
+            client.executeWithCallbacks(clientCallback -> clientCallback.onScrollStart(axes));
+        }
+
+        @Override
+        public void onScrollDelta(float x, float y) {
+            final InsightSurfaceClient client = mClientRef.get();
+            if (client == null) {
+                return;
+            }
+            if (DEBUG) {
+                Log.d(TAG, "onScrollDelta [x=" + x + ", y=" + y + "]");
+            }
+            client.executeWithCallbacks(clientCallback -> clientCallback.onScrollDelta(x, y));
+        }
+
+        @Override
+        public void onScrollStop(float velocityX, float velocityY) {
+            final InsightSurfaceClient client = mClientRef.get();
+            if (client == null) {
+                return;
+            }
+            if (DEBUG) {
+                Log.d(TAG, "onScrollStop [velocityX=" + velocityX
+                        + ", velocityY=" + velocityY + "]");
+            }
+            client.executeWithCallbacks(clientCallback ->
+                    clientCallback.onScrollStop(velocityX, velocityY));
         }
     }
 }

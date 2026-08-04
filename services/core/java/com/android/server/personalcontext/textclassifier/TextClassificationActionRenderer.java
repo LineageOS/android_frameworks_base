@@ -35,6 +35,7 @@ import android.view.textclassifier.TextClassification;
 import androidx.annotation.NonNull;
 
 import com.android.server.personalcontext.ContextSurface;
+import com.android.server.personalcontext.InsightRenderParams;
 import com.android.server.personalcontext.component.Renderer;
 import com.android.server.textclassifier.personalcontext.PersonalContextBridge;
 import com.android.server.textclassifier.personalcontext.PersonalContextBridge.TextClassificationKey;
@@ -69,8 +70,9 @@ public class TextClassificationActionRenderer implements Renderer {
 
     @Override
     public void render(
-            @NonNull ContextInsight insight,
+            @NonNull InsightRenderParams params,
             @NonNull ContextSurface contextSurface) {
+        final ContextInsight insight = params.getInsight();
         Map<TextClassificationKey, TextClassification.Builder> textClassificationSessionToBuilders =
                 new LinkedHashMap<>();
         InsightTraverser.traverse(

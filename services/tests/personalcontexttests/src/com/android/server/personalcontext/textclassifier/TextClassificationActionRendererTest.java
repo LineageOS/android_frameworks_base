@@ -41,6 +41,7 @@ import android.view.textclassifier.TextClassification;
 
 import androidx.test.InstrumentationRegistry;
 
+import com.android.server.personalcontext.InsightRenderParams;
 import com.android.server.textclassifier.personalcontext.PersonalContextBridge;
 import com.android.server.textclassifier.personalcontext.PersonalContextBridge.TextClassificationKey;
 
@@ -67,7 +68,7 @@ public class TextClassificationActionRendererTest {
     @Test
     public void testRender_notActionableInsight_noMerge() {
         ContextInsight insight = new BundleInsight.Builder().build();
-        mRenderer.render(insight, null);
+        mRenderer.render(new InsightRenderParams.Builder(insight).build(), null);
 
         verify(mPersonalContextBridge, never()).merge(any(), any());
     }
@@ -82,7 +83,7 @@ public class TextClassificationActionRendererTest {
                 new InsightDisplayDetails.Builder("title", TEST_ICON).build();
         ActionableInsight insight =
                 new ActionableInsight.Builder(actionDetails, displayDetails).build();
-        mRenderer.render(insight, null);
+        mRenderer.render(new InsightRenderParams.Builder(insight).build(), null);
 
         verify(mPersonalContextBridge, never()).merge(any(), any());
     }
@@ -91,7 +92,7 @@ public class TextClassificationActionRendererTest {
     public void testRender_actionableInsight_merge() throws Exception {
         ActionableInsight insight = buildActionableInsight("title", "sessionId");
 
-        mRenderer.render(insight, null);
+        mRenderer.render(new InsightRenderParams.Builder(insight).build(), null);
 
         ArgumentCaptor<TextClassificationKey> keyCaptor =
                 ArgumentCaptor.forClass(TextClassificationKey.class);
@@ -115,7 +116,7 @@ public class TextClassificationActionRendererTest {
         InsightCollection insightCollection =
                 new InsightCollection.Builder().addInsight(insight).build();
 
-        mRenderer.render(insightCollection, null);
+        mRenderer.render(new InsightRenderParams.Builder(insightCollection).build(), null);
 
         ArgumentCaptor<TextClassificationKey> keyCaptor =
                 ArgumentCaptor.forClass(TextClassificationKey.class);

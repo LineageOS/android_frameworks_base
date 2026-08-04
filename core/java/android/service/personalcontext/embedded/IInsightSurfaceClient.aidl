@@ -33,4 +33,7 @@ interface IInsightSurfaceClient {
     oneway void onSizeChanged(in int width, in int height);
     oneway void onVisualizationError(int errorCode);
     oneway void onRegistered();
+    oneway void onScrollStart(in int axes);
+    oneway void onScrollDelta(in float x, in float y);
+    oneway void onScrollStop(in float velocityX, in float velocityY);
 }

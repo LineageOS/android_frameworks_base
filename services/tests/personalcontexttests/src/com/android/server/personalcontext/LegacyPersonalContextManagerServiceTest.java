@@ -77,6 +77,7 @@ import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
 import com.android.server.personalcontext.component.builtin.HintInvalidationUnderstanderLegacy;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
+import com.android.server.personalcontext.embedded.SurfaceEmbeddedInsightRenderer;
 
 import org.junit.Before;
 import org.junit.Ignore;
@@ -124,6 +125,7 @@ public class LegacyPersonalContextManagerServiceTest {
     @Mock private OperatingModeProvider mOperatingModeProvider;
     @Mock private AccessController mAccessController;
     @Mock private EmbeddedInsightRenderer mEmbeddedInsightRenderer;
+    @Mock private SurfaceEmbeddedInsightRenderer mSurfaceEmbeddedInsightRenderer;
 
     @Mock private PackageMonitorProxy mPackageMonitorProxy;
     @Mock private UnderstanderSettings mUnderstanderSettings;
@@ -193,6 +195,7 @@ public class LegacyPersonalContextManagerServiceTest {
                                         mOperatingModeProvider,
                                         mAccessController,
                                         executor) -> mEmbeddedInsightRenderer,
+                                (userContext, executor) -> mSurfaceEmbeddedInsightRenderer,
                                 (context, eventListener, user) -> mAccessController,
                                 mPackageMonitorProxy,
                                 userId -> new UnderstanderSettings(

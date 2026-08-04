@@ -15,6 +15,7 @@
  */
 
 package android.service.personalcontext.understander;
+
 import android.Manifest;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -35,6 +36,8 @@ import android.service.personalcontext.Flags;
 import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.destination.ContextDestination;
+import android.service.personalcontext.embedded.InsightVisualizerBinder;
+import android.service.personalcontext.embedded.InsightVisualizerSession;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
@@ -98,6 +101,16 @@ import java.util.concurrent.Executor;
  *         &lt;/intent-filter&gt;
  *     &lt;/service&gt;
  * </pre>
+ *
+ * <p>Agent understanders can also provide interactive embedded visualizations to display in client
+ * apps that request them. An understander is an agent understander if it was registered with {@link
+ * android.service.personalcontext.PersonalContextManager.UnderstanderType#UNDERSTANDER_TYPE_AGENT}.
+ *
+ * <p>Requests for visualization are surfaced in the {@link #onUnderstand(UnderstandRequest)} call
+ * as an {@link PersonalContextManager#DESTINATION_EMBEDDED} in the request. The understander can
+ * establish the session by providing a {@link InsightVisualizerSession} in the {@link
+ * UnderstandResult}. All calls on the provided session will be executed on the {@link Executor}
+ * configured via {@link #setExecutor}, or on the main looper by default.
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
@@ -121,7 +134,16 @@ public abstract class ContextUnderstanderService extends Service {
             "android.service.personalcontext.extra.ALLOW_LEGACY_UNDERSTAND";
 
     private UUID mComponentId = null;
+
+    /**
+     * Executor to be used for binder callbacks. Can be set by the implementation in {@link
+     * #onCreate()}, otherwise will be set to a default main thread executor in {@link
+     * #onBind(Intent)}.
+     *
+     * @see #setExecutor(Executor)
+     */
     private Executor mBinderExecutor = null;
+
     private boolean mAllowLegacyUnderstand = false;
 
     private void configure(UUID componentId) {
@@ -148,13 +170,13 @@ public abstract class ContextUnderstanderService extends Service {
         if (intent != null) {
             mAllowLegacyUnderstand = intent.getBooleanExtra(EXTRA_ALLOW_LEGACY_UNDERSTAND, false);
         }
-        final Executor executor = mBinderExecutor != null
-                ? mBinderExecutor
-                : new HandlerExecutor(new Handler(Looper.getMainLooper()));
+        if (mBinderExecutor == null) {
+            mBinderExecutor = new HandlerExecutor(new Handler(Looper.getMainLooper()));
+        }
         if (Flags.surfaceBasedWorkflows()) {
-            return new Binder(this, executor);
+            return new Binder(this, mBinderExecutor);
         } else {
-            return new RefinerBinder(this, executor);
+            return new RefinerBinder(this, mBinderExecutor);
         }
     }
 
@@ -170,8 +192,8 @@ public abstract class ContextUnderstanderService extends Service {
      * The understander should return a {@link HintFilter} that will be used to filter the
      * hints that this understander's {@link #onUnderstand} method will be called with.
      *
-     * The result of this method will be cached and re-used between service bindings. If the filter
-     * returned by this method changes, the changes will be ignored.
+     * <p>The result of this method will be cached and re-used between service bindings. If the
+     * filter returned by this method changes, the changes will be ignored.
      *
      * @return a filter that restricts the {@link ContextHint}s this understander will receive
      */
@@ -333,7 +355,7 @@ public abstract class ContextUnderstanderService extends Service {
                         }
 
                         final UnderstandResult result =
-                                 serviceInstance.onUnderstand(new UnderstandRequest(
+                                serviceInstance.onUnderstand(new UnderstandRequest(
                                         ContextHintWrapper.unwrapInto(
                                                 inputHints, new HashSet<>()),
                                         destinationTypes,
@@ -349,8 +371,18 @@ public abstract class ContextUnderstanderService extends Service {
                             }
                         }
 
-                        callback.onUnderstood(new UnderstandCallbackResponse(
-                                insights, result.getFeedbackActivity()));
+                        InsightVisualizerBinder visualizerBinder = null;
+                        if (result.getVisualizerSession() != null) {
+                            visualizerBinder =
+                                    new InsightVisualizerBinder(
+                                            serviceInstance.mBinderExecutor,
+                                            result.getVisualizerSession());
+                        }
+                        callback.onUnderstood(
+                                new UnderstandCallbackResponse(
+                                        insights,
+                                        result.getFeedbackActivity(),
+                                        visualizerBinder));
                     }).setComponentId(componentId).build());
         }
 

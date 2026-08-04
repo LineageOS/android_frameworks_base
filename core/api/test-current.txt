@@ -3743,6 +3743,14 @@ package android.service.personalcontext.insight {
 
 }
 
+package android.service.personalcontext.understander {
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class UnderstandResult {
+    method @Nullable public android.service.personalcontext.embedded.InsightVisualizerSession getVisualizerSession();
+  }
+
+}
+
 package android.service.quickaccesswallet {
 
   public interface QuickAccessWalletClient extends java.io.Closeable {

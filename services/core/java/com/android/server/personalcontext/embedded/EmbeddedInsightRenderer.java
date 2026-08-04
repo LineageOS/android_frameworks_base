@@ -34,6 +34,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.content.PackageMonitor;
 import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.ContextSurface;
+import com.android.server.personalcontext.InsightRenderParams;
 import com.android.server.personalcontext.OperatingModeProvider;
 import com.android.server.personalcontext.component.Renderer;
 
@@ -195,16 +196,12 @@ public class EmbeddedInsightRenderer implements Renderer {
 
     @Override
     public void render(
-            @NonNull ContextInsight insight,
+            @NonNull InsightRenderParams params,
             @NonNull ContextSurface contextSurface) {
+        final ContextInsight insight = params.getInsight();
         mExecutor.execute(() -> {
             if (mClientRegistry.isEmpty()) {
                 logDebug("NO embedded surface clients!");
-                return;
-            }
-
-            if (mVisualizerRegistry.isEmpty()) {
-                logDebug("NO visualizers!");
                 return;
             }
 
@@ -223,9 +220,13 @@ public class EmbeddedInsightRenderer implements Renderer {
                 return;
             }
 
-            logDebug("creating visualization for client");
-            mVisualizerRegistry.createVisualizationForClient(insight, client,
-                    renderToken);
+            if (insight != null) {
+                logDebug("creating visualization for client");
+                mVisualizerRegistry.createVisualizationForClient(insight, client,
+                        renderToken);
+            } else {
+                Slog.w(TAG, "Insight is null.");
+            }
         });
     }
 

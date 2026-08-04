@@ -33,6 +33,8 @@ import android.view.View;
 
 import androidx.annotation.Nullable;
 
+import java.util.Objects;
+
 /**
  * This class is used to publish updates from an {@link InsightSurfaceClient} to a connected
  * {@link InsightSurfaceVisualizerService}. It is essentially a wrapper around a collection of
@@ -64,6 +66,10 @@ public final class InsightSurfaceClientUpdate implements Parcelable {
 
     /** Key for a {@link Configuration} update. */
     public static final String KEY_CONFIGURATION = "key_configuration";
+
+    /** Key for an extras {@link Bundle} update. */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public static final String KEY_BUNDLE = "key_bundle";
 
     private final Bundle mUpdateValues;
 
@@ -190,6 +196,16 @@ public final class InsightSurfaceClientUpdate implements Parcelable {
                 : null;
     }
 
+    /**
+     * Return the extra data {@link Bundle} for this update, or {@link Bundle#EMPTY} if the update
+     * doesn't contain an extras bundle.
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @NonNull
+    public Bundle getExtras() {
+        return hasUpdate(KEY_BUNDLE) ? mUpdateValues.getBundle(KEY_BUNDLE) : Bundle.EMPTY;
+    }
+
     /** Builder for {@link InsightSurfaceClientUpdate}. */
     public static final class Builder {
         private final Bundle mValues = new Bundle();
@@ -279,6 +295,17 @@ public final class InsightSurfaceClientUpdate implements Parcelable {
         @NonNull
         public Builder setConfiguration(@NonNull Configuration configuration) {
             mValues.putParcelable(KEY_CONFIGURATION, configuration);
+            return this;
+        }
+
+        /**
+         * Set the extra data {@link Bundle} for the update.
+         * @param extras the extra data {@link Bundle}
+         */
+        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+        @NonNull
+        public Builder setExtras(@NonNull Bundle extras) {
+            mValues.putBundle(KEY_BUNDLE, Objects.requireNonNull(extras));
             return this;
         }
 

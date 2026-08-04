@@ -19,7 +19,6 @@ import android.annotation.Hide;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.destination.CatchAllDestinationSpec;
 import android.service.personalcontext.destination.LegacyCatchAllDestinationSpec;
-import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.util.Log;
 
@@ -74,18 +73,14 @@ public class CatchAllRenderer implements Renderer {
     }
 
     @Override
-    public void render(@NonNull ContextInsight insight, @NonNull ContextSurface contextSurface) {
-        if (!CatchAllDestinationSpec.INSTANCE.validate(insight)) {
-            Log.w(TAG, "Insight does not match expected structure: " + insight);
+    public void render(
+            @NonNull InsightRenderParams params, @NonNull ContextSurface contextSurface) {
+        if (!CatchAllDestinationSpec.INSTANCE.validate(params.getInsight())) {
+            Log.w(TAG, "Insight does not match expected structure: " + params.getInsight());
         }
 
         // TODO(b/517960687): Move handling from RendererWorkflow to here.
-        RendererWorkflow.start(
-                mComponentManager,
-                new InsightRenderParams(insight, null),
-                null,
-                mLogger,
-                mExecutor);
+        RendererWorkflow.start(mComponentManager, params, null, mLogger, mExecutor);
     }
 
     @Override

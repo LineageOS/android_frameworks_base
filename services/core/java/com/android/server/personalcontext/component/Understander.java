@@ -16,19 +16,14 @@
 
 package com.android.server.personalcontext.component;
 import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.service.personalcontext.destination.ContextDestination;
 import android.service.personalcontext.hint.ContextHint;
-import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 
-import androidx.annotation.NonNull;
-
-import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 
 /**
  * Interface to abstract away in-process / service-based refiners.
@@ -57,17 +52,7 @@ public interface Understander extends Component {
 
     /** Callback for {@link #understand}. */
     interface UnderstandCallback {
-        /** Called when an understander has insights to report. */
-        default void accept(UUID componentId, Map<ContextDestination, ContextInsight> insights) {
-            accept(componentId, insights, null);
-        }
-
-        /**
-         * Called when an understander has insights to report with an optional feedback activity.
-         */
-        void accept(
-                UUID componentId,
-                Map<ContextDestination, ContextInsight> insights,
-                @Nullable PendingIntent feedbackActivity);
+        /** Called when an understander has insights to report, with additional optional params. */
+        void accept(@NonNull UnderstanderOutputParams params);
     }
 }

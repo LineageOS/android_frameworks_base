@@ -41,6 +41,7 @@ import androidx.annotation.Nullable;
 
 import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.ContextSurface;
+import com.android.server.personalcontext.InsightRenderParams;
 import com.android.server.personalcontext.OperatingModeProvider;
 import com.android.server.personalcontext.RemoteAutofillSurface;
 import com.android.server.personalcontext.component.Renderer;
@@ -124,7 +125,9 @@ public final class ScreenWhisperRenderer
     }
 
     @Override
-    public void render(@NonNull ContextInsight insight, @NonNull ContextSurface contextSurface) {
+    public void render(
+            @NonNull InsightRenderParams params, @NonNull ContextSurface contextSurface) {
+        final ContextInsight insight = params.getInsight();
         if (contextSurface.getDestination().getDestinationSpec().getClass()
                 .equals(ScreenWhisperDestinationSpec.class)) {
             runWithScopedBinder(

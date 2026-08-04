@@ -37,8 +37,8 @@ public final class UnderstandRequest {
     private final String mSessionId;
 
     @Hide
-    UnderstandRequest(
-            Set<ContextHint> hints,
+    public UnderstandRequest(
+            @NonNull Set<ContextHint> hints,
             @PersonalContextManager.Destination int destinations,
             @Nullable String sessionId) {
         mHints = hints;
@@ -64,8 +64,8 @@ public final class UnderstandRequest {
     /**
      * Gets the active egress validation session ID.
      *
-     * <p>This value can be set as the session ID for an
-     * {@link android.app.privatecompute.AssistantQueryRequest.Query}.
+     * <p>This value can be set as the session ID for an {@link
+     * android.app.privatecompute.AssistantQueryRequest.Query}.
      *
      * <p>This value will be {@code null} if egress functionality is not available.
      *
