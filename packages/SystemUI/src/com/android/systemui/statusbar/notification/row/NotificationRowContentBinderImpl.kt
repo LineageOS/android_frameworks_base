@@ -721,7 +721,7 @@ constructor(
                         .also {
                             logger.logAsyncTaskProgress(
                                 entry.logKey,
-                                "extracted notification brief content: ${it.toRedactedString()}",
+                                "extracted notification brief content: ${it?.toRedactedString()}",
                             )
                         }
                 } else {
