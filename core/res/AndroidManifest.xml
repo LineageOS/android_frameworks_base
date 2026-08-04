@@ -10009,6 +10009,14 @@
     <permission android:name="android.permission.BIND_ON_DEVICE_SANDBOXED_INFERENCE_SERVICE"
         android:protectionLevel="signature"/>
 
+    <!-- Allows the system to bind to the safety evaluator service.
+         <p>Protection level: internal
+         @hide
+    -->
+    <permission android:name="android.permission.BIND_SAFETY_EVALUATOR_SERVICE"
+        android:protectionLevel="internal" />
+
+
 
     <!-- Allows applications to use the user-initiated jobs API. For more details
          see {@link android.app.job.JobInfo.Builder#setUserInitiated}.
