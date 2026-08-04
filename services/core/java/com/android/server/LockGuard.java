@@ -79,40 +79,42 @@ public class LockGuard {
     public static final int INDEX_PROC = 2;
     /** {@link android.server.wm.WindowManagerService#mGlobalLock} */
     public static final int INDEX_WINDOW = 3;
+    /** {@link com.android.server.media.projection.MediaProjectionManagerService#mLock} */
+    public static final int INDEX_MEDIA_PROJECTION = 4;
     /** {@link com.android.server.display.DisplayManagerService#mSyncRoot} */
-    public static final int INDEX_DISPLAY_MANAGER_SERVICE = 4;
+    public static final int INDEX_DISPLAY_MANAGER_SERVICE = 5;
     /** {@link com.android.server.display.DisplayPowerController#mLock} */
-    public static final int INDEX_DISPLAY_POWER_CONTROLLER = 5;
+    public static final int INDEX_DISPLAY_POWER_CONTROLLER = 6;
     /** {@link com.android.server.policy.PhoneWindowManager#mLock} */
-    public static final int INDEX_PHONE_WINDOW_MANAGER = 6;
-    public static final int INDEX_MOUNT_SERVICE_CONNECTOR = 7;
-    public static final int INDEX_MOUNT_SERVICE = 8;
+    public static final int INDEX_PHONE_WINDOW_MANAGER = 7;
+    public static final int INDEX_MOUNT_SERVICE_CONNECTOR = 8;
+    public static final int INDEX_MOUNT_SERVICE = 9;
     /** {@link com.android.server.StorageManagerService#mLock} */
-    public static final int INDEX_STORAGE = 9;
+    public static final int INDEX_STORAGE = 10;
     /** {@link com.android.server.pm.PackageManagerService#mInstallLock} */
-    public static final int INDEX_PACKAGE_INSTALL = 10;
+    public static final int INDEX_PACKAGE_INSTALL = 11;
     /** {@link com.android.server.pm.PackageManagerService#mLock} */
-    public static final int INDEX_PACKAGES = 11;
+    public static final int INDEX_PACKAGES = 12;
     /** {@link com.android.server.pm.UserManagerService#mUsersLock} */
-    public static final int INDEX_USER = 12;
+    public static final int INDEX_USER = 13;
     /** {@link com.android.server.pm.UserManagerService#mRestrictionsLock} */
-    public static final int INDEX_USER_RESTRICTIONS = 13;
+    public static final int INDEX_USER_RESTRICTIONS = 14;
     /** {@link com.android.server.pm.UserManagerService#mAppRestrictionsLock} */
-    public static final int INDEX_USER_APP_RESTRICTIONS = 14;
+    public static final int INDEX_USER_APP_RESTRICTIONS = 15;
     /** {@link com.android.server.power.PowerManagerService#mLock} */
-    public static final int INDEX_POWER = 15;
+    public static final int INDEX_POWER = 16;
     /** {@link com.android.server.appop.AppOpsService} */
-    public static final int INDEX_APP_OPS = 16;
+    public static final int INDEX_APP_OPS = 17;
     /** {@link com.android.server.companion.virtual.VirtualDeviceManagerService} */
-    public static final int INDEX_VIRTUAL_DEVICE_MANAGER = 17;
+    public static final int INDEX_VIRTUAL_DEVICE_MANAGER = 18;
     /** {@link com.android.server.companion.virtual.VirtualDeviceImpl#mVirtualDeviceLock} */
-    public static final int INDEX_VIRTUAL_DEVICE_MANAGER_DEVICE = 18;
+    public static final int INDEX_VIRTUAL_DEVICE_MANAGER_DEVICE = 19;
     /** {@link com.android.server.appbinding.AppBindingService#mLock} */
-    public static final int INDEX_APP_BINDING = 19;
+    public static final int INDEX_APP_BINDING = 20;
     /** {@link com.android.server.supervision.SupervisionService#mLockDoNoUseDirectly} */
-    public static final int INDEX_SUPERVISION = 20;
+    public static final int INDEX_SUPERVISION = 21;
     /** {@link com.android.server.dataleakprevention.DataLeakPreventionService#mLock} */
-    public static final int INDEX_DATA_LEAK_PREVENTION = 21;
+    public static final int INDEX_DATA_LEAK_PREVENTION = 22;
 
     private static final int INDEX_LAST = INDEX_DATA_LEAK_PREVENTION;
 
@@ -265,6 +267,7 @@ public class LockGuard {
             case INDEX_ACTIVITY: return "ACTIVITY";
             case INDEX_PROC: return "PROCESS";
             case INDEX_WINDOW: return "WINDOW";
+            case INDEX_MEDIA_PROJECTION: return "MEDIA_PROJECTION";
             case INDEX_DISPLAY_MANAGER_SERVICE: return "DISPLAY";
             case INDEX_DISPLAY_POWER_CONTROLLER: return "DISPLAY_POWER";
             case INDEX_PHONE_WINDOW_MANAGER: return "PHONE_WINDOW";
