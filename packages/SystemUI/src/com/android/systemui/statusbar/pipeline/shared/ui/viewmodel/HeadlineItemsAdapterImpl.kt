@@ -65,7 +65,6 @@ import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNoti
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
 import com.android.systemui.util.kotlin.FlowDumperImpl
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
-import java.text.NumberFormat
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -282,10 +281,7 @@ private fun ColorsModel.toHeadlineIconBackgroundModel(): HeadlineIconBackgroundM
 
 private fun Content.toHeadlineContent(): HeadlineItemContent? =
     when (this) {
-        is Content.Countdown ->
-            TextBasedContent.TextItem(
-                Text.Loaded(NumberFormat.getIntegerInstance().format(secondsUntilStarted))
-            )
+        is Content.Countdown -> TextBasedContent.CountdownItem(secondsUntilStarted)
 
         is Content.ShortTimeDelta -> TextBasedContent.ShortTimeDelta(time, timeSource)
 

@@ -91,8 +91,15 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -155,6 +162,7 @@ import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.Headline
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.GoneScene
 import com.android.systemui.headline.ui.viewmodel.toHeadlineItemKey
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.chips.ui.compose.neverDecreaseWidth
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ClickBehavior
 import com.android.systemui.statusbar.chips.ui.viewmodel.formatTimeRemainingData
@@ -163,6 +171,7 @@ import com.android.systemui.statusbar.chips.ui.viewmodel.rememberTimeRemainingSt
 import com.android.systemui.statusbar.chips.ui.viewmodel.toFormatter
 import com.android.systemui.statusbar.ui.common.composable.StatusBarDimensions
 import com.android.systemui.statusbar.ui.common.composable.alignWithCutout
+import java.text.NumberFormat
 import java.util.Locale
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
@@ -198,9 +207,7 @@ fun Headline(
     modifier: Modifier = Modifier,
 ) {
     ContentColorProvider {
-        CompositionLocalProvider(
-            LocalTextStyle provides MaterialTheme.typography.titleSmallEmphasized
-        ) {
+        ExtraBoldAwareTextStyleProvider {
             // Wrap SceneTransitionLayout in a full-width Box to make cutout alignment stable during
             // transitions. If we applied alignWithCutout directly to SceneTransitionLayout, it
             // would cause small horizontal jumps as the layout changes size during transitions.
@@ -213,7 +220,6 @@ fun Headline(
                         .alignWithCutout(LocalDisplayCutout.current, minHeight = HeadlineHeight)
             ) {
                 val overscrollEffectFactory = rememberHeadlineOffsetOverscrollEffectFactory()
-
                 var stlBounds by remember { mutableStateOf(Rect.Zero) }
 
                 val density = LocalDensity.current
@@ -277,7 +283,6 @@ fun Headline(
                             }
                         }
                 }
-
                 data class TransitionInfo(
                     val fromIndex: Int,
                     val fromItem: HeadlineChipItemViewModel?,
@@ -392,6 +397,18 @@ fun Headline(
 }
 
 @Composable
+fun ExtraBoldAwareTextStyleProvider(content: @Composable () -> Unit) {
+    val config = LocalConfiguration.current
+    val isBoldTextEnabled by remember(config) { derivedStateOf { config.fontWeightAdjustment > 0 } }
+    val fontWeight = if (isBoldTextEnabled) FontWeight.ExtraBold else FontWeight.Medium
+    CompositionLocalProvider(
+        LocalTextStyle provides
+            MaterialTheme.typography.titleSmallEmphasized.copy(fontWeight = fontWeight),
+        content,
+    )
+}
+
+@Composable
 fun ContentColorProvider(content: @Composable () -> Unit) {
     if (HeadlineContentColor.isEnabled) {
         AlwaysDarkTheme {
@@ -484,15 +501,16 @@ private fun ContentScope.HeadlinePill(
                 .sysuiResTag(item.key.key.toString())
                 .clip(shape)
                 .combinedClickable(
+                    role = Role.Button,
                     enabled = isClickable,
                     onClickLabel = clickLabel,
                     onClick = { onItemClicked(item, item.expandable) },
                     onLongClick = { onItemLongClicked?.invoke(item) },
-                ),
+                )
+                .semantics(mergeDescendants = true) {},
         borderStroke = BorderStroke(OutlineWidth, Grey30),
         expandable = item.expandable,
         priority = priority,
-        onClickLabel = clickLabel,
     ) {
         Box { content() }
     }
@@ -536,6 +554,7 @@ private fun ContentScope.HeadlineItemScene(
                 modifier = Modifier.align(Alignment.CenterStart).offset(-DotIndicatorOffset),
                 item = previousItem,
                 onClick = onDotClicked,
+                contentDescription = stringResource(R.string.headline_previous_content_description),
             )
 
             // Dot indicator after the pill.
@@ -543,6 +562,7 @@ private fun ContentScope.HeadlineItemScene(
                 modifier = Modifier.align(Alignment.CenterEnd).offset(DotIndicatorOffset),
                 item = nextItem,
                 onClick = onDotClicked,
+                contentDescription = stringResource(R.string.headline_next_content_description),
             )
 
             // Pill.
@@ -593,6 +613,7 @@ private fun userActions(
 private fun ContentScope.AnimatableDotIndicator(
     item: HeadlineItemViewModel?,
     onClick: (HeadlineItemViewModel) -> Unit,
+    contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
     fun targetValue(isShown: Boolean) = if (isShown) 1f else 0f
@@ -621,6 +642,7 @@ private fun ContentScope.AnimatableDotIndicator(
             alpha = alpha,
             scale = scale,
             onClick = onClick,
+            contentDescription = contentDescription,
             modifier = modifier,
         )
     } else {
@@ -635,6 +657,7 @@ private fun ContentScope.ExpandableDotIndicator(
     alpha: Animatable<Float, AnimationVector1D>,
     scale: Animatable<Float, AnimationVector1D>,
     onClick: (HeadlineItemViewModel) -> Unit,
+    contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
     val priority =
@@ -651,7 +674,11 @@ private fun ContentScope.ExpandableDotIndicator(
         Expandable(
             color = Color.Transparent,
             shape = CircleShape,
-            modifier = modifier.element(item.key.toPillElementKey()).clickable { onClick(item) },
+            modifier =
+                modifier
+                    .element(item.key.toPillElementKey())
+                    .clickable { onClick(item) }
+                    .semantics { this.contentDescription = contentDescription },
             expandable = item.expandable,
             priority = priority,
             onClick = null,
@@ -841,7 +868,7 @@ private fun IconBasedContent(
                 val modifier =
                     Modifier.size(width = iconSize * 2, height = iconSize)
                         .clip(RoundedCornerShape(percent = 50))
-                Crossfade(targetState = content.icon, modifier = modifier) { icon ->
+                Crossfade(targetState = content.icon, modifier = Modifier) { icon ->
                     val painter =
                         when (icon) {
                             is Icon.Loaded -> rememberDrawablePainter(icon.drawable)
@@ -856,11 +883,17 @@ private fun IconBasedContent(
                 }
             }
             is IconBasedContent.ImageViewItem -> {
-                StatusBarIcon(
-                    contentDescription = content.contentDescription.load(),
-                    iconSize = iconSize,
+                val contentDescription = content.contentDescription.load()
+                Box(
+                    Modifier.clearAndSetSemantics {
+                        // Merging semantics does not work across AndroidView, so adding the
+                        // content description to a parent box as a workaround
+                        if (contentDescription != null) {
+                            this.contentDescription = contentDescription
+                        }
+                    }
                 ) {
-                    iconViewStore(content.iconKey)
+                    StatusBarIcon(iconSize = iconSize) { iconViewStore(content.iconKey) }
                 }
             }
             is IconBasedContent.AnimatedIconItem -> {
@@ -920,6 +953,16 @@ private fun TextBasedHeadlineItem(
                     modifier = modifier,
                 )
             }
+        }
+        is HeadlineItemContent.TextBasedContent.CountdownItem -> {
+            val text = NumberFormat.getIntegerInstance().format(content.secondsUntilStarted)
+            HeadlineText(
+                text = text,
+                isReversed = isReversed,
+                isFirst = isFirst,
+                isLast = isLast,
+                modifier = modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+            )
         }
         is HeadlineItemContent.TextBasedContent.ShortTimeDelta -> {
             val timeRemainingState =
@@ -989,7 +1032,6 @@ private fun HeadlineText(
 
 @Composable
 private fun StatusBarIcon(
-    contentDescription: String?,
     modifier: Modifier = Modifier,
     iconSize: Dp = IconSize,
     iconFactory: () -> ImageView?,
@@ -998,12 +1040,7 @@ private fun StatusBarIcon(
     val contentColor = LocalContentColor.current
     val colorTintList = remember(contentColor) { ColorStateList.valueOf(contentColor.toArgb()) }
     AndroidView(
-        modifier =
-            modifier.size(iconSize).semantics {
-                if (contentDescription != null) {
-                    this.contentDescription = contentDescription
-                }
-            },
+        modifier = modifier.size(iconSize),
         factory = { _ ->
             // Use a wrapper frame layout so that we still return a view even if the icon is null
             val wrapperFrameLayout = FrameLayout(context)
