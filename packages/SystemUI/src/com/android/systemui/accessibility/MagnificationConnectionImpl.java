@@ -77,13 +77,13 @@ public class MagnificationConnectionImpl extends IMagnificationConnection.Stub {
     @Override
     public void moveWindowMagnifier(int displayId, float offsetX, float offsetY) {
         mHandler.post(
-                () -> mMagnification.moveWindowMagnifier(displayId, offsetX, offsetY));
+                () -> mMagnification.moveWindowMagnification(displayId, offsetX, offsetY));
     }
 
     @Override
     public void moveWindowMagnifierToPosition(int displayId, float positionX, float positionY,
             IRemoteMagnificationAnimationCallback callback) {
-        mHandler.post(() -> mMagnification.moveWindowMagnifierToPosition(
+        mHandler.post(() -> mMagnification.moveWindowMagnificationToPosition(
                 displayId, positionX, positionY, callback));
     }
 
@@ -106,7 +106,7 @@ public class MagnificationConnectionImpl extends IMagnificationConnection.Stub {
 
     @Override
     public void onUserMagnificationScaleChanged(int userId, int displayId, float scale) {
-        mHandler.post(() -> mMagnification.setUserMagnificationScale(
+        mHandler.post(() -> mMagnification.onMagnificationScaleChanged(
                 userId, displayId, scale));
     }
 
@@ -115,7 +115,7 @@ public class MagnificationConnectionImpl extends IMagnificationConnection.Stub {
         mConnectionCallback = callback;
     }
 
-    void onWindowMagnifierBoundsChanged(int displayId, Rect frame) {
+    void onWindowMagnificationBoundsChanged(int displayId, Rect frame) {
         if (mConnectionCallback != null) {
             try {
                 mConnectionCallback.onWindowMagnifierBoundsChanged(displayId, frame);

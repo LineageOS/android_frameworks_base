@@ -180,7 +180,7 @@ class WindowMagnificationAnimationController implements ValueAnimator.AnimatorUp
         }
     }
 
-    void moveWindowMagnifierToPosition(float centerX, float centerY,
+    void moveWindowMagnificationToPosition(float centerX, float centerY,
             IRemoteMagnificationAnimationCallback callback) {
         if (mState == STATE_ENABLED) {
             // We set the animation duration to shortAnimTime which would be reset at the end.

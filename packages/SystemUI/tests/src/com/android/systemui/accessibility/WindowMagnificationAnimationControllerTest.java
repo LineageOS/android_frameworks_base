@@ -106,7 +106,7 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
     @Mock
     SfVsyncFrameCallbackProvider mSfVsyncFrameProvider;
     @Mock
-    WindowMagnifierCallback mWindowMagnifierCallback;
+    WindowMagnificationCallback mWindowMagnificationCallback;
     @Mock
     IRemoteMagnificationAnimationCallback mAnimationCallback;
     @Mock
@@ -173,7 +173,7 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
                 mWindowMagnificationAnimationController,
                 /* mirrorWindowControl= */ null,
                 mTransaction,
-                mWindowMagnifierCallback,
+                mWindowMagnificationCallback,
                 mSysUiState,
                 mSecureSettings,
                 mUserTracker,
@@ -283,7 +283,7 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    public void enableWindowMagnificationWithUnchanged_enabling_expectedValuesToDefault()
+    public void enableWindowMagnificationWithSpecNaN_enabling_specUnchanged()
             throws RemoteException {
         enableWindowMagnificationAndWaitAnimating(mWaitPartialAnimationDuration,
                 mAnimationCallback);
@@ -307,7 +307,7 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
         waitForIdleSync();
         View mirrorView = mSurfaceControlViewHost.getView();
         final float targetScale = 1.0f;
-        // Move the magnifier to the top left corner, within the boundary
+        // Move the magnification window to the top left corner, within the boundary
         final float targetCenterX = mirrorView.getWidth() / 2.0f;
         final float targetCenterY = mirrorView.getHeight() / 2.0f;
 
@@ -380,7 +380,7 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
 
     @Test
     public void
-            enableWindowMagnificationWithScaleLessThanOneAndWithoutCallBack_enabled_expectedValues()
+            enableWindowMagnificationWithScaleLessThanOneWithoutCallback_enabled_disabled()
             throws RemoteException {
         enableWindowMagnificationWithoutAnimation();
 
@@ -397,8 +397,7 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    public void
-            enableMagnificationWithoutCallback_enabling_expectedValuesAndInvokeFormerCallback()
+    public void enableWindowMagnificationWithoutCallback_enabling_cancelFormerCallback()
             throws RemoteException {
         enableWindowMagnificationAndWaitAnimating(mWaitPartialAnimationDuration,
                 mAnimationCallback);
@@ -483,8 +482,7 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    public void
-            enableMagnificationWithoutCallback_disabling_expectedValuesAndInvokeFormerCallback()
+    public void enableWindowMagnificationWithoutCallback_disabling_cancelFormerCallback()
             throws RemoteException {
         enableWindowMagnificationWithoutAnimation();
         deleteWindowMagnificationAndWaitAnimating(mWaitPartialAnimationDuration,
@@ -587,13 +585,13 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    public void moveWindowMagnifierToPosition_enabled_expectedValues() throws RemoteException {
+    public void moveWindowMagnificationToPosition_enabled_expectedValues() throws RemoteException {
         final float targetCenterX = DEFAULT_CENTER_X + 100;
         final float targetCenterY = DEFAULT_CENTER_Y + 100;
         enableWindowMagnificationWithoutAnimation();
 
         getInstrumentation().runOnMainSync(() -> {
-            mWindowMagnificationAnimationController.moveWindowMagnifierToPosition(
+            mWindowMagnificationAnimationController.moveWindowMagnificationToPosition(
                     targetCenterX, targetCenterY, mAnimationCallback);
             advanceTimeBy(mWaitAnimationDuration);
         });
@@ -606,18 +604,18 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    public void moveWindowMagnifierToPositionMultipleTimes_enabled_expectedValuesToLastOne()
+    public void moveWindowMagnificationToPositionMultipleTimes_enabled_expectedValuesToLastOne()
             throws RemoteException {
         enableWindowMagnificationWithoutAnimation();
 
         getInstrumentation().runOnMainSync(() -> {
-            mWindowMagnificationAnimationController.moveWindowMagnifierToPosition(
+            mWindowMagnificationAnimationController.moveWindowMagnificationToPosition(
                     DEFAULT_CENTER_X + 10, DEFAULT_CENTER_Y + 10, mAnimationCallback);
-            mWindowMagnificationAnimationController.moveWindowMagnifierToPosition(
+            mWindowMagnificationAnimationController.moveWindowMagnificationToPosition(
                     DEFAULT_CENTER_X + 20, DEFAULT_CENTER_Y + 20, mAnimationCallback);
-            mWindowMagnificationAnimationController.moveWindowMagnifierToPosition(
+            mWindowMagnificationAnimationController.moveWindowMagnificationToPosition(
                     DEFAULT_CENTER_X + 30, DEFAULT_CENTER_Y + 30, mAnimationCallback);
-            mWindowMagnificationAnimationController.moveWindowMagnifierToPosition(
+            mWindowMagnificationAnimationController.moveWindowMagnificationToPosition(
                     DEFAULT_CENTER_X + 40, DEFAULT_CENTER_Y + 40, mAnimationCallback2);
             advanceTimeBy(mWaitAnimationDuration);
         });
@@ -632,7 +630,7 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    public void moveWindowMagnifierToPosition_enabling_expectedValuesToLastOne()
+    public void moveWindowMagnificationToPosition_enabling_expectedValuesToLastOne()
             throws RemoteException {
         final float targetCenterX = DEFAULT_CENTER_X + 100;
         final float targetCenterY = DEFAULT_CENTER_Y + 100;
@@ -641,14 +639,14 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
                 mAnimationCallback);
 
         getInstrumentation().runOnMainSync(() -> {
-            mWindowMagnificationAnimationController.moveWindowMagnifierToPosition(
+            mWindowMagnificationAnimationController.moveWindowMagnificationToPosition(
                     targetCenterX, targetCenterY, mAnimationCallback2);
             advanceTimeBy(mWaitAnimationDuration);
         });
         // wait for animation returns
         waitForIdleSync();
 
-        // The callback in moveWindowMagnifierToPosition will return true
+        // The callback in moveWindowMagnificationToPosition will return true
         verify(mAnimationCallback2).onResult(true);
         // The callback in enableWindowMagnification will return false
         verify(mAnimationCallback).onResult(false);
@@ -656,21 +654,21 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    public void moveWindowMagnifierToPositionWithCenterUnchanged_enabling_expectedValuesToDefault()
+    public void moveWindowMagnificationToPositionWithCenterNaN_enabling_centerUnchanged()
             throws RemoteException {
 
         enableWindowMagnificationAndWaitAnimating(mWaitPartialAnimationDuration,
                 mAnimationCallback);
 
         getInstrumentation().runOnMainSync(() -> {
-            mWindowMagnificationAnimationController.moveWindowMagnifierToPosition(
+            mWindowMagnificationAnimationController.moveWindowMagnificationToPosition(
                     Float.NaN, Float.NaN, mAnimationCallback2);
             advanceTimeBy(mWaitAnimationDuration);
         });
         // wait for animation returns
         waitForIdleSync();
 
-        // The callback in moveWindowMagnifierToPosition will return true
+        // The callback in moveWindowMagnificationToPosition will return true
         verify(mAnimationCallback2).onResult(true);
         // The callback in enableWindowMagnification will return false
         verify(mAnimationCallback).onResult(false);
@@ -828,7 +826,7 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    public void moveWindowMagnifierWithYXRatioLargerThanBase_diagonalDisabled_movedVertically() {
+    public void moveWindowMagnificationWithYXRatioLargerThanBase_diagonalOff_movedVertically() {
         enableWindowMagnificationWithoutAnimation();
         when(mSecureSettings.getIntForUser(
                 eq(Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING),
@@ -841,14 +839,15 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
         final float offsetY =
                 (float) Math.ceil(offsetX * WindowMagnificationController.HORIZONTAL_LOCK_BASE)
                         + 1.0f;
-        getInstrumentation().runOnMainSync(()-> mController.moveWindowMagnifier(offsetX, offsetY));
+        getInstrumentation().runOnMainSync(() ->
+                mController.moveWindowMagnification(offsetX, offsetY));
 
-        verify(mSpyController).moveWindowMagnifier(offsetX, offsetY);
+        verify(mSpyController).moveWindowMagnification(offsetX, offsetY);
         verifyFinalSpec(DEFAULT_SCALE, DEFAULT_CENTER_X, DEFAULT_CENTER_Y + offsetY);
     }
 
     @Test
-    public void moveWindowMagnifierWithYXRatioLessThanBase_diagonalDisabled_movedHorizontally() {
+    public void moveWindowMagnificationWithYXRatioLessThanBase_diagonalOff_movedHorizontally() {
         enableWindowMagnificationWithoutAnimation();
         when(mSecureSettings.getIntForUser(
                 eq(Settings.Secure.ACCESSIBILITY_ALLOW_DIAGONAL_SCROLLING),
@@ -862,14 +861,14 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
                 (float) Math.floor(offsetX * WindowMagnificationController.HORIZONTAL_LOCK_BASE)
                         - 1.0f;
         getInstrumentation().runOnMainSync(() ->
-                mController.moveWindowMagnifier(offsetX, offsetY));
+                mController.moveWindowMagnification(offsetX, offsetY));
 
-        verify(mSpyController).moveWindowMagnifier(offsetX, offsetY);
+        verify(mSpyController).moveWindowMagnification(offsetX, offsetY);
         verifyFinalSpec(DEFAULT_SCALE, DEFAULT_CENTER_X + offsetX, DEFAULT_CENTER_Y);
     }
 
     @Test
-    public void moveWindowMagnifier_magnifierEnabledAndDiagonalEnabled_movedDiagonally() {
+    public void moveWindowMagnification_diagonalEnabled_movedDiagonally() {
         enableWindowMagnificationWithoutAnimation();
 
         final float offsetX = 50.0f;
@@ -878,21 +877,21 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
         // while diagonal scrolling enabled,
         //  should move with both offsetX and offsetY without regrading offsetY/offsetX
         getInstrumentation().runOnMainSync(() -> {
-            mController.moveWindowMagnifier(offsetX, offsetY);
+            mController.moveWindowMagnification(offsetX, offsetY);
         });
 
-        verify(mSpyController).moveWindowMagnifier(offsetX, offsetY);
+        verify(mSpyController).moveWindowMagnification(offsetX, offsetY);
         verifyFinalSpec(DEFAULT_SCALE, DEFAULT_CENTER_X + offsetX, DEFAULT_CENTER_Y + offsetY);
     }
 
     @Test
-    public void moveWindowMagnifierToPosition_enabled() {
+    public void moveWindowMagnificationToPosition_enabled() {
         final float targetCenterX = DEFAULT_CENTER_X + 100;
         final float targetCenterY = DEFAULT_CENTER_Y + 100;
         enableWindowMagnificationWithoutAnimation();
 
         getInstrumentation().runOnMainSync(() -> {
-            mController.moveWindowMagnifierToPosition(targetCenterX, targetCenterY,
+            mController.moveWindowMagnificationToPosition(targetCenterX, targetCenterY,
                     mAnimationCallback);
             advanceTimeBy(mWaitAnimationDuration);
         });
@@ -1005,7 +1004,7 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
                 WindowMagnificationAnimationController animationController,
                 MirrorWindowControl mirrorWindowControl,
                 SurfaceControl.Transaction transaction,
-                WindowMagnifierCallback callback,
+                WindowMagnificationCallback callback,
                 SysUiState sysUiState,
                 SecureSettings secureSettings,
                 UserTracker userTracker,
@@ -1034,12 +1033,14 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
         }
 
         @Override
+        @SuppressWarnings("DirectInvocationOnMock")
         void updateWindowMagnificationInternal(float scale, float centerX, float centerY) {
             super.updateWindowMagnificationInternal(scale, centerX, centerY);
             mSpyController.updateWindowMagnificationInternal(scale, centerX, centerY);
         }
 
         @Override
+        @SuppressWarnings("DirectInvocationOnMock")
         void updateWindowMagnificationInternal(float scale, float centerX, float centerY,
                 float magnificationOffsetFrameRatioX, float magnificationOffsetFrameRatioY) {
             super.updateWindowMagnificationInternal(scale, centerX, centerY,
@@ -1049,31 +1050,36 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
         }
 
         @Override
+        @SuppressWarnings("DirectInvocationOnMock")
         void deleteWindowMagnification() {
             super.deleteWindowMagnification();
             mSpyController.deleteWindowMagnification();
         }
 
         @Override
-        void moveWindowMagnifier(float offsetX, float offsetY) {
-            super.moveWindowMagnifier(offsetX, offsetY);
-            mSpyController.moveWindowMagnifier(offsetX, offsetY);
+        @SuppressWarnings("DirectInvocationOnMock")
+        void moveWindowMagnification(float offsetX, float offsetY) {
+            super.moveWindowMagnification(offsetX, offsetY);
+            mSpyController.moveWindowMagnification(offsetX, offsetY);
         }
 
         @Override
-        void moveWindowMagnifierToPosition(float positionX, float positionY,
+        @SuppressWarnings("DirectInvocationOnMock")
+        void moveWindowMagnificationToPosition(float positionX, float positionY,
                 IRemoteMagnificationAnimationCallback callback) {
-            super.moveWindowMagnifierToPosition(positionX, positionY, callback);
-            mSpyController.moveWindowMagnifierToPosition(positionX, positionY, callback);
+            super.moveWindowMagnificationToPosition(positionX, positionY, callback);
+            mSpyController.moveWindowMagnificationToPosition(positionX, positionY, callback);
         }
 
         @Override
+        @SuppressWarnings("DirectInvocationOnMock")
         void setScale(float scale) {
             super.setScale(scale);
             mSpyController.setScale(scale);
         }
 
         @Override
+        @SuppressWarnings("DirectInvocationOnMock")
         public void updateSysUIStateFlag() {
             super.updateSysUIStateFlag();
             mSpyController.updateSysUIStateFlag();

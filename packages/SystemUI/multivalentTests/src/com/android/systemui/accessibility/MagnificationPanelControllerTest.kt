@@ -93,11 +93,11 @@ class MagnificationPanelControllerTest : SysuiTestCase() {
     }
 
     @Test
-    fun testSetMagnificationScale() {
+    fun testUpdateScaleSlider() {
         val scale = 3.0f
-        magnificationPanelController.setMagnificationScale(scale)
+        magnificationPanelController.updateScaleSlider(scale)
 
-        verify(magnificationPanel).setMagnificationScale(eq(scale))
+        verify(magnificationPanel).updateScaleSlider(eq(scale))
     }
 
     @Test
@@ -124,28 +124,28 @@ class MagnificationPanelControllerTest : SysuiTestCase() {
     }
 
     @Test
-    fun testPanelOnSetMagnifierSize_delegateToCallback() {
+    fun testPanelOnSetWindowMagnificationSize_delegateToCallback() {
         @MagnificationSize val index = MagnificationSize.SMALL
-        panelCallback.onSetMagnifierSize(index)
-
-        verify(panelControllerCallback).onSetMagnifierSize(eq(context.displayId), eq(index))
-    }
-
-    @Test
-    fun testPanelOnEditMagnifierSizeMode_delegateToCallback() {
-        val enable = true
-        panelCallback.onEditMagnifierSizeMode(enable)
-
-        verify(panelControllerCallback).onEditMagnifierSizeMode(eq(context.displayId), eq(enable))
-    }
-
-    @Test
-    fun testPanelOnMagnifierScale_delegateToCallback() {
-        val scale = 3.0f
-        val updatePersistence = true
-        panelCallback.onMagnifierScale(scale, updatePersistence)
+        panelCallback.onSetWindowMagnificationSize(index)
 
         verify(panelControllerCallback)
-            .onMagnifierScale(eq(context.displayId), eq(scale), eq(updatePersistence))
+            .onSetWindowMagnificationSize(eq(context.displayId), eq(index))
+    }
+
+    @Test
+    fun testPanelOnEditWindowMagnificationSize_delegateToCallback() {
+        panelCallback.onEditWindowMagnificationSize()
+
+        verify(panelControllerCallback).onEditWindowMagnificationSize(eq(context.displayId))
+    }
+
+    @Test
+    fun testPanelOnMagnificationScale_delegateToCallback() {
+        val scale = 3.0f
+        val updatePersistence = true
+        panelCallback.onMagnificationScale(scale, updatePersistence)
+
+        verify(panelControllerCallback)
+            .onMagnificationScale(eq(context.displayId), eq(scale), eq(updatePersistence))
     }
 }

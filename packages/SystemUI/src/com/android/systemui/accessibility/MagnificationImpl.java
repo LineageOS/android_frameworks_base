@@ -102,7 +102,7 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
 
         private final Context mContext;
         private final Handler mHandler;
-        private final WindowMagnifierCallback mWindowMagnifierCallback;
+        private final WindowMagnificationCallback mWindowMagnificationCallback;
         private final SysUiState mSysUiState;
         private final SecureSettings mSecureSettings;
         private final UserTracker mUserTracker;
@@ -110,7 +110,7 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
         private final InputManager mInputManager;
 
         WindowMagnificationControllerSupplier(Context context, Handler handler,
-                WindowMagnifierCallback windowMagnifierCallback,
+                WindowMagnificationCallback windowMagnificationCallback,
                 DisplayManager displayManager, SysUiState sysUiState,
                 SecureSettings secureSettings, UserTracker userTracker,
                 WindowManagerProvider windowManagerProvider,
@@ -118,7 +118,7 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
             super(displayManager);
             mContext = context;
             mHandler = handler;
-            mWindowMagnifierCallback = windowMagnifierCallback;
+            mWindowMagnificationCallback = windowMagnificationCallback;
             mSysUiState = sysUiState;
             mSecureSettings = secureSettings;
             mUserTracker = userTracker;
@@ -145,7 +145,7 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
                     new WindowMagnificationAnimationController(windowContext),
                     /* mirrorWindowControl= */ null,
                     new SurfaceControl.Transaction(),
-                    mWindowMagnifierCallback,
+                    mWindowMagnificationCallback,
                     mSysUiState,
                     mSecureSettings,
                     mUserTracker,
@@ -297,7 +297,7 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
         mDisplayTracker = displayTracker;
         mA11yLogger = a11yLogger;
         mWindowMagnificationControllerSupplier = new WindowMagnificationControllerSupplier(context,
-                mHandler, mWindowMagnifierCallback,
+                mHandler, mWindowMagnificationCallback,
                 displayManager, sysUiState, secureSettings, userTracker, windowManagerProvider,
                 inputManager);
         mFullscreenMagnificationControllerSupplier = new FullscreenMagnificationControllerSupplier(
@@ -434,22 +434,22 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
 
     @Override
     @MainThread
-    public void moveWindowMagnifier(int displayId, float offsetX, float offsetY) {
-        final WindowMagnificationController windowMagnificationcontroller =
+    public void moveWindowMagnification(int displayId, float offsetX, float offsetY) {
+        final WindowMagnificationController windowMagnificationController =
                 mWindowMagnificationControllerSupplier.get(displayId);
-        if (windowMagnificationcontroller != null) {
-            windowMagnificationcontroller.moveWindowMagnifier(offsetX, offsetY);
+        if (windowMagnificationController != null) {
+            windowMagnificationController.moveWindowMagnification(offsetX, offsetY);
         }
     }
 
     @Override
     @MainThread
-    public void moveWindowMagnifierToPosition(int displayId, float positionX, float positionY,
+    public void moveWindowMagnificationToPosition(int displayId, float positionX, float positionY,
             IRemoteMagnificationAnimationCallback callback) {
         final WindowMagnificationController windowMagnificationController =
                 mWindowMagnificationControllerSupplier.get(displayId);
         if (windowMagnificationController != null) {
-            windowMagnificationController.moveWindowMagnifierToPosition(positionX, positionY,
+            windowMagnificationController.moveWindowMagnificationToPosition(positionX, positionY,
                     callback);
         }
     }
@@ -557,7 +557,7 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
 
     @Override
     @MainThread
-    public void setUserMagnificationScale(int userId, int displayId, float scale) {
+    public void onMagnificationScaleChanged(int userId, int displayId, float scale) {
         SparseArray<Float> scales = mUsersScales.get(userId);
         if (scales == null) {
             scales = new SparseArray<>();
@@ -571,81 +571,82 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
         final MagnificationPanelController magnificationPanelController =
                 mMagnificationPanelControllerSupplier.get(displayId);
         if (magnificationPanelController != null) {
-            magnificationPanelController.setMagnificationScale(scale);
+            magnificationPanelController.updateScaleSlider(scale);
         }
     }
 
     @VisibleForTesting
-    final WindowMagnifierCallback mWindowMagnifierCallback = new WindowMagnifierCallback() {
-        @Override
-        public void onWindowMagnifierBoundsRestored(int displayId, int index) {
-            mHandler.post(() -> updateSettingsButtonStatus(displayId, index));
-        }
+    final WindowMagnificationCallback mWindowMagnificationCallback =
+            new WindowMagnificationCallback() {
+                @Override
+                public void onWindowMagnificationBoundsRestored(int displayId, int index) {
+                    mHandler.post(() -> updateSettingsButtonStatus(displayId, index));
+                }
 
-        @Override
-        public void onWindowMagnifierBoundsChanged(int displayId, Rect frame) {
-            if (mMagnificationConnectionImpl != null) {
-                mMagnificationConnectionImpl.onWindowMagnifierBoundsChanged(displayId, frame);
-            }
-        }
+                @Override
+                public void onWindowMagnificationBoundsChanged(int displayId, Rect frame) {
+                    if (mMagnificationConnectionImpl != null) {
+                        mMagnificationConnectionImpl.onWindowMagnificationBoundsChanged(
+                                displayId, frame);
+                    }
+                }
 
-        @Override
-        public void onSourceBoundsChanged(int displayId, Rect sourceBounds) {
-            if (mMagnificationConnectionImpl != null) {
-                mMagnificationConnectionImpl.onSourceBoundsChanged(displayId, sourceBounds);
-            }
-        }
+                @Override
+                public void onSourceBoundsChanged(int displayId, Rect sourceBounds) {
+                    if (mMagnificationConnectionImpl != null) {
+                        mMagnificationConnectionImpl.onSourceBoundsChanged(
+                                displayId, sourceBounds);
+                    }
+                }
 
-        @Override
-        public void onPerformScaleAction(int displayId, float scale, boolean updatePersistence) {
-            if (mMagnificationConnectionImpl != null) {
-                mMagnificationConnectionImpl.onPerformScaleAction(
-                        displayId, scale, updatePersistence);
-            }
-        }
+                @Override
+                public void onPerformScaleAction(
+                        int displayId, float scale, boolean updatePersistence) {
+                    if (mMagnificationConnectionImpl != null) {
+                        mMagnificationConnectionImpl.onPerformScaleAction(
+                                displayId, scale, updatePersistence);
+                    }
+                }
 
-        @Override
-        public void onAccessibilityActionPerformed(int displayId) {
-            if (mMagnificationConnectionImpl != null) {
-                mMagnificationConnectionImpl.onAccessibilityActionPerformed(displayId);
-            }
-        }
+                @Override
+                public void onAccessibilityActionPerformed(int displayId) {
+                    if (mMagnificationConnectionImpl != null) {
+                        mMagnificationConnectionImpl.onAccessibilityActionPerformed(displayId);
+                    }
+                }
 
-        @Override
-        public void onMove(int displayId) {
-            if (mMagnificationConnectionImpl != null) {
-                mMagnificationConnectionImpl.onMove(displayId);
-            }
-        }
+                @Override
+                public void onMove(int displayId) {
+                    if (mMagnificationConnectionImpl != null) {
+                        mMagnificationConnectionImpl.onMove(displayId);
+                    }
+                }
 
-        @Override
-        public void onClickPanelButton(int displayId) {
-            mHandler.post(() -> {
-                toggleMagnificationPanelVisibility(displayId);
-            });
-        }
-    };
+                @Override
+                public void onClickPanelButton(int displayId) {
+                    mHandler.post(() -> {
+                        toggleMagnificationPanelVisibility(displayId);
+                    });
+                }
+            };
 
     @VisibleForTesting
     final MagnificationPanelController.Callback mMagnificationPanelControllerCallback =
             new MagnificationPanelController.Callback() {
                 @Override
-                public void onSetMagnifierSize(int displayId, int index) {
-                    mHandler.post(() -> onSetMagnifierSizeInternal(displayId, index));
+                public void onSetWindowMagnificationSize(int displayId, int index) {
+                    mHandler.post(() -> onSetWindowMagnificationSizeInternal(displayId, index));
                 }
 
                 @Override
-                public void onEditMagnifierSizeMode(int displayId, boolean enable) {
-                    mHandler.post(() -> onEditMagnifierSizeModeInternal(displayId, enable));
-                    mA11yLogger.log(enable
-                            ? MagnificationSettingsEvent
-                                    .MAGNIFICATION_SETTINGS_SIZE_EDITING_ACTIVATED
-                            : MagnificationSettingsEvent
-                                    .MAGNIFICATION_SETTINGS_SIZE_EDITING_DEACTIVATED);
+                public void onEditWindowMagnificationSize(int displayId) {
+                    mHandler.post(() -> onEditWindowMagnificationSizeInternal(displayId));
+                    mA11yLogger.log(MagnificationSettingsEvent
+                            .MAGNIFICATION_SETTINGS_SIZE_EDITING_ACTIVATED);
                 }
 
                 @Override
-                public void onMagnifierScale(int displayId, float scale,
+                public void onMagnificationScale(int displayId, float scale,
                         boolean updatePersistence) {
                     if (mMagnificationConnectionImpl != null) {
                         mMagnificationConnectionImpl.onPerformScaleAction(
@@ -669,7 +670,7 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
             };
 
     @MainThread
-    private void onSetMagnifierSizeInternal(int displayId, int index) {
+    private void onSetWindowMagnificationSizeInternal(int displayId, int index) {
         final WindowMagnificationController windowMagnificationController =
                 mWindowMagnificationControllerSupplier.get(displayId);
         if (windowMagnificationController != null) {
@@ -678,11 +679,11 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
     }
 
     @MainThread
-    private void onEditMagnifierSizeModeInternal(int displayId, boolean enable) {
+    private void onEditWindowMagnificationSizeInternal(int displayId) {
         final WindowMagnificationController windowMagnificationController =
                 mWindowMagnificationControllerSupplier.get(displayId);
         if (windowMagnificationController != null && windowMagnificationController.isActivated()) {
-            windowMagnificationController.setEditMagnifierSizeMode(enable);
+            windowMagnificationController.setEditSizeEnabled(true);
         }
     }
 
@@ -690,9 +691,9 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
     private void onModeSwitchInternal(int displayId, int newMode) {
         final WindowMagnificationController windowMagnificationController =
                 mWindowMagnificationControllerSupplier.get(displayId);
-        final boolean isWindowMagnifierActivated = windowMagnificationController.isActivated();
+        final boolean isWindowMagnificationActivated = windowMagnificationController.isActivated();
         final boolean isSwitchToWindowMode = (newMode == ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW);
-        final boolean changed = isSwitchToWindowMode ^ isWindowMagnifierActivated;
+        final boolean changed = isSwitchToWindowMode ^ isWindowMagnificationActivated;
         if (changed) {
             final MagnificationPanelController magnificationPanelController =
                     mMagnificationPanelControllerSupplier.get(displayId);
