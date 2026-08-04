@@ -74,6 +74,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -182,6 +183,7 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatcher;
 import org.mockito.Captor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.mockito.stubbing.Answer;
@@ -5686,6 +5688,46 @@ public class PowerManagerServiceTest {
 
         verify(mockBinder).removeFrozenStateChangeCallback(wakeLock);
         assertThat(wakeLock.mFrozenStateCallbackRegistered).isFalse();
+    }
+
+    @Test
+    public void testReleaseWakeLock_removesFrozenCallbackBeforeUnlinkToDeath()
+            throws RemoteException {
+        createService();
+        startSystem();
+
+        IBinder mockBinder = mock(IBinder.class);
+        doNothing().when(mockBinder).addFrozenStateChangeCallback(any());
+        when(mockBinder.removeFrozenStateChangeCallback(any())).thenReturn(true);
+
+        WakeLock wakeLock = acquireWakeLock("orderingTestWakeLock",
+                PowerManager.PARTIAL_WAKE_LOCK, mockBinder, Display.INVALID_DISPLAY);
+
+        mService.getBinderServiceInstance().releaseWakeLock(mockBinder, 0);
+
+        InOrder inOrder = inOrder(mockBinder);
+        inOrder.verify(mockBinder).removeFrozenStateChangeCallback(wakeLock);
+        inOrder.verify(mockBinder).unlinkToDeath(eq(wakeLock), anyInt());
+    }
+
+    @Test
+    public void testBinderDied_removesFrozenCallbackBeforeUnlinkToDeath()
+            throws RemoteException {
+        createService();
+        startSystem();
+
+        IBinder mockBinder = mock(IBinder.class);
+        doNothing().when(mockBinder).addFrozenStateChangeCallback(any());
+        when(mockBinder.removeFrozenStateChangeCallback(any())).thenReturn(true);
+
+        WakeLock wakeLock = acquireWakeLock("orderingTestWakeLock",
+                PowerManager.PARTIAL_WAKE_LOCK, mockBinder, Display.INVALID_DISPLAY);
+
+        wakeLock.binderDied();
+
+        InOrder inOrder = inOrder(mockBinder);
+        inOrder.verify(mockBinder).removeFrozenStateChangeCallback(wakeLock);
+        inOrder.verify(mockBinder).unlinkToDeath(eq(wakeLock), anyInt());
     }
 
     @Test
