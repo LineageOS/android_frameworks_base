@@ -311,7 +311,6 @@ cc_defaults_for_libandroid_runtime {
                 "libgrallocusage",
                 "libscrypt_static",
                 "libstatssocket_lazy",
-                "libskia",
                 "pw_status",
             ] + select(release_flag("RELEASE_BUILD_EXECUTE_ONLY_MEMORY"), {
                 true: [
