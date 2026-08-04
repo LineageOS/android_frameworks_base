@@ -29,6 +29,7 @@ import android.os.UserHandle
 import android.os.UserManager
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
+import android.view.Display
 import android.view.IWindowManager
 import android.view.SurfaceControl
 import android.view.WindowManager
@@ -65,6 +66,7 @@ import com.android.wm.shell.shared.bubbles.BubbleBarLocation
 import com.android.wm.shell.shared.bubbles.BubbleBarUpdate
 import com.android.wm.shell.shared.bubbles.DeviceConfig
 import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
+import com.android.wm.shell.shared.bubbles.logging.EntryPoint.APP_HANDLE_DRAG
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint.APP_HANDLE_MENU
 import com.android.wm.shell.sysui.ShellCommandHandler
 import com.android.wm.shell.sysui.ShellController
@@ -379,6 +381,35 @@ class BubbleControllerBubbleBarTest {
     }
 
     @Test
+    fun fullscreenAppConvertedToBubbleFromAppHandleDrag() {
+        uiEventLoggerFake.logs.clear()
+
+        val taskInfo =
+            ActivityManager.RunningTaskInfo().apply {
+                userId = 0
+                taskId = 666
+                baseIntent = Intent()
+                baseActivity = ComponentName("fake.package", "FakeActivity")
+            }
+        val dragData =
+            BubbleTransitions.DragData(
+                /* releasedOnLeft= */ true,
+                /* taskScale= */ 1.0f,
+                /* cornerRadius= */ 0.0f,
+                /* dragPosition= */ null,
+            )
+        bubblePositioner.setImeVisible(true, 100)
+        getInstrumentation().runOnMainSync {
+            bubbleController.expandStackAndSelectBubble(taskInfo, dragData, APP_HANDLE_DRAG)
+        }
+
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+        assertThat(uiEventLoggerFake.logs.first().eventId)
+            .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_CREATED_FROM_FULLSCREEN_APP_HANDLE_DRAG.id)
+        assertThat(bubblePositioner.isImeVisible()).isFalse()
+    }
+
+    @Test
     fun testEventLogging_bubbleBar_blocked() {
         val bubble = addBubble()
         uiEventLoggerFake.logs.clear()
@@ -683,6 +714,10 @@ class BubbleControllerBubbleBarTest {
         val shellTaskOrganizer = mock<ShellTaskOrganizer>()
         whenever(shellTaskOrganizer.executor).thenReturn(directExecutor())
 
+        val windowManager = mock<WindowManager>()
+        val display = mock<Display>()
+        whenever(display.getDisplayId()).thenReturn(0)
+        whenever(windowManager.getDefaultDisplay()).thenReturn(display)
         return BubbleController(
             context,
             shellInit,
@@ -694,7 +729,7 @@ class BubbleControllerBubbleBarTest {
             bubbleDataRepository,
             bubbleTransitions,
             mock<IStatusBarService>(),
-            mock<WindowManager>(),
+            windowManager,
             mock<DisplayInsetsController>(),
             displayImeController,
             mock<UserManager>(),
