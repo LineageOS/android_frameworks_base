@@ -2538,7 +2538,7 @@ class SupervisionServiceTest {
         val expectedDuration = mf.formatMeasures(*measures.toTypedArray())
         val expectedText =
             context.getString(
-                R.string.supervision_app_time_limit_set_content,
+                R.string.supervision_app_time_limit_set_content_v2,
                 expectedDuration,
                 "Test App",
             )

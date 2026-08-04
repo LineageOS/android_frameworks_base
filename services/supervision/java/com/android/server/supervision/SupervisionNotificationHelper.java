@@ -98,7 +98,7 @@ public class SupervisionNotificationHelper {
 
         String text =
                 mContext.getString(
-                        R.string.supervision_app_time_limit_set_content,
+                        R.string.supervision_app_time_limit_set_content_v2,
                         formatDuration(timeLimit),
                         appLabel);
 

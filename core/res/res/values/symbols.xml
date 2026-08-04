@@ -901,7 +901,7 @@
   <java-symbol type="string" name="supervision_suspended_app_dialog_title" />
   <java-symbol type="string" name="supervision_suspended_app_time_limits_dialog_message" />
   <java-symbol type="string" name="supervision_suspended_app_time_limits_dialog_button" />
-  <java-symbol type="string" name="supervision_app_time_limit_set_content" />
+  <java-symbol type="string" name="supervision_app_time_limit_set_content_v2" />
   <java-symbol type="string" name="supervision_app_time_limit_warning_title" />
   <java-symbol type="string" name="supervision_app_time_limit_warning_content" />
   <java-symbol type="integer" name="config_turnOffTvToastSuppressionDelayMs" />
