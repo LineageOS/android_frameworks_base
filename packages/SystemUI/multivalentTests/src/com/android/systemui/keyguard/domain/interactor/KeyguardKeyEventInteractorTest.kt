@@ -27,13 +27,16 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.back.domain.interactor.BackActionInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.flags.DisableSceneContainer
+import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.media.controls.util.MediaSessionLegacyHelperWrapper
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAsleepForTest
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAwakeForTest
 import com.android.systemui.power.domain.interactor.PowerInteractorFactory
+import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.shade.ShadeController
 import com.android.systemui.statusbar.StatusBarState
 import com.android.systemui.statusbar.phone.StatusBarKeyguardViewManager
@@ -95,6 +98,7 @@ class KeyguardKeyEventInteractorTest : SysuiTestCase() {
                 deviceEntryInteractor,
                 powerInteractor,
                 kosmos.keyguardMediaKeyInteractor,
+                { kosmos.sceneInteractor },
             )
     }
 
@@ -199,6 +203,28 @@ class KeyguardKeyEventInteractorTest : SysuiTestCase() {
         whenever(statusBarStateController.state).thenReturn(StatusBarState.SHADE_LOCKED)
 
         verifyActionUpCollapsesTheShade(KeyEvent.KEYCODE_X)
+    }
+
+    @Test
+    @DisableSceneContainer
+    @EnableFlags(Flags.FLAG_PRESS_ANY_KEY_TO_ACCESS_BOUNCER)
+    fun dispatchKeyEvent_shadeLocked_bouncerShowing_doesNotCollapseShade() {
+        powerInteractor.setAwakeForTest()
+        whenever(statusBarStateController.state).thenReturn(StatusBarState.SHADE_LOCKED)
+        whenever(statusBarKeyguardViewManager.isBouncerShowing()).thenReturn(true)
+
+        verifyActionsDoNothing(KeyEvent.KEYCODE_X)
+    }
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(Flags.FLAG_PRESS_ANY_KEY_TO_ACCESS_BOUNCER)
+    fun dispatchKeyEvent_shadeLocked_bouncerShowing_sceneContainer_doesNotCollapseShade() {
+        powerInteractor.setAwakeForTest()
+        whenever(statusBarStateController.state).thenReturn(StatusBarState.SHADE_LOCKED)
+        kosmos.sceneInteractor.showOverlay(Overlays.Bouncer, "test")
+
+        verifyActionsDoNothing(KeyEvent.KEYCODE_X)
     }
 
     @Test
