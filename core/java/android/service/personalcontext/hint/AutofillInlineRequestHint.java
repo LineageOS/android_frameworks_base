@@ -247,7 +247,8 @@ public class AutofillInlineRequestHint extends ContextHint {
      * Returns the {@link FillEventHistory} for the most recent fill request that personal context
      * was used to fulfill, if any.
      *
-     * @deprecated Use other methods to retrieve fill event history.
+     * @deprecated This hint is sent exclusively by the platform. {@link FillEventHistory} was
+     *             never supported for this hint as it was never populated or read by understanders.
      */
     @Nullable
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)

@@ -54,7 +54,9 @@ import java.util.UUID;
  * <p>Components must not rely on hint invalidation, and must be tolerant of receiving hints and
  * insights with a hint that has been invalidated.
  *
- * @deprecated Hint invalidation is no longer supported.
+ * @deprecated Hint invalidation is no longer supported. Understanders receive hints as a
+ *             stream of ongoing events and decide based on business logic to update
+ *             destinations, rather than relying on explicit hint invalidation events.
  */
 @Deprecated
 @SystemApi
@@ -103,10 +105,7 @@ public final class HintInvalidationHint extends ContextHint {
 
     /**
      * Get the ID of the {@link ContextHint} that this hint invalidates.
-     *
-     * @deprecated Hint invalidation is no longer supported.
      */
-    @Deprecated
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @NonNull
     public UUID getInvalidatedHintId() {
@@ -123,10 +122,7 @@ public final class HintInvalidationHint extends ContextHint {
 
     /**
      * Builder used to create a {@link HintInvalidationHint}.
-     *
-     * @deprecated Hint invalidation is no longer supported.
      */
-    @Deprecated
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public static final class Builder {
         private final ConstructorParams.Builder mBaseBuilder = new ConstructorParams.Builder();
@@ -135,10 +131,7 @@ public final class HintInvalidationHint extends ContextHint {
         /**
          * Creates an instance of {@link Builder} with the id of the {@link ContextHint} to be
          * invalidated.
-         *
-         * @deprecated Hint invalidation is no longer supported.
          */
-        @Deprecated
         @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
         public Builder(@NonNull UUID invalidatedHintId) {
             requireNonNull(invalidatedHintId, "invalidatedHintId must be provided");
@@ -150,10 +143,7 @@ public final class HintInvalidationHint extends ContextHint {
          *
          * <p>This is equivalent to calling {@link Builder#Builder(UUID)} with the id of the hint
          * being provided.
-         *
-         * @deprecated Hint invalidation is no longer supported.
          */
-        @Deprecated
         @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
         public Builder(@NonNull ContextHint invalidatedHint) {
             this(requireNonNull(invalidatedHint, "invalidatedHint must be provided")
@@ -164,9 +154,7 @@ public final class HintInvalidationHint extends ContextHint {
          * Adds a token to the resulting {@link HintInvalidationHint}.
          *
          * @param token the token to add
-         * @deprecated Token class is no longer used
          */
-        @Deprecated
         @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
         @NonNull
         public Builder addToken(@NonNull Token token) {
@@ -176,10 +164,7 @@ public final class HintInvalidationHint extends ContextHint {
 
         /**
          * @return the built {@link HintInvalidationHint}.
-         *
-         * @deprecated Hint invalidation is no longer supported.
          */
-        @Deprecated
         @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
         @NonNull
         public HintInvalidationHint build() {

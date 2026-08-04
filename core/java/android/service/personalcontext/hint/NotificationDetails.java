@@ -102,7 +102,7 @@ public final class NotificationDetails implements Parcelable {
         return mPostTime;
     }
 
-    /** Returns the unique status bar key of the notification. */
+    /** Returns a unique string key for this notification. */
     @NonNull
     public String getKey() {
         return mKey;
@@ -204,7 +204,7 @@ public final class NotificationDetails implements Parcelable {
             return this;
         }
 
-        /** Sets the unique status bar key of the notification. */
+        /** Sets the unique string key for this notification. */
         @NonNull
         public Builder setKey(@NonNull String key) {
             mKey = requireNonNull(key);
