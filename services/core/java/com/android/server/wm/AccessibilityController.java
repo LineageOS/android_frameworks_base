@@ -1406,11 +1406,13 @@ final class AccessibilityController {
         private volatile long mEnabledTracingFlags;
         private UiChangesForAccessibilityCallbacksDispatcher mCallbacksDispatcher;
         private final Looper mLooper;
+        private final WindowManagerService mService;
 
         private AccessibilityControllerInternalImpl(WindowManagerService service) {
             mLooper = service.mH.getLooper();
             mTracing = AccessibilityTracing.getInstance(service);
             mEnabledTracingFlags = 0L;
+            mService = service;
         }
 
         @Override
@@ -1486,6 +1488,20 @@ final class AccessibilityController {
                             + "cleared!");
                 }
                 mCallbacksDispatcher = null;
+            }
+        }
+
+        @Override
+        public void setAccessibilityDragWindowToken(IBinder windowToken) {
+            synchronized (mService.mGlobalLock) {
+                mService.mDragDropController.setAccessibilityDragWindowToken(windowToken);
+            }
+        }
+
+        @Override
+        public void setAccessibilityDropWindowToken(IBinder windowToken) {
+            synchronized (mService.mGlobalLock) {
+                mService.mDragDropController.setAccessibilityDropWindowToken(windowToken);
             }
         }
 

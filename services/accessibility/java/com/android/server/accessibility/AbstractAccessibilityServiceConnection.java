@@ -2277,6 +2277,14 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
             if (action == ACTION_CLICK || action == ACTION_LONG_CLICK) {
                 mA11yWindowManager.notifyOutsideTouch(userId, resolvedWindowId);
             }
+            if (action == AccessibilityNodeInfo.AccessibilityAction.ACTION_DRAG_START.getId()) {
+                mWindowManagerService.getAccessibilityController()
+                        .setAccessibilityDragWindowToken(windowToken);
+            } else if (action == AccessibilityNodeInfo
+                    .AccessibilityAction.ACTION_DRAG_DROP.getId()) {
+                mWindowManagerService.getAccessibilityController()
+                        .setAccessibilityDropWindowToken(windowToken);
+            }
             if (windowToken != null) {
                 mWindowManagerService.requestWindowFocus(windowToken);
             }
