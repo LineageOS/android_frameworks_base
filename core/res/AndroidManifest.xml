@@ -4888,6 +4888,15 @@
         android:protectionLevel="internal|role"
         android:featureFlag="android.app.dataleakprevention.flags.enable_data_leak_prevention" />
 
+    <!-- Allows an application to bind to and use the Data Leak Prevention service.
+        <p>Protection level: signature|privileged
+        @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+        @SystemApi
+        @hide -->
+    <permission android:name="android.permission.CHECK_DATA_LEAK_PREVENTION"
+        android:protectionLevel="signature|privileged"
+        android:featureFlag="android.app.dataleakprevention.flags.enable_data_leak_prevention" />
+
     <!-- Allows an application to access EnhancedConfirmationManager.
         @SystemApi
         @FlaggedApi("android.permission.flags.enhanced_confirmation_mode_apis_enabled")
