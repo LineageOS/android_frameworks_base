@@ -75,7 +75,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults.colors
@@ -1607,67 +1609,83 @@ private fun CardGuts(
     colorScheme: AnimatedColorScheme,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier =
-            modifier.pointerInput(Unit) {
-                detectTapGestures(onTap = {}, onLongPress = { viewModel.onLongClick() })
-            }
+    // TODO(b/507561771): The M3 focus ring config will be removed after the
+    // com.android.systemui.enable_material_focus_rings flag is enabled.
+    CompositionLocalProvider(
+        LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration
     ) {
-        // Settings button.
-        Icon(
-            icon = checkNotNull(viewModel.settingsButton.icon),
+        Box(
             modifier =
-                Modifier.align(Alignment.TopEnd).padding(top = 16.dp, end = 16.dp).clickable {
-                    viewModel.settingsButton.onClick()
-                },
-            tint = Color.White,
-        )
-
-        //  Content.
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier =
-                Modifier.align(Alignment.Center)
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 32.dp, top = 16.dp),
+                modifier.pointerInput(Unit) {
+                    detectTapGestures(onTap = {}, onLongPress = { viewModel.onLongClick() })
+                }
         ) {
-            Text(
-                text = viewModel.text,
-                color = Color.White,
-                style = MaterialTheme.typography.labelMedium,
-                fontSize = 14.sp,
-                textAlign = TextAlign.Center,
+            // Settings button.
+            val settingsInteractionSource = remember { MutableInteractionSource() }
+            Icon(
+                icon = checkNotNull(viewModel.settingsButton.icon),
+                modifier =
+                    Modifier.align(Alignment.TopEnd)
+                        .padding(top = 16.dp, end = 16.dp)
+                        .clickable(
+                            interactionSource = settingsInteractionSource,
+                            indication =
+                                ripple(
+                                    bounded = false,
+                                    focusRingShape = CircleShape,
+                                    enableFocusIndication = true,
+                                ),
+                            onClick = viewModel.settingsButton.onClick,
+                        ),
+                tint = Color.White,
             )
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            //  Content.
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier =
+                    Modifier.align(Alignment.Center)
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 32.dp, top = 16.dp),
             ) {
-                PlatformButton(
-                    onClick = viewModel.primaryAction.onClick,
-                    modifier = Modifier.sysuiResTag(MediaRes.HIDE_BTN),
-                    colors = ButtonDefaults.buttonColors(containerColor = colorScheme.primary),
-                ) {
-                    Text(
-                        text = checkNotNull(viewModel.primaryAction.text),
-                        color = colorScheme.onPrimary,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontSize = 14.sp,
-                    )
-                }
+                Text(
+                    text = viewModel.text,
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center,
+                )
 
-                viewModel.secondaryAction?.let { button ->
-                    PlatformOutlinedButton(
-                        onClick = button.onClick,
-                        border = BorderStroke(width = 1.dp, color = colorScheme.primary),
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PlatformButton(
+                        onClick = viewModel.primaryAction.onClick,
+                        modifier = Modifier.sysuiResTag(MediaRes.HIDE_BTN),
+                        colors = ButtonDefaults.buttonColors(containerColor = colorScheme.primary),
                     ) {
                         Text(
-                            text = checkNotNull(button.text),
-                            color = Color.White,
+                            text = checkNotNull(viewModel.primaryAction.text),
+                            color = colorScheme.onPrimary,
                             style = MaterialTheme.typography.labelMedium,
                             fontSize = 14.sp,
                         )
+                    }
+
+                    viewModel.secondaryAction?.let { button ->
+                        PlatformOutlinedButton(
+                            onClick = button.onClick,
+                            border = BorderStroke(width = 1.dp, color = colorScheme.primary),
+                        ) {
+                            Text(
+                                text = checkNotNull(button.text),
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontSize = 14.sp,
+                            )
+                        }
                     }
                 }
             }
