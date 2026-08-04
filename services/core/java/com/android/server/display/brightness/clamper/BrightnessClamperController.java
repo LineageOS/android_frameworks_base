@@ -248,7 +248,6 @@ public class BrightnessClamperController {
         return mModifiersCurrentAggregatedState.mThermalCapReleased;
     }
 
-
     // Called in DisplayControllerHandler
     private void recalculateModifiersState() {
         ModifiersAggregatedState newAggregatedState = new ModifiersAggregatedState();

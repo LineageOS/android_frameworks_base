@@ -22,19 +22,13 @@ import android.database.ContentObserver;
 import android.hardware.display.BrightnessInfo;
 import android.net.Uri;
 import android.os.Handler;
-import android.os.IBinder;
-import android.os.PowerManager;
 import android.os.SystemClock;
-import android.os.Trace;
 import android.os.UserHandle;
 import android.provider.Settings;
-import android.util.MathUtils;
 import android.util.Slog;
 import android.util.TimeUtils;
-import android.view.SurfaceControlHdrLayerInfoListener;
 
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.display.BrightnessSynchronizer;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.display.DisplayManagerService.Clock;
@@ -64,15 +58,6 @@ class HighBrightnessModeController {
     @VisibleForTesting
     static final float HBM_TRANSITION_POINT_INVALID = Float.POSITIVE_INFINITY;
 
-    private static final float DEFAULT_MAX_DESIRED_HDR_SDR_RATIO = 1.0f;
-
-    public interface HdrBrightnessDeviceConfig {
-        // maxDesiredHdrSdrRatio will restrict the HDR brightness if the ratio is less than
-        // Float.POSITIVE_INFINITY
-        float getHdrBrightnessFromSdr(float sdrBrightness, float maxDesiredHdrSdrRatio,
-                float ratioScaleFactor);
-    }
-
     private final float mBrightnessMin;
     private final float mBrightnessMax;
     private final Handler mHandler;
@@ -84,14 +69,6 @@ class HighBrightnessModeController {
     private final Injector mInjector;
     private final HighBrightnessModeState mState;
 
-    private HdrListener mHdrListener;
-
-    private HdrBrightnessDeviceConfig mHdrBrightnessCfg;
-    private IBinder mRegisteredDisplayToken;
-
-    // mMaxDesiredHdrSdrRatio should only be applied when there is a valid backlight->nits mapping
-    private float mMaxDesiredHdrSdrRatio = DEFAULT_MAX_DESIRED_HDR_SDR_RATIO;
-    private boolean mForceHbmChangeCallback = false;
     private int mWidth;
     private int mHeight;
     private float mAmbientLux;
@@ -104,29 +81,20 @@ class HighBrightnessModeController {
     @Nullable
     private HighBrightnessModeMetadata mHighBrightnessModeMetadata;
 
-    /**
-     * If useNewHdrBrightnessModifier is ON, hdr boost is handled by
-     * {@link com.android.server.display.brightness.clamper.HdrBrightnessModifier} and should be
-     * disabled in this class. After flag is cleaned up, this field together with HDR handling
-     * should be cleaned up from this class.
-     *
-     * // TODO(b/515352721): Moreover, this variable is always set to true and should be removed.
-     */
-    private boolean mHdrBoostDisabled = false;
 
-    HighBrightnessModeController(Handler handler, int width, int height, IBinder displayToken,
+    HighBrightnessModeController(Handler handler, int width, int height,
             String displayUniqueId, float brightnessMin, float brightnessMax,
-            HighBrightnessModeData hbmData, HdrBrightnessDeviceConfig hdrBrightnessCfg,
-            Runnable hbmChangeCallback, HighBrightnessModeMetadata hbmMetadata, Context context) {
-        this(new Injector(), handler, width, height, displayToken, displayUniqueId, brightnessMin,
-                brightnessMax, hbmData, hdrBrightnessCfg, hbmChangeCallback, hbmMetadata, context);
+            HighBrightnessModeData hbmData, Runnable hbmChangeCallback,
+            HighBrightnessModeMetadata hbmMetadata, Context context) {
+        this(new Injector(), handler, width, height, displayUniqueId, brightnessMin,
+                brightnessMax, hbmData, hbmChangeCallback, hbmMetadata, context);
     }
 
     @VisibleForTesting
     HighBrightnessModeController(Injector injector, Handler handler, int width, int height,
-            IBinder displayToken, String displayUniqueId, float brightnessMin, float brightnessMax,
-            HighBrightnessModeData hbmData, HdrBrightnessDeviceConfig hdrBrightnessCfg,
-            Runnable hbmChangeCallback, HighBrightnessModeMetadata hbmMetadata, Context context) {
+            String displayUniqueId, float brightnessMin, float brightnessMax,
+            HighBrightnessModeData hbmData, Runnable hbmChangeCallback,
+            HighBrightnessModeMetadata hbmMetadata, Context context) {
         mState = new HighBrightnessModeState(injector::reportHbmStateChange, displayUniqueId,
                 brightnessMin, hbmData);
         mInjector = injector;
@@ -139,7 +107,6 @@ class HighBrightnessModeController {
         mHighBrightnessModeMetadata = hbmMetadata;
         mSettingsObserver = new SettingsObserver(mHandler);
         mRecalcRunnable = this::recalculateTimeAllowance;
-        mHdrListener = new HdrListener();
 
         mHbmControllerIsEnabled = !(context.getResources().getBoolean(
                 com.android.internal.R.bool.config_highBrightnessModeControllerOverridden)
@@ -148,7 +115,7 @@ class HighBrightnessModeController {
             Slog.d(TAG, "Is HighBrightnessModeController enabled: " + mHbmControllerIsEnabled);
         }
 
-        resetHbmData(width, height, displayToken, displayUniqueId, hbmData, hdrBrightnessCfg);
+        resetHbmData(width, height, displayUniqueId, hbmData);
     }
 
     void setAutoBrightnessEnabled(int state) {
@@ -189,26 +156,6 @@ class HighBrightnessModeController {
 
     float getNormalBrightnessMax() {
         return hbmControllerEnabled() ? mState.getHbmData().transitionPoint : mBrightnessMax;
-    }
-
-    float getHdrBrightnessValue() {
-        if (mHdrBrightnessCfg != null) {
-            // ratioScaleFactor is implemented in HdrBrightnessModifier which replaces the HDR code
-            // in this class
-            float hdrBrightness = mHdrBrightnessCfg.getHdrBrightnessFromSdr(
-                    mState.getBrightness(), mMaxDesiredHdrSdrRatio, /* ratioScaleFactor= */ 1);
-            if (hdrBrightness != PowerManager.BRIGHTNESS_INVALID) {
-                return hdrBrightness;
-            }
-        }
-
-        // For HDR brightness, we take the current brightness and scale it to the max. The reason
-        // we do this is because we want brightness to go to HBM max when it would normally go
-        // to normal max, meaning it should not wait to go to 10000 lux (or whatever the transition
-        // point happens to be) in order to go full HDR. Likewise, HDR on manual brightness should
-        // automatically scale the brightness without forcing the user to adjust to higher values.
-        return MathUtils.map(getCurrentBrightnessMin(), getCurrentBrightnessMax(),
-                mBrightnessMin, mBrightnessMax, mState.getBrightness());
     }
 
     void onAmbientLuxChange(float ambientLux) {
@@ -282,7 +229,6 @@ class HighBrightnessModeController {
     }
 
     void stop() {
-        registerHdrListener(null /*displayToken*/);
         mSettingsObserver.stopObserving();
     }
 
@@ -290,18 +236,16 @@ class HighBrightnessModeController {
         mHighBrightnessModeMetadata = hbmInfo;
     }
 
-    void resetHbmData(int width, int height, IBinder displayToken, String displayUniqueId,
-            HighBrightnessModeData hbmData, HdrBrightnessDeviceConfig hdrBrightnessCfg) {
+    void resetHbmData(int width, int height, String displayUniqueId,
+            HighBrightnessModeData hbmData) {
         mWidth = width;
         mHeight = height;
-        mHdrBrightnessCfg = hdrBrightnessCfg;
         mState.setHbmData(hbmData);
         mState.setDisplayUniqueId(displayUniqueId);
+        mState.setHdrLayerPresent(false);
 
-        unregisterHdrListener();
         mSettingsObserver.stopObserving();
         if (deviceSupportsHbm()) {
-            registerHdrListener(displayToken);
             if (hbmControllerEnabled()) {
                 recalculateTimeAllowance();
             }
@@ -316,26 +260,18 @@ class HighBrightnessModeController {
         DumpUtils.dumpAsync(mHandler, (pwLocal, prefix) -> dumpLocal(pwLocal), pw, "", 1000);
     }
 
-    @VisibleForTesting
-    HdrListener getHdrListener() {
-        return mHdrListener;
-    }
-
     private void dumpLocal(PrintWriter pw) {
         pw.println("HighBrightnessModeController:");
         pw.println("  mHbmControllerIsEnabled=" + mHbmControllerIsEnabled);
         pw.println("  mCurrentMin=" + getCurrentBrightnessMin());
         pw.println("  mCurrentMax=" + getCurrentBrightnessMax());
-        pw.println("  mHbmMode=" + BrightnessInfo.hbmToString(mState.getHbmMode())
-                + (mState.getHbmMode() == BrightnessInfo.HIGH_BRIGHTNESS_MODE_HDR
-                ? "(" + getHdrBrightnessValue() + ")" : ""));
+        pw.println("  mHbmMode=" + BrightnessInfo.hbmToString(mState.getHbmMode()));
         pw.println("  mAmbientLux=" + mAmbientLux
                 + (mState.isAutoBrightnessEnabled() ? "" : " (old/invalid)"));
         pw.println("  mBrightnessMin=" + mBrightnessMin);
         pw.println("  mBrightnessMax=" + mBrightnessMax);
         pw.println("  remainingTime=" + calculateRemainingTime(mClock.uptimeMillis()));
         pw.println("  width*height=" + mWidth + "*" + mHeight);
-        pw.println("  mHdrBoostDisabled=" + mHdrBoostDisabled);
 
         if (mHighBrightnessModeMetadata != null) {
             pw.println("  mRunningStartTimeMillis="
@@ -409,21 +345,13 @@ class HighBrightnessModeController {
         return mState.getHbmData() != null && mHighBrightnessModeMetadata != null;
     }
 
-    void disableHdrBoost() {
-        mHdrBoostDisabled = true;
-        unregisterHdrListener();
-    }
     /**
      * Hdr boost can be applied by
      * {@link com.android.server.display.brightness.clamper.HdrBrightnessModifier}, in this case
      * HBMController should not consume HBM time budget
      */
     void onHdrBoostApplied(boolean applied) {
-        // We need to update mIsHdrLayerPresent flag only if HDR boost is controlled  by other
-        // component and disabled here
-        if (mHdrBoostDisabled) {
-            mState.setHdrLayerPresent(applied);
-        }
+        mState.setHdrLayerPresent(applied);
     }
 
     private long calculateRemainingTime(long currentTime) {
@@ -520,7 +448,6 @@ class HighBrightnessModeController {
                     + ", isLuxHigh: " + mState.isInAllowedAmbientRange()
                     + ", isHBMCurrentlyAllowed: " + isHbmCurrentlyAllowed()
                     + ", isHdrLayerPresent: " + mState.isHdrLayerPresent()
-                    + ", mMaxDesiredHdrSdrRatio: " + mMaxDesiredHdrSdrRatio
                     + ", isAutoBrightnessEnabled: " +  mState.isAutoBrightnessEnabled()
                     + ", mIsTimeAvailable: " + mState.isTimeAvailable()
                     + ", mIsInAllowedAmbientRange: " + mState.isInAllowedAmbientRange()
@@ -547,9 +474,8 @@ class HighBrightnessModeController {
         int oldHbmMode = mState.getHbmMode();
         int newHbmMode = calculateHighBrightnessMode();
         mState.setHbmMode(newHbmMode);
-        mState.reportHbmStateChange(getHdrBrightnessValue());
-        if (oldHbmMode != newHbmMode || mForceHbmChangeCallback) {
-            mForceHbmChangeCallback = false;
+        mState.reportHbmStateChange();
+        if (oldHbmMode != newHbmMode) {
             mHbmChangeCallback.run();
         }
     }
@@ -574,66 +500,6 @@ class HighBrightnessModeController {
         }
 
         return BrightnessInfo.HIGH_BRIGHTNESS_MODE_OFF;
-    }
-
-    private void registerHdrListener(IBinder displayToken) {
-        if (mHdrBoostDisabled) {
-            return;
-        }
-        if (mRegisteredDisplayToken == displayToken) {
-            return;
-        }
-
-        unregisterHdrListener();
-        mRegisteredDisplayToken = displayToken;
-        if (mRegisteredDisplayToken != null) {
-            mHdrListener.register(mRegisteredDisplayToken);
-        }
-    }
-
-    private void unregisterHdrListener() {
-        if (mRegisteredDisplayToken != null) {
-            mHdrListener.unregister(mRegisteredDisplayToken);
-            mState.setHdrLayerPresent(false);
-        }
-    }
-
-    @VisibleForTesting
-    class HdrListener extends SurfaceControlHdrLayerInfoListener {
-        @Override
-        public void onHdrInfoChanged(IBinder displayToken, int numberOfHdrLayers,
-                int maxW, int maxH, int flags, float maxDesiredHdrSdrRatio) {
-            mHandler.post(() -> {
-                Trace.traceBegin(Trace.TRACE_TAG_POWER, "HBMController#onHdrInfoChanged");
-                boolean isHdrLayerPresent = numberOfHdrLayers > 0
-                        && (float) (maxW * maxH) >= ((float) (mWidth * mHeight)
-                        * mState.getHbmData().minimumHdrPercentOfScreen);
-                mState.setHdrLayerPresent(isHdrLayerPresent);
-
-                float candidateDesiredHdrSdrRatio =
-                        isHdrLayerPresent && mHdrBrightnessCfg != null
-                                ? maxDesiredHdrSdrRatio
-                                : DEFAULT_MAX_DESIRED_HDR_SDR_RATIO;
-
-                if (candidateDesiredHdrSdrRatio < 1.0f) {
-                    Slog.w(TAG, "Ignoring invalid desired HDR/SDR Ratio: "
-                            + candidateDesiredHdrSdrRatio);
-                    candidateDesiredHdrSdrRatio = DEFAULT_MAX_DESIRED_HDR_SDR_RATIO;
-                }
-
-                if (!BrightnessSynchronizer.floatEquals(
-                        mMaxDesiredHdrSdrRatio, candidateDesiredHdrSdrRatio)) {
-                    mForceHbmChangeCallback = true;
-                    mMaxDesiredHdrSdrRatio = candidateDesiredHdrSdrRatio;
-                }
-
-                // Calling the brightness update so that we can recalculate
-                // brightness with HDR in mind.
-                onBrightnessChanged(mState.getBrightness(), mState.getUnthrottledBrightness(),
-                        mState.getThrottlingReason());
-                Trace.traceEnd(Trace.TRACE_TAG_POWER);
-            });
-        }
     }
 
     private final class SettingsObserver extends ContentObserver {
