@@ -60,8 +60,9 @@ import android.provider.Settings.SettingNotFoundException;
 import android.util.IntArray;
 import android.util.Log;
 
-import com.android.internal.R;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
+import com.android.internal.R;
 import com.android.server.IoThread;
 import com.android.server.LocalManagerRegistry;
 import com.android.server.LocalServices;
@@ -97,7 +98,7 @@ public final class ProfcollectForwardingService extends SystemService {
     private static final String PROFCOLLECTD_DE_REPORT_DIR = "/data/misc/profcollectd/report";
 
     private static File getReportDir(int userId) {
-        if (Build.IS_DEBUGGABLE) {
+        if (isDebuggableBuild()) {
             return new File(PROFCOLLECTD_DE_REPORT_DIR);
         }
         return new File(String.format(Locale.US, "/data/misc_ce/%d/profcollectd/report", userId));
@@ -215,6 +216,11 @@ public final class ProfcollectForwardingService extends SystemService {
                 DeviceConfig.NAMESPACE_PROFCOLLECT_NATIVE_BOOT, "enabled", false);
     }
 
+    @VisibleForTesting
+    static boolean isDebuggableBuild() {
+        return Build.IS_DEBUGGABLE;
+    }
+
     /**
      * Check whether ProfcollectForwardingService should start.
      *
@@ -234,7 +240,7 @@ public final class ProfcollectForwardingService extends SystemService {
         // Note: The "multi_cb" setting can be modified by applications holding the
         // WRITE_SECURE_SETTINGS permission. The platform considers this acceptable for controlling
         // this feature.
-        return Build.IS_DEBUGGABLE
+        return isDebuggableBuild()
                 || Settings.Global.getInt(context.getContentResolver(),
                         Settings.Global.USAGE_AND_DIAGNOSTICS_ENABLED, 0) == 1;
     }
@@ -530,7 +536,7 @@ public final class ProfcollectForwardingService extends SystemService {
                 int[] userIds;
                 // Special handling for debuggable builds (userdebug/eng) to merge per-user reports
                 // into a single report in legacy DE storage for uploaders to consume.
-                if (Build.IS_DEBUGGABLE) {
+                if (isDebuggableBuild()) {
                     List<UserHandle> userHandles = userManager.getUserHandles(true);
                     IntArray unlockedUserIds = new IntArray(userHandles.size());
                     for (int i = 0; i < userHandles.size(); ++i) {
