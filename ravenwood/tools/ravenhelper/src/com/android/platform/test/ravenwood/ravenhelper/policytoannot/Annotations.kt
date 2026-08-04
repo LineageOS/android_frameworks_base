@@ -29,26 +29,43 @@ class Annotations {
         Method,
     }
 
+    companion object {
+        const val RAVENWOOD_KEEP_PARTIAL_CLASS_NAME = "android.ravenwood.annotation.RavenwoodKeepPartialClass"
+        const val RAVENWOOD_KEEP_WHOLE_CLASS_NAME = "android.ravenwood.annotation.RavenwoodKeepWholeClass"
+
+        const val RAVENWOOD_KEEP_PARTIAL_CLASS = "@$RAVENWOOD_KEEP_PARTIAL_CLASS_NAME"
+        const val RAVENWOOD_KEEP_WHOLE_CLASS = "@$RAVENWOOD_KEEP_WHOLE_CLASS_NAME"
+        const val RAVENWOOD_KEEP = "@android.ravenwood.annotation.RavenwoodKeep"
+        const val RAVENWOOD_REPLACE = "@android.ravenwood.annotation.RavenwoodReplace"
+        const val RAVENWOOD_REDIRECT = "@android.ravenwood.annotation.RavenwoodRedirect"
+        const val RAVENWOOD_THROW = "@android.ravenwood.annotation.RavenwoodThrow"
+        const val RAVENWOOD_IGNORE = "@android.ravenwood.annotation.RavenwoodIgnore"
+        const val RAVENWOOD_REMOVE = "@android.ravenwood.annotation.RavenwoodRemove"
+        const val RAVENWOOD_KEEP_STATIC_INITIALIZER = "@android.ravenwood.annotation.RavenwoodKeepStaticInitializer"
+        const val RAVENWOOD_CLASS_LOAD_HOOK = "android.ravenwood.annotation.RavenwoodClassLoadHook"
+        const val RAVENWOOD_REDIRECTION_CLASS = "android.ravenwood.annotation.RavenwoodRedirectionClass"
+    }
+
     fun get(policy: FilterPolicy, target: Target): String? {
         return when (policy) {
             FilterPolicy.Keep ->
                 if (target == Target.Class) {
-                    "@android.ravenwood.annotation.RavenwoodKeepPartialClass"
+                    RAVENWOOD_KEEP_PARTIAL_CLASS
                 } else {
-                    "@android.ravenwood.annotation.RavenwoodKeep"
+                    RAVENWOOD_KEEP
                 }
             FilterPolicy.KeepClass ->
-                "@android.ravenwood.annotation.RavenwoodKeepWholeClass"
+                RAVENWOOD_KEEP_WHOLE_CLASS
             FilterPolicy.Substitute ->
-                "@android.ravenwood.annotation.RavenwoodReplace"
+                RAVENWOOD_REPLACE
             FilterPolicy.Redirect ->
-                "@android.ravenwood.annotation.RavenwoodRedirect"
+                RAVENWOOD_REDIRECT
             FilterPolicy.Throw ->
-                "@android.ravenwood.annotation.RavenwoodThrow"
+                RAVENWOOD_THROW
             FilterPolicy.Ignore ->
-                "@android.ravenwood.annotation.RavenwoodIgnore"
+                RAVENWOOD_IGNORE
             FilterPolicy.Remove ->
-                "@android.ravenwood.annotation.RavenwoodRemove"
+                RAVENWOOD_REMOVE
             // Can't convert to an annotation.
             FilterPolicy.AnnotationAllowed, FilterPolicy.Experimental,
             FilterPolicy.ExperimentalClass, FilterPolicy.IgnoreClass, FilterPolicy.ThrowClass
@@ -61,7 +78,7 @@ class Annotations {
      */
     fun getClassInitializerPolicy(policy: FilterPolicy): String? {
         if (policy == FilterPolicy.Keep) {
-            return "@android.ravenwood.annotation.RavenwoodKeepStaticInitializer"
+            return RAVENWOOD_KEEP_STATIC_INITIALIZER
         }
         return null
     }
@@ -71,10 +88,10 @@ class Annotations {
     }
 
     fun getClassLoadHookAnnotation(arg: String): String {
-        return withArg("android.ravenwood.annotation.RavenwoodClassLoadHook", arg)
+        return withArg(RAVENWOOD_CLASS_LOAD_HOOK, arg)
     }
 
     fun getRedirectionClassAnnotation(arg: String): String {
-        return withArg("android.ravenwood.annotation.RavenwoodRedirectionClass", arg)
+        return withArg(RAVENWOOD_REDIRECTION_CLASS, arg)
     }
 }
