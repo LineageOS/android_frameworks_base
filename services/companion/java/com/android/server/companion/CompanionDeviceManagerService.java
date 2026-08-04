@@ -151,6 +151,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -972,6 +973,7 @@ public class CompanionDeviceManagerService extends SystemService {
             mAssociationStore.updateAssociation(associationId,
                     a -> (new AssociationInfo.Builder(a))
                             .setDeviceId(newDeviceId)
+                            .setAssociationToken(UUID.randomUUID())
                             .build());
 
             return newDeviceId;
