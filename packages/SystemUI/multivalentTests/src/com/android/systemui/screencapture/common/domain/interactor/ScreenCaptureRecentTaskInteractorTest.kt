@@ -24,6 +24,8 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.collectValues
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.mediaprojection.appselector.data.RecentTask
+import com.android.systemui.mediaprojection.data.model.MediaProjectionState
+import com.android.systemui.mediaprojection.data.repository.fakeMediaProjectionRepository
 import com.android.systemui.screencapture.common.data.repository.fakeScreenCaptureRecentTaskRepository
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureRecentTask
 import com.android.systemui.testKosmosNew
@@ -41,13 +43,10 @@ class ScreenCaptureRecentTaskInteractorTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
 
     @Test
-    fun recentTasks_emitsRecentTasks() =
+    fun recentTasks_emitsRecentTasks() {
         kosmos.runTest {
             // Arrange
-            val interactor =
-                ScreenCaptureRecentTaskInteractor(fakeScreenCaptureRecentTaskRepository)
-            val fakeTopComponent = ComponentName("FakeTopPackage", "FakeTopClass")
-            val fakeBaseComponent = ComponentName("FakeBasePackage", "FakeBaseClass")
+            val interactor = screenCaptureRecentTaskInteractor
             val fakeSplitBounds =
                 SplitBounds(
                     /* leftTopBounds= */ Rect(1, 1, 1, 1),
@@ -56,19 +55,7 @@ class ScreenCaptureRecentTaskInteractorTest : SysuiTestCase() {
                     /* rightBottomTaskId= */ 5,
                     /* snapPosition= */ SplitScreenConstants.SNAP_TO_2_33_66,
                 )
-            val fakeTask =
-                RecentTask(
-                    taskId = 1,
-                    displayId = 2,
-                    userId = 3,
-                    topActivityComponent = fakeTopComponent,
-                    baseIntentComponent = fakeBaseComponent,
-                    baseIntent = null,
-                    colorBackground = 0x99123456.toInt(),
-                    isForegroundTask = true,
-                    userType = UserType.MAIN,
-                    splitBounds = fakeSplitBounds,
-                )
+            val fakeTask = createRecentTask(taskId = 1, splitBounds = fakeSplitBounds)
 
             // Act
             val result by collectValues(interactor.recentTasks)
@@ -78,4 +65,85 @@ class ScreenCaptureRecentTaskInteractorTest : SysuiTestCase() {
             assertThat(result).hasSize(1)
             assertThat(result[0]).containsExactly(ScreenCaptureRecentTask(task = fakeTask))
         }
+    }
+
+    @Test
+    fun recentTasks_currentTaskIsProjected_retainsCurrentTask() {
+        kosmos.runTest {
+            // Arrange
+            val interactor = screenCaptureRecentTaskInteractor
+            val task1 = createRecentTask(taskId = 1, colorBackground = 0x99123456.toInt())
+            val task2 = createRecentTask(taskId = 2, colorBackground = 0x99654321.toInt())
+
+            fakeScreenCaptureRecentTaskRepository.setRecentTasks(task1, task2)
+
+            val runningTaskInfo1 =
+                android.app.ActivityManager.RunningTaskInfo().apply { taskId = 1 }
+            kosmos.fakeMediaProjectionRepository.mediaProjectionState.value =
+                MediaProjectionState.Projecting.SingleTask(
+                    hostPackage = "testPackage",
+                    hostDeviceName = null,
+                    task = runningTaskInfo1,
+                )
+
+            // Act: Collect the standard (unfiltered) flow
+            val result by collectValues(interactor.recentTasks)
+
+            // Assert: Both tasks should be retained
+            assertThat(result).hasSize(1)
+            assertThat(result[0])
+                .containsExactly(
+                    ScreenCaptureRecentTask(task = task1),
+                    ScreenCaptureRecentTask(task = task2),
+                )
+        }
+    }
+
+    @Test
+    fun recentTasksExcludingProjected_currentTaskIsProjected_excludesCurrentTask() {
+        kosmos.runTest {
+            // Arrange
+            val interactor = screenCaptureRecentTaskInteractor
+            val task1 = createRecentTask(taskId = 1, colorBackground = 0x99123456.toInt())
+            val task2 = createRecentTask(taskId = 2, colorBackground = 0x99654321.toInt())
+
+            fakeScreenCaptureRecentTaskRepository.setRecentTasks(task1, task2)
+
+            val runningTaskInfo1 =
+                android.app.ActivityManager.RunningTaskInfo().apply { taskId = 1 }
+            kosmos.fakeMediaProjectionRepository.mediaProjectionState.value =
+                MediaProjectionState.Projecting.SingleTask(
+                    hostPackage = "testPackage",
+                    hostDeviceName = null,
+                    task = runningTaskInfo1,
+                )
+
+            // Act: Collect the filtered flow used by the Pre-Share UI
+            val result by collectValues(interactor.recentTasksExcludingProjected)
+
+            // Assert: Only task2 should be present because task1 is currently projected
+            assertThat(result).hasSize(1)
+            assertThat(result[0]).containsExactly(ScreenCaptureRecentTask(task = task2))
+        }
+    }
+
+    private fun createRecentTask(
+        taskId: Int,
+        colorBackground: Int = 0x99123456.toInt(),
+        topActivityComponent: ComponentName = ComponentName("FakeTopPackage", "FakeTopClass"),
+        baseIntentComponent: ComponentName = ComponentName("FakeBasePackage", "FakeBaseClass"),
+        splitBounds: SplitBounds? = null,
+    ): RecentTask =
+        RecentTask(
+            taskId = taskId,
+            displayId = 2,
+            userId = 3,
+            topActivityComponent = topActivityComponent,
+            baseIntentComponent = baseIntentComponent,
+            baseIntent = null,
+            colorBackground = colorBackground,
+            isForegroundTask = true,
+            userType = UserType.MAIN,
+            splitBounds = splitBounds,
+        )
 }
