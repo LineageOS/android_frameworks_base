@@ -1978,7 +1978,7 @@ class DesktopTasksController(
         }
         if (!DesktopExperienceFlags.ENABLE_DEFAULT_DESK_WITHOUT_WARMUP_MIGRATION.isTrue) {
             val deskId = getOrCreateDefaultDeskId(displayId, userId) ?: return@runBlocking null
-            return@runBlocking moveTaskToDesk(
+            return@runBlocking moveTaskToDeskAndActivate(
                 taskId = taskId,
                 deskId = deskId,
                 userId = userId,
@@ -1990,7 +1990,7 @@ class DesktopTasksController(
         }
 
         try {
-            return@runBlocking moveTaskToDesk(
+            return@runBlocking moveTaskToDeskAndActivate(
                 taskId = taskId,
                 deskId = getOrCreateDefaultDeskIdSuspending(displayId, userId),
                 userId = userId,
@@ -2005,8 +2005,11 @@ class DesktopTasksController(
         return@runBlocking null
     }
 
-    /** Moves task to desktop mode if task is running, else launches it in desktop mode. */
-    fun moveTaskToDesk(
+    /**
+     * Moves task to desktop mode if task is running, else launches it in desktop mode. Then
+     * activates the desk (ie. brings it to foreground along with tasks on the desk).
+     */
+    fun moveTaskToDeskAndActivate(
         taskId: Int,
         deskId: Int,
         userId: Int = shellController.currentUserId,
@@ -2014,40 +2017,35 @@ class DesktopTasksController(
         transitionSource: DesktopModeTransitionSource,
         remoteTransition: RemoteTransition? = null,
         targetTransition: IBinder? = null,
-        taskIdToMinimize: Int? = null,
-        activateDesk: Boolean = true,
     ): IBinder? {
         if (lockTaskChangeListener.isTaskLocked) {
-            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "moveTaskToDesk device in lock task mode, not moving")
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "moveTaskToDeskAndActivate device in lock task mode, not moving",
+            )
             return null
         }
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
-            "moveTaskToDesk taskId=%d deskId=%d source=%s activateDesk=%b",
+            "moveTaskToDeskAndActivate taskId=%d deskId=%d source=%s",
             taskId,
             deskId,
             transitionSource,
-            activateDesk,
         )
-        if (taskIdToMinimize != null && activateDesk) {
-            throw IllegalArgumentException("Can't minimize if activating a desk")
-        }
         val runningTask = shellTaskOrganizer.getRunningTaskInfo(taskId)
         if (runningTask != null) {
-            return moveRunningTaskToDesk(
+            return moveRunningTaskToDeskAndActivate(
                 task = runningTask,
                 deskId = deskId,
                 wct = wct,
                 transitionSource = transitionSource,
                 remoteTransition = remoteTransition,
                 targetTransition = targetTransition,
-                taskIdToMinimize = taskIdToMinimize,
-                activateDesk = activateDesk,
             )
         }
         val backgroundTask = recentTasksController?.findTaskInBackground(taskId)
         if (backgroundTask != null) {
-            return moveBackgroundTaskToDesk(
+            return moveBackgroundTaskToDeskAndActivate(
                 taskId = taskId,
                 deskId = deskId,
                 userId = userId,
@@ -2055,16 +2053,77 @@ class DesktopTasksController(
                 transitionSource = transitionSource,
                 remoteTransition = remoteTransition,
                 targetTransition = targetTransition,
-                taskIdToMinimize = taskIdToMinimize,
-                activateDesk = activateDesk,
             )
         }
-        ProtoLog.w(WM_SHELL_DESKTOP_MODE, "moveTaskToDesk taskId=%d not found", taskId)
+        ProtoLog.w(WM_SHELL_DESKTOP_MODE, "moveTaskToDeskAndActivate taskId=%d not found", taskId)
         return null
     }
 
-    /** Moves a background task to a desk. */
-    private fun moveBackgroundTaskToDesk(
+    /**
+     * Moves task to desktop mode if task is running, else launches it in desktop mode. Does not
+     * activate (bring forward) the desk so this can be done without interrupting the current
+     * user-facing state.
+     */
+    fun moveTaskToDeskNoActivate(
+        taskId: Int,
+        deskId: Int,
+        userId: Int,
+        taskIdToMinimize: Int? = null,
+    ): IBinder? {
+        if (lockTaskChangeListener.isTaskLocked) {
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "moveTaskToDeskNoActivate device in lock task mode, not moving",
+            )
+            return null
+        }
+        val runningTask = shellTaskOrganizer.getRunningTaskInfo(taskId)
+        val isRunning = runningTask != null
+        val task: TaskInfo? =
+            if (isRunning) runningTask else recentTasksController?.findTaskInBackground(taskId)
+        if (task == null) {
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "moveTaskToDeskNoActivate taskId=%d not found",
+                taskId,
+            )
+            return null
+        }
+        val repository = userRepositories.getProfile(userId)
+        val displayId = repository.getDisplayForDesk(deskId)
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "moveTaskToDeskNoActivate %s taskId=%d deskId=%d, displayId=%d",
+            if (isRunning) "running" else "background",
+            taskId,
+            deskId,
+            displayId,
+        )
+
+        val wct = WindowContainerTransaction()
+        val taskBounds: Rect?
+        if (isRunning) {
+            exitSplitIfApplicable(wct, runningTask)
+            taskBounds = addMoveToDeskTaskChanges(wct, runningTask, deskId)
+        } else {
+            val displayLayout = displayController.getDisplayLayout(displayId) ?: return null
+            taskBounds = getInitialBounds(displayLayout, task, deskId)
+        }
+        val runOnTransitStart =
+            addDeskTransitionWithMovingTaskChanges(
+                deskId = deskId,
+                wct = wct,
+                task = task,
+                taskBounds = taskBounds,
+                taskIdToMinimize = taskIdToMinimize,
+            )
+        val transition = moveTaskFromDeskToDeskTransitionHandler.startTransition(wct)
+        runOnTransitStart.invoke(transition)
+        return transition
+    }
+
+    /** Launches a background task into a desk and activates it. */
+    private fun moveBackgroundTaskToDeskAndActivate(
         taskId: Int,
         deskId: Int,
         userId: Int,
@@ -2072,8 +2131,6 @@ class DesktopTasksController(
         transitionSource: DesktopModeTransitionSource,
         remoteTransition: RemoteTransition? = null,
         targetTransition: IBinder? = null,
-        taskIdToMinimize: Int? = null,
-        activateDesk: Boolean = true,
     ): IBinder? {
         val repository = userRepositories.getProfile(userId)
         val targetDisplayId = repository.getDisplayForDesk(deskId)
@@ -2082,43 +2139,31 @@ class DesktopTasksController(
         if (task == null) {
             ProtoLog.w(
                 WM_SHELL_DESKTOP_MODE,
-                "moveBackgroundTaskToDesk taskId=%d not found",
+                "moveBackgroundTaskToDeskAndActivate taskId=%d not found",
                 taskId,
             )
             return null
         }
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
-            "moveBackgroundTaskToDesk with taskId=%d to deskId=%d activateDesk=%b",
+            "moveBackgroundTaskToDeskAndActivate with taskId=%d to deskId=%d",
             taskId,
             deskId,
-            activateDesk,
         )
 
         val initialBounds = getInitialBounds(displayLayout, task, deskId)
         val runOnTransitStart =
-            if (activateDesk) {
-                addDeskActivationChanges(
-                    deskId = deskId,
-                    wct = wct,
-                    newTask = task,
-                    pendingTaskBounds = initialBounds,
-                    userId = userId,
-                    enterReason = transitionSource.getEnterReason(),
-                )
-            } else {
-                addDeskTransitionWithMovingTaskChanges(
-                    deskId = deskId,
-                    wct = wct,
-                    task = task,
-                    taskBounds = initialBounds,
-                    taskIdToMinimize = taskIdToMinimize,
-                )
-            }
+            addDeskActivationChanges(
+                deskId = deskId,
+                wct = wct,
+                newTask = task,
+                pendingTaskBounds = initialBounds,
+                userId = userId,
+                enterReason = transitionSource.getEnterReason(),
+            )
         val exitResult =
             if (
-                activateDesk &&
-                    !Flags.disableDesktopWindowingFullImmersive() &&
+                !Flags.disableDesktopWindowingFullImmersive() &&
                     desktopImmersiveController.isPresent
             ) {
                 desktopImmersiveController
@@ -2133,19 +2178,17 @@ class DesktopTasksController(
                 null
             }
 
-        if (activateDesk) {
-            wct.startTask(
-                taskId,
-                createActivityOptionsForStartTask(
-                        deskId = deskId,
-                        desksOrganizer = desksOrganizer,
-                        launchBounds = initialBounds,
-                    )
-                    .toBundle(),
-            )
-        }
+        wct.startTask(
+            taskId,
+            createActivityOptionsForStartTask(
+                    deskId = deskId,
+                    desksOrganizer = desksOrganizer,
+                    launchBounds = initialBounds,
+                )
+                .toBundle(),
+        )
 
-        if (activateDesk && !Flags.desktopScrimAlwaysUseAlteredTaskBoundsBugfix()) {
+        if (!Flags.desktopScrimAlwaysUseAlteredTaskBoundsBugfix()) {
             desktopScrimController.updateDesktopScrimIfNeeded(
                 targetDisplayId,
                 userId,
@@ -2164,50 +2207,44 @@ class DesktopTasksController(
                 OneShotRemoteHandler(mainExecutor, transitions.leashManager, remoteTransition)
             transition = transitions.startTransition(transitionType, wct, remoteTransitionHandler)
             remoteTransitionHandler.setTransition(transition)
-        } else if (!activateDesk) {
-            transition = moveTaskFromDeskToDeskTransitionHandler.startTransition(wct)
         } else {
             // TODO(343149901): Add DPI changes for task launch
             transition = enterDesktopTaskTransitionHandler.moveToDesktop(wct, transitionSource)
         }
         // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
-        if (activateDesk && !desktopState.enableMultipleDesktops) {
+        if (!desktopState.enableMultipleDesktops) {
             desktopRemoteListener.onEnterDesktopModeTransitionStarted(
                 desktopAnimationConfiguration.getToDesktopDuration(targetDisplayId).toInt()
             )
         }
-        runOnTransitStart?.invoke(transition)
+        runOnTransitStart.invoke(transition)
         exitResult?.asExit()?.runOnTransitionStart?.invoke(transition)
         return transition
     }
 
-    /** Moves a running task to desktop. */
-    private fun moveRunningTaskToDesk(
+    /** Moves a running task to desktop and activates it. */
+    private fun moveRunningTaskToDeskAndActivate(
         task: RunningTaskInfo,
         deskId: Int,
         wct: WindowContainerTransaction = WindowContainerTransaction(),
         transitionSource: DesktopModeTransitionSource,
         remoteTransition: RemoteTransition? = null,
         targetTransition: IBinder? = null,
-        taskIdToMinimize: Int? = null,
-        activateDesk: Boolean = true,
     ): IBinder {
         val userId = task.userId
         val repository = userRepositories.getProfile(userId)
         val displayId = repository.getDisplayForDesk(deskId)
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
-            "moveRunningTaskToDesk taskId=%d deskId=%d displayId=%d activateDesk=%b",
+            "moveRunningTaskToDeskAndActivate taskId=%d deskId=%d displayId=%d",
             task.taskId,
             deskId,
             displayId,
-            activateDesk,
         )
         exitSplitIfApplicable(wct, task)
         val exitResult =
             if (
-                activateDesk &&
-                    !Flags.disableDesktopWindowingFullImmersive() &&
+                !Flags.disableDesktopWindowingFullImmersive() &&
                     desktopImmersiveController.isPresent
             ) {
                 desktopImmersiveController
@@ -2223,18 +2260,7 @@ class DesktopTasksController(
             }
 
         val runOnTransitStart =
-            if (activateDesk) {
-                addDeskActivationWithMovingTaskChanges(deskId, wct, task, transitionSource)
-            } else {
-                val taskBounds = addMoveToDeskTaskChanges(wct = wct, task = task, deskId = deskId)
-                addDeskTransitionWithMovingTaskChanges(
-                    deskId = deskId,
-                    wct = wct,
-                    task = task,
-                    taskBounds = taskBounds,
-                    taskIdToMinimize = taskIdToMinimize,
-                )
-            }
+            addDeskActivationWithMovingTaskChanges(deskId, wct, task, transitionSource)
 
         val currentDesk = repository.getDeskIdForTask(task.taskId)
         val transition: IBinder =
@@ -2254,9 +2280,6 @@ class DesktopTasksController(
                         remoteTransitionHandler.setTransition(it)
                     }
                 }
-                !activateDesk -> {
-                    moveTaskFromDeskToDeskTransitionHandler.startTransition(wct)
-                }
                 currentDesk != null && currentDesk != deskId -> {
                     deskSwitchTransitionHandler.startTransition(
                         wct,
@@ -2271,7 +2294,7 @@ class DesktopTasksController(
                 }
             }
         // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
-        if (activateDesk && !desktopState.enableMultipleDesktops) {
+        if (!desktopState.enableMultipleDesktops) {
             desktopRemoteListener.onEnterDesktopModeTransitionStarted(
                 desktopAnimationConfiguration.getToDesktopDuration(displayId).toInt()
             )
@@ -2298,18 +2321,16 @@ class DesktopTasksController(
 
     private fun addPendingCallbackToOverview(
         transition: IBinder,
-        moveToDeskCallback: IMoveToDeskCallback?,
+        moveToDeskCallback: IMoveToDeskCallback,
         taskIdToMinimize: Int?,
     ) {
-        if (moveToDeskCallback != null) {
-            val minimizedKeys =
-                if (taskIdToMinimize != null) intArrayOf(taskIdToMinimize) else intArrayOf()
-            overviewToDesktopTransitionObserver.addPendingMoveToDeskTransition(
-                transition,
-                moveToDeskCallback,
-                minimizedKeys,
-            )
-        }
+        val minimizedKeys =
+            if (taskIdToMinimize != null) intArrayOf(taskIdToMinimize) else intArrayOf()
+        overviewToDesktopTransitionObserver.addPendingMoveToDeskTransition(
+            transition,
+            moveToDeskCallback,
+            minimizedKeys,
+        )
     }
 
     /**
@@ -3054,7 +3075,7 @@ class DesktopTasksController(
     /**
      * Launch a background task in desktop. Note that this should be used when we are already in
      * desktop. If outside of desktop and want to move a background task to desk#n, use
-     * [moveBackgroundTaskToDesk] instead.
+     * [moveBackgroundTaskToDeskAndActivate] instead.
      */
     private fun moveBackgroundTaskToFront(
         taskId: Int,
@@ -4805,7 +4826,7 @@ class DesktopTasksController(
                     unminimizeReason = UnminimizeReason.APP_HANDLE_MENU_BUTTON,
                 )
             } else {
-                moveTaskToDesk(
+                moveTaskToDeskAndActivate(
                     taskId = requestedTaskId,
                     deskId = deskId,
                     userId = callingTask.userId,
@@ -8571,27 +8592,34 @@ class DesktopTasksController(
                         isOverviewVisible
 
                 val activatesDesk = !isDragAndDrop
-                val taskIdToMinimize =
-                    if (activatesDesk) null else c.getTaskIdToMinimize(deskId, task)
-                val started =
-                    if (activatesDesk && callback != null) {
-                        // We don't support moveToDeskCallback for activateDesk = true (normal
-                        // activation)
-                        null
-                    } else
-                        c.moveTaskToDesk(
+                if (activatesDesk && callback != null) {
+                    // We don't support moveToDeskCallback for activateDesk = true (normal
+                    // activation)
+                    val result = MoveToDeskResult().apply { type = MoveToDeskResultType.FAILURE }
+                    callback.onMoveToDeskResult(result)
+                } else if (activatesDesk) {
+                    c.moveTaskToDeskAndActivate(
+                        taskId = taskId,
+                        deskId = deskId,
+                        userId = userId,
+                        transitionSource = transitionSource,
+                    )
+                } else {
+                    val taskIdToMinimize = c.getTaskIdToMinimize(deskId, task)
+                    val started =
+                        c.moveTaskToDeskNoActivate(
                             taskId = taskId,
                             deskId = deskId,
                             userId = userId,
-                            transitionSource = transitionSource,
                             taskIdToMinimize = taskIdToMinimize,
-                            activateDesk = activatesDesk,
                         )
-                if (started == null) {
-                    val result = MoveToDeskResult().apply { type = MoveToDeskResultType.FAILURE }
-                    callback?.onMoveToDeskResult(result)
-                } else {
-                    c.addPendingCallbackToOverview(started, callback, taskIdToMinimize)
+                    if (started == null) {
+                        val result =
+                            MoveToDeskResult().apply { type = MoveToDeskResultType.FAILURE }
+                        callback?.onMoveToDeskResult(result)
+                    } else if (callback != null) {
+                        c.addPendingCallbackToOverview(started, callback, taskIdToMinimize)
+                    }
                 }
             }
         }

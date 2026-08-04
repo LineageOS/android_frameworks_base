@@ -114,7 +114,11 @@ class DesktopModeShellCommandHandler(
             }
         controller
             .get()
-            .moveTaskToDesk(taskId = taskId, deskId = deskId, transitionSource = ADB_COMMAND)
+            .moveTaskToDeskAndActivate(
+                taskId = taskId,
+                deskId = deskId,
+                transitionSource = ADB_COMMAND,
+            )
         return true
     }
 

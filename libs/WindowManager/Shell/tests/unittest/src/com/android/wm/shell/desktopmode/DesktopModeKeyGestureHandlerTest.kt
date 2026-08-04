@@ -618,7 +618,7 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
         testExecutor.flushAll()
 
         verify(desktopTasksController)
-            .moveTaskToDesk(
+            .moveTaskToDeskAndActivate(
                 taskId = eq(task.taskId),
                 deskId = eq(10),
                 userId = eq(repository.userId),
@@ -626,8 +626,6 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
                 transitionSource = eq(DesktopModeTransitionSource.KEYBOARD_SHORTCUT),
                 remoteTransition = anyOrNull(),
                 targetTransition = anyOrNull(),
-                taskIdToMinimize = anyOrNull(),
-                activateDesk = eq(true),
             )
     }
 
@@ -652,7 +650,7 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
         testExecutor.flushAll()
 
         verify(desktopTasksController)
-            .moveTaskToDesk(
+            .moveTaskToDeskAndActivate(
                 taskId = eq(task.taskId),
                 deskId = eq(11),
                 userId = eq(repository.userId),
@@ -660,8 +658,6 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
                 transitionSource = eq(DesktopModeTransitionSource.KEYBOARD_SHORTCUT),
                 remoteTransition = anyOrNull(),
                 targetTransition = anyOrNull(),
-                taskIdToMinimize = anyOrNull(),
-                activateDesk = eq(true),
             )
     }
 
