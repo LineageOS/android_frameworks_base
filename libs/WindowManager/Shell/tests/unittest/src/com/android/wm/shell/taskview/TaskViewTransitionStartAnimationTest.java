@@ -427,10 +427,12 @@ public class TaskViewTransitionStartAnimationTest extends ShellTestCase {
         when(boundsChange.getEndAbsBounds()).thenReturn(newBounds);
         final TransitionInfo mergeTransitionInfo = new TransitionInfoBuilder(TRANSIT_CHANGE)
                 .addChange(boundsChange).build();
+        final StubTransaction mMergeStartTransaction = spy(new StubTransaction());
         mTaskViewTransitions.mergeAnimation(displayTransition, mergeTransitionInfo,
-                mStartTransaction, mFinishTransaction, setTaskBoundsTransition, mFinishCallback);
+                mMergeStartTransaction, mFinishTransaction, setTaskBoundsTransition,
+                mFinishCallback);
 
-        verify(mStartTransaction).setWindowCrop(eq(boundsChange.getLeash()),
+        verify(mMergeStartTransaction).setWindowCrop(eq(boundsChange.getLeash()),
                 eq(BOUNDS.width()), eq(BOUNDS.height()));
         verify(mTransitions).dispatchTransition(eq(displayTransition), eq(displayChangeInfo),
                 eq(mStartTransaction), eq(mFinishTransaction),
