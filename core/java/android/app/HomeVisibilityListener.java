@@ -47,7 +47,7 @@ public abstract class HomeVisibilityListener {
     private int mMaxScanTasksForHomeVisibility;
 
     @Hide
-    android.app.IProcessObserver.Stub mObserver;
+    ProcessObserver mObserver;
 
     @Hide
     boolean mIsHomeActivityVisible;
@@ -69,19 +69,11 @@ public abstract class HomeVisibilityListener {
     public abstract void onHomeVisibilityChanged(boolean isHomeActivityVisible);
 
     public HomeVisibilityListener() {
-        mObserver = new android.app.IProcessObserver.Stub() {
+        mObserver = new ProcessObserver() {
             @Override
-            public void onProcessStarted(int pid, int processUid, int packageUid,
-                    String packageName, String processName) {
-            }
-
-            @Override
-            public void onForegroundActivitiesChanged(int pid, int uid, boolean fg) {
+            public void onForegroundActivitiesChanged(int pid, int uid,
+                    boolean foregroundActivities) {
                 refreshHomeVisibility();
-            }
-
-            @Override
-            public void onForegroundServicesChanged(int pid, int uid, int fgServiceTypes) {
             }
 
             @Override

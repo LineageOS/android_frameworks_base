@@ -60,10 +60,10 @@ import android.app.ForegroundServiceDelegationOptions;
 import android.app.IActivityController;
 import android.app.IActivityManager;
 import android.app.IActivityTaskManager;
-import android.app.IProcessObserver;
 import android.app.IStopUserCallback;
 import android.app.IUserSwitchObserver;
 import android.app.KeyguardManager;
+import android.app.ProcessObserver;
 import android.app.ProcessStateEnum;
 import android.app.ProfilerInfo;
 import android.app.RemoteServiceException.CrashedByAdbException;
@@ -4395,7 +4395,7 @@ final class ActivityManagerShellCommand extends ShellCommand {
     private int runGetCurrentForegroundProcess(PrintWriter pw, IActivityManager iam)
             throws RemoteException {
 
-        ProcessObserver observer = new ProcessObserver(pw, iam);
+        ForegroundProcessObserver observer = new ForegroundProcessObserver(pw, iam);
         iam.registerProcessObserver(observer);
 
         final InputStream mInput = getRawInputStream();
@@ -4426,14 +4426,14 @@ final class ActivityManagerShellCommand extends ShellCommand {
         return 0;
     }
 
-    static final class ProcessObserver extends IProcessObserver.Stub {
+    static final class ForegroundProcessObserver extends ProcessObserver {
 
-        private PrintWriter mPw;
-        private IActivityManager mIam;
+        private final PrintWriter mPw;
+        private final IActivityManager mIam;
 
-        ProcessObserver(PrintWriter mPw, IActivityManager mIam) {
-            this.mPw = mPw;
-            this.mIam = mIam;
+        ForegroundProcessObserver(PrintWriter pw, IActivityManager iam) {
+            this.mPw = pw;
+            this.mIam = iam;
         }
 
         @Override
@@ -4453,19 +4453,6 @@ final class ActivityManagerShellCommand extends ShellCommand {
                     mPw.flush();
                 }
             }
-        }
-
-        @Override
-        public void onProcessStarted(int pid, int processUid, int packageUid, String packageName,
-                String processName) {
-        }
-
-        @Override
-        public void onForegroundServicesChanged(int pid, int uid, int serviceTypes) {
-        }
-
-        @Override
-        public void onProcessDied(int pid, int uid) {
         }
     }
 

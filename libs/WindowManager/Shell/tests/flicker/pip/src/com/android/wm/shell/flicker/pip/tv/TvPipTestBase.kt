@@ -18,7 +18,7 @@ package com.android.wm.shell.flicker.pip.tv
 
 import android.app.ActivityManager
 import android.app.IActivityManager
-import android.app.IProcessObserver
+import android.app.ProcessObserver
 import android.os.SystemClock
 import android.tools.helpers.wakeUpAndGoToHomeScreen
 import android.tools.traces.parsers.WindowManagerStateHelper
@@ -59,7 +59,7 @@ abstract class TvPipTestBase : PipTestBase(rotationToString(ROTATION_0), ROTATIO
 
     protected fun fail(message: String): Nothing = throw AssertionError(message)
 
-    inner class SystemUiProcessObserver : IProcessObserver.Stub() {
+    inner class SystemUiProcessObserver : ProcessObserver() {
         private val activityManager: IActivityManager = ActivityManager.getService()
         private val uiAutomation = instrumentation.uiAutomation
         private val systemUiUid = packageManager.getPackageUid(SYSTEM_UI_PACKAGE_NAME, 0)
@@ -77,18 +77,6 @@ abstract class TvPipTestBase : PipTestBase(rotationToString(ROTATION_0), ROTATIO
             activityManager.unregisterProcessObserver(this)
             uiAutomation.dropShellPermissionIdentity()
         }
-
-        override fun onProcessStarted(
-            pid: Int,
-            processUid: Int,
-            packageUid: Int,
-            packageName: String,
-            processName: String,
-        ) {}
-
-        override fun onForegroundActivitiesChanged(pid: Int, uid: Int, foreground: Boolean) {}
-
-        override fun onForegroundServicesChanged(pid: Int, uid: Int, serviceTypes: Int) {}
 
         override fun onProcessDied(pid: Int, uid: Int) {
             if (uid == systemUiUid) hasDied = true

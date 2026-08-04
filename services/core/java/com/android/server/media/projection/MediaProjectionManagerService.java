@@ -46,7 +46,7 @@ import android.app.ActivityManagerInternal;
 import android.app.ActivityOptions;
 import android.app.ActivityOptions.LaunchCookie;
 import android.app.AppOpsManager;
-import android.app.IProcessObserver;
+import android.app.ProcessObserver;
 import android.app.PendingIntent;
 import android.app.compat.CompatChanges;
 import android.compat.annotation.ChangeId;
@@ -308,24 +308,11 @@ public final class MediaProjectionManagerService extends SystemService
         mMediaRouter.addCallback(MediaRouter.ROUTE_TYPE_REMOTE_DISPLAY, mMediaRouterCallback,
                 MediaRouter.CALLBACK_FLAG_PASSIVE_DISCOVERY);
         if (REQUIRE_FG_SERVICE_FOR_PROJECTION) {
-            mActivityManagerInternal.registerProcessObserver(new IProcessObserver.Stub() {
-                @Override
-                public void onForegroundActivitiesChanged(int pid, int uid, boolean fg) {
-                }
-
-                @Override
-                public void onProcessStarted(int pid, int processUid, int packageUid,
-                        String packageName, String processName) {
-                }
-
+            mActivityManagerInternal.registerProcessObserver(new ProcessObserver() {
                 @Override
                 public void onForegroundServicesChanged(int pid, int uid, int serviceTypes) {
                     MediaProjectionManagerService.this.handleForegroundServicesChanged(pid, uid,
                             serviceTypes);
-                }
-
-                @Override
-                public void onProcessDied(int pid, int uid) {
                 }
             });
         }
