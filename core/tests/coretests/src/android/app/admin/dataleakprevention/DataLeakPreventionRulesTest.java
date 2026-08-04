@@ -22,6 +22,7 @@ import static org.junit.Assert.assertThrows;
 
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.platform.test.annotations.Presubmit;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
@@ -35,6 +36,7 @@ import java.util.Set;
 
 @RunWith(AndroidJUnit4.class)
 @SmallTest
+@Presubmit
 public class DataLeakPreventionRulesTest {
 
     private static final String PACKAGE_1 = "com.example.app1";
@@ -57,9 +59,9 @@ public class DataLeakPreventionRulesTest {
         assertThat(destMatcher1.describeContents()).isEqualTo(0);
         assertThat(destMatcher1.toString())
                 .isEqualTo(
-                        "AppDestinationMatcher{userAffiliatedStates="
+                        "AppDestinationMatcher {mUserAffiliatedStates="
                                 + Arrays.toString(userAffiliatedStates)
-                                + ", appMatcher="
+                                + ", mAppMatcher="
                                 + appMatcher
                                 + "}");
 
@@ -112,7 +114,7 @@ public class DataLeakPreventionRulesTest {
         AppMatcher matcher1 = new AppMatcher(packages);
         assertThat(matcher1.getPackageNames()).isEqualTo(packages);
         assertThat(matcher1.describeContents()).isEqualTo(0);
-        assertThat(matcher1.toString()).isEqualTo("AppMatcher{packageNames=" + packages + "}");
+        assertThat(matcher1.toString()).isEqualTo("AppMatcher {mPackageNames=" + packages + "}");
 
         AppMatcher matcher2 = new AppMatcher(packages);
         assertThat(matcher1).isEqualTo(matcher2);
@@ -138,7 +140,7 @@ public class DataLeakPreventionRulesTest {
         assertThat(sourceMatcher1.getAppMatcher()).isEqualTo(appMatcher);
         assertThat(sourceMatcher1.describeContents()).isEqualTo(0);
         assertThat(sourceMatcher1.toString())
-                .isEqualTo("AppSourceMatcher{appMatcher=" + appMatcher + "}");
+                .isEqualTo("AppSourceMatcher {mAppMatcher=" + appMatcher + "}");
 
         AppSourceMatcher sourceMatcher2 = new AppSourceMatcher(appMatcher);
         assertThat(sourceMatcher1).isEqualTo(sourceMatcher2);
@@ -193,7 +195,7 @@ public class DataLeakPreventionRulesTest {
         assertThat(enforcement1.isReportingEnabled()).isFalse();
         assertThat(enforcement1.describeContents()).isEqualTo(0);
         assertThat(enforcement1.toString())
-                .isEqualTo("EnforcementAction{verdict=ALLOWED, reportingEnabled=false}");
+                .isEqualTo("EnforcementAction {mVerdict=1, mReportingEnabled=false}");
 
         EnforcementAction enforcement2 =
                 new EnforcementAction(
@@ -211,7 +213,7 @@ public class DataLeakPreventionRulesTest {
         assertThat(enforcement1.isReportingEnabled()).isTrue();
         assertThat(enforcement1.describeContents()).isEqualTo(0);
         assertThat(enforcement1.toString())
-                .isEqualTo("EnforcementAction{verdict=REDACTED, reportingEnabled=true}");
+                .isEqualTo("EnforcementAction {mVerdict=3, mReportingEnabled=true}");
 
         EnforcementAction enforcement2 =
                 new EnforcementAction(
@@ -229,7 +231,7 @@ public class DataLeakPreventionRulesTest {
         assertThat(enforcement1.isReportingEnabled()).isTrue();
         assertThat(enforcement1.describeContents()).isEqualTo(0);
         assertThat(enforcement1.toString())
-                .isEqualTo("EnforcementAction{verdict=BLOCKED, reportingEnabled=true}");
+                .isEqualTo("EnforcementAction {mVerdict=2, mReportingEnabled=true}");
 
         EnforcementAction enforcement2 =
                 new EnforcementAction(
@@ -279,7 +281,7 @@ public class DataLeakPreventionRulesTest {
         TransferAction action1 = new TransferAction(TransferAction.ACTION_TYPE_DATA_TRANSFER);
         assertThat(action1.getActionType()).isEqualTo(TransferAction.ACTION_TYPE_DATA_TRANSFER);
         assertThat(action1.describeContents()).isEqualTo(0);
-        assertThat(action1.toString()).isEqualTo("TransferAction{actionType=DATA_TRANSFER}");
+        assertThat(action1.toString()).isEqualTo("TransferAction {mActionType=1}");
 
         TransferAction action2 = new TransferAction(TransferAction.ACTION_TYPE_DATA_TRANSFER);
         assertThat(action1).isEqualTo(action2);
@@ -291,7 +293,7 @@ public class DataLeakPreventionRulesTest {
         TransferAction action1 = new TransferAction(TransferAction.ACTION_TYPE_SCREEN_CAPTURE);
         assertThat(action1.getActionType()).isEqualTo(TransferAction.ACTION_TYPE_SCREEN_CAPTURE);
         assertThat(action1.describeContents()).isEqualTo(0);
-        assertThat(action1.toString()).isEqualTo("TransferAction{actionType=SCREEN_CAPTURE}");
+        assertThat(action1.toString()).isEqualTo("TransferAction {mActionType=2}");
 
         TransferAction action2 = new TransferAction(TransferAction.ACTION_TYPE_SCREEN_CAPTURE);
         assertThat(action1).isEqualTo(action2);
@@ -319,7 +321,7 @@ public class DataLeakPreventionRulesTest {
         assertThat(matcher1.getTransferActions()).isEqualTo(actions);
         assertThat(matcher1.describeContents()).isEqualTo(0);
         assertThat(matcher1.toString())
-                .isEqualTo("TransferActionMatcher{transferActions=" + actions + "}");
+                .isEqualTo("TransferActionMatcher {mTransferActions=" + actions + "}");
 
         TransferActionMatcher matcher2 = new TransferActionMatcher(actions);
         assertThat(matcher1).isEqualTo(matcher2);
@@ -368,16 +370,15 @@ public class DataLeakPreventionRulesTest {
         assertThat(rule1.describeContents()).isEqualTo(0);
         assertThat(rule1.toString())
                 .isEqualTo(
-                        "DataLeakPreventionRule{"
-                            + "ruleId='rule_id', "
-                            + "sourceMatcher=AppSourceMatcher{"
-                            + "appMatcher=AppMatcher{packageNames=[com.example.app1]}}, "
-                            + "destinationMatcher=AppDestinationMatcher{userAffiliatedStates=[], "
-                            + "appMatcher=AppMatcher{packageNames=[com.example.app2]}}, "
-                            + "transferActionMatcher=TransferActionMatcher{"
-                            + "transferActions=[TransferAction{actionType=DATA_TRANSFER}]}, "
-                            + "enforcementAction=EnforcementAction{verdict=BLOCKED, "
-                            + "reportingEnabled=true}}");
+                        "DataLeakPreventionRule {mRuleId=rule_id, mSourceMatcher=AppSourceMatcher"
+                                + " {mAppMatcher=AppMatcher {mPackageNames=[com.example.app1]}},"
+                                + " mDestinationMatcher=AppDestinationMatcher"
+                                + " {mUserAffiliatedStates=[], mAppMatcher=AppMatcher"
+                                + " {mPackageNames=[com.example.app2]}},"
+                                + " mTransferActionMatcher=TransferActionMatcher"
+                                + " {mTransferActions=[TransferAction {mActionType=1}]},"
+                                + " mEnforcement=EnforcementAction {mVerdict=2,"
+                                + " mReportingEnabled=true}}");
 
         DataLeakPreventionRule rule2 =
                 new DataLeakPreventionRule.Builder(RULE_ID, enforcement)
@@ -647,16 +648,16 @@ public class DataLeakPreventionRulesTest {
         assertThat(policy1.describeContents()).isEqualTo(0);
         assertThat(policy1.toString())
                 .isEqualTo(
-                        "DataLeakPreventionRules{"
-                            + "rules=[DataLeakPreventionRule{ruleId='rule_id', "
-                            + "sourceMatcher=AppSourceMatcher{"
-                            + "appMatcher=AppMatcher{packageNames=[com.example.app1]}}, "
-                            + "destinationMatcher=AppDestinationMatcher{userAffiliatedStates=[], "
-                            + "appMatcher=AppMatcher{packageNames=[com.example.app2]}}, "
-                            + "transferActionMatcher=TransferActionMatcher{"
-                            + "transferActions=[TransferAction{actionType=DATA_TRANSFER}]}, "
-                            + "enforcementAction=EnforcementAction{verdict=BLOCKED, "
-                            + "reportingEnabled=true}}]}");
+                        "DataLeakPreventionRules {mRules=[DataLeakPreventionRule"
+                                + " {mRuleId=rule_id, mSourceMatcher=AppSourceMatcher"
+                                + " {mAppMatcher=AppMatcher {mPackageNames=[com.example.app1]}},"
+                                + " mDestinationMatcher=AppDestinationMatcher"
+                                + " {mUserAffiliatedStates=[], mAppMatcher=AppMatcher"
+                                + " {mPackageNames=[com.example.app2]}},"
+                                + " mTransferActionMatcher=TransferActionMatcher"
+                                + " {mTransferActions=[TransferAction {mActionType=1}]},"
+                                + " mEnforcement=EnforcementAction {mVerdict=2,"
+                                + " mReportingEnabled=true}}]}");
 
         DataLeakPreventionRules policy2 = new DataLeakPreventionRules(Arrays.asList(rule));
         assertThat(policy1).isEqualTo(policy2);
@@ -682,18 +683,17 @@ public class DataLeakPreventionRulesTest {
         assertThat(policyValue1.describeContents()).isEqualTo(0);
         assertThat(policyValue1.toString())
                 .isEqualTo(
-                        "DataLeakPreventionRulesPolicyValue{"
-                            + "value=DataLeakPreventionRules{"
-                            + "rules=["
-                            + "DataLeakPreventionRule{ruleId='rule_id', "
-                            + "sourceMatcher=AppSourceMatcher{"
-                            + "appMatcher=AppMatcher{packageNames=[com.example.app1]}}, "
-                            + "destinationMatcher=AppDestinationMatcher{userAffiliatedStates=[], "
-                            + "appMatcher=AppMatcher{packageNames=[com.example.app2]}}, "
-                            + "transferActionMatcher=TransferActionMatcher{"
-                            + "transferActions=[TransferAction{actionType=DATA_TRANSFER}]}, "
-                            + "enforcementAction=EnforcementAction{verdict=BLOCKED, "
-                            + "reportingEnabled=true}}]}}");
+                        "DataLeakPreventionRulesPolicyValue {mValue=DataLeakPreventionRules {"
+                                + "mRules=[DataLeakPreventionRule {mRuleId=rule_id,"
+                                + " mSourceMatcher=AppSourceMatcher {mAppMatcher=AppMatcher"
+                                + " {mPackageNames=[com.example.app1]}},"
+                                + " mDestinationMatcher=AppDestinationMatcher"
+                                + " {mUserAffiliatedStates=[], mAppMatcher=AppMatcher"
+                                + " {mPackageNames=[com.example.app2]}},"
+                                + " mTransferActionMatcher=TransferActionMatcher"
+                                + " {mTransferActions=[TransferAction {mActionType=1}]},"
+                                + " mEnforcement=EnforcementAction {mVerdict=2,"
+                                + " mReportingEnabled=true}}]}}");
 
         DataLeakPreventionRulesPolicyValue policyValue2 =
                 new DataLeakPreventionRulesPolicyValue(policy);
@@ -758,7 +758,7 @@ public class DataLeakPreventionRulesTest {
     public void testDataLeakPreventionVerdictRedact_toString() {
         DataLeakPreventionVerdictRedact verdict = new DataLeakPreventionVerdictRedact(Set.of(1));
         assertThat(verdict.toString())
-                .isEqualTo("DataLeakPreventionVerdictRedact{redactAppUids=[1]}");
+                .isEqualTo("DataLeakPreventionVerdictRedact{redactAppUids={1}}");
     }
 
     @Test
