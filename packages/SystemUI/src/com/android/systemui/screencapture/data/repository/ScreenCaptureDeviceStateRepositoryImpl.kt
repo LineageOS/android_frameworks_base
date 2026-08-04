@@ -17,6 +17,7 @@
 package com.android.systemui.screencapture.data.repository
 
 import android.content.res.Resources
+import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
@@ -55,4 +56,16 @@ constructor(
                 SharingStarted.Eagerly,
                 resources.getBoolean(R.bool.config_enableLargeScreenScreencapture),
             )
+
+    override val isNewSmallScreenSharingEnabled: StateFlow<Boolean> =
+        isLargeScreen
+            .map {
+                if (it) {
+                    false
+                } else {
+                    Flags.smallScreenScreencaptureShare()
+                }
+            }
+            .flowOn(uiBackgroundDispatcher)
+            .stateIn(scope, SharingStarted.Eagerly, false)
 }

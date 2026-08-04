@@ -1938,6 +1938,13 @@ flag {
 }
 
 flag {
+    name: "small_screen_screencapture_share"
+    namespace: "systemui"
+    description: "Enables the new screen share UI in the small screen screen capture feature."
+    bug: "493648658"
+}
+
+flag {
    name: "smartspace_relocate_to_bottom"
    namespace: "systemui"
    description: "Relocate Smartspace to bottom of the Lock Screen"
