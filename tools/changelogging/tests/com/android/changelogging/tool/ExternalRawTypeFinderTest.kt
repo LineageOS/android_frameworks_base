@@ -32,8 +32,8 @@ class ExternalRawTypeFinderTest : TestBase() {
         val internalCode =
             """
             package com.example;
-            import android.annotation.TrackedField;
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedField;
+            import android.tracing.changelogging.TrackedType;
             import com.external.ExternalA;
 
             @TrackedType
@@ -47,8 +47,8 @@ class ExternalRawTypeFinderTest : TestBase() {
             """
             package com.external;
 
-            import android.annotation.TrackedField;
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedField;
+            import android.tracing.changelogging.TrackedType;
             import com.external.ExternalB;
 
             @TrackedType
@@ -62,8 +62,8 @@ class ExternalRawTypeFinderTest : TestBase() {
             """
             package com.external;
 
-            import android.annotation.TrackedField;
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedField;
+            import android.tracing.changelogging.TrackedType;
 
             @TrackedType
             class ExternalB {
@@ -109,7 +109,7 @@ class ExternalRawTypeFinderTest : TestBase() {
             """
             package com.example;
 
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedType;
             import com.external.ExternalParent;
 
             @TrackedType
@@ -121,8 +121,8 @@ class ExternalRawTypeFinderTest : TestBase() {
                 """
             package com.external;
 
-            import android.annotation.TrackedField;
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedField;
+            import android.tracing.changelogging.TrackedType;
 
             @TrackedType
             class ExternalParent {
@@ -154,8 +154,8 @@ class ExternalRawTypeFinderTest : TestBase() {
             """
             package com.example;
 
-            import android.annotation.TrackedField;
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedField;
+            import android.tracing.changelogging.TrackedType;
             import com.external.ExternalA;
 
             @TrackedType
@@ -169,8 +169,8 @@ class ExternalRawTypeFinderTest : TestBase() {
             """
             package com.external;
 
-            import android.annotation.TrackedField;
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedField;
+            import android.tracing.changelogging.TrackedType;
             import com.external.ExternalB;
 
             @TrackedType
@@ -184,8 +184,8 @@ class ExternalRawTypeFinderTest : TestBase() {
             """
             package com.external;
 
-            import android.annotation.TrackedField;
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedField;
+            import android.tracing.changelogging.TrackedType;
             import com.external.ExternalA;
 
             @TrackedType
@@ -234,8 +234,8 @@ class ExternalRawTypeFinderTest : TestBase() {
             """
             package com.example;
 
-            import android.annotation.TrackedField;
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedField;
+            import android.tracing.changelogging.TrackedType;
             import com.external.Untracked;
 
             @TrackedType
@@ -268,8 +268,8 @@ class ExternalRawTypeFinderTest : TestBase() {
             """
             package com.example;
 
-            import android.annotation.TrackedField;
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedField;
+            import android.tracing.changelogging.TrackedType;
 
             @TrackedType
             class Input {
@@ -327,8 +327,8 @@ class ExternalRawTypeFinderTest : TestBase() {
             """
             package com.example;
 
-            import android.annotation.TrackedField;
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedField;
+            import android.tracing.changelogging.TrackedType;
             import android.graphics.Insets;
 
             @TrackedType
@@ -343,8 +343,8 @@ class ExternalRawTypeFinderTest : TestBase() {
                 """
             package android.graphics;
 
-            import android.annotation.TrackedField;
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedField;
+            import android.tracing.changelogging.TrackedType;
 
             @TrackedType
             public class Insets {
@@ -378,8 +378,8 @@ class ExternalRawTypeFinderTest : TestBase() {
             """
             package com.example;
 
-            import android.annotation.TrackedField;
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedField;
+            import android.tracing.changelogging.TrackedType;
             import com.external.ExternalWithTransform;
 
             @TrackedType
@@ -394,14 +394,14 @@ class ExternalRawTypeFinderTest : TestBase() {
                 """
             package com.external;
 
-            import android.annotation.TrackedField;
-            import android.annotation.TrackedType;
+            import android.tracing.changelogging.TrackedField;
+            import android.tracing.changelogging.TrackedType;
 
             @TrackedType
             public class ExternalWithTransform {
                 @TrackedField(
                     proto = android.protos.WindowStateProto.SIMPLE_FIELD_0,
-                    transform = android.annotation.TrackedField.Transform.IDENTITY_HASH
+                    transform = android.tracing.changelogging.TrackedField.Transform.IDENTITY_HASH
                 )
                 public Object mField;
             }

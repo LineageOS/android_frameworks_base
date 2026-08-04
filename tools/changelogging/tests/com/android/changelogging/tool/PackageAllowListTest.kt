@@ -98,7 +98,7 @@ class PackageAllowListTest {
             """
             package com.notallowed;
 
-            import android.annotation.TrackedField;
+            import android.tracing.changelogging.TrackedField;
 
             public class MyClass {
                 @TrackedField
