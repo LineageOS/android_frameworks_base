@@ -8,7 +8,7 @@ signature com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.
   # method addTwo_host	(I)I	# used as a substitute
   method nativeAddThree	        @addThree_host
   # method addThree_host	(I)I	# used as a substitute
-  method addFour (I)I           experimental
+  method addFour(I)I           experimental
   method unsupportedMethod	()Ljava/lang/String;	throw
   method visibleButUsesUnsupportedMethod	()Ljava/lang/String;	keep
   method toBeIgnoredObj	()Ljava/lang/String;	ignore
@@ -97,7 +97,7 @@ class com.android.hoststubgen.test.tinyframework.TinyFrameworkPartiallyAllowlist
 class com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta keep
     method <clinit> keep    # Keep static initializer
     method <init>   keep    # Keep implicit ctor
-    method foo  (Ljava/lang/String;Ljava/lang/Object;)V keep    # keep multi-arg method
+    method foo (Ljava/lang/String;Ljava/lang/Object;)V keep    # keep multi-arg method
 
 class com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest1 keep
     method bar   keep
