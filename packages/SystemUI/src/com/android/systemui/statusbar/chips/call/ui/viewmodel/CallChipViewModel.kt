@@ -23,7 +23,6 @@ import com.android.internal.logging.InstanceId
 import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.animation.ComposableControllerFactory
 import com.android.systemui.animation.Expandable
-import com.android.systemui.animation.SharedContainerTransitionAnimator
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.dagger.SysUISingleton
@@ -74,7 +73,6 @@ constructor(
     interactor: CallChipInteractor,
     private val notifChipsInteractor: StatusBarNotificationChipsInteractor,
     private val headsUpNotificationInteractor: HeadsUpNotificationInteractor,
-    private val sharedContainerTransitionAnimator: SharedContainerTransitionAnimator,
     systemClock: SystemClock,
     private val activityStarter: ActivityStarter,
     @StatusBarChipsLog private val logBuffer: LogBuffer,
@@ -254,28 +252,27 @@ constructor(
                 }
             }
 
-        val oldChip =
-            oldState?.let {
-                if (oldState is OngoingCallModel.NoCall) {
-                    TransitionAwareChipModel.Inactive(cookie)
-                } else {
-                    TransitionAwareChipModel.Active(
-                        cookie = cookie,
-                        component =
-                            if (oldState is OngoingCallModel.InCall) {
-                                oldState.intent?.intent?.component
-                            } else {
-                                null
-                            },
-                        isAppVisible =
-                            if (oldState is OngoingCallModel.InCall) {
-                                oldState.isAppVisible
-                            } else {
-                                false
-                            },
-                    )
-                }
+        val oldChip = oldState?.let {
+            if (oldState is OngoingCallModel.NoCall) {
+                TransitionAwareChipModel.Inactive(cookie)
+            } else {
+                TransitionAwareChipModel.Active(
+                    cookie = cookie,
+                    component =
+                        if (oldState is OngoingCallModel.InCall) {
+                            oldState.intent?.intent?.component
+                        } else {
+                            null
+                        },
+                    isAppVisible =
+                        if (oldState is OngoingCallModel.InCall) {
+                            oldState.isAppVisible
+                        } else {
+                            false
+                        },
+                )
             }
+        }
         val newChip =
             TransitionAwareChipModel.Active(
                 cookie = cookie,
@@ -338,8 +335,6 @@ constructor(
         return createNotificationToggleClickBehavior(
             applicationScope = scope,
             notifChipsInteractor = notifChipsInteractor,
-            headsUpNotificationInteractor = headsUpNotificationInteractor,
-            sharedContainerTransitionAnimator = sharedContainerTransitionAnimator,
             logger = logger,
             notificationKey = notificationKey,
             isShowingHeadsUpFromChipTap = headsUpState.isShowingHeadsUpFromChipTap(notificationKey),

@@ -694,13 +694,6 @@ public class StackStateAnimator {
                 needsCustomAnimation |= needsAnimation;
             } else if (event.animationType == ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR) {
                 HeadlineHunAnimation.expectInNewMode();
-
-                // Mark this row as appearing so its visibility is overridden at the beginning of
-                // the animation to avoid flickers.
-                if (changingView.getViewState().getExpandable() != null) {
-                    changingView.getViewState().getExpandable().markWaitingToAnimateIn();
-                }
-
                 mTmpState.copyFrom(changingView.getViewState());
                 if (mTmpState.gone) {
                     // The position for this child was never generated, let's continue.

@@ -64,6 +64,7 @@ import com.android.systemui.display.domain.interactor.DisplayStateInteractor;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.flags.DisableSceneContainer;
 import com.android.systemui.flags.EnableSceneContainer;
+import com.android.systemui.headline.shared.EnableHeadline;
 import com.android.systemui.headline.shared.HeadlineHunAnimation;
 import com.android.systemui.keyguard.data.repository.KeyguardTransitionRepository;
 import com.android.systemui.kosmos.KosmosJavaAdapter;
@@ -986,6 +987,111 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     }
 
     @Test
+    @EnableHeadline
+    public void performOriginAppearAnimation_triggersTheAnimation() {
+        // GIVEN: the controller is initialized and Headline<>Hun animations are enabled.
+        initController(/* viewIsAttached= */ true);
+
+        // WHEN: an origin appear animation is triggered and the Expandables are available.
+        String key = "key";
+        ExpandableNotificationRow row = mock(ExpandableNotificationRow.class);
+        ExpandableViewState viewState = new ExpandableViewState();
+        when(row.getKey()).thenReturn(key);
+        when(row.getViewState()).thenReturn(viewState);
+        Map<String, Expandable> chipExpandables = new HashMap<>();
+        Expandable chipExpandable = mock(Expandable.class);
+        chipExpandables.put("key", chipExpandable);
+        mController.setChipExpandables(chipExpandables);
+        boolean success = mController.performOriginAppearAnimation(row);
+
+        // THEN: the row state is updated, the animation is created, and the coroutine is started.
+        assertThat(success).isTrue();
+        assertThat(viewState.getExpandable().shouldBeVisible(/* default= */ true)).isFalse();
+        verify(mSharedContainerTransitionAnimator).createRunAnimationTask(
+                eq(chipExpandable),
+                eq(viewState.getExpandable()),
+                notNull(),
+                notNull());
+        verify(mJavaAdapter).runSuspend(any(), any(), any(), any());
+    }
+
+    @Test
+    @EnableHeadline
+    public void performOriginAppearAnimation_cancellationCleansUpState() {
+        // GIVEN: the controller is initialized and Headline<>Hun animations are enabled.
+        initController(/* viewIsAttached= */ true);
+
+        // WHEN: an origin appear animation is triggered and then cancelled.
+        String key = "key";
+        ExpandableNotificationRow row = mock(ExpandableNotificationRow.class);
+        ExpandableViewState viewState = new ExpandableViewState();
+        when(row.getKey()).thenReturn(key);
+        when(row.getViewState()).thenReturn(viewState);
+        Map<String, Expandable> chipExpandables = new HashMap<>();
+        Expandable chipExpandable = mock(Expandable.class);
+        chipExpandables.put("key", chipExpandable);
+        mController.setChipExpandables(chipExpandables);
+        boolean success = mController.performOriginAppearAnimation(row);
+        verify(mJavaAdapter).runSuspend(any(), any(), mCancellationCallbackCaptor.capture(), any());
+        mCancellationCallbackCaptor.getValue().invoke(new CancellationException());
+
+        // THEN: the row and chip states are reset.
+        verify(row).setSharedContainerAnimationRunning(false);
+        verify(chipExpandable).resetVisibilityOverrides();
+        assertThat(viewState.getExpandable().shouldBeVisible(true)).isTrue();
+        assertThat(success).isTrue();
+    }
+
+    @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    public void performOriginAppearAnimation_failureCleansUpState() {
+        // GIVEN: the controller is initialized and Headline<>Hun animations are enabled.
+        initController(/* viewIsAttached= */ true);
+
+        // WHEN: an origin disappear animation is triggered and then fails.
+        String key = "key";
+        ExpandableNotificationRow row = mock(ExpandableNotificationRow.class);
+        ExpandableViewState viewState = new ExpandableViewState();
+        when(row.getKey()).thenReturn(key);
+        when(row.getViewState()).thenReturn(viewState);
+        Map<String, Expandable> chipExpandables = new HashMap<>();
+        Expandable chipExpandable = mock(Expandable.class);
+        chipExpandables.put("key", chipExpandable);
+        mController.setChipExpandables(chipExpandables);
+        boolean success = mController.performOriginAppearAnimation(row);
+        verify(mJavaAdapter).runSuspend(any(), any(), any(), mFailureCallbackCaptor.capture());
+        mFailureCallbackCaptor.getValue().invoke(new TimeoutException());
+
+        // THEN: the row and chip states are reset.
+        verify(row).setSharedContainerAnimationRunning(false);
+        verify(chipExpandable).resetVisibilityOverrides();
+        assertThat(viewState.getExpandable().shouldBeVisible(true)).isTrue();
+        assertThat(success).isTrue();
+    }
+
+    @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    public void performOriginDisappearAnimation_failsWithNoChip() {
+        // GIVEN: the controller is initialized and Headline<>Hun animations are enabled.
+        initController(/* viewIsAttached= */ true);
+
+        // WHEN: an origin appear animation is triggered but the chip Expandable is not available.
+        String key = "key";
+        ExpandableNotificationRow row = mock(ExpandableNotificationRow.class);
+        when(row.getKey()).thenReturn(key);
+        when(row.getViewState()).thenReturn(new ExpandableViewState());
+        boolean success = mController.performOriginAppearAnimation(row);
+
+        // THEN: the row state is reset, the animation is not created, and the coroutine is not
+        // started.
+        assertThat(success).isFalse();
+        verify(row).setSharedContainerAnimationRunning(false);
+        verify(mSharedContainerTransitionAnimator, never())
+                .createRunAnimationTask(any(), any(), any(), any());
+        verify(mJavaAdapter, never()).runSuspend(any(), any(), any(), any());
+    }
+
+    @Test
     @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
     public void performOriginDisappearAnimation_triggersTheAnimation() {
         // GIVEN: the controller is initialized and Headline<>Hun animations are enabled.
@@ -1010,7 +1116,7 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         verify(mHeadsUpNotificationInteractor).removeVisibleHun("key");
         verify(mSharedContainerTransitionAnimator).createRunAnimationTask(
                 eq(viewState.getExpandable()),
-                notNull(),
+                eq(chipExpandable),
                 notNull(),
                 notNull());
         verify(mJavaAdapter).runSuspend(any(), any(), any(), any());
@@ -1038,10 +1144,10 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         verify(mJavaAdapter).runSuspend(any(), any(), mCancellationCallbackCaptor.capture(), any());
         mCancellationCallbackCaptor.getValue().invoke(new CancellationException());
 
-        // THEN: the chip and row states are updated, the animation is created, and the coroutine is
-        // started.
-        verify(chipExpandable).resetVisibilityOverrides();
+        // THEN: the row and chip states are reset.
         verify(row).setSharedContainerAnimationRunning(false);
+        verify(chipExpandable).resetVisibilityOverrides();
+        assertThat(viewState.getExpandable().shouldBeVisible(true)).isTrue();
         assertThat(done.get()).isTrue();
     }
 
@@ -1051,7 +1157,7 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         // GIVEN: the controller is initialized and Headline<>Hun animations are enabled.
         initController(/* viewIsAttached= */ true);
 
-        // WHEN: an origin disappear animation is triggered and then cancelled.
+        // WHEN: an origin disappear animation is triggered and then fails.
         String key = "key";
         ExpandableNotificationRow row = mock(ExpandableNotificationRow.class);
         ExpandableViewState viewState = new ExpandableViewState();
@@ -1067,10 +1173,10 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         verify(mJavaAdapter).runSuspend(any(), any(), any(), mFailureCallbackCaptor.capture());
         mFailureCallbackCaptor.getValue().invoke(new TimeoutException());
 
-        // THEN: the chip and row states are updated, the animation is created, and the coroutine is
-        // started.
-        verify(chipExpandable).resetVisibilityOverrides();
+        // THEN: the row and chip states are reset.
         verify(row).setSharedContainerAnimationRunning(false);
+        verify(chipExpandable).resetVisibilityOverrides();
+        assertThat(viewState.getExpandable().shouldBeVisible(true)).isTrue();
         assertThat(done.get()).isTrue();
     }
 
