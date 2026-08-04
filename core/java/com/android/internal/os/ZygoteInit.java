@@ -775,7 +775,11 @@ public class ZygoteInit {
         /* For child process */
         if (pid == 0) {
             if (hasSecondZygote(abiList)) {
-                waitForSecondaryZygote(socketName);
+                try {
+                    waitForSecondaryZygote(socketName);
+                } catch (IOException ex) {
+                    throw new RuntimeException(ex);
+                }
             }
 
             zygoteServer.closeServerSocket();
@@ -927,7 +931,7 @@ public class ZygoteInit {
         return !SystemProperties.get("ro.product.cpu.abilist").equals(abiList);
     }
 
-    private static void waitForSecondaryZygote(String socketName) {
+    private static void waitForSecondaryZygote(String socketName) throws IOException {
         String otherZygoteName = Zygote.PRIMARY_SOCKET_NAME.equals(socketName)
                 ? Zygote.SECONDARY_SOCKET_NAME : Zygote.PRIMARY_SOCKET_NAME;
         ZygoteProcess.waitForConnectionToZygote(otherZygoteName);
