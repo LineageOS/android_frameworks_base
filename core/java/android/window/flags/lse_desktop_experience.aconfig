@@ -1320,6 +1320,13 @@ flag {
 }
 
 flag {
+    name: "enable_window_repositioning_on_rotation"
+    namespace: "lse_desktop_experience"
+    description: "Enables window to be repositioned and preserve tiled layouts on rotation."
+    bug: "542360542"
+}
+
+flag {
   name: "exclude_caption_insets_opt_out_api"
   namespace: "lse_desktop_experience"
   description: "Allow app developers to opt out from OVERRIDE_EXCLUDE_CAPTION_INSETS_FROM_APP_BOUNDS"
