@@ -19,7 +19,7 @@
     <!-- Dialog Titles -->
     <string name="title_unknown_source_blocked">Permission required</string>
     <string name="title_install_blocked">Install blocked</string>
-    <string name="title_three_button_unknown_source">Allow <b><xliff:g id="source_name">%1$s</xliff:g></b> to install apps?</string>
+    <string name="title_three_button_unknown_source">Allow &lt;b><xliff:g id="source_name" example="Chrome">%1$s</xliff:g>&lt;/b> to install apps?</string>
 
     <string name="title_install_staging">Preparing app&#8230;</string>
 
@@ -98,13 +98,13 @@
     <string name="message_external_source_blocked" product="default">For your security, your phone currently isn’t allowed to install unknown apps from this source. You can change this in Settings.</string>
 
     <!-- Text to show in warning dialog on the phone when the app source is not trusted [CHAR LIMIT=NONE] -->
-    <string name="message_three_button_unknown_source" product="default">Your device isn’t configured to install apps from this source. Allowing this source to install apps may put your device and data at risk. You can control this permission in <xliff:g id="settings_link" example="settings">%1$s</xliff:g>.</string>
+    <string name="message_three_button_unknown_source" product="default">Your device currently isn’t configured to install apps from this source. Allowing this source to install apps may put your device and data at risk. You can control this permission in <xliff:g id="settings_link" example="settings">%1$s</xliff:g>.</string>
     <!-- Text to show in warning dialog on the tv when the app source is not trusted [CHAR LIMIT=NONE] -->
-    <string name="message_three_button_unknown_source" product="tv">Your TV isn’t configured to install apps from this source. Allowing this source to install apps may put your device and data at risk. You can control this permission in <xliff:g id="settings_link" example="settings">%1$s</xliff:g>.</string>
+    <string name="message_three_button_unknown_source" product="tv">Your TV currently isn’t configured to install apps from this source. Allowing this source to install apps may put your device and data at risk. You can control this permission in <xliff:g id="settings_link" example="settings">%1$s</xliff:g>.</string>
     <!-- Text to show in warning dialog on the watch when the app source is not trusted [CHAR LIMIT=NONE] -->
-    <string name="message_three_button_unknown_source" product="watch">Your watch isn’t configured to install apps from this source. Allowing this source to install apps may put your device and data at risk. You can control this permission in <xliff:g id="settings_link" example="settings">%1$s</xliff:g>.</string>
+    <string name="message_three_button_unknown_source" product="watch">Your watch currently isn’t configured to install apps from this source. Allowing this source to install apps may put your device and data at risk. You can control this permission in <xliff:g id="settings_link" example="settings">%1$s</xliff:g>.</string>
     <!-- Text to show in warning dialog on the tablet when the app source is not trusted [CHAR LIMIT=NONE] -->
-    <string name="message_three_button_unknown_source" product="tablet">Your tablet isn’t configured to install apps from this source. Allowing this source to install apps may put your device and data at risk. You can control this permission in <xliff:g id="settings_link" example="settings">%1$s</xliff:g>.</string>
+    <string name="message_three_button_unknown_source" product="tablet">Your tablet currently isn’t configured to install apps from this source. Allowing this source to install apps may put your device and data at risk. You can control this permission in <xliff:g id="settings_link" example="settings">%1$s</xliff:g>.</string>
 
     <!-- Text to show in warning dialog on the phone when the app source cannot be identified [CHAR LIMIT=NONE] -->
     <string name="message_anonymous_source_warning" product="default">
@@ -253,6 +253,7 @@
     <string name="button_restore">Restore</string>
     <string name="button_uninstall_updates_system_app">Uninstall updates</string>
     <string name="button_settings">Settings</string>
+    <string name="button_settings_inline">settings</string>
     <string name="button_retry">Try again</string>
     <string name="button_always_allow">Always allow</string>
     <string name="button_allow_once">Only this time</string>

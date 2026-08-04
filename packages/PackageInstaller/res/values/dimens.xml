@@ -43,6 +43,7 @@
     <dimen name="wear_permission_review_icon_size">24dp</dimen>
 
     <dimen name="app_snippet_icon_dimen">40dp</dimen>
+    <dimen name="three_button_screen_icon_dimen">32dp</dimen>
     <dimen name="app_icon_margin">12dp</dimen>
     <dimen name="lock_icon_dimen">32dp</dimen>
     <dimen name="app_snippet_layout_vertical_margin">16dp</dimen>
