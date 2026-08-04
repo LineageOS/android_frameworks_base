@@ -19,6 +19,7 @@ syntax = "proto3";
 package android.companion;
 
 option java_multiple_files = true;
+option java_outer_classname = "TaskContinuityMessageProto";
 
 // Next index: 2
 message TaskContinuityMessage {
@@ -36,8 +37,21 @@ message TaskContinuityMessage {
     UniversalClipboardClipItemRequestMessage
         universal_clipboard_clip_item_request = 8;
     UniversalClipboardClipAccessedMessage universal_clipboard_clip_accessed = 9;
+    TaskStackSubscriptionUpdateMessage task_stack_subscription_update = 10;
   }
 }
+
+message TaskStackSubscriptionUpdateMessage {
+  SubscriptionType subscription_type = 1;
+}
+
+// LINT.IfChange(SubscriptionType)
+enum SubscriptionType {
+  NONE = 0;
+  HANDOFF_ELIGIBLE_ONLY = 1;
+  ALL_TASK_CHANGES = 2;
+}
+// LINT.ThenChange(/services/companion/java/com/android/server/companion/datatransfer/continuity/handoff/messages/SubscriptionType.java:SubscriptionType)
 
 message TaskStackBroadcastMessage {
   bool is_stack_empty = 1;
