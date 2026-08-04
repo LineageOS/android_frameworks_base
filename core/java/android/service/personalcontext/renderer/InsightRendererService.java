@@ -18,12 +18,15 @@ package android.service.personalcontext.renderer;
 import static android.annotation.SystemApi.Client.PRIVILEGED_APPS;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
+import android.annotation.IntDef;
 import android.annotation.SdkConstant;
 import android.annotation.SystemApi;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.app.personalcontext.IOpCallback;
 import android.app.personalcontext.RenderToken;
+import android.app.personalcontext.insight.ContextInsight;
 import android.app.personalcontext.util.BinderRequestProcessor;
 import android.content.Intent;
 import android.os.Handler;
@@ -33,12 +36,15 @@ import android.os.Looper;
 import android.os.ParcelUuid;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.insight.ContextInsightWrapper;
+import android.service.personalcontext.insight.InsightConversionUtils;
 import android.service.personalcontext.insight.InsightFilter;
 import android.service.personalcontext.insight.PublishedContextInsight;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 /**
@@ -86,6 +92,33 @@ public abstract class InsightRendererService extends Service {
     @SdkConstant(SdkConstant.SdkConstantType.SERVICE_ACTION)
     public static final String SERVICE_INTERFACE =
             "android.service.personalcontext.renderer.InsightRendererService";
+
+    /** @hide */
+    @Hide
+    @IntDef(
+            prefix = {"RENDER_RESULT_"},
+            value = {
+                RENDER_RESULT_NONE,
+                RENDER_RESULT_RENDERED,
+                RENDER_RESULT_UNIMPLEMENTED,
+            })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface RenderResult {}
+
+    /** Render result when the rendering status is none. */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public static final int RENDER_RESULT_NONE = 0;
+
+    /** Render result when the rendering was successfully completed. */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public static final int RENDER_RESULT_RENDERED = 1;
+
+    /**
+     * Render result when the rendering was unimplemented.
+     * @hide
+     */
+    @Hide
+    public static final int RENDER_RESULT_UNIMPLEMENTED = -1;
 
     private UUID mComponentId = null;
 
@@ -187,8 +220,10 @@ public abstract class InsightRendererService extends Service {
      * @param insight the {@link PublishedContextInsight} to render
      * @param renderToken the {@link RenderToken} that was used to select this renderer
      */
-    public abstract void onRender(@NonNull PublishedContextInsight insight,
-            @NonNull android.service.personalcontext.RenderToken renderToken);
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public void onRender(@NonNull PublishedContextInsight insight,
+            @NonNull android.service.personalcontext.RenderToken renderToken) {
+    }
 
     /**
      * This method will be called when the given
@@ -203,12 +238,36 @@ public abstract class InsightRendererService extends Service {
      * @param feedbackActivity the {@link PendingIntent} to launch the feedback activity, or
      *                         {@code null}
      */
-    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    @Hide
     public void onRender(
             @NonNull PublishedContextInsight insight,
             @NonNull android.service.personalcontext.RenderToken renderToken,
             @Nullable PendingIntent feedbackActivity) {
-        onRender(insight, renderToken);
+        final int result = onRender(
+                InsightConversionUtils.toApp(insight.getInsight()),
+                feedbackActivity);
+        if (result == RENDER_RESULT_UNIMPLEMENTED) {
+            onRender(insight, renderToken);
+        }
+    }
+
+    /**
+     * This method will be called when the given {@link ContextInsight} needs to be rendered,
+     * along with an optional {@link PendingIntent} to launch a feedback flow.
+     *
+     * <p>Subclasses can override this method to handle rendering. The default implementation
+     * returns {@link #RENDER_RESULT_UNIMPLEMENTED}.
+     *
+     * @param insight the {@link ContextInsight} to render
+     * @param feedbackActivity the {@link PendingIntent} to launch the feedback activity, or
+     *                         {@code null}
+     * @return the {@link RenderResult} indicating whether the renderer handled the insight
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public @RenderResult int onRender(
+            @NonNull ContextInsight insight,
+            @Nullable PendingIntent feedbackActivity) {
+        return RENDER_RESULT_UNIMPLEMENTED;
     }
 
     private static final class Binder extends IInsightRenderer.Stub {

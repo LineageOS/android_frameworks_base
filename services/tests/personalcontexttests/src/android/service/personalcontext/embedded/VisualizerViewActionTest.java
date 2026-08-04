@@ -23,12 +23,12 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 
 import android.app.PendingIntent;
+import android.app.personalcontext.understander.FeedbackRequest;
 import android.content.Context;
 import android.content.Intent;
 import android.service.personalcontext.ParcelUtils;
 import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsight;
-import android.service.personalcontext.understander.FeedbackRequest;
 import android.widget.RemoteViews;
 
 import androidx.test.filters.SmallTest;
@@ -104,7 +104,8 @@ public class VisualizerViewActionTest {
 
     @Test
     public void testFeedback_createsActionAndParcelsCorrectly() {
-        final ContextInsight source = new BundleInsight.Builder().build();
+        final android.app.personalcontext.insight.ContextInsight source =
+                new android.app.personalcontext.insight.BundleInsight.Builder().build();
         final FeedbackRequest request =
                 new FeedbackRequest(source, FeedbackRequest.FEEDBACK_PROPERTY_POSITIVE);
         final VisualizerViewAction action =
@@ -168,8 +169,10 @@ public class VisualizerViewActionTest {
     @Test
     public void testBuilder_multiplePrimaryActions_throwsException() {
         final ContextInsight insight = new BundleInsight.Builder().build();
+        final android.app.personalcontext.insight.ContextInsight appInsight =
+                new android.app.personalcontext.insight.BundleInsight.Builder().build();
         final FeedbackRequest request =
-                new FeedbackRequest(insight, FeedbackRequest.FEEDBACK_PROPERTY_POSITIVE);
+                new FeedbackRequest(appInsight, FeedbackRequest.FEEDBACK_PROPERTY_POSITIVE);
 
         final VisualizerViewAction.Builder builderEgress =
                 new VisualizerViewAction.Builder().setEgressInsight(insight);
@@ -202,8 +205,10 @@ public class VisualizerViewActionTest {
     @Test
     public void testBuilder_callingSamePrimaryActionTwice_throwsException() {
         final ContextInsight insight = new BundleInsight.Builder().build();
+        final android.app.personalcontext.insight.ContextInsight appInsight =
+                new android.app.personalcontext.insight.BundleInsight.Builder().build();
         final FeedbackRequest request =
-                new FeedbackRequest(insight, FeedbackRequest.FEEDBACK_PROPERTY_POSITIVE);
+                new FeedbackRequest(appInsight, FeedbackRequest.FEEDBACK_PROPERTY_POSITIVE);
 
         final VisualizerViewAction.Builder builderEgress =
                 new VisualizerViewAction.Builder().setEgressInsight(insight);

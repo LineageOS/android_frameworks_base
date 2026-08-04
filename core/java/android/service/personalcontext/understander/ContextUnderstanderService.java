@@ -40,7 +40,6 @@ import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.embedded.InsightVisualizerBinder;
 import android.service.personalcontext.embedded.InsightVisualizerSession;
 import android.service.personalcontext.hint.ContextHint;
-import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
@@ -110,11 +109,8 @@ import java.util.concurrent.Executor;
  * UnderstandResult}. All calls on the provided session will be executed on the {@link Executor}
  * configured via {@link #setExecutor}, or on the main looper by default.
  */
-@SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public abstract class ContextUnderstanderService extends Service {
-    // TODO(b/516534291): Make this public.
-
     /**
      * The {@link Intent} action that must be declared as handled by the service.
      */
@@ -195,8 +191,11 @@ public abstract class ContextUnderstanderService extends Service {
      *
      * @return a filter that restricts the {@link ContextHint}s this understander will receive
      */
+    @SystemApi
     @NonNull
-    public abstract HintFilter onInitializeFilter();
+    public HintFilter onInitializeFilter() {
+        return new HintFilter.Builder().build();
+    }
 
     /**
      * Called when a new hint is available.
@@ -234,7 +233,6 @@ public abstract class ContextUnderstanderService extends Service {
      * @return an {@link UnderstandResult} that this {@link ContextUnderstanderService} generated
      *     by processing the incoming hints.
      */
-    @SystemApi
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @NonNull
     public UnderstandResult onUnderstand(@NonNull UnderstandRequest request) {
@@ -251,18 +249,20 @@ public abstract class ContextUnderstanderService extends Service {
                 callLegacyUnderstand(request.getHints(), request.getDestinations());
         final UnderstandResult result = new UnderstandResult(request);
         for (int i = 0; i < legacyInsights.size(); i++) {
-            result.setResponseForDestination(legacyInsights.keyAt(i), legacyInsights.valueAt(i));
+            result.setResponseForDestination(
+                    legacyInsights.keyAt(i),
+                    HintConversionUtils.toApp(legacyInsights.valueAt(i)));
         }
         return result;
     }
 
     private SparseArray<ContextInsight> callLegacyUnderstand(
-            @NonNull Set<ContextHint> hints,
+            @NonNull Set<android.app.personalcontext.hint.ContextHint> hints,
             @PersonalContextManager.Destination int destinations) {
         // Convert ContextHints to PublishedContextHints for legacy implementations.
         final List<PublishedContextHint> publishedHintShims = new ArrayList<>();
-        for (ContextHint hint : hints) {
-            publishedHintShims.add(new PublishedContextHint(hint));
+        for (android.app.personalcontext.hint.ContextHint hint : hints) {
+            publishedHintShims.add(new PublishedContextHint(HintConversionUtils.toService(hint)));
         }
 
         // Get the insights from the legacy implementation.
@@ -309,7 +309,6 @@ public abstract class ContextUnderstanderService extends Service {
      * @param packageName the package of the application reporting the event.
      * @param event       The reported {@link InsightEvent}.
      */
-    @SystemApi
     public void onHandleEvent(@NonNull String packageName, @NonNull InsightEvent event) {
         // Do nothing by default.
     }
@@ -352,25 +351,24 @@ public abstract class ContextUnderstanderService extends Service {
                             destinationTypes |= destination.getDestinationType();
                         }
 
-                        List<ContextHint> serviceInputs =
-                                ContextHintWrapper.unwrapList(
-                                        HintConversionUtils.toServiceList(
-                                                inputHints));
+                        List<android.app.personalcontext.hint.ContextHint> appInputs =
+                                android.app.personalcontext.hint.ContextHintWrapper.unwrapList(
+                                        inputHints);
 
                         final UnderstandResult result =
                                 serviceInstance.onUnderstand(
                                         new UnderstandRequest(
-                                                new HashSet<>(serviceInputs),
+                                                new HashSet<>(appInputs),
                                                 destinationTypes,
                                                 egressSessionId));
 
                         Map<ContextDestination, ContextInsight> insights = new HashMap<>();
                         for (ContextDestination destination : destinations) {
-                            ContextInsight insight =
+                            android.app.personalcontext.insight.ContextInsight insight =
                                     result.getInsightMapping()
                                             .get(destination.getDestinationType());
                             if (insight != null) {
-                                insights.put(destination, insight);
+                                insights.put(destination, HintConversionUtils.toService(insight));
                             }
                         }
 

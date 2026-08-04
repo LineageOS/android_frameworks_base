@@ -42,6 +42,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
+import android.app.personalcontext.understander.RegistrationRequest;
+import android.app.personalcontext.understander.RegistrationResponse;
 import android.app.role.RoleManager;
 import android.content.ComponentName;
 import android.content.ContentResolver;
@@ -82,8 +84,6 @@ import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.RecentViewHint;
 import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
-import android.service.personalcontext.understander.RegistrationRequest;
-import android.service.personalcontext.understander.RegistrationResponse;
 import android.testing.TestableContext;
 import android.util.ArrayMap;
 

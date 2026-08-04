@@ -19,7 +19,6 @@ package android.service.personalcontext.embedded;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.annotation.SystemApi;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.service.personalcontext.Flags;
@@ -28,7 +27,6 @@ import android.view.View;
 import java.util.Objects;
 
 /** Data class containing the state of the client surface. */
-@SystemApi
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class InsightVisualizerClientConfig {
     private final int mMaximumWidth;

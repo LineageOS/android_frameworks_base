@@ -14,18 +14,17 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.understander;
+package android.app.personalcontext.understander;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
-import android.annotation.SystemApi;
+import android.app.personalcontext.insight.ContextInsight;
+import android.app.personalcontext.insight.ContextInsightWrapper;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.insight.ContextInsight;
-import android.service.personalcontext.insight.ContextInsightWrapper;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -38,7 +37,6 @@ import java.lang.annotation.RetentionPolicy;
  * {@link #getProperties()} contain details about initial feedback and other context of the
  * feedback initiation.
  */
-@SystemApi
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class FeedbackRequest implements Parcelable {
 

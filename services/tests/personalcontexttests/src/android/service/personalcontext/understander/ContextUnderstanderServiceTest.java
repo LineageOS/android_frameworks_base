@@ -171,11 +171,14 @@ public class ContextUnderstanderServiceTest {
                     @Override
                     public UnderstandResult onUnderstand(UnderstandRequest request) {
                         capturedSessionId[0] = request.getSessionId();
-                        capturedHints.addAll(request.getHints());
+                        for (android.app.personalcontext.hint.ContextHint appHint
+                                : request.getHints()) {
+                            capturedHints.add(HintConversionUtils.toService(appHint));
+                        }
                         return new UnderstandResult(request)
                                 .setResponseForDestination(
                                         Integer.lowestOneBit(request.getDestinations()),
-                                        generatedInsight);
+                                        HintConversionUtils.toApp(generatedInsight));
                     }
                 };
         service.setExecutor(Runnable::run);
@@ -438,7 +441,8 @@ public class ContextUnderstanderServiceTest {
                         return new UnderstandResult(request)
                                 .setResponseForDestination(
                                         dest.getDestinationType(),
-                                        new BundleInsight.Builder().build())
+                                        HintConversionUtils.toApp(
+                                                new BundleInsight.Builder().build()))
                                 .setVisualizerSession(mockSession);
                     }
                 };

@@ -14,12 +14,11 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.understander;
+package android.app.personalcontext.understander;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.annotation.SystemApi;
 import android.content.ComponentName;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -40,7 +39,6 @@ import java.util.Objects;
  *
  * @see ContextUnderstanderService
  */
-@SystemApi
 @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
 public final class RegistrationRequest implements Parcelable {
 

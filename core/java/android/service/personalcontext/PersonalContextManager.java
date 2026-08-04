@@ -34,6 +34,8 @@ import android.annotation.SystemService;
 import android.annotation.TestApi;
 import android.annotation.UserHandleAware;
 import android.app.assist.ActivityId;
+import android.app.personalcontext.understander.FeedbackRequest;
+import android.app.personalcontext.understander.RegistrationResponse;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -59,8 +61,6 @@ import android.service.personalcontext.insight.PromptResponse;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.insight.interaction.ReturnHintReport;
-import android.service.personalcontext.understander.FeedbackRequest;
-import android.service.personalcontext.understander.RegistrationResponse;
 import android.util.Log;
 import android.view.autofill.AutofillId;
 
@@ -227,7 +227,7 @@ public final class PersonalContextManager {
 
     /**
      * The name of the extra passed to an activity that contains a
-     * {@link android.service.personalcontext.understander.RegistrationRequest} to reference
+     * {@link android.app.personalcontext.understander.RegistrationRequest} to reference
      * in responding the registration intro step.
      */
     @SystemApi

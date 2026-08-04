@@ -14,13 +14,12 @@
  * limitations under the License.
  */
 
-package android.service.personalcontext.understander;
+package android.app.personalcontext.understander;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
-import android.annotation.SystemApi;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
 
@@ -39,7 +38,6 @@ import java.util.Objects;
  *
  * @see ContextUnderstanderService
  */
-@SystemApi
 @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
 public final class RegistrationResponse {
 

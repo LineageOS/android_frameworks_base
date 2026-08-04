@@ -19,17 +19,15 @@ package android.service.personalcontext.understander;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.Nullable;
-import android.annotation.SystemApi;
+import android.app.personalcontext.hint.ContextHint;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
-import android.service.personalcontext.hint.ContextHint;
 
 import androidx.annotation.NonNull;
 
 import java.util.Set;
 
 /** Request data for {@link ContextUnderstanderService#onUnderstand}. */
-@SystemApi
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class UnderstandRequest {
     private final Set<ContextHint> mHints;
