@@ -87,6 +87,7 @@ import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
 import com.android.server.LocalServices;
 import com.android.server.pm.UserManagerInternal;
+import com.android.server.pm.pkg.AndroidPackage;
 
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
@@ -640,7 +641,10 @@ public class NotificationRuleManager {
                 Set<String> excludedPackages = new ArraySet<>();
                 for (int excludedUid : excludedUids) {
                     if (UserHandle.getUserId(excludedUid) == userId) {
-                        excludedPackages.add(mPmInternal.getPackage(excludedUid).getPackageName());
+                        AndroidPackage pkg = mPmInternal.getPackage(excludedUid);
+                        if (pkg != null) {
+                            excludedPackages.add(pkg.getPackageName());
+                        }
                     }
                 }
                 return excludedPackages;
