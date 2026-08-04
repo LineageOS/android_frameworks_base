@@ -95,6 +95,7 @@ import libcore.util.NativeAllocationRegistry;
 import java.io.Closeable;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.lang.ref.Reference;
 import java.lang.ref.WeakReference;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -204,6 +205,10 @@ public final class SurfaceControl implements Parcelable {
             int layerStack);
     private static native void nativeSetBlurRegions(long transactionObj, long nativeObj,
             float[][] regions, int length);
+    private static native void nativeSetBlurRegions(long transactionObj, long nativeObj,
+            long[] nativePointers, int length, int offsetX, int offsetY,
+            float scaleX, float scaleY);
+
     private static native void nativeSetStretchEffect(long transactionObj, long nativeObj,
             float width, float height, float vecX, float vecY,
             float maxStretchAmountX, float maxStretchAmountY, float childRelativeLeft,
@@ -4449,6 +4454,40 @@ public final class SurfaceControl implements Parcelable {
         public Transaction setBlurRegions(SurfaceControl sc, float[][] regions) {
             checkPreconditions(sc);
             nativeSetBlurRegions(mNativeObject, sc.mNativeObject, regions, regions.length);
+            return this;
+        }
+
+        /**
+         * Specify what regions should be blurred on the {@link SurfaceControl}.
+         *
+         * @param sc SurfaceControl
+         * @param regions ArrayList of {@link BlurRegion} objects to apply
+         * @param offsetX Offset in X dimension for blur regions
+         * @param offsetY Offset in Y dimension for blur regions
+         * @param scaleX Scale factor in X dimension for blur regions
+         * @param scaleY Scale factor in Y dimension for blur regions
+         * @return itself
+         */
+        @Hide
+        public Transaction setBlurRegions(SurfaceControl sc, ArrayList<BlurRegion> regions,
+                int offsetX, int offsetY, float scaleX, float scaleY) {
+            checkPreconditions(sc);
+            if (regions == null || regions.isEmpty()) {
+                nativeSetBlurRegions(mNativeObject, sc.mNativeObject, null, 0, offsetX,
+                        offsetY, scaleX, scaleY);
+                return this;
+            }
+            final int size = regions.size();
+            long[] nativePointers = new long[size];
+            for (int i = 0; i < size; i++) {
+                nativePointers[i] = regions.get(i).mNativePtr;
+            }
+            try {
+                nativeSetBlurRegions(mNativeObject, sc.mNativeObject, nativePointers, size,
+                        offsetX, offsetY, scaleX, scaleY);
+            } finally {
+                Reference.reachabilityFence(regions);
+            }
             return this;
         }
 

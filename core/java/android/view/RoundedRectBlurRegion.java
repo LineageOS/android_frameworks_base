@@ -17,20 +17,21 @@
 package android.view;
 
 import android.annotation.FloatRange;
-import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.RectF;
 
-import java.util.Arrays;
+import dalvik.annotation.optimization.CriticalNative;
+import dalvik.annotation.optimization.FastNative;
 
 /**
  * Defines a rounded rectangular blur region on the SurfaceView.
  */
 public final class RoundedRectBlurRegion extends BlurRegion {
+
     @NonNull
-    private RectF mRect;
+    private final RectF mRect = new RectF();
     @NonNull
-    private float[] mCornerRadii;
+    private final float[] mCornerRadii = new float[8];
 
     /**
      * Constructs a new {@code RoundedRectBlurRegion} with the default parameters.
@@ -41,8 +42,6 @@ public final class RoundedRectBlurRegion extends BlurRegion {
      */
     public RoundedRectBlurRegion() {
         super();
-        this.mRect = new RectF();
-        this.mCornerRadii = new float[8];
     }
 
     /**
@@ -66,8 +65,8 @@ public final class RoundedRectBlurRegion extends BlurRegion {
             throw new IllegalArgumentException("cornerRadii must contain exactly 8 values "
                     + " and rect must not be null");
         }
-        this.mRect = new RectF(rect);
-        this.mCornerRadii = Arrays.copyOf(cornerRadii, 8);
+        nSetBounds(mNativePtr, rect.left, rect.top, rect.right, rect.bottom);
+        nSetCornerRadii(mNativePtr, cornerRadii);
     }
 
     /**
@@ -78,67 +77,12 @@ public final class RoundedRectBlurRegion extends BlurRegion {
      */
     private RoundedRectBlurRegion(@NonNull RoundedRectBlurRegion other) {
         super(other);
-        if (other == null) {
-            throw new IllegalArgumentException("RoundedRectBlurRegion is null");
-        }
-        this.mRect = new RectF(other.mRect);
-        this.mCornerRadii = Arrays.copyOf(other.mCornerRadii, 8);
     }
 
     @Override
     @NonNull
     public RoundedRectBlurRegion copy() {
         return new RoundedRectBlurRegion(this);
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof RoundedRectBlurRegion)) return false;
-        if (!super.equals(o)) return false;
-        RoundedRectBlurRegion that = (RoundedRectBlurRegion) o;
-        if (!mRect.equals(that.mRect)) return false;
-        return Arrays.equals(mCornerRadii, that.mCornerRadii);
-    }
-
-    @Override
-    public int hashCode() {
-        int result = super.hashCode();
-        result = 31 * result + mRect.hashCode();
-        result = 31 * result + Arrays.hashCode(mCornerRadii);
-        return result;
-    }
-
-    /**
-     * Flattens the rounded rectangular region into a float array.
-     *
-     * @param offsetX horizontal offset to apply to the region's coordinates
-     * @param offsetY vertical offset to apply to the region's coordinates
-     * @param scaleX horizontal scale to apply to the region's coordinates
-     * @param scaleY vertical scale to apply to the region's coordinates
-     * @return float array containing the region parameters
-     */
-    @Hide
-    @Override
-    @NonNull
-    public float[] toFloatArray(int offsetX, int offsetY, float scaleX, float scaleY) {
-        final float[] floatArray = new float[14];
-        // Scale blur radius by the average of x and y scales to approximate the effect.
-        floatArray[0] = getBlurRadius() * (scaleX + scaleY) / 2.0f;
-        floatArray[1] = getAlpha();
-        floatArray[2] = mRect.left * scaleX + offsetX;
-        floatArray[3] = mRect.top * scaleY + offsetY;
-        floatArray[4] = mRect.right * scaleX + offsetX;
-        floatArray[5] = mRect.bottom * scaleY + offsetY;
-        floatArray[6] = mCornerRadii[0] * scaleX;
-        floatArray[7] = mCornerRadii[1] * scaleY;
-        floatArray[8] = mCornerRadii[2] * scaleX;
-        floatArray[9] = mCornerRadii[3] * scaleY;
-        floatArray[10] = mCornerRadii[4] * scaleX;
-        floatArray[11] = mCornerRadii[5] * scaleY;
-        floatArray[12] = mCornerRadii[6] * scaleX;
-        floatArray[13] = mCornerRadii[7] * scaleY;
-        return floatArray;
     }
 
     /**
@@ -148,9 +92,9 @@ public final class RoundedRectBlurRegion extends BlurRegion {
      */
     @NonNull
     public RectF getBounds() {
+        nGetBounds(mNativePtr, mRect);
         return mRect;
     }
-
 
     /**
      * Sets the bounds of the blur region.
@@ -164,7 +108,7 @@ public final class RoundedRectBlurRegion extends BlurRegion {
         if (rect == null) {
             throw new IllegalArgumentException("rect must not be null");
         }
-        this.mRect.set(rect);
+        nSetBounds(mNativePtr, rect.left, rect.top, rect.right, rect.bottom);
     }
 
     /**
@@ -174,9 +118,9 @@ public final class RoundedRectBlurRegion extends BlurRegion {
      */
     @NonNull
     public float[] getCornerRadii() {
+        nGetCornerRadii(mNativePtr, mCornerRadii);
         return mCornerRadii;
     }
-
 
     /**
      * Sets the corner radii for the blur region.
@@ -194,7 +138,7 @@ public final class RoundedRectBlurRegion extends BlurRegion {
         if (cornerRadii == null || cornerRadii.length != 8) {
             throw new IllegalArgumentException("cornerRadii must contain exactly 8 values");
         }
-        System.arraycopy(cornerRadii, 0, mCornerRadii, 0, 8);
+        nSetCornerRadii(mNativePtr, cornerRadii);
     }
 
     /**
@@ -203,6 +147,21 @@ public final class RoundedRectBlurRegion extends BlurRegion {
      * @param cornerRadius radius in pixels.
      */
     public void setCornerRadii(float cornerRadius) {
-        Arrays.fill(mCornerRadii, cornerRadius);
+        nSetUniformCornerRadius(mNativePtr, cornerRadius);
     }
+
+    // ------------------ Fast JNI ------------------------
+    @FastNative
+    private static native void nGetBounds(long nativePtr, RectF outRect);
+    @FastNative
+    private static native void nSetCornerRadii(long nativePtr, float[] cornerRadii);
+    @FastNative
+    private static native void nGetCornerRadii(long nativePtr, float[] outRadii);
+
+    // ------------------ Critical JNI ------------------------
+    @CriticalNative
+    private static native void nSetBounds(long nativePtr, float left, float top,
+            float right, float bottom);
+    @CriticalNative
+    private static native void nSetUniformCornerRadius(long nativePtr, float cornerRadius);
 }
