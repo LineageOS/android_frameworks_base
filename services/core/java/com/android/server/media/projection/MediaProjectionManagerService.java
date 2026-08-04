@@ -2244,7 +2244,7 @@ public final class MediaProjectionManagerService extends SystemService
                     ContentProvider.getUriWithoutUserId(outputUri),
                     Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                     ContentProvider.getUserIdFromUri(outputUri, callingUserId),
-                    UserHandle.USER_SYSTEM
+                    callingUserId
             );
             Slog.d(TAG, "Screen Recording: Delegated URI permission to recorder package: "
                     + recorderPackage);
@@ -2275,7 +2275,7 @@ public final class MediaProjectionManagerService extends SystemService
                     Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                     ContentProvider.getUserIdFromUri(outputUri, callingUserId),
                     recorderPackage,
-                    UserHandle.USER_SYSTEM);
+                    callingUserId);
             Slog.d(TAG, "Screen Recording: Revoked URI permission from " + recorderPackage);
         } catch (Exception e) {
             Slog.w(TAG, "Failed to revoke URI permission", e);

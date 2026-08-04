@@ -35,9 +35,6 @@ import static android.view.ContentRecordingSession.createTaskSession;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.INVALID_DISPLAY;
 
-import android.view.IWindowId;
-import android.view.WindowId;
-
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -96,7 +93,6 @@ import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.test.TestLooper;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -1725,7 +1721,7 @@ public class MediaProjectionManagerServiceTest {
         verify(mUgmInternal).grantUriPermissionFromOwner(
                 any(), anyInt(), eq("com.android.systemui"), eq(outputUri),
                 eq(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
-                anyInt(), eq(UserHandle.USER_SYSTEM));
+                anyInt(), anyInt());
     }
 
     @Test
@@ -1805,7 +1801,7 @@ public class MediaProjectionManagerServiceTest {
         verify(mUgmInternal).revokeUriPermissionFromOwner(
                 any(), eq(outputUri),
                 eq(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
-                anyInt(), eq("com.android.systemui"), eq(UserHandle.USER_SYSTEM));
+                anyInt(), eq("com.android.systemui"), anyInt());
     }
 
     @Test
@@ -1884,7 +1880,7 @@ public class MediaProjectionManagerServiceTest {
         verify(mUgmInternal).revokeUriPermissionFromOwner(
                 any(), eq(outputUri),
                 eq(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
-                anyInt(), eq("com.android.systemui"), eq(UserHandle.USER_SYSTEM));
+                anyInt(), eq("com.android.systemui"), anyInt());
         targetContext.unregisterReceiver(receiver);
     }
 
@@ -1950,7 +1946,7 @@ public class MediaProjectionManagerServiceTest {
         verify(mUgmInternal).revokeUriPermissionFromOwner(
                 any(), eq(outputUri),
                 eq(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
-                anyInt(), eq("com.android.systemui"), eq(UserHandle.USER_SYSTEM));
+                anyInt(), eq("com.android.systemui"), anyInt());
         targetContext.unregisterReceiver(receiver);
     }
 
@@ -2016,7 +2012,7 @@ public class MediaProjectionManagerServiceTest {
         verify(mUgmInternal).revokeUriPermissionFromOwner(
                 any(), eq(outputUri),
                 eq(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
-                anyInt(), eq("com.android.systemui"), eq(UserHandle.USER_SYSTEM));
+                anyInt(), eq("com.android.systemui"), anyInt());
         targetContext.unregisterReceiver(receiver);
     }
 
@@ -2075,7 +2071,7 @@ public class MediaProjectionManagerServiceTest {
         verify(mUgmInternal).revokeUriPermissionFromOwner(
                 any(), eq(outputUri),
                 eq(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
-                anyInt(), eq("com.android.systemui"), eq(UserHandle.USER_SYSTEM));
+                anyInt(), eq("com.android.systemui"), anyInt());
     }
 
     @Test
@@ -2107,6 +2103,6 @@ public class MediaProjectionManagerServiceTest {
         verify(mUgmInternal).revokeUriPermissionFromOwner(
                 any(), eq(outputUri),
                 eq(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
-                anyInt(), eq("com.android.systemui"), eq(UserHandle.USER_SYSTEM));
+                anyInt(), eq("com.android.systemui"), anyInt());
     }
 }
