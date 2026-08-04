@@ -360,6 +360,7 @@ TEST_P(BpfMapReaderLiveKernelTest, PullsAndVerifiesLiveHistogramBuckets) {
 INSTANTIATE_TEST_SUITE_P(
         LiveKernelMaps, BpfMapReaderLiveKernelTest,
         ::testing::Values("/sys/fs/bpf/kernelstats/map_cmaAllocation_cma_alloc_latency_map",
+                          "/sys/fs/bpf/kernelstats/map_compaction_compaction_latency_map",
                           "/sys/fs/bpf/kernelstats/map_directReclaim_direct_reclaim_latency_map",
                           "/sys/fs/bpf/kernelstats/map_kswapdLatency_kswapd_latency_map"));
 

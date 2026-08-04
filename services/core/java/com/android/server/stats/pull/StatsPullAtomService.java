@@ -899,6 +899,7 @@ public class StatsPullAtomService extends SystemService {
                     case FrameworkStatsLog.KSWAPD_LATENCY:
                     case FrameworkStatsLog.DIRECT_RECLAIM_LATENCY:
                     case FrameworkStatsLog.CMA_ALLOCATION_LATENCY:
+                    case FrameworkStatsLog.COMPACTION_DURATION:
                         return pullKernelTelemetry(atomTag, data);
                     default:
                         throw new UnsupportedOperationException("Unknown tagId=" + atomTag);
@@ -2119,6 +2120,7 @@ public class StatsPullAtomService extends SystemService {
     private void registerKernelTelemetry() {
         int[] atoms = new int[] {
                 FrameworkStatsLog.CMA_ALLOCATION_LATENCY,
+                FrameworkStatsLog.COMPACTION_DURATION,
                 FrameworkStatsLog.DIRECT_RECLAIM_LATENCY,
                 FrameworkStatsLog.KSWAPD_LATENCY,
         };
@@ -2132,6 +2134,8 @@ public class StatsPullAtomService extends SystemService {
         return switch (atomTag) {
             case FrameworkStatsLog.CMA_ALLOCATION_LATENCY ->
                 "/sys/fs/bpf/kernelstats/map_cmaAllocation_cma_alloc_latency_map";
+            case FrameworkStatsLog.COMPACTION_DURATION ->
+                "/sys/fs/bpf/kernelstats/map_compaction_compaction_latency_map";
             case FrameworkStatsLog.DIRECT_RECLAIM_LATENCY ->
                 "/sys/fs/bpf/kernelstats/map_directReclaim_direct_reclaim_latency_map";
             case FrameworkStatsLog.KSWAPD_LATENCY ->
