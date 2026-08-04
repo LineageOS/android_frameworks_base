@@ -1051,6 +1051,7 @@ public class ComputerControlSessionImplTest {
     public void startShortcut_withUndeclaredTargetPackage_throwsIllegalArgumentException()
             throws Exception {
         createComputerControlSession(mDefaultParams);
+
         assertThrows(IllegalArgumentException.class,
                 () -> mSession.startShortcut(UNDECLARED_TARGET_PACKAGE,
                         "shortcut_id", /* options= */ null, mInteractionResultReceiver));
@@ -1113,23 +1114,84 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @EnableFlags({
-            Flags.FLAG_FIX_COMPUTER_CONTROL_START_ACTIVITY_IDENTITY,
-            Flags.FLAG_COMPUTER_CONTROL_START_SHORTCUT
-    })
-    public void startShortcut_noPermission_deliversResultFailed() throws Exception {
+    public void tap_whenSessionNotActive_deliversNotPermitted() throws Exception {
         createComputerControlSession(mDefaultParams);
-
-        doThrow(new SecurityException("No permission"))
-                .when(mLauncherAppsServiceInternal).startShortcut(
-                        anyInt(), anyInt(), anyString(), anyString(), any(), anyString(),
-                        any(), any(), anyInt());
-
-        mSession.startShortcut(TARGET_PACKAGE_1, "shortcut_id",
-                /* options= */ null, mInteractionResultReceiver);
+        mSession.notifyBlocked();
         waitForIdle();
+
+        mSession.tap(100, 200, mInteractionResultReceiver);
+        waitForIdle();
+
         verify(mInteractionResultReceiver)
-                .onInteractionResult(IInteractionResultReceiver.Result.FAILED);
+                .onInteractionResult(IInteractionResultReceiver.Result.NOT_PERMITTED);
+        verify(mVirtualTouchscreen, never()).sendTouchEvent(any());
+    }
+
+    @Test
+    public void swipe_whenSessionNotActive_deliversNotPermitted() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mSession.notifyBlocked();
+        waitForIdle();
+
+        mSession.swipe(100, 200, 300, 400, mInteractionResultReceiver);
+        waitForIdle();
+
+        verify(mInteractionResultReceiver)
+                .onInteractionResult(IInteractionResultReceiver.Result.NOT_PERMITTED);
+        verify(mVirtualTouchscreen, never()).sendTouchEvent(any());
+    }
+
+    @Test
+    public void performAction_whenSessionNotActive_deliversNotPermitted() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mSession.notifyBlocked();
+        waitForIdle();
+
+        mSession.performAction(ComputerControlSession.ACTION_GO_BACK, mInteractionResultReceiver);
+        waitForIdle();
+
+        verify(mInteractionResultReceiver)
+                .onInteractionResult(IInteractionResultReceiver.Result.NOT_PERMITTED);
+        verify(mVirtualDpad, never()).sendKeyEvent(any());
+    }
+
+    @Test
+    public void insertText_whenSessionNotActive_deliversNotPermitted() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mSession.notifyBlocked();
+        waitForIdle();
+
+        IRemoteComputerControlInputConnection ic = mock(
+                IRemoteComputerControlInputConnection.class);
+        InputMethodManagerInternal.ComputerControlInputConnectionData data =
+                new InputMethodManagerInternal.ComputerControlInputConnectionData(
+                        ic, new EditorInfo());
+        when(mInputMethodManagerInternal.getComputerControlInputConnectionData(anyInt(), anyInt()))
+                .thenReturn(data);
+
+        mSession.insertText("test", false, false, mInteractionResultReceiver);
+        waitForIdle();
+
+        verify(mInteractionResultReceiver)
+                .onInteractionResult(IInteractionResultReceiver.Result.NOT_PERMITTED);
+        verifyNoInteractions(ic);
+    }
+
+    @Test
+    public void insertText_whenSessionNotActive_noInputConnectionData_deliversNotPermitted()
+            throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mSession.notifyBlocked();
+        waitForIdle();
+
+        when(mInputMethodManagerInternal.getComputerControlInputConnectionData(anyInt(), anyInt()))
+                .thenReturn(null);
+
+        mSession.insertText("test", false, false, mInteractionResultReceiver);
+        waitForIdle();
+
+        verify(mInteractionResultReceiver)
+                .onInteractionResult(IInteractionResultReceiver.Result.NOT_PERMITTED);
     }
 
     @Test
