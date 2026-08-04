@@ -135,6 +135,7 @@ public class ToastUI implements
                 return;
             }
             Context displayContext = context.createDisplayContext(display);
+            displayContext.setTheme(mContext.getThemeResId());
             mToast = mToastFactory.createToast(mContext, displayContext /* sysuiContext */, text,
                     packageName, userHandle.getIdentifier(), mOrientation);
 
