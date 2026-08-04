@@ -1202,6 +1202,7 @@ public class AccessibilityWindowManager {
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public final class RemoteAccessibilityConnection implements IBinder.DeathRecipient {
         private final int mUid;
+        private final int mActualCallingUid;
         private final String mPackageName;
         private final int mWindowId;
         @UserIdInt
@@ -1210,16 +1211,34 @@ public class AccessibilityWindowManager {
 
         RemoteAccessibilityConnection(int windowId,
                 IAccessibilityInteractionConnection connection,
-                String packageName, int uid, @UserIdInt int userId) {
+                String packageName, int uid, @UserIdInt int userId, int actualCallingUid) {
             mWindowId = windowId;
             mPackageName = packageName;
             mUid = uid;
             mUserId = userId;
             mConnection = connection;
+            mActualCallingUid = actualCallingUid;
         }
 
+        /**
+         * Returns the resolved UID for this connection.
+         *
+         * <p>This may differ from the actual calling UID ({@link #getActualCallingUid()}) if
+         * the caller is the ROOT user (which resolves to SYSTEM_UID) or if the connection
+         * is explicitly associated with the system (e.g., Picture-in-Picture replacer windows).
+         */
         int getUid() {
             return  mUid;
+        }
+
+        /**
+         * Returns the actual calling UID that initiated the connection request.
+         *
+         * <p>This remains the original calling UID (e.g. {@link android.os.Binder#getCallingUid()})
+         * even when {@link #getUid()} is explicitly resolved or overridden.
+         */
+        int getActualCallingUid() {
+            return mActualCallingUid;
         }
 
         String getPackageName() {
@@ -1474,7 +1493,8 @@ public class AccessibilityWindowManager {
             // is shared across users.
             if (mSecurityPolicy.isCallerInteractingAcrossUsers(userId)) {
                 RemoteAccessibilityConnection wrapper = new RemoteAccessibilityConnection(
-                        windowId, connection, packageName, resolvedUid, UserHandle.USER_ALL);
+                        windowId, connection, packageName, resolvedUid, UserHandle.USER_ALL,
+                        Binder.getCallingUid());
                 wrapper.linkToDeath();
                 mGlobalInteractionConnections.put(windowId, wrapper);
                 mGlobalWindowTokens.put(windowId, token);
@@ -1484,7 +1504,8 @@ public class AccessibilityWindowManager {
                 }
             } else {
                 RemoteAccessibilityConnection wrapper = new RemoteAccessibilityConnection(
-                        windowId, connection, packageName, resolvedUid, resolvedUserId);
+                        windowId, connection, packageName, resolvedUid, resolvedUserId,
+                        Binder.getCallingUid());
                 wrapper.linkToDeath();
                 getInteractionConnectionsForUserLocked(resolvedUserId).put(windowId, wrapper);
                 getWindowTokensForUserLocked(resolvedUserId).put(windowId, token);
@@ -2153,7 +2174,8 @@ public class AccessibilityWindowManager {
             if (connection != null) {
                 RemoteAccessibilityConnection wrapper = new RemoteAccessibilityConnection(
                         AccessibilityWindowInfo.PICTURE_IN_PICTURE_ACTION_REPLACER_WINDOW_ID,
-                        connection, "foo.bar.baz", Process.SYSTEM_UID, userId);
+                        connection, "foo.bar.baz", Process.SYSTEM_UID, userId,
+                        Binder.getCallingUid());
                 userWindowsState.mPictureInPictureActionReplacingConnection = wrapper;
                 wrapper.linkToDeath();
             }
@@ -2229,10 +2251,12 @@ public class AccessibilityWindowManager {
      * Returns the display list including all displays which are tracking windows.
      *
      * @param displayTypes the types of displays to retrieve
+     * @param userId the user id to filter displays for
      * @return The display list.
      */
     public ArrayList<Integer> getDisplayListLocked(
-            @AbstractAccessibilityServiceConnection.DisplayTypes int displayTypes) {
+            @AbstractAccessibilityServiceConnection.DisplayTypes int displayTypes,
+            @UserIdInt int userId) {
         final ArrayList<Integer> displayList = new ArrayList<>();
         final int count = mDisplayWindowsObservers.size();
         for (int i = 0; i < count; i++) {
