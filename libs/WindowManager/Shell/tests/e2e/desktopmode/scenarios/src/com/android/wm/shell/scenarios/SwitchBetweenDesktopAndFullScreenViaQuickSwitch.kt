@@ -16,7 +16,10 @@
 
 package com.android.wm.shell.scenarios
 
+import android.app.ActivityOptions
 import android.app.Instrumentation
+import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.tools.NavBar
 import android.tools.Rotation
 import android.tools.traces.parsers.WindowManagerStateHelper
@@ -56,18 +59,25 @@ abstract class SwitchBetweenDesktopAndFullScreenViaQuickSwitch(
 
     @Before
     fun setup() {
-        // enterDesktopMode() doesn't work with fullscreen window controls.
-        // TODO(b/499840635): Update enterDesktopMode to work with fullscreen window controls.
-        Assume.assumeFalse(
+        Assume.assumeTrue(
             Flags.enableFullscreenWindowControls() &&
                 Utils.isInDesktopFirstMode(wmHelper, Display.DEFAULT_DISPLAY)
         )
 
         // Set up apps
-        mailApp.launchViaIntent(wmHelper)
-        mailApp.exitDesktopModeToFullScreenIfNeeded(wmHelper, device)
+        mailApp.launchViaIntent(
+            wmHelper,
+            options =
+                ActivityOptions.makeBasic().apply {
+                    launchWindowingMode = WINDOWING_MODE_FULLSCREEN
+                },
+        )
 
-        testApp.enterDesktopMode(wmHelper, device)
+        testApp.launchViaIntent(
+            wmHelper,
+            options =
+                ActivityOptions.makeBasic().apply { launchWindowingMode = WINDOWING_MODE_FREEFORM },
+        )
     }
 
     @Test
