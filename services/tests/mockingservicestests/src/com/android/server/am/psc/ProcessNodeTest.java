@@ -174,28 +174,17 @@ public final class ProcessNodeTest {
     }
 
     @Test
-    public void testUpdateCachedFields_HasStartedService_SetsFlagTrue() {
-        final ServiceRecordInternal s = mock(ServiceRecordInternal.class);
-        when(s.isStartRequested()).thenReturn(true);
+    public void testHasStartedServices_true() {
+        when(mPsr.getNumStartedServices()).thenReturn(1);
+        assertThat(mProcessNode.hasStartedServices()).isTrue();
 
-        when(mPsr.numberOfRunningServices()).thenReturn(1);
-        when(mPsr.getRunningServiceInternalAt(0)).thenReturn(s);
-
-        mProcessNode.updateCachedFields(mArgs);
-
+        when(mPsr.getNumStartedServices()).thenReturn(2);
         assertThat(mProcessNode.hasStartedServices()).isTrue();
     }
 
     @Test
-    public void testUpdateCachedFields_NoStartedService_SetsFlagFalse() {
-        final ServiceRecordInternal s = mock(ServiceRecordInternal.class);
-        when(s.isStartRequested()).thenReturn(false);
-
-        when(mPsr.numberOfRunningServices()).thenReturn(1);
-        when(mPsr.getRunningServiceInternalAt(0)).thenReturn(s);
-
-        mProcessNode.updateCachedFields(mArgs);
-
+    public void testHasStartedServices_false() {
+        when(mPsr.getNumStartedServices()).thenReturn(0);
         assertThat(mProcessNode.hasStartedServices()).isFalse();
     }
 

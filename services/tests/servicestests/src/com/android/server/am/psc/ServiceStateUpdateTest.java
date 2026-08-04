@@ -29,6 +29,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assume.assumeNotNull;
 import static org.mockito.Mockito.mock;
 
+import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.platform.test.annotations.Presubmit;
 import android.util.MutableInt;
@@ -66,6 +67,8 @@ public class ServiceStateUpdateTest {
         SYNC_BATCH
     }
 
+    private final Object mServiceLock = new Object();
+    private final Object mProcLock = new Object();
     private final BatchSessionType mSessionType;
 
     private SyncBatchSession mSession;
@@ -407,21 +410,23 @@ public class ServiceStateUpdateTest {
     }
 
     private TestProcessRecord createTestProcessRecord() {
-        return new TestProcessRecord(TEST_PROCESS_NAME, 5678, new Object(), new Object());
+        return new TestProcessRecord(TEST_PROCESS_NAME, 5678, mServiceLock, mProcLock);
     }
 
     private TestServiceRecord createTestServiceRecord() {
         final ComponentName component = new ComponentName(TEST_PACKAGE_NAME, TEST_CLASS_NAME);
-        return new TestServiceRecord(component, false, new OomAdjuster.Constants(), 0);
+        return new TestServiceRecord(component, false, new OomAdjuster.Constants(), 0,
+                mServiceLock);
     }
 
     static final class TestProcessRecord extends ProcessRecordInternal {
         private final ProcessServiceRecordInternal mServices;
 
-        TestProcessRecord(String processName, int uid, Object serviceLock, Object procLock) {
+        TestProcessRecord(String processName, int uid, @NonNull Object serviceLock,
+                @NonNull Object procLock) {
             super(processName, uid, serviceLock, procLock);
             mServices = new ProcessServiceRecordInternal(new OomAdjuster.Constants(),
-                    mock(ProcessServiceRecordInternal.Observer.class));
+                    mock(ProcessServiceRecordInternal.Observer.class), serviceLock);
         }
 
         @Override
@@ -528,8 +533,9 @@ public class ServiceStateUpdateTest {
 
     static final class TestServiceRecord extends ServiceRecordInternal {
         TestServiceRecord(ComponentName instanceName, boolean isSdkSandbox,
-                OomAdjuster.Constants oomConstants, long lastActivity) {
-            super(instanceName, isSdkSandbox, oomConstants, lastActivity);
+                OomAdjuster.Constants oomConstants, long lastActivity,
+                @NonNull Object serviceLock) {
+            super(instanceName, isSdkSandbox, oomConstants, lastActivity, serviceLock);
         }
 
         @Override

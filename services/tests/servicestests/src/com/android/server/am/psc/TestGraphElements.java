@@ -89,6 +89,7 @@ final class TestGraphElements {
         private final ArrayList<TestServiceRecord> mServices;
         private final long mProviderRetainTimeMs;
         private final ArrayList<TestProcessProviderRecord> mProviders;
+        private final boolean mHasStartedServices;
         private final ArrayList<GraphEdge> mIncomingEdges = new ArrayList<>();
         private final ArrayList<GraphEdge> mOutgoingEdges = new ArrayList<>();
 
@@ -130,7 +131,7 @@ final class TestGraphElements {
             mServices = builder.mServices;
             mProviderRetainTimeMs = builder.mProviderRetainTimeMs;
             mProviders = builder.mProviders;
-            setHasStartedServices(builder.mHasStartedServices);
+            mHasStartedServices = builder.mHasStartedServices;
         }
 
         @Override
@@ -243,6 +244,11 @@ final class TestGraphElements {
         @Override
         boolean hasExecutingServices() {
             return mHasExecutingServices;
+        }
+
+        @Override
+        boolean hasStartedServices() {
+            return mHasStartedServices;
         }
 
         @Override
