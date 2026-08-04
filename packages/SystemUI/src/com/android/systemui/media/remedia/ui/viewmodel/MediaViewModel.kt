@@ -401,12 +401,20 @@ constructor(
                         }
                     }
                     override val contentDescription =
-                        context.getString(
-                            R.string.controls_media_playing_item_description,
-                            session.title,
-                            session.subtitle,
-                            session.appName,
-                        )
+                        if (session.subtitle.isNullOrBlank()) {
+                            context.getString(
+                                R.string.controls_media_playing_item_description_no_artist,
+                                session.title,
+                                session.appName,
+                            )
+                        } else {
+                            context.getString(
+                                R.string.controls_media_playing_item_description,
+                                session.title,
+                                session.subtitle,
+                                session.appName,
+                            )
+                        }
                     override val onLongClick = {
                         mediaUiEventLogger.logLongPressOpen(
                             session.uid,
