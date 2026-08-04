@@ -5940,7 +5940,7 @@ final class Session
         }
 
         getUiForShowing().showFillDialog(filledId, response, filterText,
-                mService.getServicePackageName(), mComponentName, serviceIcon, this,
+                mService.getServicePackageName(), mComponentName, serviceIcon, this, mContext,
                 id, mCompatMode, logger, mLock);
     }
 

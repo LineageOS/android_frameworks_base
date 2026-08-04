@@ -256,6 +256,16 @@ flag {
 }
 
 flag {
+    name: "display_aware_autofill_dialog"
+    namespace: "lse_desktop_experience"
+    description: "Show the Autofill dialog on a display with a focused app"
+    bug: "537821681"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_add_window_decoration_to_all_tasks"
     namespace: "lse_desktop_experience"
     description: "Adds window decorations to all tasks, even if caption is not being shown."
