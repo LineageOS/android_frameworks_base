@@ -35,7 +35,7 @@ import com.android.systemui.accessibility.accessibilitymenu.AccessibilityMenuSer
 import com.android.systemui.accessibility.accessibilitymenu.R;
 import com.android.systemui.accessibility.accessibilitymenu.menu.data.model.A11yMenuShortcut;
 import com.android.systemui.accessibility.accessibilitymenu.menu.ui.view.A11yMenuFooter.A11yMenuFooterCallBack;
-import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.A11yMenuSettingsActivity.A11yMenuPreferenceFragment;
+import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.A11yMenuPreferenceFragment;
 import com.android.systemui.utils.windowmanager.WindowManagerUtils;
 
 import java.util.ArrayList;

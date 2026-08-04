@@ -50,6 +50,8 @@ android_test {
         "SettingsLibPreference-testutils",
         "testables", // For TestableContext
         "mockito-kotlin-nodeps",
+        "mockito-target-extended-minus-junit4",
+        "dexmaker-extended-mockmaker",
         "truth",
         "uiautomator-helpers",
         "junit",
