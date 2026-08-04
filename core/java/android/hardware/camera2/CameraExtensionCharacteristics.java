@@ -619,6 +619,9 @@ public final class CameraExtensionCharacteristics {
             }
 
             public int getConnectionCount(@Extension int extension) {
+                if (!mConnections.containsKey(extension)) {
+                    return 0;
+                }
                 return mConnections.get(extension).mConnectionCount;
             }
 
