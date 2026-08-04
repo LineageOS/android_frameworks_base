@@ -343,18 +343,6 @@ public final class PersonalContextManager {
     }
 
     /**
-     * Callback interface to receive updates when the overall enabled state of the
-     * Personal Context service changes.
-     */
-    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
-    public interface OnPersonalContextEnabledChangedListener {
-        /**
-         * Called when the overall enabled state of the Personal Context service changes.
-         */
-        void onPersonalContextEnabledChanged();
-    }
-
-    /**
      * Callback interface to receive updates when personal context mode for an
      * application changes.
      */
@@ -370,10 +358,10 @@ public final class PersonalContextManager {
 
     private static final class PersonalContextEnabledChangedListenerWrapper {
         final Executor mExecutor;
-        final OnPersonalContextEnabledChangedListener mListener;
+        final Runnable mListener;
 
         PersonalContextEnabledChangedListenerWrapper(
-                Executor executor, OnPersonalContextEnabledChangedListener listener) {
+                Executor executor, Runnable listener) {
             mExecutor = executor;
             mListener = listener;
         }
@@ -406,7 +394,7 @@ public final class PersonalContextManager {
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public void registerOnPersonalContextEnabledChangedListener(
             @NonNull @CallbackExecutor Executor executor,
-            @NonNull OnPersonalContextEnabledChangedListener listener) {
+            @NonNull Runnable listener) {
         requireNonNull(executor, "executor cannot be null");
         requireNonNull(listener, "listener cannot be null");
 
@@ -444,7 +432,7 @@ public final class PersonalContextManager {
      */
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public void unregisterOnPersonalContextEnabledChangedListener(
-            @NonNull OnPersonalContextEnabledChangedListener listener) {
+            @NonNull Runnable listener) {
         requireNonNull(listener, "listener cannot be null");
 
         synchronized (mEnabledChangedListeners) {
@@ -473,8 +461,7 @@ public final class PersonalContextManager {
             copy = new ArrayList<>(mEnabledChangedListeners);
         }
         for (PersonalContextEnabledChangedListenerWrapper wrapper : copy) {
-            wrapper.mExecutor.execute(
-                    () -> wrapper.mListener.onPersonalContextEnabledChanged());
+            wrapper.mExecutor.execute(wrapper.mListener);
         }
     }
 
@@ -487,7 +474,7 @@ public final class PersonalContextManager {
      * @param listener the listener to register
      */
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
-    @RequiresPermission(value = Manifest.permission.QUERY_ALL_PACKAGES, conditional = true)
+    @RequiresNoPermission
     public void registerOnPersonalContextModeChangedListener(
             @NonNull @CallbackExecutor Executor executor,
             @NonNull OnPersonalContextModeChangedListener listener) {
@@ -609,7 +596,7 @@ public final class PersonalContextManager {
      * from including this application.
      */
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
-    @RequiresPermission(value = Manifest.permission.QUERY_ALL_PACKAGES, conditional = true)
+    @RequiresNoPermission
     public boolean isPersonalContextModeEnabled() {
         return isPersonalContextModeEnabled(mContext.getPackageName());
     }
@@ -1274,22 +1261,11 @@ public final class PersonalContextManager {
         }
     }
 
-    /**
-     * Callback to watch for changes to the enabled personal context understanders.
-     */
-    @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
-    public interface UnderstanderCallback {
-        /**
-         * Called when the list of enabled understanders changes.
-         */
-        void onEnabledUnderstandersChanged();
-    }
-
     private static final class UnderstanderCallbackWrapper {
         final Executor mExecutor;
-        final UnderstanderCallback mCallback;
+        final Runnable mCallback;
 
-        UnderstanderCallbackWrapper(Executor executor, UnderstanderCallback callback) {
+        UnderstanderCallbackWrapper(Executor executor, Runnable callback) {
             mExecutor = executor;
             mCallback = callback;
         }
@@ -1299,13 +1275,18 @@ public final class PersonalContextManager {
      * Registers a callback to be notified when the list of enabled personal context understanders
      * changes.
      *
+     * <p>This callback registration does not require any permissions. When notified of a change,
+     * clients can poll the relevant settings (e.g. calling {@link #getEnabledUnderstanders()})
+     * to obtain updated state.
+     *
      * @param executor The executor on which to run the callback.
      * @param callback The callback to register.
      */
     @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    @RequiresNoPermission
     public void registerUnderstanderCallback(
             @NonNull @CallbackExecutor Executor executor,
-            @NonNull UnderstanderCallback callback) {
+            @NonNull Runnable callback) {
         Objects.requireNonNull(executor, "executor cannot be null");
         Objects.requireNonNull(callback, "callback cannot be null");
 
@@ -1339,7 +1320,8 @@ public final class PersonalContextManager {
      * @param callback The callback to unregister.
      */
     @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
-    public void unregisterUnderstanderCallback(@NonNull UnderstanderCallback callback) {
+    @RequiresNoPermission
+    public void unregisterUnderstanderCallback(@NonNull Runnable callback) {
         Objects.requireNonNull(callback, "callback cannot be null");
 
         synchronized (mUnderstanderCallbacks) {
@@ -1370,8 +1352,7 @@ public final class PersonalContextManager {
             callbacksCopy = new ArrayList<>(mUnderstanderCallbacks);
         }
         for (UnderstanderCallbackWrapper wrapper : callbacksCopy) {
-            wrapper.mExecutor.execute(
-                    () -> wrapper.mCallback.onEnabledUnderstandersChanged());
+            wrapper.mExecutor.execute(wrapper.mCallback);
         }
     }
 
