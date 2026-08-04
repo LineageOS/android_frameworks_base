@@ -115,6 +115,8 @@ final class SessionMetrics {
     private boolean mInstallerHasInstallSelfUpdatesPermission = false;
     private boolean mInstallerHasUpdatePackagesWithoutUserActionPermission = false;
 
+    private boolean mInstallerHasSessionAllowedForUnknownSourcePermission = false;
+
     SessionMetrics(Handler handler,
             int sessionId, int userId, int installerUid,
             PackageInstaller.SessionParams params, long createdMillis, long committedMillis,
@@ -309,6 +311,10 @@ final class SessionMetrics {
         mInstallerHasUpdatePackagesWithoutUserActionPermission = hasPermission;
     }
 
+    public void onInstallerHasSessionAllowedForUnknownSourcePermission() {
+        mInstallerHasSessionAllowedForUnknownSourcePermission = true;
+    }
+
     private void reportStats() {
         final long sessionIdleDurationMillis = mCommittedMillis - mCreatedMillis;
         final long sessionCommitDurationMillis = mFinishedMillis - mCommittedMillis;
@@ -398,7 +404,8 @@ final class SessionMetrics {
                         mInstallerHasRequestInstallPackagesPermission, // 60
                         mInstallerHasInstallPackageUpdatesPermission, // 61
                         mInstallerHasInstallSelfUpdatesPermission, // 62
-                        mInstallerHasUpdatePackagesWithoutUserActionPermission // 63
+                        mInstallerHasUpdatePackagesWithoutUserActionPermission, // 63
+                        mInstallerHasSessionAllowedForUnknownSourcePermission // 64
                         )
         );
     }
