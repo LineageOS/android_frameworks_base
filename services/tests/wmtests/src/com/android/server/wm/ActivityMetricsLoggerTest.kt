@@ -18,13 +18,14 @@ package com.android.server.wm
 
 import android.app.ActivityManager.START_SUCCESS
 import android.app.ActivityOptions
+import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
 import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
 import android.content.pm.ActivityInfo
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.Presubmit
 import android.util.ArrayMap
 import androidx.test.filters.SmallTest
 import com.android.server.wm.ActivityMetricsLogger.LaunchingState
+import com.android.server.wm.ActivityMetricsLogger.MULTI_WINDOW_LAUNCH_TYPE_APP_PAIR
 import com.android.server.wm.ActivityTaskManagerInternal.APP_TRANSITION_WINDOWS_DRAWN
 import com.android.server.wm.WindowTestsBase.ActivityBuilder.DEFAULT_FAKE_UID
 import com.google.common.truth.Truth.assertWithMessage
@@ -189,6 +190,67 @@ class ActivityMetricsLoggerTest : WindowTestsBase() {
         assertWithMessage("New transition launch after transition starting must return a new state")
             .that(finalLaunchingState)
             .isNotEqualTo(interLaunchingState)
+    }
+
+    @Test
+    fun testNotifyActivityLaunched_splitPairLaunch_marksMultiWindowLaunchType() {
+        val homeActivity = createActivityRecord(rootHomeTask)
+
+        // Make two adjacent root tasks, note that ActivityMetricsLogger depends on the adjacent
+        // roots to determine whether we are launching in split (and not just two launching leafs).
+        val primaryLeafTask = TaskBuilder(mSupervisor)
+            .setTaskDisplayArea(mDisplayContent.defaultTaskDisplayArea)
+            .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+            .setActivityType(ACTIVITY_TYPE_STANDARD)
+            .setOnTop(true)
+            .setCreateParentTask(true)
+            .build()
+        val primaryRootTask = primaryLeafTask.rootTask!!
+        val secondaryLeafTask = TaskBuilder(mSupervisor)
+            .setTaskDisplayArea(mDisplayContent.defaultTaskDisplayArea)
+            .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+            .setActivityType(ACTIVITY_TYPE_STANDARD)
+            .setOnTop(true)
+            .setCreateParentTask(true)
+            .build()
+        val secondaryRootTask = secondaryLeafTask.rootTask!!
+        primaryRootTask.setAdjacentTaskFragments(
+            TaskFragment.AdjacentSet(
+                primaryRootTask,
+                secondaryRootTask
+            )
+        )
+
+        // Create two leaf task activities with different UIDs to ensure that ActivityMetricsLogger
+        // won't consider them to be compatible to be coalesced.
+        val primaryActivity = ActivityBuilder(mDisplayContent.mWmService.mAtmService)
+            .setTask(primaryLeafTask)
+            .setOnTop(true)
+            .setUid(10000)
+            .build()
+        val secondaryActivity = ActivityBuilder(mDisplayContent.mWmService.mAtmService)
+            .setTask(secondaryLeafTask)
+            .setOnTop(true)
+            .setUid(10001)
+            .build()
+
+        // Launch both activities.
+        val launchingState1 =
+            metricsLogger.notifyActivityLaunching(caller = homeActivity, target = primaryActivity)
+        metricsLogger.notifyActivityLaunched(launchingState1, launched = primaryActivity)
+        val launchingState2 =
+            metricsLogger.notifyActivityLaunching(caller = homeActivity, target = secondaryActivity)
+        metricsLogger.notifyActivityLaunched(launchingState2, launched = secondaryActivity)
+
+        val snapshot1 = metricsLogger.notifyWindowsDrawn(primaryActivity)
+        val snapshot2 = metricsLogger.notifyWindowsDrawn(secondaryActivity)
+
+        assertWithMessage("First activity in split pair launch should be marked as app pair")
+            .that(snapshot1?.multiWindowLaunchType)
+            .isEqualTo(MULTI_WINDOW_LAUNCH_TYPE_APP_PAIR)
+        assertWithMessage("Second activity in split pair launch should be marked as app pair")
+            .that(snapshot2?.multiWindowLaunchType)
+            .isEqualTo(MULTI_WINDOW_LAUNCH_TYPE_APP_PAIR)
     }
 
     private fun ActivityMetricsLogger.notifyActivityLaunching(
