@@ -22,10 +22,13 @@ import android.os.CombinedVibration;
 import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.VibratorInfo;
+import android.os.vibrator.Flags;
 import android.os.vibrator.PrebakedSegment;
 import android.os.vibrator.VibrationEffectSegment;
 import android.util.SparseArray;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
 import java.util.function.IntFunction;
@@ -115,11 +118,90 @@ final class HalVibration extends Vibration {
         }
 
         if (!mEffectToPlay.equals(adaptedEffect)) {
+            if (Flags.fixClickFallbackAmplitudeIssue()) {
+                reportPrebakedFallbacks(mEffectToPlay, adaptedEffect);
+            }
             mEffectToPlay = adaptedEffect;
         }
         // No need to update fallback effects, they are already configured per device.
 
         return true;
+    }
+
+    /**
+     * Reports perform attempts for prebaked effects that were replaced by offline fallback adapters
+     * during device adaptation.
+     *
+     * <p>When a {@link PrebakedSegment} is not supported natively by the vibrator HAL, the {@link
+     * CombinedVibration.VibratorAdapter} replaces it offline with fallback step/waveform segments.
+     * As a result, {@link PerformPrebakedVibratorStep} will never be instantiated during vibration
+     * execution and cannot report the HAL perform attempt.
+     *
+     * <p>We only log prebaked segments present in {@code before} that are <b>absent</b> from {@code
+     * after}:
+     *
+     * <ul>
+     *   <li>If a segment is absent from {@code after}, it was replaced offline by a fallback
+     *       adapter. Reporting it here with {@code halResult = 0} increments {@code
+     *       halPerformCount} and registers the effect as unsupported in {@code VibrationStats}.
+     *   <li>If a segment remains in {@code after}, it is natively supported by HAL and will be
+     *       performed at runtime by {@link PerformPrebakedVibratorStep}, which will report its own
+     *       result. Logging it here as well would cause double-counting.
+     * </ul>
+     *
+     * <p>Note on collection choice and matching:
+     * <ul>
+     *   <li>We use {@link List} instead of {@link java.util.Set} to avoid deduplicating identical
+     *       segments in repeating sequences (e.g. multiple consecutive CLICKs). This ensures every
+     *       attempted fallback in the sequence is counted in {@code VibrationStats}.
+     *   <li>In {@link DeviceAdapter}, HAL support is evaluated per effect ID via {@code
+     *       isEffectSupported(effectId)}. Therefore, all identical segments of a given effect ID
+     *       are either preserved together or replaced together (all-or-nothing), making {@code
+     *       contains()} sufficient to determine if an effect fell back.
+     * </ul>
+     */
+    private void reportPrebakedFallbacks(CombinedVibration before, CombinedVibration after) {
+        List<PrebakedSegment> prebakedInBefore = getPrebakedSegments(before);
+        if (prebakedInBefore.isEmpty()) {
+            return;
+        }
+        List<PrebakedSegment> prebakedInAfter = getPrebakedSegments(after);
+        for (int i = 0; i < prebakedInBefore.size(); i++) {
+            PrebakedSegment segment = prebakedInBefore.get(i);
+            // Only report segments that were replaced (absent in after) to prevent double-logging
+            // segments that remain in after and will be reported by PerformPrebakedVibratorStep
+            // later. Because DeviceAdapter adapts effects per effect ID, all identical segments
+            // are either preserved or replaced together.
+            if (!prebakedInAfter.contains(segment)) {
+                stats.reportPerformEffect(/* halResult= */ 0, segment);
+            }
+        }
+    }
+
+    private static List<PrebakedSegment> getPrebakedSegments(CombinedVibration vibration) {
+        List<PrebakedSegment> result = new ArrayList<>();
+        if (vibration instanceof CombinedVibration.Mono mono) {
+            VibrationEffect effect = mono.getEffect();
+            if (effect instanceof VibrationEffect.Composed composed) {
+                for (VibrationEffectSegment segment : composed.getSegments()) {
+                    if (segment instanceof PrebakedSegment prebaked) {
+                        result.add(prebaked);
+                    }
+                }
+            }
+        } else if (vibration instanceof CombinedVibration.Stereo stereo) {
+            SparseArray<VibrationEffect> effects = stereo.getEffects();
+            for (int i = 0; i < effects.size(); i++) {
+                if (effects.valueAt(i) instanceof VibrationEffect.Composed composed) {
+                    for (VibrationEffectSegment segment : composed.getSegments()) {
+                        if (segment instanceof PrebakedSegment prebaked) {
+                            result.add(prebaked);
+                        }
+                    }
+                }
+            }
+        }
+        return result;
     }
 
     /** Return the effect that should be played by this vibration. */
