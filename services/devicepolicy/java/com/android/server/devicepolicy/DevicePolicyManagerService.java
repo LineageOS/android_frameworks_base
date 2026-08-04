@@ -18598,13 +18598,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     /**
-     * Returns true if the caller has the authority to manage device-wide security logging.
+     * Returns true if the caller has the authority to manage device-wide security logging under
+     * the policy streamlining framework (when
+     * {@link Flags#policyStreamliningSecurityLoggingEnabled()} is enabled).
      */
     private boolean hasDeviceWideSecurityLoggingCapabilities(CallerIdentity caller) {
-        return isCallerDevicePolicyManagementRoleHolder(caller)
-                || isCallerDeviceControllerRoleHolder(caller)
-                || mDeviceAdmins.isDefaultDeviceOwner(caller)
-                || mDeviceAdmins.isProfileOwnerOfOrganizationOwnedDevice(caller);
+        return mPermissions.hasPermission(MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING, caller);
     }
 
     private boolean isSecurityLoggingEnabledInternal(
