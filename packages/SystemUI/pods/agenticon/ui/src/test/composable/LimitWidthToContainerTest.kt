@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.ui.composable
 
+import android.graphics.Rect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
@@ -38,9 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
-import com.android.systemui.common.ui.compose.windowinsets.DisplayCutout
-import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -48,32 +46,24 @@ import org.junit.runner.RunWith
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-class LimitWidthToCutoutTest : SysuiTestCase() {
+class LimitWidthToContainerTest : SysuiTestCase() {
     @get:Rule val composeTestRule = createComposeRule()
 
     @Test
-    fun limitWidthToCutout_capsWidthAtCenteredCutout_ltr() {
-        val mockCutout =
-            DisplayCutout(
-                left = 100,
-                top = 0,
-                right = 200,
-                bottom = 50,
-                location = CutoutLocation.CENTER,
-            )
+    fun limitWidthToContainer_capsWidthAtcontainerBounds_ltr() {
+        // Choose a non-0 left value to verify that the left value isn't taken into account
+        val containerBounds = Rect(10, 0, 90, 50)
 
         composeTestRule.setContent {
             CompositionLocalProvider(
-                // Use 1f density so that the DisplayCutout px values match the Composable dp values
                 LocalDensity provides Density(1f),
-                LocalDisplayCutout provides { mockCutout },
                 LocalLayoutDirection provides LayoutDirection.Ltr,
             ) {
                 Box(Modifier.width(300.dp)) {
                     Box(
                         Modifier.padding(start = 20.dp)
                             .align(Alignment.CenterStart)
-                            .limitWidthToCutout { mockCutout }
+                            .limitWidthToContainer(containerBounds)
                             .width(200.dp)
                             .testTag(TEST_TAG)
                     )
@@ -83,31 +73,26 @@ class LimitWidthToCutoutTest : SysuiTestCase() {
 
         val bounds = composeTestRule.onNodeWithTag(TEST_TAG).getUnclippedBoundsInRoot()
         val widthDp = bounds.right - bounds.left
-        assertThat(widthDp).isEqualTo(80.dp)
+        // 20dp (padding) --> 90dp (container bounds right) = 70.dp
+        assertThat(widthDp).isEqualTo(70.dp)
     }
 
     @Test
-    fun limitWidthToCutout_capsWidthAtCenteredCutout_rtl() {
-        val mockCutout =
-            DisplayCutout(
-                left = 100,
-                top = 0,
-                right = 200,
-                bottom = 50,
-                location = CutoutLocation.CENTER,
-            )
+    fun limitWidthToContainer_capsWidthAtcontainerBounds_rtl() {
+        val outerWidth = 300.dp
+        // Choose a right value < 300 to verify that the right value isn't taken into account
+        val containerBounds = Rect(200, 0, 290, 50)
 
         composeTestRule.setContent {
             CompositionLocalProvider(
                 LocalDensity provides Density(1f),
-                LocalDisplayCutout provides { mockCutout },
                 LocalLayoutDirection provides LayoutDirection.Rtl,
             ) {
-                Box(Modifier.width(300.dp)) {
+                Box(Modifier.width(outerWidth)) {
                     Box(
                         Modifier.padding(start = 20.dp)
                             .align(Alignment.CenterStart)
-                            .limitWidthToCutout { mockCutout }
+                            .limitWidthToContainer(containerBounds)
                             .width(200.dp)
                             .testTag(TEST_TAG)
                     )
@@ -117,31 +102,24 @@ class LimitWidthToCutoutTest : SysuiTestCase() {
 
         val bounds = composeTestRule.onNodeWithTag(TEST_TAG).getUnclippedBoundsInRoot()
         val widthDp = bounds.right - bounds.left
+        // 280dp (300dp - 20dp padding) --> 200dp (container bounds left) = 80.dp
         assertThat(widthDp).isEqualTo(80.dp)
     }
 
     @Test
-    fun limitWidthToCutout_smallerThanCutoutLocation_ltr() {
-        val mockCutout =
-            DisplayCutout(
-                left = 100,
-                top = 0,
-                right = 200,
-                bottom = 50,
-                location = CutoutLocation.CENTER,
-            )
+    fun limitWidthToContainer_smallerThanContainerBounds_ltr() {
+        val containerBounds = Rect(0, 0, 200, 50)
 
         composeTestRule.setContent {
             CompositionLocalProvider(
                 LocalDensity provides Density(1f),
-                LocalDisplayCutout provides { mockCutout },
                 LocalLayoutDirection provides LayoutDirection.Ltr,
             ) {
                 Box(Modifier.width(300.dp)) {
                     Box(
                         Modifier.padding(start = 20.dp)
                             .align(Alignment.CenterStart)
-                            .limitWidthToCutout { mockCutout }
+                            .limitWidthToContainer(containerBounds)
                             .width(50.dp)
                             .testTag(TEST_TAG)
                     )
@@ -155,27 +133,19 @@ class LimitWidthToCutoutTest : SysuiTestCase() {
     }
 
     @Test
-    fun limitWidthToCutout_smallerThanCutoutLocation_rtl() {
-        val mockCutout =
-            DisplayCutout(
-                left = 100,
-                top = 0,
-                right = 200,
-                bottom = 50,
-                location = CutoutLocation.CENTER,
-            )
+    fun limitWidthToContainer_smallerThanContainerBounds_rtl() {
+        val containerBounds = Rect(0, 0, 200, 50)
 
         composeTestRule.setContent {
             CompositionLocalProvider(
                 LocalDensity provides Density(1f),
-                LocalDisplayCutout provides { mockCutout },
                 LocalLayoutDirection provides LayoutDirection.Rtl,
             ) {
                 Box(Modifier.width(300.dp)) {
                     Box(
                         Modifier.padding(start = 20.dp)
                             .align(Alignment.CenterStart)
-                            .limitWidthToCutout { mockCutout }
+                            .limitWidthToContainer(containerBounds)
                             .width(50.dp)
                             .testTag(TEST_TAG)
                     )
@@ -189,26 +159,18 @@ class LimitWidthToCutoutTest : SysuiTestCase() {
     }
 
     @Test
-    fun limitWidthToCutout_noCutout_doesNotCapWidth() {
-        val mockCutout =
-            DisplayCutout(
-                left = 100,
-                top = 0,
-                right = 200,
-                bottom = 50,
-                location = CutoutLocation.NONE,
-            )
+    fun limitWidthToContainer_emptyBounds_doesNotCapWidth_ltr() {
+        val emptyBounds = Rect()
 
         composeTestRule.setContent {
             CompositionLocalProvider(
                 LocalDensity provides Density(1f),
-                LocalDisplayCutout provides { mockCutout },
                 LocalLayoutDirection provides LayoutDirection.Ltr,
             ) {
                 Box(Modifier.width(300.dp)) {
                     Box(
                         Modifier.padding(end = 20.dp)
-                            .limitWidthToCutout { mockCutout }
+                            .limitWidthToContainer(emptyBounds)
                             .width(150.dp)
                             .testTag(TEST_TAG)
                     )
@@ -222,26 +184,18 @@ class LimitWidthToCutoutTest : SysuiTestCase() {
     }
 
     @Test
-    fun limitWidthToCutout_cutoutLocationLeft_doesNotCapWidth() {
-        val mockCutout =
-            DisplayCutout(
-                left = 100,
-                top = 0,
-                right = 200,
-                bottom = 50,
-                location = CutoutLocation.LEFT,
-            )
+    fun limitWidthToContainer_emptyBounds_doesNotCapWidth_rtl() {
+        val emptyBounds = Rect()
 
         composeTestRule.setContent {
             CompositionLocalProvider(
                 LocalDensity provides Density(1f),
-                LocalDisplayCutout provides { mockCutout },
-                LocalLayoutDirection provides LayoutDirection.Ltr,
+                LocalLayoutDirection provides LayoutDirection.Rtl,
             ) {
                 Box(Modifier.width(300.dp)) {
                     Box(
                         Modifier.padding(end = 20.dp)
-                            .limitWidthToCutout { mockCutout }
+                            .limitWidthToContainer(emptyBounds)
                             .width(150.dp)
                             .testTag(TEST_TAG)
                     )
@@ -255,60 +209,20 @@ class LimitWidthToCutoutTest : SysuiTestCase() {
     }
 
     @Test
-    fun limitWidthToCutout_cutoutLocationRight_doesNotCapWidth() {
-        val mockCutout =
-            DisplayCutout(
-                left = 100,
-                top = 0,
-                right = 200,
-                bottom = 50,
-                location = CutoutLocation.RIGHT,
-            )
+    fun limitWidthToContainer_capsWidthWithIntrinsicMax_ltr() {
+        // Choose a non-0 left value to verify that the left value isn't taken into account
+        val containerBounds = Rect(10, 0, 100, 50)
 
         composeTestRule.setContent {
             CompositionLocalProvider(
                 LocalDensity provides Density(1f),
-                LocalDisplayCutout provides { mockCutout },
-                LocalLayoutDirection provides LayoutDirection.Ltr,
-            ) {
-                Box(Modifier.width(300.dp)) {
-                    Box(
-                        Modifier.padding(end = 20.dp)
-                            .limitWidthToCutout { mockCutout }
-                            .width(150.dp)
-                            .testTag(TEST_TAG)
-                    )
-                }
-            }
-        }
-
-        val bounds = composeTestRule.onNodeWithTag(TEST_TAG).getUnclippedBoundsInRoot()
-        val widthDp = bounds.right - bounds.left
-        assertThat(widthDp).isEqualTo(150.dp)
-    }
-
-    @Test
-    fun limitWidthToCutout_capsWidthWithIntrinsicMax() {
-        val mockCutout =
-            DisplayCutout(
-                left = 100,
-                top = 0,
-                right = 200,
-                bottom = 50,
-                location = CutoutLocation.CENTER,
-            )
-
-        composeTestRule.setContent {
-            CompositionLocalProvider(
-                LocalDensity provides Density(1f),
-                LocalDisplayCutout provides { mockCutout },
                 LocalLayoutDirection provides LayoutDirection.Ltr,
             ) {
                 Box(Modifier.width(300.dp)) {
                     Box(
                         Modifier.padding(start = 20.dp)
                             .align(Alignment.CenterStart)
-                            .limitWidthToCutout { mockCutout }
+                            .limitWidthToContainer(containerBounds)
                             .width(IntrinsicSize.Max)
                             .testTag(TEST_TAG)
                     ) {
@@ -320,33 +234,57 @@ class LimitWidthToCutoutTest : SysuiTestCase() {
 
         val bounds = composeTestRule.onNodeWithTag(TEST_TAG).getUnclippedBoundsInRoot()
         val widthDp = bounds.right - bounds.left
+        // 100dp (container bounds right) - 20dp (padding start) = 80.dp, even though inner Box is
+        // larger
         assertThat(widthDp).isEqualTo(80.dp)
     }
 
     @Test
-    fun limitWidthToCutout_centerCutoutLeftChanges_recalculatesWidth() {
-        var mockCutout by
-            mutableStateOf(
-                DisplayCutout(
-                    left = 100,
-                    top = 0,
-                    right = 200,
-                    bottom = 50,
-                    location = CutoutLocation.CENTER,
-                )
-            )
+    fun limitWidthToContainer_capsWidthWithIntrinsicMax_rtl() {
+        val outerWidth = 300.dp
+        // Choose a right value < 300 to verify that the right value isn't taken into account
+        val containerBounds = Rect(230, 0, 290, 50)
 
         composeTestRule.setContent {
             CompositionLocalProvider(
                 LocalDensity provides Density(1f),
-                LocalDisplayCutout provides { mockCutout },
+                LocalLayoutDirection provides LayoutDirection.Rtl,
+            ) {
+                Box(Modifier.width(outerWidth)) {
+                    Box(
+                        Modifier.padding(start = 20.dp)
+                            .align(Alignment.CenterStart)
+                            .limitWidthToContainer(containerBounds)
+                            .width(IntrinsicSize.Max)
+                            .testTag(TEST_TAG)
+                    ) {
+                        Box(Modifier.width(200.dp))
+                    }
+                }
+            }
+        }
+
+        val bounds = composeTestRule.onNodeWithTag(TEST_TAG).getUnclippedBoundsInRoot()
+        val widthDp = bounds.right - bounds.left
+        // 280dp (300dp - 20dp padding start) - 230dp (container bounds left) = 50.dp, even though
+        // inner Box is larger
+        assertThat(widthDp).isEqualTo(50.dp)
+    }
+
+    @Test
+    fun limitWidthToContainer_containerBoundsRightChanges_recalculatesWidth_ltr() {
+        var containerBounds by mutableStateOf(Rect(0, 0, 100, 50))
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalDensity provides Density(1f),
                 LocalLayoutDirection provides LayoutDirection.Ltr,
             ) {
                 Box(Modifier.width(300.dp)) {
                     Box(
                         Modifier.padding(start = 20.dp)
                             .align(Alignment.CenterStart)
-                            .limitWidthToCutout { mockCutout }
+                            .limitWidthToContainer(containerBounds)
                             .width(200.dp)
                             .testTag(TEST_TAG)
                     )
@@ -358,24 +296,53 @@ class LimitWidthToCutoutTest : SysuiTestCase() {
         val initialWidth = initialBounds.right - initialBounds.left
         assertThat(initialWidth).isEqualTo(80.dp)
 
-        composeTestRule.runOnUiThread {
-            mockCutout =
-                DisplayCutout(
-                    left = 150,
-                    top = 0,
-                    right = 250,
-                    bottom = 50,
-                    location = CutoutLocation.CENTER,
-                )
-        }
+        // WHEN the right side gets 50dp smaller
+        composeTestRule.runOnUiThread { containerBounds = Rect(0, 0, 150, 50) }
         composeTestRule.waitForIdle()
 
+        // THEN the composable's width also increases by 50dp
+        val updatedBounds = composeTestRule.onNodeWithTag(TEST_TAG).getUnclippedBoundsInRoot()
+        val updatedWidth = updatedBounds.right - updatedBounds.left
+        assertThat(updatedWidth).isEqualTo(130.dp)
+    }
+
+    @Test
+    fun limitWidthToContainer_containerBoundsLeftChanges_recalculatesWidth_rtl() {
+        val itemWidth = 300.dp
+        var containerBounds by mutableStateOf(Rect(100, 0, 300, 50))
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalDensity provides Density(1f),
+                LocalLayoutDirection provides LayoutDirection.Rtl,
+            ) {
+                Box(Modifier.width(itemWidth)) {
+                    Box(
+                        Modifier.padding(start = 20.dp)
+                            .align(Alignment.CenterStart)
+                            .limitWidthToContainer(containerBounds)
+                            .width(200.dp)
+                            .testTag(TEST_TAG)
+                    )
+                }
+            }
+        }
+
+        val initialBounds = composeTestRule.onNodeWithTag(TEST_TAG).getUnclippedBoundsInRoot()
+        val initialWidth = initialBounds.right - initialBounds.left
+        assertThat(initialWidth).isEqualTo(180.dp)
+
+        // WHEN the left side gets 50dp bigger
+        composeTestRule.runOnUiThread { containerBounds = Rect(150, 0, 300, 50) }
+        composeTestRule.waitForIdle()
+
+        // THEN the composable's width also decreases by 50dp
         val updatedBounds = composeTestRule.onNodeWithTag(TEST_TAG).getUnclippedBoundsInRoot()
         val updatedWidth = updatedBounds.right - updatedBounds.left
         assertThat(updatedWidth).isEqualTo(130.dp)
     }
 
     companion object {
-        private const val TEST_TAG = "whisper_test_tag"
+        private const val TEST_TAG = "inner_box_test_tag"
     }
 }

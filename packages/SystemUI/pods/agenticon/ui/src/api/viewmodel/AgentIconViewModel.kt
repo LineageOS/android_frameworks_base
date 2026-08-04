@@ -33,6 +33,9 @@ interface AgentIconViewModel {
     /** View model for the [AgentIconStl.Scenes.ShortWhisper] scene. */
     val shortWhisperSceneViewModel: ShortWhisperSceneViewModel
 
+    /** The bounds of the home status bar's start side container. Backed by snapshot state. */
+    var startSideContainerBounds: Rect
+
     /**
      * Updates the on-screen bounds of the agent state icon UI in screen pixels for the given
      * display. Use `null` for [bounds] if the agent state icon UI is completely disabled on the

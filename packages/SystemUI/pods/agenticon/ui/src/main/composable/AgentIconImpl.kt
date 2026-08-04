@@ -199,7 +199,7 @@ private fun AgentUi(
                 ),
         ) {
             ShortWhisperScene(
-                viewModel.shortWhisperSceneViewModel,
+                agentIconViewModel = viewModel,
                 modifier = Modifier.padding(start = insetStart),
             )
         }
