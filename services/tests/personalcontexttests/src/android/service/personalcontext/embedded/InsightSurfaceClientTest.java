@@ -33,6 +33,7 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Color;
+import android.os.Bundle;
 import android.os.RemoteException;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.hint.ContextHint;
@@ -308,6 +309,49 @@ public class InsightSurfaceClientTest {
                         .build();
 
         assertThat(client.getReceivers()).containsExactly(receiver);
+    }
+
+    /**
+     * Verifies that when no extras bundle is set on the builder,
+     * {@link InsightSurfaceClient#getExtras()}
+     * defaults to an empty {@link Bundle}.
+     */
+    @Test
+    public void testInsightSurfaceClientCreation_defaultExtras() {
+        final InsightSurfaceClient client =
+                new InsightSurfaceClient.Builder(mContext).build();
+
+        assertThat(client.getExtras().isEmpty()).isTrue();
+    }
+
+    /**
+     * Verifies that extra configuration data provided via
+     * {@link InsightSurfaceClient.Builder#setExtras(Bundle)}
+     * is correctly stored and returned by {@link InsightSurfaceClient#getExtras()}.
+     */
+    @Test
+    public void testInsightSurfaceClientCreation_withExtras() {
+        final Bundle extras = new Bundle();
+        extras.putString("key_test", "value_test");
+
+        final InsightSurfaceClient client =
+                new InsightSurfaceClient.Builder(mContext)
+                        .setExtras(extras)
+                        .build();
+
+        assertThat(client.getExtras().getString("key_test")).isEqualTo("value_test");
+    }
+
+    /**
+     * Verifies that passing a {@code null} {@link Bundle} to
+     * {@link InsightSurfaceClient.Builder#setExtras(Bundle)}
+     * throws a {@link NullPointerException}.
+     */
+    @Test
+    public void testInsightSurfaceClientBuilder_nullExtrasThrows() {
+        assertThrows(
+                NullPointerException.class,
+                () -> new InsightSurfaceClient.Builder(mContext).setExtras(null));
     }
 
     @Test
