@@ -40,6 +40,9 @@
     <!-- Whether to use deadzone with nav bar -->
     <bool name="config_useDeadZone">true</bool>
 
+    <!-- Whether the keyguard surface behind animation is enabled. -->
+    <bool name="config_keyguardSurfaceBehindAnimationEnabled">true</bool>
+
     <!-- Whether to ignore mouse swipes/gestures in the scene container. -->
     <bool name="config_ignoreMouseSwipeInSceneContainer">false</bool>
 

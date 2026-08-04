@@ -24,6 +24,7 @@ import com.android.systemui.coroutines.collectValues
 import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.FakeKeyguardTransitionRepository
+import com.android.systemui.keyguard.data.repository.fakeKeyguardSurfaceBehindRepository
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.shared.model.BiometricUnlockSource
 import com.android.systemui.keyguard.shared.model.KeyguardState
@@ -152,6 +153,32 @@ class KeyguardSurfaceBehindInteractorTest : SysuiTestCase() {
                 { it == KeyguardSurfaceBehindModel(alpha = 1f) },
             )
         }
+
+    @Test
+    @DisableSceneContainer
+    fun testSurfaceBehindModel_whenAnimationDisabled() = testScope.runTest {
+        val repository = kosmos.fakeKeyguardSurfaceBehindRepository
+        repository.isKeyguardSurfaceBehindAnimationEnabled = false
+
+        val values by collectValues(underTest.viewParams)
+        runCurrent()
+
+        transitionRepository.sendTransitionStep(
+            TransitionStep(
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.GONE,
+                transitionState = TransitionState.STARTED,
+            )
+        )
+        runCurrent()
+
+        values.assertValuesMatch(
+            { it == KeyguardSurfaceBehindModel(alpha = 0f) },
+            // When surface behind animation is disabled, return alpha = 1f directly without
+            // translation.
+            { it == KeyguardSurfaceBehindModel(alpha = 1f) },
+        )
+    }
 
     @Test
     @DisableSceneContainer

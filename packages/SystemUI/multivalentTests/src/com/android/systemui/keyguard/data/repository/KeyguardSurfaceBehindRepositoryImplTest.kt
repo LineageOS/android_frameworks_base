@@ -37,7 +37,7 @@ class KeyguardSurfaceBehindRepositoryImplTest : SysuiTestCase() {
 
     @Before
     fun setUp() {
-        underTest = KeyguardSurfaceBehindRepositoryImpl()
+        underTest = KeyguardSurfaceBehindRepositoryImpl(context.resources)
     }
 
     @Test
