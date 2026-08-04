@@ -96,6 +96,7 @@ constructor(
         modifier: Modifier,
         viewModel: DeviceEntryOverlayViewModel,
         coroutineContext: CoroutineContext,
+        onHideOverlayFinished: () -> Unit,
     ) {
         AlternateBouncerContent(
             alternateBouncerViewModel = viewModel as AlternateBouncerViewModel,
