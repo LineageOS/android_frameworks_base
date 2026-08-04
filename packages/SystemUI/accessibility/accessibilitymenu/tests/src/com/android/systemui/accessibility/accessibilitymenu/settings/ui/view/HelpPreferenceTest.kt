@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.accessibility.accessibilitymenu.settings
+package com.android.systemui.accessibility.accessibilitymenu.settings.ui.view
 
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -25,7 +25,6 @@ import android.testing.TestableContext
 import androidx.core.net.toUri
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.systemui.accessibility.accessibilitymenu.R
-import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.HelpPreference
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Rule

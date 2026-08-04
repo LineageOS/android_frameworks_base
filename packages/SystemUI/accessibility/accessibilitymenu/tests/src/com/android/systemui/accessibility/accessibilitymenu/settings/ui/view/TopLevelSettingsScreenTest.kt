@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.accessibility.accessibilitymenu.settings
+package com.android.systemui.accessibility.accessibilitymenu.settings.ui.view
 
 import android.content.ComponentName
 import android.content.Context
@@ -27,8 +27,6 @@ import com.android.settingslib.metadata.PreferenceScreenRegistry
 import com.android.settingslib.metadata.preferencesapi.adapter.ApiAdapterUtils
 import com.android.systemui.accessibility.accessibilitymenu.R
 import com.android.systemui.accessibility.accessibilitymenu.settings.data.PreferenceRepositoryImpl
-import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.A11yMenuSettingsActivity
-import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.TopLevelSettingsScreen
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test

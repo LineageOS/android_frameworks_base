@@ -14,10 +14,9 @@
  * limitations under the License.
  */
 
-package com.android.systemui.accessibility.accessibilitymenu.settings
+package com.android.systemui.accessibility.accessibilitymenu.settings.ui.view
 
 import com.android.systemui.accessibility.accessibilitymenu.R
-import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.LargeButtonPreference
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
