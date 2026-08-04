@@ -309,6 +309,7 @@ fun Headline(
                                 onItemLongClicked = viewModel::onItemLongClicked,
                                 onDotClicked = { sceneState.animateOrSnapTo(it.key.toSceneKey()) },
                                 iconViewStore = viewModel::iconView,
+                                cameraProtectionBounds = viewModel.cameraProtectionBounds,
                             )
                         }
                     }
@@ -456,6 +457,7 @@ private fun ContentScope.HeadlineItemScene(
     onItemLongClicked: (HeadlineItemViewModel) -> Unit,
     onDotClicked: (HeadlineItemViewModel) -> Unit,
     iconViewStore: (key: String) -> ImageView?,
+    cameraProtectionBounds: android.graphics.Rect?,
     modifier: Modifier = Modifier,
 ) {
     // STL won't have overscroll if there's only one scene available, so we add a scrollable
@@ -516,6 +518,7 @@ private fun ContentScope.HeadlineItemScene(
                             isReversed = true,
                         )
                     },
+                    cameraProtectionBounds = cameraProtectionBounds,
                 )
             }
         }
@@ -633,6 +636,7 @@ private fun DotIndicator(
 private fun HeadlinePillContentsLayout(
     startContent: @Composable () -> Unit,
     endContent: @Composable () -> Unit,
+    cameraProtectionBounds: android.graphics.Rect? = null,
     modifier: Modifier = Modifier,
 ) {
     Layout(modifier = modifier, contents = listOf(startContent, endContent)) {
@@ -645,27 +649,39 @@ private fun HeadlinePillContentsLayout(
         check(constraints.hasBoundedHeight) { "HeadlinePill should have a maxHeight" }
 
         val horizontalPadding = HeadlineHorizontalPadding.roundToPx()
-        val centerSize = constraints.maxHeight
+        val centerPadding =
+            if (cameraProtectionBounds != null && !cameraProtectionBounds.isEmpty) {
+                ((cameraProtectionBounds.width() - constraints.maxHeight) / 2).coerceAtLeast(0)
+            } else if (cameraProtectionBounds != null) {
+                2.dp.roundToPx()
+            } else {
+                0
+            }
+        val centerSize = constraints.maxHeight + centerPadding * 2
         val maxChildWidth =
             ((constraints.maxWidth - centerSize) / 2 - horizontalPadding).coerceAtLeast(0)
         val minChildWidth =
-            (centerSize - DotIndicatorSize.roundToPx() / 2).coerceIn(0, maxChildWidth)
+            (constraints.maxHeight - DotIndicatorSize.roundToPx() / 2).coerceIn(0, maxChildWidth)
         val childConstraints =
-            Constraints(minWidth = minChildWidth, maxWidth = maxChildWidth, maxHeight = centerSize)
+            Constraints(
+                minWidth = minChildWidth,
+                maxWidth = maxChildWidth,
+                maxHeight = constraints.maxHeight,
+            )
         val startPlaceable = measurables[0][0].measure(childConstraints)
         val endPlaceable = measurables[1][0].measure(childConstraints)
 
         val width =
             centerSize + horizontalPadding * 2 + maxOf(startPlaceable.width, endPlaceable.width) * 2
 
-        layout(width, centerSize) {
+        layout(width, constraints.maxHeight) {
             startPlaceable.placeRelative(
                 horizontalPadding,
-                (centerSize - startPlaceable.height) / 2,
+                (constraints.maxHeight - startPlaceable.height) / 2,
             )
             endPlaceable.placeRelative(
                 width - endPlaceable.width - horizontalPadding,
-                (centerSize - endPlaceable.height) / 2,
+                (constraints.maxHeight - endPlaceable.height) / 2,
             )
         }
     }

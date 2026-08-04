@@ -16,9 +16,11 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
+import android.content.Context
 import android.widget.ImageView
 import androidx.compose.runtime.getValue
 import com.android.systemui.animation.Expandable
+import com.android.systemui.camera.domain.interactor.CameraProtectionInteractor
 import com.android.systemui.common.shared.model.Text.Loaded
 import com.android.systemui.common.shared.model.asIcon
 import com.android.systemui.display.dagger.DisplayAware
@@ -50,6 +52,7 @@ import kotlinx.coroutines.launch
 class DisplayAwareHeadlineViewModelImpl
 @AssistedInject
 constructor(
+    @DisplayAware private val context: Context,
     @field:DisplayId @DisplayAware thisDisplayId: Int,
     @DisplayAware private val adapter: HeadlineItemsAdapter,
     @DisplayAware private val displayStateInteractor: DisplayStateInteractor,
@@ -57,12 +60,20 @@ constructor(
     private val delegateViewModel: MutableHeadlineViewModel,
     private val briefsInteractor: NotificationBriefsInteractor,
     private val shadeInteractor: ShadeInteractor,
+    private val cameraProtectionInteractor: CameraProtectionInteractor,
 ) : HeadlineViewModel by delegateViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     override val format: HeadlineFormat by
         displayStateInteractor.isWideScreen
             .map(::headlineFormat)
             .hydratedStateOf("format", headlineFormat(displayStateInteractor.isWideScreen.value))
+
+    override val cameraProtectionBounds: android.graphics.Rect? by
+        cameraProtectionInteractor.activeProtectionInfo
+            .map { info ->
+                if (info?.displayUniqueId == context.display.uniqueId) info?.bounds else null
+            }
+            .hydratedStateOf("cameraProtectionBounds", null)
 
     private val iconViewStore: ConnectedDisplaysStatusBarNotificationIconViewStore =
         iconViewStoreFactory.create(thisDisplayId)

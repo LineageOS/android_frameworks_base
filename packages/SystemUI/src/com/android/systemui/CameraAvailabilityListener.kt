@@ -20,24 +20,45 @@ import android.content.Context
 import android.graphics.Path
 import android.graphics.Rect
 import android.hardware.camera2.CameraManager
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.res.R
 import java.util.concurrent.Executor
+import javax.inject.Inject
 
 /**
  * Listens for usage of the Camera and controls the ScreenDecorations transition to show extra
  * protection around a display cutout based on config_frontBuiltInDisplayCutoutProtection and
  * config_enableDisplayCutoutProtection
  */
+@SysUISingleton
 class CameraAvailabilityListener(
     private val cameraManager: CameraManager,
     private val cameraProtectionInfoList: List<CameraProtectionInfo>,
     excludedPackages: String,
-    private val executor: Executor
+    @Main private val executor: Executor,
 ) {
-    private var activeProtectionInfo: CameraProtectionInfo? = null
+    @Inject
+    constructor(
+        cameraManager: CameraManager,
+        cameraProtectionLoader: CameraProtectionLoader,
+        @Main executor: Executor,
+        context: Context,
+    ) : this(
+        cameraManager = cameraManager,
+        cameraProtectionInfoList = cameraProtectionLoader.loadCameraProtectionInfoList(),
+        excludedPackages =
+            context.resources.getString(R.string.config_cameraProtectionExcludedPackages),
+        executor = executor,
+    )
+
+    /** The currently active [CameraProtectionInfo], or null if no protected camera is open. */
+    var activeProtectionInfo: CameraProtectionInfo? = null
+        private set
+
     private var openCamera: OpenCameraInfo? = null
     private val unavailablePhysicalCameras = mutableSetOf<String>()
-    private val excludedPackageIds: Set<String>
+    private val excludedPackageIds: Set<String> = excludedPackages.split(",").toSet()
     private val listeners = mutableListOf<CameraTransitionCallback>()
     private val availabilityCallback: CameraManager.AvailabilityCallback =
         object : CameraManager.AvailabilityCallback() {
@@ -46,7 +67,6 @@ class CameraAvailabilityListener(
                 if (activeProtectionInfo?.logicalCameraId == logicalCameraId) {
                     notifyCameraInactive()
                 }
-                activeProtectionInfo = null
             }
 
             override fun onCameraOpened(logicalCameraId: String, packageId: String) {
@@ -54,11 +74,10 @@ class CameraAvailabilityListener(
                 if (isExcluded(packageId)) {
                     return
                 }
-                val protectionInfo =
-                    cameraProtectionInfoList.firstOrNull {
-                        logicalCameraId == it.logicalCameraId &&
-                            it.physicalCameraId !in unavailablePhysicalCameras
-                    }
+                val protectionInfo = cameraProtectionInfoList.firstOrNull {
+                    logicalCameraId == it.logicalCameraId &&
+                        it.physicalCameraId !in unavailablePhysicalCameras
+                }
                 if (protectionInfo != null) {
                     activeProtectionInfo = protectionInfo
                     notifyCameraActive(protectionInfo)
@@ -67,7 +86,7 @@ class CameraAvailabilityListener(
 
             override fun onPhysicalCameraAvailable(
                 logicalCameraId: String,
-                physicalCameraId: String
+                physicalCameraId: String,
             ) {
                 unavailablePhysicalCameras -= physicalCameraId
                 val openCamera = this@CameraAvailabilityListener.openCamera ?: return
@@ -77,11 +96,9 @@ class CameraAvailabilityListener(
                 if (isExcluded(openCamera.packageId)) {
                     return
                 }
-                val newActiveInfo =
-                    cameraProtectionInfoList.find {
-                        it.logicalCameraId == logicalCameraId &&
-                            it.physicalCameraId == physicalCameraId
-                    }
+                val newActiveInfo = cameraProtectionInfoList.find {
+                    it.logicalCameraId == logicalCameraId && it.physicalCameraId == physicalCameraId
+                }
                 if (newActiveInfo != null) {
                     activeProtectionInfo = newActiveInfo
                     notifyCameraActive(newActiveInfo)
@@ -90,7 +107,7 @@ class CameraAvailabilityListener(
 
             override fun onPhysicalCameraUnavailable(
                 logicalCameraId: String,
-                physicalCameraId: String
+                physicalCameraId: String,
             ) {
                 unavailablePhysicalCameras += physicalCameraId
                 val activeInfo = activeProtectionInfo ?: return
@@ -104,33 +121,39 @@ class CameraAvailabilityListener(
             }
         }
 
-    init {
-        excludedPackageIds = excludedPackages.split(",").toSet()
-    }
+    private var isListening = false
 
-    /**
-     * Start listening for availability events, and maybe notify listeners
-     *
-     * @return true if we started listening
-     */
+    /** Start listening for availability events, and maybe notify listeners */
+    @Synchronized
     fun startListening() {
-        registerCameraListener()
+        if (!isListening) {
+            isListening = true
+            registerCameraListener()
+        }
     }
 
+    @Synchronized
     fun stop() {
-        unregisterCameraListener()
+        if (isListening) {
+            isListening = false
+            unregisterCameraListener()
+        }
     }
 
     fun addTransitionCallback(callback: CameraTransitionCallback) {
         listeners.add(callback)
+        startListening()
     }
 
     fun removeTransitionCallback(callback: CameraTransitionCallback) {
         listeners.remove(callback)
+        if (listeners.isEmpty()) {
+            stop()
+        }
     }
 
     fun debugFaceAuth(id: Int) {
-        val info = cameraProtectionInfoList?.getOrNull(id)
+        val info = cameraProtectionInfoList.getOrNull(id)
         if (info != null) notifyCameraActive(info)
     }
 
@@ -147,9 +170,7 @@ class CameraAvailabilityListener(
     }
 
     private fun notifyCameraActive(info: CameraProtectionInfo) {
-        listeners.forEach {
-            it.onApplyCameraProtection(info.cutoutProtectionPath, info.bounds)
-        }
+        listeners.forEach { it.onApplyCameraProtection(info) }
     }
 
     private fun notifyCameraInactive() {
@@ -158,7 +179,11 @@ class CameraAvailabilityListener(
 
     /** Callbacks to tell a listener that a relevant camera turned on and off. */
     interface CameraTransitionCallback {
-        fun onApplyCameraProtection(protectionPath: Path, bounds: Rect)
+        fun onApplyCameraProtection(protectionPath: Path, bounds: Rect) {}
+
+        fun onApplyCameraProtection(info: CameraProtectionInfo) {
+            onApplyCameraProtection(info.cutoutProtectionPath, info.bounds)
+        }
 
         fun onHideCameraProtection()
     }
@@ -167,19 +192,12 @@ class CameraAvailabilityListener(
         fun build(
             context: Context,
             executor: Executor,
-            cameraProtectionLoader: CameraProtectionLoader
+            cameraProtectionLoader: CameraProtectionLoader,
         ): CameraAvailabilityListener {
             val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
-            val res = context.resources
-            val cameraProtectionInfoList = cameraProtectionLoader.loadCameraProtectionInfoList()
-            val excluded = res.getString(R.string.config_cameraProtectionExcludedPackages)
-
-            return CameraAvailabilityListener(manager, cameraProtectionInfoList, excluded, executor)
+            return CameraAvailabilityListener(manager, cameraProtectionLoader, executor, context)
         }
     }
 
-    private data class OpenCameraInfo(
-        val logicalCameraId: String,
-        val packageId: String,
-    )
+    private data class OpenCameraInfo(val logicalCameraId: String, val packageId: String)
 }

@@ -39,12 +39,12 @@ class FakeCameraProtectionLoader(private val context: SysuiTestableContext) :
 
     fun addOuterCameraProtection(
         displayUniqueId: String = "111",
-        bounds: Rect = Rect(/* left = */ 0, /* top = */ 0, /* right = */ 10, /* bottom = */ 10)
+        bounds: Rect = Rect(/* left= */ 0, /* top= */ 0, /* right= */ 10, /* bottom= */ 10),
     ) {
         context.orCreateTestableResources.addOverride(R.string.config_protectedCameraId, "1")
         context.orCreateTestableResources.addOverride(
             R.string.config_protectedPhysicalCameraId,
-            "11"
+            "11",
         )
         context.orCreateTestableResources.addOverride(
             R.string.config_frontBuiltInDisplayCutoutProtection,
@@ -52,18 +52,18 @@ class FakeCameraProtectionLoader(private val context: SysuiTestableContext) :
         )
         context.orCreateTestableResources.addOverride(
             R.string.config_protectedScreenUniqueId,
-            displayUniqueId
+            displayUniqueId,
         )
     }
 
     fun addInnerCameraProtection(
         displayUniqueId: String = "222",
-        bounds: Rect = Rect(/* left = */ 0, /* top = */ 0, /* right = */ 20, /* bottom = */ 20)
+        bounds: Rect = Rect(/* left= */ 0, /* top= */ 0, /* right= */ 20, /* bottom= */ 20),
     ) {
         context.orCreateTestableResources.addOverride(R.string.config_protectedInnerCameraId, "2")
         context.orCreateTestableResources.addOverride(
             R.string.config_protectedInnerPhysicalCameraId,
-            "22"
+            "22",
         )
         context.orCreateTestableResources.addOverride(
             R.string.config_innerBuiltInDisplayCutoutProtection,
@@ -71,7 +71,7 @@ class FakeCameraProtectionLoader(private val context: SysuiTestableContext) :
         )
         context.orCreateTestableResources.addOverride(
             R.string.config_protectedInnerScreenUniqueId,
-            displayUniqueId
+            displayUniqueId,
         )
     }
 

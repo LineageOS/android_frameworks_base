@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import android.content.testableContext
+import com.android.systemui.camera.domain.interactor.cameraProtectionInteractor
 import com.android.systemui.display.domain.interactor.displayStateInteractor
 import com.android.systemui.headline.ui.viewmodel.mutableHeadlineViewModelImpl
 import com.android.systemui.kosmos.Kosmos
@@ -26,6 +27,7 @@ import com.android.systemui.statusbar.notification.icon.ui.viewbinder.connectedD
 
 val Kosmos.displayAwareHeadlineViewModelImpl: DisplayAwareHeadlineViewModelImpl by Kosmos.Fixture {
     DisplayAwareHeadlineViewModelImpl(
+        testableContext,
         testableContext.displayId,
         headlineItemsAdapter,
         displayStateInteractor,
@@ -33,6 +35,7 @@ val Kosmos.displayAwareHeadlineViewModelImpl: DisplayAwareHeadlineViewModelImpl 
         mutableHeadlineViewModelImpl,
         notificationBriefsInteractor,
         shadeInteractor,
+        cameraProtectionInteractor,
     )
 }
 

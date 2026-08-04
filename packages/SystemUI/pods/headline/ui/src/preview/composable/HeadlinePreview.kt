@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -75,7 +74,7 @@ import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
 import java.time.Duration
 
 @Composable
-@Preview
+@Preview(heightDp = 1000)
 private fun HeadlinePreview() {
     // TODO(b/449675581): Use PlatformTheme {} once it works with previews or provide a new
     // PlatformThemeForPreviews {} composable.
@@ -170,6 +169,7 @@ fun HeadlineScreen(items: List<HeadlineItemViewModel> = remember { fakeHeadlineI
 internal fun rememberViewModel(
     list: List<HeadlineItemViewModel>,
     format: HeadlineFormat = HeadlineFormat.CAROUSEL,
+    isCameraProtectionActive: Boolean = false,
 ): FakeHeadlineViewModel {
     val context = LocalContext.current
     val icons = remember(context, list) { mutableMapOf<String, ImageView?>() }
@@ -195,12 +195,21 @@ internal fun rememberViewModel(
             }
         }
     }
-    return remember(list) {
+    val cameraProtectionBounds =
+        remember(isCameraProtectionActive) {
+            if (isCameraProtectionActive) {
+                android.graphics.Rect(0, 0, 84, 84)
+            } else {
+                null
+            }
+        }
+    return remember(list, format, cameraProtectionBounds) {
         FakeHeadlineViewModel(
             chips = list.filterIsInstance<HeadlineChipItemViewModel>(),
             briefs = list.filterIsInstance<HeadlineBriefItemViewModel>(),
             iconViewStore = iconViewStore,
             format = format,
+            cameraProtectionBounds = cameraProtectionBounds,
         )
     }
 }
@@ -212,7 +221,7 @@ fun FakeStaticHeadline(
     targetIndex: Int? = 0,
 ) {
     WithHeadlineScrim(viewModel, modifier) {
-        WithFakeCameraCutout {
+        WithFakeCameraCutout(viewModel) {
             val targetSceneKey =
                 remember(targetIndex, viewModel) { viewModel.getCarouselTargetScene(targetIndex) }
             val sceneState = rememberHeadlineCarouselSceneState(viewModel, targetSceneKey)
@@ -228,14 +237,14 @@ fun FakeHeadline(
     sceneState: HeadlineCarouselSceneState = rememberHeadlineCarouselSceneState(viewModel),
 ) {
     WithHeadlineScrim(viewModel, modifier) {
-        WithFakeCameraCutout { Headline(viewModel, sceneState, Modifier) }
+        WithFakeCameraCutout(viewModel) { Headline(viewModel, sceneState, Modifier) }
     }
 }
 
 @Composable
 fun FakeHeadline(viewModel: HeadlineViewModel, modifier: Modifier = Modifier) {
     WithHeadlineScrim(viewModel, modifier) {
-        WithFakeCameraCutout { Headline(viewModel, Modifier) }
+        WithFakeCameraCutout(viewModel) { Headline(viewModel, Modifier) }
     }
 }
 
@@ -258,6 +267,7 @@ internal fun WithHeadlineScrim(
 
 @Composable
 private fun WithFakeCameraCutout(
+    viewModel: HeadlineViewModel,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -286,6 +296,11 @@ private fun WithFakeCameraCutout(
             }
             .drawWithContent {
                 drawContent()
+
+                if (viewModel.cameraProtectionBounds != null) {
+                    drawCircle(Color.Red, radius = with(density) { (cutoutSize + 4.dp).toPx() / 2 })
+                }
+
                 drawCircle(Color.White, radius = with(density) { cutoutSize.toPx() / 2 })
             }
     ) {
