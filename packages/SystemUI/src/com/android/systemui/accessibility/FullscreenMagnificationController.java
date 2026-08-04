@@ -519,12 +519,12 @@ public class FullscreenMagnificationController implements ComponentCallbacks {
             mBorderOffset = 0;
         } else {
             mBorderOffset = mContext.getResources().getDimensionPixelSize(
-                    R.dimen.magnifier_border_width_fullscreen_with_offset)
+                    R.dimen.magnification_border_width_fullscreen_with_offset)
                     - mContext.getResources().getDimensionPixelSize(
-                    R.dimen.magnifier_border_width_fullscreen);
+                    R.dimen.magnification_border_width_fullscreen);
         }
         mBorderStoke = mContext.getResources().getDimensionPixelSize(
-                R.dimen.magnifier_border_width_fullscreen_with_offset);
+                R.dimen.magnification_border_width_fullscreen_with_offset);
     }
 
     @UiThread

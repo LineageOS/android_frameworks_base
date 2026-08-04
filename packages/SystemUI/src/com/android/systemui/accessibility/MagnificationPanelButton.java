@@ -454,7 +454,7 @@ class MagnificationPanelButton implements
 
     @VisibleForTesting
     static int getIconResId() {
-        return R.drawable.ic_open_in_new_window;
+        return R.drawable.ic_magnification_panel_button;
     }
 
     private static LayoutParams createLayoutParams(Context context) {

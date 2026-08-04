@@ -66,7 +66,7 @@ class SimpleMirrorWindowControl extends MirrorWindowControl implements View.OnCl
 
     @Override
     View onCreateView(LayoutInflater layoutInflater, Point viewSize) {
-        final View view = layoutInflater.inflate(R.layout.magnifier_controllers, null);
+        final View view = layoutInflater.inflate(R.layout.magnification_controllers, null);
         final View leftControl = view.findViewById(R.id.left_control);
         final View upControl = view.findViewById(R.id.up_control);
         final View rightControl = view.findViewById(R.id.right_control);

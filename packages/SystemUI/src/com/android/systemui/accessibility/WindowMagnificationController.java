@@ -788,7 +788,8 @@ class WindowMagnificationController implements View.OnTouchListener, SurfaceHold
         params.accessibilityTitle = getAccessibilityWindowTitle();
         params.setTrustedOverlay();
 
-        mMirrorView = LayoutInflater.from(mContext).inflate(R.layout.window_magnifier_view, null);
+        mMirrorView = LayoutInflater.from(mContext).inflate(
+                R.layout.window_magnification_view, null);
         mMirrorSurfaceView = mMirrorView.findViewById(R.id.surface_view);
 
         mMirrorBorderView = mMirrorView.findViewById(R.id.magnification_inner_border);

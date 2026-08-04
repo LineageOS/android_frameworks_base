@@ -17,7 +17,7 @@
        android:shape="rectangle">
     <stroke
         android:color="@color/magnification_border_color"
-        android:width="@dimen/magnifier_stroke_width"/>
-    <corners android:radius="@dimen/magnifier_corner_radius" />
+        android:width="@dimen/magnification_stroke_width"/>
+    <corners android:radius="@dimen/magnification_corner_radius" />
     <solid android:color="@color/magnification_drag_handle_background_change" />
 </shape>

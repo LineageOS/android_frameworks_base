@@ -17,20 +17,20 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="@dimen/magnifier_edit_corner_radius" />
+            <corners android:radius="@dimen/magnification_edit_corner_radius" />
             <stroke
                 android:color="@color/magnification_border_color"
-                android:width="@dimen/magnifier_border_width"
-                android:dashWidth="@dimen/magnifier_edit_dash_gap"
-                android:dashGap="@dimen/magnifier_edit_dash_gap"/>
+                android:width="@dimen/magnification_border_width"
+                android:dashWidth="@dimen/magnification_edit_dash_gap"
+                android:dashGap="@dimen/magnification_edit_dash_gap"/>
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <corners android:radius="@dimen/magnifier_edit_outer_corner_radius" />
+            <corners android:radius="@dimen/magnification_edit_outer_corner_radius" />
             <stroke
                 android:color="@android:color/black"
-                android:width="@dimen/magnifier_stroke_width"/>
+                android:width="@dimen/magnification_stroke_width"/>
         </shape>
     </item>
 </layer-list>
