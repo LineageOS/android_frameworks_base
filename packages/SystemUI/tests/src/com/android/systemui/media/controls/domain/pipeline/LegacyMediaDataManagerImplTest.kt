@@ -39,6 +39,7 @@ import android.testing.TestableLooper.RunWithLooper
 import androidx.media.utils.MediaConstants
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.app.iUriGrantsManager
 import com.android.dx.mockito.inline.extended.ExtendedMockito
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.systemui.Flags
@@ -107,7 +108,15 @@ class LegacyMediaDataManagerImplTest : SysuiTestCase() {
     @JvmField @Rule val mockito = MockitoJUnit.rule()
     @Mock lateinit var controller: MediaController
     @Mock lateinit var transportControls: MediaController.TransportControls
-    @Mock lateinit var playbackInfo: MediaController.PlaybackInfo
+    private var playbackInfo =
+        MediaController.PlaybackInfo(
+            MediaController.PlaybackInfo.PLAYBACK_TYPE_LOCAL,
+            /* volumeControl= */ 0,
+            /* maxVolume= */ 0,
+            /* currentVolume= */ 0,
+            android.media.AudioAttributes.Builder().build(),
+            /* volumeControlId= */ null,
+        )
     lateinit var session: MediaSession
     lateinit var metadataBuilder: MediaMetadata.Builder
     lateinit var backgroundExecutor: FakeExecutor
@@ -152,6 +161,7 @@ class LegacyMediaDataManagerImplTest : SysuiTestCase() {
                 .strictness(Strictness.LENIENT)
                 .startMocking()
         whenever(UriGrantsManager.getService()).thenReturn(ugm)
+        kosmos.iUriGrantsManager = ugm
         foregroundExecutor = FakeExecutor(clock)
         backgroundExecutor = FakeExecutor(clock)
         uiExecutor = FakeExecutor(clock)
@@ -216,10 +226,9 @@ class LegacyMediaDataManagerImplTest : SysuiTestCase() {
         mediaControllerFactory.setControllerForToken(session.sessionToken, controller)
         whenever(controller.sessionToken).thenReturn(session.sessionToken)
         whenever(controller.transportControls).thenReturn(transportControls)
-        whenever(controller.playbackInfo).thenReturn(playbackInfo)
+        whenever(controller.playbackInfo).thenAnswer { playbackInfo }
         whenever(controller.metadata).thenReturn(metadataBuilder.build())
-        whenever(playbackInfo.playbackType)
-            .thenReturn(MediaController.PlaybackInfo.PLAYBACK_TYPE_LOCAL)
+
 
         // This is an ugly hack for now. The mediaSessionBasedFilter is one of the internal
         // listeners in the internal processing pipeline. It receives events, but since it is a
@@ -574,8 +583,15 @@ class LegacyMediaDataManagerImplTest : SysuiTestCase() {
     @Test
     fun testOnNotificationRemoved_withResumption_butNotLocal() {
         // GIVEN that the manager has a notification with a resume action, but is not local
-        whenever(playbackInfo.playbackType)
-            .thenReturn(MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE)
+        playbackInfo =
+            MediaController.PlaybackInfo(
+                MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE,
+                /* volumeControl= */ 0,
+                /* maxVolume= */ 0,
+                /* currentVolume= */ 0,
+                android.media.AudioAttributes.Builder().build(),
+                /* volumeControlId= */ null,
+            )
         addNotificationAndLoad()
         val data = mediaDataCaptor.value
         val dataRemoteWithResume =
@@ -1214,8 +1230,15 @@ class LegacyMediaDataManagerImplTest : SysuiTestCase() {
         val instanceId = mediaDataCaptor.value.instanceId
 
         // Location is updated to local cast
-        whenever(playbackInfo.playbackType)
-            .thenReturn(MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE)
+        playbackInfo =
+            MediaController.PlaybackInfo(
+                MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE,
+                /* volumeControl= */ 0,
+                /* maxVolume= */ 0,
+                /* currentVolume= */ 0,
+                android.media.AudioAttributes.Builder().build(),
+                /* volumeControlId= */ null,
+            )
         addNotificationAndLoad()
         verify(logger)
             .logPlaybackLocationChange(

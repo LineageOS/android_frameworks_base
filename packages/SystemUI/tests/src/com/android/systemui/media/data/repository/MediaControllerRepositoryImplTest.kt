@@ -56,8 +56,24 @@ class MediaControllerRepositoryImplTest : SysuiTestCase() {
     @Mock private lateinit var remoteMediaController: MediaController
     @Mock private lateinit var localMediaController: MediaController
 
-    @Mock private lateinit var remotePlaybackInfo: PlaybackInfo
-    @Mock private lateinit var localPlaybackInfo: PlaybackInfo
+    private val remotePlaybackInfo =
+        PlaybackInfo(
+            PlaybackInfo.PLAYBACK_TYPE_REMOTE,
+            /* volumeControl= */ 0,
+            /* maxVolume= */ 0,
+            /* currentVolume= */ 0,
+            android.media.AudioAttributes.Builder().build(),
+            /* volumeControlId= */ null,
+        )
+    private val localPlaybackInfo =
+        PlaybackInfo(
+            PlaybackInfo.PLAYBACK_TYPE_LOCAL,
+            /* volumeControl= */ 0,
+            /* maxVolume= */ 0,
+            /* currentVolume= */ 0,
+            android.media.AudioAttributes.Builder().build(),
+            /* volumeControlId= */ null,
+        )
 
     private val testScope = TestScope()
     private val eventsReceiver = FakeAudioManagerEventsReceiver()
@@ -82,9 +98,6 @@ class MediaControllerRepositoryImplTest : SysuiTestCase() {
         `when`(localMediaController.playbackState).thenReturn(statePlaying)
         `when`(localMediaController.playbackInfo).thenReturn(localPlaybackInfo)
         `when`(localMediaController.packageName).thenReturn("test.pkg.local")
-
-        `when`(remotePlaybackInfo.playbackType).thenReturn(PlaybackInfo.PLAYBACK_TYPE_REMOTE)
-        `when`(localPlaybackInfo.playbackType).thenReturn(PlaybackInfo.PLAYBACK_TYPE_LOCAL)
 
         `when`(mediaSessionManagerRepository.activeMediaChanges()).thenReturn(emptyFlow())
         `when`(mediaSessionManagerRepository.defaultRemoteSessionChanged()).thenReturn(emptyFlow())
