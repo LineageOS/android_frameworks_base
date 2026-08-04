@@ -564,6 +564,42 @@ class MultiDisplayVeiledResizeTaskPositioner(
         return Rect(repositionTaskBounds)
     }
 
+    override fun onDragCancelled() {
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION,
+            "(taskId=%d) onDragCancelled",
+            windowDecoration.taskInfo.taskId,
+        )
+        if (isResizing) {
+            for (dragEventListener in dragEventListeners) {
+                dragEventListener.onDragResizeEnded(
+                    windowDecoration.taskInfo.taskId,
+                    resizeTrigger,
+                    inputMethod,
+                    taskBoundsAtDragStart,
+                )
+            }
+            resetVeilIfVisible()
+            interactionJankMonitor.cancel(Cuj.CUJ_DESKTOP_MODE_RESIZE_WINDOW)
+        } else if (hasMovedTaskSurfaceOffScreen) {
+            val t = transactionSupplier()
+            t.setPosition(
+                windowDecoration.taskSurface,
+                taskBoundsAtDragStart.left.toFloat(),
+                taskBoundsAtDragStart.top.toFloat(),
+            )
+            multiDisplayDragMoveIndicatorController.onDragEnd(windowDecoration.taskInfo.taskId, t)
+            t.apply()
+            interactionJankMonitor.cancel(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)
+            interactionJankMonitor.cancel(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW)
+        }
+
+        ctrlType = DragPositioningCallback.CTRL_TYPE_UNDEFINED
+        taskBoundsAtDragStart.setEmpty()
+        repositionStartPoint[0f] = 0f
+        hasMovedTaskSurfaceOffScreen = false
+    }
+
     override fun close() {
         displayController.removeDisplayWindowListener(this)
     }

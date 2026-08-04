@@ -285,6 +285,13 @@ public class DragResizeInputListener implements AutoCloseable {
         return mInputEventReceiver != null && mInputEventReceiver.isHandlingEvents();
     }
 
+    /** Cancels any active drag resize session and resets pointer icon state. */
+    public void cancelDrag() {
+        if (mInputEventReceiver != null) {
+            mInputEventReceiver.cancelDrag();
+        }
+    }
+
     @Override
     public void close() {
         mClosed = true;
@@ -359,6 +366,8 @@ public class DragResizeInputListener implements AutoCloseable {
         // has a separate pointer id, but we only accept drag input from one.
         private int mDragPointerId = -1;
         private boolean mDragStarted;
+        private int mLastDeviceId = 0;
+        private int mLastPointerId = 0;
 
         private TaskResizeInputEventReceiver(@NonNull Context context,
                 @NonNull InputChannel inputChannel,
@@ -576,6 +585,21 @@ public class DragResizeInputListener implements AutoCloseable {
             return result;
         }
 
+        void cancelDrag() {
+            mCallback.onDragCancelled();
+            if (mLastCursorType != PointerIcon.TYPE_DEFAULT) {
+                final PointerIcon icon =
+                        PointerIcon.getSystemIcon(mContext, PointerIcon.TYPE_DEFAULT);
+                mInputManager.setPointerIcon(
+                        icon, mDisplayId, mLastDeviceId, mLastPointerId, getToken());
+                mLastCursorType = PointerIcon.TYPE_DEFAULT;
+            }
+            mShouldHandleEvents = false;
+            mDragPointerId = -1;
+            mDragStarted = false;
+            mIsViolatingSizeConstraints = false;
+        }
+
         /**
          * Updates the cursor icon during a hover event.
          *
@@ -679,6 +703,9 @@ public class DragResizeInputListener implements AutoCloseable {
                 // touchpads.
                 return;
             }
+
+            mLastDeviceId = e.getDeviceId();
+            mLastPointerId = mTmpPointerProperties.id;
 
             // Only update the cursor type to default once so that views behind the decor container
             // layer that aren't in the active resizing regions have chances to update the cursor

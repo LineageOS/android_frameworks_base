@@ -265,6 +265,20 @@ class MultiDisplayTaskMover(
         )
     }
 
+    override fun onMoveCancelled(session: DragSession) {
+        val t = session.transaction
+        if (session.hasMovedTaskSurfaceOffScreen) {
+            t.setPosition(
+                session.windowDecoration.taskSurface,
+                session.taskBoundsAtDragStart.left.toFloat(),
+                session.taskBoundsAtDragStart.top.toFloat(),
+            )
+            session.hasMovedTaskSurfaceOffScreen = false
+        }
+        indicatorController.onDragEnd(session.windowDecoration.taskInfo.taskId, t)
+        t.apply()
+    }
+
     @VisibleForTesting
     fun calculateOnMoveRestoredBounds(
         prevBounds: Rect,

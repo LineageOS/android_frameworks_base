@@ -39,10 +39,12 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
+import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
 
 /**
@@ -210,6 +212,44 @@ class FluidTaskResizerTest : ShellTestCase() {
         val violatingSizeConstraints = taskResizer.onResizeUpdate(dragSession, 110f, 100f)
 
         Assert.assertTrue(violatingSizeConstraints)
+    }
+
+    @Test
+    fun testOnResizeCancelled_restoresBoundsAndDragResizing() {
+        taskResizer.onResizeUpdate(dragSession, 150f, 110f)
+
+        taskResizer.onResizeCancelled(dragSession)
+
+        verify(mockDragEventListener)
+            .onDragResizeEnded(
+                eq(TASK_ID),
+                eq(dragSession.resizeTrigger),
+                eq(dragSession.inputMethod),
+                eq(STARTING_BOUNDS),
+            )
+        verify(mockTaskOrganizer)
+            .applyTransaction(
+                argThat { wct: WindowContainerTransaction ->
+                    return@argThat wct.changes.any { (token, change) ->
+                        token == mockTaskBinder &&
+                            ((change.changeMask and
+                                WindowContainerTransaction.Change.CHANGE_DRAG_RESIZING) != 0) &&
+                            !change.dragResizing &&
+                            change.configuration.windowConfiguration.bounds == STARTING_BOUNDS
+                    }
+                }
+            )
+        Assert.assertFalse(dragSession.isResizingOrAnimatingResize)
+    }
+
+    @Test
+    fun testCleanup_doesNotApplyTransaction() {
+        taskResizer.onResizeUpdate(dragSession, 150f, 110f)
+        clearInvocations(mockTaskOrganizer)
+
+        taskResizer.cleanup(dragSession)
+
+        verifyNoMoreInteractions(mockTaskOrganizer)
     }
 
     companion object {
