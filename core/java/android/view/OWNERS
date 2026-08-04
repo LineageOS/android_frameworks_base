@@ -20,6 +20,7 @@ per-file Display*.aidl = file:/services/core/java/com/android/server/display/OWN
 # Graphics
 per-file Choreographer.java = file:platform/frameworks/native:/services/surfaceflinger/OWNERS
 per-file DisplayEventReceiver.java = file:platform/frameworks/native:/services/surfaceflinger/OWNERS
+per-file FrameWorkloadTracker.java = file:platform/frameworks/native:/services/surfaceflinger/OWNERS
 per-file *SurfaceControl*.java = file:platform/frameworks/native:/services/surfaceflinger/OWNERS
 per-file SurfaceControl*.aidl = file:platform/frameworks/native:/services/surfaceflinger/OWNERS
 

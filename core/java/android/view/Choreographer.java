@@ -21,6 +21,8 @@ import static android.view.flags.Flags.noMoreResync;
 import static android.view.flags.Flags.FLAG_ANIMATION_TIME_API;
 import static android.view.flags.Flags.FLAG_EXPECTED_PRESENTATION_TIME_API;
 
+import static com.android.window.flags.Flags.frameCheckpointBoosts;
+
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
@@ -396,7 +398,14 @@ public final class Choreographer {
         }
         // b/68769804: For low FPS experiments.
         setFPSDivisor(SystemProperties.getInt(ThreadedRenderer.DEBUG_FPS_DIVISOR, 1));
+
+        // Only create a frame workload tracker for the main instance of a process
+        if (frameCheckpointBoosts() && looper == Looper.getMainLooper()) {
+            mFrameWorkloadTracker = new FrameWorkloadTracker(this, looper);
+        }
     }
+
+    private FrameWorkloadTracker mFrameWorkloadTracker;
 
     @RavenwoodReplace(blockedBy = DisplayManagerGlobal.class,
             reason = "just use fixed refresh rate")
@@ -1020,6 +1029,28 @@ public final class Choreographer {
         if (divisor <= 0) divisor = 1;
         mFPSDivisor = divisor;
         ThreadedRenderer.setFPSDivisor(divisor);
+    }
+
+    /**
+     * Gets the TID of the predictive watchdog thread.
+     */
+    @Hide
+    public int getWatchdogTid() {
+        if (frameCheckpointBoosts() && mFrameWorkloadTracker != null) {
+            return mFrameWorkloadTracker.getWatchdogTid();
+        }
+        return -1;
+    }
+
+    /**
+     * Notifies that the RenderThread has completed the CPU portion of the frame.
+     */
+    @Hide
+    public void onRenderThreadFinished(long vsyncId, long timeNanos) {
+        if (frameCheckpointBoosts() && mFrameWorkloadTracker != null) {
+            mFrameWorkloadTracker.setCompletedStage(
+                    FrameWorkloadTracker.Stage.CPU_END, timeNanos, vsyncId);
+        }
     }
 
     private void traceMessage(String msg) {

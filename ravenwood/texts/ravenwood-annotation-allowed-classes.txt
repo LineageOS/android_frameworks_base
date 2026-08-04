@@ -760,6 +760,7 @@ android.view.Display
 android.view.DisplayAdjustments
 android.view.DisplayEventReceiver
 android.view.DisplayInfo
+android.view.FrameWorkloadTracker
 android.view.Gravity
 android.view.InflateException
 android.view.InputChannel
