@@ -34,6 +34,7 @@ import com.android.systemui.kosmos.runTest
 import com.android.systemui.log.logcatLogBuffer
 import com.android.systemui.notifications.data.repository.ActiveNotificationsStore
 import com.android.systemui.notifications.visualalerts.briefs.domain.interactor.notificationBriefsInteractor
+import com.android.systemui.notifications.visualalerts.briefs.shared.EnableNotifBriefs
 import com.android.systemui.statusbar.NotificationRemoteInputManager
 import com.android.systemui.statusbar.SbnBuilder
 import com.android.systemui.statusbar.chips.notification.domain.interactor.statusBarNotificationChipsInteractor
@@ -683,6 +684,7 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableNotifBriefs
     fun onNotificationBriefTapEvent_shownAsHUN() =
         kosmos.runTest {
             whenever(notifCollection.getEntry(entry.key)).thenReturn(entry)
@@ -701,6 +703,7 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableNotifBriefs
     fun onNotificationBriefTapEvent_noNotifEntry_noHUN() =
         kosmos.runTest {
             whenever(notifCollection.getEntry(entry.key)).thenReturn(null)
@@ -719,6 +722,7 @@ class HeadsUpCoordinatorTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableNotifBriefs
     fun onNotificationBriefTapEvent_shownAsHUNEvenIfEntryShouldNot() =
         kosmos.runTest {
             whenever(notifCollection.getEntry(entry.key)).thenReturn(entry)

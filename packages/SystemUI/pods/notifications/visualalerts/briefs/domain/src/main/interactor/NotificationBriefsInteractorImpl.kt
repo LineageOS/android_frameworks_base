@@ -22,6 +22,7 @@ import com.android.systemui.notifications.data.repository.ActiveNotificationList
 import com.android.systemui.notifications.data.repository.ActiveNotificationsStore
 import com.android.systemui.notifications.data.repository.ActiveNotificationsStore.Key
 import com.android.systemui.notifications.visualalerts.briefs.domain.model.NotificationBriefModel
+import com.android.systemui.notifications.visualalerts.briefs.shared.NotificationBriefs
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
@@ -45,38 +46,45 @@ constructor(hunRepo: HeadsUpRepository, listRepo: ActiveNotificationListReposito
     override val briefClicked: SharedFlow<String> = _briefClicked.asSharedFlow()
 
     override val currentBrief: Flow<NotificationBriefModel?> =
-        hunRepo.activeHeadsUpRows
-            .flatMapLatestConflated { rows ->
-                if (rows.isEmpty()) {
-                    flowOf(null)
-                } else {
-                    combine(rows.map { r -> r.pinnedStatus.map { s -> s to r } }) { sAndRs ->
-                        sAndRs
-                            .firstOrNull { (pinnedStatus, row) ->
-                                pinnedStatus == PinnedStatus.Briefing
-                            }
-                            ?.second
-                            ?.key
-                    }
-                }
-            }
-            .distinctUntilChanged()
-            .flatMapLatestConflated { topKey ->
-                if (topKey == null) {
-                    flowOf(null)
-                } else {
-                    listRepo.activeNotifications.map { store: ActiveNotificationsStore ->
-                        // topKey will only ever be an individual entry. If a group is
-                        // alerting, then topKey points to the group's summary.
-                        store.individuals[topKey]?.briefContent?.let {
-                            NotificationBriefModel(it, Key.Individual(topKey))
+        if (NotificationBriefs.isEnabled) {
+            hunRepo.activeHeadsUpRows
+                .flatMapLatestConflated { rows ->
+                    if (rows.isEmpty()) {
+                        flowOf(null)
+                    } else {
+                        combine(rows.map { r -> r.pinnedStatus.map { s -> s to r } }) { sAndRs ->
+                            sAndRs
+                                .firstOrNull { (pinnedStatus, row) ->
+                                    pinnedStatus == PinnedStatus.Briefing
+                                }
+                                ?.second
+                                ?.key
                         }
                     }
                 }
-            }
-            .distinctUntilChanged()
+                .distinctUntilChanged()
+                .flatMapLatestConflated { topKey ->
+                    if (topKey == null) {
+                        flowOf(null)
+                    } else {
+                        listRepo.activeNotifications.map { store: ActiveNotificationsStore ->
+                            // topKey will only ever be an individual entry. If a group is
+                            // alerting, then topKey points to the group's summary.
+                            store.individuals[topKey]?.briefContent?.let {
+                                NotificationBriefModel(it, Key.Individual(topKey))
+                            }
+                        }
+                    }
+                }
+                .distinctUntilChanged()
+        } else {
+            flowOf(null)
+        }
 
     override suspend fun requestBriefToHeadsUp(key: Key.Individual) {
+        if (NotificationBriefs.isUnexpectedlyInLegacyMode()) {
+            return
+        }
         _briefClicked.emit(key.key)
     }
 }
