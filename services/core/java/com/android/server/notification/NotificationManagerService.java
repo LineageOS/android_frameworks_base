@@ -14979,17 +14979,20 @@ public class NotificationManagerService extends SystemService {
                 @Adjustment.Keys String key, boolean supported) {
             HashSet<String> disabledAdjustments =
                     mNasUnsupported.getOrDefault(userId, new HashSet<>());
+            boolean changed = false;
             if (supported) {
-                disabledAdjustments.remove(key);
+                changed = disabledAdjustments.remove(key);
             } else {
-                disabledAdjustments.add(key);
+                changed = disabledAdjustments.add(key);
             }
             mNasUnsupported.put(userId, disabledAdjustments);
             mContext.sendBroadcastAsUser(
                     new Intent(SUPPORTED_NAS_ADJUSTMENT_KEYS_CHANGED)
                             .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT),
                     UserHandle.SYSTEM, STATUS_BAR_SERVICE);
-            handleSavePolicyFile();
+            if (changed) {
+                handleSavePolicyFile();
+            }
         }
 
         @GuardedBy("mNotificationLock")
