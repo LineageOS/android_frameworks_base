@@ -283,6 +283,80 @@ public class FastRuleTest {
     }
 
     @Test
+    public void testMatchesWithExplicitDestination_wildcardDest_returnsFalse() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        assertThat(
+                        rule.matchesWithExplicitDestination(
+                                "com.any.source",
+                                "com.any.dest",
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isFalse();
+    }
+
+    @Test
+    public void testMatches_wildcardDest_returnsTrue() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        assertThat(
+                        rule.matches(
+                                "com.any.source",
+                                "com.any.dest",
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isTrue();
+    }
+
+    @Test
+    public void testMatchesWithExplicitDestination_specificDest_matchesSpecificDest() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setDestinationMatcher(
+                                new AppDestinationMatcher(
+                                        new int[] {DestinationMatcher.USER_AFFILIATED_STATE_OTHER},
+                                        new AppMatcher(Arrays.asList("com.org.dest"))))
+                        .build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        assertThat(
+                        rule.matchesWithExplicitDestination(
+                                "com.any.source",
+                                "com.org.dest",
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isTrue();
+    }
+
+    @Test
+    public void testMatchesWithExplicitDestination_specificDest_doesNotMatchWrongDest() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION)
+                        .setDestinationMatcher(
+                                new AppDestinationMatcher(
+                                        new int[] {DestinationMatcher.USER_AFFILIATED_STATE_OTHER},
+                                        new AppMatcher(Arrays.asList("com.org.dest"))))
+                        .build();
+
+        FastRule rule = new FastRule(dlpr);
+
+        assertThat(
+                        rule.matchesWithExplicitDestination(
+                                "com.any.source",
+                                "com.wrong.dest",
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                .isFalse();
+    }
+
+    @Test
     public void testMatchesSourceAndActionType_allWildcards_matchesAnyEvent() {
         DataLeakPreventionRule dlpr =
                 new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
