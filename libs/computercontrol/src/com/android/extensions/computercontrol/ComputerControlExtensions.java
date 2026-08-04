@@ -24,6 +24,7 @@ import android.annotation.RequiresPermission;
 import android.app.role.RoleManager;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.computercontrol.ComputerControlConsentManager;
+import android.companion.virtual.computercontrol.ComputerControlNotificationParams;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.content.Context;
 import android.content.IntentSender;
@@ -189,9 +190,9 @@ public class ComputerControlExtensions {
 
         ComputerControlSession.NotificationParams notificationParams =
                 params.getNotificationParams();
-        ComputerControlSessionParams.NotificationParams systemNotificationParams =
+        ComputerControlNotificationParams systemNotificationParams =
                 notificationParams == null ? null
-                        : new ComputerControlSessionParams.NotificationParams.Builder(
+                        : new ComputerControlNotificationParams.Builder(
                                 notificationParams.getNotification(),
                                 notificationParams.getNotificationId())
                                 .setNotificationTag(notificationParams.getNotificationTag())

@@ -1376,8 +1376,9 @@ public final class ComputerControlSession implements AutoCloseable {
             /**
              * Sets the notification parameters for this session.
              *
-             * <p>The notification gets posted when the session is created, and canceled when the
-             * session is closed. It cannot be dismissed by the user, or canceled by the caller.
+             * <p>The notification gets posted by the system on behalf of the caller when the
+             * session is created. It cannot be dismissed by the user, or canceled by the caller as
+             * long as the computer control session isn't closed.
              * However, the caller can update the contents of the notification at any time,
              * by using {@link android.app.NotificationManager#notify}. In fact, callers should
              * re-use the same notification for their own foreground service (if any), to avoid any

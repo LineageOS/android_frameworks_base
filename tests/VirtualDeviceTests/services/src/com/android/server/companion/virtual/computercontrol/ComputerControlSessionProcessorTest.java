@@ -59,6 +59,7 @@ import android.companion.virtual.audio.AudioCapture;
 import android.companion.virtual.audio.AudioInjection;
 import android.companion.virtual.audio.VirtualAudioDevice;
 import android.companion.virtual.computercontrol.ComputerControlConsentManager;
+import android.companion.virtual.computercontrol.ComputerControlNotificationParams;
 import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.companion.virtual.computercontrol.IComputerControlLifecycleCallback;
@@ -153,8 +154,8 @@ public class ComputerControlSessionProcessorTest {
                     .setSmallIcon(android.R.drawable.sym_def_app_icon)
                     .setColor(Color.WHITE)
                     .build();
-    private static final ComputerControlSessionParams.NotificationParams NOTIFICATION_PARAMS =
-            new ComputerControlSessionParams.NotificationParams.Builder(
+    private static final ComputerControlNotificationParams NOTIFICATION_PARAMS =
+            new ComputerControlNotificationParams.Builder(
                     NOTIFICATION, NOTIFICATION_ID)
                     .setNotificationTag(NOTIFICATION_TAG)
                     .build();

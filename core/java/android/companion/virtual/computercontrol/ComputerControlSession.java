@@ -25,7 +25,6 @@ import android.annotation.Nullable;
 import android.app.Activity;
 import android.app.Notification;
 import android.app.PendingIntent;
-import android.companion.virtual.computercontrol.ComputerControlSessionParams.NotificationParams;
 import android.companion.virtual.computercontrol.IComputerControlSession.IInteractionResultReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -1239,7 +1238,7 @@ public final class ComputerControlSession implements AutoCloseable {
      * @throws IllegalStateException if a notification was already attached.
      *
      * @deprecated with ComputerControl v5, use
-     * {@link ComputerControlSessionParams.Builder#setNotificationParams(NotificationParams)}
+     * {@link ComputerControlSessionParams.Builder#setNotificationParams(ComputerControlNotificationParams)}
      * instead.
      */
     @Deprecated
