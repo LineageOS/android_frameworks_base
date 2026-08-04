@@ -440,6 +440,24 @@ public class ToastUITest extends SysuiTestCase {
         verifyNoMoreInteractions(mWindowManager);
     }
 
+    @Test
+    public void testShowToast_setsThemeToDisplayContext() {
+        // Give a theme resource ID for the application context
+        int themeResId = 123;
+        when(mContextSpy.getThemeResId()).thenReturn(themeResId);
+
+        // Give a separate display context
+        Context displayContext = spy(mContext);
+        doReturn(displayContext).when(mContextSpy).createDisplayContext(any());
+
+        // When the package posts a toast
+        mToastUI.showToast(UID_1, PACKAGE_NAME_1, TOKEN_1, TEXT, WINDOW_TOKEN_1, Toast.LENGTH_LONG,
+                null, Display.DEFAULT_DISPLAY);
+
+        // The display context has its theme set to the application context's theme
+        verify(displayContext).setTheme(themeResId);
+    }
+
     private View verifyWmAddViewAndAttachToParent() {
         ArgumentCaptor<View> viewCaptor = ArgumentCaptor.forClass(View.class);
         verify(mWindowManager).addView(viewCaptor.capture(), any());
