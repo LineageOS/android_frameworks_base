@@ -113,7 +113,8 @@ constructor(
 
         createSectionsForBuckets()
         highlightsOverlay =
-            if (HighlightsSectionUi.isEnabled) sectionOverlayProvider.get().get(parent.context)
+            if (HighlightsSectionUi.isEnabled && sectionOverlayProvider.isPresent)
+                sectionOverlayProvider.get().get(parent.context)
             else null
 
         initialized = true
