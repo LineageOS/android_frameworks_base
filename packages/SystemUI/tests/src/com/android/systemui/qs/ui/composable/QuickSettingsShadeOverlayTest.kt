@@ -19,6 +19,7 @@ package com.android.systemui.qs.ui.composable
 import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import android.view.Display
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -40,7 +41,10 @@ import androidx.compose.ui.test.onParent
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.compose.animation.scene.MutableSceneTransitionLayoutState
+import com.android.compose.animation.scene.SceneTransitionLayout
 import com.android.compose.animation.scene.TestContentScope
+import com.android.compose.animation.scene.rememberMutableSceneTransitionLayoutState
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.Flags.FLAG_EXPANDED_AUDIO_DETAILED_VIEW
@@ -65,6 +69,8 @@ import com.android.systemui.qs.panels.ui.viewmodel.editModeViewModel
 import com.android.systemui.qs.pipeline.domain.interactor.currentTilesInteractor
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.res.R
+import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.composable.WithSceneContainerPreloadedResources
 import com.android.systemui.scene.ui.viewmodel.sceneContainerPreloadedResourcesViewModel
 import com.android.systemui.shade.domain.interactor.enableDualShade
@@ -257,6 +263,48 @@ class QuickSettingsShadeOverlayTest : SysuiTestCase() {
         composeTestRule
             .onNodeWithTag(resIdToTestTag("quick_settings_container"))
             .assert(hasPaneTitle(expectedTitle))
+    }
+
+    @Test
+    fun testEditModeResetWhenOverlayHidden() = kosmos.runTest {
+        lateinit var state: MutableSceneTransitionLayoutState
+        kosmos.editModeViewModel.startEditing()
+        composeTestRule.setContent {
+            state =
+                rememberMutableSceneTransitionLayoutState(
+                    initialScene = Scenes.Shade,
+                    initialOverlays = setOf(Overlays.QuickSettingsShade),
+                )
+            PlatformTheme {
+                WithStatusIconContext(kosmos.tintedIconManagerFactory) {
+                    WithSceneContainerPreloadedResources(
+                        viewModel = kosmos.sceneContainerPreloadedResourcesViewModel,
+                        sharedNotificationContainerBinderNotifier =
+                            kosmos.sharedNotificationContainerBinderNotifier,
+                    ) {
+                        SceneTransitionLayout(state) {
+                            scene(Scenes.Shade) { Box(Modifier) }
+                            with(kosmos.quickSettingsShadeOverlay) {
+                                overlay(
+                                    Overlays.QuickSettingsShade,
+                                    alwaysCompose = alwaysCompose,
+                                ) {
+                                    Content(Modifier)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        assertThat(kosmos.editModeViewModel.isEditing).isTrue()
+
+        composeTestRule.runOnUiThread { state.hideOverlay(Overlays.QuickSettingsShade) }
+        composeTestRule.waitForIdle()
+
+        assertThat(kosmos.editModeViewModel.isEditing).isFalse()
     }
 
     @Test
