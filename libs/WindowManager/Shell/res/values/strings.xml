@@ -156,6 +156,8 @@
     <string name="bubble_accessibility_action_move_bar_left">Move left</string>
     <!-- Action in accessibility menu to move the bubble bar to the right side of the screen. [CHAR_LIMIT=30] -->
     <string name="bubble_accessibility_action_move_bar_right">Move right</string>
+    <!-- Announcement when a fullscreen task has been moved into a bubble [CHAR_LIMIT=NONE] -->
+    <string name="bubble_accessibility_pane_title"><xliff:g id="app_name" example="YouTube">%1$s</xliff:g>, bubble mode</string>
     <!-- Label for the button that takes the user to the notification settings for the given app. -->
     <string name="bubbles_app_settings"><xliff:g id="notification_title" example="Android Messages">%1$s</xliff:g> settings</string>
     <!-- Text used for the bubble dismiss area. Bubbles dragged to, or flung towards, this area will go away. [CHAR LIMIT=30] -->
