@@ -92,6 +92,11 @@ class AppCompatSizeCompatModePolicy {
         return mSizeCompatBounds != null;
     }
 
+    @Nullable
+    Rect getSizeCompatBounds() {
+        return mSizeCompatBounds;
+    }
+
     /**
      * @return The {@code true} if the current instance has
      * {@link AppCompatSizeCompatModePolicy#mAppCompatDisplayInsets} without
@@ -136,10 +141,6 @@ class AppCompatSizeCompatModePolicy {
                 : (float) scaleWhenNotAvailable.getAsDouble();
     }
 
-    @NonNull
-    Rect getAppSizeCompatBoundsIfAvailable(@NonNull Rect boundsWhenNotAvailable) {
-        return hasSizeCompatBounds() ? mSizeCompatBounds : boundsWhenNotAvailable;
-    }
 
     @NonNull
     Rect replaceResolvedBoundsIfNeeded(@NonNull Rect resolvedBounds) {
@@ -196,11 +197,14 @@ class AppCompatSizeCompatModePolicy {
                         newParentConfig);
             }
         } else {
-            mSizeCompatScale = mActivityRecord.mAppCompatController.getTransparentPolicy()
-                    .findOpaqueNotFinishingActivityBelow()
-                    .map(ar -> Math.min(1.0f, ar.getCompatScale()))
-                    .orElseGet(() -> calculateSizeCompatScale(
-                            resolvedAppBounds, containerAppBounds, newParentConfig));
+            final ActivityRecord opaqueActivity = mActivityRecord.mAppCompatController
+                    .getTransparentPolicy().getOpaqueNotFinishingActivityBelow();
+            if (opaqueActivity != null) {
+                mSizeCompatScale = Math.min(1.0f, opaqueActivity.getCompatScale());
+            } else {
+                mSizeCompatScale = calculateSizeCompatScale(
+                        resolvedAppBounds, containerAppBounds, newParentConfig);
+            }
         }
     }
 

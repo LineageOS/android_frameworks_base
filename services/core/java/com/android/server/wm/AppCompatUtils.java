@@ -132,15 +132,15 @@ final class AppCompatUtils {
         if (appBounds == null) {
             return activityRecord.getBounds();
         }
-        return activityRecord.mAppCompatController.getTransparentPolicy()
-                .findOpaqueNotFinishingActivityBelow()
-                .map(AppCompatUtils::getAppBounds)
-                .orElseGet(() -> {
-                    if (activityRecord.hasSizeCompatBounds()) {
-                        return activityRecord.getScreenResolvedBounds();
-                    }
-                    return appBounds;
-                });
+        final ActivityRecord opaqueActivity = activityRecord.mAppCompatController
+                .getTransparentPolicy().getOpaqueNotFinishingActivityBelow();
+        if (opaqueActivity != null) {
+            return getAppBounds(opaqueActivity);
+        }
+        if (activityRecord.hasSizeCompatBounds()) {
+            return activityRecord.getScreenResolvedBounds();
+        }
+        return appBounds;
     }
 
     static void fillAppCompatTaskInfo(@NonNull Task task, @NonNull TaskInfo info,
