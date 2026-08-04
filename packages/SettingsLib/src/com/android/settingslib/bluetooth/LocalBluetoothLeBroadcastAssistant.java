@@ -134,8 +134,8 @@ public class LocalBluetoothLeBroadcastAssistant implements LocalBluetoothProfile
                                             + mCachedCallbackExecutorMap);
                         }
                         mCachedCallbackExecutorMap.forEach(
-                                (callback, executor) -> registerServiceCallBack(executor,
-                                        callback));
+                                (callback, executor) ->
+                                        registerServiceCallBack(executor, callback));
                     }
                 }
 
@@ -160,8 +160,8 @@ public class LocalBluetoothLeBroadcastAssistant implements LocalBluetoothProfile
     private final BluetoothLeBroadcastAssistant.Callback mAssistantCallback =
             new BluetoothLeBroadcastAssistant.Callback() {
                 @Override
-                public void onSourceAdded(@NonNull BluetoothDevice sink, int sourceId, int reason) {
-                }
+                public void onSourceAdded(
+                        @NonNull BluetoothDevice sink, int sourceId, int reason) {}
 
                 @Override
                 public void onSearchStarted(int reason) {}
@@ -424,7 +424,8 @@ public class LocalBluetoothLeBroadcastAssistant implements LocalBluetoothProfile
      * @param source {@link BluetoothLeBroadcastMetadata} the updated source.
      */
     public void modifySource(
-            @NonNull BluetoothDevice sink, @IntRange(from = 0x00, to = 0xFF) int sourceId,
+            @NonNull BluetoothDevice sink,
+            @IntRange(from = 0x00, to = 0xFF) int sourceId,
             @NonNull BluetoothLeBroadcastMetadata source) {
         if (mService == null) {
             Log.d(TAG, "The BluetoothLeBroadcastAssistant is null");
@@ -616,7 +617,7 @@ public class LocalBluetoothLeBroadcastAssistant implements LocalBluetoothProfile
         // Wrong password is used for the source
         if (state.getPaSyncState() == BluetoothLeBroadcastReceiveState.PA_SYNC_STATE_SYNCHRONIZED
                 && state.getBigEncryptionState()
-                == BluetoothLeBroadcastReceiveState.BIG_ENCRYPTION_STATE_BAD_CODE) {
+                        == BluetoothLeBroadcastReceiveState.BIG_ENCRYPTION_STATE_BAD_CODE) {
             return LocalBluetoothLeBroadcastSourceState.DECRYPTION_FAILED;
         }
         // Source in hysteresis mode
@@ -634,23 +635,23 @@ public class LocalBluetoothLeBroadcastAssistant implements LocalBluetoothProfile
      */
     public static @NonNull Pair<LocalBluetoothLeBroadcastSourceState, Set<Integer>>
             getLocalSourceStateWithSelectedChannel(
-                @NonNull LocalBluetoothProfileManager profileManager,
-                @NonNull BluetoothDevice sink,
-                int sourceId,
-                @NonNull BluetoothLeBroadcastReceiveState state) {
+                    @NonNull LocalBluetoothProfileManager profileManager,
+                    @NonNull BluetoothDevice sink,
+                    int sourceId,
+                    @NonNull BluetoothLeBroadcastReceiveState state) {
         var localSourceState = getLocalSourceState(state);
         if (!Flags.audioStreamPlayPauseByModifySource()) {
             return Pair.create(localSourceState, UNKNOWN_CHANNEL);
         }
-        Set<Integer> selectedChannelIndex = BluetoothUtils.getSelectedChannelIndex(
-                profileManager, sink, sourceId);
+        Set<Integer> selectedChannelIndex =
+                BluetoothUtils.getSelectedChannelIndex(profileManager, sink, sourceId);
         if (localSourceState == LocalBluetoothLeBroadcastSourceState.PAUSED
                 && selectedChannelIndex.isEmpty()) {
             // No channel selected meaning the user decided to de-sync to the source, we return
             // `PAUSED_BY_RECEIVER`. In contrast, having any channel selected meaning the source
             // paused itself, we return `PAUSED`.
-            return Pair.create(LocalBluetoothLeBroadcastSourceState.PAUSED_BY_RECEIVER,
-                    selectedChannelIndex);
+            return Pair.create(
+                    LocalBluetoothLeBroadcastSourceState.PAUSED_BY_RECEIVER, selectedChannelIndex);
         }
         return Pair.create(localSourceState, selectedChannelIndex);
     }
