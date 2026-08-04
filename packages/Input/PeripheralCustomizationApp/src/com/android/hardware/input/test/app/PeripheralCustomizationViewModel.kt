@@ -42,6 +42,8 @@ import com.android.hardware.input.test.app.model.Mapping
 import com.android.hardware.input.test.app.model.TriggerOption
 import com.android.hardware.input.test.app.ui.screens.Screen
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -52,6 +54,9 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
     companion object {
         private const val TAG = "PeripheralCustomizationVM"
     }
+
+    private var loadTriggersJob: Job? = null
+    private var refreshMappingsJob: Job? = null
 
     // UI States
     var currentScreen by mutableStateOf<Screen>(Screen.Devices)
@@ -166,10 +171,12 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
     }
 
     private fun loadSupportedTriggers(device: InputDeviceInfo) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val allTriggers = CustomizableTriggers.getTriggerOptionsForDevice(context, device)
-            val filtered =
-                allTriggers.filter { trigger ->
+        loadTriggersJob?.cancel()
+        loadTriggersJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                val allTriggers = CustomizableTriggers.getTriggerOptionsForDevice(context, device)
+                val filtered = allTriggers.filter { trigger ->
+                    if (!isActive) return@filter false
                     try {
                         if (trigger.type == TriggerOption.TriggerType.MOUSE) {
                             inputManager.isButtonAllowedForCustomization(
@@ -193,8 +200,10 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
                         false
                     }
                 }
-            withContext(Dispatchers.Main) { supportedTriggers = filtered }
-        }
+                if (isActive) {
+                    withContext(Dispatchers.Main) { supportedTriggers = filtered }
+                }
+            }
     }
 
     fun dismissPermissionDialog(clearDevice: Boolean = true) {
@@ -291,12 +300,17 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
 
     fun refreshMappingsFromSystem() {
         val device = selectedDevice ?: return
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val systemMappings =
-                    inputManager.getAllPeripheralCustomizations(device.vendorId, device.productId)
-                val mapped =
-                    systemMappings.map { (trigger, action) ->
+        refreshMappingsJob?.cancel()
+        refreshMappingsJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                try {
+                    val systemMappings =
+                        inputManager.getAllPeripheralCustomizations(
+                            device.vendorId,
+                            device.productId,
+                        )
+                    if (!isActive) return@launch
+                    val mapped = systemMappings.map { (trigger, action) ->
                         val triggerLabel =
                             when (trigger) {
                                 is KeyCustomizationTrigger ->
@@ -317,11 +331,13 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
                             actionLabel = getReadableAction(action),
                         )
                     }
-                withContext(Dispatchers.Main) { mappings = mapped }
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to refresh mappings from system", e)
+                    if (isActive) {
+                        withContext(Dispatchers.Main) { mappings = mapped }
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to refresh mappings from system", e)
+                }
             }
-        }
     }
 
     private fun getReadableAction(action: CustomizationAction): String {
