@@ -26,6 +26,7 @@ import com.android.internal.statusbar.IStatusBarService;
 import com.android.systemui.Gefingerpoken;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
+import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
 import com.android.systemui.statusbar.notification.row.ExpandableView;
 
@@ -36,6 +37,7 @@ public class HeadsUpTouchHelper implements Gefingerpoken {
 
     public static final String TAG = "HeadsUpTouchHelper";
     private final HeadsUpManager mHeadsUpManager;
+    private final HeadsUpNotificationInteractor mHeadsUpNotificationInteractor;
     private final IStatusBarService mStatusBarService;
     private final Callback mCallback;
     private int mTrackingPointer;
@@ -64,11 +66,14 @@ public class HeadsUpTouchHelper implements Gefingerpoken {
         mPickedReason = reason;
     }
 
-    public HeadsUpTouchHelper(HeadsUpManager headsUpManager,
+    public HeadsUpTouchHelper(
+            HeadsUpManager headsUpManager,
+            HeadsUpNotificationInteractor headsUpNotificationInteractor,
             IStatusBarService statusBarService,
             Callback callback,
             HeadsUpNotificationViewController notificationPanelView) {
         mHeadsUpManager = headsUpManager;
+        mHeadsUpNotificationInteractor = headsUpNotificationInteractor;
         mStatusBarService = statusBarService;
         mCallback = callback;
         mPanel = notificationPanelView;
@@ -208,9 +213,8 @@ public class HeadsUpTouchHelper implements Gefingerpoken {
 
     public void notifyFling(boolean collapse) {
         if (collapse && mCollapseSnoozes) {
-            debugLog("Upward fling,"
-                    + " calling mHeadsUpManager.snooze()");
-            mHeadsUpManager.snooze();
+            debugLog("Upward fling, calling mHeadsUpNotificationInteractor.snooze()");
+            mHeadsUpNotificationInteractor.snooze();
         }
         mCollapseSnoozes = false;
     }

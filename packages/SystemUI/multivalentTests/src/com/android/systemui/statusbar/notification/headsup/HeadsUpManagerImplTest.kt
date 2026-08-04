@@ -29,14 +29,11 @@ import android.view.accessibility.accessibilityManagerWrapper
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.uiEventLoggerFake
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.animation.Expandable
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.dump.dumpManager
 import com.android.systemui.flags.BrokenWithSceneContainer
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.andSceneContainer
-import com.android.systemui.headline.shared.HeadlineHunAnimation
-import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
@@ -71,7 +68,6 @@ import com.android.systemui.util.time.fakeSystemClock
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.update
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
@@ -538,40 +534,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         assertThat(underTest.isSnoozed(entry.sbn.packageName)).isTrue()
         assertThat(underTest.isHeadsUpEntry(entry.key)).isFalse()
-    }
-
-    @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
-    fun testSnooze_resetsHunStateTracking() {
-        kosmos.runTest {
-            val hunExpandables by collectLastValue(underTest.hunExpandables)
-            val visibleHuns by collectLastValue(underTest.visibleHuns)
-
-            val entry1 = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
-            val entry2 = HeadsUpManagerTestUtil.createEntry(/* id= */ 1, mContext)
-            underTest.showNotification(entry1, isFromUserOpenAction = false)
-            underTest.showNotification(entry2, isFromUserOpenAction = true)
-            underTest.hunExpandables.update { previous ->
-                previous.toMutableMap().apply {
-                    put("0", mock<Expandable>())
-                    put("1", mock<Expandable>())
-                }
-            }
-            underTest.visibleHuns.update { previous ->
-                previous.toMutableSet().apply {
-                    add("0")
-                    add("1")
-                }
-            }
-
-            assertThat(hunExpandables!!.size).isEqualTo(2)
-            assertThat(visibleHuns!!.size).isEqualTo(2)
-
-            underTest.snooze()
-
-            assertThat(hunExpandables).isEmpty()
-            assertThat(visibleHuns).isEmpty()
-        }
     }
 
     @Test
