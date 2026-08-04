@@ -413,7 +413,6 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
             mOnAllowlistChangedListener = new OnAllowlistChangedListener();
         }
         Bundle requestData = new Bundle();
-        requestData.putBoolean(AllowlistManager.REQUEST_KEY_INSTALLED_PACKAGES_ONLY, true);
         AllowlistRequest request =
                 new AllowlistRequest(AllowlistManager.ALLOWLIST_ID_APP_FUNCTION, requestData);
 
@@ -690,7 +689,6 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                 AllowlistManager.REQUEST_KEY_FILTER_PACKAGES, filterAgentPackages);
         requestData.putParcelableArrayList(
                 AllowlistManager.REQUEST_KEY_FILTER_TARGETS, new ArrayList<>());
-        requestData.putBoolean(AllowlistManager.REQUEST_KEY_INSTALLED_PACKAGES_ONLY, true);
         return new AllowlistRequest(AllowlistManager.ALLOWLIST_ID_APP_FUNCTION, requestData);
     }
 

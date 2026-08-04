@@ -247,7 +247,6 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.atLeastOnce
-import org.mockito.kotlin.capture
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
@@ -2283,14 +2282,18 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun moveTaskToDesk_nonDefaultDesk_movesTaskToDesk() {
+    fun moveTaskToDeskAndActivate_nonDefaultDesk_movesTaskToDesk() {
         val transition = Binder()
         whenever(enterDesktopTransitionHandler.moveToDesktop(any(), any())).thenReturn(transition)
         taskRepository.addDesk(DEFAULT_DISPLAY, deskId = 3)
         val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
         task.isVisible = true
 
-        controller.moveTaskToDesk(taskId = task.taskId, deskId = 3, transitionSource = UNKNOWN)
+        controller.moveTaskToDeskAndActivate(
+            taskId = task.taskId,
+            deskId = 3,
+            transitionSource = UNKNOWN,
+        )
 
         val wct = getLatestEnterDesktopWct()
         verify(desksOrganizer).moveTaskToDesk(wct, deskId = 3, task)
@@ -2318,71 +2321,73 @@ class DesktopTasksControllerTest : ShellTestCase() {
             )
             .thenReturn(transition)
 
-        controller.moveTaskToDesk(taskId = task.taskId, deskId = desk2, transitionSource = UNKNOWN)
+        controller.moveTaskToDeskAndActivate(
+            taskId = task.taskId,
+            deskId = desk2,
+            transitionSource = UNKNOWN,
+        )
 
         verify(deskSwitchTransitionHandler)
             .startTransition(any(), eq(task.userId), eq(DEFAULT_DISPLAY), eq(desk1), eq(desk2))
     }
 
     @Test
-    fun moveTaskToDesk_nonDefaultDesk_activatesDesk() {
+    fun moveTaskToDeskAndActivate_nonDefaultDesk_activatesDesk() {
         val transition = Binder()
         whenever(enterDesktopTransitionHandler.moveToDesktop(any(), any())).thenReturn(transition)
         taskRepository.addDesk(DEFAULT_DISPLAY, deskId = 3)
         val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
         task.isVisible = true
 
-        controller.moveTaskToDesk(taskId = task.taskId, deskId = 3, transitionSource = UNKNOWN)
+        controller.moveTaskToDeskAndActivate(
+            taskId = task.taskId,
+            deskId = 3,
+            transitionSource = UNKNOWN,
+        )
 
         val wct = getLatestEnterDesktopWct()
         verify(desksOrganizer).activateDesk(wct, deskId = 3)
     }
 
     @Test
-    fun moveTaskToDesk_nonDefaultDesk_triggersEnterDesktopListener() {
+    fun moveTaskToDeskAndActivate_nonDefaultDesk_triggersEnterDesktopListener() {
         taskRepository.addDesk(DEFAULT_DISPLAY, deskId = 3)
         val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
 
-        controller.moveTaskToDesk(taskId = task.taskId, deskId = 3, transitionSource = UNKNOWN)
+        controller.moveTaskToDeskAndActivate(
+            taskId = task.taskId,
+            deskId = 3,
+            transitionSource = UNKNOWN,
+        )
 
         verify(desktopRemoteListener).onEnterDesktopModeTransitionStarted(TO_DESKTOP_ANIM_DURATION)
     }
 
     @Test
-    fun moveTaskToDesk_activateDeskFalse_doesNotActivateDesk() {
+    fun moveTaskToDeskNoActivate_doesNotActivateDesk() {
         taskRepository.addDesk(DEFAULT_DISPLAY, deskId = 3)
         val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
         task.isVisible = true
 
-        controller.moveTaskToDesk(
-            taskId = task.taskId,
-            deskId = 3,
-            transitionSource = UNKNOWN,
-            activateDesk = false,
-        )
+        controller.moveTaskToDeskNoActivate(taskId = task.taskId, deskId = 3, userId = task.userId)
 
         verify(desksOrganizer, never()).activateDesk(any(), anyInt(), anyBoolean())
         verify(moveTaskFromDeskToDeskTransitionHandler).startTransition(any())
     }
 
     @Test
-    fun moveTaskToDesk_activateDeskFalse_skipsRemoteListener() {
+    fun moveTaskToDeskNoActivate_skipsRemoteListener() {
         taskRepository.addDesk(DEFAULT_DISPLAY, deskId = 3)
         val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
 
-        controller.moveTaskToDesk(
-            taskId = task.taskId,
-            deskId = 3,
-            transitionSource = UNKNOWN,
-            activateDesk = false,
-        )
+        controller.moveTaskToDeskNoActivate(taskId = task.taskId, deskId = 3, userId = task.userId)
 
         verify(desktopRemoteListener, never()).onEnterDesktopModeTransitionStarted(anyInt())
         verify(moveTaskFromDeskToDeskTransitionHandler).startTransition(any())
     }
 
     @Test
-    fun moveTaskToDesk_activateDeskFalse_minimizesTask() {
+    fun moveTaskToDeskNoActivate_minimizesTask() {
         val transition = Binder()
         whenever(moveTaskFromDeskToDeskTransitionHandler.startTransition(any()))
             .thenReturn(transition)
@@ -2397,30 +2402,19 @@ class DesktopTasksControllerTest : ShellTestCase() {
             .`when`(desktopTasksLimiter)
             .getTaskIdToMinimize(anyOrNull(), anyOrNull(), any())
 
-        val callback = mock<IMoveToDeskCallback>()
+        val minimTask = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+        whenever(shellTaskOrganizer.getRunningTaskInfo(eq(taskToMinimizeId))).thenReturn(minimTask)
 
-        controller.moveTaskToDesk(
+        controller.moveTaskToDeskNoActivate(
             taskId = task.taskId,
             deskId = deskId,
-            transitionSource = UNKNOWN,
-            activateDesk = false,
-            moveToDeskCallback = callback,
+            userId = task.userId,
+            taskIdToMinimize = taskToMinimizeId,
         )
 
         verify(moveTaskFromDeskToDeskTransitionHandler).startTransition(any())
 
-        val transitionCaptor = argumentCaptor<IBinder>()
-        val callbackCaptor = argumentCaptor<IMoveToDeskCallback>()
-        val minimizedTaskIdsCaptor = argumentCaptor<IntArray>()
-        verify(overviewToDesktopTransitionObserver)
-            .addPendingMoveToDeskTransition(
-                transitionCaptor.capture(),
-                callbackCaptor.capture(),
-                minimizedTaskIdsCaptor.capture(),
-            )
-        assertThat(transitionCaptor.firstValue).isEqualTo(transition)
-        assertThat(callbackCaptor.firstValue).isEqualTo(callback)
-        assertThat(minimizedTaskIdsCaptor.firstValue).asList().containsExactly(taskToMinimizeId)
+        verify(desksOrganizer).minimizeTask(any(), any(), eq(minimTask))
     }
 
     @Test
@@ -2429,7 +2423,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
 
-        assertFalse(
+        assertNull(
             controller.moveTaskToDefaultDeskAndActivate(
                 taskId = task.taskId,
                 transitionSource = UNKNOWN,
@@ -2579,7 +2573,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         Flags.FLAG_DESKTOP_SCRIM_PASS_PENDING_TASK_BOUNDS_ON_DESK_ACTIVATION,
         Flags.FLAG_DESKTOP_SCRIM_ALWAYS_USE_ALTERED_TASK_BOUNDS_BUGFIX,
     )
-    fun moveBackgroundTaskToDesk_passesInitialBoundsToScrimControllerOnDeskActivation() =
+    fun moveBackgroundTaskToDeskAndActivate_passesInitialBoundsToScrimControllerOnDeskActivation() =
         testScope.runTest {
             val task = createRecentTaskInfo(1, DEFAULT_DISPLAY)
             val deskId = 2
@@ -2588,7 +2582,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = deskId)
             taskRepository.setDeskInactive(deskId = deskId)
 
-            controller.moveTaskToDesk(
+            controller.moveTaskToDeskAndActivate(
                 taskId = task.taskId,
                 deskId = deskId,
                 transitionSource = UNKNOWN,
@@ -2631,14 +2625,18 @@ class DesktopTasksControllerTest : ShellTestCase() {
         }
 
     @Test
-    fun moveBackgroundTaskToDesk_addsActivityOptions() = testScope.runTest {
+    fun moveBackgroundTaskToDeskAndActivate_addsActivityOptions() = testScope.runTest {
         val task = createRecentTaskInfo(1)
         val deskId = 2
         whenever(shellTaskOrganizer.getRunningTaskInfo(anyInt())).thenReturn(null)
         whenever(recentTasksController.findTaskInBackground(anyInt())).thenReturn(task)
         taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = deskId)
 
-        controller.moveTaskToDesk(taskId = task.taskId, deskId = deskId, transitionSource = UNKNOWN)
+        controller.moveTaskToDeskAndActivate(
+            taskId = task.taskId,
+            deskId = deskId,
+            transitionSource = UNKNOWN,
+        )
         runCurrent()
 
         verify(desksOrganizer).addLaunchDeskToActivityOptions(any(), eq(deskId))
@@ -2650,18 +2648,17 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun moveBackgroundTaskToDesk_activateDeskFalse_doesNotStartTask() = testScope.runTest {
+    fun moveTaskToDeskNoActivate_backgroundTask_doesNotStartTask() = testScope.runTest {
         val task = createRecentTaskInfo(1)
         val deskId = 2
         whenever(shellTaskOrganizer.getRunningTaskInfo(anyInt())).thenReturn(null)
         whenever(recentTasksController.findTaskInBackground(anyInt())).thenReturn(task)
         taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = deskId)
 
-        controller.moveTaskToDesk(
+        controller.moveTaskToDeskNoActivate(
             taskId = task.taskId,
             deskId = deskId,
-            transitionSource = UNKNOWN,
-            activateDesk = false,
+            userId = task.userId,
         )
         runCurrent()
 
@@ -7330,14 +7327,18 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun moveTaskToDesk_multipleDesks_addsPendingTransition() {
+    fun moveTaskToDeskAndActivate_multipleDesks_addsPendingTransition() {
         val transition = Binder()
         whenever(enterDesktopTransitionHandler.moveToDesktop(any(), any())).thenReturn(transition)
         taskRepository.addDesk(DEFAULT_DISPLAY, deskId = 3)
         val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
         task.isVisible = true
 
-        controller.moveTaskToDesk(taskId = task.taskId, deskId = 3, transitionSource = UNKNOWN)
+        controller.moveTaskToDeskAndActivate(
+            taskId = task.taskId,
+            deskId = 3,
+            transitionSource = UNKNOWN,
+        )
 
         verify(desksTransitionsObserver)
             .addPendingTransition(
@@ -9438,6 +9439,33 @@ class DesktopTasksControllerTest : ShellTestCase() {
         controller.handleRequest(transition, createTransition(home))
 
         assertThat(taskRepository.isActiveTask(home.taskId)).isFalse()
+    }
+
+    @Test
+    fun handleRequest_homeTask_desktopFirst_minimizesTasks() {
+        val deskId = 0
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = deskId)
+        rootTaskDisplayAreaOrganizer.setDesktopFirst(DEFAULT_DISPLAY)
+        desktopState.shouldShowHomeBehindDesktop = true
+
+        val task1 = setUpFreeformTask(DEFAULT_DISPLAY, deskId = deskId)
+        val task2 = setUpFreeformTask(DEFAULT_DISPLAY, deskId = deskId)
+
+        val homeTask = createHomeTask(DEFAULT_DISPLAY, userId = taskRepository.userId)
+        val transition = Binder()
+
+        val result = controller.handleRequest(transition, createTransition(homeTask))
+
+        assertNotNull(result)
+        verify(desksOrganizer).minimizeTask(result!!, deskId = deskId, task = task1)
+        verify(desksOrganizer).minimizeTask(result, deskId = deskId, task = task2)
+        verify(desktopTasksLimiter)
+            .addPendingMinimizeChange(
+                transition,
+                DEFAULT_DISPLAY,
+                listOf(task1.taskId, task2.taskId),
+                MinimizeReason.KEY_GESTURE,
+            )
     }
 
     @Test
@@ -11797,6 +11825,28 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    fun handleRequest_userSwitch_noDesksToDeactivateOrActivate_returnsNull() {
+        val previousUser = DEFAULT_USER_ID
+        val newUser = SECONDARY_USER_ID
+        userRepositories.getProfile(DEFAULT_USER_ID).apply { setDeskInactive(DEFAULT_DESK_ID) }
+
+        val wct =
+            controller.handleRequest(
+                Binder(),
+                createTransition(
+                    task = null,
+                    userChange =
+                        TransitionRequestInfo.UserChange(
+                            /* previousUserId = */ previousUser,
+                            /* newUserId = */ newUser,
+                        ),
+                ),
+            )
+
+        assertNull(wct, "should not handle request")
+    }
+
+    @Test
     fun isDesktopModeEnabledOnDisplay_cannotEnterDesktopMode_isFalse() {
         desktopState.canEnterDesktopMode = false
         clearInvocations(shellInit)
@@ -12954,7 +13004,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_IGNORE_VIS_WHEN_DESK_ACTIVATION_BUGFIX)
-    fun moveTaskToDesk_activatesDesk_updatesScrimIgnoringVisibility() {
+    fun moveTaskToDeskAndActivate_activatesDesk_updatesScrimIgnoringVisibility() {
         val transition = Binder()
         whenever(enterDesktopTransitionHandler.moveToDesktop(any(), any())).thenReturn(transition)
         val deskId = 3
@@ -12962,7 +13012,11 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
         task.isVisible = true
 
-        controller.moveTaskToDesk(taskId = task.taskId, deskId = deskId, transitionSource = UNKNOWN)
+        controller.moveTaskToDeskAndActivate(
+            taskId = task.taskId,
+            deskId = deskId,
+            transitionSource = UNKNOWN,
+        )
 
         val displayIdCaptor = argumentCaptor<Int>()
         val userIdCaptor = argumentCaptor<Int>()
@@ -12990,7 +13044,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
     @Test
     @DisableFlags(Flags.FLAG_IGNORE_VIS_WHEN_DESK_ACTIVATION_BUGFIX)
-    fun moveTaskToDesk_activatesDesk_updatesScrimNotIgnoringVisibility() {
+    fun moveTaskToDeskAndActivate_activatesDesk_updatesScrimNotIgnoringVisibility() {
         val transition = Binder()
         whenever(enterDesktopTransitionHandler.moveToDesktop(any(), any())).thenReturn(transition)
         val deskId = 3
@@ -12998,7 +13052,11 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val task = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
         task.isVisible = true
 
-        controller.moveTaskToDesk(taskId = task.taskId, deskId = deskId, transitionSource = UNKNOWN)
+        controller.moveTaskToDeskAndActivate(
+            taskId = task.taskId,
+            deskId = deskId,
+            transitionSource = UNKNOWN,
+        )
 
         val displayIdCaptor = argumentCaptor<Int>()
         val userIdCaptor = argumentCaptor<Int>()

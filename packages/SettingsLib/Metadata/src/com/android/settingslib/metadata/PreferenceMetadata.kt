@@ -24,6 +24,7 @@ import androidx.annotation.AnyThread
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.android.settingslib.datastore.ApiContext
+import com.android.settingslib.metadata.IntroducedVersion.API_BAKLAVA
 import com.android.settingslib.metadata.preferencesapi.ApiPreference
 import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
@@ -160,6 +161,14 @@ interface PreferenceMetadata {
     fun extras(context: Context): Bundle? = null
 
     /**
+     * The Android version tag in which this preference was introduced (e.g., [IntroducedVersion.API_BAKLAVA]).
+     * For legacy implementation the default is set to [IntroducedVersion.API_BAKLAVA],
+     * as there will NOT be added any new preferences using this API.
+     */
+    val introducedVersion: String
+        get() = API_BAKLAVA
+
+    /**
      * Returns the tags associated with this preference.
      *
      * Unlike [extras], tags are exposed for external usage. The returned tag list must be constants
@@ -170,7 +179,7 @@ interface PreferenceMetadata {
      * - identify a specific preference
      * - identify a group of preferences related to network settings
      */
-    fun tags(context: Context): Array<String> = arrayOf()
+    fun tags(context: Context): Array<String> = arrayOf(introducedVersion)
 
     /**
      * Returns if the preference is available on condition, which indicates its availability could
@@ -299,8 +308,9 @@ open class PreferenceCategory(
     override val key: String,
     override val purpose: Int,
     override val title: Int,
+    override val introducedVersion: String = API_BAKLAVA,
 ) : PreferenceGroup {
-    override fun tags(context: Context) = arrayOf(UI_ONLY_PREFERENCE)
+    override fun tags(context: Context) = arrayOf(UI_ONLY_PREFERENCE, introducedVersion)
 }
 
 /** Tag representing a preference that is ui only */

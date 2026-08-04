@@ -21,10 +21,8 @@ import com.android.internal.logging.InstanceId
 import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
 import com.android.systemui.animation.Expandable
-import com.android.systemui.animation.SharedContainerTransitionAnimator
 import com.android.systemui.animation.TransitionAnimator
 import com.android.systemui.dagger.qualifiers.Application
-import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.log.core.Logger
@@ -33,12 +31,10 @@ import com.android.systemui.statusbar.chips.StatusBarChipsLog
 import com.android.systemui.statusbar.chips.notification.domain.interactor.StatusBarNotificationChipsInteractor
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
 import com.android.systemui.statusbar.chips.uievents.StatusBarChipsUiEventLogger
-import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.domain.model.TopPinnedState
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -88,33 +84,15 @@ interface OngoingActivityChipViewModel {
         private fun createNotificationToggleClickListener(
             @Application applicationScope: CoroutineScope,
             notifChipsInteractor: StatusBarNotificationChipsInteractor,
-            headsUpNotificationInteractor: HeadsUpNotificationInteractor,
-            sharedContainerTransitionAnimator: SharedContainerTransitionAnimator,
             logger: Logger,
             notificationKey: String,
-        ): (Expandable?, Expandable?) -> Unit {
-            return { from, to ->
+        ): () -> Unit {
+            return {
                 logger.i({ "Chip clicked: $str1" }) { str1 = notificationKey }
                 // The notification pipeline needs everything to run on the main thread, so keep
-                // these events on the main thread.
+                // this event on the main thread.
                 applicationScope.launch {
                     notifChipsInteractor.onPromotedNotificationChipTapped(notificationKey)
-
-                    // Only run the origin transition if the chip expandable is provided.
-                    if (HeadlineHunAnimation.isEnabled && (from != null || to != null)) {
-                        val hun =
-                            headsUpNotificationInteractor.hunExpandables
-                                .first { it.contains(notificationKey) }
-                                .getValue(notificationKey)
-                        // TODO(b/515411162): add error handling for timeouts / exceptions.
-                        sharedContainerTransitionAnimator.runAnimation(
-                            from = from ?: hun,
-                            to = to ?: hun,
-                            onStart = {
-                                headsUpNotificationInteractor.addVisibleHun(notificationKey)
-                            },
-                        )
-                    }
                 }
             }
         }
@@ -126,8 +104,6 @@ interface OngoingActivityChipViewModel {
         fun createNotificationToggleClickBehavior(
             @Application applicationScope: CoroutineScope,
             notifChipsInteractor: StatusBarNotificationChipsInteractor,
-            headsUpNotificationInteractor: HeadsUpNotificationInteractor,
-            sharedContainerTransitionAnimator: SharedContainerTransitionAnimator,
             logger: Logger,
             notificationKey: String,
             isShowingHeadsUpFromChipTap: Boolean,
@@ -136,20 +112,18 @@ interface OngoingActivityChipViewModel {
                 createNotificationToggleClickListener(
                     applicationScope = applicationScope,
                     notifChipsInteractor = notifChipsInteractor,
-                    headsUpNotificationInteractor = headsUpNotificationInteractor,
-                    sharedContainerTransitionAnimator = sharedContainerTransitionAnimator,
                     logger = logger,
                     notificationKey = notificationKey,
                 )
             // Using the correct model here ensures that our custom content descriptions in
             // [OngoingActivityChip] work correctly.
             return if (isShowingHeadsUpFromChipTap) {
-                OngoingActivityChipModel.ClickBehavior.HideHeadsUpNotification { expandable ->
-                    clickListener.invoke(null, expandable)
+                OngoingActivityChipModel.ClickBehavior.HideHeadsUpNotification {
+                    clickListener.invoke()
                 }
             } else {
-                OngoingActivityChipModel.ClickBehavior.ShowHeadsUpNotification { expandable ->
-                    clickListener.invoke(expandable, null)
+                OngoingActivityChipModel.ClickBehavior.ShowHeadsUpNotification {
+                    clickListener.invoke()
                 }
             }
         }

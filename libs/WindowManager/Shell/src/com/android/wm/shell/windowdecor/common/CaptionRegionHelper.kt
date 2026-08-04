@@ -52,9 +52,10 @@ object CaptionRegionHelper {
             return null
         }
 
-        val taskPositionInParent = taskInfo.positionInParent
+        val taskBounds = taskInfo.configuration.windowConfiguration.bounds
+        val taskPositionInDisplay = Point(taskBounds.left, taskBounds.top)
         val captionBoundsInDisplay =
-            localCaptionBoundsToDisplay(localCaptionBounds, taskPositionInParent)
+            localCaptionBoundsToDisplay(localCaptionBounds, taskPositionInDisplay)
 
         val boundingRects = calculateBoundingRectsRegion(elements, context, captionBoundsInDisplay)
         val customizableRegion =
@@ -73,7 +74,7 @@ object CaptionRegionHelper {
                 set(captionBoundsInDisplay)
                 op(customizedRegion, Region.Op.DIFFERENCE)
                 // Return resulting region back to window coordinates.
-                translate(-taskPositionInParent.x, -taskPositionInParent.y)
+                translate(-taskPositionInDisplay.x, -taskPositionInDisplay.y)
             }
 
         boundingRects.recycle()
@@ -82,12 +83,16 @@ object CaptionRegionHelper {
         return touchableRegion
     }
 
+    /**
+     * Converts local caption bounds (relative to the task) to display-relative coordinates using
+     * the task's display-relative position.
+     */
     private fun localCaptionBoundsToDisplay(
         localCaptionBounds: Rect,
-        taskPositionInParent: Point,
+        taskPositionInDisplay: Point,
     ): Rect {
         return Rect(localCaptionBounds).apply {
-            offsetTo(taskPositionInParent.x, taskPositionInParent.y)
+            offset(taskPositionInDisplay.x, taskPositionInDisplay.y)
         }
     }
 
@@ -111,9 +116,10 @@ object CaptionRegionHelper {
             // empty.
             return Region.obtain()
         }
-        val taskPositionInParent = taskInfo.positionInParent
+        val taskBounds = taskInfo.configuration.windowConfiguration.bounds
+        val taskPositionInDisplay = Point(taskBounds.left, taskBounds.top)
         val captionBoundsInDisplay =
-            localCaptionBoundsToDisplay(localCaptionBounds, taskPositionInParent)
+            localCaptionBoundsToDisplay(localCaptionBounds, taskPositionInDisplay)
 
         val boundingRects =
             calculateBoundingRectsRegion(

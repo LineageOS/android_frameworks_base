@@ -3039,9 +3039,8 @@ public final class ProcessList extends ProcessListInternal
                     + ", " + reason);
             app.setPendingStart(false);
             killProcessQuiet(pid);
-            final int appPid = app.getPid();
-            if (appPid != 0) {
-                Process.killProcessGroup(app.getCgroupUid(), appPid);
+            if (pid != 0) {
+                Process.killProcessGroup(app.getCgroupUid(), pid);
             }
             noteAppKill(app, ApplicationExitInfo.REASON_OTHER,
                     ApplicationExitInfo.SUBREASON_INVALID_START, reason);

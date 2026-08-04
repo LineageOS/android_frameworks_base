@@ -16,14 +16,13 @@
 
 package com.android.systemui.notifications.visualalerts.briefs.shared
 
-import android.app.Flags.FLAG_STATUS_BAR_HEADLINE
 import android.platform.test.annotations.EnableFlags
-import com.android.systemui.Flags.FLAG_NOTIF_BRIEFS
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.headline.shared.StatusBarHeadline
 
 /** Enables notification briefs in tests. */
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.RUNTIME)
 @EnableSceneContainer
-@EnableFlags(FLAG_NOTIF_BRIEFS, FLAG_STATUS_BAR_HEADLINE)
+@EnableFlags(NotificationBriefs.MAIN_FLAG_NAME, StatusBarHeadline.FLAG_NAME)
 annotation class EnableNotifBriefs

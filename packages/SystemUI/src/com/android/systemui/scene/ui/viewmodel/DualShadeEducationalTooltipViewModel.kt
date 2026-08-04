@@ -17,12 +17,13 @@
 package com.android.systemui.scene.ui.viewmodel
 
 import androidx.annotation.RawRes
+import androidx.annotation.StringRes
 import androidx.compose.ui.unit.IntRect
 
 data class DualShadeEducationalTooltipViewModel(
-    val text: String,
-    /** The educational illustration to show in this tooltip. */
-    val illustration: DualShadeEducationalIllustration,
+    @param:StringRes val message: Int,
+    /** Resource ID of the educational Lottie illustration to show in this tooltip. */
+    @param:RawRes val illustration: Int,
     /** Bounds of the UI element underneath which the tooltip should be anchored. */
     val anchorBounds: IntRect,
     /** Notifies that the tooltip has been shown to the user. The UI should call this. */
@@ -31,13 +32,4 @@ data class DualShadeEducationalTooltipViewModel(
     val onDismissed: () -> Unit,
     /** Notifies that the action button has been clicked by the user. The UI should call this. */
     val onActionButtonClick: () -> Unit,
-)
-
-data class DualShadeEducationalIllustration(
-    /** Resource ID of the Lottie illustration to show on a handheld device or a folded foldable. */
-    @RawRes val resIdHandheld: Int,
-    /** Resource ID of the Lottie illustration to show on an unfolded foldable device. */
-    @RawRes val resIdFoldable: Int,
-    /** Resource ID of the Lottie illustration to show on a tablet device. */
-    @RawRes val resIdTablet: Int,
 )

@@ -152,7 +152,8 @@ class ActivityMetricsLogger {
 
     // These should match AppStartOccurred.MultiWindowLaunchType in the atoms.proto
     private static final int MULTI_WINDOW_LAUNCH_TYPE_UNSPECIFIED = 0;
-    private static final int MULTI_WINDOW_LAUNCH_TYPE_APP_PAIR = 1;
+    @VisibleForTesting
+    static final int MULTI_WINDOW_LAUNCH_TYPE_APP_PAIR = 1;
 
     /**
      * If a launching activity isn't visible within this duration when the device is sleeping, e.g.
@@ -1033,6 +1034,9 @@ class ActivityMetricsLogger {
                 continue;
             }
             final Task otherTask = otherInfo.mLastLaunchedActivity.getTask();
+            if (otherTask == null) {
+                continue;
+            }
             // The adjacent task is the split root in which activities are started
             final boolean isDescendantOfAdjacent = launchedSplitRootTask.forOtherAdjacentTasks(
                     otherTask::isDescendantOf);

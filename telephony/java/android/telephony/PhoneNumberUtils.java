@@ -1287,14 +1287,10 @@ public class PhoneNumberUtils {
      *
      * Need to reformat Japanese phone numbers (when user is in Japan) with the
      * national dialing format.
-     *
-     * Need to reformat Singaporean phone numbers (when the user is in Singapore)
-     * with the country code (+65) removed to comply with Singaporean regulations.
      */
     private static final String[] COUNTRY_CODES_TO_FORMAT_NATIONALLY = new String[] {
             "KR", // Korea
             "JP", // Japan
-            "SG", // Singapore
             "TW", // Taiwan
     };
 
@@ -1665,6 +1661,15 @@ public class PhoneNumberUtils {
         String result = null;
         try {
             PhoneNumber pn = util.parseAndKeepRawInput(phoneNumber, defaultCountryIso);
+
+            // Special case for Singapore numbers with a plus prefix to preserve country code.
+            if (SINGAPORE_ISO_COUNTRY_CODE.equals(defaultCountryIso)
+                    && pn.getCountryCode() == 65
+                    && pn.getCountryCodeSource()
+                            == PhoneNumber.CountryCodeSource.FROM_NUMBER_WITH_PLUS_SIGN) {
+                return util.format(pn, PhoneNumberUtil.PhoneNumberFormat.INTERNATIONAL);
+            }
+
             if (Arrays.asList(COUNTRY_CODES_TO_FORMAT_NATIONALLY).contains(defaultCountryIso)
                 && pn.getCountryCode() == util.getCountryCodeForRegion(defaultCountryIso)
                 && pn.getCountryCodeSource()

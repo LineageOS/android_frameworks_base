@@ -237,6 +237,10 @@ public class RestrictedPreference extends TwoTargetPreference implements
         return mHelper.isDisabledByEcm();
     }
 
+    public boolean isDisabledBySupervisionOverridable() {
+        return mHelper.isDisabledBySupervisionOverridable();
+    }
+
     public int getUid() {
         return mHelper != null ? mHelper.uid : Process.INVALID_UID;
     }

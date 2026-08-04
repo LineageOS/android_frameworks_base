@@ -181,7 +181,7 @@ class NormalAppLayerController(
                 "Normal layer is an active desk with id=%d",
                 deskId,
             )
-            desktopTasksController!!.moveTaskToDesk(
+            desktopTasksController!!.moveTaskToDeskAndActivate(
                 taskId = taskInfo.taskId,
                 deskId = deskId,
                 userId = taskInfo.userId,

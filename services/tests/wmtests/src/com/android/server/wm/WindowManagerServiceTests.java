@@ -3569,4 +3569,3 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         assertTrue(wmInternal.isSensitiveContentProtectionEnabled(fakeDisplayId));
     }
 }
-

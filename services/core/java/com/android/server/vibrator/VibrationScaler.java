@@ -271,20 +271,7 @@ final class VibrationScaler {
             currentIntensity = mVibrationSettings.getDefaultIntensity(usageHint);
         }
 
-        return intensityToEffectStrength(currentIntensity);
-    }
-
-    /** Mapping of Vibrator.VIBRATION_INTENSITY_* values to VibrationEffect.EFFECT_STRENGTH_*. */
-    private static int intensityToEffectStrength(int intensity) {
-        return switch (intensity) {
-            case Vibrator.VIBRATION_INTENSITY_LOW -> VibrationEffect.EFFECT_STRENGTH_LIGHT;
-            case Vibrator.VIBRATION_INTENSITY_MEDIUM -> VibrationEffect.EFFECT_STRENGTH_MEDIUM;
-            case Vibrator.VIBRATION_INTENSITY_HIGH -> VibrationEffect.EFFECT_STRENGTH_STRONG;
-            default -> {
-                Slog.w(TAG, "Got unexpected vibration intensity: " + intensity);
-                yield VibrationEffect.EFFECT_STRENGTH_STRONG;
-            }
-        };
+        return VibrationAdapterUtil.intensityToEffectStrength(currentIntensity);
     }
 
     /** Mapping of ExternalVibrationScale.ScaleLevel.SCALE_* values to scale factor. */

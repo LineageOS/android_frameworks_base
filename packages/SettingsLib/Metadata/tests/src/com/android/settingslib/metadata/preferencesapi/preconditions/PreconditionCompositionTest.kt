@@ -20,6 +20,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.settingslib.datastore.ApiContext
+import com.android.settingslib.metadata.IntroducedVersion.API_BAKLAVA
 import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
 import com.android.settingslib.metadata.preferencesapi.ApiPreferenceConfigBuilder
@@ -47,7 +48,8 @@ class PreconditionCompositionTest {
     )
 
     private val allowedPrecondition = FakePrecondition("Allowed", Allowed)
-    private val disallowedPrecondition = FakePrecondition("Disallowed", Custom("Failed", PreconditionStability.UNSTABLE))
+    private val disallowedPrecondition =
+        FakePrecondition("Disallowed", Custom("Failed", PreconditionStability.UNSTABLE))
 
     @Test
     fun description_isCombinedCorrectly() {
@@ -187,11 +189,12 @@ class PreconditionCompositionTest {
             "key",
             R.string.preference_purpose1,
             AnyBoolean,
+            API_BAKLAVA,
             USER(canManage = OWN_USER),
             null,
             emptyList(),
             { null },
-            { null }
+            { null },
         ).apply {
             precondition(p1 and p2)
             get { execute { true } }
@@ -214,6 +217,7 @@ class PreconditionCompositionTest {
             "key",
             R.string.preference_purpose1,
             AnyBoolean,
+            API_BAKLAVA,
             USER(canManage = OWN_USER),
             null,
             emptyList(),
@@ -240,6 +244,7 @@ class PreconditionCompositionTest {
             "key",
             R.string.preference_purpose1,
             AnyBoolean,
+            API_BAKLAVA,
             USER(canManage = OWN_USER),
             null,
             emptyList(),

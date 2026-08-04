@@ -24,6 +24,7 @@ import com.android.systemui.notifications.shared.ImageModelProvider
 import com.android.systemui.notifications.shared.ImageModelProvider.ImageSizeClass.SmallSquare
 import com.android.systemui.notifications.util.extensions.text
 import com.android.systemui.notifications.util.extensions.title
+import com.android.systemui.notifications.visualalerts.briefs.shared.NotificationBriefs
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import javax.inject.Inject
 
@@ -32,7 +33,10 @@ class NotificationBriefContentExtractor @Inject constructor() {
     fun extractContent(
         entry: NotificationEntry,
         imageModelProvider: ImageModelProvider,
-    ): NotificationBriefContentModel {
+    ): NotificationBriefContentModel? {
+        if (NotificationBriefs.isUnexpectedlyInLegacyMode()) {
+            return null
+        }
         val notification =
             requireNotNull(entry.sbn.notification) {
                 "Notification should not be null for entry ${entry.key}"

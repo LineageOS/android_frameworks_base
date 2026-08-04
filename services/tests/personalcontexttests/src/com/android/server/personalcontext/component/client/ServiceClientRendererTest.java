@@ -48,6 +48,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.ContextSurface;
+import com.android.server.personalcontext.InsightRenderParams;
 import com.android.server.personalcontext.OperatingModeProvider;
 
 import org.junit.Before;
@@ -116,7 +117,8 @@ public class ServiceClientRendererTest {
         BundleInsight insight = new BundleInsight.Builder().build();
 
         // Submit insight to render.
-        mServiceClientRenderer.render(insight,
+        mServiceClientRenderer.render(
+                new InsightRenderParams.Builder(insight).build(),
                 new ContextSurface.RenderTokenContextSurface(
                         new RenderToken(UUID.randomUUID(), null)));
         mFakeExecutor.runAll();
@@ -142,7 +144,8 @@ public class ServiceClientRendererTest {
         BundleInsight insight = new BundleInsight.Builder().build();
 
         // Submit insight to render.
-        mServiceClientRenderer.render(insight,
+        mServiceClientRenderer.render(
+                new InsightRenderParams.Builder(insight).build(),
                 new ContextSurface.RenderTokenContextSurface(
                         new RenderToken(UUID.randomUUID(), null)));
         mFakeExecutor.runAll();
@@ -166,7 +169,8 @@ public class ServiceClientRendererTest {
         BundleInsight insight = new BundleInsight.Builder().build();
 
         // Submit insight to render.
-        mServiceClientRenderer.render(insight,
+        mServiceClientRenderer.render(
+                new InsightRenderParams.Builder(insight).build(),
                 new ContextSurface.RenderTokenContextSurface(
                         new RenderToken(UUID.randomUUID(), null)));
         mFakeExecutor.runAll();

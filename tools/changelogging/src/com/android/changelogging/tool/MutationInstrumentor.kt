@@ -40,16 +40,16 @@ class MutationInstrumentor(private val graph: TrackedGraph) {
                 .filterNot { isInsideNonInstrumentableClass(it) }
                 .toList()
 
-        val enclosingStatementToMutations =
-            mutations.groupBy { MutationInstrumentorUtils.getEnclosingStatement(it) }
+        val enclosingStatementToMutations = mutations.groupBy {
+            MutationInstrumentorUtils.getEnclosingStatement(it)
+        }
 
-        val codeChanges =
-            enclosingStatementToMutations.map { (enclosingStatement, mutations) ->
-                val newText = instrumentMutations(enclosingStatement, mutations)
-                val startOffset = enclosingStatement.textRange.startOffset
-                val endOffset = enclosingStatement.textRange.endOffset
-                CodeChange(startOffset, endOffset, newText)
-            }
+        val codeChanges = enclosingStatementToMutations.map { (enclosingStatement, mutations) ->
+            val newText = instrumentMutations(enclosingStatement, mutations)
+            val startOffset = enclosingStatement.textRange.startOffset
+            val endOffset = enclosingStatement.textRange.endOffset
+            CodeChange(startOffset, endOffset, newText)
+        }
 
         return codeChanges
     }

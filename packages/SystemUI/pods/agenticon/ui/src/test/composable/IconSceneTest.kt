@@ -66,7 +66,7 @@ class IconSceneTest : SysuiTestCase() {
             Box(Modifier.size(100.dp, 100.dp)) {
                 AgentIconImpl(
                         imageLoader = imageLoader,
-                        backgroundCoroutineContext = backgroundCoroutineContext,
+                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
                     )
                     .Content(
                         viewModel = viewModel,
@@ -102,7 +102,7 @@ class IconSceneTest : SysuiTestCase() {
             Box(Modifier.size(100.dp, 100.dp)) {
                 AgentIconImpl(
                         imageLoader = imageLoader,
-                        backgroundCoroutineContext = backgroundCoroutineContext,
+                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
                     )
                     .Content(
                         viewModel = viewModel,

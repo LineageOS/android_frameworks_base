@@ -35,6 +35,7 @@ import android.content.pm.MemoryBudget;
 import android.content.pm.PackageManager;
 import android.content.pm.ProcessInfo;
 
+import android.platform.test.annotations.Presubmit;
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
@@ -44,6 +45,7 @@ import org.junit.runner.RunWith;
 
 import java.util.Arrays;
 
+@Presubmit
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class ManifestMemoryBudgetsTest {

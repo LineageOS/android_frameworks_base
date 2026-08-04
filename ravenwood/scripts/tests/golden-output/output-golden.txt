@@ -129,7 +129,7 @@ run-ravenwood-tests.sh: Run all or specified ravenwood tests
      -F, --filter-re REGEX
         Set enable filter regex
      -I, --impatient
-        Inpatient mode -- shorten "slow test" timeout (-II to shorten more)
+        Inpatient mode -- shorten "slow test" timeout (-II, -III, -IIII to shorten more)
      -m, --test-module MODULE (deprecated)
         Specify test module name. Same as just adding a test module name.
      -E, --no-experimental
@@ -228,7 +228,7 @@ run-ravenwood-tests.sh: Run all or specified ravenwood tests
      -F, --filter-re REGEX
         Set enable filter regex
      -I, --impatient
-        Inpatient mode -- shorten "slow test" timeout (-II to shorten more)
+        Inpatient mode -- shorten "slow test" timeout (-II, -III, -IIII to shorten more)
      -m, --test-module MODULE (deprecated)
         Specify test module name. Same as just adding a test module name.
      -E, --no-experimental
@@ -2595,8 +2595,8 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -I FilterRegex
 
-Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=4
-Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=8
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=40
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=30
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2644,8 +2644,8 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --impatient FilterRegex
 
-Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=4
-Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=8
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=40
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=30
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2693,10 +2693,10 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper -II FilterRegex
 
-Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=4
-Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=8
-Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=2
-Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=3
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=40
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=30
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=30
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=20
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
@@ -2744,10 +2744,226 @@ Command finished: Status=0
 =========================================================================
 Running: run-ravenwood-tests-wrapper --impatient --impatient FilterRegex
 
-Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=4
-Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=8
-Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=2
-Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=3
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=40
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=30
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=30
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=20
+List test options:
+Running: export ROLLING_TF_SUBPROCESS_OUTPUT
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
+Running: export RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+Target tests:
+  FilterRegex
+Excluded tests:
+< hoststubgentest
+< tiny-framework-dump-test
+< tiny-framework-dump-default-keep-test
+< tiny-framework-dump-default-throw-test
+< hoststubgen-invoke-test
+< ravenwood-stats-checker
+< ravenhelpertest
+< ravenwood-scripts-sh-golden-test
+< ravenrunner-test
+< RavenwoodCoreTest
+< SystemUiRavenTests
+---
+> FilterRegex
+RAVENWOOD_TEST_ENABLEMENT_POLICY=...
+Test "RavenwoodUiTest_exp" can use experimental APIs.
+Test "CtsViewTestCasesRavenwood_exp" can use experimental APIs.
+Test "SystemUiRavenTests" can use experimental APIs.
+Running: export RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_RUN_DISABLED_TESTS=
+RAVENWOOD_FILTER_REGEX=
+RAVENWOOD_HIDE_DISABLED_TESTS=
+RAVENWOOD_EXCLUDE_LARGE_TESTS=
+RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_DUMP_TESTS_ONLY=
+RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=
+RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
+RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
+RAVENWOOD_ANDROID_LOG_TAGS=
+RAVENWOOD_STAT_FILE_MARKER=
+Running: echo atest --class-level-report FilterRegex
+atest --class-level-report FilterRegex
+Command finished: Status=0
+
+=========================================================================
+  Test: 3 times impatient
+=========================================================================
+Running: run-ravenwood-tests-wrapper -III FilterRegex
+
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=40
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=30
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=30
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=20
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=20
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=10
+List test options:
+Running: export ROLLING_TF_SUBPROCESS_OUTPUT
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
+Running: export RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+Target tests:
+  FilterRegex
+Excluded tests:
+< hoststubgentest
+< tiny-framework-dump-test
+< tiny-framework-dump-default-keep-test
+< tiny-framework-dump-default-throw-test
+< hoststubgen-invoke-test
+< ravenwood-stats-checker
+< ravenhelpertest
+< ravenwood-scripts-sh-golden-test
+< ravenrunner-test
+< RavenwoodCoreTest
+< SystemUiRavenTests
+---
+> FilterRegex
+RAVENWOOD_TEST_ENABLEMENT_POLICY=...
+Test "RavenwoodUiTest_exp" can use experimental APIs.
+Test "CtsViewTestCasesRavenwood_exp" can use experimental APIs.
+Test "SystemUiRavenTests" can use experimental APIs.
+Running: export RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_RUN_DISABLED_TESTS=
+RAVENWOOD_FILTER_REGEX=
+RAVENWOOD_HIDE_DISABLED_TESTS=
+RAVENWOOD_EXCLUDE_LARGE_TESTS=
+RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_DUMP_TESTS_ONLY=
+RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=
+RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
+RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
+RAVENWOOD_ANDROID_LOG_TAGS=
+RAVENWOOD_STAT_FILE_MARKER=
+Running: echo atest --class-level-report FilterRegex
+atest --class-level-report FilterRegex
+Command finished: Status=0
+
+=========================================================================
+  Test: 3 times impatient (long option)
+=========================================================================
+Running: run-ravenwood-tests-wrapper --impatient --impatient --impatient FilterRegex
+
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=40
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=30
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=30
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=20
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=20
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=10
+List test options:
+Running: export ROLLING_TF_SUBPROCESS_OUTPUT
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
+Running: export RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+Target tests:
+  FilterRegex
+Excluded tests:
+< hoststubgentest
+< tiny-framework-dump-test
+< tiny-framework-dump-default-keep-test
+< tiny-framework-dump-default-throw-test
+< hoststubgen-invoke-test
+< ravenwood-stats-checker
+< ravenhelpertest
+< ravenwood-scripts-sh-golden-test
+< ravenrunner-test
+< RavenwoodCoreTest
+< SystemUiRavenTests
+---
+> FilterRegex
+RAVENWOOD_TEST_ENABLEMENT_POLICY=...
+Test "RavenwoodUiTest_exp" can use experimental APIs.
+Test "CtsViewTestCasesRavenwood_exp" can use experimental APIs.
+Test "SystemUiRavenTests" can use experimental APIs.
+Running: export RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_RUN_DISABLED_TESTS=
+RAVENWOOD_FILTER_REGEX=
+RAVENWOOD_HIDE_DISABLED_TESTS=
+RAVENWOOD_EXCLUDE_LARGE_TESTS=
+RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_DUMP_TESTS_ONLY=
+RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=
+RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
+RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
+RAVENWOOD_ANDROID_LOG_TAGS=
+RAVENWOOD_STAT_FILE_MARKER=
+Running: echo atest --class-level-report FilterRegex
+atest --class-level-report FilterRegex
+Command finished: Status=0
+
+=========================================================================
+  Test: 4 times impatient
+=========================================================================
+Running: run-ravenwood-tests-wrapper -IIII FilterRegex
+
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=40
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=30
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=30
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=20
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=20
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=10
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=10
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=5
+List test options:
+Running: export ROLLING_TF_SUBPROCESS_OUTPUT
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
+Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
+Running: export RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+Target tests:
+  FilterRegex
+Excluded tests:
+< hoststubgentest
+< tiny-framework-dump-test
+< tiny-framework-dump-default-keep-test
+< tiny-framework-dump-default-throw-test
+< hoststubgen-invoke-test
+< ravenwood-stats-checker
+< ravenhelpertest
+< ravenwood-scripts-sh-golden-test
+< ravenrunner-test
+< RavenwoodCoreTest
+< SystemUiRavenTests
+---
+> FilterRegex
+RAVENWOOD_TEST_ENABLEMENT_POLICY=...
+Test "RavenwoodUiTest_exp" can use experimental APIs.
+Test "CtsViewTestCasesRavenwood_exp" can use experimental APIs.
+Test "SystemUiRavenTests" can use experimental APIs.
+Running: export RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_RUN_DISABLED_TESTS=
+RAVENWOOD_FILTER_REGEX=
+RAVENWOOD_HIDE_DISABLED_TESTS=
+RAVENWOOD_EXCLUDE_LARGE_TESTS=
+RAVENWOOD_EXCLUDE_FLAKY_TESTS=1
+RAVENWOOD_DUMP_TESTS_ONLY=
+RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/20250102-030405
+RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=
+RAVENWOOD_MAX_ALLOWED_WARNINGS=10000
+RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
+RAVENWOOD_ANDROID_LOG_TAGS=
+RAVENWOOD_STAT_FILE_MARKER=
+Running: echo atest --class-level-report FilterRegex
+atest --class-level-report FilterRegex
+Command finished: Status=0
+
+=========================================================================
+  Test: 4 times impatient (long option)
+=========================================================================
+Running: run-ravenwood-tests-wrapper --impatient --impatient --impatient --impatient FilterRegex
+
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=40
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=30
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=30
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=20
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=20
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=10
+Running: export RAVENWOOD_SLOW_TIMEOUT_SECONDS=10
+Running: export RAVENWOOD_DIE_TIMEOUT_SECONDS=5
 List test options:
 Running: export ROLLING_TF_SUBPROCESS_OUTPUT
 Running: export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0

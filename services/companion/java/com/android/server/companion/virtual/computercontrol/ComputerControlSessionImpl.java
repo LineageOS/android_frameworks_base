@@ -61,13 +61,11 @@ import android.companion.virtual.computercontrol.IStabilityListener;
 import android.companion.virtual.computercontrol.ITargetPackagesAdditionCallback;
 import android.companion.virtual.computercontrol.LifecycleState;
 import android.companion.virtualdevice.flags.Flags;
-import android.content.ActivityNotFoundException;
 import android.content.AttributionSource;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
-import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.ResolveInfoFlags;
 import android.content.pm.ResolveInfo;
@@ -130,9 +128,11 @@ import com.android.server.companion.virtual.computercontrol.allowlist.ComputerCo
 import com.android.server.input.InputManagerInternal;
 import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
+import com.android.server.pm.LauncherAppsService.LauncherAppsServiceInternal;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.pm.permission.PermissionManagerServiceInterface;
 import com.android.server.wm.ActivityTaskManagerInternal;
+import com.android.server.wm.SafeActivityOptions;
 import com.android.server.wm.WindowManagerInternal;
 
 import java.io.FileDescriptor;
@@ -295,6 +295,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private final ActivityTaskManagerInternal mActivityTaskManagerInternal;
     private final InputManagerInternal mInputManagerInternal;
     private final VirtualDeviceManagerInternal mVirtualDeviceManagerInternal;
+    private final LauncherAppsServiceInternal mLauncherAppsServiceInternal;
     private final DisplayManagerGlobal mDisplayManagerGlobal;
     private final ViewConfiguration mViewConfiguration;
     private final Supplier<SurfaceControl.Transaction> mTransactionSupplier;
@@ -327,6 +328,51 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     @GuardedBy("mScreenshotAllowedTaskIds")
     private int mCurrentTopTaskId = -1;
+
+    private static final BiConsumer<ComputerControlInteractionPolicy,
+            ComputerControlInteractionPolicy.Callback> BYPASS_POLICY_CHECK =
+                    (policy, cb) -> cb.onResult(IInteractionResultReceiver.Result.SUCCESS);
+
+    private final ComputerControlInteractionPolicy mSessionPolicy =
+            new ComputerControlInteractionPolicy() {
+                @Override
+                public void checkInteractionFallback(@NonNull String interactionName,
+                        @NonNull Callback callback) {
+                    if (!isSessionActive()) {
+                        Slog.w(TAG,
+                                "Computer control interaction blocked since session is not active: "
+                                        + interactionName);
+                        callback.onResult(IInteractionResultReceiver.Result.NOT_PERMITTED);
+                        return;
+                    }
+                    callback.onResult(IInteractionResultReceiver.Result.SUCCESS);
+                }
+
+                @Override
+                public void checkStartActivity(@NonNull Intent intent, @Nullable Bundle options,
+                        @NonNull Callback callback) {
+                    String packageName =
+                            intent.getComponent() != null ? intent.getComponent().getPackageName()
+                                    : intent.getPackage();
+                    if (packageName == null || !checkLaunchAllowed(packageName,
+                            "launch application")) {
+                        callback.onResult(IInteractionResultReceiver.Result.NOT_PERMITTED);
+                        return;
+                    }
+                    callback.onResult(IInteractionResultReceiver.Result.SUCCESS);
+                }
+
+                @Override
+                public void checkStartShortcut(@NonNull String packageName,
+                        @NonNull String shortcutId, @Nullable Bundle options,
+                        @NonNull Callback callback) {
+                    if (!checkLaunchAllowed(packageName, "launch shortcut")) {
+                        callback.onResult(IInteractionResultReceiver.Result.NOT_PERMITTED);
+                        return;
+                    }
+                    callback.onResult(IInteractionResultReceiver.Result.SUCCESS);
+                }
+            };
 
     // Handle state transitions for the session lifecycle.
     private final ComputerControlSession.LifecycleCallback mStateTransitions =
@@ -629,6 +675,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mInputManagerInternal = LocalServices.getService(InputManagerInternal.class);
         mVirtualDeviceManagerInternal = LocalServices.getService(
                 VirtualDeviceManagerInternal.class);
+        mLauncherAppsServiceInternal = LocalServices.getService(
+                LauncherAppsServiceInternal.class);
         mDisplayManagerGlobal = displayManagerGlobal;
         mActivityTaskManager = context.getSystemService(ActivityTaskManager.class);
         mStatsController = new ComputerControlStatsController(
@@ -950,7 +998,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         }
 
         launchApplicationWithIntent(intent, /* options */ null, packageName,
-                /* receiver= */ null);
+                /* resultSender= */ null);
     }
 
     @Override
@@ -973,8 +1021,15 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             throw new IllegalArgumentException(
                     "Could not find launcher activity for " + packageName);
         }
-        launchApplicationWithIntent(launchIntent, options, packageName, receiver);
-        return null;
+
+        final var unstablePeriod = mA11yProxy != null
+                ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
+                : null;
+
+        return performAsyncInteraction(receiver,
+                (policy, cb) -> policy.checkStartActivity(intent, options, cb),
+                result -> () -> launchApplicationWithIntent(launchIntent, options, packageName,
+                        result), unstablePeriod);
     }
 
     @Override
@@ -986,46 +1041,40 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         if (!Flags.computerControlStartShortcut()) {
             throw new UnsupportedOperationException("startShortcut is not enabled");
         }
-        if (mA11yProxy != null) {
-            mA11yProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
-        }
-        if (!checkLaunchAllowed(packageName, "launch shortcut")) {
-            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
-            return null;
-        }
-
-        // We must create a package context using the owner's package name.
-        // Using mRequest.ownerContext() directly would carry the system server's package
-        // identity ("android"), causing LauncherApps to reject the call because the caller
-        // is not recognized as the default launcher.
-        final Context ownerContext = getOwnerContext();
-        LauncherApps launcherApps = ownerContext.getSystemService(LauncherApps.class);
-        if (launcherApps == null) {
-            throw new RemoteException("LauncherApps service not available");
-        }
 
         Bundle startActivityOptions = populateLaunchOptions(options);
-        // The AI Agent (which is the default assistant on the device and is expected to be
-        // registered with the active VoiceInteractionService) has the necessary privileges
-        // to launch shortcuts. Android's ShortcutService explicitly allows access to
-        // applications registered with the VoiceInteractionService.
-        try {
-            launcherApps.startShortcut(
-                    packageName,
-                    shortcutId,
-                    /* sourceBounds= */ null,
-                    startActivityOptions,
-                    UserHandle.of(mRequest.ownerUserId()));
-        } catch (ActivityNotFoundException e) {
-            throw new IllegalArgumentException("Shortcut " + shortcutId + " not found for "
-                    + packageName + " or target activity not found", e);
-        }
+        final var unstablePeriod = mA11yProxy != null
+                ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
+                : null;
 
-        // TODO(b/518627748): Also add support for noting the shortcuts usage in
-        // ComputerControlStats
-        mStatsController.onApplicationLaunched(packageName);
-        deliverResult(receiver, IInteractionResultReceiver.Result.SUCCESS);
-        return null;
+        return performAsyncInteraction(receiver,
+                (policy, cb) -> policy.checkStartShortcut(packageName, shortcutId, options, cb),
+                result -> () -> {
+                    // The AI Agent (which is the default assistant on the device and is expected
+                    // to be registered with the active VoiceInteractionService) has the necessary
+                    // privileges to launch shortcuts. Android's ShortcutService explicitly allows
+                    // access to applications registered with the VoiceInteractionService.
+                    boolean success = mLauncherAppsServiceInternal.startShortcut(
+                            mRequest.ownerUid(),
+                            mRequest.attributionSource().getPid(),
+                            mRequest.ownerPackageName(),
+                            packageName,
+                            mRequest.attributionSource().getAttributionTag(),
+                            shortcutId,
+                            /* sourceBounds= */ null,
+                            startActivityOptions,
+                            mRequest.ownerUserId());
+                    if (!success) {
+                        Slog.e(TAG,
+                                "Failed to start shortcut: " + shortcutId + " for " + packageName);
+                        result.send(IInteractionResultReceiver.Result.FAILED);
+                        return;
+                    }
+                    // TODO(b/518627748): Also add support for noting the shortcuts usage in
+                    // ComputerControlStats
+                    mStatsController.onApplicationLaunched(packageName);
+                    result.send(IInteractionResultReceiver.Result.SUCCESS);
+                }, unstablePeriod);
     }
 
     @Override
@@ -1033,11 +1082,19 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     public ICancellationSignal handOverApplications(IInteractionResultReceiver receiver) {
         final int callingPid = Binder.getCallingPid();
         final int callingUid = Binder.getCallingUid();
-        mBinderDelegate.withCleanCallingIdentity(
-                () -> moveAllTasks(mVirtualDisplayId, mMainDisplayId, callingPid, callingUid));
-        close(CLOSE_REASON_CALLER_INITIATED);
-        deliverResult(receiver, IInteractionResultReceiver.Result.SUCCESS);
-        return null;
+
+        final var unstablePeriod = mA11yProxy != null
+                ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
+                : null;
+
+        return performAsyncInteraction(receiver,
+                BYPASS_POLICY_CHECK,
+                result -> () -> {
+                    mBinderDelegate.withCleanCallingIdentity(() -> moveAllTasks(
+                            mVirtualDisplayId, mMainDisplayId, callingPid, callingUid));
+                    close(CLOSE_REASON_CALLER_INITIATED);
+                    result.send(IInteractionResultReceiver.Result.SUCCESS);
+                }, unstablePeriod);
     }
 
     @Override
@@ -1047,21 +1104,16 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         final var unstablePeriod = mA11yProxy != null
                 ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
                 : null;
-        if (shouldDisallowInteractions("tap")) {
-            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
-            if (unstablePeriod != null) {
-                unstablePeriod.close();
-            }
-            return null;
-        }
         mStatsController.onTap();
-        return performAsyncInteraction(receiver, result -> () -> {
-            mVirtualTouchscreen.sendTouchEvent(
-                    createTouchEvent(x, y, VirtualTouchEvent.ACTION_DOWN));
-            mVirtualTouchscreen.sendTouchEvent(
-                    createTouchEvent(x, y, VirtualTouchEvent.ACTION_UP));
-            result.send(IInteractionResultReceiver.Result.SUCCESS);
-        }, unstablePeriod);
+        return performAsyncInteraction(receiver,
+                (policy, cb) -> policy.checkTap(x, y, cb),
+                result -> () -> {
+                    mVirtualTouchscreen.sendTouchEvent(
+                            createTouchEvent(x, y, VirtualTouchEvent.ACTION_DOWN));
+                    mVirtualTouchscreen.sendTouchEvent(
+                            createTouchEvent(x, y, VirtualTouchEvent.ACTION_UP));
+                    result.send(IInteractionResultReceiver.Result.SUCCESS);
+                }, unstablePeriod);
     }
 
     @Override
@@ -1073,16 +1125,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         final var unstablePeriod = mA11yProxy != null
                 ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
                 : null;
-        if (shouldDisallowInteractions("swipe")) {
-            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
-            if (unstablePeriod != null) {
-                unstablePeriod.close();
-            }
-            return null;
-        }
         mStatsController.onSwipe();
-        return performAsyncInteraction(receiver, result ->
-                createSwipeInteraction(result, fromX, fromY, toX, toY, SWIPE_STEPS),
+        return performAsyncInteraction(receiver,
+                (policy, cb) -> policy.checkSwipe(fromX, fromY, toX, toY, cb),
+                result -> createSwipeInteraction(result, fromX, fromY, toX, toY, SWIPE_STEPS),
                 unstablePeriod);
     }
 
@@ -1093,20 +1139,14 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         final var unstablePeriod = mA11yProxy != null
                 ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
                 : null;
-        if (shouldDisallowInteractions("longPress")) {
-            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
-            if (unstablePeriod != null) {
-                unstablePeriod.close();
-            }
-            return null;
-        }
         int longPressStepCount =
                 (int) Math.ceil(
                         (double) mViewConfiguration.getLongPressTimeoutMillis()
                                 * LONG_PRESS_TIMEOUT_MULTIPLIER / TOUCH_EVENT_DELAY_MS);
         mStatsController.onLongPress();
-        return performAsyncInteraction(receiver, result ->
-                createSwipeInteraction(result, x, y, x, y, longPressStepCount),
+        return performAsyncInteraction(receiver,
+                (policy, cb) -> policy.checkLongPress(x, y, cb),
+                result -> createSwipeInteraction(result, x, y, x, y, longPressStepCount),
                 unstablePeriod);
     }
 
@@ -1117,27 +1157,22 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         final var unstablePeriod = mA11yProxy != null
                 ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
                 : null;
-        if (shouldDisallowInteractions("performAction")) {
-            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
-            if (unstablePeriod != null) {
-                unstablePeriod.close();
-            }
-            return null;
-        }
         mStatsController.onPerformAction(actionCode);
-        return performAsyncInteraction(receiver, result -> () -> {
-            if (actionCode == ComputerControlSession.ACTION_GO_BACK) {
-                mVirtualDpad.sendKeyEvent(
-                        createKeyEvent(KeyEvent.KEYCODE_BACK, VirtualKeyEvent.ACTION_DOWN));
-                mVirtualDpad.sendKeyEvent(
-                        createKeyEvent(KeyEvent.KEYCODE_BACK, VirtualKeyEvent.ACTION_UP));
-                result.send(IInteractionResultReceiver.Result.SUCCESS);
-            } else {
-                Slog.e(TAG, "Invalid action code for performAction: "
-                        + ComputerControlSession.actionToString(actionCode));
-                result.send(IInteractionResultReceiver.Result.FAILED);
-            }
-        }, unstablePeriod);
+        return performAsyncInteraction(receiver,
+                (policy, cb) -> policy.checkPerformAction(actionCode, cb),
+                result -> () -> {
+                    if (actionCode == ComputerControlSession.ACTION_GO_BACK) {
+                        mVirtualDpad.sendKeyEvent(
+                                createKeyEvent(KeyEvent.KEYCODE_BACK, VirtualKeyEvent.ACTION_DOWN));
+                        mVirtualDpad.sendKeyEvent(
+                                createKeyEvent(KeyEvent.KEYCODE_BACK, VirtualKeyEvent.ACTION_UP));
+                        result.send(IInteractionResultReceiver.Result.SUCCESS);
+                    } else {
+                        Slog.e(TAG, "Invalid action code for performAction: "
+                                + ComputerControlSession.actionToString(actionCode));
+                        result.send(IInteractionResultReceiver.Result.FAILED);
+                    }
+                }, unstablePeriod);
     }
 
     @Override
@@ -1206,19 +1241,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         }
     }
 
-    private Context getOwnerContext() throws RemoteException {
-        final long identity = Binder.clearCallingIdentity();
-        try {
-            return mRequest.ownerContext().createPackageContext(
-                    mRequest.ownerPackageName(), 0);
-        } catch (PackageManager.NameNotFoundException e) {
-            throw new RemoteException("Failed to create context for owner "
-                    + mRequest.ownerPackageName() + ": " + e.getMessage());
-        } finally {
-            Binder.restoreCallingIdentity(identity);
-        }
-    }
-
     private boolean checkLaunchAllowed(@NonNull String packageName,
             @NonNull String actionDescription) {
         synchronized (mAllowlistedPackages) {
@@ -1252,26 +1274,50 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             activityOptions = ActivityOptions.makeBasic();
         }
         activityOptions.setLaunchDisplayId(mVirtualDisplayId);
+        activityOptions.setPendingIntentBackgroundActivityStartMode(
+                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
+        activityOptions.setPendingIntentCreatorBackgroundActivityStartMode(
+                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
         return activityOptions.toBundle();
     }
 
     private void launchApplicationWithIntent(@NonNull Intent launchIntent,
             @Nullable Bundle options, @NonNull String packageName,
-            @Nullable IInteractionResultReceiver receiver) {
+            @Nullable AsyncInteractionResultSender resultSender) {
         if (mA11yProxy != null) {
             mA11yProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
         }
         if (!checkLaunchAllowed(packageName, "launch application")) {
-            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            if (resultSender != null) {
+                resultSender.send(IInteractionResultReceiver.Result.NOT_PERMITTED);
+            }
             return;
         }
 
         Bundle startActivityOptions = populateLaunchOptions(options);
         if (Flags.fixComputerControlStartActivityIdentity()) {
-            mActivityTaskManagerInternal.startActivityAsUser(
-                    mRequest.appThread(), mRequest.ownerPackageName(),
-                    mRequest.attributionSource().getAttributionTag(), launchIntent, null,
-                    Intent.FLAG_ACTIVITY_NEW_TASK, startActivityOptions, mRequest.ownerUserId());
+            // To allow the activity launch to happen from the system caller identity while
+            // preserving the session owner's UID, PID, and package name, we call
+            // startActivitiesInPackage explicitly. This ensures ActivityTaskManager validates
+            // activity export status and permissions against the client's identity.
+            SafeActivityOptions safeOptions = new SafeActivityOptions(
+                    ActivityOptions.fromBundle(startActivityOptions),
+                    mRequest.attributionSource().getPid(),
+                    mRequest.ownerUid());
+            mActivityTaskManagerInternal.startActivitiesInPackage(
+                    /* uid= */ mRequest.ownerUid(),
+                    /* realCallingPid= */ mRequest.attributionSource().getPid(),
+                    /* realCallingUid= */ mRequest.ownerUid(),
+                    /* callingPackage= */ mRequest.ownerPackageName(),
+                    /* callingFeatureId= */ mRequest.attributionSource().getAttributionTag(),
+                    /* intents= */ new Intent[] { launchIntent },
+                    /* resolvedTypes= */ new String[1],
+                    /* resultTo= */ null,
+                    /* options= */ safeOptions,
+                    /* userId= */ mRequest.ownerUserId(),
+                    /* validateIncomingUser= */ false,
+                    /* originatingPendingIntent= */ null,
+                    /* allowBalExemptionForSystemProcess= */ false);
         } else {
             mBinderDelegate.withCleanCallingIdentity(() -> {
                 mActivityTaskManagerInternal.startActivityAsUser(
@@ -1282,7 +1328,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             });
         }
         mStatsController.onApplicationLaunched(packageName);
-        deliverResult(receiver, IInteractionResultReceiver.Result.SUCCESS);
+        if (resultSender != null) {
+            resultSender.send(IInteractionResultReceiver.Result.SUCCESS);
+        }
     }
 
     @Nullable
@@ -1441,43 +1489,30 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         final var unstablePeriod = mA11yProxy != null
                 ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
                 : null;
-        if (shouldDisallowInteractions("insertText")) {
-            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
-            if (unstablePeriod != null) {
-                unstablePeriod.close();
-            }
-            return null;
-        }
-
-        InputMethodManagerInternal.ComputerControlInputConnectionData data = getInputConnectionData(
-                mVirtualDisplayId);
-        if (data == null) {
-            Slog.e(TAG, "Unable to insert text: No input connection data found!");
-            deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
-            if (unstablePeriod != null) {
-                unstablePeriod.close();
-            }
-            return null;
-        }
-        final IRemoteComputerControlInputConnection ic = data.inputConnection();
-        if (ic == null) {
-            Slog.e(TAG, "Unable to insert text: No input connection found!");
-            deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
-            if (unstablePeriod != null) {
-                unstablePeriod.close();
-            }
-            return null;
-        }
-        mStatsController.onInsertText();
-        return performAsyncInteraction(receiver, result ->
-                createInsertTextInteraction(result, ic, data.editorInfo(), text,
-                        replaceExisting, commit),
+        return performAsyncInteraction(receiver,
+                (policy, cb) -> policy.checkInsertText(text, replaceExisting, commit, cb),
+                result -> createInsertTextInteraction(result, text, replaceExisting, commit),
                 unstablePeriod);
     }
 
+    @Nullable
     private AsyncInteraction createInsertTextInteraction(AsyncInteractionResultSender result,
-            IRemoteComputerControlInputConnection ic, EditorInfo editorInfo, String text,
-            boolean replaceExisting, boolean commit) {
+            String text, boolean replaceExisting, boolean commit) {
+        final InputMethodManagerInternal.ComputerControlInputConnectionData data =
+                getInputConnectionData(mVirtualDisplayId);
+        if (data == null) {
+            Slog.e(TAG, "Unable to insert text: No input connection data found!");
+            result.send(IInteractionResultReceiver.Result.FAILED);
+            return null;
+        }
+        final var ic  = data.inputConnection();
+        if (ic == null) {
+            Slog.e(TAG, "Unable to insert text: No input connection found!");
+            result.send(IInteractionResultReceiver.Result.FAILED);
+            return null;
+        }
+        mStatsController.onInsertText();
+
         return new AsyncInteraction() {
 
             // Null indicates that the commit task is not scheduled or already completed.
@@ -1530,7 +1565,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 }
 
                 try {
-                    if (!performDefaultEditorAction(editorInfo, ic)) {
+                    if (!performDefaultEditorAction(data.editorInfo(), ic)) {
                         Slog.w(TAG,
                                 "Unable to perform editor action to commit text: defaulting "
                                         + "to pressing enter key");
@@ -2038,6 +2073,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             }
 
             private void performSwipeStepInternal(int step) {
+                boolean isFinished = false;
                 synchronized (this) {
                     if (mCompletedOrCancelled) {
                         // The swipe was already cancelled or completed.
@@ -2057,21 +2093,23 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     if (nextStep > stepCount) {
                         mVirtualTouchscreen.sendTouchEvent(
                                 createTouchEvent(toX, toY, VirtualTouchEvent.ACTION_UP));
-                        result.send(IInteractionResultReceiver.Result.SUCCESS);
                         mCompletedOrCancelled = true;
                         mSwipeFuture = null;
-                        return;
+                        isFinished = true;
+                    } else {
+                        mSwipeFuture = mScheduler.schedule(
+                                () -> performSwipeStepInternal(nextStep),
+                                TOUCH_EVENT_DELAY_MS, TimeUnit.MILLISECONDS);
                     }
-
-                    mSwipeFuture = mScheduler.schedule(
-                            () -> performSwipeStepInternal(nextStep),
-                            TOUCH_EVENT_DELAY_MS, TimeUnit.MILLISECONDS);
-
+                }
+                if (isFinished) {
+                    result.send(IInteractionResultReceiver.Result.SUCCESS);
                 }
             }
 
             @Override
             public void cancel(boolean isRemoteCancelRequest) {
+                boolean shouldSendResult = false;
                 synchronized (this) {
                     if (mCompletedOrCancelled) {
                         // The swipe is already complete.
@@ -2082,11 +2120,14 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     }
                     mVirtualTouchscreen.sendTouchEvent(
                             createTouchEvent(toX, toY, VirtualTouchEvent.ACTION_CANCEL));
+                    mCompletedOrCancelled = true;
+                    mSwipeFuture = null;
+                    shouldSendResult = true;
+                }
+                if (shouldSendResult) {
                     result.send(isRemoteCancelRequest
                             ? IInteractionResultReceiver.Result.CANCELLED
                             : IInteractionResultReceiver.Result.FAILED);
-                    mCompletedOrCancelled = true;
-                    mSwipeFuture = null;
                 }
             }
         };
@@ -2428,6 +2469,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
      */
     private ICancellationSignal performAsyncInteraction(
             IInteractionResultReceiver clientReceiver,
+            BiConsumer<ComputerControlInteractionPolicy, ComputerControlInteractionPolicy.Callback>
+                    policyCheck,
             Function<AsyncInteractionResultSender, AsyncInteraction> interactionBuilder,
             @Nullable ComputerControlAccessibilityProxy.UnstablePeriod unstablePeriod) {
         final var displayOnCanceller = new CancellationSignal();
@@ -2457,25 +2500,44 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             deliverResult(clientReceiver, result);
         };
 
-        mPowerSync.ensureDisplayOn(displayOnCanceller, (displayOnSuccess) -> {
-            if (!displayOnSuccess) {
-                Slog.w(TAG, "Failed to ensure display is on for input interaction");
-                sender.send(IInteractionResultReceiver.Result.FAILED);
+        // Stage 1: Check local session policy.
+        policyCheck.accept(mSessionPolicy, (policyResult) -> {
+            if (policyResult != IInteractionResultReceiver.Result.SUCCESS) {
+                Slog.w(TAG,
+                        "Interaction disallowed by ComputerControlInteractionPolicy with result: "
+                                + resultToString(policyResult));
+                sender.send(policyResult);
                 return;
             }
 
-            AsyncInteraction interaction = interactionBuilder.apply(sender);
-            currentInteractionRef.set(interaction);
-
-            synchronized (mInputInteractionLock) {
-                var ongoingInteraction = mInputInteraction;
-                mInputInteraction = interaction;
-                if (ongoingInteraction != null) {
-                    Slog.d(TAG, "Canceling input interaction: performAsyncInteraction");
-                    ongoingInteraction.cancel(/* isRemoteCancelRequest= */false);
+            // Stage 2: Ensure display is on.
+            mPowerSync.ensureDisplayOn(displayOnCanceller, (displayOnSuccess) -> {
+                if (!displayOnSuccess) {
+                    Slog.w(TAG, "Failed to ensure display is on for input interaction");
+                    sender.send(IInteractionResultReceiver.Result.FAILED);
+                    return;
                 }
-                interaction.run();
-            }
+
+                // Stage 3: Commit the interaction.
+                try {
+                    AsyncInteraction interaction =
+                            Objects.requireNonNull(interactionBuilder.apply(sender));
+                    currentInteractionRef.set(interaction);
+
+                    synchronized (mInputInteractionLock) {
+                        var ongoingInteraction = mInputInteraction;
+                        mInputInteraction = interaction;
+                        if (ongoingInteraction != null) {
+                            Slog.d(TAG, "Canceling input interaction: performAsyncInteraction");
+                            ongoingInteraction.cancel(/* isRemoteCancelRequest= */false);
+                        }
+                        interaction.run();
+                    }
+                } catch (RuntimeException e) {
+                    Slog.e(TAG, "Failed to execute async interaction", e);
+                    sender.send(IInteractionResultReceiver.Result.FAILED);
+                }
+            });
         });
 
         return new ICancellationSignal.Stub() {
@@ -2496,6 +2558,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     /**
      * Interface for sending the result of an asynchronous interaction.
+     *
+     * <p>Implementations should NOT invoke {@link #send(int)} while holding any object locks,
+     * to avoid deadlocks due to lock inversion with internal locks such as
+     * {@code mInputInteractionLock}.
      */
     private interface AsyncInteractionResultSender {
         /**
@@ -2516,6 +2582,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
      *
      * <p>Implementations MUST use {@link AsyncInteractionResultSender} to send the result of the
      * interaction exactly once throughout the lifecycle of the interaction.
+     *
+     * <p>Methods on this interface (or calls to {@link AsyncInteractionResultSender#send(int)})
+     * MUST NOT be called while holding any internal locks to prevent lock inversion
+     * deadlocks.
      */
     private interface AsyncInteraction {
 

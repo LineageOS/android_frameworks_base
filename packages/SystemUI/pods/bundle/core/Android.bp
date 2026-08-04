@@ -25,6 +25,7 @@ android_library {
 
     static_libs: [
         // go/keep-sorted start
+        "com.android.systemui.wallpaper_dagger",
         // go/keep-sorted end
     ],
 

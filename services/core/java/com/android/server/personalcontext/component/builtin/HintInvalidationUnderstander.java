@@ -29,6 +29,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.server.personalcontext.component.Understander;
+import com.android.server.personalcontext.component.UnderstanderOutputParams;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -108,7 +109,7 @@ public class HintInvalidationUnderstander implements Understander {
         for (ContextDestination destination : destinations) {
             result.put(destination, resultInsight);
         }
-        callback.accept(mComponentId, result);
+        callback.accept(new UnderstanderOutputParams(mComponentId, result, null, null));
     }
 
     @Override

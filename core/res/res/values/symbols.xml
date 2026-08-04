@@ -313,6 +313,7 @@
   <java-symbol type="bool" name="config_audio_ringer_mode_affects_alarm_stream" />
   <java-symbol type="bool" name="config_multi_audio_focus_enabled_default" />
   <java-symbol type="bool" name="config_spatial_audio_head_tracking_enabled_default" />
+  <java-symbol type="bool" name="config_deprioritizeHdmiAudioDefault" />
   <java-symbol type="bool" name="config_showNotificationSoundPreference" />
   <java-symbol type="bool" name="config_avoidGfxAccel" />
   <java-symbol type="bool" name="config_bluetooth_address_validation" />
@@ -6708,6 +6709,10 @@
 
   <!-- The Autofill Insight Converter Service component name -->
   <java-symbol type="string" name="config_autofillInsightConverterComponent" />
+
+  <!-- The component name for the personal context visualizer host service which implements
+  IVisualizerViewHost. -->
+  <java-symbol type="string" name="config_personalContextVisualizerHostService" />
 
   <!-- Whether user information setup is enabled in SuW. -->
   <java-symbol type="bool" name="config_enableUserInfoSetupInSuw" />

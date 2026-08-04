@@ -266,7 +266,9 @@ class DisplayTopologyCoordinator {
     void reloadUserTopologies(int userId, boolean isUserSwitching) {
         boolean isTopologySaved = false;
         synchronized (mSyncRoot) {
-            mTopologyStoreManager.reloadUserTopologies(userId);
+            if (!mTopologyStoreManager.reloadUserTopologies(userId)) {
+                return;
+            }
             boolean isTopologyRestored = restoreAndApplyTopologyLocked();
             if (isTopologyRestored) {
                 sendTopologyUpdateLocked();

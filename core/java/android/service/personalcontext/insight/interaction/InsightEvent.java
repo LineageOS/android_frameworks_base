@@ -59,6 +59,7 @@ public final class InsightEvent implements Parcelable {
                     EVENT_USER_FEEDBACK_POSITIVE,
                     EVENT_USER_FEEDBACK_NEGATIVE,
                     EVENT_RETIRED,
+                    EVENT_USER_EGRESS_REQUESTED,
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface EventType {
@@ -91,10 +92,14 @@ public final class InsightEvent implements Parcelable {
     /** Event type for when the user enters negative feedback on the insight. */
     public static final int EVENT_USER_FEEDBACK_NEGATIVE = 8;
 
+    /** Event type reported when the user requests egress for the insight. */
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public static final int EVENT_USER_EGRESS_REQUESTED = 9;
+
     /** Event type for when the insight is no longer used by renderers. */
     // TODO(b/516534291): Make this public.
     @Hide
-    public static final int EVENT_RETIRED = 9;
+    public static final int EVENT_RETIRED = 10;
 
     private final @EventType int mEventType;
     private final ContextInsight mContextInsight;

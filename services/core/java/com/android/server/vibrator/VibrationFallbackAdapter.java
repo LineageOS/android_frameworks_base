@@ -21,11 +21,13 @@ import static android.os.Vibrator.VIBRATION_EFFECT_SUPPORT_YES;
 import android.os.VibrationEffect;
 import android.os.VibratorInfo;
 import android.os.vibrator.BasicPwleSegment;
+import android.os.vibrator.Flags;
 import android.os.vibrator.PrebakedSegment;
 import android.os.vibrator.PresetSegment;
 import android.os.vibrator.PrimitiveSegment;
 import android.os.vibrator.PwleSegment;
 import android.os.vibrator.StepSegment;
+import android.os.vibrator.VibrationConfig;
 import android.os.vibrator.VibrationEffectSegment;
 import android.os.Trace;
 import android.util.Slog;
@@ -238,7 +240,28 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
                             "Prebaked effect "
                                     + VibrationEffect.effectIdToString(effectId)
                                     + " unsupported by hardware");
-                    fallbackSequence.addAll(composedFallback.getSegments());
+                    List<VibrationEffectSegment> fallbackSegments = composedFallback.getSegments();
+                    int defaultAmplitude = mSettings.getDefaultVibrationAmplitude();
+                    // Resolve default amplitudes and scale step segments in fallbackSegments by the
+                    // vibration scale factor corresponding to the PrebakedSegment's effect
+                    // strength.
+                    // This ensures that fallback vibrations respect both the device default
+                    // amplitude and the intended effect strength (e.g. LIGHT click vs STRONG
+                    // click), avoiding full-power playback.
+                    if (Flags.fixClickFallbackAmplitudeIssue()) {
+                        float scaleFactor = getVibrationScaleFactor(prebaked.getEffectStrength());
+                        List<VibrationEffectSegment> scaledSegments =
+                                new ArrayList<>(fallbackSegments.size());
+                        for (int j = 0; j < fallbackSegments.size(); j++) {
+                            VibrationEffectSegment segment = fallbackSegments.get(j);
+                            if (segment instanceof StepSegment step) {
+                                segment = step.resolve(defaultAmplitude).scale(scaleFactor);
+                            }
+                            scaledSegments.add(segment);
+                        }
+                        fallbackSegments = scaledSegments;
+                    }
+                    fallbackSequence.addAll(fallbackSegments);
                     shiftStartTimes(fallbackSequence, originalSegment.getStartTimeMillis());
                 }
             }
@@ -430,5 +453,14 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
             return info.isEffectSupported(prebaked.getEffectId()) == VIBRATION_EFFECT_SUPPORT_YES;
         }
         return segment.areVibrationFeaturesSupported(info);
+    }
+
+    private float getVibrationScaleFactor(int effectStrength) {
+        VibrationConfig config = mSettings.getVibrationConfig();
+        if (config == null) {
+            return 1.0f;
+        }
+        int intensity = VibrationAdapterUtil.effectStrengthToIntensity(effectStrength);
+        return config.getVibrationScaleFactor(intensity, 1.0f);
     }
 }

@@ -15,8 +15,10 @@
  */
 
 package com.android.server.personalcontext;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
@@ -30,6 +32,8 @@ import static java.util.Collections.emptySet;
 
 import android.service.personalcontext.destination.ContextDestination;
 import android.service.personalcontext.destination.DestinationSpec;
+import android.service.personalcontext.destination.EmbeddedDestinationSpec;
+import android.service.personalcontext.embedded.IInsightVisualizer;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.insight.BundleInsight;
@@ -41,13 +45,16 @@ import androidx.test.filters.SmallTest;
 
 import com.android.server.personalcontext.component.Refiner;
 import com.android.server.personalcontext.component.Understander;
+import com.android.server.personalcontext.component.UnderstanderOutputParams;
 
 import com.google.common.util.concurrent.MoreExecutors;
 
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
 
-import java.security.GeneralSecurityException;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -59,164 +66,160 @@ import java.util.function.Function;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class HintProcessingWorkflowTest {
-    private static final ScheduledExecutorService INLINE_EXECUTOR;
+    @Mock private HintProcessingWorkflow.EventListener mListener;
+    @Mock private HintProcessingWorkflow.ComponentProvider mProvider;
+    @Mock private HintProcessingWorkflow.InsightConsumer mInsightConsumer;
+    @Mock private ScheduledExecutorService mInlineExecutor;
 
-    static {
+    @Before
+    public void setUp() {
+        MockitoAnnotations.initMocks(this);
+
         final Executor executor = MoreExecutors.newSequentialExecutor(Runnable::run);
-
-        INLINE_EXECUTOR = mock(ScheduledExecutorService.class);
-        doAnswer(invocation -> {
-            executor.execute(invocation.getArgument(0, Runnable.class));
-            return null;
-        }).when(INLINE_EXECUTOR).execute(any());
+        doAnswer(
+                        invocation -> {
+                            executor.execute(invocation.getArgument(0, Runnable.class));
+                            return null;
+                        })
+                .when(mInlineExecutor)
+                .execute(any());
     }
 
     private static Refiner buildMockRefiner(Function<Set<ContextHint>, Set<ContextHint>> impl) {
         final Refiner refiner = mock(Refiner.class);
 
         doAnswer(invocation -> invocation.getArgument(0, Set.class))
-                .when(refiner).getInterestedHintClusters(any());
-        doAnswer(invocation -> {
-            final Set<ContextHint> hints = invocation.getArgument(0, Set.class);
-            final Consumer<Set<ContextHint>> callback = invocation.getArgument(1, Consumer.class);
-            callback.accept(impl.apply(hints));
-            return null;
-        }).when(refiner).refine(any(), any());
+                .when(refiner)
+                .getInterestedHintClusters(any());
+        doAnswer(
+                        invocation -> {
+                            final Set<ContextHint> hints = invocation.getArgument(0, Set.class);
+                            final Consumer<Set<ContextHint>> callback =
+                                    invocation.getArgument(1, Consumer.class);
+                            callback.accept(impl.apply(hints));
+                            return null;
+                        })
+                .when(refiner)
+                .refine(any(), any());
 
         return refiner;
     }
 
-    private static Understander buildMockUnderstander(Function<
-            Pair<Set<ContextHint>, Set<ContextDestination>>,
-            Map<ContextDestination, ContextInsight>> impl) {
+    private static Understander buildMockUnderstander(
+            Function<
+                            Pair<Set<ContextHint>, Set<ContextDestination>>,
+                            Map<ContextDestination, ContextInsight>>
+                    impl) {
         final Understander understander = mock(Understander.class);
 
         doAnswer(invocation -> invocation.getArgument(0, Set.class))
-                .when(understander).getInterestedHintClusters(any());
-        doAnswer(invocation -> {
-            final Set<ContextHint> hints = invocation.getArgument(0, Set.class);
-            final Set<ContextDestination> destinations = invocation.getArgument(1, Set.class);
-            final Understander.UnderstandCallback callback =
-                    invocation.getArgument(2, Understander.UnderstandCallback.class);
-            callback.accept(UUID.randomUUID(), impl.apply(new Pair<>(hints, destinations)));
-            return null;
-        }).when(understander).understand(any(), any(), any());
+                .when(understander)
+                .getInterestedHintClusters(any());
+        doAnswer(
+                        invocation -> {
+                            final Set<ContextHint> hints = invocation.getArgument(0, Set.class);
+                            final Set<ContextDestination> destinations =
+                                    invocation.getArgument(1, Set.class);
+                            final Understander.UnderstandCallback callback =
+                                    invocation.getArgument(
+                                            2, Understander.UnderstandCallback.class);
+                            callback.accept(
+                                    new UnderstanderOutputParams(
+                                            UUID.randomUUID(),
+                                            impl.apply(new Pair<>(hints, destinations)),
+                                            null,
+                                            null));
+                            return null;
+                        })
+                .when(understander)
+                .understand(any(), any(), any());
 
         return understander;
     }
 
     @Test
-    public void testWorkflowWithNoRefiners() throws GeneralSecurityException {
-        final HintProcessingWorkflow.EventListener listener =
-                mock(HintProcessingWorkflow.EventListener.class);
-        final HintProcessingWorkflow.ComponentProvider provider =
-                mock(HintProcessingWorkflow.ComponentProvider.class);
-
-        doReturn(emptySet()).when(provider).getRefiners();
+    public void testWorkflowWithNoRefiners() {
+        doReturn(emptySet()).when(mProvider).getRefiners();
 
         HintProcessingWorkflow.start(
-                provider,
-                Set.of(
-                        new BundleHint.Builder().build(),
-                        new BundleHint.Builder().build()),
+                mProvider,
+                Set.of(new BundleHint.Builder().build(), new BundleHint.Builder().build()),
                 emptySet(),
-                listener,
-                INLINE_EXECUTOR,
-                mock(HintProcessingWorkflow.InsightConsumer.class));
+                mListener,
+                mInlineExecutor,
+                mInsightConsumer);
 
-        verify(listener).onHintProcessingWorkflowStarted(anyLong(), any());
-        verify(listener).onHintProcessingWorkflowFinished(anyLong());
-        verify(listener, never()).onHintProcessingWorkflowError(anyLong(), any());
+        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintProcessingWorkflowFinished(anyLong());
+        verify(mListener, never()).onHintProcessingWorkflowError(anyLong(), any());
     }
 
     @Test
     public void testWorkflowWithUnderstanderAndRefiner() {
-        final HintProcessingWorkflow.EventListener listener =
-                mock(HintProcessingWorkflow.EventListener.class);
-        final HintProcessingWorkflow.ComponentProvider provider =
-                mock(HintProcessingWorkflow.ComponentProvider.class);
         final Refiner refiner = buildMockRefiner(hints -> emptySet());
         final Understander understander = buildMockUnderstander(hints -> emptyMap());
 
-        doReturn(Set.of(refiner)).when(provider).getRefiners();
-        doReturn(Set.of(understander)).when(provider).getUnderstanders();
+        doReturn(Set.of(refiner)).when(mProvider).getRefiners();
+        doReturn(Set.of(understander)).when(mProvider).getUnderstanders();
 
         HintProcessingWorkflow.start(
-                provider,
-                Set.of(
-                        new BundleHint.Builder().build(),
-                        new BundleHint.Builder().build()),
+                mProvider,
+                Set.of(new BundleHint.Builder().build(), new BundleHint.Builder().build()),
                 emptySet(),
-                listener,
-                INLINE_EXECUTOR,
-                mock(HintProcessingWorkflow.InsightConsumer.class));
+                mListener,
+                mInlineExecutor,
+                mInsightConsumer);
 
-        verify(listener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
         // Understanders run before refiners.
-        verify(listener).onHintsSentToComponent(anyLong(), any(), eq(understander));
-        verify(listener).onHintsSentToComponent(anyLong(), any(), eq(refiner));
-        verify(listener).onHintProcessingWorkflowFinished(anyLong());
-        verify(listener, never()).onHintProcessingWorkflowError(anyLong(), any());
+        verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(understander));
+        verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(refiner));
+        verify(mListener).onHintProcessingWorkflowFinished(anyLong());
+        verify(mListener, never()).onHintProcessingWorkflowError(anyLong(), any());
     }
 
     @Test
     public void testWorkflowWithRefiner() {
-        final HintProcessingWorkflow.EventListener listener =
-                mock(HintProcessingWorkflow.EventListener.class);
-        final HintProcessingWorkflow.ComponentProvider provider =
-                mock(HintProcessingWorkflow.ComponentProvider.class);
         final Refiner refiner = buildMockRefiner(hints -> emptySet());
 
-        doReturn(Set.of(refiner)).when(provider).getRefiners();
+        doReturn(Set.of(refiner)).when(mProvider).getRefiners();
 
         HintProcessingWorkflow.start(
-                provider,
-                Set.of(
-                        new BundleHint.Builder().build(),
-                        new BundleHint.Builder().build()),
+                mProvider,
+                Set.of(new BundleHint.Builder().build(), new BundleHint.Builder().build()),
                 emptySet(),
-                listener,
-                INLINE_EXECUTOR,
-                mock(HintProcessingWorkflow.InsightConsumer.class));
+                mListener,
+                mInlineExecutor,
+                mInsightConsumer);
 
-        verify(listener).onHintProcessingWorkflowStarted(anyLong(), any());
-        verify(listener).onHintsSentToComponent(anyLong(), any(), eq(refiner));
-        verify(listener).onHintProcessingWorkflowFinished(anyLong());
-        verify(listener, never()).onHintProcessingWorkflowError(anyLong(), any());
+        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(refiner));
+        verify(mListener).onHintProcessingWorkflowFinished(anyLong());
+        verify(mListener, never()).onHintProcessingWorkflowError(anyLong(), any());
     }
 
     @Test
     public void testWorkflowWithUnderstander() {
-        final HintProcessingWorkflow.EventListener listener =
-                mock(HintProcessingWorkflow.EventListener.class);
-        final HintProcessingWorkflow.ComponentProvider provider =
-                mock(HintProcessingWorkflow.ComponentProvider.class);
         final Understander understander = buildMockUnderstander(hints -> emptyMap());
 
-        doReturn(Set.of(understander)).when(provider).getUnderstanders();
+        doReturn(Set.of(understander)).when(mProvider).getUnderstanders();
 
         HintProcessingWorkflow.start(
-                provider,
-                Set.of(
-                        new BundleHint.Builder().build(),
-                        new BundleHint.Builder().build()),
+                mProvider,
+                Set.of(new BundleHint.Builder().build(), new BundleHint.Builder().build()),
                 emptySet(),
-                listener,
-                INLINE_EXECUTOR,
-                mock(HintProcessingWorkflow.InsightConsumer.class));
+                mListener,
+                mInlineExecutor,
+                mInsightConsumer);
 
-        verify(listener).onHintProcessingWorkflowStarted(anyLong(), any());
-        verify(listener).onHintsSentToComponent(anyLong(), any(), eq(understander));
-        verify(listener).onHintProcessingWorkflowFinished(anyLong());
-        verify(listener, never()).onHintProcessingWorkflowError(anyLong(), any());
+        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(understander));
+        verify(mListener).onHintProcessingWorkflowFinished(anyLong());
+        verify(mListener, never()).onHintProcessingWorkflowError(anyLong(), any());
     }
 
     @Test
     public void testWorkflowInvalidInsight() {
-        final HintProcessingWorkflow.EventListener listener =
-                mock(HintProcessingWorkflow.EventListener.class);
-        final HintProcessingWorkflow.ComponentProvider provider =
-                mock(HintProcessingWorkflow.ComponentProvider.class);
         final ContextSurface surface = mock(ContextSurface.class);
         final ContextDestination destination = mock(ContextDestination.class);
         final DestinationSpec destinationSpec = mock(DestinationSpec.class);
@@ -228,162 +231,209 @@ public class HintProcessingWorkflowTest {
         doReturn(false).when(destinationSpec).validate(any());
 
         // Set up understander and provider.
-        doReturn(Set.of(understander)).when(provider).getUnderstanders();
+        doReturn(Set.of(understander)).when(mProvider).getUnderstanders();
         doAnswer(invocation -> invocation.getArgument(0, Set.class))
-                .when(understander).getInterestedHintClusters(any());
-        doAnswer(invocation -> {
-            invocation.getArgument(2, Understander.UnderstandCallback.class).accept(
-                    UUID.randomUUID(), Map.of(destination, new BundleInsight.Builder().build()));
-            return null;
-        }).when(understander).understand(any(), any(), any());
+                .when(understander)
+                .getInterestedHintClusters(any());
+        doAnswer(
+                        invocation -> {
+                            invocation
+                                    .getArgument(2, Understander.UnderstandCallback.class)
+                                    .accept(
+                                            new UnderstanderOutputParams(
+                                                    UUID.randomUUID(),
+                                                    Map.of(
+                                                            destination,
+                                                            new BundleInsight.Builder().build()),
+                                                    null,
+                                                    null));
+                            return null;
+                        })
+                .when(understander)
+                .understand(any(), any(), any());
 
         HintProcessingWorkflow.start(
-                provider,
+                mProvider,
                 Set.of(new BundleHint.Builder().build()),
                 Set.of(surface),
-                listener,
-                INLINE_EXECUTOR,
-                mock(HintProcessingWorkflow.InsightConsumer.class));
+                mListener,
+                mInlineExecutor,
+                mInsightConsumer);
 
-        verify(listener).onHintProcessingWorkflowStarted(anyLong(), any());
-        verify(listener).onHintsSentToComponent(anyLong(), any(), eq(understander));
-        verify(listener).onHintProcessingWorkflowError(anyLong(), any());
-        verify(listener).onHintProcessingWorkflowFinished(anyLong());
+        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(understander));
+        verify(mListener).onHintProcessingWorkflowError(anyLong(), any());
+        verify(mListener).onHintProcessingWorkflowFinished(anyLong());
     }
 
     @Test
-    public void testWorkflowWithSeriesRefiners() throws GeneralSecurityException {
+    public void testWorkflowWithSeriesRefiners() {
         final BundleHint hint1 = new BundleHint.Builder().build();
         final BundleHint hint2 = new BundleHint.Builder().build();
 
-        final HintProcessingWorkflow.EventListener listener =
-                mock(HintProcessingWorkflow.EventListener.class);
-        final HintProcessingWorkflow.ComponentProvider provider =
-                mock(HintProcessingWorkflow.ComponentProvider.class);
-
-        final Refiner refiner1 = buildMockRefiner(hints -> {
-            if (hints.contains(hint2)) {
-                return emptySet();
-            } else if (hints.contains(hint1)) {
-                return Set.of(hint2);
-            } else {
-                throw new RuntimeException("Unexpected situation: " + hints);
-            }
-        });
+        final Refiner refiner1 =
+                buildMockRefiner(
+                        hints -> {
+                            if (hints.contains(hint2)) {
+                                return emptySet();
+                            } else if (hints.contains(hint1)) {
+                                return Set.of(hint2);
+                            } else {
+                                throw new RuntimeException("Unexpected situation: " + hints);
+                            }
+                        });
 
         final Refiner refiner2 = buildMockRefiner(hints -> emptySet());
 
-        doReturn(Set.of(refiner1, refiner2)).when(provider).getRefiners();
+        doReturn(Set.of(refiner1, refiner2)).when(mProvider).getRefiners();
 
         HintProcessingWorkflow.start(
-                provider,
-                Set.of(hint1),
-                emptySet(),
-                listener,
-                INLINE_EXECUTOR,
-                mock(HintProcessingWorkflow.InsightConsumer.class));
+                mProvider, Set.of(hint1), emptySet(), mListener, mInlineExecutor, mInsightConsumer);
 
-        verify(listener).onHintProcessingWorkflowStarted(anyLong(), any());
-        verify(listener).onHintsSentToComponent(anyLong(), any(), eq(refiner1));
-        verify(listener).onHintsReceivedFromRefiner(anyLong(), any(), eq(refiner1));
-        verify(listener).onHintProcessingWorkflowFinished(anyLong());
-        verify(listener, times(2)).onHintsSentToComponent(anyLong(), any(), eq(refiner2));
-        verify(listener, never()).onHintProcessingWorkflowError(anyLong(), any());
+        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(refiner1));
+        verify(mListener).onHintsReceivedFromRefiner(anyLong(), any(), eq(refiner1));
+        verify(mListener).onHintProcessingWorkflowFinished(anyLong());
+        verify(mListener, times(2)).onHintsSentToComponent(anyLong(), any(), eq(refiner2));
+        verify(mListener, never()).onHintProcessingWorkflowError(anyLong(), any());
     }
 
     @Test
-    public void testNoWorkExpireWaitsForSlowRefiner() throws GeneralSecurityException {
-        final HintProcessingWorkflow.EventListener listener =
-                mock(HintProcessingWorkflow.EventListener.class);
-        final HintProcessingWorkflow.ComponentProvider provider =
-                mock(HintProcessingWorkflow.ComponentProvider.class);
+    public void testNoWorkExpireWaitsForSlowRefiner() {
         final Refiner refiner = mock(Refiner.class);
 
         // Refiner does not do anything in render() call to simulate a badly written refiner.
         doAnswer(invocation -> invocation.getArgument(0, Set.class))
-                .when(refiner).getInterestedHintClusters(any());
+                .when(refiner)
+                .getInterestedHintClusters(any());
 
-        doReturn(Set.of(refiner)).when(provider).getRefiners();
+        doReturn(Set.of(refiner)).when(mProvider).getRefiners();
 
-        final HintProcessingWorkflow workflow = HintProcessingWorkflow.start(
-                provider,
-                Set.of(
-                        new BundleHint.Builder().build(),
-                        new BundleHint.Builder().build()),
-                emptySet(),
-                listener,
-                INLINE_EXECUTOR,
-                mock(HintProcessingWorkflow.InsightConsumer.class));
+        final HintProcessingWorkflow workflow =
+                HintProcessingWorkflow.start(
+                        mProvider,
+                        Set.of(new BundleHint.Builder().build()),
+                        emptySet(),
+                        mListener,
+                        mInlineExecutor,
+                        mInsightConsumer);
 
-        verify(listener).onHintProcessingWorkflowStarted(anyLong(), any());
-        verify(listener).onHintsSentToComponent(anyLong(), any(), eq(refiner));
-        verify(listener, never()).onHintsReceivedFromRefiner(anyLong(), any(), eq(refiner));
-        verify(listener, never()).onHintProcessingWorkflowFinished(anyLong());
+        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(refiner));
+        verify(mListener, never()).onHintsReceivedFromRefiner(anyLong(), any(), eq(refiner));
+        verify(mListener, never()).onHintProcessingWorkflowFinished(anyLong());
 
         // Now expire the workflow and make sure it's been marked as finished.
         workflow.expire();
-        verify(listener).onHintProcessingWorkflowFinished(anyLong());
-        verify(listener, never()).onHintProcessingWorkflowError(anyLong(), any());
+        verify(mListener).onHintProcessingWorkflowFinished(anyLong());
+        verify(mListener, never()).onHintProcessingWorkflowError(anyLong(), any());
     }
 
     @Test
     public void testWorkflowWithUnderstanderMissingSurface() {
-        final HintProcessingWorkflow.EventListener listener =
-                mock(HintProcessingWorkflow.EventListener.class);
-        final HintProcessingWorkflow.ComponentProvider provider =
-                mock(HintProcessingWorkflow.ComponentProvider.class);
-        final HintProcessingWorkflow.InsightConsumer insightConsumer =
-                mock(HintProcessingWorkflow.InsightConsumer.class);
         final ContextDestination destination = mock(ContextDestination.class);
 
-        final Understander understander = buildMockUnderstander(
-                pair -> Map.of(destination, new BundleInsight.Builder().build()));
+        final Understander understander =
+                buildMockUnderstander(
+                        pair -> Map.of(destination, new BundleInsight.Builder().build()));
 
         // Set up provider.
-        doReturn(Set.of(understander)).when(provider).getUnderstanders();
+        doReturn(Set.of(understander)).when(mProvider).getUnderstanders();
 
         HintProcessingWorkflow.start(
-                provider,
+                mProvider,
                 Set.of(new BundleHint.Builder().build()),
                 emptySet(), // No surfaces provided, so mSurfaces will not contain the destination
-                listener,
-                INLINE_EXECUTOR,
-                insightConsumer);
+                mListener,
+                mInlineExecutor,
+                mInsightConsumer);
 
-        verify(listener).onHintProcessingWorkflowStarted(anyLong(), any());
-        verify(listener).onHintsSentToComponent(anyLong(), any(), eq(understander));
+        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(understander));
 
         // Verify that no error is thrown and the insight is simply ignored
-        verify(listener, never()).onHintProcessingWorkflowError(anyLong(), any());
-        verify(insightConsumer).accept(any(), eq(emptyMap()));
-        verify(listener).onHintProcessingWorkflowFinished(anyLong());
+        verify(mListener, never()).onHintProcessingWorkflowError(anyLong(), any());
+        verify(mInsightConsumer).accept(any(), eq(emptyMap()));
+        verify(mListener).onHintProcessingWorkflowFinished(anyLong());
     }
 
     @Test
     public void testWorkflowWithRefinerReturningNullHints() {
-        final HintProcessingWorkflow.EventListener listener =
-                mock(HintProcessingWorkflow.EventListener.class);
-        final HintProcessingWorkflow.ComponentProvider provider =
-                mock(HintProcessingWorkflow.ComponentProvider.class);
-
         // Refiner returns null instead of an empty set
         final Refiner refiner = buildMockRefiner(hints -> null);
 
-        doReturn(Set.of(refiner)).when(provider).getRefiners();
+        doReturn(Set.of(refiner)).when(mProvider).getRefiners();
 
         HintProcessingWorkflow.start(
-                provider,
-                Set.of(
-                        new BundleHint.Builder().build(),
-                        new BundleHint.Builder().build()),
+                mProvider,
+                Set.of(new BundleHint.Builder().build(), new BundleHint.Builder().build()),
                 emptySet(),
-                listener,
-                INLINE_EXECUTOR,
-                mock(HintProcessingWorkflow.InsightConsumer.class));
+                mListener,
+                mInlineExecutor,
+                mInsightConsumer);
 
-        verify(listener).onHintProcessingWorkflowStarted(anyLong(), any());
-        verify(listener).onHintsSentToComponent(anyLong(), any(), eq(refiner));
-        verify(listener).onHintProcessingWorkflowFinished(anyLong());
-        verify(listener, never()).onHintProcessingWorkflowError(anyLong(), any());
+        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(refiner));
+        verify(mListener).onHintProcessingWorkflowFinished(anyLong());
+        verify(mListener, never()).onHintProcessingWorkflowError(anyLong(), any());
+    }
+
+    @Test
+    public void testWorkflowWithUnderstanderOutputParamsAndVisualizerBinder() {
+        final Understander understander = mock(Understander.class);
+        final IInsightVisualizer visualizer = mock(IInsightVisualizer.class);
+        final ContextSurface surface = mock(ContextSurface.class);
+        final ContextDestination destination = mock(ContextDestination.class);
+        final DestinationSpec destinationSpec = mock(EmbeddedDestinationSpec.class);
+        final UUID componentId = UUID.randomUUID();
+
+        doReturn(destination).when(surface).getDestination();
+        doReturn(destinationSpec).when(destination).getDestinationSpec();
+        doReturn(true).when(destinationSpec).validate(any());
+        doReturn(Set.of(understander)).when(mProvider).getUnderstanders();
+
+        doAnswer(invocation -> invocation.getArgument(0, Set.class))
+                .when(understander)
+                .getInterestedHintClusters(any());
+        doAnswer(
+                        invocation -> {
+                            invocation
+                                    .getArgument(2, Understander.UnderstandCallback.class)
+                                    .accept(
+                                            new UnderstanderOutputParams(
+                                                    componentId,
+                                                    Map.of(
+                                                            destination,
+                                                            new BundleInsight.Builder().build()),
+                                                    null,
+                                                    visualizer));
+                            return null;
+                        })
+                .when(understander)
+                .understand(any(), any(), any());
+
+        HintProcessingWorkflow.start(
+                mProvider,
+                Set.of(new BundleHint.Builder().build()),
+                Set.of(surface),
+                mListener,
+                mInlineExecutor,
+                mInsightConsumer);
+
+        verify(mListener).onHintProcessingWorkflowStarted(anyLong(), any());
+        verify(mListener).onHintsSentToComponent(anyLong(), any(), eq(understander));
+        verify(mInsightConsumer)
+                .accept(
+                        eq(componentId),
+                        argThat(
+                                map -> {
+                                    final InsightRenderParams params = map.get(surface);
+                                    return params != null
+                                            && params.getVisualizerBinder() == visualizer
+                                            && componentId.equals(
+                                                    params.getUnderstanderComponentId());
+                                }));
+        verify(mListener).onHintProcessingWorkflowFinished(anyLong());
+        verify(mListener, never()).onHintProcessingWorkflowError(anyLong(), any());
     }
 }

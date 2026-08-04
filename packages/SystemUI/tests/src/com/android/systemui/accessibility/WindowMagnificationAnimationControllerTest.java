@@ -249,6 +249,8 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
             mCurrentCenterY.set(mController.getMagnificationFrameCenterY());
             advanceTimeBy(mWaitAnimationDuration);
         });
+        // wait for animation returns
+        waitForIdleSync();
 
         verify(mSpyController, atLeast(2)).updateWindowMagnificationInternal(
                 mScaleCaptor.capture(),
@@ -302,6 +304,8 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
             mCurrentCenterY.set(mController.getMagnificationFrameCenterY());
             advanceTimeBy(mWaitAnimationDuration);
         });
+        // wait for animation returns
+        waitForIdleSync();
 
         verify(mSpyController, atLeast(2)).updateWindowMagnificationInternal(
                 mScaleCaptor.capture(),
@@ -338,6 +342,8 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
             mCurrentCenterY.set(mController.getMagnificationFrameCenterY());
             advanceTimeBy(mWaitAnimationDuration);
         });
+        // wait for animation returns
+        waitForIdleSync();
 
         verify(mSpyController, atLeast(2)).updateWindowMagnificationInternal(
                 mScaleCaptor.capture(),
@@ -437,6 +443,8 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
             // the animation frame at a specific timing.
             mValueAnimator.end();
         });
+        // wait for animation returns
+        waitForIdleSync();
 
         // Verify the method is called in
         // {@link ValueAnimator.AnimatorUpdateListener#onAnimationUpdate} once
@@ -511,6 +519,8 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
             mCurrentCenterY.set(mController.getMagnificationFrameCenterY());
             advanceTimeBy(mWaitAnimationDuration);
         });
+        // wait for animation returns
+        waitForIdleSync();
 
         verify(mSpyController, atLeast(2)).updateWindowMagnificationInternal(
                 mScaleCaptor.capture(),
@@ -572,6 +582,8 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
                     targetCenterX, targetCenterY, mAnimationCallback);
             advanceTimeBy(mWaitAnimationDuration);
         });
+        // wait for animation returns
+        waitForIdleSync();
 
         verify(mAnimationCallback).onResult(true);
         verify(mAnimationCallback, never()).onResult(false);
@@ -594,6 +606,8 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
                     DEFAULT_CENTER_X + 40, DEFAULT_CENTER_Y + 40, mAnimationCallback2);
             advanceTimeBy(mWaitAnimationDuration);
         });
+        // wait for animation returns
+        waitForIdleSync();
 
         // only the last one callback will return true
         verify(mAnimationCallback2).onResult(true);
@@ -616,6 +630,8 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
                     targetCenterX, targetCenterY, mAnimationCallback2);
             advanceTimeBy(mWaitAnimationDuration);
         });
+        // wait for animation returns
+        waitForIdleSync();
 
         // The callback in moveWindowMagnifierToPosition will return true
         verify(mAnimationCallback2).onResult(true);
@@ -636,6 +652,8 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
                     Float.NaN, Float.NaN, mAnimationCallback2);
             advanceTimeBy(mWaitAnimationDuration);
         });
+        // wait for animation returns
+        waitForIdleSync();
 
         // The callback in moveWindowMagnifierToPosition will return true
         verify(mAnimationCallback2).onResult(true);
@@ -854,6 +872,8 @@ public class WindowMagnificationAnimationControllerTest extends SysuiTestCase {
                     mAnimationCallback);
             advanceTimeBy(mWaitAnimationDuration);
         });
+        // wait for animation returns
+        waitForIdleSync();
 
         verifyFinalSpec(DEFAULT_SCALE, targetCenterX, targetCenterY);
     }

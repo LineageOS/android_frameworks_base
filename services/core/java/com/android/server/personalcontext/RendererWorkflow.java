@@ -115,8 +115,7 @@ public final class RendererWorkflow {
                     } else {
                         mEventListener.onInsightSentToRenderer(
                                 mFlowId, mParams.getInsight(), renderer);
-                        renderer.render(
-                                mParams.getInsight(), mSurface, mParams.getFeedbackActivity());
+                        renderer.render(mParams, mSurface);
                     }
 
                 } else {
@@ -124,14 +123,14 @@ public final class RendererWorkflow {
                     // TODO: Figure out what to do when we have multiple catch-all renderers.
                     for (Renderer renderer : mProvider.getRenderers()) {
                         // ... but only if the renderer actually wants it.
-                        if (renderer.isInterestedInInsight(mParams.getInsight())) {
+                        if (mParams.getInsight() != null
+                                && renderer.isInterestedInInsight(mParams.getInsight())) {
                             mEventListener.onInsightSentToRenderer(mFlowId,
                                     mParams.getInsight(), renderer);
                             renderer.render(
-                                    mParams.getInsight(),
+                                    mParams,
                                     new ContextSurface.RenderTokenContextSurface(
-                                            renderer.mintRenderToken()),
-                                    mParams.getFeedbackActivity());
+                                            renderer.mintRenderToken()));
                         }
                     }
                 }
@@ -163,8 +162,15 @@ public final class RendererWorkflow {
      */
     @Hide
     public interface EventListener {
-        /** Called when a workflow is started. */
-        default void onRendererWorkflowStarted(long flowId, ContextInsight contextInsight) { }
+        /**
+         * Called when a workflow is started.
+         *
+         * @param flowId the ID of the workflow
+         * @param contextInsight the insight for the workflow. May be null if the workflow started
+         *     an embedded visualization session, which does not require an insight
+         */
+        default void onRendererWorkflowStarted(
+                long flowId, @Nullable ContextInsight contextInsight) {}
 
         /** Called when an insight is sent to a renderer. */
         default void onInsightSentToRenderer(

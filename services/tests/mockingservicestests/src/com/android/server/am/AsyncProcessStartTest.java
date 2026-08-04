@@ -37,6 +37,7 @@ import static org.mockito.Mockito.verify;
 
 import android.app.ActivityManagerInternal;
 import android.app.AppGlobals;
+import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import android.app.usage.UsageStatsManagerInternal;
 import android.content.ComponentName;
 import android.content.Context;
@@ -334,6 +335,23 @@ public class AsyncProcessStartTest {
         ProcessRecord app = startProcessAndWait(true);
 
         verify(app).killLocked(any(), anyInt(), anyBoolean());
+    }
+
+    @Test
+    public void testInvalidStartKillsProcessGroupWithPid() throws Exception {
+        final ProcessRecord app = makeActiveProcessRecord(PACKAGE, true);
+        app.setPid(0); // Before process starts, the PID in ProcessRecord is 0
+        final int expectedPid = 12345;
+
+        doReturn("Test Reason").when(mProcessList).isProcStartValidLocked(any(), anyLong());
+        ExtendedMockito.doNothing().when(mProcessList).noteAppKill(any(), anyInt(), anyInt(),
+                org.mockito.Mockito.anyString());
+
+        final ProcessRecord appSpy = spy(app);
+        mProcessList.handleProcessStartedLocked(appSpy, expectedPid, /* usingWrapper */ false,
+                /* expectedStartSeq */ 0, /* procAttached */ false);
+
+        ExtendedMockito.verify(appSpy, org.mockito.Mockito.never()).getPid();
     }
 
     private ProcessRecord startProcessAndWait(boolean wedge) throws Exception {

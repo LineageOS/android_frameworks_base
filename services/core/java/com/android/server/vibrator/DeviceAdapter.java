@@ -62,7 +62,8 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
     DeviceAdapter(VibrationSettings settings, SparseArray<HalVibrator> vibrators) {
         mLegacySegmentAdapters = Arrays.asList(
                 // Replace unsupported prebaked effects with fallback
-                new PrebakedFallbackAdapter(settings.getFallbackEffects()),
+                new PrebakedFallbackAdapter(settings.getFallbackEffects(),
+                        settings.getVibrationConfig()),
                 // Remove zero-duration step segments
                 new ZeroDurationSegmentsAdapter(),
                 // Updates primitive delays to hardware supported pauses

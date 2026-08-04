@@ -49,7 +49,7 @@ public class AugmentedAutofillInsightTest {
     }
 
     @Test
-    public void testVisualizerInsightWrapperParcelUnparcel() {
+    public void testAugmentedAutofillInsightWrapperParcelUnparcel() {
         final UUID publisherId = UUID.randomUUID();
 
         final InsightDisplayDetails details = new InsightDisplayDetails.Builder("Thing").build();

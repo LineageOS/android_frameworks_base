@@ -1,5 +1,267 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<issues format="6" by="lint 8.4.0-alpha08" type="baseline" client="" dependencies="true" name="" variant="all" version="8.4.0-alpha08">
+<issues format="6" by="lint 9.3.0-alpha09" type="baseline" client="" dependencies="true" name="" variant="all" version="9.3.0-alpha09">
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
+        errorLine1="            output.add(String.format(fmt, id, service, augmentedService));"
+        errorLine2="                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/AutofillManagerServiceImpl.java"
+            line="1735"
+            column="24"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
+        errorLine1="        switch (logLevel.toLowerCase()) {"
+        errorLine2="                         ~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/AutofillManagerServiceShellCommand.java"
+            line="258"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
+        errorLine1="        switch (mode.toLowerCase()) {"
+        errorLine2="                     ~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/AutofillManagerServiceShellCommand.java"
+            line="334"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
+        errorLine1="        switch (mode.toLowerCase()) {"
+        errorLine2="                     ~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/AutofillManagerServiceShellCommand.java"
+            line="361"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
+        errorLine1="                        valueText = value.getTextValue().toString().toLowerCase();"
+        errorLine2="                                                                    ~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/ui/DialogFillUi.java"
+            line="376"
+            column="69"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
+        errorLine1="            mFilterText = filterText.toLowerCase();"
+        errorLine2="                                     ~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/ui/DialogFillUi.java"
+            line="422"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
+        errorLine1="            final String constraintLowerCase = filterText.toString().toLowerCase();"
+        errorLine2="                                                                     ~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/ui/DialogFillUi.java"
+            line="697"
+            column="70"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
+        errorLine1="                        : value.toLowerCase().startsWith(constraintLowerCase);"
+        errorLine2="                                ~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/ui/DialogFillUi.java"
+            line="705"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
+        errorLine1="                            valueText = value.getTextValue().toString().toLowerCase();"
+        errorLine2="                                                                        ~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/ui/FillUi.java"
+            line="360"
+            column="73"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
+        errorLine1="                mFilterText = filterText.toLowerCase();"
+        errorLine2="                                         ~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/ui/FillUi.java"
+            line="406"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
+        errorLine1="            filterText = filterText.toLowerCase();"
+        errorLine2="                                    ~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/ui/FillUi.java"
+            line="508"
+            column="37"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
+        errorLine1="            final String constraintLowerCase = filterText.toString().toLowerCase();"
+        errorLine2="                                                                     ~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/ui/FillUi.java"
+            line="678"
+            column="70"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
+        errorLine1="                        : value.toLowerCase().startsWith(constraintLowerCase);"
+        errorLine2="                                ~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/ui/FillUi.java"
+            line="686"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
+        errorLine1="        final String constraintLowerCase = mFilterText.toString().toLowerCase();"
+        errorLine2="                                                                  ~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/ui/InlineFillUi.java"
+            line="324"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
+        errorLine1="        final String valueText = value.getTextValue().toString().toLowerCase();"
+        errorLine2="                                                                 ~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/ui/InlineFillUi.java"
+            line="349"
+            column="66"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
+        errorLine1="        return valueText.toLowerCase().startsWith(constraintLowerCase);"
+        errorLine2="                         ~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/ui/InlineFillUi.java"
+            line="350"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="TextConcatSpace"
+        message="Missing space between &quot;does&quot; on the previous line and &quot;not&quot; here? Resulting string is &quot;doesnot&quot;."
+        errorLine1="                            + &quot;not have intent filter &quot; + AutofillService.SERVICE_INTERFACE);"
+        errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/AutofillManagerServiceImpl.java"
+            line="359"
+            column="31"/>
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/AutofillManagerServiceImpl.java"
+            line="358"
+            column="85"
+            message="Previous text here"/>
+    </issue>
+
+    <issue
+        id="TextConcatSpace"
+        message="Missing space between &quot;suggestion&quot; on the previous line and &quot;requests&quot; here? Resulting string is &quot;suggestionrequests&quot;."
+        errorLine1="                    + &quot;requests&quot;);"
+        errorLine2="                      ~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/InlineSuggestionRequestConsumer.java"
+            line="45"
+            column="23"/>
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/InlineSuggestionRequestConsumer.java"
+            line="44"
+            column="27"
+            message="Previous text here"/>
+    </issue>
+
+    <issue
+        id="TextConcatSpace"
+        message="Missing space between &quot;with&quot; on the previous line and &quot;Credential&quot; here? Resulting string is &quot;withCredential&quot;."
+        errorLine1="                                    + &quot;Credential Manager Exception&quot;);"
+        errorLine2="                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/Session.java"
+            line="3361"
+            column="39"/>
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/Session.java"
+            line="3360"
+            column="29"
+            message="Previous text here"/>
+    </issue>
+
+    <issue
+        id="TextConcatSpace"
+        message="Missing space between &quot;response&quot; on the previous line and &quot;and&quot; here? Resulting string is &quot;responseand&quot;."
+        errorLine1="                                    + &quot;and exception&quot;);"
+        errorLine2="                                      ~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/Session.java"
+            line="7850"
+            column="39"/>
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/Session.java"
+            line="7849"
+            column="29"
+            message="Previous text here"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: FillResponseEventLogger.RESPONSE_STATUS_UNKNOWN, FillResponseEventLogger.RESPONSE_STATUS_FAILURE, FillResponseEventLogger.RESPONSE_STATUS_SUCCESS, FillResponseEventLogger.RESPONSE_STATUS_CANCELLED, FillResponseEventLogger.RESPONSE_STATUS_TIMEOUT, FillResponseEventLogger.RESPONSE_STATUS_SESSION_DESTROYED"
+        errorLine1="                        RESPONSE_STATUS_TRANSACTION_TOO_LARGE);"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/Session.java"
+            line="2781"
+            column="25"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: SaveEventLogger.NO_SAVE_REASON_UNKNOWN, SaveEventLogger.NO_SAVE_REASON_NONE, SaveEventLogger.NO_SAVE_REASON_NO_SAVE_INFO, SaveEventLogger.NO_SAVE_REASON_WITH_DELAY_SAVE_FLAG, SaveEventLogger.NO_SAVE_REASON_WITH_DONT_SAVE_ON_FINISH_FLAG, SaveEventLogger.NO_SAVE_REASON_HAS_EMPTY_REQUIRED, SaveEventLogger.NO_SAVE_REASON_NO_VALUE_CHANGED, SaveEventLogger.NO_SAVE_REASON_FIELD_VALIDATION_FAILED, SaveEventLogger.NO_SAVE_REASON_DATASET_MATCH, SaveEventLogger.NO_SAVE_REASON_SESSION_DESTROYED"
+        errorLine1="            mSaveEventLogger.maybeSetSaveUiNotShownReason(NO_SAVE_REASON_SCREEN_HAS_CREDMAN_FIELD);"
+        errorLine2="                                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/Session.java"
+            line="4288"
+            column="59"/>
+    </issue>
 
     <issue
         id="UnsafeParcelApi"
@@ -8,8 +270,41 @@
         errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
             file="frameworks/base/services/autofill/java/com/android/server/autofill/Session.java"
-            line="3264"
+            line="3336"
             column="35"/>
+    </issue>
+
+    <issue
+        id="StaticFieldLeak"
+        message="This `AsyncTask` class should be static or leaks might occur (com.android.server.autofill.AutofillManagerServiceImpl.PruneTask)"
+        errorLine1="    private class PruneTask extends AsyncTask&lt;Void, Void, Void> {"
+        errorLine2="                  ~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/AutofillManagerServiceImpl.java"
+            line="2372"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="JavaStream"
+        message="Using Java Stream APIs results in suboptimal performance. Consider iterating over the data directly, or using utilities like `CollectionUtils`."
+        errorLine1="                    final List&lt;ViewItem> filtered = mAllItems.stream()"
+        errorLine2="                                                    ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/ui/DialogFillUi.java"
+            line="598"
+            column="53"/>
+    </issue>
+
+    <issue
+        id="JavaStream"
+        message="Using Java Stream APIs results in suboptimal performance. Consider iterating over the data directly, or using utilities like `CollectionUtils`."
+        errorLine1="                    final List&lt;ViewItem> filtered = mAllItems.stream()"
+        errorLine2="                                                    ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/autofill/java/com/android/server/autofill/ui/FillUi.java"
+            line="896"
+            column="53"/>
     </issue>
 
 </issues>

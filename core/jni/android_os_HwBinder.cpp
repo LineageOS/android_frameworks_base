@@ -58,7 +58,7 @@ using Return = android::hardware::Return<T>;
 
 namespace android {
 
-static jclass gErrorClass;
+[[maybe_unused]] static jclass gErrorClass;
 
 namespace {
 struct fields_t {

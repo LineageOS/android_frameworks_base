@@ -161,6 +161,9 @@ import com.android.systemui.statusbar.chips.ui.viewmodel.toFormatter
 import com.android.systemui.statusbar.ui.common.composable.alignWithCutout
 import java.util.Locale
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /** Implementation of the [Headline] composer. */
@@ -249,6 +252,26 @@ fun Headline(
                     } finally {
                         activeCuj?.let { jankMonitor.cancel(it) }
                     }
+                }
+
+                LaunchedEffect(sceneState) {
+                    // When there is a privacy-sensitive chip, automatically scroll back to it
+                    // after a timeout
+                    snapshotFlow {
+                            val currentScene = sceneState.state.transitionState.currentScene
+                            val firstChip = sceneState.allChipsScenes.firstOrNull()
+                            val isImportantForPrivacy = firstChip?.isImportantForPrivacy
+                            val firstScene = firstChip?.key?.toSceneKey()
+                            Triple(currentScene, firstScene, isImportantForPrivacy)
+                        }
+                        .collectLatest { (currentScene, firstScene, isImportantForPrivacy) ->
+                            if (isImportantForPrivacy == true && currentScene != firstScene) {
+                                delay(5.seconds)
+                                sceneState.animateOrSnapTo(
+                                    sceneState.allChipsScenes.firstOrNull()?.key?.toSceneKey()
+                                )
+                            }
+                        }
                 }
 
                 SceneTransitionLayout(

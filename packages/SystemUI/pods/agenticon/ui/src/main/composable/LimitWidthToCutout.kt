@@ -20,6 +20,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
@@ -54,12 +56,30 @@ private data class LimitWidthToCutoutElement(val displayCutoutProvider: () -> Di
 private class LimitWidthToCutoutNode(var displayCutoutProvider: () -> DisplayCutout) :
     Modifier.Node(), LayoutModifierNode, GlobalPositionAwareModifierNode {
 
-    private var leftX: Float? by mutableStateOf(null)
-    private var rightX: Float? by mutableStateOf(null)
+    private var initialLeftX: Float? by mutableStateOf(null)
+    private var initialRightX: Float? by mutableStateOf(null)
+    private var lastCutoutLeft: Int? = null
+
+    override fun onDetach() {
+        initialLeftX = null
+        initialRightX = null
+        lastCutoutLeft = null
+    }
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
-        leftX = coordinates.positionInRoot().x
-        rightX = coordinates.positionInRoot().x + coordinates.size.width
+        val cutout = displayCutoutProvider()
+        if (cutout.left != lastCutoutLeft) {
+            lastCutoutLeft = cutout.left
+            initialLeftX = null
+            initialRightX = null
+        }
+
+        if (initialLeftX == null && initialRightX == null) {
+            with(coordinates.positionInRoot()) {
+                initialLeftX = x
+                initialRightX = x + coordinates.size.width
+            }
+        }
     }
 
     override fun MeasureScope.measure(
@@ -71,14 +91,14 @@ private class LimitWidthToCutoutNode(var displayCutoutProvider: () -> DisplayCut
             if (cutout.location == CutoutLocation.CENTER) {
                 val maxAvailableWidthPx =
                     if (layoutDirection == LayoutDirection.Ltr) {
-                        val posX = leftX
+                        val posX = initialLeftX
                         if (posX != null) {
                             maxOf(0, (cutout.left - posX).roundToInt())
                         } else {
                             constraints.maxWidth
                         }
                     } else {
-                        val pRightX = rightX
+                        val pRightX = initialRightX
                         if (pRightX != null) {
                             maxOf(0, (pRightX - cutout.right).roundToInt())
                         } else {
@@ -94,5 +114,25 @@ private class LimitWidthToCutoutNode(var displayCutoutProvider: () -> DisplayCut
 
         val placeable = measurable.measure(updatedConstraints)
         return layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+    }
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(
+        measurable: IntrinsicMeasurable,
+        height: Int,
+    ): Int = minOf(measurable.maxIntrinsicWidth(height), getMaxAvailableWidthPx(layoutDirection))
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(
+        measurable: IntrinsicMeasurable,
+        height: Int,
+    ): Int = minOf(measurable.minIntrinsicWidth(height), getMaxAvailableWidthPx(layoutDirection))
+
+    private fun getMaxAvailableWidthPx(layoutDirection: LayoutDirection): Int {
+        val cutout = displayCutoutProvider()
+        if (cutout.location != CutoutLocation.CENTER) return Int.MAX_VALUE
+        return if (layoutDirection == LayoutDirection.Ltr) {
+            initialLeftX?.let { maxOf(0, (cutout.left - it).roundToInt()) } ?: Int.MAX_VALUE
+        } else {
+            initialRightX?.let { maxOf(0, (it - cutout.right).roundToInt()) } ?: Int.MAX_VALUE
+        }
     }
 }

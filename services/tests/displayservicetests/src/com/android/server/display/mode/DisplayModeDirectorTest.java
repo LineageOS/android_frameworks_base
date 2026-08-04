@@ -129,6 +129,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -269,6 +270,7 @@ public class DisplayModeDirectorTest {
     private static final String TAG = "DisplayModeDirectorTest";
     private static final boolean DEBUG = false;
     private static final float FLOAT_TOLERANCE = 0.01f;
+    private static final long TIMEOUT_MILLIS = 1000L;
 
     private static final Display.Mode DEFAULT_MODE_60 = new Display.Mode(
             /*modeId=*/60, /*width=*/1900, /*height=*/1900, 60);
@@ -1257,7 +1259,7 @@ public class DisplayModeDirectorTest {
 
         ArgumentCaptor<SensorEventListener> sensorListenerCaptor =
                 ArgumentCaptor.forClass(SensorEventListener.class);
-        Mockito.verify(sensorManager, Mockito.timeout(TimeUnit.SECONDS.toMillis(1)))
+        Mockito.verify(sensorManager, Mockito.timeout(TIMEOUT_MILLIS))
                 .registerListener(
                         sensorListenerCaptor.capture(),
                         eq(lightSensor),
@@ -1368,7 +1370,7 @@ public class DisplayModeDirectorTest {
 
         ArgumentCaptor<SensorEventListener> sensorListenerCaptor =
                 ArgumentCaptor.forClass(SensorEventListener.class);
-        Mockito.verify(sensorManager, Mockito.timeout(TimeUnit.SECONDS.toMillis(1)))
+        Mockito.verify(sensorManager, Mockito.timeout(TIMEOUT_MILLIS))
                 .registerListener(
                         sensorListenerCaptor.capture(),
                         eq(lightSensor),
@@ -1522,7 +1524,7 @@ public class DisplayModeDirectorTest {
         // Get the sensor listener so that we can give it new light sensor events
         ArgumentCaptor<SensorEventListener> listenerCaptor =
                 ArgumentCaptor.forClass(SensorEventListener.class);
-        verify(sensorManager, Mockito.timeout(TimeUnit.SECONDS.toMillis(1)))
+        verify(sensorManager, Mockito.timeout(TIMEOUT_MILLIS))
                 .registerListener(
                         listenerCaptor.capture(),
                         eq(lightSensor),
@@ -1605,7 +1607,7 @@ public class DisplayModeDirectorTest {
         // Get the sensor listener so that we can give it new light sensor events
         ArgumentCaptor<SensorEventListener> listenerCaptor =
                 ArgumentCaptor.forClass(SensorEventListener.class);
-        verify(sensorManager, Mockito.timeout(TimeUnit.SECONDS.toMillis(1)))
+        verify(sensorManager, Mockito.timeout(TIMEOUT_MILLIS))
                 .registerListener(
                         listenerCaptor.capture(),
                         eq(lightSensor),
@@ -1706,7 +1708,7 @@ public class DisplayModeDirectorTest {
         // Get the sensor listener so that we can give it new light sensor events
         ArgumentCaptor<SensorEventListener> listenerCaptor =
                 ArgumentCaptor.forClass(SensorEventListener.class);
-        verify(sensorManager, Mockito.timeout(TimeUnit.SECONDS.toMillis(1)))
+        verify(sensorManager, Mockito.timeout(TIMEOUT_MILLIS))
                 .registerListener(
                         listenerCaptor.capture(),
                         eq(lightSensor),
@@ -2272,7 +2274,7 @@ public class DisplayModeDirectorTest {
         waitForIdleSync();
         ArgumentCaptor<SensorEventListener> listenerCaptor =
                 ArgumentCaptor.forClass(SensorEventListener.class);
-        verify(sensorManager, Mockito.timeout(TimeUnit.SECONDS.toMillis(1)))
+        verify(sensorManager, Mockito.timeout(TIMEOUT_MILLIS))
                 .registerListener(
                         listenerCaptor.capture(),
                         eq(lightSensor),
@@ -3266,13 +3268,13 @@ public class DisplayModeDirectorTest {
 
         // Set the skin temperature to critical and verify that we added a vote.
         listener.notifyThrottling(getSkinTemp(Temperature.THROTTLING_CRITICAL));
-        BackgroundThread.getHandler().runWithScissors(() -> { }, 500 /*timeout*/);
+        waitForBackgroundThread();
         vote = director.getVote(DISPLAY_ID, Vote.PRIORITY_SKIN_TEMPERATURE);
         assertVoteForRenderFrameRateRange(vote, 0f, 60f);
 
         // Set the skin temperature to severe and verify that the vote is gone.
         listener.notifyThrottling(getSkinTemp(Temperature.THROTTLING_SEVERE));
-        BackgroundThread.getHandler().runWithScissors(() -> { }, 500 /*timeout*/);
+        waitForBackgroundThread();
         vote = director.getVote(DISPLAY_ID, Vote.PRIORITY_SKIN_TEMPERATURE);
         assertNull(vote);
     }
@@ -3467,7 +3469,7 @@ public class DisplayModeDirectorTest {
         waitForIdleSync();
         ArgumentCaptor<SensorEventListener> listenerCaptor =
                 ArgumentCaptor.forClass(SensorEventListener.class);
-        verify(sensorManager, Mockito.timeout(TimeUnit.SECONDS.toMillis(1)))
+        verify(sensorManager, Mockito.timeout(TIMEOUT_MILLIS))
                 .registerListener(
                         listenerCaptor.capture(),
                         eq(lightSensorOne),
@@ -4198,7 +4200,22 @@ public class DisplayModeDirectorTest {
     }
 
     private void waitForIdleSync() {
-        mHandler.runWithScissors(() -> { }, 500 /*timeout*/);
+        waitForHandler(mHandler);
+    }
+
+    private void waitForBackgroundThread() {
+        waitForHandler(BackgroundThread.getHandler());
+    }
+
+    private void waitForHandler(Handler handler) {
+        final CountDownLatch latch = new CountDownLatch(1);
+        handler.post(() -> { latch.countDown(); });
+        try {
+            assertThat(latch.await(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)).isTrue();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(e);
+        }
     }
 
     public static class FakesInjector implements DisplayModeDirector.Injector {

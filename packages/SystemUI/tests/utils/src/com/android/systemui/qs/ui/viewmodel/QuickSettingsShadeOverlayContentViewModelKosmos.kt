@@ -16,7 +16,6 @@
 
 package com.android.systemui.qs.ui.viewmodel
 
-import android.content.applicationContext
 import android.content.res.mainResources
 import com.android.systemui.accessibility.data.repository.accessibilityRepository
 import com.android.systemui.accessibility.domain.interactor.nightDisplayButtonInteractor
@@ -40,36 +39,34 @@ import com.android.systemui.window.domain.interactor.windowRootViewBlurInteracto
 import kotlinx.coroutines.CoroutineScope
 
 val Kosmos.quickSettingsShadeOverlayContentViewModelFactory:
-    QuickSettingsShadeOverlayContentViewModel.Factory by
-    Kosmos.Fixture {
-        object : QuickSettingsShadeOverlayContentViewModel.Factory {
-            override fun create(
-                volumeSliderCoroutineScope: CoroutineScope?
-            ): QuickSettingsShadeOverlayContentViewModel {
-                return QuickSettingsShadeOverlayContentViewModel(
-                    mainDispatcher = testDispatcher,
-                    shadeInteractor = shadeInteractor,
-                    shadeModeInteractor = shadeModeInteractor,
-                    sceneInteractor = sceneInteractor,
-                    desktopInteractor = desktopInteractor,
-                    notificationStackAppearanceInteractor = notificationStackAppearanceInteractor,
-                    context = applicationContext,
-                    resources = mainResources,
-                    systemBarUtilsState = systemBarUtilsState,
-                    audioDetailsViewModelFactory = audioDetailsViewModelFactory,
-                    audioStreamSliderViewModelFactory = audioStreamSliderViewModelFactory,
-                    buildNumberViewModelFactory = buildNumberViewModelFactory,
-                    volumeSliderCoroutineScope = volumeSliderCoroutineScope,
-                    toolbarViewModelFactory = toolbarViewModelFactory,
-                    blurConfig = blurConfig,
-                    windowRootViewBlurInteractor = windowRootViewBlurInteractor,
-                    qsPanelAppearanceInteractor = qsPanelAppearanceInteractor,
-                    expandedAudioTileDetailsFeatureInteractor =
-                        expandedAudioTileDetailsFeatureInteractor,
-                    selectedUserInteractor = selectedUserInteractor,
-                    nightDisplayButtonInteractor = nightDisplayButtonInteractor,
-                    accessibilityRepository = accessibilityRepository,
-                )
-            }
+    QuickSettingsShadeOverlayContentViewModel.Factory by Kosmos.Fixture {
+    object : QuickSettingsShadeOverlayContentViewModel.Factory {
+        override fun create(
+            volumeSliderCoroutineScope: CoroutineScope?
+        ): QuickSettingsShadeOverlayContentViewModel {
+            return QuickSettingsShadeOverlayContentViewModel(
+                mainDispatcher = testDispatcher,
+                shadeInteractor = shadeInteractor,
+                shadeModeInteractor = shadeModeInteractor,
+                sceneInteractor = sceneInteractor,
+                desktopInteractor = desktopInteractor,
+                notificationStackAppearanceInteractor = notificationStackAppearanceInteractor,
+                resources = mainResources,
+                systemBarUtilsState = systemBarUtilsState,
+                audioDetailsViewModelFactory = audioDetailsViewModelFactory,
+                audioStreamSliderViewModelFactory = audioStreamSliderViewModelFactory,
+                buildNumberViewModelFactory = buildNumberViewModelFactory,
+                volumeSliderCoroutineScope = volumeSliderCoroutineScope,
+                toolbarViewModelFactory = toolbarViewModelFactory,
+                blurConfig = blurConfig,
+                windowRootViewBlurInteractor = windowRootViewBlurInteractor,
+                qsPanelAppearanceInteractor = qsPanelAppearanceInteractor,
+                expandedAudioTileDetailsFeatureInteractor =
+                    expandedAudioTileDetailsFeatureInteractor,
+                selectedUserInteractor = selectedUserInteractor,
+                nightDisplayButtonInteractor = nightDisplayButtonInteractor,
+                accessibilityRepository = accessibilityRepository,
+            )
         }
     }
+}

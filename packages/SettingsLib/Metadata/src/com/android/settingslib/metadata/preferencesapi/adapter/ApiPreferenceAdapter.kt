@@ -64,8 +64,17 @@ class ApiPreferenceAdapter<InternalType : Any, ExternalType : Any>(
 ) {
     override val key: String get() = v1Pref.key
     override val purpose: Int get() = v1Pref.purpose
+    override val introducedVersion: String get() = v1Pref.introducedVersion
     override val sensitivityLevel: Int get() = v1Pref.sensitivityLevel
-    override fun tags(context: Context): Array<String> = v1Pref.tags(context) + "api-first"
+    override fun tags(context: Context): Array<String> {
+        val tags = v1Pref.tags(context).toMutableList()
+        if (!tags.contains(v1Pref.introducedVersion)) {
+            tags.add(v1Pref.introducedVersion)
+        }
+
+        tags.add("api-first-adapted")
+        return tags.toTypedArray()
+    }
 
     override val getScreenParameters: () -> ValidatedKeyParameters? = { screen?.keyParameters }
     override val getParametersSchema: () -> KeyParametersSchema? = { screen?.keyParametersSchema }

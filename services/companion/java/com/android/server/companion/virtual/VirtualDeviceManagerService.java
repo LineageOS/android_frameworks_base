@@ -172,9 +172,9 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
     @SystemServerLock(LockGuard.INDEX_VIRTUAL_DEVICE_MANAGER)
     private final Object mVirtualDeviceManagerLock = NamedLock.create("VirtualDeviceManager");
 
-    @SuppressWarnings("NullAway") // Initialized on start, not in constructor
+    @Nullable
     private ActivityTaskManagerInternal mActivityTaskManagerInternal;
-    @SuppressWarnings("NullAway") // Initialized on start, not in constructor
+    @Nullable
     private ActivityManagerInternal mActivityManagerInternal;
     @Nullable
     private AppOpsManagerInternal mAppOpsManagerInternal;
@@ -216,6 +216,7 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             }
         }
     }
+
     @Nullable
     private StrongAuthTracker mStrongAuthTracker;
 
@@ -324,6 +325,17 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
     @Override
     @RequiresPermission(android.Manifest.permission.MANAGE_COMPANION_DEVICES)
     public void onStart() {
+        mComputerControlSessionProcessor.initialize();
+
+        final Context context = getContext();
+        final boolean isWatch =
+                context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH);
+        // No need for any of the below initializations on Wear, as VDM is used only
+        // for syncing cross-device notifications for ComputerControl on Wear.
+        if (isWatch) {
+            return;
+        }
+
         publishBinderService(Context.VIRTUAL_DEVICE_SERVICE, mImpl, /* allowIsolated= */ false,
                 DUMP_FLAG_PRIORITY_NORMAL);
         publishBinderService(VIRTUAL_DEVICE_NATIVE_SERVICE, mNativeImpl);
@@ -334,12 +346,12 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
                 mActivityInterceptorCallback);
         mActivityManagerInternal = getLocalService(ActivityManagerInternal.class);
 
-        CompanionDeviceManager cdm = getContext().getSystemService(CompanionDeviceManager.class);
+        CompanionDeviceManager cdm = context.getSystemService(CompanionDeviceManager.class);
         if (cdm != null) {
             onCdmAssociationsChanged(cdm.getAllAssociations(UserHandle.USER_ALL));
             // The associations received in the callback can provide a stale state so always get
             // the accurate list of associations from the single source of truth
-            cdm.addOnAssociationsChangedListener(getContext().getMainExecutor(),
+            cdm.addOnAssociationsChangedListener(context.getMainExecutor(),
                     associations -> onCdmAssociationsChanged(
                             cdm.getAllAssociations(UserHandle.USER_ALL)), UserHandle.USER_ALL);
         } else {
@@ -347,10 +359,8 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
                     + " will be available.");
         }
 
-        mStrongAuthTracker = new StrongAuthTracker(getContext());
-        new LockPatternUtils(getContext()).registerStrongAuthTracker(mStrongAuthTracker);
-
-        mComputerControlSessionProcessor.initialize();
+        mStrongAuthTracker = new StrongAuthTracker(context);
+        new LockPatternUtils(context).registerStrongAuthTracker(mStrongAuthTracker);
     }
 
     @Override
@@ -1457,7 +1467,8 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             }
 
             // Return true if the uid has a foreground non-toast window on the virtual device.
-            if (mActivityTaskManagerInternal.isUidForegroundForDevice(uid, deviceId)) {
+            if (mActivityTaskManagerInternal != null
+                    && mActivityTaskManagerInternal.isUidForegroundForDevice(uid, deviceId)) {
                 return true;
             }
 
@@ -1468,6 +1479,7 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             }
 
             return Flags.computerControlFromServiceBindings()
+                    && mActivityManagerInternal != null
                     && mActivityManagerInternal.hasServiceBindingOrProviderUse(
                             uid, virtualDevice.getOwnerUid());
         }

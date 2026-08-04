@@ -456,6 +456,12 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
 
     private void notifyWallpaperColorsChangedOnDisplay(@NonNull WallpaperData wallpaper,
             int displayId) {
+        notifyWallpaperColorsChangedOnDisplay(wallpaper, displayId,
+                /* notifyInternalListeners= */ true);
+    }
+
+    private void notifyWallpaperColorsChangedOnDisplay(@NonNull WallpaperData wallpaper,
+            int displayId, boolean notifyInternalListeners) {
         final Map<WallpaperManagerInternal.ColorsChangedCallbackInternal, Handler>
                 internalListeners;
         WallpaperColors wallpaperColors = getAdjustedWallpaperColorsOnDimming(wallpaper);
@@ -491,14 +497,16 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
             }
         }
 
-        // notifies server listeners of colors changes from all users / displays
-        for (Map.Entry<WallpaperManagerInternal.ColorsChangedCallbackInternal, Handler> entry :
-                internalListeners.entrySet()) {
-            WallpaperManagerInternal.ColorsChangedCallbackInternal cb = entry.getKey();
-            Handler handler = entry.getValue();
+        if (notifyInternalListeners) {
+            // notifies server listeners of colors changes from all users / displays
+            for (Map.Entry<WallpaperManagerInternal.ColorsChangedCallbackInternal, Handler> entry :
+                    internalListeners.entrySet()) {
+                WallpaperManagerInternal.ColorsChangedCallbackInternal cb = entry.getKey();
+                Handler handler = entry.getValue();
 
-            handler.post(() -> cb.onColorsChanged(wallpaperColors, wallpaper.mWhich, displayId,
-                    wallpaper.userId, wallpaper.fromForegroundApp));
+                handler.post(() -> cb.onColorsChanged(wallpaperColors, wallpaper.mWhich, displayId,
+                        wallpaper.userId, wallpaper.fromForegroundApp));
+            }
         }
 
         final int count = colorListeners.size();
@@ -1215,6 +1223,13 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                     // It's fine to be locked in here since the binder is oneway.
                     if (mWallpaper.primaryColors == null) {
                         connector.mEngine.requestWallpaperColors();
+                    } else if (android.multiuser.Flags.neutralSpace()) {
+                        // If colors are cached, internal callbacks are triggered immediately upon
+                        // registering the listener, so no need to trigger them again here.
+                        notifyWallpaperColorsChangedOnDisplay(
+                                mWallpaper,
+                                displayId,
+                                /* notifyInternalListeners= */ !earlyWallpaperColorsCaching());
                     }
                 } catch (RemoteException e) {
                     Slog.w(TAG, "Failed to request wallpaper colors", e);

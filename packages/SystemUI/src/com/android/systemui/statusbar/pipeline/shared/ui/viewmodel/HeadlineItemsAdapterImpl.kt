@@ -177,6 +177,7 @@ private fun ongoingActivityChip(
         expandable = chip.expandable ?: Expandable.empty(),
         clickBehavior = chip.clickBehavior,
         longClickBehavior = chip.longClickBehavior(notifCollection, activityStarter),
+        isImportantForPrivacy = chip.isImportantForPrivacy,
     )
 
 private fun mediaChip(interactor: State<MediaChipInteractor>): State<HeadlineChipItemViewModel> {

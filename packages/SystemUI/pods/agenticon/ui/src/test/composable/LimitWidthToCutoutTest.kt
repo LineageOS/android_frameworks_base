@@ -17,9 +17,13 @@
 package com.android.systemui.agenticon.ui.composable
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -281,6 +285,94 @@ class LimitWidthToCutoutTest : SysuiTestCase() {
         val bounds = composeTestRule.onNodeWithTag(TEST_TAG).getUnclippedBoundsInRoot()
         val widthDp = bounds.right - bounds.left
         assertThat(widthDp).isEqualTo(150.dp)
+    }
+
+    @Test
+    fun limitWidthToCutout_capsWidthWithIntrinsicMax() {
+        val mockCutout =
+            DisplayCutout(
+                left = 100,
+                top = 0,
+                right = 200,
+                bottom = 50,
+                location = CutoutLocation.CENTER,
+            )
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalDensity provides Density(1f),
+                LocalDisplayCutout provides { mockCutout },
+                LocalLayoutDirection provides LayoutDirection.Ltr,
+            ) {
+                Box(Modifier.width(300.dp)) {
+                    Box(
+                        Modifier.padding(start = 20.dp)
+                            .align(Alignment.CenterStart)
+                            .limitWidthToCutout { mockCutout }
+                            .width(IntrinsicSize.Max)
+                            .testTag(TEST_TAG)
+                    ) {
+                        Box(Modifier.width(200.dp))
+                    }
+                }
+            }
+        }
+
+        val bounds = composeTestRule.onNodeWithTag(TEST_TAG).getUnclippedBoundsInRoot()
+        val widthDp = bounds.right - bounds.left
+        assertThat(widthDp).isEqualTo(80.dp)
+    }
+
+    @Test
+    fun limitWidthToCutout_centerCutoutLeftChanges_recalculatesWidth() {
+        var mockCutout by
+            mutableStateOf(
+                DisplayCutout(
+                    left = 100,
+                    top = 0,
+                    right = 200,
+                    bottom = 50,
+                    location = CutoutLocation.CENTER,
+                )
+            )
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(
+                LocalDensity provides Density(1f),
+                LocalDisplayCutout provides { mockCutout },
+                LocalLayoutDirection provides LayoutDirection.Ltr,
+            ) {
+                Box(Modifier.width(300.dp)) {
+                    Box(
+                        Modifier.padding(start = 20.dp)
+                            .align(Alignment.CenterStart)
+                            .limitWidthToCutout { mockCutout }
+                            .width(200.dp)
+                            .testTag(TEST_TAG)
+                    )
+                }
+            }
+        }
+
+        val initialBounds = composeTestRule.onNodeWithTag(TEST_TAG).getUnclippedBoundsInRoot()
+        val initialWidth = initialBounds.right - initialBounds.left
+        assertThat(initialWidth).isEqualTo(80.dp)
+
+        composeTestRule.runOnUiThread {
+            mockCutout =
+                DisplayCutout(
+                    left = 150,
+                    top = 0,
+                    right = 250,
+                    bottom = 50,
+                    location = CutoutLocation.CENTER,
+                )
+        }
+        composeTestRule.waitForIdle()
+
+        val updatedBounds = composeTestRule.onNodeWithTag(TEST_TAG).getUnclippedBoundsInRoot()
+        val updatedWidth = updatedBounds.right - updatedBounds.left
+        assertThat(updatedWidth).isEqualTo(130.dp)
     }
 
     companion object {

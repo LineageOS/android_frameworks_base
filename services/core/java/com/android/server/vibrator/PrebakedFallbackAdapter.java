@@ -20,23 +20,34 @@ import static android.os.Vibrator.VIBRATION_EFFECT_SUPPORT_YES;
 
 import android.os.VibrationEffect;
 import android.os.VibratorInfo;
+import android.os.vibrator.Flags;
 import android.os.vibrator.PrebakedSegment;
 import android.os.vibrator.PrimitiveSegment;
+import android.os.vibrator.StepSegment;
+import android.os.vibrator.VibrationConfig;
 import android.os.vibrator.VibrationEffectSegment;
 import android.util.Slog;
 import android.util.SparseArray;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /** Adapter that replaces unsupported {@link PrebakedSegment} with fallback. */
 final class PrebakedFallbackAdapter implements VibrationSegmentsAdapter {
     private static final String TAG = "PrebakedFallbackAdapter";
 
     private final SparseArray<VibrationEffect> mFallbackEffects;
+    private final VibrationConfig mVibrationConfig;
+    private final int mDefaultAmplitude;
 
-    PrebakedFallbackAdapter(SparseArray<VibrationEffect> fallbackEffects) {
+    PrebakedFallbackAdapter(SparseArray<VibrationEffect> fallbackEffects,
+            VibrationConfig vibrationConfig) {
         mFallbackEffects = fallbackEffects;
+        mVibrationConfig = vibrationConfig;
+        mDefaultAmplitude = vibrationConfig != null
+                ? vibrationConfig.getDefaultVibrationAmplitude()
+                : VibrationEffect.DEFAULT_AMPLITUDE;
     }
 
     @Override
@@ -51,12 +62,14 @@ final class PrebakedFallbackAdapter implements VibrationSegmentsAdapter {
                     || !prebaked.shouldFallback()) {
                 continue;
             }
-            if (!(mFallbackEffects.get(effectId) instanceof VibrationEffect.Composed fallback)) {
+            VibrationEffect fallback = mFallbackEffects.get(effectId);
+            if (!(fallback instanceof VibrationEffect.Composed composedFallback)) {
                 continue;
             }
+            List<VibrationEffectSegment> fallbackSegments =
+                    new ArrayList<>(composedFallback.getSegments());
             long startTimeMillis = prebaked.getStartTimeMillis();
-            List<VibrationEffectSegment> fallbackSegments = new ArrayList<>(fallback.getSegments());
-            if (startTimeMillis >= 0 && !fallbackSegments.isEmpty()) {
+            if (startTimeMillis >= 0) {
                 for (int j = 0; j < fallbackSegments.size(); j++) {
                     VibrationEffectSegment segment = fallbackSegments.get(j);
                     if (segment instanceof PrimitiveSegment) {
@@ -90,6 +103,20 @@ final class PrebakedFallbackAdapter implements VibrationSegmentsAdapter {
                     }
                 }
             }
+
+            // Resolve default amplitudes and scale step segments in fallbackSegments by the
+            // vibration scale factor corresponding to the PrebakedSegment's effect strength.
+            // This ensures that fallback vibrations respect both the device default amplitude and
+            // the intended effect strength (e.g. LIGHT click vs STRONG click), avoiding full-power
+            // playback.
+            if (Flags.fixClickFallbackAmplitudeIssue()) {
+                float scaleFactor = getVibrationScaleFactor(prebaked.getEffectStrength());
+                for (int j = 0; j < fallbackSegments.size(); j++) {
+                    if (fallbackSegments.get(j) instanceof StepSegment step) {
+                        fallbackSegments.set(j, step.resolve(mDefaultAmplitude).scale(scaleFactor));
+                    }
+                }
+            }
             segments.remove(i);
             segments.addAll(i, fallbackSegments);
             int segmentsAdded = fallbackSegments.size() - 1;
@@ -99,5 +126,13 @@ final class PrebakedFallbackAdapter implements VibrationSegmentsAdapter {
             i += segmentsAdded;
         }
         return repeatIndex;
+    }
+
+    private float getVibrationScaleFactor(int effectStrength) {
+        if (mVibrationConfig == null) {
+            return 1.0f;
+        }
+        int intensity = VibrationAdapterUtil.effectStrengthToIntensity(effectStrength);
+        return mVibrationConfig.getVibrationScaleFactor(intensity, 1.0f);
     }
 }

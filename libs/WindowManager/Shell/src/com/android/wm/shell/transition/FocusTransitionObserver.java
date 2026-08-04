@@ -110,6 +110,8 @@ public class FocusTransitionObserver {
                 info.getDebugId());
         final SparseArray<RunningTaskInfo> lastTransitionFocusedTasks =
                 mFocusedTaskOnDisplay.clone();
+        final int initialGloballyFocusedTaskId = getGloballyFocusedTaskId();
+        final int initialGloballyFocusedDisplayId = getGloballyFocusedDisplayId();
 
         // Find all leaf tasks in the transition.
         final List<Integer> leafTasks = new ArrayList<>();
@@ -128,33 +130,36 @@ public class FocusTransitionObserver {
             final RunningTaskInfo task = change.getTaskInfo();
             final boolean updateTaskFocus = task != null && leafTasks.contains(task.taskId);
             if (updateTaskFocus) {
-                if (ENABLE_INTERACTIVE_PICTURE_IN_PICTURE.isTrue() && task.isFocused) {
+                // Update focus assuming that any task moved to another display is focused in
+                // the new display.
+                // TODO(sahok): remove this logic when b/388665104 is fixed
+                final boolean isBeyondDisplay = change.getStartDisplayId() != INVALID_DISPLAY
+                        && change.getEndDisplayId() != INVALID_DISPLAY
+                        && change.getStartDisplayId() != change.getEndDisplayId();
+
+                RunningTaskInfo lastTransitionFocusedTaskOnStartDisplay =
+                        lastTransitionFocusedTasks.get(change.getStartDisplayId());
+                final boolean isLastTransitionFocused =
+                        lastTransitionFocusedTaskOnStartDisplay != null
+                                && task.taskId
+                                == lastTransitionFocusedTaskOnStartDisplay.taskId;
+                if (change.getMode() == TRANSIT_CHANGE && isBeyondDisplay
+                        && isLastTransitionFocused) {
+                    // The task have moved to another display and keeps its focus.
+                    // MOVE_TO_TOP is not reported but we need to update the focused task in
+                    // the end display.
+                    updateFocusedTaskPerDisplay(task, change.getEndDisplayId());
+                    if (task.taskId == initialGloballyFocusedTaskId
+                            && change.getStartDisplayId() == initialGloballyFocusedDisplayId
+                            && change.hasFlags(FLAG_MOVED_TO_TOP)) {
+                        updateFocusedDisplay(change.getEndDisplayId());
+                    }
+                } else if (ENABLE_INTERACTIVE_PICTURE_IN_PICTURE.isTrue() && task.isFocused) {
                     // With ENABLE_INTERACTIVE_PICTURE_IN_PICTURE enabled, transitions include
                     // task with global focus (if changed).
                     updateFocusedTaskPerDisplay(task, task.displayId);
                 } else if (change.hasFlags(FLAG_MOVED_TO_TOP) || change.getMode() == TRANSIT_OPEN) {
                     updateFocusedTaskPerDisplay(task, task.displayId);
-                } else {
-                    // Update focus assuming that any task moved to another display is focused in
-                    // the new display.
-                    // TODO(sahok): remove this logic when b/388665104 is fixed
-                    final boolean isBeyondDisplay = change.getStartDisplayId() != INVALID_DISPLAY
-                            && change.getEndDisplayId() != INVALID_DISPLAY
-                            && change.getStartDisplayId() != change.getEndDisplayId();
-
-                    RunningTaskInfo lastTransitionFocusedTaskOnStartDisplay =
-                            lastTransitionFocusedTasks.get(change.getStartDisplayId());
-                    final boolean isLastTransitionFocused =
-                            lastTransitionFocusedTaskOnStartDisplay != null
-                                    && task.taskId
-                                            == lastTransitionFocusedTaskOnStartDisplay.taskId;
-                    if (change.getMode() == TRANSIT_CHANGE && isBeyondDisplay
-                            && isLastTransitionFocused) {
-                        // The task have moved to another display and keeps its focus.
-                        // MOVE_TO_TOP is not reported but we need to update the focused task in
-                        // the end display.
-                        updateFocusedTaskPerDisplay(task, change.getEndDisplayId());
-                    }
                 }
             }
 

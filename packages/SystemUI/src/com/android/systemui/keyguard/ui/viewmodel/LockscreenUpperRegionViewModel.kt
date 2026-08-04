@@ -49,7 +49,7 @@ constructor(
     private val keyguardMediaViewModelFactory: KeyguardMediaViewModel.Factory,
     activeNotificationsInteractor: ActiveNotificationsInteractor,
     transitionInteractor: KeyguardTransitionInteractor,
-    private val desktopInteractor: DesktopInteractor,
+    desktopInteractor: DesktopInteractor,
 ) : HydratedActivatable() {
     data class Decision<T>(val choice: T, val reason: String)
 
@@ -74,9 +74,17 @@ constructor(
     val shadeMode: ShadeMode
         get() = shadeModeInteractor.shadeMode
 
+    @Deprecated(
+        "Remove once unified_shade_dimensions is enabled by default",
+        ReplaceWith("ShadeDimens.IsFullWidth"),
+    )
     val narrowLayout: Boolean
         get() = shadeModeInteractor.isFullWidthShade
 
+    @Deprecated(
+        "Remove once unified_shade_dimensions is enabled by default",
+        ReplaceWith("ShadeDimens.Notifications.horizontalAlignment"),
+    )
     val notificationsHorizontalAlignment: Alignment.Horizontal
         get() = shadeModeInteractor.notificationStackHorizontalAlignment
 

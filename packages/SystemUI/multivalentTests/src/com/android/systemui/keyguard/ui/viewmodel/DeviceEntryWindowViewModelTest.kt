@@ -61,6 +61,7 @@ class DeviceEntryWindowViewModelTest : SysuiTestCase() {
             modifier: Modifier,
             viewModel: DeviceEntryOverlayViewModel,
             coroutineContext: CoroutineContext,
+            onHideOverlayFinished: () -> Unit,
         ) {}
 
         fun updateState(shouldAddWindow: Boolean, shouldConsumeTouches: Boolean) {

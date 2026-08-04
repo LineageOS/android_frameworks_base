@@ -28,6 +28,7 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.keyguard.shared.model.KeyguardTransitionKeys.WithAnimationOverLockscreen
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.scene.shared.logger.SceneLogger
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.SceneFamilies
 import com.android.systemui.scene.shared.model.Scenes
@@ -61,6 +62,7 @@ constructor(
     private val shadeRepository: ShadeRepository,
     private val sceneInteractor: LegacySceneInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
+    private val sceneLogger: SceneLogger,
 ) : BaseShadeInteractor {
     init {
         SceneContainerFlag.unsafeAssertInNewMode()
@@ -146,8 +148,21 @@ constructor(
             }
         }
 
+    private fun isBouncerActive(): Boolean {
+        return Overlays.Bouncer in sceneInteractor.currentOverlaysAsState
+    }
+
     override fun expandNotificationsShade(loggingReason: String, transitionKey: TransitionKey?) {
         if (shadeModeInteractor.isDualShade) {
+            if (isBouncerActive()) {
+                sceneLogger.logContentChangeRejection(
+                    from = null,
+                    to = Overlays.NotificationsShade,
+                    originalChangeReason = loggingReason,
+                    rejectionReason = "Bouncer is active",
+                )
+                return
+            }
             // Hide all overlays that can not be displayed with the notifications overlay.
             notificationsMutuallyExclusiveOverlays.forEach {
                 sceneInteractor.hideOverlay(
@@ -186,6 +201,17 @@ constructor(
 
     override fun expandQuickSettingsShade(loggingReason: String, transitionKey: TransitionKey?) {
         if (shadeModeInteractor.isDualShade) {
+            if (isBouncerActive()) {
+                // TODO(b/540853921): Clicking the settings button on the volume dialog while on
+                //  bouncer won't have effect.
+                sceneLogger.logContentChangeRejection(
+                    from = null,
+                    to = Overlays.QuickSettingsShade,
+                    originalChangeReason = loggingReason,
+                    rejectionReason = "Bouncer is active",
+                )
+                return
+            }
             // Hide all overlays that cannot be displayed with the quick settings overlays.
             qsMutuallyExclusiveOverlays.forEach {
                 sceneInteractor.hideOverlay(
@@ -209,6 +235,15 @@ constructor(
 
     override fun collapseNotificationsShade(loggingReason: String, transitionKey: TransitionKey?) {
         if (shadeModeInteractor.isDualShade) {
+            if (isBouncerActive()) {
+                sceneLogger.logContentChangeRejection(
+                    from = Overlays.NotificationsShade,
+                    to = null,
+                    originalChangeReason = loggingReason,
+                    rejectionReason = "Bouncer is active",
+                )
+                return
+            }
             if (transitionKey == Instant) {
                 sceneInteractor.instantlyHideOverlay(
                     overlay = Overlays.NotificationsShade,
@@ -251,6 +286,15 @@ constructor(
         bypassNotificationsShade: Boolean,
     ) {
         if (shadeModeInteractor.isDualShade) {
+            if (isBouncerActive()) {
+                sceneLogger.logContentChangeRejection(
+                    from = Overlays.QuickSettingsShade,
+                    to = null,
+                    originalChangeReason = loggingReason,
+                    rejectionReason = "Bouncer is active",
+                )
+                return
+            }
             if (transitionKey == Instant) {
                 sceneInteractor.instantlyHideOverlay(
                     overlay = Overlays.QuickSettingsShade,

@@ -7406,7 +7406,7 @@
     <!-- Button text of the app suspension dialog displayed when an app reaches screen time limits [CHAR LIMIT=50] -->
     <string name="supervision_suspended_app_time_limits_dialog_button">View app limits</string>
     <!-- Text of the notification displayed when a new supervision time limit is set for an app [CHAR LIMIT=NONE] -->
-    <string name="supervision_app_time_limit_set_content"><xliff:g id="time_limit" example="15">%1$d</xliff:g> min limit set for <xliff:g id="app_name" example="Example App">%2$s</xliff:g></string>
+    <string name="supervision_app_time_limit_set_content"><xliff:g id="time_limit" example="2 hr, 15 min">%1$s</xliff:g> limit set for <xliff:g id="app_name" example="Example App">%2$s</xliff:g></string>
     <!-- Title of the notification displayed when an app is approaching its supervision time limit [CHAR LIMIT=50] -->
     <string name="supervision_app_time_limit_warning_title"><xliff:g id="app_name" example="Example App">%1$s</xliff:g> will pause soon</string>
     <!-- Text of the notification displayed when an app is approaching its supervision time limit [CHAR LIMIT=NONE] -->

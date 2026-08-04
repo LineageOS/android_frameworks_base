@@ -21,6 +21,8 @@ import static android.content.pm.PackageInstaller.DeveloperVerificationUserConfi
 import static android.content.pm.PackageInstaller.DeveloperVerificationUserConfirmationInfo.DEVELOPER_VERIFICATION_USER_ACTION_NEEDED_REASON_NETWORK_UNAVAILABLE;
 import static android.content.pm.PackageInstaller.DeveloperVerificationUserConfirmationInfo.DEVELOPER_VERIFICATION_USER_ACTION_NEEDED_REASON_UNKNOWN;
 
+import static com.android.packageinstaller.PackageUtil.isThreeButtonScreenEnabled;
+
 import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -32,7 +34,10 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Html;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
 import android.util.Log;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -60,6 +65,7 @@ import com.android.packageinstaller.v2.ui.UiUtil;
 import com.android.packageinstaller.v2.viewmodel.InstallViewModel;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The dialogFragment to handle the installation.
@@ -100,10 +106,19 @@ public class InstallationFragment extends DialogFragment {
     private Button mNegativeButtonOnRegisteredAppStoreUI = null;
     private View mRegisteredAppStoreFeaturesList = null;
     private TextView mRegisteredAppStoreReviewsText = null;
+
     private TextView mLearnMoreLink = null;
     private View mStoreInformationLayout = null;
     private View mDivider1 = null;
     private View mDivider2 = null;
+    private View mThreeButtonUnknownSourceButtonGroup = null;
+    private Button mButtonAlwaysAllow = null;
+    private Button mButtonAllowOnce = null;
+    private Button mButtonDontAllow = null;
+    private TextView mThreeButtonUnknownSourceTitle = null;
+    private View mThreeButtonUnknownSourceHeader = null;
+    private ImageView mThreeButtonUnknownSourceHeaderIcon = null;
+
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -184,6 +199,20 @@ public class InstallationFragment extends DialogFragment {
             mDivider1 = dialogView.requireViewById(R.id.divider_1);
             mDivider2 = dialogView.requireViewById(R.id.divider_2);
         }
+        // Three button screen is not shown if it's a registered app store
+        if (!mIsRegisteredAppStoreUI && isThreeButtonScreenEnabled(requireContext())) {
+            mButtonAlwaysAllow = dialogView.requireViewById(R.id.button_always_allow);
+            mButtonDontAllow = dialogView.requireViewById(R.id.button_dont_allow);
+            mButtonAllowOnce = dialogView.requireViewById(R.id.button_allow_once);
+            mThreeButtonUnknownSourceButtonGroup =
+                    dialogView.requireViewById(R.id.three_button_unknown_source_button_group);
+            mThreeButtonUnknownSourceHeader =
+                    dialogView.findViewById(R.id.three_button_unknown_source_header);
+            mThreeButtonUnknownSourceHeaderIcon =
+                    dialogView.findViewById(R.id.three_button_unknown_source_icon);
+            mThreeButtonUnknownSourceTitle =
+                    dialogView.findViewById(R.id.three_button_unknown_source_title);
+        }
 
         String title = getString(R.string.title_install_staging);
         mDialog = UiUtil.getInstallationDialog(requireContext(), title, dialogView,
@@ -192,7 +221,6 @@ public class InstallationFragment extends DialogFragment {
                 (dialog, which) -> {
                     mInstallActionListener.onNegativeResponse(installStage.getStageCode());
                 }, mIsRegisteredAppStoreUI);
-
         return mDialog;
     }
 
@@ -283,6 +311,14 @@ public class InstallationFragment extends DialogFragment {
 
         // Reset the movement method to avoid unexpected issue
         mCustomMessageTextView.setMovementMethod(null);
+
+        // Hide the three buttons for User action unknown sources
+        if (mThreeButtonUnknownSourceButtonGroup != null) {
+            mThreeButtonUnknownSourceButtonGroup.setVisibility(View.GONE);
+        }
+        if (mThreeButtonUnknownSourceHeader != null) {
+            mThreeButtonUnknownSourceHeader.setVisibility(View.GONE);
+        }
 
         switch (installStage.getStageCode()) {
             case InstallStage.STAGE_ABORTED -> {
@@ -636,6 +672,11 @@ public class InstallationFragment extends DialogFragment {
     }
 
     private void updateUnknownSourceUI(Dialog dialog, InstallUserActionRequired installStage) {
+        if (isThreeButtonScreenEnabled(requireContext())) {
+            updateUnknownSourceThreeButton(dialog, installStage);
+            return;
+        }
+
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
 
@@ -679,6 +720,86 @@ public class InstallationFragment extends DialogFragment {
                 mInstallActionListener.onNegativeResponse(installStage.getStageCode());
             });
         }
+    }
+
+    private void updateUnknownSourceThreeButton(
+            Dialog dialog, InstallUserActionRequired installStage) {
+        mIndeterminateProgressBar.setVisibility(View.GONE);
+        mProgressBar.setVisibility(View.GONE);
+        // Hide standard horizontal app snippet
+        mAppSnippet.setVisibility(View.GONE);
+        mCustomMessageTextView.setVisibility(View.VISIBLE);
+        // Hide the standard negative/cancel button
+        Button negativeButton = UiUtil.getAlertDialogNegativeButton(dialog);
+        if (negativeButton != null) {
+            negativeButton.setVisibility(View.GONE);
+        }
+        // Hide the standard positive button
+        Button positiveButton = UiUtil.getAlertDialogPositiveButton(dialog);
+        if (positiveButton != null) {
+            positiveButton.setVisibility(View.GONE);
+        }
+        // Bypass standard dialog title
+        dialog.setTitle("");
+        // Find and populate the custom centered XML header
+        if (mThreeButtonUnknownSourceHeader != null) {
+            mThreeButtonUnknownSourceHeader.setVisibility(View.VISIBLE);
+            mThreeButtonUnknownSourceTitle.setVisibility(View.VISIBLE);
+            mThreeButtonUnknownSourceHeaderIcon.setVisibility(View.VISIBLE);
+
+            mThreeButtonUnknownSourceHeaderIcon.setImageDrawable(installStage.getAppIcon());
+            mThreeButtonUnknownSourceTitle.setText(
+                    getString(
+                            R.string.title_three_button_unknown_source,
+                            installStage.getAppLabel()));
+        }
+
+        String settings = getString(R.string.button_settings);
+        String message = getString(R.string.message_three_button_unknown_source, settings);
+        SpannableString spannable = new SpannableString(message);
+        int start = message.indexOf(settings);
+        if (start != -1) {
+            int end = start + settings.length();
+            spannable.setSpan(new ClickableSpan() {
+                @Override
+                public void onClick(@NonNull View widget) {
+                    // Set clickable of the button to false to avoid the user clicks it more than
+                    // once quickly.
+                    widget.setClickable(false);
+                    mInstallActionListener.sendUnknownAppsIntent(
+                            installStage.getUnknownSourcePackageName());
+                }
+            }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        mCustomMessageTextView.setText(spannable);
+        mCustomMessageTextView.setMovementMethod(LinkMovementMethod.getInstance());
+
+        if (mThreeButtonUnknownSourceButtonGroup != null) {
+            mThreeButtonUnknownSourceButtonGroup.setVisibility(View.VISIBLE);
+        }
+        mButtonAlwaysAllow.setVisibility(View.VISIBLE);
+        mButtonAlwaysAllow.setFilterTouchesWhenObscured(true);
+        UiUtil.applyFilledButtonStyle(requireContext(), mButtonAlwaysAllow);
+        mButtonAlwaysAllow.setOnClickListener(view -> {
+            view.setClickable(false);
+            mInstallActionListener.onAlwaysAllowInstallForUnknownSource();
+        });
+
+        mButtonAllowOnce.setVisibility(View.VISIBLE);
+        mButtonAllowOnce.setFilterTouchesWhenObscured(true);
+        UiUtil.applyFilledButtonStyle(requireContext(), mButtonAllowOnce);
+        mButtonAllowOnce.setOnClickListener(view -> {
+            view.setClickable(false);
+            mInstallActionListener.onAllowOnceForUnknownSources();
+        });
+
+        mButtonDontAllow.setVisibility(View.VISIBLE);
+        mButtonDontAllow.setFilterTouchesWhenObscured(true);
+        UiUtil.applyFilledButtonStyle(requireContext(), mButtonDontAllow);
+        mButtonDontAllow.setOnClickListener(view -> {
+            view.setClickable(false);
+            mInstallActionListener.onNegativeResponse(installStage.getStageCode());
+        });
     }
 
     private void updateAnonymousSourceUI(Dialog dialog, InstallUserActionRequired installStage) {

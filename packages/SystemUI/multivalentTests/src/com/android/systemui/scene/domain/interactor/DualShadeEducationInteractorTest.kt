@@ -61,128 +61,124 @@ class DualShadeEducationInteractorTest(private val forOverlay: OverlayKey) : Sys
     @Test fun initiallyNull() = kosmos.runTest { assertEducation(DualShadeEducationModel.None) }
 
     @Test
-    fun happyPath() =
-        kosmos.runTest {
-            val otherOverlay = otherOverlay(forOverlay)
+    fun happyPath() = kosmos.runTest {
+        val otherOverlay = otherOverlay(forOverlay)
 
-            showOverlay(otherOverlay)
-            // No education before the delay.
-            assertEducation(DualShadeEducationModel.None, inProgress = true)
+        showOverlay(otherOverlay)
+        // No education before the delay.
+        assertEducation(DualShadeEducationModel.None, inProgress = true)
 
-            // SHOW EDUCATION
-            advanceTimeBy(DualShadeEducationInteractor.TOOLTIP_APPEARANCE_DELAY_MS - 1)
-            // No education because didn't wait quite long enough yet.
-            assertEducation(DualShadeEducationModel.None, inProgress = true)
-            advanceTimeBy(1)
-            // Expected education after the full delay.
-            assertEducation(expectedEducation(forOverlay), inProgress = true)
+        // SHOW EDUCATION
+        advanceTimeBy(DualShadeEducationInteractor.TOOLTIP_APPEARANCE_DELAY_MS - 1)
+        // No education because didn't wait quite long enough yet.
+        assertEducation(DualShadeEducationModel.None, inProgress = true)
+        advanceTimeBy(1)
+        // Expected education after the full delay.
+        assertEducation(expectedEducation(forOverlay), inProgress = true)
 
-            // UI reports impression and dismissal of the tooltip.
-            when (forOverlay) {
-                Overlays.NotificationsShade -> {
-                    underTest.recordNotificationsShadeTooltipImpression()
-                    underTest.dismissNotificationsShadeTooltip()
-                }
-                Overlays.QuickSettingsShade -> {
-                    underTest.recordQuickSettingsShadeTooltipImpression()
-                    underTest.dismissQuickSettingsShadeTooltip()
-                }
+        // UI reports impression and dismissal of the tooltip.
+        when (forOverlay) {
+            Overlays.NotificationsShade -> {
+                underTest.recordNotificationsShadeTooltipImpression()
+                underTest.dismissNotificationsShadeTooltip()
             }
-            assertEducation(DualShadeEducationModel.None)
-
-            // Hide and reshow overlay to try and trigger it again it shouldn't show again because
-            // it was already shown once.
-            hideOverlay(otherOverlay)
-            assertEducation(DualShadeEducationModel.None)
-            showOverlay(otherOverlay)
-            advanceTimeBy(DualShadeEducationInteractor.TOOLTIP_APPEARANCE_DELAY_MS)
-            // No education as it was already shown to the user.
-            assertEducation(DualShadeEducationModel.None)
-        }
-
-    @Test
-    fun otherOverlayHiddenBeforeEducation_noEducation() =
-        kosmos.runTest {
-            val otherOverlay = otherOverlay(forOverlay)
-            showOverlay(otherOverlay)
-            // No tooltip before the delay.
-            assertEducation(DualShadeEducationModel.None, inProgress = true)
-
-            advanceTimeBy(DualShadeEducationInteractor.TOOLTIP_APPEARANCE_DELAY_MS - 1)
-            // No education because didn't wait quite long enough yet.
-            assertEducation(DualShadeEducationModel.None, inProgress = true)
-
-            // Overlay hidden before the delay elapses.
-            hideOverlay(otherOverlay)
-            assertEducation(DualShadeEducationModel.None)
-
-            advanceTimeBy(1)
-            // Waited the entire delay, but the overlay was already hidden.
-            assertEducation(DualShadeEducationModel.None)
-        }
-
-    @Test
-    fun notDualShadeMode_noEducation() =
-        kosmos.runTest {
-            enableSingleShade()
-            showOverlay(otherOverlay(forOverlay))
-            advanceTimeBy(DualShadeEducationInteractor.TOOLTIP_APPEARANCE_DELAY_MS)
-            assertEducation(DualShadeEducationModel.None)
-        }
-
-    @Test
-    fun reshowsEducationAndTooltip_afterUserChanged() =
-        kosmos.runTest {
-            val otherOverlay = otherOverlay(forOverlay)
-            showOverlay(otherOverlay)
-            advanceTimeBy(DualShadeEducationInteractor.TOOLTIP_APPEARANCE_DELAY_MS)
-            assertEducation(expectedEducation(forOverlay), inProgress = true)
-            when (forOverlay) {
-                Overlays.NotificationsShade -> {
-                    underTest.recordNotificationsShadeTooltipImpression()
-                    underTest.dismissNotificationsShadeTooltip()
-                }
-                Overlays.QuickSettingsShade -> {
-                    underTest.recordQuickSettingsShadeTooltipImpression()
-                    underTest.dismissQuickSettingsShadeTooltip()
-                }
+            Overlays.QuickSettingsShade -> {
+                underTest.recordQuickSettingsShadeTooltipImpression()
+                underTest.dismissQuickSettingsShadeTooltip()
             }
-            assertEducation(DualShadeEducationModel.None)
-            hideOverlay(otherOverlay)
-
-            selectUser(USER_INFOS[1])
-
-            showOverlay(otherOverlay)
-            advanceTimeBy(DualShadeEducationInteractor.TOOLTIP_APPEARANCE_DELAY_MS)
-            // New user, education shown again.
-            assertEducation(expectedEducation(forOverlay), inProgress = true)
         }
+        assertEducation(DualShadeEducationModel.None)
+
+        // Hide and reshow overlay to try and trigger it again it shouldn't show again because
+        // it was already shown once.
+        hideOverlay(otherOverlay)
+        assertEducation(DualShadeEducationModel.None)
+        showOverlay(otherOverlay)
+        advanceTimeBy(DualShadeEducationInteractor.TOOLTIP_APPEARANCE_DELAY_MS)
+        // No education as it was already shown to the user.
+        assertEducation(DualShadeEducationModel.None)
+    }
 
     @Test
-    fun hidesTooltip_whenOverlayHidden() =
-        kosmos.runTest {
-            val otherOverlay = otherOverlay(forOverlay)
-            showOverlay(otherOverlay)
-            advanceTimeBy(DualShadeEducationInteractor.TOOLTIP_APPEARANCE_DELAY_MS)
-            assertEducation(expectedEducation(forOverlay), inProgress = true)
+    fun otherOverlayHiddenBeforeEducation_noEducation() = kosmos.runTest {
+        val otherOverlay = otherOverlay(forOverlay)
+        showOverlay(otherOverlay)
+        // No tooltip before the delay.
+        assertEducation(DualShadeEducationModel.None, inProgress = true)
 
-            hideOverlay(otherOverlay)
+        advanceTimeBy(DualShadeEducationInteractor.TOOLTIP_APPEARANCE_DELAY_MS - 1)
+        // No education because didn't wait quite long enough yet.
+        assertEducation(DualShadeEducationModel.None, inProgress = true)
 
-            assertEducation(DualShadeEducationModel.None)
-        }
+        // Overlay hidden before the delay elapses.
+        hideOverlay(otherOverlay)
+        assertEducation(DualShadeEducationModel.None)
+
+        advanceTimeBy(1)
+        // Waited the entire delay, but the overlay was already hidden.
+        assertEducation(DualShadeEducationModel.None)
+    }
 
     @Test
-    fun isImportantForAccessibility_initiallyTrue() =
-        kosmos.runTest { assertThat(underTest.isImportantForAccessibility).isTrue() }
+    fun notDualShadeMode_noEducation() = kosmos.runTest {
+        enableSingleShade()
+        showOverlay(otherOverlay(forOverlay))
+        advanceTimeBy(DualShadeEducationInteractor.TOOLTIP_APPEARANCE_DELAY_MS)
+        assertEducation(DualShadeEducationModel.None)
+    }
 
     @Test
-    fun isImportantForAccessibility_false_whenBouncerShowing() =
-        kosmos.runTest {
-            assertThat(underTest.isImportantForAccessibility).isTrue()
-
-            showOverlay(Overlays.Bouncer)
-            assertThat(underTest.isImportantForAccessibility).isFalse()
+    fun reshowsEducationAndTooltip_afterUserChanged() = kosmos.runTest {
+        val otherOverlay = otherOverlay(forOverlay)
+        showOverlay(otherOverlay)
+        advanceTimeBy(DualShadeEducationInteractor.TOOLTIP_APPEARANCE_DELAY_MS)
+        assertEducation(expectedEducation(forOverlay), inProgress = true)
+        when (forOverlay) {
+            Overlays.NotificationsShade -> {
+                underTest.recordNotificationsShadeTooltipImpression()
+                underTest.dismissNotificationsShadeTooltip()
+            }
+            Overlays.QuickSettingsShade -> {
+                underTest.recordQuickSettingsShadeTooltipImpression()
+                underTest.dismissQuickSettingsShadeTooltip()
+            }
         }
+        assertEducation(DualShadeEducationModel.None)
+        hideOverlay(otherOverlay)
+
+        selectUser(USER_INFOS[1])
+
+        showOverlay(otherOverlay)
+        advanceTimeBy(DualShadeEducationInteractor.TOOLTIP_APPEARANCE_DELAY_MS)
+        // New user, education shown again.
+        assertEducation(expectedEducation(forOverlay), inProgress = true)
+    }
+
+    @Test
+    fun hidesTooltip_whenOverlayHidden() = kosmos.runTest {
+        val otherOverlay = otherOverlay(forOverlay)
+        showOverlay(otherOverlay)
+        advanceTimeBy(DualShadeEducationInteractor.TOOLTIP_APPEARANCE_DELAY_MS)
+        assertEducation(expectedEducation(forOverlay), inProgress = true)
+
+        hideOverlay(otherOverlay)
+
+        assertEducation(DualShadeEducationModel.None)
+    }
+
+    @Test
+    fun isImportantForAccessibility_initiallyTrue() = kosmos.runTest {
+        assertThat(underTest.isImportantForAccessibility).isTrue()
+    }
+
+    @Test
+    fun isImportantForAccessibility_false_whenBouncerShowing() = kosmos.runTest {
+        showOverlay(Overlays.QuickSettingsShade)
+        assertThat(underTest.isImportantForAccessibility).isTrue()
+
+        showOverlay(Overlays.Bouncer)
+        assertThat(underTest.isImportantForAccessibility).isFalse()
+    }
 
     /**
      * Returns the complementary overlay for [forOverlay]; the one that, when shown, the tooltip

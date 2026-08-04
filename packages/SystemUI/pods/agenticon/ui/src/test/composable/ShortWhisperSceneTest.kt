@@ -81,7 +81,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
             Box(Modifier.size(400.dp, 100.dp)) {
                 AgentIconImpl(
                         imageLoader = imageLoader,
-                        backgroundCoroutineContext = backgroundCoroutineContext,
+                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
                     )
                     .Content(
                         viewModel = viewModel,
@@ -119,7 +119,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
             Box(Modifier.size(400.dp, 100.dp)) {
                 AgentIconImpl(
                         imageLoader = imageLoader,
-                        backgroundCoroutineContext = backgroundCoroutineContext,
+                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
                     )
                     .Content(
                         viewModel = viewModel,
@@ -160,7 +160,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
             Box(Modifier.size(400.dp, 100.dp)) {
                 AgentIconImpl(
                         imageLoader = imageLoader,
-                        backgroundCoroutineContext = backgroundCoroutineContext,
+                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
                     )
                     .Content(
                         viewModel = viewModel,
@@ -202,7 +202,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
             Box(Modifier.size(400.dp, 100.dp)) {
                 AgentIconImpl(
                         imageLoader = imageLoader,
-                        backgroundCoroutineContext = backgroundCoroutineContext,
+                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
                     )
                     .Content(
                         viewModel = viewModel,

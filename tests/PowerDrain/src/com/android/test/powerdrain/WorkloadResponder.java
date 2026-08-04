@@ -16,6 +16,16 @@
 
 package com.android.test.powerdrain;
 
+import static com.android.test.powerdrain.WorkloadResponderConstants.COMMAND_GET_WORKLOAD_METRICS;
+import static com.android.test.powerdrain.WorkloadResponderConstants.COMMAND_INIT_WORKLOAD;
+import static com.android.test.powerdrain.WorkloadResponderConstants.COMMAND_IS_WORKLOAD_READY;
+import static com.android.test.powerdrain.WorkloadResponderConstants.COMMAND_PING;
+import static com.android.test.powerdrain.WorkloadResponderConstants.COMMAND_START_WORKLOAD;
+import static com.android.test.powerdrain.WorkloadResponderConstants.COMMAND_STOP_WORKLOAD;
+import static com.android.test.powerdrain.WorkloadResponderConstants.RESULT_ACK;
+import static com.android.test.powerdrain.WorkloadResponderConstants.RESULT_NOT_READY;
+import static com.android.test.powerdrain.WorkloadResponderConstants.RESULT_TEST_FAILURE_PREFIX;
+
 import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -42,20 +52,6 @@ public final class WorkloadResponder {
     private BroadcastReceiver mReceiver;
 
     private static final String LOG_TAG = "PDWorkloadResponder";
-
-    // TODO: Move these Strings into a library that can be directly shared
-    // with the host-side code.
-    private static final String PKG_NAME = "com.android.test.powerdrain";
-    private static final String COMMAND_PING = PKG_NAME + ".PING";
-    private static final String COMMAND_INIT_WORKLOAD = PKG_NAME + ".INIT_WORKLOAD";
-    private static final String COMMAND_IS_WORKLOAD_READY = PKG_NAME + ".IS_WORKLOAD_READY";
-    private static final String COMMAND_START_WORKLOAD = PKG_NAME + ".START_WORKLOAD";
-    private static final String COMMAND_STOP_WORKLOAD = PKG_NAME + ".STOP_WORKLOAD";
-    private static final String COMMAND_GET_WORKLOAD_METRICS = PKG_NAME + ".GET_WORKLOAD_METRICS";
-
-    private static final String RESULT_TEST_FAILURE_PREFIX = "PDWR_TEST_FAILURE:";
-    private static final String RESULT_NOT_READY = "PDWR_NOT_READY";
-    private static final String RESULT_ACK = "PDWR_ACK";
 
     public WorkloadResponder(Context context, Workload workload) {
         mContext = context;

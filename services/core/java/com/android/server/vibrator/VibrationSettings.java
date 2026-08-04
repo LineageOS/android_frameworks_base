@@ -415,6 +415,16 @@ final class VibrationSettings {
         return mVibrationConfig.getRequestVibrationParamsForUsages();
     }
 
+    /** Returns the {@link VibrationConfig} for system vibration configurations. */
+    public VibrationConfig getVibrationConfig() {
+        return mVibrationConfig;
+    }
+
+    /** The default vibration amplitude. */
+    public int getDefaultVibrationAmplitude() {
+        return mVibrationConfig.getDefaultVibrationAmplitude();
+    }
+
     /** The effects to be used as fallback for given prebaked effect ids. */
     public SparseArray<VibrationEffect> getFallbackEffects() {
         return mFallbackEffects;

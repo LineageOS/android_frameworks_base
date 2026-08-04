@@ -39,6 +39,7 @@ import android.util.Slog;
 
 import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.ContextSurface;
+import com.android.server.personalcontext.InsightRenderParams;
 import com.android.server.personalcontext.OperatingModeProvider;
 import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.client.BaseServiceClientComponent;
@@ -124,7 +125,9 @@ public class AugmentedAutofillRenderer
     }
 
     @Override
-    public void render(@NonNull ContextInsight insight, @NonNull ContextSurface contextSurface) {
+    public void render(
+            @NonNull InsightRenderParams params, @NonNull ContextSurface contextSurface) {
+        final ContextInsight insight = params.getInsight();
         if (!(contextSurface instanceof AutofillContextSurface autofillSurface)) {
             Slog.e(TAG, "Invalid ContextSurface");
             return;

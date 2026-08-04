@@ -859,6 +859,19 @@ public class RestrictedPreferenceHelperTest {
     }
 
     @Test
+    @EnableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void isDisabledBySupervisionOverridable_returnsTrue() {
+        PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
+        when(mockInfo.isOnlyEnforcedBySupervisionSystemEntity()).thenReturn(true);
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(anyString(), anyInt()))
+                .thenReturn(mockInfo);
+
+        mHelper.setUserRestriction("restriction");
+
+        assertThat(mHelper.isDisabledBySupervisionOverridable()).isTrue();
+    }
+
+    @Test
     @DisableFlags(FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
     public void hasTrailingIcon_flagDisabled_returnsFalse() {
         mHelper.setUserRestriction(UserManager.DISALLOW_FACTORY_RESET);

@@ -425,6 +425,7 @@ private constructor(
         key: String,
         purpose: Int,
         type: ApiType<InternalType, ExternalType>,
+        introducedVersion: String,
         appliesTo: PreferenceTarget = USER(canManage = OWN_USER),
         lambda: ApiPreferenceConfigBuilder<InternalType, ExternalType>.() -> Unit,
     ) {
@@ -432,6 +433,7 @@ private constructor(
             key = key,
             purpose = purpose,
             type = type,
+            introducedVersion = introducedVersion,
             appliesTo = appliesTo,
             delegateKey = null,
             lambda = lambda,
@@ -447,6 +449,7 @@ private constructor(
      *     key = "OLD_PREFERENCE_KEY",
      *     purpose = R.string.my_preference_purpose
      *     type = AnyInt,
+     *     introducedVersion = IntroducedVersion.API_BAKLAVA,
      * ) {
      *     get { execute { 1234 } }
      * }
@@ -456,6 +459,7 @@ private constructor(
      *     delegateKey = "OLD_PREFERENCE_KEY",
      *     type = AnyInt,
      *     purpose = R.string.my_preference_purpose_new,
+     *     introducedVersion = IntroducedVersion.API_BAKLAVA,
      * )
      * ```
      */
@@ -463,6 +467,7 @@ private constructor(
         key: String,
         purpose: Int = 0,
         type: ApiType<InternalType, ExternalType>,
+        introducedVersion: String,
         appliesTo: PreferenceTarget = USER(canManage = OWN_USER),
         delegateKey: String? = null,
         lambda: ApiPreferenceConfigBuilder<InternalType, ExternalType>.() -> Unit = {},
@@ -485,16 +490,17 @@ private constructor(
 
         val builder =
             ApiPreferenceConfigBuilder(
-                key,
-                resolvedPurpose,
-                type,
-                appliesTo,
-                screenPermissions,
-                screenPreconditions,
-                { keyParametersSchema },
-                { keyParameters },
-                delegateKey,
-                { preferences },
+                key = key,
+                purpose = resolvedPurpose,
+                type = type,
+                introducedVersion = introducedVersion,
+                appliesTo = appliesTo,
+                screenPermissions = screenPermissions,
+                screenPreconditions = screenPreconditions,
+                getScreenParameterSchema = { keyParametersSchema },
+                getScreenParameters = { keyParameters },
+                delegateKey = delegateKey,
+                getPreferences = { preferences },
             )
         try {
             builder.lambda()
@@ -516,7 +522,8 @@ private constructor(
      * preference(
      *     key = "NEW_PREFERENCE_KEY",
      *     delegateKey = "OLD_PREFERENCE_KEY",
-     *     type = AnyBoolean
+     *     type = AnyBoolean,
+     *     introducedVersion = IntroducedVersion.API_BAKLAVA,
      * )
      * ```
      */
@@ -524,6 +531,7 @@ private constructor(
         key: String,
         purpose: Int = 0,
         type: ApiType<InternalType, ExternalType>,
+        introducedVersion: String,
         appliesTo: PreferenceTarget = USER(canManage = OWN_USER),
         delegateKey: String,
     ) {
@@ -531,6 +539,7 @@ private constructor(
             key = key,
             purpose = purpose,
             type = type,
+            introducedVersion = introducedVersion,
             appliesTo = appliesTo,
             delegateKey = delegateKey,
             lambda = {},
@@ -592,6 +601,7 @@ private constructor(
 
     override fun tags(context: Context): Array<String> {
         val tags = (screenTags ?: emptyList()).toMutableList()
+
         tags.add("api-first")
 
         if (tags.none { it in deviceStateTags }) {

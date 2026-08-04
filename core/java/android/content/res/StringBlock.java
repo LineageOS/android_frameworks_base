@@ -56,6 +56,7 @@ import android.util.SparseArray;
 import com.android.internal.annotations.GuardedBy;
 
 import java.io.Closeable;
+import java.lang.ref.Cleaner;
 import java.util.Arrays;
 
 /**
@@ -70,6 +71,7 @@ public final class StringBlock implements Closeable {
     private long mNative;   // final, but gets modified when closed
     private final boolean mUseSparse;
     private final boolean mOwnsNative;
+    private final Cleaner.Cleanable mCleanable;
 
     private CharSequence[] mStrings;
     private SparseArray<CharSequence> mSparseStrings;
@@ -82,6 +84,7 @@ public final class StringBlock implements Closeable {
         mNative = nativeCreate(data, 0, data.length);
         mUseSparse = useSparse;
         mOwnsNative = true;
+        mCleanable = AssetManager.getCleaner().register(this, new Destroyer(mNative));
         if (localLOGV) Log.v(TAG, "Created string block " + this
                 + ": " + nativeGetSize(mNative));
     }
@@ -90,6 +93,7 @@ public final class StringBlock implements Closeable {
         mNative = nativeCreate(data, offset, size);
         mUseSparse = useSparse;
         mOwnsNative = true;
+        mCleanable = AssetManager.getCleaner().register(this, new Destroyer(mNative));
         if (localLOGV) Log.v(TAG, "Created string block " + this
                 + ": " + nativeGetSize(mNative));
     }
@@ -242,24 +246,29 @@ public final class StringBlock implements Closeable {
     }
 
     @Override
-    protected void finalize() throws Throwable {
-        try {
-            super.finalize();
-        } finally {
-            close();
-        }
-    }
-
-    @Override
     public void close() {
         synchronized (this) {
             if (mOpen) {
                 mOpen = false;
-
-                if (mOwnsNative) {
-                    nativeDestroy(mNative);
+                if (mOwnsNative && mCleanable != null) {
+                    mCleanable.clean();
                 }
                 mNative = 0;
+            }
+        }
+    }
+
+    private static final class Destroyer implements Runnable {
+        private final long mNative;
+
+        Destroyer(long nativePtr) {
+            mNative = nativePtr;
+        }
+
+        @Override
+        public void run() {
+            if (mNative != 0) {
+                nativeDestroy(mNative);
             }
         }
     }
@@ -652,6 +661,7 @@ public final class StringBlock implements Closeable {
         mNative = obj;
         mUseSparse = useSparse;
         mOwnsNative = false;
+        mCleanable = null;
         if (localLOGV) Log.v(TAG, "Created string block " + this
                 + ": " + nativeGetSize(mNative));
     }

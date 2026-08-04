@@ -2415,6 +2415,26 @@ class ActivityStarter {
                 Slog.w(TAG, "Cannot launch home on display area " + mPreferredTaskDisplayArea);
                 return START_CANCELED;
             }
+
+            if (shouldBlockHomeLaunchFromSecondaryDisplay()) {
+                Slog.w(
+                        TAG,
+                        "Prevented HOME intent from jumping to display "
+                                + mPreferredTaskDisplayArea.getDisplayId()
+                                + " because calling display "
+                                + mSourceRecord.getDisplayId()
+                                + " does not support a Home task.");
+                // Move the calling task to back on the secondary display so the app
+                // gracefully backgrounds when receiving a HOME intent (e.g. unhandled BACK
+                // key), avoiding leaving the app frozen on top when HOME cannot be hosted
+                // locally.
+                if (mSourceRecord.getRootTask() != null) {
+                    mSourceRecord
+                            .getRootTask()
+                            .moveToBack("home_intent_from_secondary_display", /* task= */ null);
+                }
+                return START_ABORTED;
+            }
         }
 
         // Do not allow background activity start in new task or in a task that uid is not present.
@@ -2496,6 +2516,30 @@ class ActivityStarter {
         }
 
         return START_SUCCESS;
+    }
+
+    /**
+     * Returns true if a HOME launch from a secondary display without explicit target display
+     * options should be blocked from rerouting to the default display.
+     */
+    private boolean shouldBlockHomeLaunchFromSecondaryDisplay() {
+        if (mSourceRecord == null) {
+            return false;
+        }
+
+        final TaskDisplayArea sourceDisplayArea = mSourceRecord.getDisplayArea();
+        if (sourceDisplayArea == null
+                || sourceDisplayArea == mPreferredTaskDisplayArea
+                || sourceDisplayArea.canHostHomeTask()) {
+            return false;
+        }
+
+        final boolean hasExplicitTargetDisplay =
+                mOptions != null
+                        && LaunchParamsUtil.getPreferredDisplayAreaFromOptions(
+                                        mService, mOptions, null)
+                                != null;
+        return !hasExplicitTargetDisplay;
     }
 
     /**

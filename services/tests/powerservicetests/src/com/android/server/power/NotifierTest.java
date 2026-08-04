@@ -82,7 +82,7 @@ import android.view.Display;
 import android.view.DisplayAddress;
 import android.view.DisplayInfo;
 
-import androidx.test.InstrumentationRegistry;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.internal.app.IBatteryStats;
 import com.android.server.LocalServices;
@@ -169,6 +169,8 @@ public class NotifierTest {
 
     @Before
     public void setUp() {
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .adoptShellPermissionIdentity();
         MockitoAnnotations.initMocks(this);
 
         LocalServices.removeServiceForTest(StatusBarManagerInternal.class);
@@ -187,7 +189,8 @@ public class NotifierTest {
         LocalServices.removeServiceForTest(DisplayManagerInternal.class);
         LocalServices.addService(DisplayManagerInternal.class, mDisplayManagerInternal);
 
-        mContextSpy = spy(new TestableContext(InstrumentationRegistry.getContext()));
+        Context context = InstrumentationRegistry.getInstrumentation().getContext();
+        mContextSpy = spy(new TestableContext(context));
         mResourcesSpy = spy(mContextSpy.getResources());
         when(mContextSpy.getResources()).thenReturn(mResourcesSpy);
         when(mSystemPropertiesMock.get(eq(SYSTEM_PROPERTY_QUIESCENT), anyString())).thenReturn("");
@@ -196,6 +199,12 @@ public class NotifierTest {
                 mDefaultDisplayInfo);
 
         mService = new PowerManagerService(mContextSpy, mInjector);
+    }
+
+    @org.junit.After
+    public void tearDown() {
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .dropShellPermissionIdentity();
     }
 
     @Test

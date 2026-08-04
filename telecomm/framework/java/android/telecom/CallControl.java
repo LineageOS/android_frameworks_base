@@ -512,6 +512,10 @@ public final class CallControl {
         final int code = disconnectCause.getCode();
         if (code != DisconnectCause.LOCAL && code != DisconnectCause.REMOTE
                 && code != DisconnectCause.MISSED && code != DisconnectCause.REJECTED) {
+            if (com.android.internal.telecom.flags.Flags.allowVoipDisconnectCauseError()
+                    && code == DisconnectCause.ERROR) {
+                return;
+            }
             throw new IllegalArgumentException(String.format(
                     "The DisconnectCause code provided, %d , is not a valid Disconnect code. Valid "
                             + "DisconnectCause codes are limited to [DisconnectCause.LOCAL, "

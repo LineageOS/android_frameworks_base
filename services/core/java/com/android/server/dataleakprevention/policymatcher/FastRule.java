@@ -97,16 +97,10 @@ public final class FastRule {
                         && !action.isReportingEnabled();
     }
 
-    @Nullable
-    private static ArraySet<String> buildPackageSet(@Nullable AppMatcher matcher) {
-        if (matcher == null) {
-            return null;
-        }
-        List<String> pkgs = matcher.getPackageNames();
-        if (pkgs == null || pkgs.isEmpty()) {
-            return null;
-        }
-        return new ArraySet<>(pkgs);
+    /** Gets the original rule this FastRule was built from. */
+    @NonNull
+    public DataLeakPreventionRule getOriginalRule() {
+        return originalRule;
     }
 
     /**
@@ -123,8 +117,40 @@ public final class FastRule {
             @NonNull String destPackage,
             int userAffiliatedState,
             int actionType) {
-        return matchesSourceAndActionType(sourcePackage, actionType)
-                && matchesDestination(destPackage, userAffiliatedState);
+        return matches(
+                sourcePackage,
+                destPackage,
+                userAffiliatedState,
+                actionType,
+                /* requireExplicitDestinationMatch= */ false);
+    }
+
+    /**
+     * Checks if a given event matches this rule's criteria, ignoring rules that match all
+     * destinations via wildcard.
+     *
+     * <p>This method evaluates whether a rule explicitly specifies destination package criteria
+     * matching the given destination, skipping rules where destination packages are not set
+     * (wildcard destination rules).
+     *
+     * @param sourcePackage the source package name
+     * @param destPackage the destination package name
+     * @param userAffiliatedState the user affiliated state
+     * @param actionType the transfer action type
+     * @return true if all criteria match and the rule explicitly specifies destination criteria
+     *     matching the destination package, false otherwise.
+     */
+    public boolean matchesWithExplicitDestination(
+            @NonNull String sourcePackage,
+            @NonNull String destPackage,
+            int userAffiliatedState,
+            int actionType) {
+        return matches(
+                sourcePackage,
+                destPackage,
+                userAffiliatedState,
+                actionType,
+                /* requireExplicitDestinationMatch= */ true);
     }
 
     /**
@@ -136,6 +162,29 @@ public final class FastRule {
      */
     public boolean matchesSourceAndActionType(@NonNull String sourcePackage, int actionType) {
         return matchesSource(sourcePackage) && matchesActionType(actionType);
+    }
+
+    /**
+     * Checks if a given partial event matches this rule's destination criteria.
+     *
+     * @param destPackage the destination package name
+     * @param userAffiliatedState the user affiliated state
+     * @return true if the criteria matches, false otherwise
+     */
+    public boolean matchesDestination(@NonNull String destPackage, int userAffiliatedState) {
+        return matchesDestination(
+                destPackage, userAffiliatedState, /* requireExplicitDestinationMatch= */ false);
+    }
+
+    private boolean matches(
+            @NonNull String sourcePackage,
+            @NonNull String destPackage,
+            int userAffiliatedState,
+            int actionType,
+            boolean requireExplicitDestinationMatch) {
+        return matchesSourceAndActionType(sourcePackage, actionType)
+                && matchesDestination(
+                        destPackage, userAffiliatedState, requireExplicitDestinationMatch);
     }
 
     private boolean matchesSource(@NonNull String sourcePackage) {
@@ -151,25 +200,50 @@ public final class FastRule {
      *
      * @param destPackage the destination package name
      * @param userAffiliatedState the user affiliated state
+     * @param requireExplicitDestinationMatch whether to require explicit destination matching
      * @return true if the criteria matches, false otherwise
      */
-    public boolean matchesDestination(@NonNull String destPackage, int userAffiliatedState) {
-        // 1. Check Destination Package
+    private boolean matchesDestination(
+            @NonNull String destPackage,
+            int userAffiliatedState,
+            boolean requireExplicitDestinationMatch) {
+        // 1. Check Destination Package.
         if (destPackages != null && !destPackages.contains(destPackage)) {
+            // The destination packages of the rule are explicitly set, but the destination package
+            // is not in them, no need to perform further check.
             return false;
         }
 
-        // 2. Check Destination User Affiliated State
+        // 2. Check Destination User Affiliated State.
         if (stateMask != 0 && (stateMask & (1 << userAffiliatedState)) == 0) {
+            // The user affiliation states of this rule don't include the given state, no need to
+            // perform further check.
+            return false;
+        }
+
+        // As of now, the destination packages of the rule are either not set (for wildcard
+        // matching) or the given destination package is in them, and the user affiliated state is
+        // matched.
+
+        // 3. Check Destination Wildcard Matching.
+        if (destPackages == null && requireExplicitDestinationMatch) {
+            // If the destination packages of the rule are not set, it means the rule is a wildcard
+            // rule. If explicit destination matching is required, return false.
             return false;
         }
 
         return true;
     }
 
-    /** Gets the original rule this FastRule was built from. */
-    @NonNull
-    public DataLeakPreventionRule getOriginalRule() {
-        return originalRule;
+    @Nullable
+    private static ArraySet<String> buildPackageSet(@Nullable AppMatcher matcher) {
+        if (matcher == null) {
+            return null;
+        }
+        List<String> pkgs = matcher.getPackageNames();
+        if (pkgs == null || pkgs.isEmpty()) {
+            return null;
+        }
+        return new ArraySet<>(pkgs);
     }
 }

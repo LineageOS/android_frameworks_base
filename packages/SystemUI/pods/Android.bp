@@ -66,6 +66,7 @@ java_library {
         "com.android.systemui.statusbar.pipeline.airplane_testlib",
         "com.android.systemui.statusbar.ui.common_testlib",
         "com.android.systemui.user.domain_testlib",
+        "com.android.systemui.wallpaper_testlib",
     ],
 
     visibility: ["//frameworks/base/packages/SystemUI:__pkg__"],
@@ -96,6 +97,7 @@ filegroup {
         ":com.android.systemui.qs.panels.data_fixtureFiles",
         ":com.android.systemui.qs.panels.ui_fixtureFiles",
         ":com.android.systemui.util.policy_fixtureFiles",
+        ":com.android.systemui.wallpaper_fixtureFiles",
         // go/keep-sorted end
     ],
 

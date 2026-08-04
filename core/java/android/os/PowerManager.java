@@ -61,16 +61,20 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.lang.ref.WeakReference;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.PriorityQueue;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.LongSupplier;
 import java.util.Set;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * This class lets you query and request control of aspects of the device's power state.
@@ -4193,6 +4197,9 @@ public final class PowerManager {
         private final IBinder mToken;
         private int mInternalCount;
         private int mExternalCount;
+        // Whether this wake lock is reference counted. When true, nested acquires
+        // increment the internal count and require matching releases. When false,
+        // acquire overrides previous acquires and a single release frees the lock.
         private boolean mRefCounted = true;
         private boolean mHeld;
         private WorkSource mWorkSource;
@@ -4201,15 +4208,66 @@ public final class PowerManager {
         private WakeLockStateListener mListener;
         private IWakeLockCallback mCallback;
 
-        private final Runnable mReleaser = () -> release(RELEASE_FLAG_TIMEOUT);
+        // Clock source, abstracted for testing.
+        private final LongSupplier mClock;
+
+        // The uptimeMillis at which this wake lock is scheduled to expire.
+        // For non-ref-counted wake locks, this is the expiration time of the latest acquire.
+        @GuardedBy("mToken")
+        private long mWakeLockTimeoutTime = -1;
+
+        // The uptimeMillis at which the current mLazyReleaser is scheduled in the Handler.
+        // Used to avoid redundant message postings.
+        @GuardedBy("mToken")
+        private long mMessageScheduledTime = -1;
+
+        // Active timeouts for reference-counted wake locks, sorted by expiration time.
+        @GuardedBy("mToken")
+        private final PriorityQueue<TimeoutRunnable> mActiveTimeouts = new PriorityQueue<>();
+
+        @GuardedBy("mToken")
+        private final WakeLockLazyReleaser mLazyReleaser = new WakeLockLazyReleaser();
+
+        private void handleTimeout() {
+            synchronized (mToken) {
+                long now = mClock.getAsLong();
+                long timeoutTime = mWakeLockTimeoutTime;
+                // Optimization: Instead of cancelling and rescheduling messages when the
+                // timeout is extended (which is expensive as it modifies the Handler's
+                // message queue), we let the scheduled message fire. When it fires, we
+                // check if the timeout has been extended (now < timeoutTime). If so, we
+                // lazily reschedule it for the new timeout time. This reduces message
+                // queue churn when acquire(timeout) is called frequently.
+                if (timeoutTime != -1 && now < timeoutTime) {
+                    if (mMessageScheduledTime != timeoutTime) {
+                        mMessageScheduledTime = timeoutTime;
+                        mHandler.postAtTime(mLazyReleaser, timeoutTime);
+                    }
+                } else if (timeoutTime != -1 && now >= timeoutTime) {
+                    mWakeLockTimeoutTime = -1;
+                    mMessageScheduledTime = -1;
+                    release(RELEASE_FLAG_TIMEOUT);
+                } else {
+                    mMessageScheduledTime = -1;
+                }
+            }
+        }
 
         WakeLock(int flags, String tag, String packageName, int displayId) {
+            this(flags, tag, packageName, displayId, SystemClock::uptimeMillis);
+        }
+
+        /** @hide */
+        @Hide
+        WakeLock(int flags, String tag, String packageName, int displayId,
+                LongSupplier clock) {
             mFlags = flags;
             mTag = tag;
             mTagHash = mTag.hashCode();
             mPackageName = packageName;
             mToken = new Binder();
             mDisplayId = displayId;
+            mClock = clock;
         }
 
         @Override
@@ -4256,7 +4314,7 @@ public final class PowerManager {
          */
         public void acquire() {
             synchronized (mToken) {
-                acquireLocked();
+                acquireLocked(/* timed= */ false);
             }
         }
 
@@ -4272,12 +4330,38 @@ public final class PowerManager {
          */
         public void acquire(long timeout) {
             synchronized (mToken) {
-                acquireLocked();
-                mHandler.postDelayed(mReleaser, timeout);
+                acquireLocked(/* timed= */ timeout > 0);
+                if (timeout > 0) {
+                    long now = mClock.getAsLong();
+                    long targetTime = now + timeout;
+                    if (mRefCounted) {
+                        TimeoutRunnable r = new TimeoutRunnable(targetTime);
+                        mActiveTimeouts.add(r);
+                        mHandler.postAtTime(r, targetTime);
+                    } else {
+                        mLazyReleaser.setTarget(this);
+                        // Optimization: Avoid unnecessary Handler message queue removals and
+                        // insertions by using a lazy rescheduling strategy. We only post a new
+                        // message if no message is scheduled, or if the new timeout is earlier
+                        // than the scheduled one.
+                        mWakeLockTimeoutTime = targetTime;
+                        long scheduled = mMessageScheduledTime;
+                        if (scheduled == -1 || targetTime < scheduled) {
+                            mMessageScheduledTime = targetTime;
+                            mHandler.postAtTime(mLazyReleaser, targetTime);
+                        }
+                    }
+                }
             }
         }
 
-        private void acquireLocked() {
+        @GuardedBy("mToken")
+        private void acquireLocked(boolean timed) {
+            mWakeLockTimeoutTime = -1;
+            if (!timed) {
+                mMessageScheduledTime = -1;
+                mLazyReleaser.clearTarget();
+            }
             mInternalCount++;
             mExternalCount++;
             if (!mRefCounted || mInternalCount == 1) {
@@ -4287,7 +4371,6 @@ public final class PowerManager {
                 // power manager without the keyguard knowing.  A subsequent call to acquire
                 // should immediately acquire the wake lock once again despite never having
                 // been explicitly released by the keyguard.
-                mHandler.removeCallbacks(mReleaser);
                 Trace.asyncTraceForTrackBegin(Trace.TRACE_TAG_POWER,
                         "WakeLocks", mTag, mTagHash);
                 try {
@@ -4333,9 +4416,29 @@ public final class PowerManager {
                 }
                 if ((flags & RELEASE_FLAG_TIMEOUT) == 0) {
                     mExternalCount--;
+                    if (mRefCounted && !mActiveTimeouts.isEmpty()
+                            && mActiveTimeouts.size() == mInternalCount + 1) {
+                        // Manual release: cancel the earliest timeout. We keep the later
+                        // timeouts active to ensure the device stays awake for the remaining
+                        // acquisitions, as we don't know which specific acquisition is being
+                        // released. Keeping longer timeouts is safer to prevent premature release.
+                        TimeoutRunnable earliest = mActiveTimeouts.poll();
+                        if (earliest != null) {
+                            mHandler.removeCallbacks(earliest);
+                        }
+                    }
                 }
                 if (!mRefCounted || mInternalCount == 0) {
-                    mHandler.removeCallbacks(mReleaser);
+                    mWakeLockTimeoutTime = -1;
+                    mMessageScheduledTime = -1;
+                    if (mRefCounted) {
+                        for (TimeoutRunnable r : mActiveTimeouts) {
+                            mHandler.removeCallbacks(r);
+                        }
+                        mActiveTimeouts.clear();
+                    } else {
+                        mLazyReleaser.clearTarget();
+                    }
                     if (mHeld) {
                         Trace.asyncTraceForTrackEnd(Trace.TRACE_TAG_POWER,
                                 "WakeLocks", mTagHash);
@@ -4533,6 +4636,49 @@ public final class PowerManager {
                             throw e.rethrowFromSystemServer();
                         }
                     }
+                }
+            }
+        }
+
+        private final class TimeoutRunnable implements Runnable, Comparable<TimeoutRunnable> {
+            final long mTargetTime;
+
+            TimeoutRunnable(long targetTime) {
+                mTargetTime = targetTime;
+            }
+
+            @Override
+            public void run() {
+                synchronized (mToken) {
+                    boolean removed = mActiveTimeouts.remove(this);
+                    if (removed) {
+                        release(RELEASE_FLAG_TIMEOUT);
+                    }
+                }
+            }
+
+            @Override
+            public int compareTo(TimeoutRunnable other) {
+                return Long.compare(mTargetTime, other.mTargetTime);
+            }
+        }
+
+        private static final class WakeLockLazyReleaser implements Runnable {
+            private final AtomicReference<WakeLock> mTarget = new AtomicReference<>();
+
+            void setTarget(WakeLock wl) {
+                mTarget.set(wl);
+            }
+
+            void clearTarget() {
+                mTarget.set(null);
+            }
+
+            @Override
+            public void run() {
+                WakeLock wl = mTarget.get();
+                if (wl != null) {
+                    wl.handleTimeout();
                 }
             }
         }

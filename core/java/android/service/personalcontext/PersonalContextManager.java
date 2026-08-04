@@ -47,6 +47,7 @@ import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.provider.Settings;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
+import android.service.personalcontext.embedded.InsightVisualizerSession;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.PublishedContextHint;
@@ -685,6 +686,7 @@ public final class PersonalContextManager {
                 DESTINATION_SCREEN_WHISPER,
                 DESTINATION_REMOTE_AUTOFILL,
                 DESTINATION_AUGMENTED_AUTOFILL,
+                DESTINATION_EMBEDDED,
                 DESTINATION_LEGACY_RENDER_TOKEN,
                 DESTINATION_LEGACY_CATCH_ALL,
             })
@@ -715,6 +717,22 @@ public final class PersonalContextManager {
     @SystemApi
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public static final int DESTINATION_AUGMENTED_AUTOFILL = 1 << 4;
+
+    /**
+     * The presence of this destination indicates that the hint was sent in by a client app
+     * requesting a visualization. The understander should set an {@link InsightVisualizerSession}
+     * via {@link
+     * android.service.personalcontext.understander.UnderstandResult#setVisualizerSession} to
+     * indicate that it wants to generate a visualization for the client. The initial hint, and all
+     * additional hints from the client for this session, will be provided directly to {@link
+     * InsightVisualizerSession#createRemoteViewsForHints}. If an {@link InsightVisualizerSession}
+     * is not provided for this destination, the visualization session will be closed.
+     *
+     * <p>No insight should be provided for this destination, it will be ignored.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
+    public static final int DESTINATION_EMBEDDED = 1 << 5;
 
     /** @hide */
     @Hide
@@ -748,8 +766,12 @@ public final class PersonalContextManager {
      * manufacturer, implementing
      * {@link android.service.personalcontext.understander.ContextUnderstanderService}.
      *
-     * <p>Like {@link #UNDERSTANDER_TYPE_AGENT}, the user must consent before the understander
-     * can participate in the personal context flow.
+     * <p>Like {@link #UNDERSTANDER_TYPE_AGENT}, the user must consent before the
+     * understander can participate in the personal context flow.
+     *
+     * <p>Data egress will be more limited for an OEM understander. For instance,
+     * {@link android.service.personalcontext.understander.UnderstandRequest#getSessionId}
+     * will return null.
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
@@ -1079,6 +1101,9 @@ public final class PersonalContextManager {
      * Reports an event that occurred on this insight from a Renderer back to the Understander that
      * published it.
      *
+     * <p>The reported event will be surfaced to the understander in {@link
+     * android.service.personalcontext.understander.ContextUnderstanderService#onHandleEvent}.
+     *
      * @param insight Insight the event occurred on
      * @param eventType Type of event that occurred (see {@code InsightEvent.EVENT_*})
      * @param renderToken RenderToken supplied to the Renderer
@@ -1095,6 +1120,9 @@ public final class PersonalContextManager {
     /**
      * Reports an event that occurred on this insight from a Renderer back to the Understander that
      * published it.
+     *
+     * <p>The reported event will be surfaced to the understander in {@link
+     * android.service.personalcontext.understander.ContextUnderstanderService#onHandleEvent}.
      *
      * @param insight Insight the event occurred on
      * @param eventType Type of event that occurred (see {@code InsightEvent.EVENT_*})
@@ -1118,15 +1146,19 @@ public final class PersonalContextManager {
     /**
      * Sets whether an Understander component of the specified type is enabled.
      *
+     * <p>This method actually changes the setting once the onboarding flow completes.
+     * {@link #requestUnderstanderEnabled(ComponentName, int)} must be called before this function
+     * to trigger the onboarding flow.
+     *
      * @param componentName The component name of the understander to enable or disable.
      * @param type The type of the understander.
      * @param enabled {@code true} to enable, {@code false} to disable.
      */
+    @SystemApi
     @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     @RequiresPermission(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS)
     @UserHandleAware(
             requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
-    @SystemApi
     public void setUnderstanderEnabled(
             @NonNull ComponentName componentName, @UnderstanderType int type, boolean enabled) {
         requireNonNull(componentName, "componentName must not be null");
@@ -1140,8 +1172,13 @@ public final class PersonalContextManager {
     /**
      * Requests enabling an Understander component of the specified type.
      *
-     * <p>Callers can listen to resulting changes in the set of enabled understanders by creating
-     * an {@link UnderstanderCallback}.
+     * <p>This method should be called first to trigger the onboarding flow for the understander.
+     * If a custom intro activity is provided by the understander, that custom onboarding step
+     * will precede the system onboarding. Once the onboarding flow completes,
+     * {@link #setUnderstanderEnabled(ComponentName, int, boolean)} is called to update the setting.
+     *
+     * <p>Callers can listen to resulting changes in the set of enabled understanders by
+     * registering a callback with {@link #registerUnderstanderCallback(Executor, Runnable)}.
      *
      * @param componentName The component name of the understander to enable.
      * @param type The type of the understander.
@@ -1177,6 +1214,8 @@ public final class PersonalContextManager {
      * Returns an {@link android.content.Intent} suitable for passing to {@link
      * android.app.Activity#startActivityForResult(android.content.Intent, int)} which prompts the
      * user to approve enabling an understander.
+     *
+     * <p>This method can be used by agent understanders to request enabling themselves.
      *
      * @param componentName The component name of the understander to enable.
      * @param understanderType The integer type of the understander.

@@ -20,7 +20,9 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import com.android.compose.animation.scene.SceneTransitionLayoutState
 import com.android.compose.snapshot.ObserveReads
 import com.android.systemui.Flags.lockscreenBlurThrottling
@@ -66,6 +68,9 @@ fun WindowBackgroundBlur(
         (isLockscreenBlurEnabled() || isLockscreenBlurForNotificationsEnabled()) &&
             lockscreenBlurThrottling()
     ) {
-        ObserveReads { viewModel.requestBlurThrottling(layoutState.transitionState) }
+        val shouldThrottleBlur by remember {
+            derivedStateOf { viewModel.shouldThrottleBlur(layoutState.transitionState) }
+        }
+        ObserveReads { viewModel.requestBlurThrottling(shouldThrottleBlur) }
     }
 }

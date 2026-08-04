@@ -155,7 +155,7 @@ class DesktopModeKeyGestureHandler(
                             repository.getPreviousDeskId(activeDeskId) ?: return@execute
                         desktopTasksController
                             .get()
-                            .moveTaskToDesk(
+                            .moveTaskToDeskAndActivate(
                                 taskId = taskInfo.taskId,
                                 deskId = prevDeskId,
                                 userId = repository.userId,
@@ -177,7 +177,7 @@ class DesktopModeKeyGestureHandler(
                         val nextDeskId = repository.getNextDeskId(activeDeskId) ?: return@execute
                         desktopTasksController
                             .get()
-                            .moveTaskToDesk(
+                            .moveTaskToDeskAndActivate(
                                 taskId = taskInfo.taskId,
                                 deskId = nextDeskId,
                                 userId = repository.userId,

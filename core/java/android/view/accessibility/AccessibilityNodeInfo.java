@@ -8895,8 +8895,8 @@ public class AccessibilityNodeInfo implements Parcelable {
 
         /**
          * Returns the current color selected for primary text if the node has visible text. If the
-         * color has not been set or is unavailable, zero (equivalent to {@link Color#TRANSPARENT})
-         * will be returned.
+         * color has not been set or is unavailable, zero (equivalent to {@link
+         * android.graphics.Color#TRANSPARENT}) will be returned.
          *
          * @see android.widget.TextView#getCurrentTextColor()
          */
@@ -8908,7 +8908,7 @@ public class AccessibilityNodeInfo implements Parcelable {
         /**
          * Returns the current color selected to paint the hint text if the node has hint text. If
          * the color has not been set or is unavailable, zero (equivalent to {@link
-         * Color#TRANSPARENT}) will be returned.
+         * android.graphics.Color#TRANSPARENT}) will be returned.
          *
          * @see android.widget.TextView#getCurrentHintTextColor()
          */
@@ -8920,7 +8920,7 @@ public class AccessibilityNodeInfo implements Parcelable {
         /**
          * Returns the current color selected to paint the link text if the node has link text. If
          * the color has not been set or is unavailable, zero (equivalent to {@link
-         * Color#TRANSPARENT}) will be returned.
+         * android.graphics.Color#TRANSPARENT}) will be returned.
          *
          * @see android.widget.TextView#getLinkTextColors()
          */
@@ -8930,9 +8930,9 @@ public class AccessibilityNodeInfo implements Parcelable {
         }
 
         /**
-         * Returns the background color of the node if it is a {@link
-         * android.graphics.drawable.ColorDrawable}. If the color has not been set or is
-         * unavailable, zero (equivalent to {@link Color#TRANSPARENT}) will be returned.
+         * Returns the background color of the node if it is a single color. If the color has not
+         * been set or is unavailable, zero (equivalent to {@link
+         * android.graphics.Color#TRANSPARENT}) will be returned.
          *
          * @see android.view.View#getBackground()
          */

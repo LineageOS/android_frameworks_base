@@ -4167,7 +4167,12 @@ public class WindowManagerService extends IWindowManager.Stub
     public void startUserSwitchTransition(@UserIdInt int oldUserId, @UserIdInt int newUserId,
             UserState uss) {
         synchronized (mGlobalLock) {
-            mRoot.mTaskSupervisor.mStartingUsers.add(uss);
+            mRoot.mTaskSupervisor.markUserSwitchToFinishWhenActivityIdle(uss);
+            // In case something else already launched a HOME activity during the boot process
+            // and it's already idle, continue with the user switch instead of waiting for an
+            // activity to become idle.
+            mRoot.mTaskSupervisor.finishUserSwitchIfActivityIdleDuringBoot();
+
             final Runnable switchUserRunnable = () -> {
                 switchUserInternal(newUserId);
                 moveUserToForeground(newUserId, uss, "startUserSwitchTransition");
@@ -4876,6 +4881,38 @@ public class WindowManagerService extends IWindowManager.Stub
                 return false;
             }
             return display.getIgnoreOrientationRequest();
+        }
+    }
+
+    @Override
+    @EnforcePermission(android.Manifest.permission.STATUS_BAR_SERVICE)
+    public boolean isSensitiveContentProtectionEnabled(int displayId) {
+        isSensitiveContentProtectionEnabled_enforcePermission();
+        final long origId = Binder.clearCallingIdentity();
+
+        try {
+            synchronized (mGlobalLock) {
+                final DisplayContent displayContent = mRoot.getDisplayContent(displayId);
+                if (displayContent != null) {
+                    return mDisplayWindowSettings.isSensitiveContentProtectionEnabledLocked(
+                            displayContent);
+                }
+                final DisplayInfo displayInfo =
+                        mDisplayManagerInternal.getDisplayInfo(displayId);
+                if (displayInfo != null) {
+                    final boolean enabled = mDisplayWindowSettings
+                            .isSensitiveContentProtectionEnabledLocked(displayInfo);
+                    if (enabled) {
+                        Slog.d(TAG, "isSensitiveContentProtectionEnabled: "
+                                + "DisplayContent is null, using DisplayInfo fallback "
+                                + "for displayId=" + displayId);
+                    }
+                    return enabled;
+                }
+                return false;
+            }
+        } finally {
+            Binder.restoreCallingIdentity(origId);
         }
     }
 
@@ -9267,26 +9304,7 @@ public class WindowManagerService extends IWindowManager.Stub
 
         @Override
         public boolean isSensitiveContentProtectionEnabled(int displayId) {
-            synchronized (mGlobalLock) {
-                final DisplayContent displayContent = mRoot.getDisplayContent(displayId);
-                if (displayContent != null) {
-                    return mDisplayWindowSettings.isSensitiveContentProtectionEnabledLocked(
-                            displayContent);
-                }
-                final DisplayInfo displayInfo =
-                        mDisplayManagerInternal.getDisplayInfo(displayId);
-                if (displayInfo != null) {
-                    final boolean enabled = mDisplayWindowSettings
-                            .isSensitiveContentProtectionEnabledLocked(displayInfo);
-                    if (enabled) {
-                        Slog.d(TAG_WM, "isSensitiveContentProtectionEnabled: "
-                                + "DisplayContent is null, using DisplayInfo fallback "
-                                + "for displayId=" + displayId);
-                    }
-                    return enabled;
-                }
-                return false;
-            }
+            return WindowManagerService.this.isSensitiveContentProtectionEnabled(displayId);
         }
 
         @Override

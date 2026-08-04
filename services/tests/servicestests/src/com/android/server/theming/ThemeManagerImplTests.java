@@ -68,6 +68,8 @@ import org.mockito.MockitoAnnotations;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicReference;
 
 @RunWith(AndroidJUnit4.class)
 @HardwareColors(color = "", options = {"*|TONAL_SPOT|#00FF00"})
@@ -756,6 +758,53 @@ public class ThemeManagerImplTests {
         assertThat(returnedNewSettings[0]).isNotNull();
         assertThat(returnedNewSettings[0].themeStyle()).isEqualTo(newSettings.themeStyle());
         assertThat(returnedNewSettings[0].seedColors()).isEqualTo(newSettings.seedColors());
+    }
+
+    @Test
+    public void onThemeSettingsChanged_concurrentBroadcast_doesNotCrash()
+            throws InterruptedException {
+        int userId = 109;
+        startUser(userId, true, List.of(Color.BLUE), 0f, ThemeStyle.TONAL_SPOT);
+
+        ThemeSettings initialSettings = ThemeSettings.builder()
+                .tonalSpot()
+                .buildPreset(Color.valueOf(Color.BLUE));
+        mUnderTest.updateThemeSettings(userId, initialSettings);
+
+        CountDownLatch threadAInBroadcast = new CountDownLatch(1);
+        AtomicReference<Exception> backgroundException = new AtomicReference<>();
+
+        mUnderTest.registerThemeSettingsCallback(userId,
+                new IThemeSettingsCallback.Stub() {
+                    @Override
+                    public void onSettingsChanged(ThemeSettings oldSettings,
+                            ThemeSettings newSettings) {
+                        threadAInBroadcast.countDown();
+                        try {
+                            Thread.sleep(500);
+                        } catch (InterruptedException e) {
+                        }
+                    }
+                });
+
+        Thread threadB = new Thread(() -> {
+            try {
+                threadAInBroadcast.await();
+                mUnderTest.notifySettingsChange(userId, initialSettings, initialSettings);
+            } catch (Exception e) {
+                backgroundException.set(e);
+            }
+        });
+        threadB.start();
+
+        mUnderTest.onThemeSettingsChanged(userId);
+
+        threadB.join(2000);
+        if (backgroundException.get() != null) {
+            throw new AssertionError(
+                    "Background thread threw exception during concurrent broadcast",
+                    backgroundException.get());
+        }
     }
 
     // New test porting the persistence verification from ThemeUserLifecycleTest

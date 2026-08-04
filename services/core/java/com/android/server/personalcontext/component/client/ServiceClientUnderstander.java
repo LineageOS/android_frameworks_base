@@ -16,6 +16,7 @@
 
 package com.android.server.personalcontext.component.client;
 import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.annotation.PermissionManuallyEnforced;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
@@ -28,9 +29,11 @@ import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.PersonalContextManager.UnderstanderType;
 import android.service.personalcontext.destination.ContextDestination;
+import android.service.personalcontext.embedded.IInsightVisualizer;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
+import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
 import android.service.personalcontext.understander.ContextUnderstanderService;
@@ -39,15 +42,15 @@ import android.service.personalcontext.understander.IUnderstander;
 import android.service.personalcontext.understander.UnderstandCallbackResponse;
 import android.util.Slog;
 
-import androidx.annotation.NonNull;
-
 import com.android.server.LocalServices;
 import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.OperatingModeProvider;
 import com.android.server.personalcontext.component.Understander;
+import com.android.server.personalcontext.component.UnderstanderOutputParams;
 import com.android.server.privatecompute.EgressValidationHelperInternal;
 
 import java.util.ArrayList;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
@@ -163,17 +166,46 @@ public class ServiceClientUnderstander
                     @PermissionManuallyEnforced
                     @Override
                     public void onUnderstood(UnderstandCallbackResponse response) {
-                        enforcePermissions(getCallingPid(), getCallingUid(),
+                        enforcePermissions(
+                                getCallingPid(),
+                                getCallingUid(),
                                 AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION);
 
                         if (egressValidationHelper != null && egressSessionId != null) {
                             egressValidationHelper.endSession(
                                     mUserHandle.getIdentifier(), egressSessionId);
                         }
+                        IInsightVisualizer visualizerBinder = response.getVisualizerBinder();
+                        final Map<ContextDestination, ContextInsight> insights =
+                                response.getInsights();
+                        final boolean isAgent =
+                                (mType == PersonalContextManager.UNDERSTANDER_TYPE_AGENT);
+                        if (visualizerBinder != null) {
+                            if (!Flags.surfaceBasedWorkflows()) {
+                                Slog.w(
+                                        TAG,
+                                        "Understander returned visualizer session but "
+                                                + "surfaceBasedWorkflows flag disabled, ignoring.");
+                                visualizerBinder = null;
+                            } else if (!isAgent) {
+                                Slog.w(
+                                        TAG,
+                                        "Non-agent understander attempted to return "
+                                                + "visualizer session; ignoring.");
+                                visualizerBinder = null;
+                            } else {
+                                Slog.i(
+                                        TAG,
+                                        "Agent understander returned visualizer session for "
+                                                + getComponentName());
+                            }
+                        }
                         callback.accept(
-                                getComponentId(),
-                                response.getInsights(),
-                                response.getFeedbackActivity());
+                                new UnderstanderOutputParams(
+                                        getComponentId(),
+                                        insights,
+                                        response.getFeedbackActivity(),
+                                        visualizerBinder));
                     }
                 };
 

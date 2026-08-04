@@ -970,6 +970,30 @@ class BubblePositionerTest {
         assertThat(positioner.largestAvailableRectOffset).isEqualTo(300)
     }
 
+    @Test
+    fun bubbleBarExpandedViewBottomDistance_afterRotation_shouldBeSame() {
+        positioner.isShowingInBubbleBar = true
+        val tabletLandscape =
+            defaultDeviceConfig.copy(
+                windowBounds = Rect(0, 0, 2000, 1000),
+                isLandscape = true,
+                isLargeScreen = true,
+            )
+        positioner.update(tabletLandscape)
+        positioner.updateBubbleBarTopOnScreen(100)
+
+        val bbevBottom = positioner.expandedViewBottomForBubbleBar
+        val bottomDistance = positioner.screenRect.bottom - bbevBottom
+
+        val tabletPortrait =
+            tabletLandscape.copy(windowBounds = Rect(0, 0, 1000, 2000), isLandscape = false)
+        positioner.update(tabletPortrait)
+        val bottomDistanceAfterRotation =
+            positioner.screenRect.bottom - positioner.expandedViewBottomForBubbleBar
+
+        assertThat(bottomDistanceAfterRotation).isEqualTo(bottomDistance)
+    }
+
     private fun verifyBubbleBarExpandedWidthAndHeight_maxHeightDisabled(
         deviceConfig: DeviceConfig,
         landscapeScreenHeight: Int,

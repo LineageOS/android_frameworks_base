@@ -1828,14 +1828,16 @@ public abstract class WMShellModule {
             @NonNull DesktopModeEventLogger desktopModeEventLogger,
             @NonNull ShellController shellController,
             @NonNull DisplayController displayController,
-            DesktopHomeScreenPeekController desktopHomeScreenPeekController
+            DesktopHomeScreenPeekController desktopHomeScreenPeekController,
+            RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer
     ) {
         if (desktopState.canEnterDesktopModeOrShowAppHandle()) {
             return Optional.of(
                     new DesksTransitionObserver(desktopUserRepositories, desksOrganizer,
                             transitions, desktopWallpaperActivityTokenProvider, mainScope,
                             desktopModeEventLogger, shellController, displayController,
-                            desktopHomeScreenPeekController, desktopState));
+                            desktopHomeScreenPeekController, desktopState,
+                            rootTaskDisplayAreaOrganizer));
         }
         return Optional.empty();
     }

@@ -1075,15 +1075,8 @@ public final class DisplayManagerService extends SystemService {
 
         mSmallAreaDetectionController = SmallAreaDetectionController.create(mContext);
 
-        if (Flags.reloadTopologiesCurrentThread()
-                && mDisplayTopologyCoordinator.getTopology().hasMultipleDisplays()) {
-            // If there are multiple displays in the topology, restore the saved topology
-            // immediately.
-            mDisplayTopologyCoordinator.loadTopologies();
-        } else {
-            Slog.d(TAG, "Scheduling topologies load");
-            BackgroundThread.getHandler().post(mDisplayTopologyCoordinator::loadTopologies);
-        }
+        Slog.d(TAG, "Scheduling topologies load");
+        BackgroundThread.getHandler().post(mDisplayTopologyCoordinator::loadTopologies);
 
         mSecondaryDisplayPolicy.forceEnableMirrorBuiltInDisplaySettingIfNeeded();
     }
@@ -3023,6 +3016,14 @@ public final class DisplayManagerService extends SystemService {
         // upon calling onDisplayBelongToTopologyChanged().
         if (display.getDisplayIdLocked() == Display.DEFAULT_DISPLAY) {
             mDisplayTopologyCoordinator.onDisplayAdded(display.getDisplayInfoLocked());
+        } else if (Flags.reloadTopologiesCurrentThread()) {
+            // Make sure that the topologies are ready
+            mDisplayTopologyCoordinator.loadTopologies();
+            var userManager = getUserManager();
+            if (userManager != null && userManager.isUserUnlocked(mCurrentUserId)) {
+                mDisplayTopologyCoordinator.reloadUserTopologies(
+                        mCurrentUserId, /* isUserSwitching= */ false);
+            }
         }
     }
 
@@ -4572,6 +4573,7 @@ public final class DisplayManagerService extends SystemService {
         return mProjectionService;
     }
 
+    @Nullable
     private UserManager getUserManager() {
         return mContext.getSystemService(UserManager.class);
     }

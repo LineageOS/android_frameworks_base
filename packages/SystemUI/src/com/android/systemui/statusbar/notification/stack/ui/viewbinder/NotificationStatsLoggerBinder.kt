@@ -25,8 +25,10 @@ import com.android.systemui.util.kotlin.throttle
 import com.android.systemui.util.time.SystemClock
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 
 /**
  * Binds a [NotificationStatsLogger] to its [NotificationLoggerViewModel], and wires in
@@ -42,20 +44,32 @@ object NotificationStatsLoggerBinder {
         logger: NotificationStatsLogger,
         viewModel: NotificationLoggerViewModel,
         systemClock: SystemClock,
-    ) {
+    ) = coroutineScope {
         // Updates the logger about whether the Notification panel, and the individual Notifications
         // are visible to the user.
-        viewModel.isLockscreenOrShadeInteractive
-            .sample(
-                combine(viewModel.isOnLockScreen, viewModel.activeNotifications, ::Pair),
-                Utils.Companion::toTriple,
-            )
-            .collectLatest { (isPanelInteractive, isOnLockScreen, notifications) ->
+        launch {
+            viewModel.isLockscreenOrShadeInteractive
+                .sample(
+                    combine(viewModel.isOnLockScreen, viewModel.activeNotifications, ::Pair),
+                    Utils.Companion::toTriple,
+                )
+                .collect { (isPanelInteractive, isOnLockScreen, notifications) ->
+                    if (isPanelInteractive) {
+                        logger.onLockscreenOrShadeInteractive(
+                            isOnLockScreen = isOnLockScreen,
+                            activeNotifications = notifications,
+                        )
+                    } else {
+                        logger.onLockscreenOrShadeNotInteractive(
+                            activeNotifications = notifications
+                        )
+                    }
+                }
+        }
+
+        launch {
+            viewModel.isLockscreenOrShadeInteractive.collectLatest { isPanelInteractive ->
                 if (isPanelInteractive) {
-                    logger.onLockscreenOrShadeInteractive(
-                        isOnLockScreen = isOnLockScreen,
-                        activeNotifications = notifications,
-                    )
                     view.onNotificationLocationsUpdated
                         // Delay the updates with [NOTIFICATION_UPDATE_PERIOD_MS]. If the original
                         // flow emits more than once during this period, only the latest value is
@@ -65,20 +79,18 @@ object NotificationStatsLoggerBinder {
                         .collect { (locationsProvider, ranks) ->
                             logger.onNotificationLocationsChanged(locationsProvider, ranks)
                         }
-                } else {
-                    logger.onLockscreenOrShadeNotInteractive(activeNotifications = notifications)
                 }
             }
+        }
     }
 }
 
 private val NotificationStackScrollLayout.onNotificationLocationsUpdated
-    get() =
-        conflatedCallbackFlow {
-            val callback =
-                NotificationStackScrollLayout.OnNotificationLocationsChangedListener { callable ->
-                    trySend(callable)
-                }
-            setNotificationLocationsChangedListener(callback)
-            awaitClose { setNotificationLocationsChangedListener(null) }
-        }
+    get() = conflatedCallbackFlow {
+        val callback =
+            NotificationStackScrollLayout.OnNotificationLocationsChangedListener { callable ->
+                trySend(callable)
+            }
+        setNotificationLocationsChangedListener(callback)
+        awaitClose { setNotificationLocationsChangedListener(null) }
+    }

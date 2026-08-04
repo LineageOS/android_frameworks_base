@@ -46,7 +46,6 @@ import com.android.systemui.graphics.imageLoader
 import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
@@ -70,7 +69,7 @@ class AgentIconTest : SysuiTestCase() {
     }
 
     @Test
-    fun whisperScene_swipeLeft_transitionsToIconScene() = kosmos.runTest {
+    fun whisperScene_swipeStart_transitionsToIconScene() = kosmos.runTest {
         fakeShortWhisperSceneInteractor.mainContent = EventMainContentModel(text = "Test Whisper")
 
         composeTestRule.setContent {
@@ -79,7 +78,7 @@ class AgentIconTest : SysuiTestCase() {
             Box(Modifier.size(400.dp, 100.dp)) {
                 AgentIconImpl(
                         imageLoader = imageLoader,
-                        backgroundCoroutineContext = backgroundCoroutineContext,
+                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
                     )
                     .Content(
                         viewModel = viewModel,
@@ -114,6 +113,47 @@ class AgentIconTest : SysuiTestCase() {
     }
 
     @Test
+    fun whisperScene_swipeEnd_transitionsToIconScene() = kosmos.runTest {
+        fakeShortWhisperSceneInteractor.mainContent = EventMainContentModel(text = "Test Whisper")
+
+        composeTestRule.setContent {
+            val viewModel =
+                rememberViewModel("AgentIconTest") { agentIconViewModelFactory.create() }
+            Box(Modifier.size(400.dp, 100.dp)) {
+                AgentIconImpl(uiBackgroundCoroutineContext = backgroundCoroutineContext)
+                    .Content(
+                        viewModel = viewModel,
+                        iconColor = Color.Black,
+                        insetStart = 0.dp,
+                        onAgentIconWidthChangedForStatusBar = {},
+                        onAgentIconBoundsChangedForExternalApp = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+            }
+        }
+
+        composeTestRule.runOnUiThread {
+            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
+        }
+
+        composeTestRule.waitForIdle()
+        assertThat(agentIconInteractor.stlState.currentScene)
+            .isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+
+        composeTestRule.onRoot().performTouchInput {
+            swipeWithVelocity(
+                start = Offset(50f, 50f),
+                end = Offset(300f, 50f),
+                endVelocity = 1000f,
+            )
+        }
+        composeTestRule.mainClock.advanceTimeBy(1000)
+        runCurrent()
+
+        assertThat(agentIconInteractor.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+    }
+
+    @Test
     fun agentIconContent_hasNotAnimatedOnce_setsIconAnimatedAtLeastOnceTrue() = kosmos.runTest {
         val fakeAnimatableImageLoader = FakeImageLoader(AnimationDrawable())
         fakeIconSceneViewModel.icon =
@@ -133,7 +173,7 @@ class AgentIconTest : SysuiTestCase() {
                 onAgentIconBoundsChangedForExternalApp = {},
                 modifier = Modifier.fillMaxSize(),
                 imageLoader = fakeAnimatableImageLoader,
-                imageLoaderCoroutineContext = testDispatcher,
+                imageLoaderCoroutineContext = backgroundCoroutineContext,
             )
         }
 
@@ -166,7 +206,7 @@ class AgentIconTest : SysuiTestCase() {
                 onAgentIconBoundsChangedForExternalApp = {},
                 modifier = Modifier.fillMaxSize(),
                 imageLoader = fakeAnimatableImageLoader,
-                imageLoaderCoroutineContext = testDispatcher,
+                imageLoaderCoroutineContext = backgroundCoroutineContext,
             )
         }
 

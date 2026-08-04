@@ -57,6 +57,11 @@ class A11yMenuApplication : Application() {
         PreferenceScreenRegistry.apiPreferenceScreenFactories =
             ApiAdapterUtils.wrapFactories(PreferenceScreenRegistry.uiPreferenceScreenFactories)
     }
+
+    @androidx.annotation.VisibleForTesting
+    fun setPreferenceRepositoryForTest(repository: PreferenceRepository) {
+        preferenceRepository = repository
+    }
 }
 
 private class A11yMenuApiContext(private val context: Context) : ApiContext {

@@ -1376,8 +1376,8 @@ static void NativeThemeDestroy(jlong theme_ptr) {
   delete reinterpret_cast<Theme*>(theme_ptr);
 }
 
-static jlong NativeGetThemeFreeFunction(JNIEnv* /*env*/, jclass /*clazz*/) {
-  return static_cast<jlong>(reinterpret_cast<uintptr_t>(&NativeThemeDestroy));
+static void NativeThemeDestroyJNI(JNIEnv* /*env*/, jclass /*clazz*/, jlong theme_ptr) {
+    NativeThemeDestroy(theme_ptr);
 }
 
 static void NativeThemeApplyStyle(JNIEnv* env, jclass /*clazz*/, jlong ptr, jlong theme_ptr,
@@ -1621,7 +1621,7 @@ static const JNINativeMethod gAssetManagerMethods[] = {
 
         // Theme related methods.
         {"nativeThemeCreate", "(J)J", (void*)NativeThemeCreate},
-        {"nativeGetThemeFreeFunction", "()J", (void*)NativeGetThemeFreeFunction},
+        {"nativeThemeDestroy", "(J)V", (void*)NativeThemeDestroyJNI},
         {"nativeThemeApplyStyle", "(JJIZ)V", (void*)NativeThemeApplyStyle},
         {"nativeThemeRebase", "(JJ[I[ZI)V", (void*)NativeThemeRebase},
 

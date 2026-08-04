@@ -20,6 +20,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Trace;
 import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.os.vibrator.BasicPwleSegment;
 import android.os.vibrator.Flags;
 import android.os.vibrator.StepSegment;
@@ -512,5 +513,36 @@ final class VibrationAdapterUtil {
                 sMinPerceptibleAccelerationsDb[idx + 1],
                 sMinPerceptibleFrequenciesHz[idx], sMinPerceptibleFrequenciesHz[idx + 1],
                 frequencyHz);
+    }
+
+    /**
+     * Maps a {@link VibrationEffect#EFFECT_STRENGTH_LIGHT EFFECT_STRENGTH_*} value to the
+     * corresponding {@link Vibrator#VIBRATION_INTENSITY_LOW VIBRATION_INTENSITY_*}.
+     */
+    static int effectStrengthToIntensity(int effectStrength) {
+        return switch (effectStrength) {
+            case VibrationEffect.EFFECT_STRENGTH_LIGHT -> Vibrator.VIBRATION_INTENSITY_LOW;
+            case VibrationEffect.EFFECT_STRENGTH_MEDIUM -> Vibrator.VIBRATION_INTENSITY_MEDIUM;
+            case VibrationEffect.EFFECT_STRENGTH_STRONG -> Vibrator.VIBRATION_INTENSITY_HIGH;
+            default -> Vibrator.VIBRATION_INTENSITY_MEDIUM;
+        };
+    }
+
+    /**
+     * Maps a {@link Vibrator#VIBRATION_INTENSITY_LOW VIBRATION_INTENSITY_*} value to the
+     * corresponding {@link VibrationEffect#EFFECT_STRENGTH_LIGHT EFFECT_STRENGTH_*}.
+     * This is also used by VibrationScaler. If we have more such functions in the future, we should
+     * consider putting them in a separate util file.
+     */
+    static int intensityToEffectStrength(int intensity) {
+        return switch (intensity) {
+            case Vibrator.VIBRATION_INTENSITY_LOW -> VibrationEffect.EFFECT_STRENGTH_LIGHT;
+            case Vibrator.VIBRATION_INTENSITY_MEDIUM -> VibrationEffect.EFFECT_STRENGTH_MEDIUM;
+            case Vibrator.VIBRATION_INTENSITY_HIGH -> VibrationEffect.EFFECT_STRENGTH_STRONG;
+            default -> {
+                Slog.w(TAG, "Got unexpected vibration intensity: " + intensity);
+                yield VibrationEffect.EFFECT_STRENGTH_STRONG;
+            }
+        };
     }
 }

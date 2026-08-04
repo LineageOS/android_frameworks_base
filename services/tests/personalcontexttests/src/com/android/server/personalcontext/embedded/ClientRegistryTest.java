@@ -21,6 +21,7 @@ import static com.google.common.truth.Truth.assertThat;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Color;
+import android.os.Bundle;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.embedded.IInsightSurfaceClient;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
@@ -101,6 +102,7 @@ public class ClientRegistryTest {
                 Resources.ID_NULL,
                 "package.name",
                 new Configuration(),
+                Bundle.EMPTY,
                 mClient);
     }
 }

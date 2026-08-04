@@ -93,6 +93,7 @@ import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
 import android.window.IGlobalDragListener;
 import android.window.InputTransferToken;
+
 import androidx.test.filters.SmallTest;
 
 import com.android.server.LocalServices;
@@ -1245,11 +1246,13 @@ public class DragDropControllerTests extends WindowTestsBase {
         when(accessibilityManager.isEnabled()).thenReturn(true);
         doReturn(accessibilityManager).when(mTarget).getAccessibilityManager();
         startA11yDrag(flags, data, () -> {
+            mTarget.setAccessibilityDropWindowToken(mWindow.mClient.asBinder());
             boolean dropped = mTarget.dropForAccessibility(mWindow.mClient, dropX, dropY);
         });
     }
 
     private void startA11yDrag(int flags, ClipData data, Runnable r) {
+        mTarget.setAccessibilityDragWindowToken(mWindow.mClient.asBinder());
         mDragToken = mTarget.performDrag(0, 0, mWindow.mClient,
                 flags | View.DRAG_FLAG_ACCESSIBILITY_ACTION, null, 0, 0, 0, 0, 0, 0, 0, 0, data);
         assertNotNull(mDragToken);
@@ -1435,5 +1438,28 @@ public class DragDropControllerTests extends WindowTestsBase {
             mWm.mEmbeddedWindowController.remove(clientToken);
         }
     }
-}
 
+    @Test
+    public void testPerformDrag_accessibilityAction_rejectedWithoutToken() {
+        // Exploit attempt: Starting an accessibility drag without authorization
+        final IBinder dragToken = mTarget.performDrag(TEST_PID, TEST_UID, mWindow.mClient,
+                View.DRAG_FLAG_ACCESSIBILITY_ACTION | View.DRAG_FLAG_GLOBAL,
+                mock(SurfaceControl.class), 0, 0, 0, 0, 0, 0, 0, 0, mock(ClipData.class));
+        assertNull("performDrag should return null if missing accessibility token", dragToken);
+    }
+
+    @Test
+    public void testDropForAccessibility_rejectedWithoutToken() {
+        spyOn(mTarget);
+        AccessibilityManager accessibilityManager = Mockito.mock(AccessibilityManager.class);
+        when(accessibilityManager.isEnabled()).thenReturn(true);
+        doReturn(accessibilityManager).when(mTarget).getAccessibilityManager();
+
+        startA11yDrag(0, ClipData.newPlainText("label", "Test"), () -> {
+            // Exploit attempt: unauthorized app trying to claim the drop
+            boolean dropResult = mTarget.dropForAccessibility(mWindow.mClient, 0, 0);
+            assertFalse("dropForAccessibility should return false if missing accessibility token",
+                    dropResult);
+        });
+    }
+}
