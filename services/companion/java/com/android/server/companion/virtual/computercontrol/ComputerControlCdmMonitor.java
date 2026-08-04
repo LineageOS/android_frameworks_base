@@ -27,13 +27,12 @@ import android.companion.CompanionDeviceManager;
 import android.companion.DeviceId;
 import android.companion.DevicePresenceEvent;
 import android.os.Handler;
-import android.os.Process;
 import android.util.ArraySet;
 import android.util.Slog;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.server.ServiceThread;
+import com.android.internal.os.BackgroundThread;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,8 +48,6 @@ class ComputerControlCdmMonitor {
     private static final String SERVICE_NAME = TAG;
 
     private final Handler mHandler;
-    @Nullable
-    private final ServiceThread mHandlerThread;
     private final CompanionDeviceManager mCompanionDeviceManager;
     private final int mUserId;
     private final ArraySet<Listener> mListeners = new ArraySet<>();
@@ -67,20 +64,13 @@ class ComputerControlCdmMonitor {
 
     ComputerControlCdmMonitor(
             @NonNull CompanionDeviceManager companionDeviceManager, int userId) {
-        mCompanionDeviceManager = Objects.requireNonNull(companionDeviceManager);
-        mUserId = userId;
-
-        mHandlerThread = new ServiceThread(TAG, Process.THREAD_PRIORITY_FOREGROUND,
-                /* allowIo= */ false);
-        mHandlerThread.start();
-        mHandler = new Handler(mHandlerThread.getLooper());
+        this(BackgroundThread.getHandler(), companionDeviceManager, userId);
     }
 
     @VisibleForTesting
     ComputerControlCdmMonitor(@NonNull Handler handler,
             @NonNull CompanionDeviceManager companionDeviceManager,
             int userId) {
-        mHandlerThread = null;
         mHandler = Objects.requireNonNull(handler);
         mCompanionDeviceManager = Objects.requireNonNull(companionDeviceManager);
         mUserId = userId;

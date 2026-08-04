@@ -1192,19 +1192,14 @@ public final class SystemServiceRegistry {
                     });
         }
 
-
         registerService(Context.VIRTUAL_DEVICE_SERVICE, VirtualDeviceManager.class,
                 new CachedServiceFetcher<VirtualDeviceManager>() {
             @Override
-            public VirtualDeviceManager createService(ContextImpl ctx)
-                    throws ServiceNotFoundException {
-                if (!ctx.getResources().getBoolean(R.bool.config_enableVirtualDeviceManager)) {
-                    return null;
-                }
-
+            public VirtualDeviceManager createService(ContextImpl ctx) {
                 IVirtualDeviceManager service = IVirtualDeviceManager.Stub.asInterface(
-                        ServiceManager.getServiceOrThrow(Context.VIRTUAL_DEVICE_SERVICE));
-                return new VirtualDeviceManager(service, ctx.getOuterContext());
+                        ServiceManager.getService(Context.VIRTUAL_DEVICE_SERVICE));
+                return service != null ? new VirtualDeviceManager(service, ctx.getOuterContext())
+                        : null;
             }});
 
         registerService(Context.CONSUMER_IR_SERVICE, ConsumerIrManager.class,
