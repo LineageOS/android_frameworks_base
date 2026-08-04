@@ -1122,15 +1122,19 @@ public final class PersonalContextManager {
     /**
      * Sets whether an Understander component of the specified type is enabled.
      *
+     * <p>This method actually changes the setting once the onboarding flow completes.
+     * {@link #requestUnderstanderEnabled(ComponentName, int)} must be called before this function
+     * to trigger the onboarding flow.
+     *
      * @param componentName The component name of the understander to enable or disable.
      * @param type The type of the understander.
      * @param enabled {@code true} to enable, {@code false} to disable.
      */
+    @SystemApi
     @FlaggedApi(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     @RequiresPermission(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS)
     @UserHandleAware(
             requiresPermissionIfNotCaller = android.Manifest.permission.INTERACT_ACROSS_USERS)
-    @SystemApi
     public void setUnderstanderEnabled(
             @NonNull ComponentName componentName, @UnderstanderType int type, boolean enabled) {
         requireNonNull(componentName, "componentName must not be null");
@@ -1144,8 +1148,13 @@ public final class PersonalContextManager {
     /**
      * Requests enabling an Understander component of the specified type.
      *
-     * <p>Callers can listen to resulting changes in the set of enabled understanders by creating
-     * an {@link UnderstanderCallback}.
+     * <p>This method should be called first to trigger the onboarding flow for the understander.
+     * If a custom intro activity is provided by the understander, that custom onboarding step
+     * will precede the system onboarding. Once the onboarding flow completes,
+     * {@link #setUnderstanderEnabled(ComponentName, int, boolean)} is called to update the setting.
+     *
+     * <p>Callers can listen to resulting changes in the set of enabled understanders by
+     * registering a callback with {@link #registerUnderstanderCallback(Executor, Runnable)}.
      *
      * @param componentName The component name of the understander to enable.
      * @param type The type of the understander.
@@ -1181,6 +1190,8 @@ public final class PersonalContextManager {
      * Returns an {@link android.content.Intent} suitable for passing to {@link
      * android.app.Activity#startActivityForResult(android.content.Intent, int)} which prompts the
      * user to approve enabling an understander.
+     *
+     * <p>This method can be used by agent understanders to request enabling themselves.
      *
      * @param componentName The component name of the understander to enable.
      * @param understanderType The integer type of the understander.
