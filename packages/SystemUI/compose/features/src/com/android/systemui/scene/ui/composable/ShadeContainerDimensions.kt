@@ -120,21 +120,34 @@ private fun Density.calculateSingleShadeResources(
     windowInsetBottom: Dp,
 ): SceneContainerPreloadedResources {
     val contentPadding = resources.getDimension(R.dimen.notification_side_paddings_single).toDp()
+    val contentPaddingBottom = maxOf(contentPadding, windowInsetBottom)
     val marginHorizontal =
         resources.getDimension(R.dimen.notification_panel_margin_horizontal).toDp()
-    val singleShadeDimensions =
-        ShadeContainerDimensions(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            margins = PaddingValues(horizontal = marginHorizontal),
-            width = screenWidth - (marginHorizontal * 2),
-            contentPaddingTop = contentPadding,
-            contentPaddingBottom = maxOf(contentPadding, windowInsetBottom),
-            contentPaddingHorizontal = contentPadding,
-        )
+    val horizontalAlignment = Alignment.CenterHorizontally
+
     return SceneContainerPreloadedResourcesImpl(
         isFullWidthShade = true,
-        notificationsShadeDimens = singleShadeDimensions,
-        quickSettingsShadeDimens = singleShadeDimensions,
+        notificationsShadeDimens =
+            // In the context of single shade notifications, "margins" refers to the spacing outside
+            // the shade scrim, whereas contentPadding is the spacing within it.
+            ShadeContainerDimensions(
+                horizontalAlignment = horizontalAlignment,
+                margins = PaddingValues(horizontal = marginHorizontal),
+                width = screenWidth - (marginHorizontal * 2),
+                contentPaddingTop = contentPadding,
+                contentPaddingBottom = contentPaddingBottom,
+                contentPaddingHorizontal = contentPadding,
+            ),
+        quickSettingsShadeDimens =
+            // Since there's no shade scrim in Quick Settings, the margins are zero.
+            ShadeContainerDimensions(
+                horizontalAlignment = horizontalAlignment,
+                margins = PaddingValues.Zero,
+                width = screenWidth,
+                contentPaddingTop = contentPadding,
+                contentPaddingBottom = contentPaddingBottom,
+                contentPaddingHorizontal = marginHorizontal,
+            ),
     )
 }
 
