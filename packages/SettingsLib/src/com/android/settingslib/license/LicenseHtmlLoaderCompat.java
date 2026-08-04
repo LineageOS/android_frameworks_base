@@ -45,11 +45,8 @@ public class LicenseHtmlLoaderCompat extends AsyncLoaderCompat<File> {
     };
     static final String NOTICE_HTML_FILE_NAME = "NOTICE.html";
 
-    private final Context mContext;
-
     public LicenseHtmlLoaderCompat(Context context) {
         super(context);
-        mContext = context;
     }
 
     @Override
@@ -68,9 +65,9 @@ public class LicenseHtmlLoaderCompat extends AsyncLoaderCompat<File> {
             return null;
         }
 
-        File cachedHtmlFile = getCachedHtmlFile(mContext);
+        File cachedHtmlFile = getCachedHtmlFile(getContext());
         if (!isCachedHtmlFileOutdated(xmlFiles, cachedHtmlFile)
-                || generateHtmlFile(mContext, xmlFiles, cachedHtmlFile)) {
+                || generateHtmlFile(getContext(), xmlFiles, cachedHtmlFile)) {
             return cachedHtmlFile;
         }
 
