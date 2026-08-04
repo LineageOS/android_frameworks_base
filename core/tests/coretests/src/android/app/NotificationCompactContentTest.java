@@ -139,6 +139,28 @@ public class NotificationCompactContentTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_APP_ICON_IN_HEADLINE_ALLOWED)
+    public void resolveCompactContent_prefersAppIcon_ifFlagDisabled_choosesSmallIcon() {
+        Bundle preferAppIcon = new Bundle();
+        preferAppIcon.putBoolean(EXTRA_PREFER_SMALL_ICON, false);
+        Notification n =
+                new Notification.Builder(mContext, "channel")
+                        .setSmallIcon(Icon.createWithResource("pkg", R.drawable.ic_call_answer))
+                        .addExtras(preferAppIcon)
+                        .build();
+        ApplicationInfo appInfo = new ApplicationInfo(mContext.getApplicationInfo());
+        appInfo.icon = R.drawable.custom_drawable;
+        Notification.addFieldsFromContext(appInfo, n);
+
+        ResolvedBasicCompactContent resolved = resolveBasicCompactContent(n);
+
+        assertThat(resolved.getIcon().getSource()).isEqualTo(ResolvedCompactIcon.SOURCE_SMALL_ICON);
+        assertThat(resolved.getIcon().getIcon()).isNotNull();
+        assertThat(resolved.getIcon().getIcon().getResId()).isEqualTo(R.drawable.ic_call_answer);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_APP_ICON_IN_HEADLINE_ALLOWED)
     public void resolveCompactContent_prefersAppIcon_choosesAppIcon() {
         Bundle preferAppIcon = new Bundle();
         preferAppIcon.putBoolean(EXTRA_PREFER_SMALL_ICON, false);
