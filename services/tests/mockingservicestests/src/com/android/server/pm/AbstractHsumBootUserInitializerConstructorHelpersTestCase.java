@@ -70,12 +70,6 @@ abstract class AbstractHsumBootUserInitializerConstructorHelpersTestCase {
         when(mMockContext.getResources()).thenReturn(mMockResources);
     }
 
-    protected final void mockConfigDesignateMainUser(boolean value) {
-        Log.v(mTag, "mockConfigDesignateMainUser(" + value + ")");
-        when(mMockResources.getBoolean(R.bool.config_experimental_designateMainUser))
-            .thenReturn(value);
-    }
-
     protected final void mockConfigIsMainUserPermanentAdmin(boolean value) {
         Log.v(mTag, "mockConfigIsMainUserPermanentAdmin(" + value + ")");
         when(mMockResources.getBoolean(R.bool.config_isMainUserPermanentAdmin)).thenReturn(value);
@@ -109,10 +103,6 @@ abstract class AbstractHsumBootUserInitializerConstructorHelpersTestCase {
     }
 
     protected static boolean SYSPROP(boolean value) {
-        return value;
-    }
-
-    protected static boolean CFG_DESIGNATE_MAIN(boolean value) {
         return value;
     }
 

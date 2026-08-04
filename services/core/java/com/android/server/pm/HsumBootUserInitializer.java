@@ -346,9 +346,7 @@ public final class HsumBootUserInitializer {
 
         pw.print("Designate main user on boot: ");
         pw.println(designateMainUserOnBoot(context));
-        pw.print("  config_experimental_designateMainUser: ");
-        pw.print(res.getBoolean(R.bool.config_experimental_designateMainUser));
-        pw.print(" config_isMainUserPermanentAdmin: ");
+        pw.print("  config_isMainUserPermanentAdmin: ");
         pw.print(res.getBoolean(R.bool.config_isMainUserPermanentAdmin));
         pw.print(" " + SYSPROP_DESIGNATE_MAIN_USER + ": ");
         pw.println(SystemProperties.get(SYSPROP_DESIGNATE_MAIN_USER, "N/A"));
@@ -447,12 +445,9 @@ public final class HsumBootUserInitializer {
     @VisibleForTesting
     static boolean designateMainUserOnBoot(Context context) {
         var res = context.getResources();
-        boolean defaultValue = res.getBoolean(R.bool.config_experimental_designateMainUser)
-                || res.getBoolean(R.bool.config_isMainUserPermanentAdmin);
+        boolean defaultValue = res.getBoolean(R.bool.config_isMainUserPermanentAdmin);
         Slogf.d(TAG, "designateMainUserOnBoot(): defaultValue=%b (because "
-                + "config_experimental_designateMainUser=%b and "
                 + "config_isMainUserPermanentAdmin=%b)", defaultValue,
-                res.getBoolean(R.bool.config_experimental_designateMainUser),
                 res.getBoolean(R.bool.config_isMainUserPermanentAdmin));
         if (!Build.isDebuggable()) {
             return defaultValue;
