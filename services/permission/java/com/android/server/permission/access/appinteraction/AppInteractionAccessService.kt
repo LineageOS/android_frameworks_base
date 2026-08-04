@@ -50,14 +50,11 @@ import android.os.RemoteException
 import android.os.UserHandle
 import android.permission.flags.Flags.appInteractionAccessControlEnabled
 import android.util.Slog
-import android.util.ArraySet
 import android.util.SparseArray
 import android.view.Display
 import com.android.server.FgThread
 import com.android.server.LocalManagerRegistry
 import com.android.server.LocalServices
-import com.android.server.appfunctions.AppFunctionManagerInternal
-import com.android.server.companion.virtual.VirtualDeviceManagerInternal
 import com.android.server.permission.access.AccessCheckingService
 import com.android.server.permission.access.collection.*
 import com.android.server.permission.access.immutable.*
@@ -80,18 +77,6 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
     private lateinit var userManagerInternal: UserManagerInternal
     private lateinit var permissionEnforcer: PermissionEnforcer
     private lateinit var listeners: OnAccessChangeListeners
-
-    // Using getters because these local services aren't available until onSystemReady
-    private val appFunctionManagerInternal: AppFunctionManagerInternal?
-        get() = LocalServices.getService(AppFunctionManagerInternal::class.java)
-    private val computerControlPackageManager
-        get() =
-            if (android.companion.virtualdevice.flags.Flags.computerControlAccess()) {
-                LocalServices.getService(VirtualDeviceManagerInternal::class.java)
-                    ?.computerControlPackageManager
-            } else {
-                null
-            }
 
     fun initialize() {
         packageManagerLocal =
@@ -321,8 +306,9 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
         )
 
-        val interactors = getInteractorPackageNamesInternal(userId)
-        return filterPackageNames(interactors, userId)
+        return service.getState {
+            with(policy) { filterPackageNames(getInteractorPackageNames(userId), userId) }
+        }
     }
 
     override fun getInteractorAccessFlags(packageName: String, userId: Int): Map<String, Int>? {
@@ -390,11 +376,13 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
 
         val targetPackageState =
             getFilteredPackageState(packageName, userId, methodName) ?: return null
-        val interactorPackageNames = getInteractorPackageNamesInternal(userId)
+
+        // TODO(b/527071556): check the AF and CC allowlists
 
         return service.getState {
             with(policy) {
                 packageManagerLocal.withFilteredSnapshot().use { snapshot ->
+                    val interactorPackageNames = getInteractorPackageNames(userId)
                     buildMap {
                         interactorPackageNames.forEachIndexed { _, interactorPackageName ->
                             val interactorPackageState =
@@ -546,7 +534,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             )
         }
 
-    private fun filterPackageNames(packageNames: ArraySet<String>, userId: Int): List<String> =
+    private fun filterPackageNames(packageNames: List<String>, userId: Int): List<String> =
         packageManagerLocal.withFilteredSnapshot().use { snapshot ->
             buildList {
                 packageNames.forEachIndexed { _, packageName ->
@@ -583,15 +571,6 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             return null
         }
         return packageState
-    }
-
-    private fun getInteractorPackageNamesInternal(userId: Int): ArraySet<String> {
-        val interactors = arraySetOf<String>()
-        appFunctionManagerInternal?.getAgentPackageNames(userId)?.let { interactors.addAll(it) }
-        computerControlPackageManager?.getInteractorPackageNames(userId)
-            ?.let { interactors.addAll(it) }
-
-        return interactors
     }
 
     private class OnAccessChangeListeners(looper: Looper) :
