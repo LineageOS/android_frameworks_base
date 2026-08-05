@@ -22,10 +22,11 @@ import android.os.Binder
 import android.view.Gravity
 import android.view.ViewGroup
 import android.view.WindowManager.LayoutParams
+import androidx.annotation.VisibleForTesting
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 
 object ShadeWindowLayoutParams {
-    const val title = "NotificationShade"
+    @VisibleForTesting const val TITLE = "NotificationShade"
 
     /**
      * Creates [LayoutParams] for the shade window.
@@ -52,8 +53,8 @@ object ShadeWindowLayoutParams {
                 token = Binder()
                 gravity = Gravity.TOP
                 fitInsetsTypes = 0
-                title = title
-                accessibilityTitle = title
+                title = TITLE
+                accessibilityTitle = TITLE
                 packageName = context.packageName
                 layoutInDisplayCutoutMode = LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
                 privateFlags = privateFlags or LayoutParams.PRIVATE_FLAG_OPTIMIZE_MEASURE
