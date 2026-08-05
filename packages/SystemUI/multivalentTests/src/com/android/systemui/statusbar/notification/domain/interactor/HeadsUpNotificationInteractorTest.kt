@@ -27,6 +27,7 @@ import com.android.systemui.animation.Expandable
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.headline.shared.EnableHeadline
 import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.shared.HeadlineUmo
 import com.android.systemui.keyguard.data.repository.FakeKeyguardTransitionRepository
@@ -790,5 +791,21 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
 
         // AND the timeout is reset
         assertThat(fakeRepo.resetTimeoutKeys).contains(mediaAlert.key)
+    }
+
+    @Test
+    @EnableHeadline
+    fun testSnooze_resetsHunStates() = kosmos.runTest {
+        // GIVEN two HUNs
+        headsUpRepository.hunExpandables.value =
+            mapOf("key1" to mock<Expandable>(), "key2" to mock<Expandable>())
+        headsUpRepository.visibleHuns.value = setOf("key1", "key2")
+
+        // WHEN snooze is called
+        underTest.snooze()
+
+        // THEN the HUN states are reset
+        assertThat(headsUpRepository.hunExpandables.value).isEmpty()
+        assertThat(headsUpRepository.visibleHuns.value).isEmpty()
     }
 }
