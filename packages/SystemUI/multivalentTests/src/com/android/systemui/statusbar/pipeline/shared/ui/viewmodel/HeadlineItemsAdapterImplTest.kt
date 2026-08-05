@@ -17,6 +17,8 @@
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import android.app.Notification
+import android.graphics.Bitmap
+import android.graphics.drawable.Icon
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -29,6 +31,7 @@ import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.shared.HeadlineUmo
 import com.android.systemui.headline.shared.StatusBarHeadline
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
@@ -178,12 +181,27 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
     fun chips_hasMedia_hasChip() = kosmos.runTest {
         val latest by collectLastValue(underTest.chips)
 
-        setFakeCurrentMediaData(listOf(fakeActiveMediaData))
+        val mediaDataWithArtwork =
+            fakeActiveMediaData.copy(
+                artwork = Icon.createWithBitmap(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
+            )
+        setFakeCurrentMediaData(listOf(mediaDataWithArtwork))
 
         assertThat(latest).hasSize(1)
         val actualModel = latest!![0]
-        assertThat(actualModel.key.key).isEqualTo(fakeActiveMediaData.instanceId)
+        assertThat(actualModel.key.key).isEqualTo(mediaDataWithArtwork.instanceId)
         assertThat(actualModel.startContents).hasSize(1)
+
+        val startContents = actualModel.startContents[0]
+        assertThat(startContents)
+            .isInstanceOf(HeadlineItemContent.IconBasedContent.ClippedIconItem::class.java)
+        assertThat(
+                (startContents as HeadlineItemContent.IconBasedContent.ClippedIconItem)
+                    .icon
+                    .contentDescription
+            )
+            .isNotNull()
+
         assertThat(actualModel.endContents).hasSize(1)
         assertThat(actualModel.expandable).isNotNull()
         assertThat(actualModel.clickBehavior).isNotInstanceOf(ClickBehavior.None::class.java)

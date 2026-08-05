@@ -47,6 +47,8 @@ interface MediaSessionModel {
 
     val subtitle: String?
 
+    val contentDescription: String
+
     /** Whether explicit indicator is provided. */
     val isExplicit: Boolean
 

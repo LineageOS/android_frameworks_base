@@ -887,6 +887,7 @@ class MediaRepositoryTest : SysuiTestCase() {
             background = null,
             title = song.toString(),
             subtitle = artist?.toString() ?: null,
+            contentDescription = mediaModel.contentDescription,
             colorScheme = mediaModel.colorScheme,
             notificationActions = actions,
             notificationActionsCompressed = mutableListOf(),
