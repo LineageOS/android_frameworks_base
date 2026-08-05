@@ -46,7 +46,6 @@ import com.android.wm.shell.desktopmode.RunOnTransitStart
 import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
-import com.android.wm.shell.desktopmode.multidesks.DeskExitAction
 import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy
 import com.android.wm.shell.desktopmode.multidesks.DesksController
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
@@ -61,8 +60,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
-import org.mockito.Mockito.anyBoolean
-import org.mockito.Mockito.anyInt
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.eq
@@ -104,6 +101,7 @@ class DesktopFullscreenRequestHandlerTest : ShellTestCase() {
                 persistentRepository = mock(),
                 mainCoroutineScope = testScope.backgroundScope,
                 bgCoroutineScope = testScope.backgroundScope,
+                userManager = mock(),
                 userId = USER_ID,
                 desktopConfig = FakeDesktopConfig(),
             )
