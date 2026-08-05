@@ -174,6 +174,11 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
                     TAG_CAMERA_COMPAT);
             return;
         }
+        if (!isTreatmentAllowedWithOptOut(cameraActivity)) {
+            ProtoLog.v(WM_DEBUG_CAMERA_COMPAT, "%s: Treatment opted out by activity: %s",
+                    TAG_CAMERA_COMPAT, cameraActivity);
+            return;
+        }
         mDisplayRotation = cameraTask.getDisplayContent().getRotation();
         updateAndDispatchCameraConfiguration(cameraAppInfo.mTaskId, appProcess, cameraActivity);
     }
