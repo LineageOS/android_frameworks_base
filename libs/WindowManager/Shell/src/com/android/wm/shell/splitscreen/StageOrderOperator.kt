@@ -19,7 +19,7 @@ package com.android.wm.shell.splitscreen
 import android.content.Context
 import com.android.launcher3.icons.IconProvider
 import com.android.wm.shell.ShellTaskOrganizer
-import com.android.wm.shell.bubbles.BubbleController
+import com.android.wm.shell.bubbles.BubbleHelper
 import com.android.wm.shell.common.SyncTransactionQueue
 import com.android.wm.shell.windowdecor.WindowDecorViewModel
 import java.util.Optional
@@ -27,7 +27,8 @@ import java.util.Optional
 /**
  * Responsible for creating [StageTaskListener]s and maintaining their ordering on screen.
  *
- * This class must be notified whenever stages positions change via swapping or starting/ending tasks.
+ * This class must be notified whenever stages positions change via swapping or starting/ending
+ * tasks.
  */
 class StageOrderOperator(
     context: Context,
@@ -37,7 +38,7 @@ class StageOrderOperator(
     syncQueue: SyncTransactionQueue,
     iconProvider: IconProvider,
     windowDecorViewModel: Optional<WindowDecorViewModel>,
-    bubbleController: Optional<BubbleController>,
+    bubbleHelper: Optional<BubbleHelper>,
 ) {
 
     private val MAX_STAGES = 3
@@ -59,7 +60,7 @@ class StageOrderOperator(
                     // we want to start it after the @StageType constant values just to be safe
                     // and avoid potentially subtle bugs.
                     i + 2,
-                    bubbleController,
+                    bubbleHelper,
                 )
             )
         }

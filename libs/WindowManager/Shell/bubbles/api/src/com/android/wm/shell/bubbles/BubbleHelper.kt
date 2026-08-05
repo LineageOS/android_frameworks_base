@@ -54,4 +54,7 @@ interface BubbleHelper {
 
     /** Whether the transition contains a Bubble switching. */
     fun containsBubbleSwitch(info: TransitionInfo): Boolean
+
+    /** Whether any bubbles exist. */
+    fun hasBubbles(): Boolean
 }

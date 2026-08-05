@@ -46,7 +46,6 @@ import com.android.launcher3.icons.IconProvider;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.TestRunningTaskInfoBuilder;
-import com.android.wm.shell.bubbles.BubbleController;
 import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.common.SyncTransactionQueue;
 import com.android.wm.shell.windowdecor.WindowDecorViewModel;
@@ -84,8 +83,6 @@ public final class StageTaskListenerTests extends ShellTestCase {
     @Mock
     private WindowDecorViewModel mWindowDecorViewModel;
     @Mock
-    private BubbleController mBubbleController;
-    @Mock
     private BubbleHelper mBubbleHelper;
     @Spy
     private WindowContainerTransaction mWct;
@@ -99,7 +96,6 @@ public final class StageTaskListenerTests extends ShellTestCase {
     @UiThreadTest
     public void setup() {
         MockitoAnnotations.initMocks(this);
-        when(mBubbleController.getBubbleHelper()).thenReturn(mBubbleHelper);
         mStageTaskListener = new StageTaskListener(
                 mContext,
                 mTaskOrganizer,
@@ -109,7 +105,7 @@ public final class StageTaskListenerTests extends ShellTestCase {
                 mIconProvider,
                 Optional.of(mWindowDecorViewModel),
                 STAGE_TYPE_UNDEFINED,
-                Optional.of(mBubbleController));
+                Optional.of(mBubbleHelper));
         mRootTask = new TestRunningTaskInfoBuilder().build();
         mRootTask.parentTaskId = INVALID_TASK_ID;
         mSurfaceControl = new SurfaceControl.Builder().setName("test").build();
