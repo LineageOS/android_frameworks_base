@@ -87,7 +87,16 @@ class SecondaryActivityEnterPipTest(flicker: FlickerTest) :
             leftLayerRegion.plus(rightLayerRegion.region).coversExactly(startDisplayBounds)
         }
         flicker.assertLayersEnd {
-            visibleRegion(ActivityEmbeddingAppHelper.MAIN_ACTIVITY_COMPONENT)
+            // When rounded_corner_opaque_optimization is enabled, SurfaceFlinger
+            // computes an opaque region inside rounded-corner layers (like the
+            // PiP window) to optimize composition. This opaque region is subtracted
+            // from the main activity's visible region. At the end of transition,
+            // both activities together cover the entire display bounds.
+            visibleRegion(
+                ActivityEmbeddingAppHelper.MAIN_ACTIVITY_COMPONENT.or(
+                    ActivityEmbeddingAppHelper.SECONDARY_ACTIVITY_COMPONENT
+                )
+            )
                 .coversExactly(startDisplayBounds)
         }
     }
@@ -116,7 +125,16 @@ class SecondaryActivityEnterPipTest(flicker: FlickerTest) :
                 .isVisible(ActivityEmbeddingAppHelper.MAIN_ACTIVITY_COMPONENT, isOptional = true)
         }
         flicker.assertLayersEnd {
-            visibleRegion(ActivityEmbeddingAppHelper.MAIN_ACTIVITY_COMPONENT)
+            // When rounded_corner_opaque_optimization is enabled, SurfaceFlinger
+            // computes an opaque region inside rounded-corner layers (like the
+            // PiP window) to optimize composition. This opaque region is subtracted
+            // from the main activity's visible region. At the end of transition,
+            // both activities together cover the entire display bounds.
+            visibleRegion(
+                ActivityEmbeddingAppHelper.MAIN_ACTIVITY_COMPONENT.or(
+                    ActivityEmbeddingAppHelper.SECONDARY_ACTIVITY_COMPONENT
+                )
+            )
                 .coversExactly(startDisplayBounds)
         }
     }
