@@ -15,10 +15,11 @@
  */
 
 #pragma once
-
 #include <math/HashCombine.h>
 
 #include <functional>
+#include <string_view>
+#include <vector>
 
 namespace android {
 
@@ -38,6 +39,8 @@ struct BlurRegionWrapper {
     float right = 0.0f;
     float bottom = 0.0f;
 
+    std::vector<uint8_t> pathData;
+
     inline bool operator==(const BlurRegionWrapper& other) const {
         return alpha == other.alpha && blurRadius == other.blurRadius &&
                 cornerRadiusTLX == other.cornerRadiusTLX &&
@@ -48,7 +51,8 @@ struct BlurRegionWrapper {
                 cornerRadiusBLY == other.cornerRadiusBLY &&
                 cornerRadiusBRX == other.cornerRadiusBRX &&
                 cornerRadiusBRY == other.cornerRadiusBRY && left == other.left &&
-                top == other.top && right == other.right && bottom == other.bottom;
+                top == other.top && right == other.right && bottom == other.bottom &&
+                pathData == other.pathData;
     }
 
     inline bool operator!=(const BlurRegionWrapper& other) const {
@@ -62,12 +66,14 @@ namespace std {
 template <>
 struct hash<android::BlurRegionWrapper> {
     size_t operator()(const android::BlurRegionWrapper& region) const {
+        std::string_view sv(reinterpret_cast<const char*>(region.pathData.data()),
+                            region.pathData.size());
         return android::hashCombine(region.alpha, region.blurRadius, region.cornerRadiusTLX,
                                     region.cornerRadiusTLY, region.cornerRadiusTRX,
                                     region.cornerRadiusTRY, region.cornerRadiusBLX,
                                     region.cornerRadiusBLY, region.cornerRadiusBRX,
                                     region.cornerRadiusBRY, region.left, region.top, region.right,
-                                    region.bottom);
+                                    region.bottom, std::hash<std::string_view>{}(sv));
     }
 };
 } // namespace std

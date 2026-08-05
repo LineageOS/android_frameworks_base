@@ -50,6 +50,10 @@ LIBHWUI_PLATFORM {
   global:
     extern "C++" {
       android::EnsureDecodersRegistered*;
+      /* required by libandroid_runtime */
+      android::AsSkPath*;
+      SkPath::*;
+      SkMatrix::*;
       /* required by libwebviewchromium_plat_support */
       android::uirenderer::ColorSpaceToADataSpace*;
       android::uirenderer::WebViewFunctor_*;

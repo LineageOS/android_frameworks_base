@@ -16,6 +16,8 @@
 
 #include "android_view_BlurRegion.h"
 
+#include <Path.h>
+#include <SkPath.h>
 #include <nativehelper/JNIHelp.h>
 #include <nativehelper/scoped_local_ref.h>
 
@@ -132,6 +134,34 @@ static void RoundedRectBlurRegion_nSetUniformCornerRadius(jlong nativePtr, jfloa
     wrapper->cornerRadiusBRY = cornerRadius;
 }
 
+static void OutlineBlurRegion_nUpdateOutline(JNIEnv* env, jclass clazz, jlong nativePtr,
+                                             jfloat left, jfloat top, jfloat right, jfloat bottom,
+                                             jfloat radius, jlong nativePathPtr) {
+    auto* wrapper = reinterpret_cast<android::BlurRegionWrapper*>(nativePtr);
+    if (!wrapper) return;
+    wrapper->left = left;
+    wrapper->top = top;
+    wrapper->right = right;
+    wrapper->bottom = bottom;
+    wrapper->cornerRadiusTLX = radius;
+    wrapper->cornerRadiusTLY = radius;
+    wrapper->cornerRadiusTRX = radius;
+    wrapper->cornerRadiusTRY = radius;
+    wrapper->cornerRadiusBLX = radius;
+    wrapper->cornerRadiusBLY = radius;
+    wrapper->cornerRadiusBRX = radius;
+    wrapper->cornerRadiusBRY = radius;
+
+    SkPath* skPath = android::AsSkPath(nativePathPtr);
+    if (skPath && !skPath->isEmpty()) {
+        size_t bytes = skPath->writeToMemory(nullptr);
+        wrapper->pathData.resize(bytes);
+        skPath->writeToMemory(wrapper->pathData.data());
+    } else {
+        wrapper->pathData.clear();
+    }
+}
+
 static const JNINativeMethod gBlurRegionMethods[] = {
         {"nCreate", "(FF)J", (void*)BlurRegion_nCreate},
         {"nCopy", "(J)J", (void*)BlurRegion_nCopy},
@@ -152,6 +182,10 @@ static const JNINativeMethod gRoundedRectBlurRegionMethods[] = {
         {"nSetUniformCornerRadius", "(JF)V", (void*)RoundedRectBlurRegion_nSetUniformCornerRadius},
 };
 
+static const JNINativeMethod gOutlineBlurRegionMethods[] = {
+        {"nUpdateOutline", "(JFFFFFJ)V", (void*)OutlineBlurRegion_nUpdateOutline},
+};
+
 int register_android_view_BlurRegion(JNIEnv* env) {
     jclass rectFClazz = FindClassOrDie(env, "android/graphics/RectF");
     gRectFClassInfo.left = GetFieldIDOrDie(env, rectFClazz, "left", "F");
@@ -164,6 +198,8 @@ int register_android_view_BlurRegion(JNIEnv* env) {
     res |= RegisterMethodsOrDie(env, "android/view/RoundedRectBlurRegion",
                                 gRoundedRectBlurRegionMethods,
                                 NELEM(gRoundedRectBlurRegionMethods));
+    res |= RegisterMethodsOrDie(env, "android/view/OutlineBlurRegion", gOutlineBlurRegionMethods,
+                                NELEM(gOutlineBlurRegionMethods));
     return res;
 }
 

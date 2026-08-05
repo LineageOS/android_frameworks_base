@@ -17,6 +17,7 @@
 #ifndef ANDROID_GRAPHICS_PATH_H_
 #define ANDROID_GRAPHICS_PATH_H_
 
+#include <cutils/compiler.h>
 #include <jni.h>
 
 class SkPath;
@@ -24,7 +25,7 @@ class SkPathBuilder;
 
 namespace android {
 
-SkPath* AsSkPath(jlong pathHandle);
+ANDROID_API SkPath* AsSkPath(jlong pathHandle);
 SkPathBuilder* AsSkPathBuilder(jlong pathHandle);
 
 }  // namespace android
