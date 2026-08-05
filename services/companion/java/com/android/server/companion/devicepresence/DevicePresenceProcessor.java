@@ -774,7 +774,7 @@ public class DevicePresenceProcessor implements AssociationStore.OnChangeListene
     public void onBleCompanionDeviceLost(int associationId, int userId) {
         Slog.i(TAG, "onBleCompanionDeviceLost " + "associationId( " + associationId + " )");
         if (!mUserManager.isUserUnlockingOrUnlocked(userId)) {
-            onDeviceLocked(associationId, userId, EVENT_BLE_APPEARED, /* ParcelUuid */ null);
+            onDeviceLocked(associationId, userId, EVENT_BLE_DISAPPEARED, /* ParcelUuid */ null);
             return;
         }
 
