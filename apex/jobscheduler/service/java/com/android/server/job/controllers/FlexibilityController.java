@@ -47,7 +47,6 @@ import android.os.PowerManager;
 import android.os.UserHandle;
 import android.provider.DeviceConfig;
 import android.telephony.TelephonyManager;
-import android.telephony.UiccSlotMapping;
 import android.util.ArraySet;
 import android.util.IndentingPrintWriter;
 import android.util.IntArray;
@@ -72,7 +71,6 @@ import com.android.server.utils.AlarmQueue;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -1779,16 +1777,14 @@ public final class FlexibilityController extends StateController {
             if (!mHasFeatureTelephonySubscription) {
                 return;
             }
-
-            Collection<UiccSlotMapping> simSlotMapping = mTelephonyManager.getSimSlotMapping();
+            final int numPhones = mTelephonyManager.getActiveModemCount();
             final ArraySet<String> changedPkgs = new ArraySet<>();
             synchronized (mSatLock) {
                 final IntArray callbacksToRemove = new IntArray();
                 for (int i = mCarrierPrivilegedCallbacks.size() - 1; i >= 0; --i) {
                     callbacksToRemove.add(mCarrierPrivilegedCallbacks.keyAt(i));
                 }
-                for (UiccSlotMapping mapping : simSlotMapping) {
-                    final int logicalIndex = mapping.getLogicalSlotIndex();
+                for (int logicalIndex = 0; logicalIndex < numPhones; logicalIndex++) {
                     if (mCarrierPrivilegedCallbacks.contains(logicalIndex)) {
                         // Callback already exists. No need to create a new one or remove it.
                         for (int i = callbacksToRemove.size() - 1; i >= 0; i--) {
