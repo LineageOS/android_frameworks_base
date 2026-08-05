@@ -103,6 +103,16 @@ flag {
 }
 
 flag {
+    name: "communal_posturing_interactor_remove_sliding_window"
+    namespace: "systemui"
+    description: "Remove CHRE 10-second sliding window smoothing in PosturingInteractor and rely on PosturingRepository emissions."
+    bug: "526728881"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "dream_policy_enabled"
     namespace: "power"
     description: "Enables the new unified DreamPolicy in DreamManagerInternal."
