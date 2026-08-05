@@ -16,22 +16,26 @@
 
 package com.android.systemui.scene.data.repository
 
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.flags.EnableSceneContainer
-import com.android.systemui.kosmos.testScope
+import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runTest
 import com.android.systemui.scene.overlayKeys
 import com.android.systemui.scene.sceneContainerConfig
 import com.android.systemui.scene.sceneKeys
+import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,104 +46,96 @@ import org.junit.runner.RunWith
 class SceneContainerRepositoryTest : SysuiTestCase() {
 
     private val kosmos = testKosmos()
-    private val testScope = kosmos.testScope
+    private val Kosmos.underTest by Kosmos.Fixture { sceneContainerRepository }
 
     @Test
     fun allContentKeys() {
-        val underTest = kosmos.sceneContainerRepository
-        assertThat(underTest.allContentKeys).isEqualTo(kosmos.sceneKeys + kosmos.overlayKeys)
+        assertThat(kosmos.underTest.allContentKeys).isEqualTo(kosmos.sceneKeys + kosmos.overlayKeys)
     }
 
     @Test
-    fun currentScene() =
-        testScope.runTest {
-            val underTest = kosmos.sceneContainerRepository
-            val currentScene by collectLastValue(underTest.currentScene)
-            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+    fun currentScene() = kosmos.runTest {
+        enableSingleShade()
+        val currentScene by collectLastValue(underTest.currentScene)
+        assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
 
-            underTest.changeScene(Scenes.Shade)
-            assertThat(currentScene).isEqualTo(Scenes.Shade)
+        underTest.changeScene(Scenes.Shade)
+        assertThat(currentScene).isEqualTo(Scenes.Shade)
 
-            underTest.instantlyTransitionTo(Scenes.QuickSettings)
-            assertThat(currentScene).isEqualTo(Scenes.QuickSettings)
-        }
-
-    // TODO(b/356596436): Add tests for showing, hiding, and replacing overlays after we've defined
-    //  them.
-    @Test
-    fun currentOverlays() =
-        testScope.runTest {
-            val underTest = kosmos.sceneContainerRepository
-            val currentOverlays by collectLastValue(underTest.currentOverlays)
-            assertThat(currentOverlays).isEmpty()
-
-            // TODO(b/356596436): When we have a first overlay, add it here and assert contains.
-        }
-
-    @Test
-    fun changeScene_noSuchSceneInContainer_throws() {
-        kosmos.sceneKeys = listOf(Scenes.QuickSettings, Scenes.Lockscreen)
-        assertThrows(IllegalStateException::class.java) {
-            val underTest = kosmos.sceneContainerRepository
-            underTest.changeScene(Scenes.Shade)
-        }
+        underTest.instantlyTransitionTo(Scenes.QuickSettings)
+        assertThat(currentScene).isEqualTo(Scenes.QuickSettings)
     }
 
     @Test
-    fun instantlyTransitionTo_noSuchSceneInContainer_throws() {
-        kosmos.sceneKeys = listOf(Scenes.QuickSettings, Scenes.Lockscreen)
+    @EnableFlags(Flags.FLAG_DUAL_SHADE)
+    fun currentOverlays() = kosmos.runTest {
+        val currentOverlays by collectLastValue(underTest.currentOverlays)
+        assertThat(currentOverlays).isEmpty()
+
+        underTest.showOverlay(Overlays.Bouncer)
+        assertThat(currentOverlays).containsExactly(Overlays.Bouncer)
+
+        underTest.replaceOverlay(from = Overlays.Bouncer, to = Overlays.NotificationsShade)
+        assertThat(currentOverlays).containsExactly(Overlays.NotificationsShade)
+
+        underTest.hideOverlay(Overlays.NotificationsShade)
+        assertThat(currentOverlays).isEmpty()
+    }
+
+    @Test
+    fun changeScene_noSuchSceneInContainer_throws() = kosmos.runTest {
+        enableSingleShade()
+        sceneKeys = listOf(Scenes.QuickSettings, Scenes.Lockscreen)
+        assertThrows(IllegalStateException::class.java) { underTest.changeScene(Scenes.Shade) }
+    }
+
+    @Test
+    fun instantlyTransitionTo_noSuchSceneInContainer_throws() = kosmos.runTest {
+        sceneKeys = listOf(Scenes.QuickSettings, Scenes.Lockscreen)
         assertThrows(IllegalStateException::class.java) {
-            val underTest = kosmos.sceneContainerRepository
             underTest.instantlyTransitionTo(Scenes.Shade)
         }
     }
 
     @Test
-    fun transitionState_defaultsToIdle() =
-        testScope.runTest {
-            val underTest = kosmos.sceneContainerRepository
-            val transitionState by collectLastValue(underTest.transitionStateFlow)
+    fun transitionState_defaultsToIdle() = kosmos.runTest {
+        val transitionState by collectLastValue(underTest.transitionStateFlow)
 
-            assertThat(transitionState)
-                .isEqualTo(
-                    ObservableTransitionState.Idle(kosmos.sceneContainerConfig.initialSceneKey)
-                )
-        }
+        assertThat(transitionState)
+            .isEqualTo(ObservableTransitionState.Idle(sceneContainerConfig.initialSceneKey))
+    }
 
     @Test
-    fun transitionState_reflectsUpdates() =
-        testScope.runTest {
-            val underTest = kosmos.sceneContainerRepository
-            val transitionState =
-                MutableStateFlow<ObservableTransitionState>(
-                    ObservableTransitionState.Idle(Scenes.Lockscreen)
-                )
-            underTest.setTransitionState(transitionState)
-            val reflectedTransitionState by collectLastValue(underTest.transitionStateFlow)
-            assertThat(reflectedTransitionState).isEqualTo(transitionState.value)
+    fun transitionState_reflectsUpdates() = kosmos.runTest {
+        enableSingleShade()
+        val transitionState =
+            MutableStateFlow<ObservableTransitionState>(
+                ObservableTransitionState.Idle(Scenes.Lockscreen)
+            )
+        underTest.setTransitionState(transitionState)
+        val reflectedTransitionState by collectLastValue(underTest.transitionStateFlow)
+        assertThat(reflectedTransitionState).isEqualTo(transitionState.value)
 
-            val progress = MutableStateFlow(1f)
-            transitionState.value =
-                ObservableTransitionState.Transition(
-                    fromScene = Scenes.Lockscreen,
-                    toScene = Scenes.Shade,
-                    currentScene = flowOf(Scenes.Shade),
-                    progress = progress,
-                    isInitiatedByUserInput = false,
-                    isUserInputOngoing = flowOf(false),
-                )
-            assertThat(reflectedTransitionState).isEqualTo(transitionState.value)
+        val progress = MutableStateFlow(1f)
+        transitionState.value =
+            ObservableTransitionState.Transition(
+                fromScene = Scenes.Lockscreen,
+                toScene = Scenes.Shade,
+                currentScene = flowOf(Scenes.Shade),
+                progress = progress,
+                isInitiatedByUserInput = false,
+                isUserInputOngoing = flowOf(false),
+            )
+        assertThat(reflectedTransitionState).isEqualTo(transitionState.value)
 
-            progress.value = 0.1f
-            assertThat(reflectedTransitionState).isEqualTo(transitionState.value)
+        progress.value = 0.1f
+        assertThat(reflectedTransitionState).isEqualTo(transitionState.value)
 
-            progress.value = 0.9f
-            assertThat(reflectedTransitionState).isEqualTo(transitionState.value)
+        progress.value = 0.9f
+        assertThat(reflectedTransitionState).isEqualTo(transitionState.value)
 
-            underTest.setTransitionState(null)
-            assertThat(reflectedTransitionState)
-                .isEqualTo(
-                    ObservableTransitionState.Idle(kosmos.sceneContainerConfig.initialSceneKey)
-                )
-        }
+        underTest.setTransitionState(null)
+        assertThat(reflectedTransitionState)
+            .isEqualTo(ObservableTransitionState.Idle(sceneContainerConfig.initialSceneKey))
+    }
 }
