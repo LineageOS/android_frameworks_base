@@ -91,7 +91,9 @@ import java.util.concurrent.TimeoutException;
  * {@link CameraDevice#createExtensionSession(ExtensionSessionConfiguration)}</p>
  *
  * <p>Camera clients must be aware that device-specific camera extensions may support only a
- * subset of the available camera resolutions and must first query
+ * subset of the available camera resolutions. Starting from API level 37.1, extensions may also
+ * choose to not advertise any supported capture resolutions for still capture requests,
+ * effectively not supporting still capture functionality. Clients must first query
  * {@link CameraExtensionCharacteristics#getExtensionSupportedSizes(int, int)} for supported
  * single high-quality request output sizes and
  * {@link CameraExtensionCharacteristics#getExtensionSupportedSizes(int, Class)} for supported
@@ -1211,9 +1213,10 @@ public final class CameraExtensionCharacteristics {
      * {@link StreamConfigurationMap#getOutputSizes}.</p>
      *
      * <p>Device-specific extensions currently support at most three
-     * multi-frame capture surface formats. ImageFormat.JPEG will be supported by all
-     * extensions while ImageFormat.YUV_420_888, ImageFormat.JPEG_R, ImageFormat.YCBCR_P010 or
-     * ImageFormat.DEPTH_JPEG may or may not be supported.</p>
+     * multi-frame capture surface formats. ImageFormat.JPEG, ImageFormat.YUV_420_888,
+     * ImageFormat.JPEG_R, ImageFormat.YCBCR_P010 or ImageFormat.DEPTH_JPEG may or may not be
+     * supported. Starting from API level 37.1, extensions that do not advertise any supported
+     * capture resolutions do not support still capture functionality.</p>
      *
      * @param extension the extension type
      * @param format    device-specific extension output format
@@ -1254,6 +1257,11 @@ public final class CameraExtensionCharacteristics {
                     }
                     IAdvancedExtenderImpl extender = initializeAdvancedExtension(extension);
                     extender.init(mCameraId, mCharacteristicsMapNative);
+                    if (Flags.optionalExtensionStillCapture() &&
+                            !extender.isStillCaptureAvailable()) {
+                        return new ArrayList<>();
+                    }
+
                     return generateSupportedSizes(extender.getSupportedCaptureOutputResolutions(
                             mCameraId), format, streamMap);
                 } else {

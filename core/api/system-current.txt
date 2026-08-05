@@ -6485,6 +6485,7 @@ package android.hardware.camera2.extension {
     method @FlaggedApi("com.android.internal.camera.flags.efv_capture_latency") public boolean isCaptureProcessProgressAvailable();
     method public abstract boolean isExtensionAvailable(@NonNull String, @NonNull android.hardware.camera2.extension.CharacteristicsMap);
     method @FlaggedApi("com.android.internal.camera.flags.efv_capture_latency") public boolean isPostviewAvailable();
+    method @FlaggedApi("com.android.internal.camera.flags.optional_extension_still_capture") public boolean isStillCaptureAvailable();
   }
 
   @FlaggedApi("com.android.internal.camera.flags.efv_capture_latency") public final class CameraConfiguration {
