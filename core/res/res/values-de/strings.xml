@@ -419,10 +419,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"Es kann ein Screenshot des Displays erstellt werden."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"Vorschau – <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"Schließen"</string>
-    <!-- no translation found for permlab_startActivitiesOnLoginScreen (6582886820903958481) -->
-    <skip />
-    <!-- no translation found for permdesc_startActivitiesOnLoginScreen (597018434377314126) -->
-    <skip />
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"Aktivitäten auf dem Anmeldebildschirm starten"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"Ermöglicht der App, Aktivitäten auf dem Anmeldebildschirm zu starten (ein neutraler Bereich mit einem speziellen Anmeldemenü; nicht zu verwechseln mit dem Sperrbildschirm oder dem Nutzerwechsel)."</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"Statusleiste deaktivieren oder ändern"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"Ermöglicht der App, die Statusleiste zu deaktivieren oder Systemsymbole hinzuzufügen oder zu entfernen"</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"Statusleiste darstellen"</string>
@@ -2190,17 +2188,19 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> ist momentan nicht verfügbar. Dies wird über die App \"<xliff:g id="APP_NAME_1">%2$s</xliff:g>\" verwaltet."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Weitere Informationen"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Pausierung der App aufheben"</string>
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"App‑Sperre"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Displaysperre hinzufügen"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Als Displaysperre kannst du eine PIN, ein Muster oder ein Passwort festlegen. Du verwendest sie, um dein Gerät zu entsperren und auf gesperrte Apps zuzugreifen."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Du musst zuerst eine Displaysperre hinzufügen"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> ist gesperrt"</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"<xliff:g id="APP_NAME">%1$s</xliff:g> kann nicht gesperrt werden"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"App-Sperre entfernt"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Die App-Sperre wird <xliff:g id="APP_NAME">%1$s</xliff:g> hinzugefügt"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Die App-Sperre wird von <xliff:g id="APP_NAME">%1$s</xliff:g> entfernt"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Diese App ist durch die App-Sperre geschützt"</string>
+    <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"Diese App ist durch die App-Sperre geschützt"</string>
+    <string name="locked_app_biometric_prompt_desc_two_apps" msgid="7882184246013717905">"<xliff:g id="APP1">%1$s</xliff:g> und <xliff:g id="APP2">%2$s</xliff:g> sind durch die App-Sperre geschützt"</string>
+    <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"<xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> und <xliff:g id="APP3">%3$s</xliff:g> sind durch die App-Sperre geschützt"</string>
+    <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{{app1}, {app2}, {app3} und # weitere App sind durch die App-Sperre geschützt}other{{app1}, {app2}, {app3} und # weitere Apps sind durch die App-Sperre geschützt}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Wenn du über dieses Display auf die App zugreifen möchtest, musst du zuerst auf deinem anderen Gerät deine Identität bestätigen"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"App-Sperre für <xliff:g id="APP_NAME">%1$s</xliff:g> hinzufügen?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Aus Sicherheitsgründen kannst nur du mit deiner PIN auf diese App zugreifen"</string>
@@ -2761,7 +2761,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"App pausiert"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Du hast heute auf diesem Gerät das Zeitlimit für <xliff:g id="APP_NAME">%1$s</xliff:g> erreicht. Dieses Limit wurde von deinen Eltern festgelegt und wird morgen wieder zurückgesetzt."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"App-Limits ansehen"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"Limit von <xliff:g id="TIME_LIMIT">%1$d</xliff:g> Min. für „<xliff:g id="APP_NAME">%2$s</xliff:g>“ festgelegt"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"„<xliff:g id="APP_NAME">%1$s</xliff:g>“ wird bald pausiert"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Noch <xliff:g id="TIME_LEFT">%1$d</xliff:g> Min."</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Auf andere Geräte streamen"</string>
@@ -2777,51 +2778,29 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Synchronisierung von „Bitte nicht stören“"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Bitte nicht stören"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Von deinem Gerät in der Nähe synchronisiert"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"Aufgabe auf <xliff:g id="DEVICE_NAME">%1$s</xliff:g> wird automatisiert"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> automatisiert <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Aufgabe beenden"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Verbindung zu <xliff:g id="DEVICE_NAME">%1$s</xliff:g> getrennt"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Geräteübergreifende Bildschirmautomatisierung"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Auf deine synchronisierten Geräte kopiert"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Von <xliff:g id="DEVICE_NAME">%1$s</xliff:g> eingefügt"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> hat etwas von <xliff:g id="DEVICE_NAME">%2$s</xliff:g> eingefügt"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
-    <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
-    <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Shop-Status geändert"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Dieser App-Shop ist nicht mehr bei Android registriert "<a href="https://support.google.com/android">"Weitere Informationen"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Hinweis"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Diese App hat die Berechtigung, Apps auf deinem Gerät zu installieren und zu verwalten."</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Wenn du Apps aus nicht vertrauenswürdigen Quellen installierst, gefährdest du unter Umständen dein Gerät und deine Daten. Du kannst deine Präferenz in den "<annotation id="settings_link">"Einstellungen"</annotation>" ändern."</string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"Schließen"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Diese App ist jetzt ein registrierter App-Shop"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Dieser App-Shop ist bei Android registriert und kann Apps auf deinem Gerät installieren und verwalten"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Alle App-Rezensionen, -Downloads und -Updates werden vom Entwickler %1$s verwaltet"</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Alle App-Rezensionen, -Downloads und -Updates werden vom Entwickler verwaltet"</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Weitere Informationen zu registrierten App-Shops"</a></string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"Nutzungsbedingungen, Richtlinien und Support des App-Shops ansehen"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Ok"</string>
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Sicherheit &amp; Datenschutz"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Daten zur proaktiven Unterstützung"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Die proaktive Unterstützung ist aktiviert. Daten aus deinen Apps werden mit <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> geteilt, um Vorschläge zu erhalten."</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Nicht mehr anzeigen"</string>
 </resources>

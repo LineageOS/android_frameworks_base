@@ -2190,17 +2190,19 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"Aplikacija <xliff:g id="APP_NAME_0">%1$s</xliff:g> trenutno ni na voljo. To upravlja aplikacija <xliff:g id="APP_NAME_1">%2$s</xliff:g>."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Več o tem"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Prekliči začasno zaustavitev aplikacije"</string>
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"Zaklepanje aplikacij"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Dodaj zaklepanje zaslona"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Način zaklepanja zaslona je lahko koda PIN, vzorec ali geslo. Uporabljali ga boste za odklepanje naprave in dostop do zaklenjenih aplikacij."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Najprej dodajte zaklepanje zaslona"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je zaklenjena"</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"Aplikacije <xliff:g id="APP_NAME">%1$s</xliff:g> ni mogoče zakleniti"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"Zaklepanje aplikacije je odstranjeno"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Zaklepanje aplikacije bo dodano za aplikacijo <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Zaklepanje aplikacije bo odstranjeno za aplikacijo <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Ta aplikacija je zaščitena z zaklepanjem aplikacije"</string>
+    <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"Ta aplikacija je zaščitena z zaklepanjem aplikacije"</string>
+    <string name="locked_app_biometric_prompt_desc_two_apps" msgid="7882184246013717905">"Aplikaciji <xliff:g id="APP1">%1$s</xliff:g> in <xliff:g id="APP2">%2$s</xliff:g> sta zaščiteni z zaklepanjem aplikacij"</string>
+    <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"Aplikacije <xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> in <xliff:g id="APP3">%3$s</xliff:g> so zaščitene z zaklepanjem aplikacij"</string>
+    <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{Aplikacije {app1}, {app2}, {app3} in še # druga so zaščitene z zaklepanjem aplikacij}one{Aplikacije {app1}, {app2}, {app3} in še # druga so zaščitene z zaklepanjem aplikacij}two{Aplikacije {app1}, {app2}, {app3} in še # drugi so zaščitene z zaklepanjem aplikacij}few{Aplikacije {app1}, {app2}, {app3} in še # druge so zaščitene z zaklepanjem aplikacij}other{Aplikacije {app1}, {app2}, {app3} in še # drugih so zaščitene z zaklepanjem aplikacij}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Če želite dostopati do aplikacije na tem zaslonu, najprej v drugi napravi potrdite svojo identiteto"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Želite vklopiti zaklepanje aplikacije <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Zaradi vaše varnosti lahko do te aplikacije dostopate samo vi s kodo PIN"</string>
@@ -2761,7 +2763,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Aplikacija je začasno zaustavljena"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"V tej napravi si danes dosegel(-la) časovno omejitev za aplikacijo <xliff:g id="APP_NAME">%1$s</xliff:g>. To omejitev je nastavil starš in se bo jutri začela znova."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Prikaži omejitve uporabe aplikacij"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"Za aplikacijo <xliff:g id="APP_NAME">%2$s</xliff:g> je nastavljena omejitev <xliff:g id="TIME_LIMIT">%1$d</xliff:g> min"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> bo kmalu začasno zaustavljena"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Še <xliff:g id="TIME_LEFT">%1$d</xliff:g> min do konca"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Predvajanje v drugih napravah"</string>
@@ -2777,16 +2780,11 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Sinhroniziranje načina Ne moti"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Ne moti"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Sinhronizirano iz naprave v bližini"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"Poteka avtomatizacija opravila v napravi <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> avtomatizira te aplikacije: <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Ustavi opravilo"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Povezava z napravo <xliff:g id="DEVICE_NAME">%1$s</xliff:g> je prekinjena"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Avtomatizacija zaslona v več napravah"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kopirano v sinhronizirane naprave"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Prilepljeno iz aplikacije <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je prilepila iz aplikacije <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
@@ -2803,12 +2801,8 @@
     <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Več informacij"</a>" o registriranih trgovinah z aplikacijami"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Oglejte si pogoje, pravilnike in podporo za trgovino"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Razumem"</string>
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Varnost in zasebnost"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Podatki proaktivne pomoči"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Proaktivna pomoč je vklopljena, podatki iz aplikacij se delijo s pomočnikom <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> za predloge"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Tega ne prikaži več"</string>
 </resources>

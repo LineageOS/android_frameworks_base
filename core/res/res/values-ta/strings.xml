@@ -2188,17 +2188,19 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"இப்போது <xliff:g id="APP_NAME_0">%1$s</xliff:g> ஆப்ஸை உபயோகிக்க இயலாது. இதை <xliff:g id="APP_NAME_1">%2$s</xliff:g> நிர்வகிக்கிறது."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"மேலும் அறிக"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"ஆப்ஸ் இயக்கு"</string>
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"ஆப்ஸ் பூட்டு"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"திரைப் பூட்டைச் சேர்"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"பின், பேட்டர்ன், கடவுச்சொல் ஆகியவற்றைத் திரைப் பூட்டாகப் பயன்படுத்தலாம். இதன் மூலம் உங்கள் சாதனத்தை அன்லாக் செய்யலாம் பூட்டப்பட்ட ஆப்ஸை அணுகலாம்."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"முதலில் திரைப் பூட்டைச் சேருங்கள்"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> பூட்டப்பட்டது"</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"<xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸைப் பூட்ட முடியவில்லை"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"ஆப்ஸ் பூட்டு அகற்றப்பட்டது"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"<xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸில் ஆப்ஸ் பூட்டு சேர்க்கப்படும்"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"<xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸிலிருந்து ஆப்ஸ் பூட்டு அகற்றப்படும்"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"ஆப்ஸ் பூட்டு மூலம் இந்த ஆப்ஸ் பாதுகாக்கப்படுகிறது"</string>
+    <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"ஆப்ஸ் பூட்டு மூலம் இந்த ஆப்ஸ் பாதுகாக்கப்படுகிறது"</string>
+    <string name="locked_app_biometric_prompt_desc_two_apps" msgid="7882184246013717905">"<xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> ஆகியவை ஆப்ஸ் பூட்டு மூலம் பாதுகாக்கப்படுகின்றன"</string>
+    <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"<xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g>, <xliff:g id="APP3">%3$s</xliff:g> ஆகியவை ஆப்ஸ் பூட்டு மூலம் பாதுகாக்கப்படுகின்றன"</string>
+    <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{ஆப்ஸ் பூட்டு மூலம் {app1}, {app2}, {app3} மற்றும் # பிற ஆப்ஸ் பாதுகாக்கப்படுகின்றன}other{ஆப்ஸ் பூட்டு மூலம் {app1}, {app2}, {app3} மற்றும் # பிற ஆப்ஸ் பாதுகாக்கப்படுகின்றன}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"இந்த டிஸ்பிளேயில் ஆப்ஸை அணுக, முதலில் உங்கள் மற்றொரு சாதனத்தில் இது நீங்கள்தான் என்பதை உறுதிப்படுத்தவும்"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"<xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸுக்கு ஆப்ஸ் பூட்டைச் சேர்க்கவா?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"உங்கள் பாதுகாப்பிற்காக, பின் மூலம் நீங்கள் மட்டுமே இந்த ஆப்ஸை அணுக முடியும்"</string>
@@ -2759,7 +2761,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"ஆப்ஸ் இடைநிறுத்தப்பட்டது"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"இந்தச் சாதனத்தில் இன்று <xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸுக்கான நேர வரம்பை அடைந்துவிட்டீர்கள். இந்த வரம்பை உங்கள் பெற்றோர் அமைத்தார், இது நாளை மீண்டும் தொடங்கும்."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"ஆப்ஸ் வரம்புகளைக் காட்டு"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"<xliff:g id="APP_NAME">%2$s</xliff:g> ஆப்ஸிற்கு <xliff:g id="TIME_LIMIT">%1$d</xliff:g> நிமி கண்காணிப்பு வரம்பு அமைக்கப்பட்டுள்ளது"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> விரைவில் இடைநிறுத்தப்படும்"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> நிமி மீதமுள்ளது"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"மற்றவர்களுக்கு அலைபரப்பு"</string>
@@ -2775,16 +2778,11 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"தொந்தரவு செய்ய வேண்டாம் அம்சத்தை ஒத்திசைத்தல்"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"தொந்தரவு செய்ய வேண்டாம்"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"அருகிலுள்ள சாதனத்தில் இருந்து ஒத்திசைக்கப்பட்டது"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> இல் பணியை ஆட்டோமேட் செய்கிறது"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="APP_LIST">%2$s</xliff:g> ஆப்ஸை <xliff:g id="OWNER_APP">%1$s</xliff:g> ஆட்டோமேட் செய்கிறது"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"பணியை நிறுத்து"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> இணைப்பு துண்டிக்கப்பட்டது"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"பன்முகச் சாதன ஸ்கிரீன் ஆட்டோமேஷன்"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"ஒத்திசைக்கப்பட்ட சாதனங்களுக்கு நகலெடுக்கப்பட்டது"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> சாதனத்திலிருந்து ஒட்டப்பட்டது"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> சாதனத்திலிருந்து <xliff:g id="APP_NAME">%1$s</xliff:g> ஒட்டப்பட்டது"</string>
@@ -2801,12 +2799,8 @@
     <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"பதிவுசெய்யப்பட்ட ஆப்ஸ்ஸ்டோர்கள் குறித்து "<a href="https://support.google.com/android">"மேலும் தெரிந்துகொள்ளுங்கள்"</a></string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"ஸ்டோர் விதிமுறைகள், கொள்கைகள் &amp; உதவியைக் காட்டும்"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"சரி"</string>
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"பாதுகாப்பும் தனியுரிமையும்"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"முன்கூட்டிய உதவிக்கான தரவு"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"முன்கூட்டிய உதவி ஆன் செய்யப்பட்டுள்ளது, பரிந்துரைகளுக்காக உங்கள் ஆப்ஸில் உள்ள தரவு <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> உடன் பகிரப்படுகிறது"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"மீண்டும் காட்டாதே"</string>
 </resources>

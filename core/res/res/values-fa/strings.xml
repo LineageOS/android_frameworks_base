@@ -1311,7 +1311,7 @@
     <string name="redo" msgid="7231448494008532233">"ازنو انجام دادن"</string>
     <string name="autofill" msgid="511224882647795296">"تکمیل خودکار"</string>
     <string name="lookUp" msgid="2415826305167260229">"جستجوی سریع"</string>
-    <string name="textSelectionCABTitle" msgid="5151441579532476940">"انتخاب متن"</string>
+    <string name="textSelectionCABTitle" msgid="5151441579532476940">"انتخاب نوشتار"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"افزودن به واژه‌نامه"</string>
     <string name="deleteText" msgid="4200807474529938112">"حذف"</string>
     <string name="inputMethod" msgid="1784759500516314751">"روش ورودی"</string>
@@ -1489,7 +1489,7 @@
     <string name="sms_control_title" msgid="4748684259903148341">"درحال ارسال پیامک‌ها"</string>
     <string name="sms_control_message" msgid="6574313876316388239">"‏&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; درحال ارسال تعداد زیادی پیامک است. آیا اجازه می‌دهید این برنامه همچنان پیامک ارسال کند؟"</string>
     <string name="sms_control_yes" msgid="4858845109269524622">"اجازه دادن"</string>
-    <string name="sms_control_no" msgid="4845717880040355570">"مجاز نبودن"</string>
+    <string name="sms_control_no" msgid="4845717880040355570">"رد کردن"</string>
     <string name="sms_short_code_confirm_message" msgid="1385416688897538724">"‏&lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt; مایل است پیامی به &lt;b&gt;<xliff:g id="DEST_ADDRESS">%2$s</xliff:g>&lt;/b&gt; ارسال کند."</string>
     <string name="sms_short_code_details" msgid="2723725738333388351">"این مورد "<b>"شاید هزینه‌ای"</b>" را به حساب دستگاه همراهتان بگذارد."</string>
     <string name="sms_premium_short_code_details" msgid="1400296309866638111"><b>"این مورد هزینه‌ای را به حساب دستگاه همراهتان می‌گذارد."</b></string>
@@ -1660,7 +1660,7 @@
     <string name="grant_credentials_permission_message_footer" msgid="1886710210516246461">"می‌خواهید به این درخواست اجازه دهید؟"</string>
     <string name="grant_permissions_header_text" msgid="3420736827804657201">"درخواست دسترسی"</string>
     <string name="allow" msgid="6195617008611933762">"اجازه دادن"</string>
-    <string name="deny" msgid="6632259981847676572">"مجاز نبودن"</string>
+    <string name="deny" msgid="6632259981847676572">"رد کردن"</string>
     <string name="permission_request_notification_title" msgid="1810025922441048273">"مجوز درخواست شد"</string>
     <string name="permission_request_notification_with_subtitle" msgid="3743417870360129298">"مجوز\nبرای حساب <xliff:g id="ACCOUNT">%s</xliff:g> درخواست شد."</string>
     <string name="permission_request_notification_for_app_with_subtitle" msgid="1298704005732851350">"<xliff:g id="APP">%1$s</xliff:g> برای دسترسی به حساب <xliff:g id="ACCOUNT">%2$s</xliff:g>\nدرخواست اجازه کرد."</string>
@@ -2188,17 +2188,19 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> درحال‌حاضر در دسترس نیست. <xliff:g id="APP_NAME_1">%2$s</xliff:g> آن را مدیریت می‌کند."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"بیشتر بدانید"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"لغو مکث برنامه"</string>
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"قفل برنامه"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"افزودن قفل صفحه"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"قفل صفحه می‌تواند پین، الگو، یا گذرواژه باشد. از این پین برای باز کردن قفل دستگاه و دسترسی به برنامه‌های قفل‌شده استفاده خواهید کرد."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"ابتدا قفل صفحه اضافه کنید"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"«<xliff:g id="APP_NAME">%1$s</xliff:g>» قفل است."</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> قفل نمی‌شود"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"قفل برنامه برداشته شد"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"قفل برنامه به <xliff:g id="APP_NAME">%1$s</xliff:g> اضافه خواهد شد"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"«قفل برنامه» از <xliff:g id="APP_NAME">%1$s</xliff:g> برداشته خواهد شد"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"این برنامه با قفل برنامه محافظت می‌شود"</string>
+    <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"این برنامه با قفل برنامه محافظت می‌شود"</string>
+    <string name="locked_app_biometric_prompt_desc_two_apps" msgid="7882184246013717905">"‫<xliff:g id="APP1">%1$s</xliff:g> و <xliff:g id="APP2">%2$s</xliff:g> با قفل برنامه محافظت می‌شوند"</string>
+    <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"‫<xliff:g id="APP1">%1$s</xliff:g>،‏ <xliff:g id="APP2">%2$s</xliff:g>، و <xliff:g id="APP3">%3$s</xliff:g> با قفل برنامه محافظت می‌شوند"</string>
+    <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{‫{app1}،‏ {app2}،‏ {app3}، و # برنامه دیگر با قفل برنامه محافظت می‌شوند}one{‫{app1}،‏ {app2}،‏ {app3}، و # برنامه دیگر با قفل برنامه محافظت می‌شوند}other{‫{app1}،‏ {app2}،‏ {app3}، و # برنامه دیگر با قفل برنامه محافظت می‌شوند}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"برای دسترسی به برنامه در این نمایشگر، ابتدا هویتتان را در دستگاه دیگرتان درستی‌سنجی کنید."</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"قفل برنامه به <xliff:g id="APP_NAME">%1$s</xliff:g> اضافه شود؟"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"برای حفظ امنیت شما، فقط خودتان می‌توانید با پین به این برنامه دسترسی داشته باشید"</string>
@@ -2637,9 +2639,9 @@
     <string name="permdesc_startForegroundServicesFromBackground" msgid="4071826571656001537">"به برنامه همراه اجازه می‌دهد سرویس‌های پیش‌نما را از پس‌زمینه راه‌اندازی کند."</string>
     <string name="mic_access_on_toast" msgid="2666925317663845156">"میکروفون دردسترس است"</string>
     <string name="mic_access_off_toast" msgid="8111040892954242437">"میکروفون مسدود شد"</string>
-    <string name="connected_display_unavailable_notification_title" msgid="5265409360902073556">"قرینه‌سازی روی نمایشگر ممکن نبود"</string>
+    <string name="connected_display_unavailable_notification_title" msgid="5265409360902073556">"آینه‌سازی روی نمایشگر ممکن نبود"</string>
     <string name="connected_display_unavailable_notification_content" msgid="3845903313751217516">"از کابل دیگری استفاده کنید و دوباره امتحان کنید"</string>
-    <string name="connected_display_thermally_unavailable_notification_content" msgid="9205758199439955949">"دستگاه بسیار گرم است و تا زمانی‌که خنک نشود نمی‌تواند محتوا را روی نمایشگر قرینه‌سازی کند."</string>
+    <string name="connected_display_thermally_unavailable_notification_content" msgid="9205758199439955949">"دستگاه بسیار گرم است و تا زمانی که خنک نشود نمی‌تواند محتوا را روی نمایشگر آینه‌سازی کند."</string>
     <string name="concurrent_display_notification_name" msgid="1526911253558311131">"صفحه‌نمایش دوگانه"</string>
     <string name="concurrent_display_notification_active_title" msgid="4892473462327943673">"‫«صفحه‌نمایش دوگانه» روشن است"</string>
     <string name="concurrent_display_notification_active_content" msgid="5889355473710601270">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> از هر دو نمایشگر برای نمایش محتوا استفاده می‌کند"</string>
@@ -2759,7 +2761,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"توقف موقت برنامه"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"امروز در این دستگاه به حد زمانی <xliff:g id="APP_NAME">%1$s</xliff:g> رسیده‌اید. ولی شما این حد را تعیین کرده است و فردا دوباره فعال خواهد شد."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"مشاهده حدود برنامه"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"حد <xliff:g id="TIME_LIMIT">%1$d</xliff:g> دقیقه‌ای برای «<xliff:g id="APP_NAME">%2$s</xliff:g>» تنظیم شد"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"‫«<xliff:g id="APP_NAME">%1$s</xliff:g>» به‌زودی موقتاً متوقف خواهد شد"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"‫<xliff:g id="TIME_LEFT">%1$d</xliff:g> دقیقه باقی مانده است"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"پخش محتوا برای دیگران"</string>
@@ -2775,16 +2778,11 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"همگام‌سازی «مزاحم نشوید»"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"مزاحم نشوید"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"از دستگاه اطراف همگام‌سازی شد"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"درحال کار کردن روی خودکارسازی تکلیف در <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"‫<xliff:g id="OWNER_APP">%1$s</xliff:g> درحال خودکارسازی <xliff:g id="APP_LIST">%2$s</xliff:g> است"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"توقف وظیفه"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"اتصال از <xliff:g id="DEVICE_NAME">%1$s</xliff:g> قطع شد"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"خودکارسازی صفحه بین‌دستگاهی"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"در دستگاه‌های همگام‌سازی‌شده شما کپی شد"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"از <xliff:g id="DEVICE_NAME">%1$s</xliff:g> جای‌گذاری شد"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> از <xliff:g id="DEVICE_NAME">%2$s</xliff:g> جای‌گذاری کرد"</string>
@@ -2801,12 +2799,8 @@
     <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"درباره فروشگاه‌های برنامه ثبت‌شده "<a href="https://support.google.com/android">"بیشتر بدانید"</a></string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"دیدن شرایط، خط‌مشی‌ها، و پشتیبانی فروشگاه"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"متوجهم"</string>
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"امنیت و حریم خصوصی"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"داده‌های «دستیاری پیش‌کنشی»"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"«دستیاری پیش‌کنشی» روشن است، داده‌های برنامه‌هایتان برای ارائه پیشنهاد با <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> هم‌رسانی می‌شوند"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"دیگر نشان داده نشود"</string>
 </resources>

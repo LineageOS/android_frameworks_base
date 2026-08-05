@@ -419,10 +419,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"Có thể chụp ảnh màn hình."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"Bản xem trước, <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"đóng"</string>
-    <!-- no translation found for permlab_startActivitiesOnLoginScreen (6582886820903958481) -->
-    <skip />
-    <!-- no translation found for permdesc_startActivitiesOnLoginScreen (597018434377314126) -->
-    <skip />
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"chạy các hoạt động trên màn hình đăng nhập"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"Cho phép ứng dụng chạy các hoạt động trên màn hình đăng nhập (một không gian trung lập lưu trữ một trình đơn đăng nhập riêng; khác với màn hình khoá hoặc trình chuyển đổi người dùng)."</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"vô hiệu hóa hoặc sửa đổi thanh trạng thái"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"Cho phép ứng dụng vô hiệu hóa thanh trạng thái hoặc thêm và xóa biểu tượng hệ thống."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"trở thành thanh trạng thái"</string>
@@ -2190,17 +2188,19 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> hiện không sử dụng được. Chính sách này do <xliff:g id="APP_NAME_1">%2$s</xliff:g> quản lý."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Tìm hiểu thêm"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Mở lại ứng dụng"</string>
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"Khoá ứng dụng"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Thêm phương thức khoá màn hình"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Phương thức khoá màn hình có thể là mã PIN, hình mở khoá hoặc mật khẩu. Bạn sẽ dùng phương thức này để mở khoá thiết bị và truy cập vào các ứng dụng đã khoá."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Trước tiên, hãy thêm một phương thức khoá màn hình"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"Đã khoá <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"Không thể khoá <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"Đã xoá tính năng Khoá ứng dụng"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Khoá ứng dụng sẽ được thêm vào <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Khoá ứng dụng sẽ bị xoá khỏi <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Ứng dụng này được bảo vệ bằng tính năng khoá ứng dụng"</string>
+    <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"Ứng dụng này được bảo vệ bằng tính năng khoá ứng dụng"</string>
+    <string name="locked_app_biometric_prompt_desc_two_apps" msgid="7882184246013717905">"<xliff:g id="APP1">%1$s</xliff:g> và <xliff:g id="APP2">%2$s</xliff:g> được bảo vệ bằng tính năng khoá ứng dụng"</string>
+    <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"<xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> và <xliff:g id="APP3">%3$s</xliff:g> được bảo vệ bằng tính năng khoá ứng dụng"</string>
+    <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{{app1}, {app2}, {app3} và # ứng dụng khác được bảo vệ bằng tính năng khoá ứng dụng}other{{app1}, {app2}, {app3} và # ứng dụng khác được bảo vệ bằng tính năng khoá ứng dụng}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Để truy cập vào ứng dụng trên màn hình này, trước tiên, hãy xác minh danh tính của bạn trên thiết bị kia"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Thêm khoá ứng dụng vào <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Để đảm bảo an toàn cho bạn, chỉ bạn mới có thể truy cập vào ứng dụng này bằng mã PIN"</string>
@@ -2761,7 +2761,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Đã tạm dừng ứng dụng"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Bạn đã dùng hết giới hạn thời gian của ngày hôm nay cho <xliff:g id="APP_NAME">%1$s</xliff:g> trên thiết bị này. Giới hạn này do cha mẹ bạn thiết lập và sẽ bắt đầu lại vào ngày mai."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Xem giới hạn sử dụng ứng dụng"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"Đã đặt giới hạn <xliff:g id="TIME_LIMIT">%1$d</xliff:g> phút cho <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> sắp tạm dừng"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Còn <xliff:g id="TIME_LEFT">%1$d</xliff:g> phút"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Truyền tới thiết bị khác"</string>
@@ -2777,51 +2778,29 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Đồng bộ hoá chế độ Không làm phiền"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Không làm phiền"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Đã đồng bộ hoá trên thiết bị ở gần"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"Đang tự động hoá nhiệm vụ trên <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> đang tự động hoá <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Dừng nhiệm vụ"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Đã ngắt kết nối khỏi <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Tự động thao tác trên màn hình của nhiều thiết bị"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Đã sao chép vào các thiết bị được đồng bộ hoá của bạn"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Đã dán dữ liệu từ <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> đã dán dữ liệu từ <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
-    <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
-    <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Đã thay đổi trạng thái của cửa hàng"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Cửa hàng ứng dụng này không còn được đăng ký với Android nữa. "<a href="https://support.google.com/android">"Tìm hiểu thêm"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Lưu ý"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Ứng dụng này có quyền cài đặt và quản lý ứng dụng trên thiết bị của bạn."</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Việc cài đặt ứng dụng từ các nguồn không đáng tin cậy có thể gây rủi ro cho thiết bị và dữ liệu của bạn. Bạn có thể cập nhật lựa chọn ưu tiên của mình trong phần "<annotation id="settings_link">"cài đặt"</annotation></string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"Đóng"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Ứng dụng này hiện là cửa hàng ứng dụng đã đăng ký"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Cửa hàng ứng dụng này được đăng ký với Android và có thể cài đặt cũng như quản lý các ứng dụng trên thiết bị của bạn"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Mọi hoạt động đánh giá, tải xuống và cập nhật ứng dụng đều do nhà phát triển %1$s quản lý."</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Mọi hoạt động đánh giá, tải xuống và cập nhật ứng dụng đều do nhà phát triển quản lý."</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Tìm hiểu thêm"</a>" về các cửa hàng ứng dụng đã đăng ký"</string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"Xem điều khoản, chính sách và dịch vụ hỗ trợ của cửa hàng"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Tôi hiểu"</string>
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Tính bảo mật và quyền riêng tư"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Dữ liệu xuất qua tính năng Trợ giúp chủ động"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Tính năng Trợ giúp chủ động đang bật, dữ liệu từ các ứng dụng của bạn được chia sẻ với <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> để đưa ra đề xuất"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Không hiện lại"</string>
 </resources>

@@ -421,10 +421,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"Může pořídit snímek obrazovky."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"Náhled, <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"zavřít"</string>
-    <!-- no translation found for permlab_startActivitiesOnLoginScreen (6582886820903958481) -->
-    <skip />
-    <!-- no translation found for permdesc_startActivitiesOnLoginScreen (597018434377314126) -->
-    <skip />
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"spouštět aktivity na přihlašovací obrazovce"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"Umožňuje aplikaci spouštět aktivity na přihlašovací obrazovce (neutrální prostor s vyhrazenou přihlašovací nabídkou, který se liší od obrazovky uzamčení nebo přepínače uživatelů)."</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"zakázání či změny stavového řádku"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"Umožňuje aplikaci zakázat stavový řádek nebo přidat či odebrat systémové ikony."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"vydávání se za stavový řádek"</string>
@@ -2192,17 +2190,24 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"Aplikace <xliff:g id="APP_NAME_0">%1$s</xliff:g> momentálně není dostupná. Tato předvolba se spravuje v aplikaci <xliff:g id="APP_NAME_1">%2$s</xliff:g>."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Další informace"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Zrušit pozastavení aplikace"</string>
+    <!-- no translation found for app_lock_feature_label (5968670905558721666) -->
+    <skip />
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Přidat zámek obrazovky"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Zámek obrazovky může být PIN, gesto nebo heslo. Budete ho používat k odemknutí zařízení a přístupu k uzamčeným aplikacím."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Nejprve přidejte zámek obrazovky"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"Aplikace <xliff:g id="APP_NAME">%1$s</xliff:g> je zamčená"</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"Aplikaci <xliff:g id="APP_NAME">%1$s</xliff:g> nelze zamknout"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"Zámek aplikace byl odstraněn"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Do aplikace <xliff:g id="APP_NAME">%1$s</xliff:g> bude přidán zámek"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Zámek bude z aplikace <xliff:g id="APP_NAME">%1$s</xliff:g> odstraněn"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Tato aplikace je chráněna zámkem aplikace"</string>
+    <!-- no translation found for locked_app_biometric_prompt_desc_one_app (8866403918321403469) -->
+    <skip />
+    <!-- no translation found for locked_app_biometric_prompt_desc_two_apps (7882184246013717905) -->
+    <skip />
+    <!-- no translation found for locked_app_biometric_prompt_desc_three_apps (3590677738674355237) -->
+    <skip />
+    <!-- no translation found for locked_app_biometric_prompt_desc_four_or_more_apps (4843581760325558789) -->
+    <skip />
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Pokud chcete aplikaci na tomto displeji používat, nejprve na druhém zařízení ověřte svou totožnost"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Přidat do aplikace <xliff:g id="APP_NAME">%1$s</xliff:g> zámek?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Z bezpečnostních důvodů máte k této aplikaci přístup jen vy pomocí kódu PIN"</string>
@@ -2763,7 +2768,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Aplikace je pozastavena"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Dnes na tomto zařízení bylo dosaženo časového limitu pro aplikaci <xliff:g id="APP_NAME">%1$s</xliff:g>. Tento limit nastavili rodiče a zítra se začne odpočítávat znovu."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Zobrazit limity aplikací"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"Limit pro aplikaci <xliff:g id="APP_NAME">%2$s</xliff:g> je <xliff:g id="TIME_LIMIT">%1$d</xliff:g> min"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"Aplikace <xliff:g id="APP_NAME">%1$s</xliff:g> se brzy pozastaví"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Zbývá <xliff:g id="TIME_LEFT">%1$d</xliff:g> min"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Odesílat ostatním"</string>
@@ -2779,51 +2785,29 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Synchronizace režimu Nerušit"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Nerušit"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Synchronizováno z vašeho zařízení v okolí"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"Pracuji na automatizaci úkolu v zařízení <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> automatizuje <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Ukončit úkol"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Odpojeno od zařízení <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Automatizace obrazovky mezi zařízeními"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Zkopírováno do synchronizovaných zařízení"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Aplikace vložila data ze zařízení <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"Aplikace <xliff:g id="APP_NAME">%1$s</xliff:g> vložila data ze zařízení <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
-    <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
-    <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Stav obchodu se změnil"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Tento obchod s aplikacemi už není zaregistrován v systému Android. "<a href="https://support.google.com/android">"Další informace"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Upozornění"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Tato aplikace má oprávnění instalovat a spravovat aplikace na vašem zařízení."</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Instalace aplikací z nedůvěryhodných zdrojů může ohrozit vaše zařízení a data. Preference můžete kdykoli změnit v "<annotation id="settings_link">"nastavení"</annotation>"."</string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"Zavřít"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Tato aplikace je nyní zaregistrovaným obchodem s aplikacemi"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Tento obchod s aplikacemi je zaregistrován v systému Android a může instalovat a spravovat aplikace na vašem zařízení"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Veškeré kontroly, stahování a aktualizace aplikací spravuje vývojář %1$s."</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Veškeré kontroly, stahování a aktualizace aplikací spravuje vývojář."</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Další informace"</a>" o registrovaných obchodech s aplikacemi"</string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"Zobrazit smluvní podmínky, zásady a podporu obchodu"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Rozumím"</string>
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Zabezpečení a ochrana soukromí"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Data proaktivní pomoci"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Proaktivní pomoc je zapnutá, data z vašich aplikací se sdílejí s aplikací <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> za účelem návrhů"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Už nezobrazovat"</string>
 </resources>

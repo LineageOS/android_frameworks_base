@@ -419,10 +419,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"ডিসপ্লের একটি স্ক্রিনশট নিতে পারেন।"</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"প্রিভিউ, <xliff:g id="DREAM_NAME">%1$s</xliff:g>"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"বাতিল করুন"</string>
-    <!-- no translation found for permlab_startActivitiesOnLoginScreen (6582886820903958481) -->
-    <skip />
-    <!-- no translation found for permdesc_startActivitiesOnLoginScreen (597018434377314126) -->
-    <skip />
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"লগ-ইন স্ক্রিনে অ্যাক্টিভিটি চালু করুন"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"অ্যাপটিকে লগ-ইন স্ক্রিনে অ্যাক্টিভিটি লঞ্চ করার অনুমতি দেয় (একটি নিউট্রাল স্পেস যা একটি ডেডিকেটেড লগ-ইন মেনু হোস্ট করে; এটি লক স্ক্রিন বা ইউজার সুইচারের থেকে আলাদা)।"</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"স্ট্যাটাস বার নিষ্ক্রিয় অথবা সংশোধন করে"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"অ্যাপ্লিকেশনকে স্ট্যাটাস বার অক্ষম করতে এবং সিস্টেম আইকনগুলি সরাতে দেয়৷"</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"স্থিতি দন্ডে থাকুন"</string>
@@ -2190,17 +2188,19 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> এখন উপলভ্য নয়। এই অ্যাপটিকে <xliff:g id="APP_NAME_1">%2$s</xliff:g> অ্যাপ ম্যানেজ করে।"</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"আরও জানুন"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"অ্যাপ আবার চালু করুন"</string>
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"অ্যাপ লক"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"\'স্ক্রিন লক\' যোগ করুন"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"আপনার স্ক্রিন লক পিন, প্যাটার্ন বা পাসওয়ার্ড হতে পারে। আপনার ডিভাইস আনলক করতে এবং লক করা অ্যাপ অ্যাক্সেস করতে এটি ব্যবহার করবেন।"</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"প্রথমে স্ক্রিন লক যোগ করুন"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> লক করা হয়েছে"</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"<xliff:g id="APP_NAME">%1$s</xliff:g> লক করা যাচ্ছে না"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"অ্যাপ লক সরানো হয়েছে"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"<xliff:g id="APP_NAME">%1$s</xliff:g>-এ অ্যাপ লক যোগ করা হবে"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"<xliff:g id="APP_NAME">%1$s</xliff:g> থেকে অ্যাপ লক সরানো হবে"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"এই অ্যাপ, অ্যাপ লকের মাধ্যমে সুরক্ষিত"</string>
+    <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"এই অ্যাপ, অ্যাপ লক দিয়ে সুরক্ষিত করা হয়েছে"</string>
+    <string name="locked_app_biometric_prompt_desc_two_apps" msgid="7882184246013717905">"<xliff:g id="APP1">%1$s</xliff:g> ও <xliff:g id="APP2">%2$s</xliff:g> অ্যাপ লক দিয়ে সুরক্ষিত করা হয়েছে"</string>
+    <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"<xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> ও <xliff:g id="APP3">%3$s</xliff:g> অ্যাপ লক দিয়ে সুরক্ষিত করা হয়েছে"</string>
+    <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{{app1}, {app2}, {app3} ও অন্যান্য #টি অ্যাপ, অ্যাপ লক দিয়ে সুরক্ষিত করা হয়েছে}one{{app1}, {app2}, {app3} ও অন্যান্য #টি অ্যাপ, অ্যাপ লক দিয়ে সুরক্ষিত করা হয়েছে}other{{app1}, {app2}, {app3} ও অন্যান্য #টি অ্যাপ, অ্যাপ লক দিয়ে সুরক্ষিত করা হয়েছে}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"এই ডিসপ্লেতে অ্যাপ অ্যাক্সেস করতে, প্রথমে আপনার অন্য ডিভাইসে নিজের পরিচয় যাচাই করুন"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"<xliff:g id="APP_NAME">%1$s</xliff:g>-এ অ্যাপ লক যোগ করবেন?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"নিরাপত্তার জন্য, শুধুমাত্র আপনিই নিজের পিন ব্যবহার করে এই অ্যাপ অ্যাক্সেস করতে পারবেন"</string>
@@ -2761,7 +2761,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"অ্যাপ পজ করা হয়েছে"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"তুমি আজ এই ডিভাইসে <xliff:g id="APP_NAME">%1$s</xliff:g> ব্যবহারের চূড়ান্ত নির্ধারিত সময়সীমায় পৌঁছে গেছো। এই সীমা তোমার অভিভাবক সেট করেছেন এবং আগামীকাল তা আবার শুরু হবে।"</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"অ্যাপ ব্যবহার করার সময়সীমা দেখুন"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"<xliff:g id="APP_NAME">%2$s</xliff:g> অ্যাপের জন্য <xliff:g id="TIME_LIMIT">%1$d</xliff:g> মিনিট সময়সীমা সেট করা হয়েছে"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> শীঘ্রই পজ করা হবে"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> মিনিট বাকি আছে"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"অন্যদের সাথে কাস্ট করুন"</string>
@@ -2777,51 +2778,29 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"\'বিরক্ত করবে না\' সেটিংস সিঙ্ক করে"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"বিরক্ত করবে না"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"আপনার আশেপাশের ডিভাইস থেকে সিঙ্ক করা হয়েছে"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>-এ টাস্ক অটোমেট করার জন্য কাজ করা হচ্ছে"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g>, <xliff:g id="APP_LIST">%2$s</xliff:g> অটোমেট করছে"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"টাস্ক থামান"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> থেকে ডিসকানেক্ট করা হয়েছে"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"ক্রস-ডিভাইস স্ক্রিন অটোমেশন"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"আপনার সিঙ্ক করা ডিভাইসে কপি করা হয়েছে"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> থেকে পেস্ট করেছে"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g><xliff:g id="DEVICE_NAME">%2$s</xliff:g> থেকে পেস্ট করেছে"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
-    <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
-    <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"স্টোরের স্ট্যাটাস পরিবর্তন করা হয়েছে"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"এই অ্যাপ স্টোরটি আর Android-এ রেজিস্টার করা নেই। "<a href="https://support.google.com/android">"আরও জানুন"</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"মনে রাখবেন"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"আপনার ডিভাইসে অ্যাপ ইনস্টল ও ম্যানেজ করার অনুমতি রয়েছে এই অ্যাপের।"</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"বিশ্বস্ত নয় এমন সোর্স থেকে অ্যাপ ইনস্টল করলে আপনার ডিভাইস ও ডেটা ঝুঁকির মধ্যে পড়তে পারে। আপনি "<annotation id="settings_link">"সেটিংস"</annotation>" থেকে নিজের পছন্দ আপডেট করতে পারবেন"</string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"বন্ধ করুন"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"এই অ্যাপটি এখন একটি রেজিস্টার করা অ্যাপ স্টোর"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"এই অ্যাপ স্টোরটি Android-এ রেজিস্টার করা আছে এবং আপনার ডিভাইসে অ্যাপ ইনস্টল ও ম্যানেজ করতে পারবে"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"অ্যাপের সমস্ত রিভিউ, ডাউনলোড ও আপডেট ডেভেলপার %1$s ম্যানেজ করেন।"</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"অ্যাপের সমস্ত রিভিউ, ডাউনলোড ও আপডেট ডেভেলপার ম্যানেজ করেন।"</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"রেজিস্টার করা অ্যাপ স্টোর সম্পর্কে "<a href="https://support.google.com/android">"আরও জানুন"</a></string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"স্টোরের শর্তাবলী, নীতি ও সহায়তা দেখুন"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"বুঝেছি"</string>
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"নিরাপত্তা এবং গোপনীয়তা"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"প্রোঅ্যাক্টিভ অ্যাসিস্ট্যান্স ডেটা"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"প্রোঅ্যাক্টিভ অ্যাসিস্ট্যান্স চালু আছে, সাজেশন দেওয়ার জন্য আপনার অ্যাপ থেকে ডেটা <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g>-এর সাথে শেয়ার করা হচ্ছে"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"আর দেখতে চাই না"</string>
 </resources>

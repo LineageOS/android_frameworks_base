@@ -2189,6 +2189,7 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"Апликација <xliff:g id="APP_NAME_0">%1$s</xliff:g> тренутно није доступна. <xliff:g id="APP_NAME_1">%2$s</xliff:g> управља доступношћу."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Сазнајте више"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Опозови паузирање апликације"</string>
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"Закључавање апликација"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Додај откључавање екрана"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Екран може да се откључа помоћу PIN-а, шаблона или лозинке. Њих користите за откључавање уређаја и приступ закључаним апликацијама."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Прво додајте откључавање екрана"</string>
@@ -2197,7 +2198,10 @@
     <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"Закључавање апликација је уклоњено"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Закључавање апликација ће бити додато у апликацију <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Закључавање апликација ће бити уклоњено из апликације <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Ова апликација је заштићена закључавањем апликација"</string>
+    <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"Ова апликација је заштићена закључавањем апликација"</string>
+    <string name="locked_app_biometric_prompt_desc_two_apps" msgid="7882184246013717905">"Апликације <xliff:g id="APP1">%1$s</xliff:g> и <xliff:g id="APP2">%2$s</xliff:g> су заштићене закључавањем апликација"</string>
+    <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"Апликације <xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> и <xliff:g id="APP3">%3$s</xliff:g> су заштићене закључавањем апликација"</string>
+    <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{{app1}, {app2}, {app3} и још # апликација су заштићене закључавањем апликација}one{{app1}, {app2}, {app3} и још # апликација су заштићене закључавањем апликација}few{{app1}, {app2}, {app3} и још # апликације су заштићене закључавањем апликација}other{{app1}, {app2}, {app3} и још # апликација су заштићене закључавањем апликација}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Да бисте приступили апликацији на овом екрану, прво потврдите идентитет на другом уређају"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Желите да додате закључавање апликације за апликацију <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Ради ваше безбедности, само ви можете да приступите овој апликацији помоћу PIN-а"</string>
@@ -2758,7 +2762,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Апликација је паузирана"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Достигао/ла си временско ограничење за апликацију <xliff:g id="APP_NAME">%1$s</xliff:g> данас на овом уређају. Ово ограничење је подесио родитељ и поново ћеш моћи да користиш апликацију сутра."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Прикажи ограничења апликација"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"Ограничење од <xliff:g id="TIME_LIMIT">%1$d</xliff:g> мин подешено је за <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> ће се ускоро паузирати"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Још <xliff:g id="TIME_LEFT">%1$d</xliff:g> мин"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Пребацуј на друге"</string>
@@ -2795,12 +2800,8 @@
     <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Сазнајте више"</a>" о регистрованим продавницама апликација"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Прегледајте услове, смернице и подршку за продавницу"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Важи"</string>
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Безбедност и приватност"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Подаци проактивне помоћи"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Проактивна помоћ је укључена, подаци из апликација се деле са услугом <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> ради предлога"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Не приказуј поново"</string>
 </resources>
