@@ -21,7 +21,6 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
-import android.app.personalcontext.understander.ContextUnderstanderService;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -287,7 +286,8 @@ public class UnderstanderSettings {
     /**
      * Finds the personal context understander component associated with a package and returns its
      * component name. If multiple understander services are found in the package, the first one is
-     * returned.
+     * returned (the system enforces a guarantee that there is at most one understander per
+     * package).
      *
      * @param packageName The package name of the application.
      * @return the ComponentName of the understander service, or {@code null} if none is specified
@@ -302,7 +302,7 @@ public class UnderstanderSettings {
         }
         PackageManager pm = mContext.getPackageManager();
         Intent intent = new Intent(
-                ContextUnderstanderService.SERVICE_INTERFACE);
+                PersonalContextManager.CONTEXT_UNDERSTANDER_SERVICE_INTERFACE);
         intent.setPackage(packageName);
         List<ResolveInfo> services = pm.queryIntentServices(intent, 0);
         if (services == null || services.isEmpty()) {

@@ -910,6 +910,15 @@ package android.app.people {
 
 }
 
+package android.app.personalcontext {
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class PersonalContextManager {
+    method public int getPersonalContextModeEnabledDefault();
+    method @RequiresPermission(android.Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS) public void setPersonalContextModeEnabledDefault(int);
+  }
+
+}
+
 package android.app.personalcontext.hint {
 
   @FlaggedApi("android.service.personalcontext.public_apis") public interface AugmentedAutofillProxy {

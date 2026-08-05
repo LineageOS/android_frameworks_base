@@ -22,7 +22,8 @@ import android.os.ParcelUuid;
 import android.app.personalcontext.PersonalContextManagerMetadata;
 import android.app.personalcontext.RenderToken;
 import android.app.personalcontext.Token;
-import android.app.personalcontext.embedded.InsightSurfaceClientInfo;
+// TODO(b/542792380): Remove service dependency on InsightSurfaceClientInfo.
+import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.app.personalcontext.hint.PublishedContextHintWrapper;
 import android.app.personalcontext.hint.ContextHintWrapper;
 import android.app.personalcontext.insight.ContextInsightWrapper;
