@@ -94,6 +94,7 @@ import android.view.ViewConfiguration;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
+import com.android.media.mediasession.flags.Flags;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.Watchdog;
@@ -2506,9 +2507,11 @@ public class MediaSessionService extends SystemService implements Monitor {
                                     direction = AudioManager.ADJUST_TOGGLE_MUTE;
                                     break;
                             }
+                            boolean useSuggested =
+                                    Flags.useSuggestForControllerActivityHwVolAdjust();
                             record.adjustVolume(packageName, opPackageName, pid, uid,
                                     true /* asSystemService */, direction,
-                                    AudioManager.FLAG_SHOW_UI, false /* useSuggested */);
+                                    AudioManager.FLAG_SHOW_UI, useSuggested);
                             break;
                         }
 
@@ -2516,8 +2519,10 @@ public class MediaSessionService extends SystemService implements Monitor {
                             final int flags =
                                     AudioManager.FLAG_PLAY_SOUND | AudioManager.FLAG_VIBRATE
                                             | AudioManager.FLAG_FROM_KEY;
+                            boolean useSuggested =
+                                    Flags.useSuggestForControllerActivityHwVolAdjust();
                             record.adjustVolume(packageName, opPackageName, pid, uid,
-                                    true /* asSystemService */, 0, flags, false /* useSuggested */);
+                                    true /* asSystemService */, 0, flags, useSuggested);
                         }
                     }
                 }
