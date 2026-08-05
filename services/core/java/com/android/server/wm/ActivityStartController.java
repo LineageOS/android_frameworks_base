@@ -449,6 +449,8 @@ public class ActivityStartController {
                 // Don't modify the client's object!
                 intent = new Intent(intent);
 
+                final int requestHash = System.identityHashCode(intent);
+
                 // Remove existing mismatch flag so it can be properly updated later
                 intent.removeExtendedFlags(Intent.EXTENDED_FLAG_FILTER_MISMATCH);
 
@@ -492,7 +494,7 @@ public class ActivityStartController {
                                             aInfo.applicationInfo.packageName,
                                             UserHandle.getUserId(aInfo.getUid()),
                                             aInfo.requireContentUriPermissionFromCaller,
-                                            aInfo.hashCode());
+                                            requestHash);
                             resolvedCallerInfo = ActivityCallerState.computeCallerInfo(mService,
                                     intent, filterCallingUid, mService.mContext.getPackageManager()
                                             .getNameForUid(filterCallingUid),
@@ -520,17 +522,29 @@ public class ActivityStartController {
                         return START_CANCELED;
                     }
 
-                    if (creatorUid != DEFAULT_INTENT_CREATOR_UID) {
+                    if (creatorUid != DEFAULT_INTENT_CREATOR_UID && intentGrants != null) {
                         try {
                             NeededUriGrants creatorIntentGrants = mSupervisor.mService.mUgmInternal
                                     .checkGrantUriPermissionFromIntent(intent, creatorUid,
                                             aInfo.applicationInfo.packageName,
-                                            UserHandle.getUserId(aInfo.getUid()));
-                            // Only both calling UID and creator UID has permission to grant uri,
-                            // then we grant uri permission to intentGrants. Otherwise, we clear
-                            // intentGrants.
-                            if (intentGrants == null || creatorIntentGrants == null) {
-                                intentGrants = null;
+                                            UserHandle.getUserId(aInfo.getUid()),
+                                            aInfo.requireContentUriPermissionFromCaller,
+                                            requestHash);
+                            // Only URIs common to both the calling UID and creator UID are granted.
+                            if (android.security.Flags.fixIntentRedirectUriGrantIntersection()) {
+                                if (intentGrants.retainAll(creatorIntentGrants)) {
+                                    NeededUriGrants.logStrippedUriGrants(
+                                            aInfo.applicationInfo.packageName, aInfo.getUid(),
+                                            creatorUid, creatorPackage,
+                                            filterCallingUid, callingPackage);
+                                }
+                                if (intentGrants.isEmpty()) {
+                                    intentGrants = null;
+                                }
+                            } else {
+                                if (creatorIntentGrants == null) {
+                                    intentGrants = null;
+                                }
                             }
                         } catch (SecurityException securityException) {
                             ActivityStarter.logAndThrowExceptionForIntentRedirect(mService.mContext,
@@ -553,6 +567,7 @@ public class ActivityStartController {
                         ? options
                         : bottomOptions;
                 starters[i] = obtainStarter(intent, reason)
+                        .setRequestHashCode(requestHash)
                         .setIntentGrants(intentGrants)
                         .setResolvedCallerInfo(resolvedCallerInfo)
                         .setCaller(caller)
