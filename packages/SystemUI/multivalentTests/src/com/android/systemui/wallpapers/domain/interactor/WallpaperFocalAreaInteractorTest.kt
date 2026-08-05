@@ -46,7 +46,6 @@ import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
-import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
@@ -56,7 +55,7 @@ import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.enableSplitShade
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
-import com.android.systemui.testKosmos
+import com.android.systemui.testKosmosNew
 import com.android.systemui.wallpapers.data.repository.wallpaperFocalAreaRepository
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -75,23 +74,22 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 class WallpaperFocalAreaInteractorTest : SysuiTestCase() {
 
-    private val kosmos = testKosmos().useUnconfinedTestDispatcher()
+    private val kosmos = testKosmosNew()
     private lateinit var mockedResources: Resources
     private var wallpaperInteractorSpy: WallpaperInteractor = spy(kosmos.wallpaperInteractorFaked)
 
-    private val Kosmos.underTest by
-        Kosmos.Fixture {
-            WallpaperFocalAreaInteractor(
-                context = mockedContext,
-                wallpaperFocalAreaRepository = wallpaperFocalAreaRepository,
-                shadeModeInteractor = shadeModeInteractor,
-                smartspaceInteractor = keyguardSmartspaceInteractor,
-                keyguardTransitionInteractor = keyguardTransitionInteractor,
-                sceneInteractor = sceneInteractor,
-                backgroundScope = backgroundScope,
-                wallpaperInteractor = wallpaperInteractorSpy,
-            )
-        }
+    private val Kosmos.underTest by Kosmos.Fixture {
+        WallpaperFocalAreaInteractor(
+            context = mockedContext,
+            wallpaperFocalAreaRepository = wallpaperFocalAreaRepository,
+            shadeModeInteractor = shadeModeInteractor,
+            smartspaceInteractor = keyguardSmartspaceInteractor,
+            keyguardTransitionInteractor = keyguardTransitionInteractor,
+            sceneInteractor = sceneInteractor,
+            backgroundScope = backgroundScope,
+            wallpaperInteractor = wallpaperInteractorSpy,
+        )
+    }
 
     @Before
     fun setup() {
@@ -120,23 +118,22 @@ class WallpaperFocalAreaInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun focalAreaBounds_noNotifications_noSmartspaceCard_inHandheldDevices() =
-        kosmos.runTest {
-            setupHandheldDevice()
-            val bounds by collectLastValue(underTest.wallpaperFocalAreaBounds)
-            enableSingleShade()
-            setTestFocalAreaBounds(
-                shortcutAbsoluteTop = 1800F,
-                notificationDefaultTop = 400F,
-                notificationStackAbsoluteBottom = 400F,
-                smallClockViewBottom = 400F,
-                smartspaceCardBottom = 400F,
-                smartspaceVisibility = INVISIBLE,
-            )
+    fun focalAreaBounds_noNotifications_noSmartspaceCard_inHandheldDevices() = kosmos.runTest {
+        setupHandheldDevice()
+        val bounds by collectLastValue(underTest.wallpaperFocalAreaBounds)
+        enableSingleShade()
+        setTestFocalAreaBounds(
+            shortcutAbsoluteTop = 1800F,
+            notificationDefaultTop = 400F,
+            notificationStackAbsoluteBottom = 400F,
+            smallClockViewBottom = 400F,
+            smartspaceCardBottom = 400F,
+            smartspaceVisibility = INVISIBLE,
+        )
 
-            assertThat(bounds?.top).isEqualTo(700F)
-            assertThat(bounds?.bottom).isEqualTo(1400F)
-        }
+        assertThat(bounds?.top).isEqualTo(700F)
+        assertThat(bounds?.bottom).isEqualTo(1400F)
+    }
 
     @Test
     fun focalAreaBelowNotifs_hasNotifications_noSmartspaceCard_inHandheldDevices() =
@@ -176,23 +173,22 @@ class WallpaperFocalAreaInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun focalAreaBelowNotifs_hasNotifcations_hasSmartspaceCard_inHandheldDevice() =
-        kosmos.runTest {
-            setupHandheldDevice()
-            val bounds by collectLastValue(underTest.wallpaperFocalAreaBounds)
-            enableSingleShade()
-            setTestFocalAreaBounds(
-                shortcutAbsoluteTop = 1800F,
-                notificationDefaultTop = 400F,
-                notificationStackAbsoluteBottom = 1000F,
-                smallClockViewBottom = 400F,
-                smartspaceCardBottom = 600F,
-                smartspaceVisibility = VISIBLE,
-            )
+    fun focalAreaBelowNotifs_hasNotifcations_hasSmartspaceCard_inHandheldDevice() = kosmos.runTest {
+        setupHandheldDevice()
+        val bounds by collectLastValue(underTest.wallpaperFocalAreaBounds)
+        enableSingleShade()
+        setTestFocalAreaBounds(
+            shortcutAbsoluteTop = 1800F,
+            notificationDefaultTop = 400F,
+            notificationStackAbsoluteBottom = 1000F,
+            smallClockViewBottom = 400F,
+            smartspaceCardBottom = 600F,
+            smartspaceVisibility = VISIBLE,
+        )
 
-            assertThat(bounds?.top).isEqualTo(1000F)
-            assertThat(bounds?.bottom).isEqualTo(1400F)
-        }
+        assertThat(bounds?.top).isEqualTo(1000F)
+        assertThat(bounds?.bottom).isEqualTo(1400F)
+    }
 
     @Test
     @DisableFlags(FLAG_DUAL_SHADE)
@@ -264,75 +260,71 @@ class WallpaperFocalAreaInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun onTapInFocalBounds_sendTapPosition() =
-        kosmos.runTest {
-            setupHandheldDevice()
-            enableSingleShade()
-            underTest.sendTapPosition(750F, 750F)
-            verify(wallpaperInteractorSpy).sendTapPosition(PointF(625F, 875F))
-        }
+    fun onTapInFocalBounds_sendTapPosition() = kosmos.runTest {
+        setupHandheldDevice()
+        enableSingleShade()
+        underTest.sendTapPosition(750F, 750F)
+        verify(wallpaperInteractorSpy).sendTapPosition(PointF(625F, 875F))
+    }
 
     @Test
-    fun shouldNotCollectFocalArea_notHasFocalArea() =
-        kosmos.runTest {
-            val shouldCollectFocalArea by collectLastValue(underTest.shouldCollectFocalArea)
-            assertThat(shouldCollectFocalArea).isTrue()
-            fakeWallpaperRepository.setShouldSendFocalArea(false)
-            assertThat(shouldCollectFocalArea).isFalse()
-        }
+    fun shouldNotCollectFocalArea_notHasFocalArea() = kosmos.runTest {
+        val shouldCollectFocalArea by collectLastValue(underTest.shouldCollectFocalArea)
+        assertThat(shouldCollectFocalArea).isTrue()
+        fakeWallpaperRepository.setShouldSendFocalArea(false)
+        assertThat(shouldCollectFocalArea).isFalse()
+    }
 
     @Test
-    fun shouldCollectFocalBounds_onReboot() =
-        kosmos.runTest {
-            val shouldCollectFocalArea by collectLastValue(underTest.shouldCollectFocalArea)
-            assertThat(shouldCollectFocalArea).isTrue()
-        }
+    fun shouldCollectFocalBounds_onReboot() = kosmos.runTest {
+        val shouldCollectFocalArea by collectLastValue(underTest.shouldCollectFocalArea)
+        assertThat(shouldCollectFocalArea).isTrue()
+    }
 
     @Test
     @DisableSceneContainer
-    fun shouldNotSendBounds_whenGoingFromLockscreenToGone() =
-        kosmos.runTest {
-            val shouldCollectFocalArea by collectLastValue(underTest.shouldCollectFocalArea)
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                listOf(
-                    TransitionStep(
-                        transitionState = TransitionState.STARTED,
-                        from = KeyguardState.OFF,
-                        to = LOCKSCREEN,
-                    ),
-                    TransitionStep(
-                        transitionState = TransitionState.FINISHED,
-                        from = KeyguardState.OFF,
-                        to = LOCKSCREEN,
-                    ),
+    fun shouldNotSendBounds_whenGoingFromLockscreenToGone() = kosmos.runTest {
+        val shouldCollectFocalArea by collectLastValue(underTest.shouldCollectFocalArea)
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            listOf(
+                TransitionStep(
+                    transitionState = TransitionState.STARTED,
+                    from = KeyguardState.OFF,
+                    to = LOCKSCREEN,
                 ),
-                testScope,
-            )
-            assertThat(shouldCollectFocalArea).isTrue()
+                TransitionStep(
+                    transitionState = TransitionState.FINISHED,
+                    from = KeyguardState.OFF,
+                    to = LOCKSCREEN,
+                ),
+            ),
+            testScope,
+        )
+        assertThat(shouldCollectFocalArea).isTrue()
 
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                listOf(
-                    TransitionStep(
-                        transitionState = TransitionState.STARTED,
-                        from = LOCKSCREEN,
-                        to = GONE,
-                    )
-                ),
-                testScope,
-            )
-            assertThat(shouldCollectFocalArea).isFalse()
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                listOf(
-                    TransitionStep(
-                        transitionState = TransitionState.FINISHED,
-                        from = LOCKSCREEN,
-                        to = GONE,
-                    )
-                ),
-                testScope,
-            )
-            assertThat(shouldCollectFocalArea).isFalse()
-        }
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            listOf(
+                TransitionStep(
+                    transitionState = TransitionState.STARTED,
+                    from = LOCKSCREEN,
+                    to = GONE,
+                )
+            ),
+            testScope,
+        )
+        assertThat(shouldCollectFocalArea).isFalse()
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            listOf(
+                TransitionStep(
+                    transitionState = TransitionState.FINISHED,
+                    from = LOCKSCREEN,
+                    to = GONE,
+                )
+            ),
+            testScope,
+        )
+        assertThat(shouldCollectFocalArea).isFalse()
+    }
 
     @Test
     @DisableSceneContainer
@@ -384,115 +376,104 @@ class WallpaperFocalAreaInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_SCENE_CONTAINER, FLAG_DUAL_SHADE)
-    fun shouldNotCollectFocalArea_isIdleInLockscreenWithDualShadeOverlays() =
-        kosmos.runTest {
-            enableDualShade()
-            val shouldCollectFocalArea by collectLastValue(underTest.shouldCollectFocalArea)
-            sceneInteractor.changeScene(toScene = Scenes.Lockscreen, loggingReason = "test")
-            sceneInteractor.setTransitionState(flowOf(Idle(Scenes.Lockscreen)))
-            assertThat(shouldCollectFocalArea).isTrue()
+    fun shouldNotCollectFocalArea_isIdleInLockscreenWithDualShadeOverlays() = kosmos.runTest {
+        enableDualShade()
+        val shouldCollectFocalArea by collectLastValue(underTest.shouldCollectFocalArea)
+        sceneInteractor.changeScene(toScene = Scenes.Lockscreen, loggingReason = "test")
+        sceneInteractor.setTransitionState(flowOf(Idle(Scenes.Lockscreen)))
+        assertThat(shouldCollectFocalArea).isTrue()
 
-            sceneInteractor.showOverlay(
-                overlay = Overlays.QuickSettingsShade,
-                loggingReason = "test",
-            )
-            sceneInteractor.setTransitionState(
-                flowOf(Idle(Scenes.Lockscreen, setOf(Overlays.QuickSettingsShade)))
-            )
-            assertThat(shouldCollectFocalArea).isFalse()
+        sceneInteractor.showOverlay(overlay = Overlays.QuickSettingsShade, loggingReason = "test")
+        sceneInteractor.setTransitionState(
+            flowOf(Idle(Scenes.Lockscreen, setOf(Overlays.QuickSettingsShade)))
+        )
+        assertThat(shouldCollectFocalArea).isFalse()
 
-            sceneInteractor.hideOverlay(
-                overlay = Overlays.QuickSettingsShade,
-                loggingReason = "test",
-            )
-            sceneInteractor.setTransitionState(flowOf(Idle(Scenes.Lockscreen)))
+        sceneInteractor.hideOverlay(overlay = Overlays.QuickSettingsShade, loggingReason = "test")
+        sceneInteractor.setTransitionState(flowOf(Idle(Scenes.Lockscreen)))
 
-            assertThat(shouldCollectFocalArea).isTrue()
-        }
+        assertThat(shouldCollectFocalArea).isTrue()
+    }
 
     @Test
     @DisableSceneContainer
-    fun shouldSendBounds_onLockscreen() =
-        kosmos.runTest {
-            val shouldCollectFocalArea by collectLastValue(underTest.shouldCollectFocalArea)
-            assertThat(shouldCollectFocalArea).isTrue()
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                listOf(TransitionStep(transitionState = TransitionState.STARTED, to = LOCKSCREEN)),
-                testScope,
-            )
-            assertThat(shouldCollectFocalArea).isTrue()
-        }
+    fun shouldSendBounds_onLockscreen() = kosmos.runTest {
+        val shouldCollectFocalArea by collectLastValue(underTest.shouldCollectFocalArea)
+        assertThat(shouldCollectFocalArea).isTrue()
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            listOf(TransitionStep(transitionState = TransitionState.STARTED, to = LOCKSCREEN)),
+            testScope,
+        )
+        assertThat(shouldCollectFocalArea).isTrue()
+    }
 
     @Test
     @EnableSceneContainer
-    fun shouldCollectFocalArea_isIdleInLockscreen() =
-        kosmos.runTest {
-            val shouldCollectFocalArea by collectLastValue(underTest.shouldCollectFocalArea)
-            sceneInteractor.changeScene(toScene = Scenes.Lockscreen, loggingReason = "test")
-            assertThat(shouldCollectFocalArea).isTrue()
-        }
+    fun shouldCollectFocalArea_isIdleInLockscreen() = kosmos.runTest {
+        val shouldCollectFocalArea by collectLastValue(underTest.shouldCollectFocalArea)
+        sceneInteractor.changeScene(toScene = Scenes.Lockscreen, loggingReason = "test")
+        assertThat(shouldCollectFocalArea).isTrue()
+    }
 
     @Test
     @EnableSceneContainer
-    fun shouldNotCollectFocalArea_transitioningFromLockscreen() =
-        kosmos.runTest {
-            val shouldCollectFocalArea by collectLastValue(underTest.shouldCollectFocalArea)
-            sceneInteractor.setTransitionState(flowOf(Idle(currentScene = Scenes.Lockscreen)))
-            assertThat(shouldCollectFocalArea).isTrue()
+    fun shouldNotCollectFocalArea_transitioningFromLockscreen() = kosmos.runTest {
+        enableSingleShade()
+        val shouldCollectFocalArea by collectLastValue(underTest.shouldCollectFocalArea)
+        sceneInteractor.setTransitionState(flowOf(Idle(currentScene = Scenes.Lockscreen)))
+        assertThat(shouldCollectFocalArea).isTrue()
 
-            sceneInteractor.setTransitionState(
-                flowOf(
-                    Transition(
-                        fromScene = Scenes.Lockscreen,
-                        toScene = Scenes.Shade,
-                        currentScene = flowOf(Scenes.Lockscreen),
-                        progress = flowOf(0.5f),
-                        isInitiatedByUserInput = false,
-                        isUserInputOngoing = flowOf(false),
-                    )
+        sceneInteractor.setTransitionState(
+            flowOf(
+                Transition(
+                    fromScene = Scenes.Lockscreen,
+                    toScene = Scenes.Shade,
+                    currentScene = flowOf(Scenes.Lockscreen),
+                    progress = flowOf(0.5f),
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
                 )
             )
-            assertThat(shouldCollectFocalArea).isFalse()
-        }
+        )
+        assertThat(shouldCollectFocalArea).isFalse()
+    }
 
     @Test
     @EnableSceneContainer
-    fun shouldNotCollectFocalArea_transitioningFromShadeToLockscreen() =
-        kosmos.runTest {
-            val shouldCollectFocalArea by collectLastValue(underTest.shouldCollectFocalArea)
-            sceneInteractor.setTransitionState(flowOf(Idle(currentScene = Scenes.Shade)))
-            assertThat(shouldCollectFocalArea).isFalse()
+    fun shouldNotCollectFocalArea_transitioningFromShadeToLockscreen() = kosmos.runTest {
+        enableSingleShade()
+        val shouldCollectFocalArea by collectLastValue(underTest.shouldCollectFocalArea)
+        sceneInteractor.setTransitionState(flowOf(Idle(currentScene = Scenes.Shade)))
+        assertThat(shouldCollectFocalArea).isFalse()
 
-            sceneInteractor.setTransitionState(
-                flowOf(
-                    Transition(
-                        fromScene = Scenes.Shade,
-                        toScene = Scenes.Lockscreen,
-                        currentScene = flowOf(Scenes.Shade),
-                        progress = flowOf(0.5f),
-                        isInitiatedByUserInput = false,
-                        isUserInputOngoing = flowOf(false),
-                    )
+        sceneInteractor.setTransitionState(
+            flowOf(
+                Transition(
+                    fromScene = Scenes.Shade,
+                    toScene = Scenes.Lockscreen,
+                    currentScene = flowOf(Scenes.Shade),
+                    progress = flowOf(0.5f),
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
                 )
             )
-            assertThat(shouldCollectFocalArea).isFalse()
-        }
+        )
+        assertThat(shouldCollectFocalArea).isFalse()
+    }
 
     @Test
-    fun lockscreenWallpaperNotHasFocalAreaTarget_hasFocalAreaIsTrue() =
-        kosmos.runTest {
-            val hasFocalArea by collectLastValue(underTest.hasFocalArea)
-            fakeWallpaperRepository.setShouldSendFocalArea(true)
-            assertThat(hasFocalArea).isTrue()
-        }
+    fun lockscreenWallpaperNotHasFocalAreaTarget_hasFocalAreaIsTrue() = kosmos.runTest {
+        val hasFocalArea by collectLastValue(underTest.hasFocalArea)
+        fakeWallpaperRepository.setShouldSendFocalArea(true)
+        assertThat(hasFocalArea).isTrue()
+    }
 
     @Test
-    fun lockscreenWallpaperHasFocalAreaTarget_hasFocalAreaIsFalse() =
-        kosmos.runTest {
-            val hasFocalArea by collectLastValue(underTest.hasFocalArea)
-            fakeWallpaperRepository.setShouldSendFocalArea(false)
-            assertThat(hasFocalArea).isFalse()
-        }
+    fun lockscreenWallpaperHasFocalAreaTarget_hasFocalAreaIsFalse() = kosmos.runTest {
+        val hasFocalArea by collectLastValue(underTest.hasFocalArea)
+        fakeWallpaperRepository.setShouldSendFocalArea(false)
+        assertThat(hasFocalArea).isFalse()
+    }
 
     data class OverrideResources(
         val screenWidth: Int,

@@ -24,15 +24,17 @@ import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runCurrent
+import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -41,124 +43,116 @@ import org.junit.runner.RunWith
 class UserActionsViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos()
-    private val testScope = kosmos.testScope
-
     private val underTest = FakeUserActionsViewModel()
 
     @Test
-    fun actions_emptyBeforeActivation() =
-        testScope.runTest {
-            val actions by collectLastValue(underTest.actions)
+    fun actions_emptyBeforeActivation() = kosmos.runTest {
+        val actions by collectLastValue(underTest.actions)
 
-            assertThat(actions).isEmpty()
-        }
-
-    @Test
-    fun actions_emptyBeforeFirstValue() =
-        testScope.runTest {
-            val actions by collectLastValue(underTest.actions)
-            underTest.activateIn(testScope)
-            runCurrent()
-
-            assertThat(actions).isEmpty()
-        }
+        assertThat(actions).isEmpty()
+    }
 
     @Test
-    fun actions() =
-        testScope.runTest {
-            val actions by collectLastValue(underTest.actions)
-            underTest.activateIn(testScope)
-            runCurrent()
+    fun actions_emptyBeforeFirstValue() = kosmos.runTest {
+        val actions by collectLastValue(underTest.actions)
+        underTest.activateIn(testScope)
+        runCurrent()
 
-            val expected1 =
-                mapOf(
-                    Back to UserActionResult(toScene = Scenes.Gone),
-                    Swipe.Up to UserActionResult(toScene = Scenes.Shade),
-                )
-            underTest.upstream.emit(expected1)
-            runCurrent()
-            assertThat(actions).isEqualTo(expected1)
-
-            val expected2 =
-                mapOf(
-                    Back to UserActionResult(toScene = Scenes.Lockscreen),
-                    Swipe.Down to UserActionResult(toScene = Scenes.Shade),
-                )
-            underTest.upstream.emit(expected2)
-            runCurrent()
-            assertThat(actions).isEqualTo(expected2)
-        }
+        assertThat(actions).isEmpty()
+    }
 
     @Test
-    fun actions_emptyAfterCancellation() =
-        testScope.runTest {
-            val actions by collectLastValue(underTest.actions)
-            val job = Job()
-            underTest.activateIn(testScope, job)
-            runCurrent()
+    fun actions() = kosmos.runTest {
+        enableSingleShade()
+        val actions by collectLastValue(underTest.actions)
+        underTest.activateIn(testScope)
+        runCurrent()
 
-            val expected =
-                mapOf(
-                    Back to UserActionResult(toScene = Scenes.Lockscreen),
-                    Swipe.Down to UserActionResult(toScene = Scenes.Shade),
-                )
-            underTest.upstream.emit(expected)
-            runCurrent()
-            assertThat(actions).isEqualTo(expected)
+        val expected1 =
+            mapOf(
+                Back to UserActionResult(toScene = Scenes.Gone),
+                Swipe.Up to UserActionResult(toScene = Scenes.Shade),
+            )
+        underTest.upstream.emit(expected1)
+        runCurrent()
+        assertThat(actions).isEqualTo(expected1)
 
-            job.cancel()
-            runCurrent()
-            assertThat(actions).isEmpty()
-        }
-
-    @Test
-    fun actionsInitialized_falseBeforeActivation() =
-        testScope.runTest {
-            val actionsInitialized by collectLastValue(underTest.actionsInitialized)
-
-            assertThat(actionsInitialized).isFalse()
-        }
+        val expected2 =
+            mapOf(
+                Back to UserActionResult(toScene = Scenes.Lockscreen),
+                Swipe.Down to UserActionResult(toScene = Scenes.Shade),
+            )
+        underTest.upstream.emit(expected2)
+        runCurrent()
+        assertThat(actions).isEqualTo(expected2)
+    }
 
     @Test
-    fun actionsInitialized_falseBeforeFirstValue() =
-        testScope.runTest {
-            val actionsInitialized by collectLastValue(underTest.actionsInitialized)
-            underTest.activateIn(testScope)
-            runCurrent()
+    fun actions_emptyAfterCancellation() = kosmos.runTest {
+        enableSingleShade()
+        val actions by collectLastValue(underTest.actions)
+        val job = Job()
+        underTest.activateIn(testScope, job)
+        runCurrent()
 
-            assertThat(actionsInitialized).isFalse()
-        }
+        val expected =
+            mapOf(
+                Back to UserActionResult(toScene = Scenes.Lockscreen),
+                Swipe.Down to UserActionResult(toScene = Scenes.Shade),
+            )
+        underTest.upstream.emit(expected)
+        runCurrent()
+        assertThat(actions).isEqualTo(expected)
 
-    @Test
-    fun actionsInitialized_trueAfterFirstValue() =
-        testScope.runTest {
-            val actionsInitialized by collectLastValue(underTest.actionsInitialized)
-            underTest.activateIn(testScope)
-            runCurrent()
-            assertThat(actionsInitialized).isFalse()
-
-            underTest.upstream.emit(mapOf(Back to UserActionResult(toScene = Scenes.Gone)))
-            runCurrent()
-
-            assertThat(actionsInitialized).isTrue()
-        }
+        job.cancel()
+        runCurrent()
+        assertThat(actions).isEmpty()
+    }
 
     @Test
-    fun actionsInitialized_falseAfterCancellation() =
-        testScope.runTest {
-            val actionsInitialized by collectLastValue(underTest.actionsInitialized)
-            val job = Job()
-            underTest.activateIn(testScope, job)
-            runCurrent()
+    fun actionsInitialized_falseBeforeActivation() = kosmos.runTest {
+        val actionsInitialized by collectLastValue(underTest.actionsInitialized)
 
-            underTest.upstream.emit(mapOf(Back to UserActionResult(toScene = Scenes.Gone)))
-            runCurrent()
-            assertThat(actionsInitialized).isTrue()
+        assertThat(actionsInitialized).isFalse()
+    }
 
-            job.cancel()
-            runCurrent()
-            assertThat(actionsInitialized).isFalse()
-        }
+    @Test
+    fun actionsInitialized_falseBeforeFirstValue() = kosmos.runTest {
+        val actionsInitialized by collectLastValue(underTest.actionsInitialized)
+        underTest.activateIn(testScope)
+        runCurrent()
+
+        assertThat(actionsInitialized).isFalse()
+    }
+
+    @Test
+    fun actionsInitialized_trueAfterFirstValue() = kosmos.runTest {
+        val actionsInitialized by collectLastValue(underTest.actionsInitialized)
+        underTest.activateIn(testScope)
+        runCurrent()
+        assertThat(actionsInitialized).isFalse()
+
+        underTest.upstream.emit(mapOf(Back to UserActionResult(toScene = Scenes.Gone)))
+        runCurrent()
+
+        assertThat(actionsInitialized).isTrue()
+    }
+
+    @Test
+    fun actionsInitialized_falseAfterCancellation() = kosmos.runTest {
+        val actionsInitialized by collectLastValue(underTest.actionsInitialized)
+        val job = Job()
+        underTest.activateIn(testScope, job)
+        runCurrent()
+
+        underTest.upstream.emit(mapOf(Back to UserActionResult(toScene = Scenes.Gone)))
+        runCurrent()
+        assertThat(actionsInitialized).isTrue()
+
+        job.cancel()
+        runCurrent()
+        assertThat(actionsInitialized).isFalse()
+    }
 
     private class FakeUserActionsViewModel : UserActionsViewModel() {
 

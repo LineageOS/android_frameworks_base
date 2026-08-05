@@ -40,7 +40,6 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
-import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.power.data.repository.fakePowerRepository
 import com.android.systemui.power.domain.interactor.powerInteractor
@@ -49,9 +48,10 @@ import com.android.systemui.scene.data.repository.setSceneTransition
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.settings.userTracker
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.systemUIDialogDismissReceiverFactory
-import com.android.systemui.testKosmos
+import com.android.systemui.testKosmosNew
 import com.android.systemui.util.Assert
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.seconds
@@ -68,7 +68,7 @@ import org.mockito.kotlin.mock
 @RunWith(AndroidJUnit4::class)
 class DreamOverlayContainerViewModelTest : SysuiTestCase() {
 
-    private val kosmos = testKosmos().useUnconfinedTestDispatcher()
+    private val kosmos = testKosmosNew()
 
     private lateinit var activatableJob: Job
 
@@ -190,6 +190,7 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
     @Test
     @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
     fun occlusionTimeout_usesAccessibilityTimeout() = kosmos.runTest {
+        enableSingleShade()
         // First, ensure the dream is not occluded so we can trigger a fresh occlusion
         setSceneTransition(Idle(Scenes.Dream))
 
@@ -213,6 +214,7 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
     @Test
     @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
     fun occlusionTimeout_triggersUnocclude() = kosmos.runTest {
+        enableSingleShade()
         // Make dream occluded by switching to Shade scene
         setSceneTransition(Idle(Scenes.Shade))
 
@@ -225,6 +227,7 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
     @Test
     @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
     fun occlusionTimeout_cancelledWhenUnoccluded() = kosmos.runTest {
+        enableSingleShade()
         setSceneTransition(Idle(Scenes.Shade))
 
         advanceTimeBy(5.seconds)
@@ -241,6 +244,7 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
     @Test
     @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
     fun occlusionTimeout_resetOnUserTouch() = kosmos.runTest {
+        enableSingleShade()
         setSceneTransition(Idle(Scenes.Shade))
 
         advanceTimeBy(5.seconds)

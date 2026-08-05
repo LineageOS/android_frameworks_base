@@ -35,9 +35,9 @@ import com.android.systemui.keyguard.shared.DriveDreamStateFromOcclusion
 import com.android.systemui.keyguard.shared.model.DozeStateModel
 import com.android.systemui.keyguard.shared.model.DozeTransitionModel
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAsleepForTest
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAwakeForTest
@@ -45,11 +45,11 @@ import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.scene.domain.interactor.sceneBackInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.advanceTimeBy
 import org.junit.Test
 import org.junit.runner.RunWith
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
@@ -76,139 +76,124 @@ class HomeSceneFamilyResolverTest(flags: FlagsParameterization) : SysuiTestCase(
     }
 
     @Test
-    fun resolvesToDream() =
-        kosmos.runTest {
-            val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
-            val dreamTaskInfo =
-                RunningTaskInfo().apply {
-                    topActivityType = WindowConfiguration.ACTIVITY_TYPE_DREAM
-                }
-            keyguardOcclusionRepository.setOccludedFromRemoteAnimation(true, dreamTaskInfo)
-            if (!DriveDreamStateFromOcclusion.isEnabled) {
-                fakeKeyguardRepository.setDreaming(true)
-                fakeKeyguardRepository.setDozeTransitionModel(
-                    DozeTransitionModel(from = DozeStateModel.DOZE, to = DozeStateModel.FINISH)
-                )
-                testScope.advanceTimeBy(KeyguardInteractor.IS_DREAMING_NOT_DOZING_DELAY_MS + 100L)
-            }
-
-            assertThat(resolvedScene).isEqualTo(Scenes.Dream)
+    fun resolvesToDream() = kosmos.runTest {
+        val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
+        val dreamTaskInfo =
+            RunningTaskInfo().apply { topActivityType = WindowConfiguration.ACTIVITY_TYPE_DREAM }
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(true, dreamTaskInfo)
+        if (!DriveDreamStateFromOcclusion.isEnabled) {
+            fakeKeyguardRepository.setDreaming(true)
+            fakeKeyguardRepository.setDozeTransitionModel(
+                DozeTransitionModel(from = DozeStateModel.DOZE, to = DozeStateModel.FINISH)
+            )
+            advanceTimeBy(KeyguardInteractor.IS_DREAMING_NOT_DOZING_DELAY_MS + 100L)
         }
+
+        assertThat(resolvedScene).isEqualTo(Scenes.Dream)
+    }
 
     @Test
-    fun resolvesToOccluded() =
-        kosmos.runTest {
-            val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
-            val appTaskInfo =
-                RunningTaskInfo().apply {
-                    topActivityType = WindowConfiguration.ACTIVITY_TYPE_STANDARD
-                }
-            keyguardOcclusionRepository.setOccludedFromRemoteAnimation(true, appTaskInfo)
-            keyguardOcclusionRepository.setOccludedFromWm(true)
+    fun resolvesToOccluded() = kosmos.runTest {
+        val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
+        val appTaskInfo =
+            RunningTaskInfo().apply { topActivityType = WindowConfiguration.ACTIVITY_TYPE_STANDARD }
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(true, appTaskInfo)
+        keyguardOcclusionRepository.setOccludedFromWm(true)
 
-            assertThat(resolvedScene).isEqualTo(Scenes.Occluded)
-        }
+        assertThat(resolvedScene).isEqualTo(Scenes.Occluded)
+    }
 
     @Test
-    fun resolvesToGone_whenKeyguardDisabled() =
-        kosmos.runTest {
-            val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
-            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
+    fun resolvesToGone_whenKeyguardDisabled() = kosmos.runTest {
+        val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
+        fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
 
-            assertThat(resolvedScene).isEqualTo(Scenes.Gone)
-        }
-
-    @Test
-    fun resolvesToLockscreen_whenKeyguardDisabled_butAodEnabledAndAsleep() =
-        kosmos.runTest {
-            val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
-            kosmos.powerInteractor.setAsleepForTest()
-            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
-            fakeKeyguardRepository.setAodAvailable(true)
-
-            assertThat(resolvedScene).isEqualTo(Scenes.Lockscreen)
-        }
+        assertThat(resolvedScene).isEqualTo(Scenes.Gone)
+    }
 
     @Test
-    fun resolvesToGone_whenKeyguardDisabled_aodEnabledButAwake() =
-        kosmos.runTest {
-            val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
-            kosmos.powerInteractor.setAwakeForTest()
-            fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
-            fakeKeyguardRepository.setAodAvailable(true)
+    fun resolvesToLockscreen_whenKeyguardDisabled_butAodEnabledAndAsleep() = kosmos.runTest {
+        val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
+        powerInteractor.setAsleepForTest()
+        fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
+        fakeKeyguardRepository.setAodAvailable(true)
 
-            assertThat(resolvedScene).isEqualTo(Scenes.Gone)
-        }
-
-    @Test
-    fun resolvesToLockscreen_whenCanSwipeToEnter() =
-        kosmos.runTest {
-            val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
-            setupSwipeDeviceEntryMethod()
-
-            assertThat(resolvedScene).isEqualTo(Scenes.Lockscreen)
-        }
+        assertThat(resolvedScene).isEqualTo(Scenes.Lockscreen)
+    }
 
     @Test
-    fun resolvesToLockscreen_whenDeviceNotEntered() =
-        kosmos.runTest {
-            val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
-            fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+    fun resolvesToGone_whenKeyguardDisabled_aodEnabledButAwake() = kosmos.runTest {
+        val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
+        powerInteractor.setAwakeForTest()
+        fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
+        fakeKeyguardRepository.setAodAvailable(true)
 
-            assertThat(resolvedScene).isEqualTo(Scenes.Lockscreen)
-        }
-
-    @Test
-    fun resolvesToLockscreen_whenOnBackStack() =
-        kosmos.runTest {
-            val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
-            setupSwipeDeviceEntryMethod()
-            switchToScene(Scenes.Lockscreen)
-            switchToScene(Scenes.Shade)
-            sceneBackInteractor.addLockscreenToBackStack("test")
-
-            assertThat(deviceEntryInteractor.canSwipeToEnter.value).isEqualTo(true)
-            assertThat(deviceEntryInteractor.isDeviceEntered.value).isEqualTo(false)
-            assertThat(deviceEntryInteractor.isUnlocked.value).isEqualTo(true)
-            assertThat(resolvedScene).isEqualTo(Scenes.Lockscreen)
-        }
+        assertThat(resolvedScene).isEqualTo(Scenes.Gone)
+    }
 
     @Test
-    fun resolvesToGone_byDefault() =
-        kosmos.runTest {
-            val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
-            setupSwipeDeviceEntryMethod()
-            switchToScene(Scenes.Gone)
+    fun resolvesToLockscreen_whenCanSwipeToEnter() = kosmos.runTest {
+        val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
+        setupSwipeDeviceEntryMethod()
 
-            assertThat(deviceEntryInteractor.canSwipeToEnter.value).isEqualTo(false)
-            assertThat(deviceEntryInteractor.isDeviceEntered.value).isEqualTo(true)
-            assertThat(deviceEntryInteractor.isUnlocked.value).isEqualTo(true)
-            assertThat(resolvedScene).isEqualTo(Scenes.Gone)
-        }
+        assertThat(resolvedScene).isEqualTo(Scenes.Lockscreen)
+    }
 
     @Test
-    fun resolvesToDream_whenUnlocked_butIsDreaming() =
-        kosmos.runTest {
-            val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
-            setupSwipeDeviceEntryMethod()
-            switchToScene(Scenes.Gone)
+    fun resolvesToLockscreen_whenDeviceNotEntered() = kosmos.runTest {
+        val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
+        fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
 
-            val dreamTaskInfo =
-                RunningTaskInfo().apply {
-                    topActivityType = WindowConfiguration.ACTIVITY_TYPE_DREAM
-                }
-            keyguardOcclusionRepository.setOccludedFromRemoteAnimation(true, dreamTaskInfo)
+        assertThat(resolvedScene).isEqualTo(Scenes.Lockscreen)
+    }
 
-            if (!DriveDreamStateFromOcclusion.isEnabled) {
-                fakeKeyguardRepository.setDreaming(true)
-                fakeKeyguardRepository.setDozeTransitionModel(
-                    DozeTransitionModel(from = DozeStateModel.DOZE, to = DozeStateModel.FINISH)
-                )
-                testScope.advanceTimeBy(KeyguardInteractor.IS_DREAMING_NOT_DOZING_DELAY_MS + 100L)
-            }
+    @Test
+    fun resolvesToLockscreen_whenOnBackStack() = kosmos.runTest {
+        enableSingleShade()
+        val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
+        setupSwipeDeviceEntryMethod()
+        switchToScene(Scenes.Lockscreen)
+        switchToScene(Scenes.Shade)
+        sceneBackInteractor.addLockscreenToBackStack("test")
 
-            assertThat(resolvedScene).isEqualTo(Scenes.Dream)
+        assertThat(deviceEntryInteractor.canSwipeToEnter.value).isEqualTo(true)
+        assertThat(deviceEntryInteractor.isDeviceEntered.value).isEqualTo(false)
+        assertThat(deviceEntryInteractor.isUnlocked.value).isEqualTo(true)
+        assertThat(resolvedScene).isEqualTo(Scenes.Lockscreen)
+    }
+
+    @Test
+    fun resolvesToGone_byDefault() = kosmos.runTest {
+        val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
+        setupSwipeDeviceEntryMethod()
+        switchToScene(Scenes.Gone)
+
+        assertThat(deviceEntryInteractor.canSwipeToEnter.value).isEqualTo(false)
+        assertThat(deviceEntryInteractor.isDeviceEntered.value).isEqualTo(true)
+        assertThat(deviceEntryInteractor.isUnlocked.value).isEqualTo(true)
+        assertThat(resolvedScene).isEqualTo(Scenes.Gone)
+    }
+
+    @Test
+    fun resolvesToDream_whenUnlocked_butIsDreaming() = kosmos.runTest {
+        val resolvedScene by collectLastValue(homeSceneFamilyResolver.resolvedScene)
+        setupSwipeDeviceEntryMethod()
+        switchToScene(Scenes.Gone)
+
+        val dreamTaskInfo =
+            RunningTaskInfo().apply { topActivityType = WindowConfiguration.ACTIVITY_TYPE_DREAM }
+        keyguardOcclusionRepository.setOccludedFromRemoteAnimation(true, dreamTaskInfo)
+
+        if (!DriveDreamStateFromOcclusion.isEnabled) {
+            fakeKeyguardRepository.setDreaming(true)
+            fakeKeyguardRepository.setDozeTransitionModel(
+                DozeTransitionModel(from = DozeStateModel.DOZE, to = DozeStateModel.FINISH)
+            )
+            advanceTimeBy(KeyguardInteractor.IS_DREAMING_NOT_DOZING_DELAY_MS + 100L)
         }
+
+        assertThat(resolvedScene).isEqualTo(Scenes.Dream)
+    }
 
     private fun Kosmos.setupSwipeDeviceEntryMethod() {
         fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
