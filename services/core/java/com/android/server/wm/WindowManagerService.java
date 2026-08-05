@@ -3697,13 +3697,23 @@ public class WindowManagerService extends IWindowManager.Stub
     }
 
     /**
-     * Moves the given display to the top. If it cannot be moved to the top this method does
-     * nothing (e.g. if the display has the flag FLAG_STEAL_TOP_FOCUS_DISABLED set).
-     * @param displayId The display to move to the top.
-     *
-     * @return whether the move actually occurred.
+     * @see #moveDisplayToTopInternal(int, ActionChain)
      */
     boolean moveDisplayToTopInternal(int displayId) {
+        return moveDisplayToTopInternal(displayId, null /* chain */);
+    }
+
+    /**
+     * Moves the given display to the top. If it cannot be moved to the top this method does
+     * nothing (e.g. if the display has the flag FLAG_STEAL_TOP_FOCUS_DISABLED set).
+     *
+     * @param displayId The display to move to the top.
+     * @param chain The action chain to use for the transition. If non-null, the display transition
+     *              will be requested using this chain and combined with the caller's transition.
+     *              If null, a new action chain will be started and ended for this operation.
+     * @return whether the move actually occurred.
+     */
+    boolean moveDisplayToTopInternal(int displayId, @Nullable ActionChain chain) {
         synchronized (mGlobalLock) {
             final DisplayContent displayContent = mRoot.getDisplayContent(displayId);
             if (displayContent != null && mRoot.getTopChild() != displayContent) {
@@ -3716,12 +3726,15 @@ public class WindowManagerService extends IWindowManager.Stub
                     return false;
                 }
 
-                final ActionChain chain = mAtmService.mChainTracker.startTransit("dispToTop");
+                final boolean ownChain = (chain == null);
+                final ActionChain actualChain = ownChain
+                        ? mAtmService.mChainTracker.startTransit("dispToTop")
+                        : chain;
                 Transition transition = null;
                 boolean transitionNewlyCreated = false;
                 transition = mAtmService.getTransitionController().requestTransitionIfNeeded(
                                 TRANSIT_TO_FRONT, 0 /* flags */, null /* trigger */,
-                                displayContent, chain);
+                                displayContent, actualChain);
                 if (transition != null) {
                     transitionNewlyCreated = true;
                 } else {
@@ -3734,9 +3747,11 @@ public class WindowManagerService extends IWindowManager.Stub
                 // Nothing prevented us from moving the display to the top. Let's do it!
                 displayContent.getParent().positionChildAt(WindowContainer.POSITION_TOP,
                         displayContent, true /* includingParents */);
-                mAtmService.mChainTracker.end();
-                if (transitionNewlyCreated) {
-                    transition.setReady(displayContent, true /* ready */);
+                if (ownChain) {
+                    mAtmService.mChainTracker.end();
+                    if (transitionNewlyCreated) {
+                        transition.setReady(displayContent, true /* ready */);
+                    }
                 }
             }
             return true;
