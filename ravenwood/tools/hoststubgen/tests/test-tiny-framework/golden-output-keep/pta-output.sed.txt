@@ -41,6 +41,10 @@ apply "tiny-framework/src/com/android/hoststubgen/test/tinyframework/TinyFramewo
 28i\
     @android.ravenwood.annotation.RavenwoodKeepPartialClass
 
+# add class annotation to com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta.Nest1
+28i\
+    @android.ravenwood.annotation.RavenwoodKeepPartialClass
+
 # add annotation to method com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest1.bar*
 29i\
         @android.ravenwood.annotation.RavenwoodKeep
@@ -49,9 +53,29 @@ apply "tiny-framework/src/com/android/hoststubgen/test/tinyframework/TinyFramewo
 32i\
         @android.ravenwood.annotation.RavenwoodKeepPartialClass
 
+# add class annotation to com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta.Nest1.Nest2
+32i\
+        @android.ravenwood.annotation.RavenwoodKeepPartialClass
+
 # add annotation to method com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest1$Nest2.baz*
 33i\
             @android.ravenwood.annotation.RavenwoodKeep
+
+# add class annotation to com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta.Nest3
+39i\
+    @android.ravenwood.annotation.RavenwoodKeepPartialClass
+
+# add annotation to method com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest3.qux*
+41i\
+        @android.ravenwood.annotation.RavenwoodKeep
+
+# add class annotation to com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta.Nest4
+46i\
+    @android.ravenwood.annotation.RavenwoodKeepPartialClass
+
+# add annotation to method com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest4.quux()V
+48i\
+        @android.ravenwood.annotation.RavenwoodKeep
 __END_OF_SCRIPT__
 
 #==============================================================================
@@ -331,6 +355,30 @@ com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest1$Nest2
 
 # add to annotation allowlist
 $a\
+com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest3
+
+# add to annotation allowlist
+$a\
+com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest4
+
+# add to annotation allowlist
+$a\
+com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta.Nest1
+
+# add to annotation allowlist
+$a\
+com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta.Nest1.Nest2
+
+# add to annotation allowlist
+$a\
+com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta.Nest3
+
+# add to annotation allowlist
+$a\
+com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta.Nest4
+
+# add to annotation allowlist
+$a\
 com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy
 
 # add to annotation allowlist
@@ -422,140 +470,152 @@ __END_OF_SCRIPT__
 
 apply "policy-override-tiny-framework.txt" <<'__END_OF_SCRIPT__'
 
-# remove field policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.stub
+# remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy
 2s/^/#[PTA]: /
 
-# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.<init>()V
-4s/^/#[PTA]: /
+# remove field policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.stub
+3s/^/#[PTA]: /
 
-# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.addOne(I)I
+# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.<init>()V
 5s/^/#[PTA]: /
 
-# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeRemoved(Ljava/lang/String;)V
+# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.addOne(I)I
 6s/^/#[PTA]: /
 
+# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeRemoved(Ljava/lang/String;)V
+7s/^/#[PTA]: /
+
 # remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.unsupportedMethod()Ljava/lang/String;
-12s/^/#[PTA]: /
+13s/^/#[PTA]: /
 
 # remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeIgnoredObj()Ljava/lang/String;
-14s/^/#[PTA]: /
-
-# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeIgnoredV()V
 15s/^/#[PTA]: /
 
-# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeIgnoredZ()Z
+# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeIgnoredV()V
 16s/^/#[PTA]: /
 
-# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeIgnoredB()B
+# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeIgnoredZ()Z
 17s/^/#[PTA]: /
 
-# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeIgnoredC()C
+# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeIgnoredB()B
 18s/^/#[PTA]: /
 
-# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeIgnoredS()S
+# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeIgnoredC()C
 19s/^/#[PTA]: /
 
-# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeIgnoredI()I
+# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeIgnoredS()S
 20s/^/#[PTA]: /
 
-# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeIgnoredF()F
-22s/^/#[PTA]: /
+# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeIgnoredI()I
+21s/^/#[PTA]: /
 
-# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeIgnoredD()D
+# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeIgnoredF()F
 23s/^/#[PTA]: /
 
+# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy.toBeIgnoredD()D
+24s/^/#[PTA]: /
+
 # remove class load hook policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkForTextPolicy
-34s/^/#[PTA]: /
+35s/^/#[PTA]: /
 
 # remove class policy on com.android.hoststubgen.test.tinyframework.subclasstest.C1
-43s/^/#[PTA]: /
-
-# remove class policy on com.android.hoststubgen.test.tinyframework.subclasstest.C2
 44s/^/#[PTA]: /
 
-# remove class policy on com.android.hoststubgen.test.tinyframework.subclasstest.C3
+# remove class policy on com.android.hoststubgen.test.tinyframework.subclasstest.C2
 45s/^/#[PTA]: /
 
-# remove class policy on com.android.hoststubgen.test.tinyframework.subclasstest.CA
+# remove class policy on com.android.hoststubgen.test.tinyframework.subclasstest.C3
 46s/^/#[PTA]: /
 
-# remove class policy on com.android.hoststubgen.test.tinyframework.subclasstest.CB
+# remove class policy on com.android.hoststubgen.test.tinyframework.subclasstest.CA
 47s/^/#[PTA]: /
 
-# remove class policy on com.android.hoststubgen.test.tinyframework.subclasstest.I1
+# remove class policy on com.android.hoststubgen.test.tinyframework.subclasstest.CB
 48s/^/#[PTA]: /
 
-# remove class policy on com.android.hoststubgen.test.tinyframework.subclasstest.I2
+# remove class policy on com.android.hoststubgen.test.tinyframework.subclasstest.I1
 49s/^/#[PTA]: /
 
-# remove class policy on com.android.hoststubgen.test.tinyframework.subclasstest.I3
+# remove class policy on com.android.hoststubgen.test.tinyframework.subclasstest.I2
 50s/^/#[PTA]: /
 
-# remove class policy on com.android.hoststubgen.test.tinyframework.subclasstest.IA
+# remove class policy on com.android.hoststubgen.test.tinyframework.subclasstest.I3
 51s/^/#[PTA]: /
 
-# remove class policy on com.android.hoststubgen.test.tinyframework.subclasstest.IB
+# remove class policy on com.android.hoststubgen.test.tinyframework.subclasstest.IA
 52s/^/#[PTA]: /
 
-# remove class policy on com.android.hoststubgen.test.tinyframework.packagetest.B
-63s/^/#[PTA]: /
+# remove class policy on com.android.hoststubgen.test.tinyframework.subclasstest.IB
+53s/^/#[PTA]: /
 
-# remove class policy on com.android.hoststubgen.test.tinyframework.packagetest.sub.B
+# remove class policy on com.android.hoststubgen.test.tinyframework.packagetest.B
 64s/^/#[PTA]: /
 
-# remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkPartiallyAllowlisted$PartialWithWholeClass_bad
-91s/^/#[PTA]: /
+# remove class policy on com.android.hoststubgen.test.tinyframework.packagetest.sub.B
+65s/^/#[PTA]: /
 
-# remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkPartiallyAllowlisted$PartiallyAllowlistedWithoutAnnot_bad
+# remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkPartiallyAllowlisted$PartialWithWholeClass_bad
 92s/^/#[PTA]: /
 
+# remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkPartiallyAllowlisted$PartiallyAllowlistedWithoutAnnot_bad
+93s/^/#[PTA]: /
+
 # remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta.<clinit>*
-97s/^/#[PTA]: /
+98s/^/#[PTA]: /
 
 # remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta.foo(Ljava/lang/String;Ljava/lang/Object;)V
-99s/^/#[PTA]: /
+100s/^/#[PTA]: /
 
 # remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest1
-101s/^/#[PTA]: /
-
-# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest1.bar*
 102s/^/#[PTA]: /
 
-# remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest1$Nest2
-104s/^/#[PTA]: /
+# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest1.bar*
+103s/^/#[PTA]: /
 
-# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest1$Nest2.baz*
+# remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest1$Nest2
 105s/^/#[PTA]: /
 
-# remove class policy on com.android.hoststubgen.test.tinyframework.exp.ExpC2_WithClassPolicy_keep
+# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest1$Nest2.baz*
+106s/^/#[PTA]: /
+
+# remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest3
 108s/^/#[PTA]: /
 
-# remove class policy on com.android.hoststubgen.test.tinyframework.exp.ExpC3_WithClassPolicy_keepclass
+# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest3.qux*
 109s/^/#[PTA]: /
 
+# remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkForPta$Nest4.quux()V
+111s/^/#[PTA]: /
+
+# remove class policy on com.android.hoststubgen.test.tinyframework.exp.ExpC2_WithClassPolicy_keep
+114s/^/#[PTA]: /
+
+# remove class policy on com.android.hoststubgen.test.tinyframework.exp.ExpC3_WithClassPolicy_keepclass
+115s/^/#[PTA]: /
+
 # remove class policy on com.android.hoststubgen.test.tinyframework.packagetest.KeepC2_WithClassPolicy_keep
-121s/^/#[PTA]: /
+127s/^/#[PTA]: /
 
 # remove class policy on com.android.hoststubgen.test.tinyframework.packagetest.KeepC3_WithClassPolicy_keepclass
-122s/^/#[PTA]: /
+128s/^/#[PTA]: /
 
 # remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkLogger
-140s/^/#[PTA]: /
+146s/^/#[PTA]: /
 
 # remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingClass
-142s/^/#[PTA]: /
+148s/^/#[PTA]: /
 
 # remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass
-145s/^/#[PTA]: /
+151s/^/#[PTA]: /
 
 # remove class policy on com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass
-145s/^/#[PTA]: /
+152s/^/#[PTA]: /
 
 # remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass.loggedMethod*
-147s/^/#[PTA]: /
+153s/^/#[PTA]: /
 
 # remove method policy com.android.hoststubgen.test.tinyframework.TinyFrameworkLoggingMethodClass.unloggedMethod*
-149s/^/#[PTA]: /
+155s/^/#[PTA]: /
 __END_OF_SCRIPT__
 
 echo "All files updated successfully!"

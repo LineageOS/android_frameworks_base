@@ -97,7 +97,7 @@ interface PolicyFileProcessor {
     fun onRename(pattern: Pattern, prefix: String)
 
     /** "class" directive. */
-    fun onClassStart(className: String)
+    fun onClassStart(className: String, explicitClassStart: Boolean)
     fun onSimpleClassPolicy(className: String, policy: FilterPolicyWithReason)
     fun onClassEnd(className: String)
 
@@ -204,7 +204,7 @@ class TextFileFilterPolicyBuilder(
             imf.setRemapTypeSpec(TypeRenameSpec(pattern, prefix))
         }
 
-        override fun onClassStart(className: String) {
+        override fun onClassStart(className: String, explicitClassStart: Boolean) {
         }
 
         override fun onClassEnd(className: String) {
@@ -445,7 +445,7 @@ class TextFileFilterPolicyParser {
         val className = classAndMethod.first
         val methodSpec = classAndMethod.second
 
-        parseClass(arrayOf("class", className))
+        parseClass(arrayOf("class", className), explicitClassStart = false)
         parseMethod(arrayOf("method", methodSpec, rawPolicy))
     }
 
@@ -539,7 +539,7 @@ class TextFileFilterPolicyParser {
             reason("package - '$rawPolicy'", currentInlineComment)))
     }
 
-    private fun parseClass(fields: Array<String>) {
+    private fun parseClass(fields: Array<String>, explicitClassStart: Boolean = true) {
         if (fields.size <= 1) {
             throw ParseException("Class ('c') expects 1 or 2 fields.")
         }
@@ -564,7 +564,7 @@ class TextFileFilterPolicyParser {
             val toClass = rawPolicy.substring(1)
 
             currentClassName = className
-            processor.onClassStart(className)
+            processor.onClassStart(className, explicitClassStart)
             processor.onRedirectionClass(className, toClass)
         } else if (rawPolicy.startsWith("~")) {
             if (classType != SpecialClass.NotSpecial) {
@@ -577,7 +577,7 @@ class TextFileFilterPolicyParser {
             val callback = rawPolicy.substring(1)
 
             currentClassName = className
-            processor.onClassStart(className)
+            processor.onClassStart(className, explicitClassStart)
             processor.onClassLoadHook(className, callback)
         } else if (rawPolicy.lowercase() == "log") {
             if (classType != SpecialClass.NotSpecial) {
@@ -587,7 +587,7 @@ class TextFileFilterPolicyParser {
                 throw ParseException("Subclass directive does not support 'log' policy")
             }
             currentClassName = className
-            processor.onClassStart(className)
+            processor.onClassStart(className, explicitClassStart)
             processor.onClassLog(className)
         } else {
             // Special case: if it's a class directive with no policy, then it encloses
@@ -596,7 +596,7 @@ class TextFileFilterPolicyParser {
             if (rawPolicy == "") {
                 if (classType == SpecialClass.NotSpecial && superClass == null) {
                     currentClassName = className
-                    processor.onClassStart(className)
+                    processor.onClassStart(className, explicitClassStart)
                     return
                 }
                 throw ParseException("Special class or subclass directive must have a policy")
@@ -613,7 +613,7 @@ class TextFileFilterPolicyParser {
                     // TODO: Duplicate check, etc
                     if (superClass == null) {
                         currentClassName = className
-                        processor.onClassStart(className)
+                        processor.onClassStart(className, explicitClassStart)
                         processor.onSimpleClassPolicy(className,
                             policy.withReason(
                                 reason("class - '$rawPolicy'", currentInlineComment)))

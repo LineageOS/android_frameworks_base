@@ -28,8 +28,8 @@ class TextFileFilterPolicyParserTest {
         override fun onPackage(name: String, policy: FilterPolicyWithReason) {}
         override fun onPackageLog(packageName: String) {}
         override fun onRename(pattern: java.util.regex.Pattern, prefix: String) {}
-        override fun onClassStart(className: String) {
-            classStartCalls.add(className)
+        override fun onClassStart(className: String, explicitClassStart: Boolean) {
+            classStartCalls.add("$className | explicit=$explicitClassStart")
         }
         override fun onSimpleClassPolicy(className: String, policy: FilterPolicyWithReason) {}
         override fun onClassEnd(className: String) {
@@ -72,6 +72,8 @@ class TextFileFilterPolicyParserTest {
             sig android.app.ActionBar${'$'}LayoutParams.<init>(II)V keep
             signature android.app.Activity.<clinit>()V throw
             s android.app.Activity.<init>()V
+            c android.view.inputmethod.BaseInputConnection
+                m <init> keep
         """.trimIndent()
 
         val parser = TextFileFilterPolicyParser()
@@ -79,10 +81,11 @@ class TextFileFilterPolicyParserTest {
         parser.parse(StringReader(input), "test-input", processor)
 
         assertThat(processor.classStartCalls).containsExactly(
-            "android.app.ActionBar",
-            "android.app.ActionBar\$LayoutParams",
-            "android.app.Activity",
-            "android.app.Activity",
+            "android.app.ActionBar | explicit=false",
+            "android.app.ActionBar\$LayoutParams | explicit=false",
+            "android.app.Activity | explicit=false",
+            "android.app.Activity | explicit=false",
+            "android.view.inputmethod.BaseInputConnection | explicit=true",
         ).inOrder()
 
         assertThat(processor.classEndCalls).containsExactly(
@@ -90,6 +93,7 @@ class TextFileFilterPolicyParserTest {
             "android.app.ActionBar\$LayoutParams",
             "android.app.Activity",
             "android.app.Activity",
+            "android.view.inputmethod.BaseInputConnection",
         ).inOrder()
 
         assertThat(processor.simpleMethodCalls).containsExactly(
@@ -97,6 +101,7 @@ class TextFileFilterPolicyParserTest {
             "android.app.ActionBar\$LayoutParams | <init> | (II)V | keep",
             "android.app.Activity | <clinit> | ()V | throw",
             "android.app.Activity | <init> | ()V | keep",
+            "android.view.inputmethod.BaseInputConnection | <init> | * | keep",
         ).inOrder()
     }
 

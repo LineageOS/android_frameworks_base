@@ -34,4 +34,18 @@ public class TinyFrameworkForPta {
             }
         }
     }
+
+    /** Nest3 class for PTA test. */
+    public class Nest3 {
+        /** qux method for PTA test. */
+        public void qux() {
+        }
+    }
+
+    /** Nest4 class for PTA test. */
+    public class Nest4 {
+        /** quux method for PTA test. */
+        public void quux() {
+        }
+    }
 }

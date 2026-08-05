@@ -16,6 +16,7 @@
 package com.android.platform.test.ravenwood.ravenhelper.psi
 
 import com.android.tools.lint.UastEnvironment
+import com.intellij.psi.PsiClass
 
 // PSI is a library to parse Java/Kotlin source files, which is part of JetBrains' IntelliJ/
 // Android Studio, and other IDEs.
@@ -63,4 +64,32 @@ fun createUastEnvironment(): UastEnvironment {
 //    }
 
     return UastEnvironment.create(config)
+}
+
+/**
+ * Check if the [PsiClass] has any of the specified annotation names.
+ */
+fun PsiClass.hasAnnotation(vararg annotationNames: String): Boolean {
+    for (name in annotationNames) {
+        val shortName = name.substringAfterLast('.')
+        try {
+            if (this.hasAnnotation(name) || this.hasAnnotation(shortName)) {
+                return true
+            }
+        } catch (e: Exception) {
+            // Ignore PSI resolution exception outside IDE environment
+        }
+    }
+    val annotations = this.modifierList?.annotations ?: return false
+    for (annot in annotations) {
+        val qName = try { annot.qualifiedName } catch (e: Exception) { null }
+        val text = annot.text ?: ""
+        for (name in annotationNames) {
+            val shortName = name.substringAfterLast('.')
+            if (qName == name || qName == shortName || text.startsWith("@$name") || text.startsWith("@$shortName")) {
+                return true
+            }
+        }
+    }
+    return false
 }

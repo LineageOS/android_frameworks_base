@@ -2254,6 +2254,8 @@ Constant pool:
         )
 }
 InnerClasses:
+  public #x= #x of #x;                  // Nest4=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4 of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
+  public #x= #x of #x;                  // Nest3=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3 of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
   public #x= #x of #x;                  // Nest1=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest1 of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta
   public #x= #x of #x;                 // Nest2=class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest1$Nest2 of class com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest1
 SourceFile: "TinyFrameworkForPta.java"
@@ -2263,6 +2265,8 @@ RuntimeVisibleAnnotations:
       reason="file-override [class - \'keep\']"
     )
 NestMembers:
+  com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest4
+  com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest3
   com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest1
   com/android/hoststubgen/test/tinyframework/TinyFrameworkForPta$Nest1$Nest2
 ## Class: com/android/hoststubgen/test/tinyframework/TinyFrameworkForTextPolicy.class
