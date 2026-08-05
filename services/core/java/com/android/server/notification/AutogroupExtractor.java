@@ -88,9 +88,8 @@ public class AutogroupExtractor implements NotificationSignalExtractor {
                 record.setProcessedAutogroupOnPost(true);
                 // TODO (b/519997788): make this safer to run multiple times so we don't need
                 // setProcessedAutogroupOnPost
-                boolean willBeAutogrouped =
-                        mGroupHelper.onNotificationPosted(record,
-                                mPrivate.hasAutoGroupSummary(record));
+                boolean willBeAutogrouped = mGroupHelper.onNotificationPosted(
+                        record, mPrivate.hasAutoGroupSummary(record));
                 if (willBeAutogrouped) {
                     return null;
                 } else {

@@ -1164,6 +1164,7 @@ public final class NotificationRecord {
                 if (nmContextualDisplayLaunch()
                         && signals.containsKey(KEY_DYNAMIC_BUNDLE)
                         && !keysToSkip.contains(KEY_DYNAMIC_BUNDLE)) {
+                    String origChannelId = mChannel.getId();
                     // Store original channel visibility before re-assigning channel
                     if (!mChannel.isBundleChannel()) {
                         setOriginalChannelVisibility(mChannel.getLockscreenVisibility());
@@ -1171,8 +1172,10 @@ public final class NotificationRecord {
                     setRuleNotificationChannelOverride(signals.getParcelable(KEY_DYNAMIC_BUNDLE,
                             NotificationChannel.class), adjustment.getOriginatingRuleId());
                     calculateNotificationChannel();
-                    EventLogTags.writeNotificationAdjusted(
-                            getKey(), KEY_DYNAMIC_BUNDLE, mChannel.getId());
+                    if (!Objects.equals(origChannelId, mChannel.getId())) {
+                        EventLogTags.writeNotificationAdjusted(
+                                getKey(), KEY_DYNAMIC_BUNDLE, mChannel.getId());
+                    }
                     signals.remove(KEY_DYNAMIC_BUNDLE);
                     setProcessedAutogroupOnPost(false);
                 }
