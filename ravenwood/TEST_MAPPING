@@ -47,23 +47,15 @@
       ]
     }
   ],
-  // LINT.IfChange
+  // When adding high-priority tests here, consider adding it to
+  // frameworks/base/ravenwood-framework-test-mapping/TEST_MAPPING too,
+  // which is included by frameworks/base/TEST_MAPPING.
+  // (But do not add low-priority tests.)
   "ravenwood-presubmit": [
     {
       "name": "FrameworksAnimationTestsRavenwood_ravenwoodTemporaryTest",
       "host": true
     },
-// TODO(b/440069724) these tests didn't get to run on presubmit somehow
-//    {
-//      "name": "CarSystemUIRavenTests",
-//      "keywords": ["automotive_code_coverage"],
-//      "host": true
-//    },
-//   {
-//     "name": "CarLibHostUnitTest",
-//     "keywords": ["automotive_code_coverage"],
-//     "host": true
-//   },
 
     // AUTO-GENERATED-START
     // DO NOT MODIFY MANUALLY
@@ -78,6 +70,14 @@
     },
     {
       "name": "android.test.mock.ravenwood.tests",
+      "host": true
+    },
+    {
+      "name": "apimapper-helper-device-tests",
+      "host": true
+    },
+    {
+      "name": "ApkLiteParseTestsRavenwood",
       "host": true
     },
     {
@@ -130,6 +130,10 @@
       "host": true
     },
     {
+      "name": "CtsLibcoreTestCasesRavenwood",
+      "host": true
+    },
+    {
       "name": "CtsOsTestCasesRavenwood",
       "host": true
     },
@@ -154,11 +158,19 @@
       "host": true
     },
     {
+      "name": "FrameworksAnimationTestsRavenwood_ravenwoodTemporaryTest",
+      "host": true
+    },
+    {
       "name": "FrameworksCoreSystemPropertiesTestsRavenwood",
       "host": true
     },
     {
       "name": "FrameworksCoreTestsRavenwood",
+      "host": true
+    },
+    {
+      "name": "FrameworksDataLeakPreventionTestsRavenwood",
       "host": true
     },
     {
@@ -179,6 +191,10 @@
     },
     {
       "name": "FrameworksServicesTestsRavenwood_ProcessStateController",
+      "host": true
+    },
+    {
+      "name": "FrameworksServicesTestsRavenwood_SystemConfig",
       "host": true
     },
     {
@@ -207,6 +223,10 @@
     },
     {
       "name": "PackageManagerServiceUnitTestsRavenwood",
+      "host": true
+    },
+    {
+      "name": "PackageParserTestsRavenwood",
       "host": true
     },
     {
@@ -267,17 +287,24 @@
     }
     // AUTO-GENERATED-END
   ],
-  // When adding high-priority tests here, consider adding it to the following file,
-  // which is included by frameworks/base/TEST_MAPPING.
-  // (But do not add low-priority tests.)
-  // LINT.ThenChange(/ravenwood-framework-test-mapping/TEST_MAPPING)
-  "ravenwood-postsubmit": [
-    // We haven't maintained SystemUiRavenTests, and as a result, it's been demoted already.
-    // Disable it until we fix the issues: b/319647875
-    // {
-    //   "name": "SystemUiRavenTests",
-    //   "host": true
-    // }
+
+  // This must match http://ac/frameworks/base/packages/SystemUI/TEST_MAPPING
+  "ravenwood-presubmit": [
+    {
+      "name": "SystemUiRavenTests",
+      "host": true,
+      "options": [
+        {
+          "include-annotation": "com.android.systemui.ravenwood.SysUiRavenwoodPresubmit"
+        },
+        {
+          "exclude-annotation": "androidx.test.filters.FlakyTest"
+        },
+        {
+          "exclude-annotation": "android.platform.test.annotations.FlakyTest"
+        }
+      ]
+    }
   ],
 
   // "ravenwood-presubmit-nonblocking" runs in presubmit, but is non-blocking.
