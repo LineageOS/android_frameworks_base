@@ -31,7 +31,6 @@ import com.google.android.msdl.domain.InteractionProperties
 import com.google.common.truth.Truth.assertThat
 import kotlin.math.max
 import kotlin.test.assertEquals
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -142,14 +141,12 @@ class SliderHapticFeedbackProviderTest : SysuiTestCase() {
     }
 
     @Test
-    fun playHapticAtLowerBookend_playsDragThresholdLimitToken() =
-        testScope.runTest {
-            sliderHapticFeedbackProvider.onLowerBookend()
+    fun playHapticAtLowerBookend_playsDragThresholdLimitToken() = testScope.runTest {
+        sliderHapticFeedbackProvider.onLowerBookend()
 
-            assertThat(msdlPlayer.latestTokenPlayed)
-                .isEqualTo(MSDLToken.DRAG_THRESHOLD_INDICATOR_LIMIT)
-            assertThat(msdlPlayer.latestPropertiesPlayed).isEqualTo(dynamicProperties)
-        }
+        assertThat(msdlPlayer.latestTokenPlayed).isEqualTo(MSDLToken.DRAG_THRESHOLD_INDICATOR_LIMIT)
+        assertThat(msdlPlayer.latestPropertiesPlayed).isEqualTo(dynamicProperties)
+    }
 
     @Test
     fun playHapticAtLowerBookend_twoTimes_playsDragThresholdLimitTokenOnlyOnce() =
@@ -164,14 +161,12 @@ class SliderHapticFeedbackProviderTest : SysuiTestCase() {
         }
 
     @Test
-    fun playHapticAtUpperBookend_playsDragThresholdLimitToken() =
-        testScope.runTest {
-            sliderHapticFeedbackProvider.onUpperBookend()
+    fun playHapticAtUpperBookend_playsDragThresholdLimitToken() = testScope.runTest {
+        sliderHapticFeedbackProvider.onUpperBookend()
 
-            assertThat(msdlPlayer.latestTokenPlayed)
-                .isEqualTo(MSDLToken.DRAG_THRESHOLD_INDICATOR_LIMIT)
-            assertThat(msdlPlayer.latestPropertiesPlayed).isEqualTo(dynamicProperties)
-        }
+        assertThat(msdlPlayer.latestTokenPlayed).isEqualTo(MSDLToken.DRAG_THRESHOLD_INDICATOR_LIMIT)
+        assertThat(msdlPlayer.latestPropertiesPlayed).isEqualTo(dynamicProperties)
+    }
 
     @Test
     fun playHapticAtUpperBookend_twoTimes_playsDragThresholdLimitTokenOnlyOnce() =

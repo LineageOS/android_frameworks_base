@@ -55,112 +55,98 @@ class TileHapticsViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun whenTileTogglesOnFromClick_playsSwitchOnHaptics() =
-        testScope.runTest {
-            // WHEN the tile toggles on after being clicked
-            underTest.setTileInteractionState(TileHapticsViewModel.TileInteractionState.CLICKED)
-            toggleOn()
+    fun whenTileTogglesOnFromClick_playsSwitchOnHaptics() = testScope.runTest {
+        // WHEN the tile toggles on after being clicked
+        underTest.setTileInteractionState(TileHapticsViewModel.TileInteractionState.CLICKED)
+        toggleOn()
 
-            // THEN the switch on token plays
-            assertThat(msdlPlayer.latestTokenPlayed).isEqualTo(MSDLToken.SWITCH_ON)
-            assertThat(msdlPlayer.latestPropertiesPlayed).isNull()
-        }
-
-    @Test
-    fun whenTileTogglesOffFromClick_playsSwitchOffHaptics() =
-        testScope.runTest {
-            // WHEN the tile toggles off after being clicked
-            underTest.setTileInteractionState(TileHapticsViewModel.TileInteractionState.CLICKED)
-            toggleOff()
-
-            // THEN the switch off token plays
-            assertThat(msdlPlayer.latestTokenPlayed).isEqualTo(MSDLToken.SWITCH_OFF)
-            assertThat(msdlPlayer.latestPropertiesPlayed).isNull()
-        }
+        // THEN the switch on token plays
+        assertThat(msdlPlayer.latestTokenPlayed).isEqualTo(MSDLToken.SWITCH_ON)
+        assertThat(msdlPlayer.latestPropertiesPlayed).isNull()
+    }
 
     @Test
-    fun whenTileTogglesOnWhileIdle_doesNotPlaySwitchOnHaptics() =
-        testScope.runTest {
-            // WHEN the tile toggles on without being clicked
-            toggleOn()
+    fun whenTileTogglesOffFromClick_playsSwitchOffHaptics() = testScope.runTest {
+        // WHEN the tile toggles off after being clicked
+        underTest.setTileInteractionState(TileHapticsViewModel.TileInteractionState.CLICKED)
+        toggleOff()
 
-            // THEN no token plays
-            assertThat(msdlPlayer.latestTokenPlayed).isNull()
-            assertThat(msdlPlayer.latestPropertiesPlayed).isNull()
-        }
-
-    @Test
-    fun whenTileTogglesOffWhileIdle_doesNotPlaySwitchOffHaptics() =
-        testScope.runTest {
-            // WHEN the tile toggles off without being clicked
-            toggleOff()
-
-            // THEN no token plays
-            assertThat(msdlPlayer.latestTokenPlayed).isNull()
-            assertThat(msdlPlayer.latestPropertiesPlayed).isNull()
-        }
+        // THEN the switch off token plays
+        assertThat(msdlPlayer.latestTokenPlayed).isEqualTo(MSDLToken.SWITCH_OFF)
+        assertThat(msdlPlayer.latestPropertiesPlayed).isNull()
+    }
 
     @Test
-    fun whenLongClickOccurs_withDialogDrawAction_playsLongPressHaptics() =
-        testScope.runTest {
-            // WHEN the tile is long-clicked
-            underTest.setTileInteractionState(
-                TileHapticsViewModel.TileInteractionState.LONG_CLICKED
-            )
-            // WHEN a dialog is launched as a consequence
-            underTest.onDialogDrawingStart()
+    fun whenTileTogglesOnWhileIdle_doesNotPlaySwitchOnHaptics() = testScope.runTest {
+        // WHEN the tile toggles on without being clicked
+        toggleOn()
 
-            runCurrent()
-
-            // THEN the long-press token plays
-            assertThat(msdlPlayer.latestTokenPlayed).isEqualTo(MSDLToken.LONG_PRESS)
-            assertThat(msdlPlayer.latestPropertiesPlayed).isNull()
-        }
+        // THEN no token plays
+        assertThat(msdlPlayer.latestTokenPlayed).isNull()
+        assertThat(msdlPlayer.latestPropertiesPlayed).isNull()
+    }
 
     @Test
-    fun whenLongClickOccurs_withActivityLaunchAction_playsLongPressHaptics() =
-        testScope.runTest {
-            // WHEN the tile is long-clicked
-            underTest.setTileInteractionState(
-                TileHapticsViewModel.TileInteractionState.LONG_CLICKED
-            )
-            // WHEN an activity launch intent starts as a consequence
-            underTest.onActivityLaunchIntentStarted(true)
+    fun whenTileTogglesOffWhileIdle_doesNotPlaySwitchOffHaptics() = testScope.runTest {
+        // WHEN the tile toggles off without being clicked
+        toggleOff()
 
-            runCurrent()
-
-            // THEN the long-press token plays
-            assertThat(msdlPlayer.latestTokenPlayed).isEqualTo(MSDLToken.LONG_PRESS)
-            assertThat(msdlPlayer.latestPropertiesPlayed).isNull()
-        }
+        // THEN no token plays
+        assertThat(msdlPlayer.latestTokenPlayed).isNull()
+        assertThat(msdlPlayer.latestPropertiesPlayed).isNull()
+    }
 
     @Test
-    fun whenLongClickOccurs_withoutAction_doesNotPlayHaptics() =
-        testScope.runTest {
-            // WHEN the tile is long-clicked and nothing happens
-            underTest.setTileInteractionState(
-                TileHapticsViewModel.TileInteractionState.LONG_CLICKED
-            )
-            runCurrent()
+    fun whenLongClickOccurs_withDialogDrawAction_playsLongPressHaptics() = testScope.runTest {
+        // WHEN the tile is long-clicked
+        underTest.setTileInteractionState(TileHapticsViewModel.TileInteractionState.LONG_CLICKED)
+        // WHEN a dialog is launched as a consequence
+        underTest.onDialogDrawingStart()
 
-            // THEN no haptics play
-            assertThat(msdlPlayer.latestTokenPlayed).isNull()
-            assertThat(msdlPlayer.latestPropertiesPlayed).isNull()
-        }
+        runCurrent()
+
+        // THEN the long-press token plays
+        assertThat(msdlPlayer.latestTokenPlayed).isEqualTo(MSDLToken.LONG_PRESS)
+        assertThat(msdlPlayer.latestPropertiesPlayed).isNull()
+    }
 
     @Test
-    fun whenLaunchingFromClick_doesNotPlayHaptics() =
-        testScope.runTest {
-            // WHEN the tile is clicked and its action state changes accordingly
-            underTest.setTileInteractionState(TileHapticsViewModel.TileInteractionState.CLICKED)
-            // WHEN an activity transition intent starts (from clicking)
-            underTest.onActivityLaunchIntentStarted(true)
-            runCurrent()
+    fun whenLongClickOccurs_withActivityLaunchAction_playsLongPressHaptics() = testScope.runTest {
+        // WHEN the tile is long-clicked
+        underTest.setTileInteractionState(TileHapticsViewModel.TileInteractionState.LONG_CLICKED)
+        // WHEN an activity launch intent starts as a consequence
+        underTest.onActivityLaunchIntentStarted(true)
 
-            // THEN no haptics play
-            assertThat(msdlPlayer.latestTokenPlayed).isNull()
-            assertThat(msdlPlayer.latestPropertiesPlayed).isNull()
-        }
+        runCurrent()
+
+        // THEN the long-press token plays
+        assertThat(msdlPlayer.latestTokenPlayed).isEqualTo(MSDLToken.LONG_PRESS)
+        assertThat(msdlPlayer.latestPropertiesPlayed).isNull()
+    }
+
+    @Test
+    fun whenLongClickOccurs_withoutAction_doesNotPlayHaptics() = testScope.runTest {
+        // WHEN the tile is long-clicked and nothing happens
+        underTest.setTileInteractionState(TileHapticsViewModel.TileInteractionState.LONG_CLICKED)
+        runCurrent()
+
+        // THEN no haptics play
+        assertThat(msdlPlayer.latestTokenPlayed).isNull()
+        assertThat(msdlPlayer.latestPropertiesPlayed).isNull()
+    }
+
+    @Test
+    fun whenLaunchingFromClick_doesNotPlayHaptics() = testScope.runTest {
+        // WHEN the tile is clicked and its action state changes accordingly
+        underTest.setTileInteractionState(TileHapticsViewModel.TileInteractionState.CLICKED)
+        // WHEN an activity transition intent starts (from clicking)
+        underTest.onActivityLaunchIntentStarted(true)
+        runCurrent()
+
+        // THEN no haptics play
+        assertThat(msdlPlayer.latestTokenPlayed).isNull()
+        assertThat(msdlPlayer.latestPropertiesPlayed).isNull()
+    }
 
     private fun TestScope.toggleOn() {
         qsTile.changeState(QSTile.State().apply { state = Tile.STATE_INACTIVE })
