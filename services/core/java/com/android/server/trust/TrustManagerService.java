@@ -230,9 +230,9 @@ public class TrustManagerService extends SystemService {
      *  However, in the case where such a profile has an empty challenge, setting its
      *  {@link #mDeviceLockedForUser} to {@code false} is actually done by
      *  {@link #refreshDeviceLockedForUser(int)}.
-     *  (This serves as a corner case for managed profiles with a separate but empty challenge. It
-     *  is always currently the case for Communal profiles, for which having a non-empty challenge
-     *  is not currently supported.)
+     *  (This serves as a corner case for profiles with a separate but empty challenge. It is always
+     *  currently the case for Communal profiles, for which having a non-empty challenge is not
+     *  currently supported.)
      * </ul>
      * TODO: Rename {@link ITrustManager#setDeviceLockedForUser(int, boolean)} to
      * {@code setDeviceLockedForProfile} to better reflect its purpose. Unifying
@@ -2107,8 +2107,8 @@ public class TrustManagerService extends SystemService {
         }
 
         /**
-         * Changes the lock status for the given user. This is only applicable to managed profiles,
-         * other users should be handled by Keyguard.
+         * Changes the lock status for the given user. This is applicable only to profiles that have
+         * a separate challenge. Other users are handled by Keyguard.
          */
         @Override
         public void setDeviceLockedForUser(int userId, boolean locked) {
