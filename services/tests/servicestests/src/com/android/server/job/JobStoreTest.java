@@ -29,6 +29,9 @@ import android.net.NetworkRequest;
 import android.os.Build;
 import android.os.PersistableBundle;
 import android.os.SystemClock;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.test.RenamingDelegatingContext;
 import android.util.ArraySet;
 import android.util.Log;
@@ -39,12 +42,14 @@ import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.util.ArrayUtils;
+import com.android.server.AppSchedulingModuleIoThread;
 import com.android.server.LocalServices;
 import com.android.server.job.JobStore.JobSet;
 import com.android.server.job.controllers.JobStatus;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -56,11 +61,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Test reading and writing correctly from file.
  *
- * atest $ANDROID_BUILD_TOP/frameworks/base/services/tests/servicestests/src/com/android/server/job/JobStoreTest.java
+ * atest JobStoreTest
  */
 @RunWith(AndroidJUnit4.class)
 @SmallTest
@@ -73,6 +80,9 @@ public class JobStoreTest {
 
     JobStore mTaskStoreUnderTest;
     Context mTestContext;
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private Context getContext() {
         return InstrumentationRegistry.getContext();
@@ -104,8 +114,46 @@ public class JobStoreTest {
 
     @After
     public void tearDown() throws Exception {
-        mTaskStoreUnderTest.clear();
-        mTaskStoreUnderTest.waitForWriteToCompleteForTesting(5_000L);
+        if (mTaskStoreUnderTest != null) {
+            try {
+                mTaskStoreUnderTest.clear();
+                mTaskStoreUnderTest.waitForWriteToCompleteForTesting(5_000L);
+            } finally {
+                mTaskStoreUnderTest.shutdownForTesting();
+            }
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_SHARED_APPSCHEDULING_IO_THREAD)
+    public void testSharedAppschedulingIoThreadRunsWork() throws Exception {
+        final CountDownLatch latch = new CountDownLatch(1);
+        final String[] executingThreadName = new String[1];
+        mTaskStoreUnderTest.runWorkAsync(
+                () -> {
+                    executingThreadName[0] = Thread.currentThread().getName();
+                    latch.countDown();
+                });
+        assertTrue(
+                "Timeout waiting for work to execute on background thread",
+                latch.await(5, TimeUnit.SECONDS));
+        assertEquals(AppSchedulingModuleIoThread.THREAD_NAME, executingThreadName[0]);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_USE_SHARED_APPSCHEDULING_IO_THREAD)
+    public void testSharedAppschedulingIoThreadDisabled() throws Exception {
+        final CountDownLatch latch = new CountDownLatch(1);
+        final String[] executingThreadName = new String[1];
+        mTaskStoreUnderTest.runWorkAsync(
+                () -> {
+                    executingThreadName[0] = Thread.currentThread().getName();
+                    latch.countDown();
+                });
+        assertTrue(
+                "Timeout waiting for work to execute",
+                latch.await(5, TimeUnit.SECONDS));
+        assertEquals("android.io", executingThreadName[0]);
     }
 
     private void setUseSplitFiles(boolean useSplitFiles) throws Exception {

@@ -329,14 +329,20 @@ public class JobSchedulerServiceTest {
     @After
     public void tearDown() throws Exception {
         try {
-            if (mService != null) {
-                mService.cancelJobsForUid(TEST_UID, true,
-                        JobParameters.STOP_REASON_UNDEFINED,
-                        JobParameters.INTERNAL_STOP_REASON_UNKNOWN,
-                        "test cleanup");
-            }
-            if (mJobStore != null) {
-                mJobStore.waitForWriteToCompleteForTesting(10000);
+            try {
+                if (mService != null) {
+                    mService.cancelJobsForUid(TEST_UID, true,
+                            JobParameters.STOP_REASON_UNDEFINED,
+                            JobParameters.INTERNAL_STOP_REASON_UNKNOWN,
+                            "test cleanup");
+                }
+                if (mJobStore != null) {
+                    mJobStore.waitForWriteToCompleteForTesting(10000);
+                }
+            } finally {
+                if (mJobStore != null) {
+                    mJobStore.shutdownForTesting();
+                }
             }
         } finally {
             try {

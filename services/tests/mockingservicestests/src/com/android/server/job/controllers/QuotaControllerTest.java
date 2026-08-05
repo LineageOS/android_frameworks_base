@@ -274,12 +274,18 @@ public class QuotaControllerTest {
 
     @After
     public void tearDown() {
-        if (mTestSharedThread != null) {
-            mTestSharedThread.quitSafely();
-            try {
-                mTestSharedThread.join(5000);
-            } catch (InterruptedException e) {
-                // ignore
+        try {
+            if (mTestSharedThread != null) {
+                mTestSharedThread.quitSafely();
+                try {
+                    mTestSharedThread.join(5000);
+                } catch (InterruptedException e) {
+                    // ignore
+                }
+            }
+        } finally {
+            if (mJobStore != null) {
+                mJobStore.shutdownForTesting();
             }
         }
     }

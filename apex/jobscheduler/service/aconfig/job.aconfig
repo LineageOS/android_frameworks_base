@@ -40,6 +40,16 @@ flag {
 }
 
 flag {
+    name: "use_shared_appscheduling_io_thread"
+    namespace: "backstage_power"
+    description: "Use a shared background thread for JobStore disk I/O"
+    bug: "540842165"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "allow_concurrency_limit_to_one_on_tv"
     namespace: "backstage_power"
     description: "Allow JobScheduler concurrency limit as low as 1"

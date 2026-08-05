@@ -138,12 +138,14 @@ import com.android.internal.util.IntPair;
 import com.android.internal.util.Preconditions;
 import com.android.modules.expresslog.Counter;
 import com.android.modules.expresslog.Histogram;
+import com.android.server.AppSchedulingModuleIoThread;
 import com.android.server.AppSchedulingModuleThread;
 import com.android.server.AppStateTracker;
 import com.android.server.AppStateTrackerImpl;
 import com.android.server.DeviceIdleInternal;
 import com.android.server.LocalServices;
 import com.android.server.StorageManagerInternal;
+import com.android.server.Watchdog;
 import com.android.server.job.JobSchedulerServiceDumpProto.PendingJob;
 import com.android.server.job.controllers.BackgroundJobsController;
 import com.android.server.job.controllers.BatteryController;
@@ -2871,6 +2873,10 @@ public class JobSchedulerService extends com.android.server.SystemService
         mJobStoreLoadedLatch = new CountDownLatch(1);
         mJobs = jobStore == null ? JobStore.get(this) : jobStore;
         mJobs.initAsync(mJobStoreLoadedLatch);
+
+        if (jobStore == null && Flags.useSharedAppschedulingIoThread()) {
+            Watchdog.getInstance().addThread(AppSchedulingModuleIoThread.getHandler());
+        }
 
         mBatteryStateTracker = new BatteryStateTracker();
         mBatteryStateTracker.startTracking();

@@ -55,6 +55,7 @@ import com.android.internal.util.IntPair;
 import com.android.modules.expresslog.Histogram;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
+import com.android.server.AppSchedulingModuleIoThread;
 import com.android.server.AppSchedulingModuleThread;
 import com.android.server.IoThread;
 import com.android.server.job.JobSchedulerInternal.JobStorePersistStats;
@@ -78,6 +79,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.StringJoiner;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
@@ -104,8 +106,9 @@ public final class JobStore {
     @VisibleForTesting
     static final int TOTAL_JOB_WORK_ITEM_SIZE_LIMIT = 1 << 20; // 1 MiB
     /** Threshold to adjust how often we want to write to the db. */
-    private static final long JOB_PERSIST_DELAY = 2000L;
-    private static final long SCHEDULED_JOB_HIGH_WATER_MARK_PERIOD_MS = 30 * 60_000L;
+    private static final long JOB_PERSIST_DELAY = TimeUnit.SECONDS.toMillis(2);
+    private static final long SCHEDULED_JOB_HIGH_WATER_MARK_PERIOD_MS =
+            TimeUnit.MINUTES.toMillis(30);
     @VisibleForTesting
     static final String JOB_FILE_SPLIT_PREFIX = "jobs_";
     private static final Pattern SPLIT_FILE_PATTERN =
@@ -137,8 +140,8 @@ public final class JobStore {
     private final AtomicFile mJobsFile;
     private final File mJobFileDirectory;
     private final SparseBooleanArray mPendingJobWriteUids = new SparseBooleanArray();
-    /** Handler backed by IoThread for writing to disk. */
-    private final Handler mIoHandler = IoThread.getHandler();
+    /** Handler backed by either a dedicated thread or the shared IoThread for writing to disk. */
+    private final Handler mIoHandler;
     private static JobStore sSingleton;
 
     private boolean mUseSplitFiles = JobSchedulerService.Constants.DEFAULT_PERSIST_IN_SPLIT_FILES;
@@ -224,6 +227,12 @@ public final class JobStore {
 
         AppSchedulingModuleThread.getHandler().postDelayed(
                 mScheduledJobHighWaterMarkLoggingRunnable, SCHEDULED_JOB_HIGH_WATER_MARK_PERIOD_MS);
+
+        if (Flags.useSharedAppschedulingIoThread()) {
+            mIoHandler = AppSchedulingModuleIoThread.getHandler();
+        } else {
+            mIoHandler = IoThread.getHandler();
+        }
     }
 
     private void init() {
@@ -418,6 +427,22 @@ public final class JobStore {
         mJobSet.clear();
         mPendingJobWriteUids.put(ALL_UIDS, true);
         mCurrentJobSetSize = 0;
+    }
+
+    /**
+     * Unschedules the high water mark logging callback. This should only be called during test
+     * teardown to prevent callback leaks and memory leaks of this JobStore instance.
+     */
+    @VisibleForTesting
+    public void shutdownForTesting() {
+        synchronized (sSingletonLock) {
+            if (sSingleton == this) {
+                sSingleton = null;
+            }
+        }
+        AppSchedulingModuleThread.getHandler()
+                .removeCallbacks(mScheduledJobHighWaterMarkLoggingRunnable);
+        mIoHandler.removeCallbacks(mWriteRunnable);
     }
 
     void setUseSplitFiles(boolean useSplitFiles) {
