@@ -115,10 +115,22 @@ public:
     status_t putNull(uint32_t row, uint32_t column);
 
     /**
-     * Gets the field slot at the specified row and column.
-     * Returns null if the requested row or column is not in the window.
+     * Gets the field slot at the specified row and column. Returns null if the
+     * requested row or column is not in the window.
+     *
+     * This is carefully tuned to use as few cycles as possible, since this is
+     * an extremely hot code path. It should remain inline for optimal
+     * performance. See CursorWindow_bench.cpp for more details.
      */
-    FieldSlot* getFieldSlot(uint32_t row, uint32_t column);
+    inline FieldSlot* getFieldSlot(uint32_t row, uint32_t column) {
+        void *result = static_cast<uint8_t*>(mSlotsStart)
+                - (((row * mNumColumns) + column) << kSlotShift);
+        if (result < mSlotsEnd || result > mSlotsStart || column >= mNumColumns) {
+            logFieldSlotError(row, column);
+            return nullptr;
+        }
+        return static_cast<FieldSlot*>(result);
+    }
 
     inline int32_t getFieldSlotType(FieldSlot* fieldSlot) {
         return fieldSlot->type;
@@ -151,6 +163,9 @@ public:
     }
 
 private:
+    static constexpr const size_t kSlotShift = 4;
+    static constexpr const size_t kSlotSizeBytes = 1 << kSlotShift;
+
     String8 mName;
     std::optional<android::base::MappedFile> mMappedFile;
     int mAshmemFd = -1;
@@ -204,6 +219,9 @@ private:
 
     status_t putBlobOrString(uint32_t row, uint32_t column,
             const void* value, size_t size, int32_t type);
+
+    /** Called by the getFieldSlot inline method. */
+    void logFieldSlotError(uint32_t row, uint32_t column);
 };
 
 }; // namespace android
