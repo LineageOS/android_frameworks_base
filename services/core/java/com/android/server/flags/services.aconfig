@@ -28,3 +28,10 @@ flag {
     description: "Mount restrictions for pluggable volumes when HSUM is supported"
     bug: "470461244"
 }
+
+flag {
+    name: "coalesce_content_observer_notifs"
+    namespace: "backstage_power"
+    description: "Coalesce and batch ContentObserver notifications in ContentService to reduce memory overhead"
+    bug: "542658406"
+}
