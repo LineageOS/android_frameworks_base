@@ -19,14 +19,29 @@
  * Rule defaults for sysui pod build rules
  */
 
-// Represents code in the "main" folder of a pod
+// Deprecated: use sysui_impl
 java_defaults {
     name: "sysui_main",
+    defaults: [
+        "sysui_impl",
+    ],
+    defaults_visibility: [
+        "//frameworks/base/packages/SystemUI/pods:__subpackages__",
+        "//vendor:__subpackages__",
+    ],
+}
+
+// Represents code in the "impl" folder of a pod
+java_defaults {
+    name: "sysui_impl",
     defaults: [
         "sysui_pod_defaults",
         "SystemUI_compile_dagger",
     ],
     srcs: [
+        "src/impl/**/*.kt",
+        "src/impl/**/*.java",
+        // Deprecated: use impl
         "src/main/**/*.kt",
         "src/main/**/*.java",
     ],

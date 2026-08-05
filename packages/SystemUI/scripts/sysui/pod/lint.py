@@ -24,8 +24,8 @@ from .constants import POD_DIRECTORIES, LINT_DISABLE_PREFIX
 from .lint_collector import LintCollector
 from .lint_rules import (
     AlphabetizeListRule, ApiNameRule, BpOrderRule, ModuleTypeRule, ApiManifestNameRule,
-    ApiNoMainDependenciesRule, MainNameRule,
-    MainManifestNameRule, MainApiDependencyRule, MainOtherMainDependencyRule,
+    ApiNoImplDependenciesRule, ImplNameRule,
+    ImplManifestNameRule, ImplApiDependencyRule, ImplOtherImplDependencyRule,
     DaggerNameRule, AllowedPropertiesRule, PropertyOrderRule, TestNameRule
 )
 
@@ -359,7 +359,7 @@ def _lint_ast(parsed, android_bp, lint_collector):
     _check_api(pod_base_dir, rel_path, parsed, lint_collector)
     _check_copyright(pod_base_dir, rel_path, parsed, lint_collector)
     _check_dagger(pod_base_dir, rel_path, parsed, lint_collector)
-    _check_main(pod_base_dir, rel_path, parsed, lint_collector)
+    _check_impl(pod_base_dir, rel_path, parsed, lint_collector)
     _check_test(pod_base_dir, rel_path, parsed, lint_collector)
     _check_package_declaration(pod_base_dir, rel_path, parsed, lint_collector)
 
@@ -381,7 +381,7 @@ def _check_api(pod_base_dir, android_bp_path, parsed, lint_collector):
         AlphabetizeListRule(["libs", "static_libs"]),
         ApiManifestNameRule(),
         ApiNameRule(expected_api_name),
-        ApiNoMainDependenciesRule(),
+        ApiNoImplDependenciesRule(),
         ModuleTypeRule(),
         PropertyOrderRule(),
     ]
@@ -410,24 +410,24 @@ def _check_dagger(pod_base_dir, android_bp_path, parsed, lint_collector):
         for rule in rules:
             rule.checkModule(module, parsed, lint_collector, pod_base_dir, android_bp_path)
 
-def _check_main(pod_base_dir, android_bp_path, parsed, lint_collector):
+def _check_impl(pod_base_dir, android_bp_path, parsed, lint_collector):
     package_prefix = _package_prefix(pod_base_dir)
     expected_package_suffix = str(android_bp_path.parent).replace(os.path.sep, '.')
-    expected_main_name = f"{package_prefix}{expected_package_suffix}_main"
+    expected_impl_name = f"{package_prefix}{expected_package_suffix}_impl"
     expected_api_name = f"{package_prefix}{expected_package_suffix}_api"
 
     rules = [
         AllowedPropertiesRule(),
         AlphabetizeListRule(["libs", "static_libs"]),
-        MainApiDependencyRule(expected_api_name),
-        MainManifestNameRule(),
-        MainNameRule(expected_main_name),
-        MainOtherMainDependencyRule(),
+        ImplApiDependencyRule(expected_api_name),
+        ImplManifestNameRule(),
+        ImplNameRule(expected_impl_name),
+        ImplOtherImplDependencyRule(),
         ModuleTypeRule(),
         PropertyOrderRule(),
     ]
 
-    for module in _module_iterator(parsed, "_main"):
+    for module in _module_iterator(parsed, "_impl"):
         for rule in rules:
             rule.checkModule(module, parsed, lint_collector, pod_base_dir, android_bp_path)
 

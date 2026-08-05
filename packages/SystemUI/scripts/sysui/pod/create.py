@@ -32,13 +32,13 @@ if "ANDROID_BUILD_TOP" in os.environ:
     TEMPLATE_DIRECTORY = (pathlib.Path(os.environ["ANDROID_BUILD_TOP"]) /
                       "frameworks/base/packages/SystemUI/scripts/sysui/templates")
 
-DEFAULT_MODULES = ["api", "main"]
+DEFAULT_MODULES = ["api", "impl"]
 MODULE_CHOICES = [
     "api",
     "api-manifest",
     "api-res",
     "dagger",
-    "main",
+    "impl",
     "manifest",
     "preview",
     "preview-manifest",
@@ -75,7 +75,7 @@ the pod in SystemUIGoogle. Other packages are not supported.
     create_parser.add_argument(
         "-m", "--modules",
         type=comma_separated,
-        help="Comma separated list of modules to create for the pod. Defaults to 'api,main'.\n"
+        help="Comma separated list of modules to create for the pod. Defaults to 'api,impl'.\n"
              "Options: " + ",".join(MODULE_CHOICES)
     )
 
@@ -139,7 +139,7 @@ def _create(pod_info, modules, logger):
     android_bp = parser.parse(pod_info.bp_path)
 
     api_processed = False
-    main_processed = False
+    impl_processed = False
     preview_processed = False
     test_processed = False
 
@@ -158,15 +158,15 @@ def _create(pod_info, modules, logger):
                     api_processed = True
             case "dagger":
                 create_dagger(pod_info, android_bp)
-            case "main" | "manifest" | "res":
-                if not main_processed:
-                    create_main(
+            case "impl" | "manifest" | "res":
+                if not impl_processed:
+                    create_impl(
                         pod_info,
                         android_bp,
                         with_manifest="manifest" in modules,
                         with_res="res" in modules
                     )
-                    main_processed = True
+                    impl_processed = True
             case "preview" | "preview-manifest" | "preview-res":
                 if not preview_processed:
                     create_preview(
@@ -272,11 +272,11 @@ def _update_module_common(
     _create_src_dir(directory, pod_type)
 
     manifest_name = f"{pod_type.capitalize()}AndroidManifest.xml"
-    if pod_type == "main":
+    if pod_type == "impl":
         manifest_name = f"AndroidManifest.xml"
 
     res_dir = f"{pod_type}Res"
-    if pod_type == "main":
+    if pod_type == "impl":
         res_dir = "res"
 
     manifest_path = directory / manifest_name
@@ -332,15 +332,15 @@ def create_api(pod_info, android_bp, with_manifest=False, with_res=False):
         composer.upsert_module(api_module, android_bp)
 
     # The impl needs to be updated to include the new api.
-    main_module = _get_module(name, "main", android_bp)
-    if main_module is not None:
-        static_libs = main_module.get("static_libs", parser.List([]))
+    impl_module = _get_module(name, "impl", android_bp)
+    if impl_module is not None:
+        static_libs = impl_module.get("static_libs", parser.List([]))
         if parser.String(_module_name(name, "api")) not in static_libs.value:
             static_libs.value.append(parser.String(_module_name(name, "api")))
             static_libs = parser.List(static_libs.value)
 
-            main_module = composer.addProperties(main_module, {"static_libs": static_libs}, update=True)
-            composer.upsert_module(main_module, android_bp)
+            impl_module = composer.addProperties(impl_module, {"static_libs": static_libs}, update=True)
+            composer.upsert_module(impl_module, android_bp)
 
     return api_module
 
@@ -353,7 +353,7 @@ def create_dagger(pod_info, android_bp):
         return dagger_module
 
     create_api(pod_info, android_bp)
-    create_main(pod_info, android_bp)
+    create_impl(pod_info, android_bp)
 
     dagger_module = _update_module_common(
         None,
@@ -364,7 +364,7 @@ def create_dagger(pod_info, android_bp):
         with_res=False,
         additional_props={"static_libs": _keep_sorted(
             _module_name(name, "api"),
-            _module_name(name, "main"),
+            _module_name(name, "impl"),
         )}
     )
 
@@ -373,20 +373,20 @@ def create_dagger(pod_info, android_bp):
 
     return dagger_module
 
-def create_main(pod_info, android_bp, with_manifest=False, with_res=False):
+def create_impl(pod_info, android_bp, with_manifest=False, with_res=False):
     name = pod_info.name
-    main_module = _get_module(name, "main", android_bp)
+    impl_module = _get_module(name, "impl", android_bp)
 
     has_api = _has_module(name, "api", android_bp)
     static_libs = []
     if has_api:
         static_libs += [_module_name(name, "api")]
 
-    is_new = main_module is None
-    main_module = _update_module_common(
-        main_module,
+    is_new = impl_module is None
+    impl_module = _update_module_common(
+        impl_module,
         pod_info.path,
-        "main",
+        "impl",
         name,
         with_manifest,
         with_res,
@@ -394,18 +394,18 @@ def create_main(pod_info, android_bp, with_manifest=False, with_res=False):
     )
 
     if is_new:
-        android_bp.append(main_module)
+        android_bp.append(impl_module)
         android_bp.append(parser.BlankLine())
     else:
-        composer.upsert_module(main_module, android_bp)
+        composer.upsert_module(impl_module, android_bp)
 
-    return main_module
+    return impl_module
 
 def create_preview(pod_info, android_bp, with_manifest=False, with_res=False):
     name = pod_info.name
     preview_module = _get_module(name, "preview", android_bp)
 
-    create_main(pod_info, android_bp)
+    create_impl(pod_info, android_bp)
 
     is_new = preview_module is None
     preview_module = _update_module_common(
@@ -415,7 +415,7 @@ def create_preview(pod_info, android_bp, with_manifest=False, with_res=False):
         name,
         with_manifest,
         with_res,
-        additional_props={"static_libs": _keep_sorted(_module_name(name, "main"))}
+        additional_props={"static_libs": _keep_sorted(_module_name(name, "impl"))}
     )
 
     if is_new:
@@ -430,7 +430,7 @@ def create_test(pod_info, android_bp, with_manifest=False, with_res=False):
     test_module = _get_module(name, "testlib", android_bp)
 
     create_api(pod_info, android_bp)
-    create_main(pod_info, android_bp)
+    create_impl(pod_info, android_bp)
 
     is_new = test_module is None
     test_module = _update_module_common(
@@ -442,7 +442,7 @@ def create_test(pod_info, android_bp, with_manifest=False, with_res=False):
         with_res,
         additional_props={"static_libs": _keep_sorted(
             _module_name(name, "api"),
-            _module_name(name, "main"),
+            _module_name(name, "impl"),
         )}
     )
 

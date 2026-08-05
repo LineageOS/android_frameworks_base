@@ -42,73 +42,73 @@ class TestPodCreate(unittest.TestCase):
         self.assertEqual(module["name"].value, self._module_name("api"))
         self.assertNotIn("static_libs", module)
 
-    def test_CreateMain(self):
-        self._basic_create(["main"])
+    def test_CreateImpl(self):
+        self._basic_create(["impl"])
 
-        self.assertTrue(self._has_module("main"))
-        self._assertExactSrcDirectories("main")
+        self.assertTrue(self._has_module("impl"))
+        self._assertExactSrcDirectories("impl")
 
-        module = self._get_module("main")
+        module = self._get_module("impl")
 
         self.assertEqual(module.module_type, "java_library")
-        self.assertEqual(module["name"].value, self._module_name("main"))
+        self.assertEqual(module["name"].value, self._module_name("impl"))
 
         self.assertTrue(len(self._get_static_libs(module)) == 0)
 
-    def test_CreateApiAndMain(self):
-        self._basic_create(["api", "main"])
+    def test_CreateApiAndImpl(self):
+        self._basic_create(["api", "impl"])
 
         self.assertTrue(self._has_module("api"))
-        self.assertTrue(self._has_module("main"))
-        self._assertExactSrcDirectories("api", "main")
+        self.assertTrue(self._has_module("impl"))
+        self._assertExactSrcDirectories("api", "impl")
 
-        main_module = self._get_module("main")
+        impl_module = self._get_module("impl")
 
-        self.assertIn("static_libs", main_module)
-        self.assertIn(self._module_name("api"), self._get_static_libs(main_module))
+        self.assertIn("static_libs", impl_module)
+        self.assertIn(self._module_name("api"), self._get_static_libs(impl_module))
 
-    def test_CreateApiAfterMain(self):
-        self._basic_create(["main"])
+    def test_CreateApiAfterImpl(self):
+        self._basic_create(["impl"])
 
         self.assertFalse(self._has_module("api"))
-        self.assertTrue(self._has_module("main"))
-        self._assertExactSrcDirectories("main")
+        self.assertTrue(self._has_module("impl"))
+        self._assertExactSrcDirectories("impl")
 
         self._basic_create(["api"])
 
         self.assertTrue(self._has_module("api"))
-        self.assertTrue(self._has_module("main"))
-        self._assertExactSrcDirectories("api", "main")
+        self.assertTrue(self._has_module("impl"))
+        self._assertExactSrcDirectories("api", "impl")
 
-        main_module = self._get_module("main")
+        impl_module = self._get_module("impl")
 
-        self.assertIn("static_libs", main_module)
-        self.assertIn(self._module_name("api"), self._get_static_libs(main_module))
+        self.assertIn("static_libs", impl_module)
+        self.assertIn(self._module_name("api"), self._get_static_libs(impl_module))
 
 
-    def test_CreateMainAfterApi(self):
+    def test_CreateImplAfterApi(self):
         self._basic_create(["api"])
 
         self.assertTrue(self._has_module("api"))
-        self.assertFalse(self._has_module("main"))
+        self.assertFalse(self._has_module("impl"))
         self._assertExactSrcDirectories("api")
 
-        self._basic_create(["main"])
+        self._basic_create(["impl"])
 
         self.assertTrue(self._has_module("api"))
-        self.assertTrue(self._has_module("main"))
-        self._assertExactSrcDirectories("api", "main")
+        self.assertTrue(self._has_module("impl"))
+        self._assertExactSrcDirectories("api", "impl")
 
-        main_module = self._get_module("main")
+        impl_module = self._get_module("impl")
 
-        self.assertIn("static_libs", main_module)
-        self.assertIn(self._module_name("api"), self._get_static_libs(main_module))
+        self.assertIn("static_libs", impl_module)
+        self.assertIn(self._module_name("api"), self._get_static_libs(impl_module))
 
     def test_CreateDagger(self):
         self._basic_create(["dagger"])
 
         self.assertTrue(self._has_module("dagger"))
-        self._assertExactSrcDirectories("api", "dagger", "main")
+        self._assertExactSrcDirectories("api", "dagger", "impl")
 
         module = self._get_module("dagger")
 
@@ -117,15 +117,15 @@ class TestPodCreate(unittest.TestCase):
 
         self.assertIn("static_libs", module)
         self.assertIn(self._module_name("api"), self._get_static_libs(module))
-        self.assertIn(self._module_name("main"), self._get_static_libs(module))
+        self.assertIn(self._module_name("impl"), self._get_static_libs(module))
 
     def test_CreateMultiple(self):
-        self._basic_create(["api", "dagger", "main"])
+        self._basic_create(["api", "dagger", "impl"])
 
         self.assertTrue(self._has_module("api"))
         self.assertTrue(self._has_module("dagger"))
-        self.assertTrue(self._has_module("main"))
-        self._assertExactSrcDirectories("api", "dagger", "main")
+        self.assertTrue(self._has_module("impl"))
+        self._assertExactSrcDirectories("api", "dagger", "impl")
 
     def test_CreateTestFixtures(self):
         self._basic_create(["test-fixtures"])
@@ -142,7 +142,7 @@ class TestPodCreate(unittest.TestCase):
         self._basic_create(["preview"])
 
         self.assertTrue(self._has_module("preview"))
-        self._assertExactSrcDirectories("preview", "main")
+        self._assertExactSrcDirectories("preview", "impl")
 
         module = self._get_module("preview")
 
@@ -153,13 +153,13 @@ class TestPodCreate(unittest.TestCase):
         self.assertEqual(module["defaults"].value[0].value, "sysui_preview")
 
         self.assertIn("static_libs", module)
-        self.assertIn(self._module_name("main"), self._get_static_libs(module))
+        self.assertIn(self._module_name("impl"), self._get_static_libs(module))
 
     def test_CreateTest(self):
         self._basic_create(["test"])
 
         self.assertTrue(self._has_module("testlib"))
-        self._assertExactSrcDirectories("api", "main", "test")
+        self._assertExactSrcDirectories("api", "impl", "test")
 
         module = self._get_module("testlib")
 
@@ -171,7 +171,7 @@ class TestPodCreate(unittest.TestCase):
 
         self.assertIn("static_libs", module)
         self.assertIn(self._module_name("api"), self._get_static_libs(module))
-        self.assertIn(self._module_name("main"), self._get_static_libs(module))
+        self.assertIn(self._module_name("impl"), self._get_static_libs(module))
 
     def test_CreateApiManifestWithoutApi(self):
         self._basic_create(["api-manifest"])
@@ -204,34 +204,34 @@ class TestPodCreate(unittest.TestCase):
         self.assertIn("manifest", module)
         self.assertEqual(module["manifest"].value.value, "ApiAndroidManifest.xml")
 
-    def test_CreateManifestWithoutMain(self):
+    def test_CreateManifestWithoutImpl(self):
         self._basic_create(["manifest"])
 
         self.assertTrue((self.pod_dir / "AndroidManifest.xml").exists())
-        # Creating a manifest mainies an main will get created
-        self.assertTrue(self._has_module("main"))
+        # Creating a manifest implies an impl will get created
+        self.assertTrue(self._has_module("impl"))
 
-        module = self._get_module("main")
+        module = self._get_module("impl")
         self.assertEqual("android_library", module.module_type)
         self.assertIn("defaults", module)
-        self.assertEqual(module["defaults"].value[0].value, "sysui_main")
+        self.assertEqual(module["defaults"].value[0].value, "sysui_impl")
         self.assertIn("manifest", module)
         self.assertEqual(module["manifest"].value.value, "AndroidManifest.xml")
 
-    def test_CreateManifestWithMain(self):
-        self._basic_create(["main"])
+    def test_CreateManifestWithImpl(self):
+        self._basic_create(["impl"])
 
-        self.assertTrue(self._has_module("main"))
+        self.assertTrue(self._has_module("impl"))
         self.assertFalse((self.pod_dir / "AndroidManifest.xml").exists())
 
         self._basic_create(["manifest"])
 
         self.assertTrue((self.pod_dir / "AndroidManifest.xml").exists())
 
-        module = self._get_module("main")
+        module = self._get_module("impl")
         self.assertEqual("android_library", module.module_type)
         self.assertIn("defaults", module)
-        self.assertEqual(module["defaults"].value[0].value, "sysui_main")
+        self.assertEqual(module["defaults"].value[0].value, "sysui_impl")
         self.assertIn("manifest", module)
         self.assertEqual(module["manifest"].value.value, "AndroidManifest.xml")
 
@@ -348,36 +348,36 @@ class TestPodCreate(unittest.TestCase):
         self.assertIn("resource_dirs", module)
         self.assertEqual(module["resource_dirs"].value[1].value, "src/apiRes")
 
-    def test_CreateResWithoutMain(self):
+    def test_CreateResWithoutImpl(self):
         self._basic_create(["res"])
 
         self.assertTrue((self.src_dir / "res").is_dir())
-        self.assertTrue(self._has_module("main"))
+        self.assertTrue(self._has_module("impl"))
 
-        module = self._get_module("main")
+        module = self._get_module("impl")
         self.assertEqual("android_library", module.module_type)
         self.assertIn("defaults", module)
-        self.assertEqual(module["defaults"].value[0].value, "sysui_main")
+        self.assertEqual(module["defaults"].value[0].value, "sysui_impl")
         self.assertNotIn("manifest", module)
         self.assertIn("resource_dirs", module)
         self.assertEqual(module["resource_dirs"].value[1].value, "src/res")
         self.assertIn("package_name", module)
         self.assertEqual(module["package_name"].value.value, self.TEST_PACKAGE)
 
-    def test_CreateResWithMain(self):
-        self._basic_create(["main"])
+    def test_CreateResWithImpl(self):
+        self._basic_create(["impl"])
 
-        self.assertTrue(self._has_module("main"))
+        self.assertTrue(self._has_module("impl"))
         self.assertFalse((self.src_dir / "res").exists())
 
         self._basic_create(["res"])
 
         self.assertTrue((self.src_dir / "res").is_dir())
 
-        module = self._get_module("main")
+        module = self._get_module("impl")
         self.assertEqual("android_library", module.module_type)
         self.assertIn("defaults", module)
-        self.assertEqual(module["defaults"].value[0].value, "sysui_main")
+        self.assertEqual(module["defaults"].value[0].value, "sysui_impl")
         self.assertNotIn("manifest", module)
         self.assertIn("resource_dirs", module)
         self.assertEqual(module["resource_dirs"].value[1].value, "src/res")
@@ -389,12 +389,12 @@ class TestPodCreate(unittest.TestCase):
 
         self.assertTrue((self.src_dir / "res").is_dir())
         self.assertTrue((self.pod_dir / "AndroidManifest.xml").exists())
-        self.assertTrue(self._has_module("main"))
+        self.assertTrue(self._has_module("impl"))
 
-        module = self._get_module("main")
+        module = self._get_module("impl")
         self.assertEqual("android_library", module.module_type)
         self.assertIn("defaults", module)
-        self.assertEqual(module["defaults"].value[0].value, "sysui_main")
+        self.assertEqual(module["defaults"].value[0].value, "sysui_impl")
         self.assertIn("manifest", module)
         self.assertEqual(module["manifest"].value.value, "AndroidManifest.xml")
         self.assertIn("resource_dirs", module)
@@ -545,7 +545,7 @@ class TestPodCreate(unittest.TestCase):
 
     @unittest.mock.patch("sysui.pod.lint._lint_ast")
     def test_CreateArgsCallsLint(self, mock_lint_ast):
-        self._basic_create(["api", "main"])
+        self._basic_create(["api", "impl"])
 
         self.assertEqual(mock_lint_ast.call_count, 2)
 
@@ -580,7 +580,7 @@ class TestPodCreate(unittest.TestCase):
 
         mock_lint_ast.side_effect = mock_lint_ast_side_effect
 
-        self._basic_create(["api", "main"])
+        self._basic_create(["api", "impl"])
 
         stderr_output = mock_stderr.getvalue()
         self.assertIn("The generated pod is contains unexpected lint failures.", stderr_output)
