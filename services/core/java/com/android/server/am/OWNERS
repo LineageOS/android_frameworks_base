@@ -52,6 +52,10 @@ per-file Freezer.java = file:/PERFORMANCE_OWNERS
 
 # Multiuser
 per-file User* = file:/MULTIUSER_OWNERS
+per-file DesktopUserSwitchingDialog.java = file:/MULTIUSER_OWNERS
+per-file DesktopUserSwitchingDialog.java = rrsilva@google.com, hendrich@google.com
+per-file BaseUserSwitchingDialog.java = file:/MULTIUSER_OWNERS
+
 
 # Broadcasts
 per-file Broadcast* = file:/BROADCASTS_OWNERS
