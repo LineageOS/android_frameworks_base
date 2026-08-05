@@ -102,9 +102,6 @@ class TrustTypeListAdapter extends RecyclerView.Adapter<TrustTypeListAdapter.Vie
 
             boolean hadHardwareFocus = v.isFocused();
 
-            if (hadHardwareFocus) {
-                v.clearFocus();
-            }
             notifyItemChanged(position);
 
             v.postDelayed(() -> {
