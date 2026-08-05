@@ -1066,12 +1066,24 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * they are interested in.  Please don't do that, thanks.
      */
     public static final int CONFIG_SMALLEST_SCREEN_SIZE = 0x0800;
+
     /**
-     * Bit in {@link #configChanges} that indicates that the activity
-     * can itself handle density changes. Set from the
-     * {@link android.R.attr#configChanges} attribute.
+     * Bitmask combining size-related configuration changes: orientation, screenLayout, screenSize,
+     * and smallestScreenSize.
+     */
+    @Hide
+    public static final int SIZE_CONFIG_MASK =
+            CONFIG_ORIENTATION
+                    | CONFIG_SCREEN_LAYOUT
+                    | CONFIG_SCREEN_SIZE
+                    | CONFIG_SMALLEST_SCREEN_SIZE;
+
+    /**
+     * Bit in {@link #configChanges} that indicates that the activity can itself handle density
+     * changes. Set from the {@link android.R.attr#configChanges} attribute.
      */
     public static final int CONFIG_DENSITY = 0x1000;
+
     /**
      * Bit in {@link #configChanges} that indicates that the activity
      * can itself handle the change to layout direction. Set from the
@@ -1829,6 +1841,24 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     @FlaggedApi(Flags.FLAG_ENABLE_LESS_ACTIVITY_RECREATION_ON_CONFIG_CHANGE)
     @TestApi
     public static final long SKIP_ACTIVITY_RECREATION_ON_CONFIG_CHANGE = 454795633L;
+
+    /**
+     * This change id consolidates size-related config changes so that if an activity handles any of
+     * orientation, screenSize, smallestScreenSize, or screenLayout, it is treated as handling all.
+     */
+    @Hide
+    @ChangeId
+    @Overridable
+    @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.CINNAMON_BUN)
+    public static final long FORCE_CONSOLIDATE_SIZE_CONFIG_CHANGES = 527717849L;
+
+    /**
+     * Application level {@link android.content.pm.PackageManager.Property} for an app to inform the
+     * system whether the activity should consolidate size-related config changes.
+     */
+    @Hide
+    public static final String PROPERTY_COMPAT_CONSOLIDATE_SIZE_CONFIG_CHANGES =
+            "android.window.PROPERTY_COMPAT_CONSOLIDATE_SIZE_CONFIG_CHANGES";
 
     /**
      * This change id enables fluid resizing experience on desktop for listed apps.

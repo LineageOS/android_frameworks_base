@@ -19,6 +19,7 @@ package com.android.server.wm;
 import static android.content.pm.ActivityInfo.FORCE_NON_RESIZE_APP;
 import static android.content.pm.ActivityInfo.FORCE_RESIZE_APP;
 import static android.content.pm.ActivityInfo.OVERRIDE_ENABLE_VIRTUAL_GAMEPAD;
+import static android.content.pm.ActivityInfo.PROPERTY_COMPAT_CONSOLIDATE_SIZE_CONFIG_CHANGES;
 import static android.content.pm.PackageManager.VIRTUAL_GAMEPAD_USER_OPTION_OPT_OUT;
 import static android.view.WindowManager.PROPERTY_COMPAT_ALLOW_RESIZEABLE_ACTIVITY_OVERRIDES;
 import static android.view.WindowManager.PROPERTY_COMPAT_ALLOW_VIRTUAL_GAMEPAD_OVERRIDE;
@@ -55,6 +56,23 @@ public class AppCompatResizeOverridesTest extends WindowTestsBase {
 
     @Rule
     public TestRule compatChangeRule = new PlatformCompatChangeRule();
+
+    @Test
+    public void testIsConsolidateSizeConfigChangesOptOut_default_returnsFalse() {
+        runTestScenario((robot) -> {
+            robot.activity().createActivityWithComponent();
+            robot.checkIsConsolidateSizeConfigChangesOptOut(/* expected */ false);
+        });
+    }
+
+    @Test
+    public void testIsConsolidateSizeConfigChangesOptOut_propertyFalse_returnsTrue() {
+        runTestScenario((robot) -> {
+            robot.prop().disable(PROPERTY_COMPAT_CONSOLIDATE_SIZE_CONFIG_CHANGES);
+            robot.activity().createActivityWithComponent();
+            robot.checkIsConsolidateSizeConfigChangesOptOut(/* expected */ true);
+        });
+    }
 
     @Test
     @CoreCompatChangeRule.EnableCompatChanges({FORCE_RESIZE_APP})
@@ -239,6 +257,11 @@ public class AppCompatResizeOverridesTest extends WindowTestsBase {
         void checkShouldOverrideForceNonResizeApp(boolean expected) {
             Assert.assertEquals(expected, activity().top().mAppCompatController
                     .getResizeOverrides().shouldOverrideForceNonResizeApp());
+        }
+
+        void checkIsConsolidateSizeConfigChangesOptOut(boolean expected) {
+            Assert.assertEquals(expected, activity().top().mAppCompatController
+                    .getResizeOverrides().isConsolidateSizeConfigChangesOptOut());
         }
     }
 
