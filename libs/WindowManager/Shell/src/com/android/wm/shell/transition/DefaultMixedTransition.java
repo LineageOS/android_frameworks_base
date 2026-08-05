@@ -23,6 +23,7 @@ import static android.view.WindowManager.TRANSIT_PIP;
 import static android.view.WindowManager.TRANSIT_TO_BACK;
 
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_FULLSCREEN_REQUEST;
+import static com.android.wm.shell.transition.DefaultMixedHandler.MixedTransition.TYPE_MIXED_PIP_AND_CLOSE;
 import static com.android.wm.shell.transition.DefaultMixedHandler.subCopy;
 import static com.android.wm.shell.transition.MixedTransitionHelper.animateEnterPipFromSplit;
 import static com.android.wm.shell.transition.MixedTransitionHelper.animateKeyguard;
@@ -46,6 +47,7 @@ import com.android.wm.shell.pinnedlayer.phone.PinnedLayerHandler;
 import com.android.wm.shell.pip.PipTransitionController;
 import com.android.wm.shell.pip2.phone.transition.PipTransitionUtils;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
+import com.android.wm.shell.shared.TransitionUtil;
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.shared.pip.PipFlags;
 import com.android.wm.shell.splitscreen.SplitScreen;
@@ -53,6 +55,7 @@ import com.android.wm.shell.splitscreen.SplitScreenController;
 import com.android.wm.shell.splitscreen.StageCoordinator;
 import com.android.wm.shell.unfold.UnfoldTransitionHandler;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -144,6 +147,9 @@ class DefaultMixedTransition extends DefaultMixedHandler.MixedTransition {
             case TYPE_DISPLAY_DISCONNECT_AND_CHANGE ->
                     animateDisconnectAndChange(
                             transition, info, startTransaction, finishTransaction, finishCallback);
+            case TYPE_MIXED_PIP_AND_CLOSE ->
+                    animateMixedPipAndClose(
+                            info, startTransaction, finishTransaction, finishCallback);
             default -> throw new IllegalStateException(
                     "Starting default mixed animation with unknown or illegal type: " + mType);
         };
@@ -725,6 +731,62 @@ class DefaultMixedTransition extends DefaultMixedHandler.MixedTransition {
         return true;
     }
 
+    private boolean animateMixedPipAndClose(
+            @NonNull TransitionInfo info,
+            @NonNull SurfaceControl.Transaction startTransaction,
+            @NonNull SurfaceControl.Transaction finishTransaction,
+            @NonNull Transitions.TransitionFinishCallback finishCallback) {
+        ProtoLog.v(ShellProtoLogGroup.WM_SHELL_TRANSITIONS, "animateMixedPipAndClose");
+        final ArrayList<TransitionInfo.Change> pipChanges = new ArrayList<>();
+        for (int i = info.getChanges().size() - 1; i >= 0; --i) {
+            final TransitionInfo.Change change = info.getChanges().get(i);
+            if (TransitionUtil.isClosingMode(change.getMode())
+                    && change.getTaskInfo() != null
+                    && (change.getTaskInfo().getWindowingMode() == WINDOWING_MODE_PINNED
+                            || mPipHandler.isTaskActiveInPip(change.getTaskInfo().taskId))) {
+                pipChanges.add(change);
+                info.getChanges().remove(i);
+            }
+        }
+        if (pipChanges.isEmpty()) {
+            ProtoLog.w(ShellProtoLogGroup.WM_SHELL_TRANSITIONS,
+                    "No PiP changes found in TYPE_MIXED_PIP_AND_CLOSE");
+            return false;
+        }
+
+        mInFlightSubAnimations = 2;
+        final Transitions.TransitionFinishCallback finishCB = (wct) -> {
+            --mInFlightSubAnimations;
+            joinFinishArgs(wct);
+            if (mInFlightSubAnimations > 0) return;
+            finishCallback.onTransitionFinished(mFinishWCT);
+        };
+
+        final TransitionInfo pipInfo = subCopy(info, info.getType(), false /* withChanges */);
+        for (int i = pipChanges.size() - 1; i >= 0; --i) {
+            pipInfo.addChange(pipChanges.get(i));
+        }
+
+        if (!mPipHandler.startAnimation(
+                mTransition, pipInfo, startTransaction, finishTransaction, finishCB)) {
+            ProtoLog.w(ShellProtoLogGroup.WM_SHELL_TRANSITIONS,
+                    "PiP handler failed to start animation in TYPE_MIXED_PIP_AND_CLOSE");
+            for (int i = pipChanges.size() - 1; i >= 0; --i) {
+                info.getChanges().add(pipChanges.get(i));
+            }
+            return false;
+        }
+
+        mLeftoversHandler = mPlayer.dispatchTransition(
+                mTransition, info, startTransaction, finishTransaction, finishCB, mMixedHandler);
+        if (mLeftoversHandler == null) {
+            ProtoLog.w(ShellProtoLogGroup.WM_SHELL_TRANSITIONS,
+                    "No leftover handler found in TYPE_MIXED_PIP_AND_CLOSE");
+            finishCB.onTransitionFinished(null);
+        }
+        return true;
+    }
+
     private boolean animateEnterPipWithPinnedDismiss(
             @NonNull IBinder transition, @NonNull TransitionInfo info,
             @NonNull SurfaceControl.Transaction startTransaction,
@@ -788,6 +850,7 @@ class DefaultMixedTransition extends DefaultMixedHandler.MixedTransition {
                 mKeyguardHandler.mergeAnimation(transition, info, startT, finishT, mergeTarget,
                         finishCallback);
                 return;
+            case TYPE_MIXED_PIP_AND_CLOSE:
             case TYPE_OPTIONS_REMOTE_AND_PIP_OR_DESKTOP_CHANGE:
                 mPipHandler.end();
                 if (mLeftoversHandler != null) {
@@ -889,6 +952,12 @@ class DefaultMixedTransition extends DefaultMixedHandler.MixedTransition {
                 break;
             case TYPE_KEYGUARD:
                 mKeyguardHandler.onTransitionConsumed(transition, aborted, finishT);
+                break;
+            case TYPE_MIXED_PIP_AND_CLOSE:
+                mPipHandler.onTransitionConsumed(transition, aborted, finishT);
+                if (mLeftoversHandler != null) {
+                    mLeftoversHandler.onTransitionConsumed(transition, aborted, finishT);
+                }
                 break;
             case TYPE_OPTIONS_REMOTE_AND_PIP_OR_DESKTOP_CHANGE:
                 mLeftoversHandler.onTransitionConsumed(transition, aborted, finishT);
