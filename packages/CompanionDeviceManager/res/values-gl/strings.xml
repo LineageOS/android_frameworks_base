@@ -76,9 +76,9 @@
     <string name="permission_media_routing_control" msgid="5498639511586715253">"Cambiar a saída multimedia"</string>
     <string name="permission_storage" msgid="6831099350839392343">"Fotos e contido multimedia"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"Notificacións"</string>
-    <string name="permission_app_streaming" msgid="4488910074894929222">"Replicar a pantalla e reproducir aplicacións"</string>
+    <string name="permission_app_streaming" msgid="4488910074894929222">"Duplicar a pantalla e reproducir aplicacións"</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"Reproducir os datos en: <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
-    <string name="permission_add_mirror_display" msgid="3743433250535606288">"Replicar a túa pantalla"</string>
+    <string name="permission_add_mirror_display" msgid="3743433250535606288">"Duplicar a túa pantalla"</string>
     <string name="permission_add_trusted_display" msgid="9052824856626276723">"Reproducir as aplicacións"</string>
     <string name="permission_schedule_exact_alarm" msgid="5680932535987512225">"Fixar alarmas e recordatorios"</string>
     <string name="permission_bypass_dnd" msgid="1241123166903040347">"Sortear config. Non molestar"</string>

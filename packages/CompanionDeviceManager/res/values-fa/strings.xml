@@ -76,9 +76,9 @@
     <string name="permission_media_routing_control" msgid="5498639511586715253">"تغییر دادن خروجی رسانه"</string>
     <string name="permission_storage" msgid="6831099350839392343">"عکس‌ها و رسانه‌ها"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"اعلان‌ها"</string>
-    <string name="permission_app_streaming" msgid="4488910074894929222">"قرینه‌سازی صفحه و جاری‌سازی برنامه‌ها."</string>
+    <string name="permission_app_streaming" msgid="4488910074894929222">"آینه‌سازی صفحه و جاری‌سازی برنامه‌ها."</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"جاری‌سازی داده‌ها در <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
-    <string name="permission_add_mirror_display" msgid="3743433250535606288">"قرینه‌سازی صفحه‌نمایش"</string>
+    <string name="permission_add_mirror_display" msgid="3743433250535606288">"آینه‌سازی صفحه‌نمایش"</string>
     <string name="permission_add_trusted_display" msgid="9052824856626276723">"جاری‌سازی برنامه‌ها"</string>
     <string name="permission_schedule_exact_alarm" msgid="5680932535987512225">"تنظیم کردن زنگ ساعت و یادآور"</string>
     <string name="permission_bypass_dnd" msgid="1241123166903040347">"دور زدن تنظیمات «مزاحم نشوید»"</string>
