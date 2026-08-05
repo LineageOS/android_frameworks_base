@@ -46202,11 +46202,17 @@ package android.service.personalcontext.understander {
   }
 
   @FlaggedApi("android.service.personalcontext.public_apis") public final class UnderstandResult {
-    ctor public UnderstandResult(@NonNull android.service.personalcontext.understander.UnderstandRequest);
-    method @FlaggedApi("android.service.personalcontext.public_apis") @Nullable public android.app.PendingIntent getFeedbackActivity();
-    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.understander.UnderstandResult setFeedbackActivity(@Nullable android.app.PendingIntent);
-    method @NonNull public android.service.personalcontext.understander.UnderstandResult setResponseForDestination(int, @NonNull android.app.personalcontext.insight.ContextInsight);
-    method @NonNull public android.service.personalcontext.understander.UnderstandResult setVisualizerSession(@Nullable android.service.personalcontext.embedded.InsightVisualizerSession);
+    method @Nullable public android.app.PendingIntent getFeedbackActivity();
+    method @Nullable public android.app.personalcontext.insight.ContextInsight getResponseForDestination(int);
+    method @Nullable public android.service.personalcontext.embedded.InsightVisualizerSession getVisualizerSession();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class UnderstandResult.Builder {
+    ctor public UnderstandResult.Builder(@NonNull android.service.personalcontext.understander.UnderstandRequest);
+    method @NonNull public android.service.personalcontext.understander.UnderstandResult build();
+    method @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.understander.UnderstandResult.Builder setFeedbackActivity(@Nullable android.app.PendingIntent);
+    method @NonNull public android.service.personalcontext.understander.UnderstandResult.Builder setResponseForDestination(int, @NonNull android.app.personalcontext.insight.ContextInsight);
+    method @NonNull public android.service.personalcontext.understander.UnderstandResult.Builder setVisualizerSession(@Nullable android.service.personalcontext.embedded.InsightVisualizerSession);
   }
 
 }

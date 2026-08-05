@@ -59,6 +59,7 @@ import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.provider.Settings;
 import android.service.personalcontext.Flags;
+import android.service.personalcontext.embedded.InsightVisualizerSession;
 import android.util.Log;
 import android.view.autofill.AutofillId;
 
@@ -669,31 +670,63 @@ public final class PersonalContextManager {
     @Target(ElementType.TYPE_USE)
     public @interface Destination {}
 
+    /**
+     * Unknown destination type. The framework will never deliberately send this type. No response
+     * is expected, and any response will be ignored.
+     */
     public static final int DESTINATION_UNKNOWN = 0;
 
+    /**
+     * Destination for a general-purpose surface for displaying insights that is provided by the
+     * device manufacturer.
+     *
+     * <p>This destination will only be provided to OEM understanders registered with {@link
+     * UnderstanderType#UNDERSTANDER_TYPE_OEM}.
+     */
     public static final int DESTINATION_UNIVERSAL = 1 << 0;
 
+    /**
+     * Destination for suggestion chips in notifications. This destination only accepts a {@link
+     * android.app.personalcontext.insight.NotificationInsight}.
+     */
     public static final int DESTINATION_NOTIFICATION = 1 << 1;
 
+    /**
+     * Destination for screen whispers in the status bar. This destination only accepts a {@link
+     * android.app.personalcontext.insight.ScreenWhisperInsight}.
+     */
     public static final int DESTINATION_SCREEN_WHISPER = 1 << 2;
 
+    /**
+     * Destination for screen whispers in the status bar that fill in text in an app's text input on
+     * activation. This destination only accepts a {@link
+     * android.app.personalcontext.insight.ScreenWhisperAutofillInsight}.
+     */
     public static final int DESTINATION_REMOTE_AUTOFILL = 1 << 3;
 
+    /**
+     * Destination for augmented autofill responses that show inline in the IME's suggestion bar.
+     * This destination only accepts a {@link
+     * android.app.personalcontext.insight.AugmentedAutofillInsight}.
+     */
     public static final int DESTINATION_AUGMENTED_AUTOFILL = 1 << 4;
 
     /**
-     * The presence of this destination indicates that the hint was sent in by a client app
-     * requesting a visualization. The understander should set an
-     * {@link android.service.personalcontext.embedded.InsightVisualizerSession}
-     * to indicate that it wants to generate a visualization for the client. The initial
-     * hint, and all additional hints from the client for this session, will be provided
-     * directly to
-     * {@link android.service.personalcontext.embedded.InsightVisualizerSession
-     * #createRemoteViewsForHints}.
-     * If an {@link android.service.personalcontext.embedded.InsightVisualizerSession}
+     * Destination for an embedded visualization.
+     *
+     * <p>The presence of this destination indicates that the hint was sent in by a client app
+     * requesting a visualization. The understander should set an {@link InsightVisualizerSession}
+     * via {@link
+     * android.service.personalcontext.understander.UnderstandResult.Builder#setVisualizerSession}
+     * to indicate that it wants to generate a visualization for the client. The initial hint, and
+     * all additional hints from the client for this session, will be provided directly to {@link
+     * InsightVisualizerSession#createRemoteViewsForHints}. If an {@link InsightVisualizerSession}
      * is not provided for this destination, the visualization session will be closed.
      *
      * <p>No insight should be provided for this destination, it will be ignored.
+     *
+     * <p>This destination will only be provided to agent understanders registered with {@link
+     * UnderstanderType#UNDERSTANDER_TYPE_AGENT}.
      */
     public static final int DESTINATION_EMBEDDED = 1 << 5;
 

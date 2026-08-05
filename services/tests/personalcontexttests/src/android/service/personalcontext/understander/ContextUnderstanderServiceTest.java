@@ -175,10 +175,11 @@ public class ContextUnderstanderServiceTest {
                                 : request.getHints()) {
                             capturedHints.add(HintConversionUtils.toService(appHint));
                         }
-                        return new UnderstandResult(request)
+                        return new UnderstandResult.Builder(request)
                                 .setResponseForDestination(
                                         Integer.lowestOneBit(request.getDestinations()),
-                                        HintConversionUtils.toApp(generatedInsight));
+                                        HintConversionUtils.toApp(generatedInsight))
+                                .build();
                     }
                 };
         service.setExecutor(Runnable::run);
@@ -285,7 +286,7 @@ public class ContextUnderstanderServiceTest {
                     @Override
                     public UnderstandResult onUnderstand(UnderstandRequest request) {
                         capturedSessionId[0] = request.getSessionId();
-                        return new UnderstandResult(request);
+                        return new UnderstandResult.Builder(request).build();
                     }
                 };
         service.setExecutor(Runnable::run);
@@ -438,12 +439,13 @@ public class ContextUnderstanderServiceTest {
                     @NonNull
                     @Override
                     public UnderstandResult onUnderstand(@NonNull UnderstandRequest request) {
-                        return new UnderstandResult(request)
+                        return new UnderstandResult.Builder(request)
                                 .setResponseForDestination(
                                         dest.getDestinationType(),
                                         HintConversionUtils.toApp(
                                                 new BundleInsight.Builder().build()))
-                                .setVisualizerSession(mockSession);
+                                .setVisualizerSession(mockSession)
+                                .build();
                     }
                 };
         service.setExecutor(Runnable::run);
