@@ -65,9 +65,6 @@
         <option name="teardown-command"
                 value="appops set com.android.wm.shell.flicker.pip.apps android:mock_location deny"/>
     </target_preparer>
-
-    <!-- Needed for pushing the trace config file -->
-    <target_preparer class="com.android.tradefed.targetprep.RootTargetPreparer"/>
     <target_preparer class="com.android.tradefed.targetprep.PushFilePreparer">
         <option name="push-file"
                 key="trace_config.textproto"
