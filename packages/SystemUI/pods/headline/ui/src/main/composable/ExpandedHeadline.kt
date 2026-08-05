@@ -56,6 +56,7 @@ import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicator
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.Grey30
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.MaxHeadlineCompactChipWidth
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.OutlineWidth
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
 
 @Composable
@@ -180,7 +181,10 @@ fun ExpandedHeadline(
                             // container shrinks
                             Box(modifier = Modifier.width(IntrinsicSize.Max).alpha(contentAlpha)) {
                                 HeadlineItemContents(
-                                    contents = chip.item.startContents + chip.item.endContents,
+                                    contents =
+                                        chip.item.startContents +
+                                            listOf(HeadlineItemContent.Spacer) +
+                                            chip.item.endContents,
                                     iconViewStore = viewModel::iconView,
                                     modifier =
                                         Modifier.align(Alignment.Center).padding(horizontal = 8.dp),

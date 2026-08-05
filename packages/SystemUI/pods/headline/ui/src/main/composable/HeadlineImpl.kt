@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -759,6 +760,9 @@ fun HeadlineItemContents(
     ) {
         contents.forEachIndexed { i, content ->
             when (content) {
+                is HeadlineItemContent.Spacer -> {
+                    Spacer(modifier = Modifier.size(8.dp))
+                }
                 is IconBasedContent -> {
                     IconBasedContent(i, content, iconViewStore)
                 }
