@@ -201,4 +201,27 @@ class sorted_vector_set : std::vector<T> {
   [[no_unique_address]] Cmp mCmp;
 };
 
+template <typename K, typename V>
+struct SortedMapEntry {
+  K first;
+  mutable V second;
+};
+
+template <typename K, typename V>
+struct SortedMapCompare {
+  using is_transparent = void;
+  static bool operator()(const SortedMapEntry<K, V>& a, const SortedMapEntry<K, V>& b) {
+    return a.first < b.first;
+  }
+  static bool operator()(const SortedMapEntry<K, V>& a, const K& k) {
+    return a.first < k;
+  }
+  static bool operator()(const K& k, const SortedMapEntry<K, V>& a) {
+    return k < a.first;
+  }
+};
+
+template <typename K, typename V>
+using sorted_vector_map = sorted_vector_set<SortedMapEntry<K, V>, SortedMapCompare<K, V>>;
+
 }  // namespace android
