@@ -168,13 +168,14 @@ public class CompanionExemptionProcessor {
                 }
             } else {
                 if (mCompanionExemptionStore.isCdmAllowlisted(userId, packageInfo.packageName)) {
+                    mCompanionExemptionStore.removeCdmAllowlisted(userId,
+                            packageInfo.packageName);
                     try {
                         mPowerExemptionManager.removeFromPermanentAllowList(
                                 packageInfo.packageName);
                     } catch (UnsupportedOperationException e) {
                         Slog.w(TAG, "Failed to remove exemption for " + packageInfo.packageName);
-                    } finally {
-                        mCompanionExemptionStore.removeCdmAllowlisted(userId,
+                        mCompanionExemptionStore.addCdmAllowlisted(userId,
                                 packageInfo.packageName);
                     }
                 }
