@@ -30,6 +30,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_COMMON_CRITERIA_MODE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CONTENT_PROTECTION;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DATA_LEAK_PREVENTION;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_SECURITY_LOGGING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_INPUT_METHODS;
@@ -42,7 +43,6 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPT
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MTE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ORGANIZATION_IDENTITY;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PACKAGE_STATE;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_DEVICE_IDENTIFIERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILE_INTERACTION;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_QUERY_SYSTEM_UPDATES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_RESET_PASSWORD;
@@ -17475,6 +17475,18 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     @Override
+    public boolean isOrganizationOwnedManagedProfileProvisioningSupported() {
+        if (!Flags.singleUserDeviceManagementModesConfigEnabled()) {
+            throw new UnsupportedOperationException("API is not enabled");
+        }
+
+        Preconditions.checkCallAuthorization(
+                hasCallingOrSelfPermission(MANAGE_PROFILE_AND_DEVICE_OWNERS));
+
+        return areSingleUserDeviceManagementModesSupportedUnchecked();
+    }
+
+    @Override
     public int checkProvisioningPrecondition(String action, String packageName) {
         Objects.requireNonNull(packageName, "packageName is null");
         final CallerIdentity caller = getCallerIdentity();
@@ -17969,6 +17981,19 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         final boolean multiUserManagementEnabled = mContext.getResources()
                 .getBoolean(com.android.internal.R.bool.config_enableMultiuserManagement);
         return multiUserManagementEnabled;
+    }
+
+    private boolean areSingleUserDeviceManagementModesSupportedUnchecked() {
+        if (!Flags.singleUserDeviceManagementModesConfigEnabled()) {
+            return true;
+        }
+
+        final boolean singleUserManagementDisabled =
+                mContext.getResources()
+                        .getBoolean(
+                                com.android.internal.R.bool
+                                        .config_disableSingleUserDeviceManagementModes);
+        return !singleUserManagementDisabled;
     }
 
     @Override

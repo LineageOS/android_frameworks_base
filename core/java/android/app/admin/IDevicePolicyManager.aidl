@@ -705,4 +705,6 @@ interface IDevicePolicyManager {
 
     void setDataLeakPreventionRules(String callerPackageName, in @nullable DataLeakPreventionRules policy);
     @nullable DataLeakPreventionRules getDataLeakPreventionRules(String callerPackageName);
+
+    boolean isOrganizationOwnedManagedProfileProvisioningSupported();
 }

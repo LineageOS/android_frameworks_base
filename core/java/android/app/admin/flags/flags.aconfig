@@ -1200,3 +1200,11 @@ flag {
   description: "Gates system audit logging for package installation and uninstallation failure events."
   bug: "489599556"
 }
+
+flag {
+  name: "single_user_device_management_modes_config_enabled"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Respects the value of config_disableSingleUserDeviceManagementModes"
+  bug: "498559225"
+}
