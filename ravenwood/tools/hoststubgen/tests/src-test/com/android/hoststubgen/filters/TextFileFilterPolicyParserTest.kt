@@ -69,7 +69,7 @@ class TextFileFilterPolicyParserTest {
     fun testSignatureDirectiveParsing() {
         val input = """
             s android.app.ActionBar.onDestroy
-            sig android.app.ActionBar$LayoutParams.<init>(II)V keep
+            sig android.app.ActionBar${'$'}LayoutParams.<init>(II)V keep
             signature android.app.Activity.<clinit>()V throw
             s android.app.Activity.<init>()V
         """.trimIndent()
@@ -80,23 +80,43 @@ class TextFileFilterPolicyParserTest {
 
         assertThat(processor.classStartCalls).containsExactly(
             "android.app.ActionBar",
-            "android.app.ActionBar$LayoutParams",
+            "android.app.ActionBar\$LayoutParams",
             "android.app.Activity",
             "android.app.Activity",
         ).inOrder()
 
         assertThat(processor.classEndCalls).containsExactly(
             "android.app.ActionBar",
-            "android.app.ActionBar$LayoutParams",
+            "android.app.ActionBar\$LayoutParams",
             "android.app.Activity",
             "android.app.Activity",
         ).inOrder()
 
         assertThat(processor.simpleMethodCalls).containsExactly(
             "android.app.ActionBar | onDestroy | * | keep",
-            "android.app.ActionBar$LayoutParams | <init> | (II)V | keep",
+            "android.app.ActionBar\$LayoutParams | <init> | (II)V | keep",
             "android.app.Activity | <clinit> | ()V | throw",
             "android.app.Activity | <init> | ()V | keep",
+        ).inOrder()
+    }
+
+    @Test
+    fun testMethodDirectiveWithCombinedSignatureParsing() {
+        val input = """
+            class android.app.ActionBar
+                method setResizeClip(Z)V keep
+                method foo(Ljava/lang/String;)V remove
+                method bar keep
+        """.trimIndent()
+
+        val parser = TextFileFilterPolicyParser()
+        val processor = TestPolicyProcessor()
+        parser.parse(StringReader(input), "test-input", processor)
+
+        assertThat(processor.simpleMethodCalls).containsExactly(
+            "android.app.ActionBar | setResizeClip | (Z)V | keep",
+            "android.app.ActionBar | foo | (Ljava/lang/String;)V | remove",
+            "android.app.ActionBar | bar | * | keep",
         ).inOrder()
     }
 }
