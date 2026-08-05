@@ -45,6 +45,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -815,7 +816,15 @@ private fun ContentScope.CardForeground(
                 colorScheme = colorScheme,
                 modifier =
                     Modifier.layoutId(Media.LayoutId.CardForeground)
-                        .focusProperties { canFocus = !isGutsVisible }
+                        .focusGroup()
+                        .focusProperties {
+                            canFocus = !isGutsVisible
+                            onEnter = {
+                                if (isGutsVisible) {
+                                    cancelFocusChange()
+                                }
+                            }
+                        }
                         .semantics { if (isGutsVisible) hideFromAccessibility() }
                         .graphicsLayer {
                             compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -829,7 +838,15 @@ private fun ContentScope.CardForeground(
                 colorScheme = colorScheme,
                 modifier =
                     Modifier.layoutId(Media.LayoutId.CardGuts)
-                        .focusProperties { canFocus = isGutsVisible }
+                        .focusGroup()
+                        .focusProperties {
+                            canFocus = isGutsVisible
+                            onEnter = {
+                                if (!isGutsVisible) {
+                                    cancelFocusChange()
+                                }
+                            }
+                        }
                         .semantics { if (!isGutsVisible) hideFromAccessibility() }
                         .graphicsLayer {
                             compositingStrategy = CompositingStrategy.ModulateAlpha
