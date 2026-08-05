@@ -73,7 +73,7 @@ import org.mockito.kotlin.whenever
  */
 @SmallTest
 @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_TRANSITION_PLANNER)
-class DraggedBubbleExitPlannerTest : ShellTestCase() {
+class BubbleExitPlannerTest : ShellTestCase() {
 
     private val transitions = mock<Transitions>()
     private val bubbleData = mock<BubbleData>()
@@ -140,14 +140,14 @@ class DraggedBubbleExitPlannerTest : ShellTestCase() {
     private fun createPlanner(
         location: Point? = dropLocation,
         transitionType: Int = WindowManager.TRANSIT_TO_FRONT,
-    ): DraggedBubbleExitPlanner {
+    ): BubbleExitPlanner {
         bubble.stub { on { taskView } doReturn taskView }
         taskView.stub {
             on { controller } doReturn taskViewTaskController
             on { taskInfo } doReturn taskInfo
         }
         taskViewTaskController.stub { on { taskInfo } doReturn taskInfo }
-        return DraggedBubbleExitPlanner(bubbleTransitions, bubble, transitionType, location)
+        return BubbleExitPlanner(bubbleTransitions, bubble, transitionType, location)
     }
 
     @Test
