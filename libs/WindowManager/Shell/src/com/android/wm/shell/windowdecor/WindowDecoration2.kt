@@ -568,6 +568,13 @@ abstract class WindowDecoration2<T>(
             DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue &&
                 !params.shouldUpdateTaskSurfaceOutline
         ) {
+            // When leaving freeform to fullscreen, we must clear any existing border and box
+            // shadow settings from the task surface before returning early so they do not persist
+            // in fullscreen.
+            startT.setBorderSettings(taskSurface, BorderSettings())
+            finishT.setBorderSettings(taskSurface, BorderSettings())
+            startT.setBoxShadowSettings(taskSurface, BoxShadowSettings())
+            finishT.setBoxShadowSettings(taskSurface, BoxShadowSettings())
             return
         }
 
