@@ -76,6 +76,8 @@
     <string name="bubble_accessibility_action_collapse_menu" msgid="2975310870146231463">"thu gọn trình đơn"</string>
     <string name="bubble_accessibility_action_move_bar_left" msgid="4803535120353716759">"Di chuyển sang trái"</string>
     <string name="bubble_accessibility_action_move_bar_right" msgid="7686542531917510421">"Di chuyển sang phải"</string>
+    <!-- no translation found for bubble_accessibility_pane_title (5551863063839759152) -->
+    <skip />
     <string name="bubbles_app_settings" msgid="3617224938701566416">"Cài đặt <xliff:g id="NOTIFICATION_TITLE">%1$s</xliff:g>"</string>
     <string name="bubble_dismiss_text" msgid="8816558050659478158">"Đóng bong bóng"</string>
     <string name="bubble_minimize_text" msgid="2352447195893849380">"Thu nhỏ bong bóng"</string>
@@ -118,8 +120,7 @@
     <string name="restore_button_text" msgid="5377571986086775288">"Khôi phục <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="minimize_button_text" msgid="5213953162664451152">"Thu nhỏ <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="exit_fullscreen_button_text" msgid="7970660979589417830">"Thoát khỏi chế độ toàn màn hình cho <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <!-- no translation found for exit_immersive_button_text (1120212604281703292) -->
-    <skip />
+    <string name="exit_immersive_button_text" msgid="1120212604281703292">"Thoát khỏi chế độ hiển thị tối đa cho <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="close_button_text" msgid="4544839489310949894">"Đóng <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="back_button_text" msgid="1469718707134137085">"Quay lại"</string>
     <string name="handle_text" msgid="4419667835599523257">"Ô điều khiển ứng dụng"</string>
@@ -177,8 +178,7 @@
     <string name="app_header_talkback_action_minimize_button_text" msgid="7491054416186901764">"Thu nhỏ cửa sổ ứng dụng"</string>
     <string name="app_header_talkback_action_close_button_text" msgid="5159612596378268926">"Đóng cửa sổ ứng dụng"</string>
     <string name="fullscreen_header_talkback_action_exit_fullscreen_button_text" msgid="5271884324741706388">"Thoát khỏi chế độ toàn màn hình"</string>
-    <!-- no translation found for fullscreen_header_talkback_action_exit_immersive_button_text (1351133215204470253) -->
-    <skip />
+    <string name="fullscreen_header_talkback_action_exit_immersive_button_text" msgid="1351133215204470253">"Thoát khỏi chế độ hiển thị tối đa"</string>
     <string name="open_by_default_settings_text" msgid="2526548548598185500">"Mở các chế độ cài đặt theo mặc định"</string>
     <string name="open_by_default_dialog_subheader_text" msgid="1729599730664063881">"Chọn cách mở đường liên kết trang web cho ứng dụng này"</string>
     <string name="open_by_default_dialog_in_app_text" msgid="6978022419634199806">"Trong ứng dụng"</string>
