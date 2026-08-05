@@ -19,6 +19,7 @@ import android.annotation.Hide;
 import android.hardware.usb.UsbDevice;
 import android.util.Log;
 
+import com.android.server.usb.UsbAuthManager;
 import com.android.server.usb.UsbDeviceFingerprint.Hashcode;
 
 import java.util.ArrayList;
@@ -102,7 +103,7 @@ public final class UsbDescriptorParser {
     // Calculate the hashcode by hashing the raw bytes of all the descriptors.
     private void calculateHashcode(byte[] rawDescriptors) {
         if (android.hardware.usb.flags.Flags.enablePersistentUsbDevicePermissions()
-                || com.android.server.usb.flags.Flags.enableUsbHostAuthorization()) {
+                || UsbAuthManager.isFeatureSupported()) {
             mDescriptorHashcode = Hashcode.getHasher().putBytes(rawDescriptors).hash();
         } else {
             mDescriptorHashcode = Hashcode.createEmptyHashcode();
