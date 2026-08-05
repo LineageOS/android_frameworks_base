@@ -230,4 +230,17 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
         assertThat(agentEgressInteractor.egress)
             .isEqualTo(AppEgressModel.Egress(null, UserHandle.USER_NULL))
     }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun execute_textParam_contextual_setsContextualWhisperState() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+        realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+        executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "--contextual"))
+
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Hello")
+        assertThat(shortWhisperSceneRepository.isShowingTaskWhisper).isFalse()
+    }
 }
