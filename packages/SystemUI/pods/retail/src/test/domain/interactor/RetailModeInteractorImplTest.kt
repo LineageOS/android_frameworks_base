@@ -37,6 +37,7 @@ class RetailModeInteractorImplTest : SysuiTestCase() {
         retailModeRepository.setRetailMode(false)
 
         assertThat(underTest.isInRetailMode).isFalse()
+        assertThat(underTest.retailMode.value).isFalse()
     }
 
     @Test
@@ -44,5 +45,6 @@ class RetailModeInteractorImplTest : SysuiTestCase() {
         retailModeRepository.setRetailMode(true)
 
         assertThat(underTest.isInRetailMode).isTrue()
+        assertThat(underTest.retailMode.value).isTrue()
     }
 }
