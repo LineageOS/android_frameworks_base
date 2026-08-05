@@ -53,7 +53,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
-import android.app.IProcessObserver;
+import android.app.ProcessObserver;
 import android.content.Context;
 import android.frameworks.devicestate.DeviceStateConfiguration;
 import android.frameworks.devicestate.ErrorCode;
@@ -217,9 +217,9 @@ public final class DeviceStateManagerService extends SystemService {
     private final SystemPropertySetter mSystemPropertySetter;
 
     @VisibleForTesting
-    final IProcessObserver mProcessObserver = new IProcessObserver.Stub() {
+    final ProcessObserver mProcessObserver = new ProcessObserver() {
         @Override
-        public void onForegroundActivitiesChanged(int pid, int uid, boolean fg) {
+        public void onForegroundActivitiesChanged(int pid, int uid, boolean foregroundActivities) {
             synchronized (mLock) {
                 if (!shouldCancelOverrideRequestWhenRequesterNotOnTop()) {
                     return;
@@ -229,21 +229,11 @@ public final class DeviceStateManagerService extends SystemService {
                 if (pid != request.getPid() || uid != request.getUid()) {
                     return;
                 }
-                if (!fg) {
+                if (!foregroundActivities) {
                     mOverrideRequestController.cancelRequest(request);
                 }
             }
         }
-
-        @Override
-        public void onProcessStarted(int pid, int processUid, int packageUid, String packageName,
-                String processName) {}
-
-        @Override
-        public void onProcessDied(int pid, int uid) {}
-
-        @Override
-        public void onForegroundServicesChanged(int pid, int uid, int serviceTypes) {}
     };
     @VisibleForTesting
     ActivityTaskManagerInternal.ScreenObserver mOverrideRequestScreenObserver =

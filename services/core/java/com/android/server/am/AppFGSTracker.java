@@ -31,7 +31,7 @@ import static com.android.server.am.BaseAppStateTracker.ONE_HOUR;
 
 import android.annotation.NonNull;
 import android.app.ActivityManagerInternal.ForegroundServiceStateListener;
-import android.app.IProcessObserver;
+import android.app.ProcessObserver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.ServiceInfo.ForegroundServiceType;
@@ -87,11 +87,7 @@ final class AppFGSTracker extends BaseAppStateDurationsTracker<AppFGSPolicy, Pac
     @VisibleForTesting
     final NotificationListener mNotificationListener = new NotificationListener();
 
-    final IProcessObserver.Stub mProcessObserver = new IProcessObserver.Stub() {
-        @Override
-        public void onForegroundActivitiesChanged(int pid, int uid, boolean fg) {
-        }
-
+    final ProcessObserver mProcessObserver = new ProcessObserver() {
         @Override
         public void onForegroundServicesChanged(int pid, int uid, int serviceTypes) {
             final String packageName = mAppRestrictionController.getPackageName(pid);
@@ -99,15 +95,6 @@ final class AppFGSTracker extends BaseAppStateDurationsTracker<AppFGSPolicy, Pac
                 mHandler.obtainMessage(MyHandler.MSG_FOREGROUND_SERVICES_CHANGED,
                         uid, serviceTypes, packageName).sendToTarget();
             }
-        }
-
-        @Override
-        public void onProcessStarted(int pid, int processUid, int packageUid, String packageName,
-                String processName) {
-        }
-
-        @Override
-        public void onProcessDied(int pid, int uid) {
         }
     };
 
