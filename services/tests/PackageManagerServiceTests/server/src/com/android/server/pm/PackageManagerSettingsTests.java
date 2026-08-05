@@ -63,7 +63,6 @@ import android.os.Message;
 import android.os.PersistableBundle;
 import android.os.Process;
 import android.os.UserHandle;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsEnabled;
@@ -666,7 +665,6 @@ public class PackageManagerSettingsTests {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_APP_LOCK_APIS)
     public void testPackageRestrictions_appLockEnabledDefaultStateIsSet() {
         Assume.assumeTrue(shouldTestAppLock(
                 InstrumentationRegistry.getInstrumentation().getContext()));
@@ -676,7 +674,6 @@ public class PackageManagerSettingsTests {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_APP_LOCK_APIS)
     public void testPackageRestrictions_writeAppLockEnabledGetsRead() {
         Assume.assumeTrue(shouldTestAppLock(
                 InstrumentationRegistry.getInstrumentation().getContext()));
@@ -687,7 +684,6 @@ public class PackageManagerSettingsTests {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_APP_LOCK_APIS)
     public void testPackageRestrictions_appLockEnabledPersistsAfterBoot() {
         Assume.assumeTrue(shouldTestAppLock(
                 InstrumentationRegistry.getInstrumentation().getContext()));
@@ -708,7 +704,6 @@ public class PackageManagerSettingsTests {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_APP_LOCK_APIS)
     public void testPackageRestrictions_appLockEnabledStateFalseAfterUninstallAndReinstall() {
         Assume.assumeTrue(shouldTestAppLock(
                 InstrumentationRegistry.getInstrumentation().getContext()));
@@ -735,18 +730,6 @@ public class PackageManagerSettingsTests {
 
         Truth.assertThat(settings.readLPw(computer, createFakeUsers())).isTrue();
         Truth.assertThat(settings.getPackageLPr(PACKAGE_NAME_1).isAppLockEnabled(0)).isFalse();
-    }
-
-    @Test
-    @DisableFlags({android.security.Flags.FLAG_APP_LOCK_APIS})
-    public void testPackageRestrictions_appLockEnabledNotSet_whenFeatureDisabled() {
-        Assume.assumeTrue(shouldTestAppLock(
-                InstrumentationRegistry.getInstrumentation().getContext()));
-        final PackageSetting packageSetting = createPackageSetting(PACKAGE_NAME_1);
-        packageSetting.modifyUserState(0).setAppLockEnabled(true);
-
-        // Verify that App Lock remains disabled, because the feature flag is disabled
-        Truth.assertThat(packageSetting.getUserStateOrDefault(0).isAppLockEnabled()).isFalse();
     }
 
     @Test
