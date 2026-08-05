@@ -886,6 +886,64 @@ public class MainContentCaptureSessionTest {
         mTestableLooper.processAllMessages();
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_CCAPI_NEXT_ENABLED)
+    public void onSessionStarted_version2_nullBinder_cleansUpSharedMemory() throws Exception {
+        MainContentCaptureSession session =
+                createSession(createApiVersionOptions(ContentCaptureSession.VERSION_2));
+
+        session.onSessionStarted(/* resultCode= */ 0, /* binder= */ null);
+        mTestableLooper.processAllMessages();
+
+        assertThat(session.mSharedMemory).isNull();
+        assertThat(session.mMappedSharedMemoryBuffer).isNull();
+        assertThat(session.mContentCaptureFrameDoubleBuffer).isNull();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CCAPI_NEXT_ENABLED)
+    public void resizeSharedMemory_version2_nullDirectInterface_doesNotResize() throws Exception {
+        MainContentCaptureSession session =
+                createSession(createApiVersionOptions(ContentCaptureSession.VERSION_2));
+        // Leave mDirectServiceInterface as null to simulate STATE_WAITING_FOR_SERVER
+
+        SharedMemory sharedMemory = session.mSharedMemory;
+        int initialSize = sharedMemory.getSize();
+
+        StringBuilder sb = new StringBuilder();
+        sb.repeat("a", 2000);
+
+        AutofillId id = new AutofillId(1);
+        ContentCaptureNodeProperties properties = new ContentCaptureNodeProperties();
+        properties.setText(sb.toString());
+
+        // Fill buffer to force OOM
+        session.notifyNodeAppearedOrChanged(id, properties);
+
+        // Verify shared memory was NOT resized because mDirectServiceInterface is null
+        assertThat(session.mSharedMemory.getSize()).isEqualTo(initialSize);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CCAPI_NEXT_ENABLED)
+    public void commitFrame_version2_nullDirectInterface_skipsWithoutError() throws Exception {
+        MainContentCaptureSession session =
+                createSession(createApiVersionOptions(ContentCaptureSession.VERSION_2));
+        // Leave mDirectServiceInterface as null
+
+        AutofillId id = new AutofillId(1);
+        ContentCaptureNodeProperties properties = new ContentCaptureNodeProperties();
+        properties.setText("test");
+
+        session.notifyNodeAppearedOrChanged(id, properties);
+
+        mFakeFrameScheduler.mFrameTime = 1250L;
+        mTestableLooper.moveTimeForward(250);
+        mTestableLooper.processAllMessages();
+
+        verifyNoMoreInteractions(mMockContentCaptureDirectManager);
+    }
+
 
 
     private void notifyContentCaptureEvents(final MainContentCaptureSession session) {
