@@ -66,6 +66,9 @@ public class SharedAnimationController implements SharedSurfaceDispatcher {
     @VisibleForTesting
     @Override
     public void addSharedAnimationProvider(@NonNull SharedAnimationProvider provider) {
+        if (!com.android.window.flags.Flags.sharedSurfaceTransitionAnimation()) {
+            return;
+        }
         synchronized (mLock) {
             if (!isWindowReadyLocked()) {
                 // Queue it up if the window isn't attached yet
@@ -119,6 +122,9 @@ public class SharedAnimationController implements SharedSurfaceDispatcher {
 
     @Override
     public void removeSharedAnimationProvider(@NonNull SharedAnimationProvider provider) {
+        if (!com.android.window.flags.Flags.sharedSurfaceTransitionAnimation()) {
+            return;
+        }
         final IWindowSession session;
         synchronized (mLock) {
             if (!isWindowReadyLocked()) {
@@ -152,6 +158,9 @@ public class SharedAnimationController implements SharedSurfaceDispatcher {
     @Override
     public ActivityOptions.SharedSurfaceAnimationInfo createSharedSurfaceAnimationInfo(
             @NonNull SharedAnimationProvider provider) {
+        if (!com.android.window.flags.Flags.sharedSurfaceTransitionAnimation()) {
+            return null;
+        }
         final IWindow window;
         synchronized (mLock) {
             if (!isWindowReadyLocked()) {
@@ -168,6 +177,9 @@ public class SharedAnimationController implements SharedSurfaceDispatcher {
     }
 
     void updateSharedAnimationFilter(@NonNull SharedAnimationProvider provider) {
+        if (!com.android.window.flags.Flags.sharedSurfaceTransitionAnimation()) {
+            return;
+        }
         final IWindowSession session;
         synchronized (mLock) {
             if (!isWindowReadyLocked()) {
@@ -205,6 +217,9 @@ public class SharedAnimationController implements SharedSurfaceDispatcher {
     @Hide
     @VisibleForTesting
     public void updateSharedAnimationParams(@NonNull SharedAnimationProvider provider) {
+        if (!com.android.window.flags.Flags.sharedSurfaceTransitionAnimation()) {
+            return;
+        }
         final IWindowSession session;
         synchronized (mLock) {
             if (!isWindowReadyLocked()) {
@@ -240,6 +255,9 @@ public class SharedAnimationController implements SharedSurfaceDispatcher {
 
     /** Attaches the controller instance on its window. */
     public void attachOnWindow(@NonNull IWindowSession windowSession, @NonNull IWindow window) {
+        if (!com.android.window.flags.Flags.sharedSurfaceTransitionAnimation()) {
+            return;
+        }
         synchronized (mLock) {
             if (isWindowReadyLocked()) {
                 Log.e(TAG, "Re-attach window while already exist.");
@@ -260,6 +278,9 @@ public class SharedAnimationController implements SharedSurfaceDispatcher {
 
     /** Detaches the controller instance from its window. */
     public void detachFromWindow() {
+        if (!com.android.window.flags.Flags.sharedSurfaceTransitionAnimation()) {
+            return;
+        }
         final IWindowSession windowSession;
         synchronized (mLock) {
             if (!isWindowReadyLocked()) {

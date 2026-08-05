@@ -793,6 +793,9 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
     public void addSharedAnimationProvider(IWindow window, ISharedAnimationProvider provider,
             SharedAnimationParams animationParams,
             List<SharedAnimationFilter> filters) {
+        if (!com.android.window.flags.Flags.sharedSurfaceTransitionAnimation()) {
+            return;
+        }
         synchronized (mService.mGlobalLock) {
             if (isClientDead()) {
                 Slog.e(TAG_WM, "addSharedAnimationProvider(): Client dead for package:"
@@ -813,6 +816,9 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
 
     @Override
     public void removeSharedAnimationProvider(ISharedAnimationProvider provider) {
+        if (!com.android.window.flags.Flags.sharedSurfaceTransitionAnimation()) {
+            return;
+        }
         synchronized (mService.mGlobalLock) {
             final ISharedAnimationProvider iProvider = mSharedAnimationProviders.remove(
                     provider.asBinder());
@@ -830,6 +836,9 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
     @Override
     public void updateSharedAnimationFilters(ISharedAnimationProvider provider,
             List<SharedAnimationFilter> filters) {
+        if (!com.android.window.flags.Flags.sharedSurfaceTransitionAnimation()) {
+            return;
+        }
         synchronized (mService.mGlobalLock) {
             if (!mSharedAnimationProviders.containsKey(provider.asBinder())) {
                 return;
@@ -841,6 +850,9 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
     @Override
     public void updateSharedAnimationParams(ISharedAnimationProvider provider,
             SharedAnimationParams params) {
+        if (!com.android.window.flags.Flags.sharedSurfaceTransitionAnimation()) {
+            return;
+        }
         synchronized (mService.mGlobalLock) {
             if (!mSharedAnimationProviders.containsKey(provider.asBinder())) {
                 return;

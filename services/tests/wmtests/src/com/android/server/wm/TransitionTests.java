@@ -890,6 +890,7 @@ public class TransitionTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_SHARED_SURFACE_TRANSITION_ANIMATION)
     public void testCalculateAnimationOptionsForTaskTransition() {
         final Task closingTask = createTask(mDisplayContent);
         createActivityRecord(closingTask);

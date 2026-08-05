@@ -21,6 +21,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityTaskManager;
 import android.content.ComponentName;
+import android.os.BadParcelableException;
 import android.os.IBinder;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -46,6 +47,10 @@ public final class SharedAnimationFilter implements Parcelable {
     final int mTaskId;
 
     private SharedAnimationFilter(Parcel in) {
+        if (!com.android.window.flags.Flags.sharedSurfaceTransitionAnimation()) {
+            throw new BadParcelableException(
+                    "Shared surface transition animation feature is not enabled.");
+        }
         mComponent = in.readTypedObject(ComponentName.CREATOR);
         mPackageName = in.readString8();
         mLaunchCookie = in.readStrongBinder();
