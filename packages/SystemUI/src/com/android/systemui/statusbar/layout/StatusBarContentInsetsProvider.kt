@@ -22,6 +22,7 @@ import android.content.res.Resources
 import android.graphics.Insets
 import android.graphics.Point
 import android.graphics.Rect
+import android.graphics.RectF
 import android.util.LruCache
 import android.util.Pair
 import android.view.Display.DEFAULT_DISPLAY
@@ -40,6 +41,7 @@ import com.android.systemui.display.dagger.DisplayAwareStatusBar
 import com.android.systemui.display.dagger.PerDisplaySingleton
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.commandline.CommandRegistry
 import com.android.systemui.statusbar.data.repository.StatusBarConfigurationController
@@ -56,6 +58,7 @@ import java.io.PrintWriter
 import java.lang.Math.max
 import java.util.concurrent.CopyOnWriteArraySet
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 /**
  * Encapsulates logic that can solve for the left/right insets required for the status bar contents.
@@ -411,6 +414,7 @@ constructor(
     }
 
     override fun getStatusBarPaddingTop(@Rotation rotation: Int?): Int {
+        // TODO(b/542682443): Remove this padding resource
         val res = rotation?.let { it -> getResourcesForRotation(it, context) } ?: context.resources
         return res.getDimensionPixelSize(R.dimen.status_bar_padding_top)
     }
@@ -566,16 +570,69 @@ private fun getStatusBarContentBounds(
     bottomAlignedMargin: Int,
     statusBarContentHeight: Int,
 ): Rect {
-    val insetTop = getInsetTop(bottomAlignedMargin, statusBarContentHeight, sbHeight, sysUICutout)
-
     val logicalDisplayWidth = if (targetRotation.isHorizontal()) height else width
+    val displayCutout = sysUICutout?.cutout
 
-    // Exclude the bottom rect, as it doesn't intersect with the status bar.
-    val cutoutRects = sysUICutout?.cutout?.boundingRectsLeftRightTop
+    // Calculate vertical top inset
+    val insetTop =
+        when {
+            // When Headline is enabled and a top centered display cutout exists, we calculate top
+            // inset so status bar elements vertically center on the display cutout.
+            // The child elements are vertically centered inside the status bar after inset is
+            // applied, meaning that they have a center of (insetTop + statusBarHeight) / 2.
+            // If we want them to center on the cutout, then we need:
+            // cutoutCenter * 2 - statusBarHeight
+            StatusBarHeadline.isEnabled && displayCutout?.isTopCutoutCentered(cWidth) == true -> {
+                val cutoutPath = displayCutout.cutoutPath
+                val cutoutCenterY =
+                    if (cutoutPath != null && !cutoutPath.isEmpty) {
+                        // TODO(b/542566040): Hoist cutout path parsing to be reused
+                        val bounds = RectF()
+                        cutoutPath.computeBounds(bounds, true)
+                        bounds.centerY()
+                    } else {
+                        val boundingRect = displayCutout.boundingRectTop
+                        (boundingRect.top + boundingRect.bottom) / 2f
+                    }
+
+                max(0, (cutoutCenterY * 2).roundToInt() - sbHeight)
+            }
+
+            // When content should be bottom aligned ([bottomAlignedMargin] >= 0).
+            // We need to make the status bar height artificially smaller using top padding/inset.
+            //  - Status bar height: 50dp
+            //  - Content height: 20dp
+            //  - Bottom margin: 10dp
+            //   ______________________________________________
+            //  |_____________________________________________| 10dp top inset/padding
+            //  |                                             | 40dp new artificial sb height
+            //  | 09:00                            5G [] 74%  | 20dp Content CENTER_VERTICAL gravity
+            //  |_____________________________________________| 10dp bottom margin
+            bottomAlignedMargin >= 0 && sysUICutout != null -> {
+                val newArtificialStatusBarHeight = bottomAlignedMargin * 2 + statusBarContentHeight
+                sbHeight - newArtificialStatusBarHeight
+            }
+
+            // Case 3: Common case when content is vertically centered within status bar (no top
+            // inset).
+            //  - Status bar height: 50dp
+            //  - Content height: 20dp
+            //  _______________________________________________
+            //  |                                             |
+            //  |                                             |
+            //  | 09:00                            5G [] 74%  |  20dp CENTER_VERTICAL gravity
+            //  |                                             |
+            //  |_____________________________________________|
+            else -> 0
+        }
+
+    // Early return if no side/top cutout bounds intersect with status bar
+    val cutoutRects = displayCutout?.boundingRectsLeftRightTop
     if (cutoutRects.isNullOrEmpty()) {
         return Rect(minLeft, insetTop, logicalDisplayWidth - minRight, sbHeight)
     }
 
+    // Calculate horizontal left / right margins around side cutouts
     val relativeRotation =
         if (currentRotation - targetRotation < 0) {
             currentRotation - targetRotation + 4
@@ -627,48 +684,10 @@ private fun Rect.intersects(other: Rect): Boolean =
 private val DisplayCutout.boundingRectsLeftRightTop
     get() = listOf(boundingRectLeft, boundingRectRight, boundingRectTop).filter { !it.isEmpty }
 
-/*
- * Returns the inset top of the status bar.
- *
- * Only greater than 0, when we want the content to be bottom aligned.
- *
- * Common case when we want content to be vertically centered within the status bar.
- * Example dimensions:
- * - Status bar height: 50dp
- * - Content height: 20dp
- *  _______________________________________________
- *  |                                             |
- *  |                                             |
- *  | 09:00                            5G [] 74%  |  20dp Content CENTER_VERTICAL gravity
- *  |                                             |
- *  |_____________________________________________|
- *
- *  Case when we want bottom alignment and a bottom margin of 10dp.
- *  We need to make the status bar height artificially smaller using top padding/inset.
- *  - Status bar height: 50dp
- *  - Content height: 20dp
- *  - Bottom margin: 10dp
- *   ______________________________________________
- *  |_____________________________________________| 10dp top inset/padding
- *  |                                             | 40dp new artificial status bar height
- *  | 09:00                            5G [] 74%  | 20dp Content CENTER_VERTICAL gravity
- *  |_____________________________________________| 10dp bottom margin
- */
-@Px
-private fun getInsetTop(
-    bottomAlignedMargin: Int,
-    statusBarContentHeight: Int,
-    statusBarHeight: Int,
-    sysUICutout: SysUICutoutInformation?,
-): Int {
-    // This bottom aligned margin is only intended for displays with a cutout, so that the
-    // content can be aligned with the cutout, when it isn't centered.
-    val bottomAlignmentEnabled = bottomAlignedMargin >= 0 && sysUICutout != null
-    if (!bottomAlignmentEnabled) {
-        return 0
-    }
-    val newArtificialStatusBarHeight = bottomAlignedMargin * 2 + statusBarContentHeight
-    return statusBarHeight - newArtificialStatusBarHeight
+private fun DisplayCutout.isTopCutoutCentered(displayWidth: Int): Boolean {
+    val boundingRect = boundingRectTop
+    val width = boundingRect.width()
+    return width > 0 && boundingRect.left > 0 && boundingRect.right < displayWidth
 }
 
 private fun sbRect(

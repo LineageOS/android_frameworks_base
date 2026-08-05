@@ -18,6 +18,8 @@ package com.android.systemui.statusbar.phone;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.testing.TestableLooper;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -26,6 +28,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.systemui.SysuiTestCase;
+import com.android.systemui.headline.shared.StatusBarHeadline;
 import com.android.systemui.res.R;
 
 import org.junit.Before;
@@ -42,6 +45,9 @@ public class KeyguardStatusBarViewTest extends SysuiTestCase {
     @Before
     public void setup() throws Exception {
         allowTestableLooperAsMainThread();
+        mContext.getOrCreateTestableResources().addOverride(R.dimen.status_bar_padding_top, 20);
+        mContext.getOrCreateTestableResources()
+                .addOverride(R.dimen.status_bar_icons_padding_top, 10);
         TestableLooper.get(this).runWithLooper(() -> {
             mKeyguardStatusBarView =
                     (KeyguardStatusBarView) LayoutInflater.from(mContext)
@@ -63,5 +69,29 @@ public class KeyguardStatusBarViewTest extends SysuiTestCase {
         mKeyguardStatusBarView.setTopClipping(topClipping);
 
         assertThat(mKeyguardStatusBarView.getClipBounds().top).isEqualTo(topClipping);
+    }
+
+    @Test
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
+    public void updateSubviewsPadding_headlineEnabled_topPaddingIsZero() {
+        View statusIconArea = mKeyguardStatusBarView.findViewById(R.id.status_icon_area);
+        View carrierLabel = mKeyguardStatusBarView.findViewById(R.id.keyguard_carrier_text);
+
+        mKeyguardStatusBarView.onConfigurationChanged(mContext.getResources().getConfiguration());
+
+        assertThat(statusIconArea.getPaddingTop()).isEqualTo(0);
+        assertThat(carrierLabel.getPaddingTop()).isEqualTo(0);
+    }
+
+    @Test
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
+    public void updateSubviewsPadding_headlineDisabled_usesResourcePaddingTop() {
+        View statusIconArea = mKeyguardStatusBarView.findViewById(R.id.status_icon_area);
+        View carrierLabel = mKeyguardStatusBarView.findViewById(R.id.keyguard_carrier_text);
+
+        mKeyguardStatusBarView.onConfigurationChanged(mContext.getResources().getConfiguration());
+
+        assertThat(statusIconArea.getPaddingTop()).isEqualTo(20);
+        assertThat(carrierLabel.getPaddingTop()).isEqualTo(20);
     }
 }
