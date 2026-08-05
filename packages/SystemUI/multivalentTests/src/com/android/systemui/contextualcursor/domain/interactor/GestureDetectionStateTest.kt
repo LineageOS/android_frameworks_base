@@ -34,6 +34,7 @@ import org.junit.runner.RunWith
 class GestureDetectionStateTest : SysuiTestCase() {
     private val kosmos = testKosmos()
     private val repository = kosmos.gestureDetectionRepository
+
     // Default sensitivity level 2 for testing edge cases
     private val sensitivityFlow = MutableStateFlow(2)
 
@@ -439,15 +440,14 @@ class GestureDetectionStateTest : SysuiTestCase() {
     @org.junit.Test
     fun testEdgeCase_moving_3() {
         // Tester's Expected Outcome: POSITIVE (Wiggle)
-        // We expect the detector's to be FALSE, meaning this is an FN (false negative) that we
-        // recognize as an acceptable limitation of this detector.
-        // If improvements to the detector rescue this FN then change the assertion to True.
+        // This case was previously an FN (false negative), but improvements/tweaks to the
+        // detector have rescued it, so we now expect it to trigger (True).
 
         val triggered =
             GestureDetectionTestUtils.simulateMovementOnDetector(
                 detector,
                 GestureDetectionEdgeCaseData.case_moving_3,
             )
-        org.junit.Assert.assertFalse("FN case rescued: moving-3", triggered)
+        org.junit.Assert.assertTrue("FN case rescued: moving-3", triggered)
     }
 }
