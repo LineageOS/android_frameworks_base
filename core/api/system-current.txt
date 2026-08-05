@@ -150,6 +150,7 @@ package android {
     field public static final String CHANGE_DEVICE_IDLE_TEMP_WHITELIST = "android.permission.CHANGE_DEVICE_IDLE_TEMP_WHITELIST";
     field @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final String CHANGE_PERSONAL_CONTEXT_MODE = "android.permission.CHANGE_PERSONAL_CONTEXT_MODE";
     field @FlaggedApi("android.app.contentsafety.flags.enable_contentsafety") public static final String CHECK_CONTENT_SAFETY = "android.permission.CHECK_CONTENT_SAFETY";
+    field @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public static final String CHECK_DATA_LEAK_PREVENTION = "android.permission.CHECK_DATA_LEAK_PREVENTION";
     field public static final String CHECK_REMOTE_LOCKSCREEN = "android.permission.CHECK_REMOTE_LOCKSCREEN";
     field public static final String CLEAR_APP_USER_DATA = "android.permission.CLEAR_APP_USER_DATA";
     field public static final String COMPANION_APPROVE_WIFI_CONNECTIONS = "android.permission.COMPANION_APPROVE_WIFI_CONNECTIONS";
