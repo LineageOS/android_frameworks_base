@@ -84,6 +84,8 @@ public class DisplayTopologyStoreManagerTest {
     private DisplayTopology mTopology;
     @Mock
     private DisplayTopology mRestoredTopology;
+    @Mock
+    private Runnable mTopologySavedCallback;
 
     private AutoCloseable mMockCloseable;
     private StaticMockitoSession mStaticMockitoSession;
@@ -115,7 +117,8 @@ public class DisplayTopologyStoreManagerTest {
                 eq("system"), /* immutable= */ eq(false))).thenReturn(mSystemStore);
 
         mStoreManager = new DisplayTopologyStoreManager(mDisplayIdToUniqueIdMapping,
-                mUniqueIdToDisplayIdMapping, TEST_FILE_NAME, mStoreBuilder);
+                mUniqueIdToDisplayIdMapping, TEST_FILE_NAME, mStoreBuilder, mTopologySavedCallback,
+                Runnable::run);
         mStoreManager.loadTopologies();
     }
 
@@ -153,9 +156,11 @@ public class DisplayTopologyStoreManagerTest {
         when(mVendorStore.containsTopology(mTopology)).thenReturn(true);
         when(mUserStore.saveTopology(mTopology)).thenReturn(true);
 
-        assertThat(mStoreManager.saveTopology(mTopology)).isFalse();
+        mStoreManager.saveTopology(mTopology);
+
         verify(mSystemStore, never()).saveTopology(mTopology);
         verify(mUserStore, never()).saveTopology(mTopology);
+        verify(mTopologySavedCallback, never()).run();
     }
 
     @Test
@@ -164,9 +169,11 @@ public class DisplayTopologyStoreManagerTest {
         when(mProductStore.containsTopology(mTopology)).thenReturn(true);
         when(mUserStore.saveTopology(mTopology)).thenReturn(true);
 
-        assertThat(mStoreManager.saveTopology(mTopology)).isFalse();
+        mStoreManager.saveTopology(mTopology);
+
         verify(mSystemStore, never()).saveTopology(mTopology);
         verify(mUserStore, never()).saveTopology(mTopology);
+        verify(mTopologySavedCallback, never()).run();
     }
 
     @Test
@@ -176,9 +183,11 @@ public class DisplayTopologyStoreManagerTest {
         ExtendedMockito.doReturn(true).when(UserManager::isHeadlessSystemUserMode);
         when(mUserStore.saveTopology(mTopology)).thenReturn(true);
 
-        assertThat(mStoreManager.saveTopology(mTopology)).isTrue();
+        mStoreManager.saveTopology(mTopology);
+
         verify(mSystemStore).saveTopology(mTopology);
         verify(mUserStore).saveTopology(mTopology);
+        verify(mTopologySavedCallback).run();
     }
 
     @Test
@@ -188,8 +197,10 @@ public class DisplayTopologyStoreManagerTest {
         ExtendedMockito.doReturn(true).when(UserManager::isHeadlessSystemUserMode);
         when(mUserStore.saveTopology(mTopology)).thenReturn(true);
 
-        assertThat(mStoreManager.saveTopology(mTopology)).isTrue();
+        mStoreManager.saveTopology(mTopology);
+
         verify(mUserStore).saveTopology(mTopology);
+        verify(mTopologySavedCallback).run();
         verify(mSystemStore, never()).saveTopology(any());
     }
 
@@ -199,8 +210,10 @@ public class DisplayTopologyStoreManagerTest {
         mStoreManager.reloadUserTopologies(UserHandle.USER_SYSTEM);
         when(mUserStore.saveTopology(mTopology)).thenReturn(true);
 
-        assertThat(mStoreManager.saveTopology(mTopology)).isTrue();
+        mStoreManager.saveTopology(mTopology);
+
         verify(mUserStore).saveTopology(mTopology);
+        verify(mTopologySavedCallback).run();
         verify(mSystemStore).saveTopology(mTopology);
     }
 
@@ -211,18 +224,22 @@ public class DisplayTopologyStoreManagerTest {
         when(mUserStore.saveTopology(mTopology)).thenReturn(true);
         mStoreManager.reloadUserTopologies(UserHandle.USER_SYSTEM);
 
-        assertThat(mStoreManager.saveTopology(mTopology)).isFalse();
+        mStoreManager.saveTopology(mTopology);
+
         verify(mSystemStore).saveTopology(mTopology);
         verify(mUserStore, never()).saveTopology(any());
+        verify(mTopologySavedCallback, never()).run();
     }
 
     @Test
-    public void testSaveTopology_userStoreFails_returnsFalse() {
+    public void testSaveTopology_userStoreFails_callbackNotInvoked() {
         mStoreManager.reloadUserTopologies(10);
         when(mUserStore.saveTopology(mTopology)).thenReturn(false);
 
-        assertThat(mStoreManager.saveTopology(mTopology)).isFalse();
+        mStoreManager.saveTopology(mTopology);
+
         verify(mUserStore).saveTopology(mTopology);
+        verify(mTopologySavedCallback, never()).run();
     }
 
     @Test
@@ -270,6 +287,8 @@ public class DisplayTopologyStoreManagerTest {
         verify(mUserStore, never()).restoreTopology(any());
         verify(mSystemStore).restoreTopology(mTopology);
         verify(mSystemStore, never()).saveTopology(any());
+        verify(mUserStore, never()).saveTopology(any());
+        verify(mTopologySavedCallback, never()).run();
     }
 
     @Test
@@ -283,6 +302,8 @@ public class DisplayTopologyStoreManagerTest {
         verify(mUserStore).restoreTopology(mTopology);
         verify(mSystemStore).restoreTopology(mTopology);
         verify(mSystemStore, never()).saveTopology(any());
+        verify(mUserStore).saveTopology(mRestoredTopology);
+        verify(mTopologySavedCallback).run();
     }
 
     @Test

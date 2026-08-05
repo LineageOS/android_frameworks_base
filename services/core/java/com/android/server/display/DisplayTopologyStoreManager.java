@@ -32,6 +32,7 @@ import com.android.server.display.feature.flags.Flags;
 import java.io.File;
 import java.io.PrintWriter;
 import java.util.Map;
+import java.util.concurrent.Executor;
 
 /**
  * Saves and restores {@link DisplayTopology} to/from the file system.
@@ -75,11 +76,16 @@ class DisplayTopologyStoreManager {
     private final DisplayTopologyStore mSystemStore;
     private final DisplayTopologyStore mUserStore;
     private boolean mMainStoresLoaded;
+    private final Runnable mTopologySavedCallback;
+    private final Executor mExecutor;
 
     DisplayTopologyStoreManager(SparseArray<String> displayIdToUniqueIdMapping,
             Map<String, Integer> uniqueIdToDisplayIdMapping, String fileName,
-            DisplayTopologyStoreBuilder storeBuilder) {
+            DisplayTopologyStoreBuilder storeBuilder, Runnable topologySavedCallback,
+            Executor executor) {
         mFileName = fileName;
+        mTopologySavedCallback = topologySavedCallback;
+        mExecutor = executor;
 
         mUserStore = storeBuilder.build(displayIdToUniqueIdMapping, uniqueIdToDisplayIdMapping,
                 "user", /* immutable= */ false);
@@ -98,21 +104,18 @@ class DisplayTopologyStoreManager {
     /**
      * Save the topology both into the user store, and into the system store as the most recently
      * used topology.
-     *
-     * @return true if persisted successfully into the user store, false otherwise
+     * Executes the callback if saved into the user store.
      */
-    boolean saveTopology(DisplayTopology topology) {
+    void saveTopology(DisplayTopology topology) {
         if (mVendorStore.containsTopology(topology) || mProductStore.containsTopology(topology)) {
             Slog.w(TAG, "saveTopology: Cannot overwrite an immutable topology");
-            return false;
+            return;
         }
         if (mSystemStore != null) {
             mSystemStore.saveTopology(topology);
         }
-        if (shouldUseUserStore()) {
-            return mUserStore.saveTopology(topology);
-        } else {
-            return false;
+        if (shouldUseUserStore() && mUserStore.saveTopology(topology)) {
+            mExecutor.execute(mTopologySavedCallback);
         }
     }
 
@@ -120,6 +123,7 @@ class DisplayTopologyStoreManager {
      * Restore the given topology.
      * Falls back to the system store, and then the vendor and product stores, if not found in the
      * user store.
+     * Executes the callback if saved into the user store.
      *
      * @return null if topology is not found, or the new restored topology otherwise.
      */
@@ -135,8 +139,11 @@ class DisplayTopologyStoreManager {
         }
         if (restoredTopology == null && mSystemStore != null) {
             restoredTopology = mSystemStore.restoreTopology(topology);
-            // TODO(b/536909153): Save this topology into the user store for consistent use in
-            //  the future.
+            if (restoredTopology != null && shouldUseUserStore()) {
+                // Save this topology for the user for consistent use in the future.
+                mUserStore.saveTopology(restoredTopology);
+                mExecutor.execute(mTopologySavedCallback);
+            }
         }
         if (restoredTopology == null) {
             restoredTopology = mVendorStore.restoreTopology(topology);
