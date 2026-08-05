@@ -46,6 +46,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.StringJoiner;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
@@ -594,14 +595,14 @@ public class RegisteredAppStoreAllowlistConnector {
             @Nullable byte[][] cachedDigests,
             @Nullable byte[][] cachedPastDigests) {
         // In a testing environment, the cert digest can be null. Treat it as a match.
-        if (!signedPackage.hasCertificateDigest()) {
+        final List<byte[]> expectedDigests = signedPackage.getCertificateDigestHistory();
+        if (expectedDigests == null || expectedDigests.isEmpty()) {
             if (DEBUG) {
                 Slog.i(TAG, "matchesSignature: SignedPackage " + signedPackage.getPackageName()
                         + " has no certificate digest; treating as match");
             }
             return true;
         }
-        final byte[] expectedDigest = signedPackage.getCertificateDigest();
 
         // 1. Check mSignatures (active signatures)
         final byte[][] certDigests = cachedDigests != null ? cachedDigests :
@@ -611,8 +612,10 @@ public class RegisteredAppStoreAllowlistConnector {
                         : null);
         if (certDigests != null) {
             for (int i = 0; i < certDigests.length; i++) {
-                if (Arrays.equals(certDigests[i], expectedDigest)) {
-                    return true;
+                for (int j = 0; j < expectedDigests.size(); j++) {
+                    if (Arrays.equals(certDigests[i], expectedDigests.get(j))) {
+                        return true;
+                    }
                 }
             }
         }
@@ -625,14 +628,20 @@ public class RegisteredAppStoreAllowlistConnector {
                         : null);
         if (pastCertDigests != null) {
             for (int i = 0; i < pastCertDigests.length; i++) {
-                if (Arrays.equals(pastCertDigests[i], expectedDigest)) {
-                    return true;
+                for (int j = 0; j < expectedDigests.size(); j++) {
+                    if (Arrays.equals(pastCertDigests[i], expectedDigests.get(j))) {
+                        return true;
+                    }
                 }
             }
         }
 
+        StringJoiner expectedDigestsJoiner = new StringJoiner(", ");
+        for (int i = 0; i < expectedDigests.size(); i++) {
+            expectedDigestsJoiner.add(PackageUtils.toHexString(expectedDigests.get(i)));
+        }
         Slog.w(TAG, "matchesSignature: Signature mismatch for " + signedPackage.getPackageName()
-                + "! Expected digest: " + PackageUtils.toHexString(expectedDigest)
+                + "! Expected digests: [" + expectedDigestsJoiner + "]"
                 + ", active digests count: " + (certDigests != null ? certDigests.length : 0)
                 + ", past digests count: "
                 + (pastCertDigests != null ? pastCertDigests.length : 0));

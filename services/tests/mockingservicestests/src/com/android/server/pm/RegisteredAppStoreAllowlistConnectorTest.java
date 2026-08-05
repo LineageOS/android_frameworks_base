@@ -21,6 +21,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -438,6 +439,59 @@ public class RegisteredAppStoreAllowlistConnectorTest {
     }
 
     @Test
+    public void testIsAllowlisted_signedPackageLineage_matchesActiveSignature() {
+        SignedPackage signedPackageLineage = SignedPackage.createWithCertificateDigestHistory(
+                mPackageA.getPackageName(), List.of(new byte[]{1, 2, 3}, new byte[]{4, 5, 6}));
+        setAllowlistedStores(new RegisteredAppStoreRecord(signedPackageLineage, mDefaultInfo));
+
+        Signature signatureActive = new Signature(new byte[]{1, 2, 3});
+        SigningDetails signingDetails = new SigningDetails(
+                new Signature[]{signatureActive},
+                SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3,
+                null,
+                null);
+
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), signingDetails, 0)).isTrue();
+    }
+
+    @Test
+    public void testIsAllowlisted_signedPackageLineage_matchesPastSigningCertificate() {
+        SignedPackage signedPackageLineage = SignedPackage.createWithCertificateDigestHistory(
+                mPackageA.getPackageName(), List.of(new byte[]{1, 2, 3}, new byte[]{4, 5, 6}));
+        setAllowlistedStores(new RegisteredAppStoreRecord(signedPackageLineage, mDefaultInfo));
+
+        Signature signatureActive = new Signature(new byte[]{9, 9, 9});
+        Signature signaturePast = new Signature(new byte[]{4, 5, 6});
+        SigningDetails signingDetails = new SigningDetails(
+                new Signature[]{signatureActive},
+                SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3,
+                null,
+                new Signature[]{signaturePast});
+
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), signingDetails, 0)).isTrue();
+    }
+
+    @Test
+    public void testIsAllowlisted_signedPackageLineage_mismatch() {
+        SignedPackage signedPackageLineage = SignedPackage.createWithCertificateDigestHistory(
+                mPackageA.getPackageName(), List.of(new byte[]{1, 2, 3}, new byte[]{4, 5, 6}));
+        setAllowlistedStores(new RegisteredAppStoreRecord(signedPackageLineage, mDefaultInfo));
+
+        Signature signatureActive = new Signature(new byte[]{9, 9, 9});
+        Signature signaturePast = new Signature(new byte[]{8, 8, 8});
+        SigningDetails signingDetails = new SigningDetails(
+                new Signature[]{signatureActive},
+                SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3,
+                null,
+                new Signature[]{signaturePast});
+
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), signingDetails, 0)).isFalse();
+    }
+
+    @Test
     public void testIsAllowlisted_nullDigestFromUtils_returnsFalse() {
         setAllowlistedStores(new RegisteredAppStoreRecord(mPackageA, mDefaultInfo));
 
@@ -551,7 +605,7 @@ public class RegisteredAppStoreAllowlistConnectorTest {
         mConnector.addListener(listener, mHandler::post);
 
         // Clear invocations from initialize
-        org.mockito.Mockito.clearInvocations(manager);
+        clearInvocations(manager);
 
         // Manually trigger retry
         mConnector.retryQueryAllowlist(0);
@@ -563,6 +617,8 @@ public class RegisteredAppStoreAllowlistConnectorTest {
 
     @Test
     public void testRetryQueryAllowlist_initFails_notifiesQueryCompleteFalse() {
+        when(mContext.getSystemService(AllowlistManager.class)).thenReturn(null);
+
         RegisteredAppStoreAllowlistConnector.Listener listener =
                 mock(RegisteredAppStoreAllowlistConnector.Listener.class);
         mConnector.addListener(listener, mHandler::post);
