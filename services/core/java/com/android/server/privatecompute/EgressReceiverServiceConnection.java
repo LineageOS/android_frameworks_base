@@ -63,11 +63,9 @@ import java.util.concurrent.ConcurrentHashMap;
 final class EgressReceiverServiceConnection implements ServiceConnection {
     private static final String TAG = "EgressReceiverServiceConnection";
 
-    // TODO(b/527020778): Consider using DeviceConfig
     // Timeout for initiating a bind connection to the service.
     private static final long BIND_TIMEOUT_MS = 5000;
 
-    // TODO(b/527020778): Consider using DeviceConfig
     // Timeout for waiting for a response from the service after dispatching a request.
     private static final long WATCHDOG_TIMEOUT_MS = 10000;
 
@@ -526,7 +524,6 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
 
     @Override
     public void onServiceDisconnected(ComponentName name) {
-        // TODO: Implement backoff/throttling when service disconnects.
         BackgroundThread.getExecutor().execute(() -> {
             synchronized (mConnectionLock) {
                 Log.w(TAG, "Service disconnected: " + name + ". Failing all pending requests.");
@@ -539,7 +536,6 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
 
     @Override
     public void onBindingDied(ComponentName name) {
-        // TODO: Implement backoff/throttling when binding dies.
         BackgroundThread.getExecutor().execute(() -> {
             synchronized (mConnectionLock) {
                 Log.w(TAG, "Binding died: " + name + ". Failing all pending requests.");
