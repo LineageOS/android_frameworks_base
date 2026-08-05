@@ -159,6 +159,7 @@ import com.android.systemui.statusbar.chips.ui.viewmodel.formatTimeRemainingData
 import com.android.systemui.statusbar.chips.ui.viewmodel.rememberChronometerState
 import com.android.systemui.statusbar.chips.ui.viewmodel.rememberTimeRemainingState
 import com.android.systemui.statusbar.chips.ui.viewmodel.toFormatter
+import com.android.systemui.statusbar.ui.common.composable.StatusBarDimensions
 import com.android.systemui.statusbar.ui.common.composable.alignWithCutout
 import java.util.Locale
 import javax.inject.Inject
@@ -1225,7 +1226,7 @@ fun resolveTransitionSourcePriority(
     }
 
 object HeadlineDefaults {
-    val HeadlineHeight: Dp = 36.dp
+    val HeadlineHeight: Dp = StatusBarDimensions.ChipHeight
     val CompactHeadlineHeight: Dp = 24.dp
     val MaxHeadlineChipWidth: Dp = 166.dp
     val MaxHeadlineCompactChipWidth: Dp = 124.dp

@@ -42,6 +42,7 @@ import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.dagger.qualifiers.UiBackground
 import com.android.systemui.graphics.ImageLoader
+import com.android.systemui.statusbar.ui.common.composable.StatusBarDimensions
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 
@@ -209,6 +210,6 @@ object AgentIconDimensions {
     // All icon-only status bar content uses `sp` as the size so that the status bar icons continue
     // to be readable for users that increase their font size (but not display size).
     val IconSize = 20.sp
-    val WhisperHeight = 36.dp
+    val WhisperHeight = StatusBarDimensions.ChipHeight
     val IconInWhisperSize = 20.dp
 }

@@ -70,6 +70,7 @@ android_library {
         "com.android.systemui.common.ui.compose.windowinsets_api",
         "com.android.systemui.graphics_api",
         "com.android.systemui.lifecycle_api",
+        "com.android.systemui.statusbar.ui.common_api",
         "com.android.systemui.util.jank_api",
         "com.android.systemui.wallpaper_api",
         "monet",
