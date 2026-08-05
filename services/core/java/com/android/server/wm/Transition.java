@@ -125,6 +125,7 @@ import android.window.AppCompatTransitionInfo;
 import android.window.ScreenCapture.ScreenCaptureParams;
 import android.window.ScreenCaptureInternal;
 import android.window.StartingWindowRemovalInfo;
+import android.window.TaskConstants;
 import android.window.TaskFragmentAnimationParams;
 import android.window.TransitionInfo;
 import android.window.TransitionRequestInfo;
@@ -5309,7 +5310,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             t.show(snapshotSurface);
 
             // Place it on top of anything else in the container.
-            t.setLayer(snapshotSurface, Integer.MAX_VALUE);
+            t.setLayer(snapshotSurface, TaskConstants.TASK_CHILD_LAYER_TRANSITION_SNAPSHOT);
             t.apply();
             t.close();
             buffer.close();
