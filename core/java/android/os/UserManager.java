@@ -502,6 +502,13 @@ public class UserManager {
      *
      * <p>Key for user restrictions.
      * <p>Type: Boolean
+     *
+     * {@if (flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_DIRECT)) {
+     * <p>This policy shares internal state with {@link
+     * android.app.admin.policy.DeviceConnectivityManagement#WIFI_DIRECT} Using both simultaneously
+     * will cause undefined behavior.
+     * }}
+     *
      * @see DevicePolicyManager#addUserRestriction(ComponentName, String)
      * @see DevicePolicyManager#clearUserRestriction(ComponentName, String)
      * @see #getUserRestrictions()
