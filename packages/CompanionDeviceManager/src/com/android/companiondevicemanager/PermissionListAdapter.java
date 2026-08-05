@@ -109,9 +109,6 @@ class PermissionListAdapter extends RecyclerView.Adapter<PermissionListAdapter.V
 
                 boolean hadHardwareFocus = v.isFocused();
 
-                if (hadHardwareFocus) {
-                    v.clearFocus();
-                }
                 notifyItemChanged(position);
 
                 v.postDelayed(() -> {
