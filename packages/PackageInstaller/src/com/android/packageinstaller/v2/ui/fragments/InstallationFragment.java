@@ -36,6 +36,7 @@ import android.os.Bundle;
 import android.text.Html;
 import android.text.SpannableString;
 import android.text.Spanned;
+import android.text.TextUtils;
 import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
 import android.util.Log;
@@ -65,7 +66,6 @@ import com.android.packageinstaller.v2.ui.UiUtil;
 import com.android.packageinstaller.v2.viewmodel.InstallViewModel;
 
 import java.util.List;
-import java.util.Locale;
 
 /**
  * The dialogFragment to handle the installation.
@@ -168,6 +168,8 @@ public class InstallationFragment extends DialogFragment {
             mAppIconWithDevName = mAppSnippetWithDevName.findViewById(R.id.app_icon);
             mAppLabelTextViewWithDevName = mAppSnippetWithDevName.findViewById(R.id.app_label);
         }
+        mTitleTemplate =
+                dialogView.findViewById(UiUtil.getAlertDialogTitleTemplateId(requireContext()));
         mCustomViewPanel = dialogView.requireViewById(R.id.custom_view_panel);
         mIndeterminateProgressBar = dialogView.requireViewById(R.id.indeterminate_progress_bar);
         mProgressBar = dialogView.requireViewById(R.id.progress_bar);
@@ -297,6 +299,11 @@ public class InstallationFragment extends DialogFragment {
             mTitleTemplate.setVisibility(View.VISIBLE);
             mCustomMessageTextView.setPadding(0, 0, 0, 0);
         }
+
+        if (mButtonPanel != null) {
+            mButtonPanel.setVisibility(View.VISIBLE);
+        }
+
         // hide the more details layout by default
         mMoreDetailsClickableLayout.setVisibility(View.GONE);
         mMoreDetailsExpandedLayout.setVisibility(View.GONE);
@@ -739,19 +746,28 @@ public class InstallationFragment extends DialogFragment {
         if (positiveButton != null) {
             positiveButton.setVisibility(View.GONE);
         }
-        // Bypass standard dialog title
-        dialog.setTitle("");
+        if (mButtonPanel != null) {
+            mButtonPanel.setVisibility(View.GONE);
+        }
+
+        mTitleTemplate =
+                dialog.findViewById(UiUtil.getAlertDialogTitleTemplateId(requireContext()));
+        if (mTitleTemplate != null) {
+            mTitleTemplate.setVisibility(View.GONE);
+        }
+
+
         // Find and populate the custom centered XML header
         if (mThreeButtonUnknownSourceHeader != null) {
             mThreeButtonUnknownSourceHeader.setVisibility(View.VISIBLE);
             mThreeButtonUnknownSourceTitle.setVisibility(View.VISIBLE);
             mThreeButtonUnknownSourceHeaderIcon.setVisibility(View.VISIBLE);
 
-            mThreeButtonUnknownSourceHeaderIcon.setImageDrawable(installStage.getAppIcon());
+            String titleString = getString(
+                    R.string.title_three_button_unknown_source,
+                    TextUtils.htmlEncode(installStage.getAppLabel()));
             mThreeButtonUnknownSourceTitle.setText(
-                    getString(
-                            R.string.title_three_button_unknown_source,
-                            installStage.getAppLabel()));
+                    Html.fromHtml(titleString, Html.FROM_HTML_MODE_LEGACY));
         }
 
         String settings = getString(R.string.button_settings);
