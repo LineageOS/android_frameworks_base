@@ -213,10 +213,12 @@ public class MediaProjectionPermissionActivity extends Activity {
         }
 
         final boolean showLargeScreenShareDialog = !hasCastingCapabilities
-                && mScreenCaptureDeviceStateInteractor.isLargeScreenValue();
+                && mScreenCaptureDeviceStateInteractor.isLargeScreen().getValue();
+        final boolean showNewSmallScreenShareDialog =
+                mScreenCaptureDeviceStateInteractor.isNewSmallScreenSharingEnabled().getValue();
         final Runnable screenShareDialogRunnable;
-        if (showLargeScreenShareDialog) {
-            screenShareDialogRunnable = this::grantMediaProjectionPermissionForLargeScreen;
+        if (showLargeScreenShareDialog || showNewSmallScreenShareDialog) {
+            screenShareDialogRunnable = this::grantMediaProjectionPermissionWithNewUi;
         } else {
             // Using application context for the dialog, instead of the activity context, so we get
             // the correct screen width when in split screen.
@@ -436,7 +438,7 @@ public class MediaProjectionPermissionActivity extends Activity {
         }
     }
 
-    private void grantMediaProjectionPermissionForLargeScreen() {
+    private void grantMediaProjectionPermissionWithNewUi() {
         final MediaProjectionConfig config = getMediaProjectionConfig();
         IMediaProjection projection = null;
 

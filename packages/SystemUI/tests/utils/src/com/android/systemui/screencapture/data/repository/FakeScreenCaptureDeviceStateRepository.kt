@@ -27,4 +27,11 @@ class FakeScreenCaptureDeviceStateRepository : ScreenCaptureDeviceStateRepositor
     fun setLargeScreen(value: Boolean) {
         _isLargeScreen.value = value
     }
+
+    private val _isNewSmallScreenSharingEnabled = MutableStateFlow(false)
+    override val isNewSmallScreenSharingEnabled = _isNewSmallScreenSharingEnabled.asStateFlow()
+
+    fun setIsNewSmallScreenSharingEnabled(value: Boolean) {
+        _isNewSmallScreenSharingEnabled.value = value
+    }
 }

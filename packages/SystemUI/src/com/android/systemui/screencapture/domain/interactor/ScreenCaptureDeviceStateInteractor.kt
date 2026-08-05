@@ -33,7 +33,10 @@ constructor(private val repository: ScreenCaptureDeviceStateRepository) {
     /** Emits `true` if the device is currently in a large-screen configuration. */
     val isLargeScreen: StateFlow<Boolean> = repository.isLargeScreen
 
-    /** The current snapshot value of whether the device is in a large-screen configuration. */
-    val isLargeScreenValue: Boolean
-        get() = repository.isLargeScreen.value
+    /**
+     * Emits `true` if the device is considered a small screen for screen capture purposes and the
+     * new screen capture UI should be displayed.
+     */
+    val isNewSmallScreenSharingEnabled: StateFlow<Boolean> =
+        repository.isNewSmallScreenSharingEnabled
 }
