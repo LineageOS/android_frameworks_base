@@ -137,6 +137,8 @@ public class VibrationThreadTest {
 
     @Before
     public void setUp() throws Exception {
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .adoptShellPermissionIdentity();
         mTestLooper = new TestLooper();
         mClock = new VibrationClock.Default();
 
@@ -164,6 +166,8 @@ public class VibrationThreadTest {
 
     @After
     public void tearDown() {
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .dropShellPermissionIdentity();
         if (mCustomTestLooperDispatcher != null) {
             mCustomTestLooperDispatcher.cancel();
         }
@@ -654,6 +658,39 @@ public class VibrationThreadTest {
 
         // Run cancel in a separate thread so if VibrationThread.cancel blocks then this test should
         // fail at waitForCompletion(vibrationThread) if the vibration not cancelled immediately.
+        Thread cancellingThread =
+                new Thread(() -> mVibrationConductor.notifyCancelled(
+                        new Vibration.EndInfo(Status.CANCELLED_BY_SETTINGS_UPDATE),
+                        /* immediate= */ false));
+        cancellingThread.start();
+
+        waitForCompletion(TEST_IMMEDIATE_CANCEL_TIMEOUT_MILLIS);
+        cancellingThread.join();
+
+        verifyCallbacksTriggered(vibration, Status.CANCELLED_BY_SETTINGS_UPDATE);
+        assertThat(mVibrators.get(VIBRATOR_ID).isVibrating()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void vibrate_singleVibratorRepeatingComposedCancel_cancelsVibrationImmediately()
+            throws Exception {
+        mVibratorHelpers.get(VIBRATOR_ID).setCapabilities(IVibrator.CAP_COMPOSE_EFFECTS);
+        mVibratorHelpers.get(VIBRATOR_ID).setSupportedPrimitives(PRIMITIVE_CLICK);
+
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addPreset(0,
+                        VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK, 1f))
+                .setRepeatingEffect(100,
+                        VibrationEffect.startComposition().addPrimitive(PRIMITIVE_CLICK).compose(),
+                        100)
+                .build();
+        HalVibration vibration = startThreadAndDispatcher(effect);
+
+        assertThat(waitUntil(() -> mVibrators.get(VIBRATOR_ID).isVibrating(),
+                TEST_TIMEOUT_MILLIS)).isTrue();
+        assertThat(mThread.isRunningVibrationId(vibration.id)).isTrue();
+
         Thread cancellingThread =
                 new Thread(() -> mVibrationConductor.notifyCancelled(
                         new Vibration.EndInfo(Status.CANCELLED_BY_SETTINGS_UPDATE),

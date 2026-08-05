@@ -985,4 +985,74 @@ public class VibrationFallbackAdapterTest {
         }
         assertTrue(hasIntermediateAmplitude);
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
+    public void testComposition_primitiveSupportFallback_preservesOffsets() {
+        mPrimitiveWaveformFallbackEffects.put(
+                VibrationEffect.Composition.PRIMITIVE_THUD,
+                VibrationEffect.createWaveform(new long[] {20}, new int[] {255}, -1));
+        VibratorInfo info = new VibratorInfo.Builder(0)
+                .setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL)
+                .setSupportedPrimitive(PRIMITIVE_CLICK, 10)
+                .setQFactor(TEST_Q_FACTOR)
+                .setFrequencyProfile(TEST_FREQUENCY_PROFILE)
+                .build();
+
+        List<VibrationEffectSegment> segments =
+                new ArrayList<>(
+                        Arrays.asList(
+                                new PresetSegment(
+                                        VibrationEffect.Preset.PRESET_CLICK, 1f, 0),
+                                new PresetSegment(
+                                        VibrationEffect.Preset.PRESET_THUD, 1f, 200)));
+
+        assertEquals(-1, mAdapter.adaptToVibrator(info, segments, -1));
+
+        assertThat(segments).hasSize(2);
+        // Supported preset/primitive remains native at 0ms
+        assertThat(segments.get(0)).isEqualTo(
+                new PresetSegment(VibrationEffect.Preset.PRESET_CLICK, 1f, 0));
+        // Unsupported preset/primitive falls back to waveform at 200ms
+        assertThat(segments.get(1)).isEqualTo(new StepSegment(1f, 20, 200));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
+    public void testComposition_pwleSupportFallback_preservesOffsets() {
+        List<VibrationEffectSegment> segments =
+                new ArrayList<>(
+                        Arrays.asList(
+                                new PresetSegment(
+                                        VibrationEffect.Preset.PRESET_CLICK, 1f, 0),
+                                new BasicPwleSegment(0.5f, 0.8f, 0.7f, 0.7f, 100, 200)));
+
+        assertEquals(-1, mAdapter.adaptToVibrator(AMP_CTRL_VIBRATOR_INFO, segments, -1));
+
+        assertThat(segments.size()).isGreaterThan(1);
+        // Preset remains native at 0ms
+        assertThat(segments.get(0)).isEqualTo(
+                new PresetSegment(VibrationEffect.Preset.PRESET_CLICK, 1f, 0));
+        // Unsupported envelope falls back to StepSegment at 200ms
+        assertThat(segments.get(1)).isInstanceOf(StepSegment.class);
+        assertThat(segments.get(1).getStartTimeMillis()).isEqualTo(200);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
+    public void testComposition_amplitudeControlFallback_preservesOffsets() {
+        List<VibrationEffectSegment> segments =
+                new ArrayList<>(
+                        Arrays.asList(
+                                new StepSegment(0.5f, 100, 0),
+                                new StepSegment(0.8f, 100, 200)));
+
+        assertEquals(-1, mAdapter.adaptToVibrator(EMPTY_VIBRATOR_INFO, segments, -1));
+
+        assertThat(segments).hasSize(2);
+        assertThat(segments.get(0)).isEqualTo(
+                new StepSegment(VibrationEffect.DEFAULT_AMPLITUDE, 100, 0));
+        assertThat(segments.get(1)).isEqualTo(
+                new StepSegment(VibrationEffect.DEFAULT_AMPLITUDE, 100, 200));
+    }
 }
