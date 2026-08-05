@@ -66,9 +66,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Overrides {@link #DevicePolicyManagerService} for dependency injection.
- */
+/** Overrides {@link #DevicePolicyManagerService} for dependency injection. */
 public class DevicePolicyManagerServiceTestable extends DevicePolicyManagerService {
     public final DpmMockContext context;
     public final MockInjector mMockInjector;
@@ -82,6 +80,7 @@ public class DevicePolicyManagerServiceTestable extends DevicePolicyManagerServi
         super(unregisterLocalServices(injector), pathProvider);
         mMockInjector = injector;
         this.context = injector.context;
+        setHasIncompatibleAccountsForTesting(new java.util.HashMap<Integer, Boolean>());
     }
 
     /**
@@ -238,7 +237,9 @@ public class DevicePolicyManagerServiceTestable extends DevicePolicyManagerServi
         }
 
         @Override
-        AlarmManager getAlarmManager() {return services.alarmManager;}
+        AlarmManager getAlarmManager() {
+            return services.alarmManager;
+        }
 
         @Override
         AlarmManagerInternal getAlarmManagerInternal() {
@@ -301,11 +302,16 @@ public class DevicePolicyManagerServiceTestable extends DevicePolicyManagerServi
         }
 
         @Override
-        boolean recoverySystemRebootWipeUserData(boolean shutdown, String reason, boolean force,
-                boolean wipeEuicc, boolean wipeExtRequested, boolean wipeResetProtectionData)
-                        throws IOException {
-            return services.recoverySystem.rebootWipeUserData(shutdown, reason, force, wipeEuicc,
-                    wipeExtRequested, wipeResetProtectionData);
+        boolean recoverySystemRebootWipeUserData(
+                boolean shutdown,
+                String reason,
+                boolean force,
+                boolean wipeEuicc,
+                boolean wipeExtRequested,
+                boolean wipeResetProtectionData)
+                throws IOException {
+            return services.recoverySystem.rebootWipeUserData(
+                    shutdown, reason, force, wipeEuicc, wipeExtRequested, wipeResetProtectionData);
         }
 
         @Override
@@ -344,28 +350,37 @@ public class DevicePolicyManagerServiceTestable extends DevicePolicyManagerServi
         }
 
         @Override
-        void roleManagerAddRoleHolderAsUser(String role, String packageName, int flags,
-                UserHandle user, java.util.concurrent.Executor executor,
+        void roleManagerAddRoleHolderAsUser(
+                String role,
+                String packageName,
+                int flags,
+                UserHandle user,
+                java.util.concurrent.Executor executor,
                 java.util.function.Consumer<Boolean> callback) {
             services.roleManagerForMock.addRoleHolderAsUser(
                     role, packageName, flags, user, executor, callback);
         }
 
         @Override
-        PendingIntent pendingIntentGetActivityAsUser(Context context, int requestCode,
-                Intent intent, int flags, Bundle options, UserHandle user) {
+        PendingIntent pendingIntentGetActivityAsUser(
+                Context context,
+                int requestCode,
+                Intent intent,
+                int flags,
+                Bundle options,
+                UserHandle user) {
             return null;
         }
 
         @Override
-        PendingIntent pendingIntentGetBroadcast(Context context, int requestCode,
-                Intent intent, int flags) {
+        PendingIntent pendingIntentGetBroadcast(
+                Context context, int requestCode, Intent intent, int flags) {
             return null;
         }
 
         @Override
-        void registerContentObserver(Uri uri, boolean notifyForDescendents,
-                ContentObserver observer, int userHandle) {
+        void registerContentObserver(
+                Uri uri, boolean notifyForDescendants, ContentObserver observer, int userHandle) {
             mContentObservers.put(new Pair<Uri, Integer>(uri, userHandle), observer);
         }
 
@@ -516,8 +531,8 @@ public class DevicePolicyManagerServiceTestable extends DevicePolicyManagerServi
         }
     }
 
-    static class TransferOwnershipMetadataManagerMockInjector extends
-            TransferOwnershipMetadataManager.Injector {
+    static class TransferOwnershipMetadataManagerMockInjector
+            extends TransferOwnershipMetadataManager.Injector {
         @Override
         public File getOwnerTransferMetadataDir() {
             return Environment.getExternalStorageDirectory();

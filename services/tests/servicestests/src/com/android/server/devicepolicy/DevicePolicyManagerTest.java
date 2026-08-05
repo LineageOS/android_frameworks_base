@@ -103,6 +103,7 @@ import static org.testng.Assert.assertTrue;
 import static java.util.Collections.emptyList;
 
 import android.Manifest.permission;
+import android.accounts.Account;
 import android.annotation.UserIdInt;
 import android.app.Activity;
 import android.app.AppOpsManager;
@@ -4721,8 +4722,9 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         // When policy streamlining is enabled, setting security logging sets both the local
         // user policy and the global device policy, resulting in 2 calls to the property setter.
         // In legacy mode, it is only set once globally.
-        verify(getServices().settings,
-                times(Flags.policyStreamliningSecurityLoggingEnabled() ? 2 : 1))
+        verify(
+                        getServices().settings,
+                        times(Flags.policyStreamliningSecurityLoggingEnabled() ? 2 : 1))
                 .securityLogSetLoggingEnabledProperty(true);
 
         when(getServices().settings.securityLogGetLoggingEnabledProperty()).thenReturn(true);
@@ -11198,6 +11200,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         UserInfo su = mock(UserInfo.class);
         when(su.supportsSwitchTo()).thenReturn(true);
         when(getServices().userManagerInternal.getUserInfo(UserHandle.USER_SYSTEM)).thenReturn(su);
+        when(getServices().accountManager.getAccounts()).thenReturn(new Account[0]);
 
         dpms.provisionMultiuserManagedDevice(
                 params, callerPackage, mock(IDeviceProvisioningCallback.class));
@@ -11405,8 +11408,6 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         // Verify it is disabled
         assertThat(dpm.isNetworkLoggingEnabled(admin1)).isFalse();
     }
-
-
 
     private void mockMteNotSupported() {
         when(getServices()
@@ -11698,18 +11699,18 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     @Test
     public void testSendDeviceManagementAppCommand_toDeviceController() throws Exception {
         when(getServices()
-                .roleManagerForMock
-                .getRoleHoldersAsUser(
-                        RoleManager.ROLE_DEVICE_POLICY_MANAGEMENT, UserHandle.SYSTEM))
+                        .roleManagerForMock
+                        .getRoleHoldersAsUser(
+                                RoleManager.ROLE_DEVICE_POLICY_MANAGEMENT, UserHandle.SYSTEM))
                 .thenReturn(List.of("com.example.dc"));
 
         mContext.binder.callingPid = DpmMockContext.SYSTEM_PID;
-        dpms.sendDeviceManagementAppCommand(DeviceAdminReceiver.ACTION_NETWORK_LOGS_AVAILABLE, null,
-                UserHandle.USER_SYSTEM);
+        dpms.sendDeviceManagementAppCommand(
+                DeviceAdminReceiver.ACTION_NETWORK_LOGS_AVAILABLE, null, UserHandle.USER_SYSTEM);
 
         ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
-        verify(mContext.spiedContext).sendBroadcastAsUser(
-                intentCaptor.capture(), eq(UserHandle.SYSTEM));
+        verify(mContext.spiedContext)
+                .sendBroadcastAsUser(intentCaptor.capture(), eq(UserHandle.SYSTEM));
 
         Intent capturedIntent = intentCaptor.getValue();
         assertThat(capturedIntent.getAction())
