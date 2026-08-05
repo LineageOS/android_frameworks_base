@@ -347,7 +347,12 @@ public final class AutoFillUI {
             @NonNull AutoFillUiCallback callback, @NonNull Context context,
             @NonNull PendingUi pendingSaveUi, boolean isUpdate, boolean compatMode,
             boolean showServiceIcon, @Nullable SaveEventLogger mSaveEventLogger) {
-        Context saveContext = Flags.expressiveSaveDialog() ? mContext : context;
+        Context initialContext = Flags.expressiveSaveDialog() ? mContext : context;
+        if (com.android.window.flags.Flags.displayAwareAutofillDialog()) {
+            initialContext = Helper.getDisplayContext(initialContext, context.getDisplayId())
+                    .createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null);
+        }
+        final Context saveContext = initialContext;
         if (sVerbose) {
             Slogf.v(TAG, "showSaveUi(update=%b) for %s and display %d: %s", isUpdate,
                     componentName.toShortString(), saveContext.getDisplayId(), info);
