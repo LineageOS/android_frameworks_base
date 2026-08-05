@@ -17,6 +17,7 @@
 package com.android.wm.shell.desktopmode
 
 import android.app.ActivityManager.RunningTaskInfo
+import android.app.IActivityTaskManager
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.ComponentName
@@ -56,6 +57,7 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.ArgumentMatchers.anyString
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.ArgumentMatchers.isA
 import org.mockito.Mockito
@@ -86,6 +88,7 @@ class DesktopTasksTransitionObserverTest : ShellTestCase() {
     private val pinnedLayerController =
         mock<PinnedLayerController> { on { isPinned(anyInt()) } doReturn false }
     private val wallpaperToken = MockToken().token()
+    private val activityTaskManager = mock<IActivityTaskManager>()
 
     private lateinit var transitionObserver: DesktopTasksTransitionObserver
 
@@ -94,9 +97,13 @@ class DesktopTasksTransitionObserverTest : ShellTestCase() {
         whenever(userRepositories.current).thenReturn(taskRepository)
         whenever(userRepositories.getProfile(anyInt())).thenReturn(taskRepository)
         whenever(desktopWallpaperActivityTokenProvider.getToken()).thenReturn(wallpaperToken)
+        whenever(activityTaskManager.getDestinationPackage(anyString())).thenAnswer {
+            it.arguments[0] as String
+        }
 
         transitionObserver =
             DesktopTasksTransitionObserver(
+                mContext,
                 userRepositories,
                 transitions,
                 shellTaskOrganizer,
@@ -104,6 +111,7 @@ class DesktopTasksTransitionObserverTest : ShellTestCase() {
                 desktopWallpaperActivityTokenProvider,
                 displayController,
                 pinnedLayerController,
+                activityTaskManager,
             )
     }
 

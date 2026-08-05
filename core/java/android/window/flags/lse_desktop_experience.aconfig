@@ -1602,6 +1602,16 @@ flag {
 }
 
 flag {
+    name: "remembered_bounds_trampoline_cross_packages_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Fixes a bug where remembered bounds are not applied across packages for trampoline activity launches."
+    bug: "370653710"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "remove_move_to_display_animation"
     namespace: "lse_desktop_experience"
     description: "Remove the animation when moving a window to the next display."

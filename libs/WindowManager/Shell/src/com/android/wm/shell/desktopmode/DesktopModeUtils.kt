@@ -20,17 +20,15 @@ package com.android.wm.shell.desktopmode
 
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.ActivityOptions
+import android.app.IActivityTaskManager
 import android.app.TaskInfo
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
+import android.app.compat.CompatChanges
 import android.content.ComponentName
 import android.content.Context
-import android.app.compat.CompatChanges
-import android.content.pm.ActivityInfo.ENABLE_FLUID_RESIZING
-import android.os.UserHandle
-import com.android.wm.shell.common.ComponentUtils
-import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK
 import android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+import android.content.pm.ActivityInfo.ENABLE_FLUID_RESIZING
 import android.content.pm.ActivityInfo.LAUNCH_MULTIPLE
 import android.content.pm.ActivityInfo.LAUNCH_SINGLE_INSTANCE
 import android.content.pm.ActivityInfo.LAUNCH_SINGLE_INSTANCE_PER_TASK
@@ -41,6 +39,7 @@ import android.content.pm.ActivityInfo.isFixedOrientationPortrait
 import android.content.res.Configuration.ORIENTATION_LANDSCAPE
 import android.content.res.Configuration.ORIENTATION_PORTRAIT
 import android.graphics.Rect
+import android.os.UserHandle
 import android.util.Size
 import android.view.Display
 import android.view.DragEvent
@@ -48,14 +47,20 @@ import android.window.SplashScreen.SPLASH_SCREEN_STYLE_ICON
 import com.android.internal.policy.DesktopModeCompatUtils
 import com.android.internal.policy.DesktopModeLaunchBoundsUtils.DESKTOP_MODE_INITIAL_BOUNDS_SCALE
 import com.android.internal.policy.DesktopModeLaunchBoundsUtils.DESKTOP_MODE_LANDSCAPE_APP_PADDING
+import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
+import com.android.wm.shell.apptoweb.isBrowserApp
+import com.android.wm.shell.common.ComponentUtils
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.desktopmode.DesktopTasksController.SnapPosition
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.data.DesktopRepository.Companion.INVALID_DESK_ID
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
+import com.android.wm.shell.shared.ActivityDestinationPackageResolver
+import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -701,6 +706,74 @@ private fun TaskInfo.hasFullscreenOverride(): Boolean =
 val TaskInfo.componentNameForRememberedBounds: ComponentName?
     // Prioritize realActivity to properly handle TWA apps.
     get() = realActivity ?: baseActivity
+
+/**
+ * Resolves the package name for remembered bounds from a [ComponentName], handling cross-package
+ * trampolines and TWA/PWA apps.
+ */
+fun ComponentName?.resolvePackageNameForRememberedBounds(
+    context: Context,
+    activityTaskManager: IActivityTaskManager,
+    userId: Int,
+): String? {
+    val originalPackageName = this?.packageName ?: return null
+    return resolvePackageNameForRememberedBounds(
+        originalPackageName = originalPackageName,
+        context = context,
+        activityTaskManager = activityTaskManager,
+        userId = userId,
+    )
+}
+
+/**
+ * Resolves the package name for remembered bounds from a [TaskInfo], handling cross-package
+ * trampolines and TWA/PWA apps.
+ */
+fun TaskInfo.resolvePackageNameForRememberedBounds(
+    context: Context,
+    activityTaskManager: IActivityTaskManager,
+): String? =
+    componentNameForRememberedBounds?.resolvePackageNameForRememberedBounds(
+        context,
+        activityTaskManager,
+        userId,
+    )
+
+/**
+ * Resolves the package name for remembered bounds, handling cross-package trampolines and TWA/PWA
+ * apps.
+ */
+fun resolvePackageNameForRememberedBounds(
+    originalPackageName: String,
+    context: Context,
+    activityTaskManager: IActivityTaskManager,
+    userId: Int,
+): String {
+    if (!Flags.rememberedBoundsTrampolineCrossPackagesBugfix()) {
+        return originalPackageName
+    }
+    val resolvedPackageName =
+        ActivityDestinationPackageResolver.getDestinationPackage(
+            activityTaskManager,
+            originalPackageName,
+        )
+    // Don't resolve TWA apps to their browser package so that they preserve individual
+    // remembered bounds.
+    if (
+        resolvedPackageName != originalPackageName &&
+            !isBrowserApp(context, resolvedPackageName, userId)
+    ) {
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "resolvePackageNameForRememberedBounds: Using destination package=%s instead of" +
+                " original package=%s",
+            resolvedPackageName,
+            originalPackageName,
+        )
+        return resolvedPackageName
+    }
+    return originalPackageName
+}
 
 /**
  * Returns whether veil-less resize animation is enabled for the given task.

@@ -17,10 +17,14 @@
 package com.android.wm.shell.desktopmode
 
 import android.app.ActivityManager.RunningTaskInfo
+import android.app.IActivityTaskManager
 import android.app.compat.CompatChanges
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
 import android.graphics.Rect
 import android.os.UserHandle
 import android.platform.test.annotations.DisableFlags
@@ -38,6 +42,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito.mock
@@ -304,5 +309,72 @@ class DesktopModeUtilsTest : ShellTestCase() {
 
         // Verifies that if the package name cannot be resolved, the function safely returns false
         assertThat(isVeilLessResizeAnimationEnabled(context, taskInfo, desktopConfig)).isFalse()
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_REMEMBERED_BOUNDS_TRAMPOLINE_CROSS_PACKAGES_BUGFIX)
+    fun resolvePackageNameForRememberedBounds_flagDisabled_returnsOriginalPackageName() {
+        val originalPackageName = "com.test.trampoline"
+        val destinationPackageName = "com.test.destination"
+        val task =
+            RunningTaskInfo().apply {
+                realActivity = ComponentName(originalPackageName, "component.name")
+            }
+        val activityTaskManager = mock(IActivityTaskManager::class.java)
+        `when`(activityTaskManager.getDestinationPackage(originalPackageName))
+            .thenReturn(destinationPackageName)
+
+        val result = task.resolvePackageNameForRememberedBounds(mContext, activityTaskManager)
+
+        assertThat(result).isEqualTo(originalPackageName)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REMEMBERED_BOUNDS_TRAMPOLINE_CROSS_PACKAGES_BUGFIX)
+    fun resolvePackageNameForRememberedBounds_trampolinePackage_resolvesToDestination() {
+        val originalPackageName = "com.test.trampoline"
+        val destinationPackageName = "com.test.destination"
+        val task =
+            RunningTaskInfo().apply {
+                realActivity = ComponentName(originalPackageName, "component.name")
+            }
+        val activityTaskManager = mock(IActivityTaskManager::class.java)
+        `when`(activityTaskManager.getDestinationPackage(originalPackageName))
+            .thenReturn(destinationPackageName)
+        val packageManager = mock(PackageManager::class.java)
+        mContext.setMockPackageManager(packageManager)
+        `when`(packageManager.queryIntentActivitiesAsUser(any(), anyInt(), anyInt()))
+            .thenReturn(emptyList())
+
+        val result = task.resolvePackageNameForRememberedBounds(mContext, activityTaskManager)
+
+        assertThat(result).isEqualTo(destinationPackageName)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REMEMBERED_BOUNDS_TRAMPOLINE_CROSS_PACKAGES_BUGFIX)
+    fun resolvePackageNameForRememberedBounds_trampolinePackage_browserApp_doesNotResolve() {
+        val originalPackageName = "com.test.trampoline"
+        val destinationPackageName = "com.test.destination"
+        val task =
+            RunningTaskInfo().apply {
+                realActivity = ComponentName(originalPackageName, "component.name")
+            }
+        val activityTaskManager = mock(IActivityTaskManager::class.java)
+        `when`(activityTaskManager.getDestinationPackage(originalPackageName))
+            .thenReturn(destinationPackageName)
+        val packageManager = mock(PackageManager::class.java)
+        mContext.setMockPackageManager(packageManager)
+        val resolveInfo =
+            ResolveInfo().apply {
+                activityInfo = ActivityInfo()
+                handleAllWebDataURI = true
+            }
+        `when`(packageManager.queryIntentActivitiesAsUser(any(), anyInt(), anyInt()))
+            .thenReturn(listOf(resolveInfo))
+
+        val result = task.resolvePackageNameForRememberedBounds(mContext, activityTaskManager)
+
+        assertThat(result).isEqualTo(originalPackageName)
     }
 }
