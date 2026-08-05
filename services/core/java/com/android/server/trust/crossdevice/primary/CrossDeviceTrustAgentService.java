@@ -16,17 +16,29 @@
 
 package com.android.server.trust.crossdevice.primary;
 
+import android.annotation.NonNull;
 import android.annotation.RequiresFlag;
+import android.companion.AssociationInfo;
 import android.security.Flags;
 import android.service.trust.GrantTrustResult;
 import android.service.trust.TrustAgentService;
+import android.util.Log;
+
+import com.android.server.trust.crossdevice.primary.messages.CrossDeviceTrustMessage;
+
+import java.util.List;
 
 /**
  * Implementation of TrustAgentService, handles unlock events, such as user trying to unlock, or
  * user requesting unlock, etc.
  */
 @RequiresFlag(Flags.FLAG_ENABLE_CROSS_DEVICE_UNLOCK)
-public class CrossDeviceTrustAgentService extends TrustAgentService {
+public class CrossDeviceTrustAgentService extends TrustAgentService
+        implements SystemDataTransportMessenger.Listener<CrossDeviceTrustMessage> {
+    private static final String TAG = "CDT_agent";
+
+    private CrossDeviceTrustMessenger mMessenger;
+
     // TODO(b/541433098): Remove this once the unlock conditions are implemented.
     private static final boolean DEBUG_ENABLE_TRUST = false;
 
@@ -34,6 +46,9 @@ public class CrossDeviceTrustAgentService extends TrustAgentService {
     public void onCreate() {
         super.onCreate();
 
+        Log.i(TAG, "onCreate");
+        mMessenger = new CrossDeviceTrustMessenger(this);
+        mMessenger.addListener(this);
         setManagingTrust(true);
         bootstrapTrust();
     }
@@ -92,5 +107,45 @@ public class CrossDeviceTrustAgentService extends TrustAgentService {
                     FLAG_GRANT_TRUST_TEMPORARY_AND_RENEWABLE | FLAG_GRANT_TRUST_DISPLAY_MESSAGE,
                     this::onGrantTrustResult);
         }
+    }
+
+    @Override
+    public void onAssociationsChanged(List<AssociationInfo> associationInfos) {
+        Log.i(
+                TAG,
+                "onAssociationsChanged (paired and in range) received "
+                        + associationInfos.size()
+                        + " connections.");
+        for (AssociationInfo info : associationInfos) {
+            Log.i(
+                    TAG,
+                    "Paired Device: "
+                            + info.getDeviceMacAddress()
+                            + ", Name: "
+                            + info.getDisplayName());
+        }
+    }
+
+    @Override
+    public void onTransportsChanged(List<AssociationInfo> associationInfos) {
+        Log.i(
+                TAG,
+                "onTransportsChanged (active connection) received "
+                        + associationInfos.size()
+                        + " connections.");
+        for (AssociationInfo info : associationInfos) {
+            Log.i(
+                    TAG,
+                    "Nearby Device: "
+                            + info.getDeviceMacAddress()
+                            + ", Name: "
+                            + info.getDisplayName());
+        }
+    }
+
+    @Override
+    public void onMessageReceived(
+            int associationId, @NonNull CrossDeviceTrustMessage message) {
+        Log.i(TAG, "onMessageReceived from association: " + associationId);
     }
 }
