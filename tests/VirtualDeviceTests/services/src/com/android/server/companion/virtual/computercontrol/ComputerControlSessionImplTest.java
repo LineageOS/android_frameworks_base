@@ -85,7 +85,6 @@ import android.companion.virtual.VirtualDeviceParams;
 import android.companion.virtual.audio.AudioCapture;
 import android.companion.virtual.audio.AudioInjection;
 import android.companion.virtual.audio.VirtualAudioDevice;
-import android.companion.virtual.computercontrol.ComputerControlAccessibilityProxy;
 import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.companion.virtual.computercontrol.IComputerControlLifecycleCallback;
@@ -125,6 +124,7 @@ import android.os.IBinder;
 import android.os.PowerManager;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
+import android.os.SystemClock;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -4005,7 +4005,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void registerAccessibilityProxy_registersOnActiveAndUnregistersOnBlockedOrClosed()
             throws Exception {
         createComputerControlSession(mDefaultParams);
@@ -4028,21 +4027,9 @@ public class ComputerControlSessionImplTest {
                 any(ComputerControlAccessibilityProxy.class));
     }
 
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void registerAccessibilityProxy_flagDisabled_doesNotRegister() throws Exception {
-        createComputerControlSession(mDefaultParams);
-        verify(mAccessibilityManager, never()).registerDisplayProxy(any());
 
-        mSession.notifyBlocked();
-        waitForIdle();
-        mSession.close();
-        waitForIdle();
-        verify(mAccessibilityManager, never()).unregisterDisplayProxy(any());
-    }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void stabilityListener_forwardsTriggers() throws Exception {
         createComputerControlSession(mDefaultParams);
         mSession.notifyFirstFrameReceived();
@@ -4068,7 +4055,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void stabilityListener_tap_forwardsTriggers() throws Exception {
         createComputerControlSession(mDefaultParams);
         mSession.notifyFirstFrameReceived();
@@ -4091,7 +4077,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void requestUiSnapshot_returnsSuccess() throws Exception {
         createComputerControlSession(mDefaultParams);
         startAppAndAdoptTask(ALLOWED_TASK_ID);
@@ -4103,20 +4088,9 @@ public class ComputerControlSessionImplTest {
                 any(), eq(IInteractionResultReceiver.Result.SUCCESS));
     }
 
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void requestUiSnapshot_flagDisabled_returnsFailed() throws Exception {
-        createComputerControlSession(mDefaultParams);
 
-        IUiSnapshotResultReceiver receiver = mock(IUiSnapshotResultReceiver.class);
-        mSession.requestUiSnapshot(receiver);
-
-        verify(receiver, timeout(500L)).onUiSnapshotResult(
-                isNull(), eq(IInteractionResultReceiver.Result.FAILED));
-    }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void requestUiSnapshot_inBlockedState_returnsSuccess() throws Exception {
         createComputerControlSession(mDefaultParams);
         startAppAndAdoptTask(ALLOWED_TASK_ID);
@@ -4131,7 +4105,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void requestUiSnapshot_inBlockedState_secureContent_returnsNotPermitted()
             throws Exception {
         createComputerControlSession(mDefaultParams);
@@ -4151,7 +4124,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void requestUiSnapshot_inBlockedState_afterVirtualDisplayTopFocused_returnsNotPermitted()
             throws Exception {
         createComputerControlSession(mDefaultParams);
@@ -4170,7 +4142,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void notifyFirstFrameReceived_allowsSessionToBecomeStable() throws Exception {
         createComputerControlSession(mDefaultParams);
         when(mOwnerPackageManager.queryIntentActivities(any(), any()))
@@ -4199,7 +4170,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void stabilityListener_interactionCancelled_stillFiresStable() throws Exception {
         createComputerControlSession(mDefaultParams);
         mSession.notifyFirstFrameReceived();
@@ -4223,7 +4193,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void stabilityListener_interactionFailed_stillFiresStable() throws Exception {
         createComputerControlSession(mDefaultParams);
         mSession.notifyFirstFrameReceived();
@@ -4246,7 +4215,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void stabilityListener_interactionBlocked_stillFiresStable() throws Exception {
         createComputerControlSession(mDefaultParams);
         mSession.notifyFirstFrameReceived();
@@ -4267,6 +4235,163 @@ public class ComputerControlSessionImplTest {
         verify(receiver, timeout(500L)).onInteractionResult(
                 IInteractionResultReceiver.Result.NOT_PERMITTED);
         verify(remoteListener, timeout(500L)).onSessionStable();
+    }
+
+    @Test
+    public void stabilityListener_accessibilityEvent_extendsTimeout() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mSession.notifyFirstFrameReceived();
+        waitForIdle();
+
+        IStabilityListener remoteListener = mock(IStabilityListener.class);
+        when(remoteListener.asBinder()).thenReturn(new Binder());
+
+        mSession.addStabilityListener(100L, remoteListener);
+
+        mSession.tap(10, 20, mock(IInteractionResultReceiver.class));
+        waitForIdle();
+
+        verify(remoteListener, timeout(500L)).onSessionUnstable(
+                ComputerControlSession.UNSTABLE_REASON_CALLER_INTERACTION);
+
+        ArgumentCaptor<ComputerControlAccessibilityProxy> proxyCaptor =
+                ArgumentCaptor.forClass(ComputerControlAccessibilityProxy.class);
+        verify(mAccessibilityManager).registerDisplayProxy(proxyCaptor.capture());
+        ComputerControlAccessibilityProxy a11yProxy = proxyCaptor.getValue();
+
+        for (int i = 0; i < 4; i++) {
+            SystemClock.sleep(60);
+            a11yProxy.onAccessibilityEvent(null);
+        }
+        verify(remoteListener, never()).onSessionStable();
+
+        verify(remoteListener, timeout(500L)).onSessionStable();
+    }
+
+    @Test
+    public void stabilityListener_additionalInteractions_extendsTimeout() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mSession.notifyFirstFrameReceived();
+        waitForIdle();
+
+        IStabilityListener remoteListener = mock(IStabilityListener.class);
+        when(remoteListener.asBinder()).thenReturn(new Binder());
+
+        mSession.addStabilityListener(100L, remoteListener);
+
+        mSession.tap(10, 20, mock(IInteractionResultReceiver.class));
+        waitForIdle();
+
+        verify(remoteListener, timeout(500L)).onSessionUnstable(
+                ComputerControlSession.UNSTABLE_REASON_CALLER_INTERACTION);
+
+        for (int i = 0; i < 4; i++) {
+            SystemClock.sleep(60);
+            mSession.tap(10, 20, mock(IInteractionResultReceiver.class));
+            waitForIdle();
+        }
+        verify(remoteListener, never()).onSessionStable();
+
+        verify(remoteListener, timeout(500L)).onSessionStable();
+    }
+
+    @Test
+    public void stabilityListener_updateInsets_firesCallback() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mSession.notifyFirstFrameReceived();
+        setupMockMirror();
+        IInteractiveMirror mirror = mSession.createInteractiveMirror(
+                mA11yEmbeddedConnectionReceiver, new SurfaceControl());
+        waitForIdle();
+
+        IStabilityListener remoteListener = mock(IStabilityListener.class);
+        when(remoteListener.asBinder()).thenReturn(new Binder());
+
+        mSession.addStabilityListener(100L, remoteListener);
+
+        mirror.updateInsets(Insets.of(0, 10, 0, 0));
+        waitForIdle();
+
+        verify(remoteListener, timeout(500L)).onSessionUnstable(
+                ComputerControlSession.UNSTABLE_REASON_INSETS_CHANGE);
+        verify(remoteListener, timeout(500L)).onSessionStable();
+    }
+
+    @Test
+    public void stabilityListener_unstableReasonCanChange() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mSession.notifyFirstFrameReceived();
+        setupMockMirror();
+        IInteractiveMirror mirror = mSession.createInteractiveMirror(
+                mA11yEmbeddedConnectionReceiver, new SurfaceControl());
+        waitForIdle();
+
+        IStabilityListener remoteListener = mock(IStabilityListener.class);
+        when(remoteListener.asBinder()).thenReturn(new Binder());
+
+        mSession.addStabilityListener(100L, remoteListener);
+
+        mirror.updateInsets(Insets.of(0, 10, 0, 0));
+        waitForIdle();
+        verify(remoteListener, timeout(500L)).onSessionUnstable(
+                ComputerControlSession.UNSTABLE_REASON_INSETS_CHANGE);
+
+        mSession.tap(10, 20, mock(IInteractionResultReceiver.class));
+        waitForIdle();
+
+        verify(remoteListener, timeout(500L)).onSessionUnstable(
+                ComputerControlSession.UNSTABLE_REASON_CALLER_INTERACTION);
+
+        mirror.updateInsets(Insets.of(0, 20, 0, 0));
+        waitForIdle();
+        verify(remoteListener, timeout(500L).times(2)).onSessionUnstable(
+                ComputerControlSession.UNSTABLE_REASON_INSETS_CHANGE);
+
+        verify(remoteListener, timeout(500L)).onSessionStable();
+    }
+
+    @Test
+    public void stabilityListener_asyncInteraction_keepsSessionUnstableUntilResult()
+            throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mSession.notifyFirstFrameReceived();
+        waitForIdle();
+
+        IStabilityListener remoteListener = mock(IStabilityListener.class);
+        when(remoteListener.asBinder()).thenReturn(new Binder());
+
+        mSession.addStabilityListener(100L, remoteListener);
+
+        IInteractionResultReceiver receiver = mock(IInteractionResultReceiver.class);
+        mSession.swipe(10, 20, 30, 40, receiver);
+
+        verify(remoteListener, timeout(500L)).onSessionUnstable(
+                ComputerControlSession.UNSTABLE_REASON_CALLER_INTERACTION);
+
+        SystemClock.sleep(200);
+        verify(remoteListener, never()).onSessionStable();
+
+        verify(receiver, timeout(5000L)).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
+        verify(remoteListener, timeout(500L)).onSessionStable();
+    }
+
+    @Test
+    public void removeStabilityListener_removesListenerAndUnlinksDeathRecipient() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mSession.notifyFirstFrameReceived();
+        waitForIdle();
+
+        IStabilityListener remoteListener = mock(IStabilityListener.class);
+        IBinder binder = mock(IBinder.class);
+        when(remoteListener.asBinder()).thenReturn(binder);
+
+        mSession.addStabilityListener(100L, remoteListener);
+
+        mSession.removeStabilityListener(remoteListener);
+        waitForIdle();
+
+        verify(binder).unlinkToDeath(any(), eq(0));
     }
 
     @Test
