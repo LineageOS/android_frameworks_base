@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Պահանջվում է թույլտվություն"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Տեղադրումն արգելափակված է"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"Թույլատրե՞լ "<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>" աղբյուրին հավելվածներ տեղադրել"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Հավելվածը նախապատրաստվում է…"</string>
     <string name="title_install" msgid="6806728682404990326">"Տեղադրե՞լ հավելվածը"</string>
     <string name="title_installing" msgid="3738380766257176010">"Տեղադրվում է…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Անվտանգության նկատառումներից ելնելով՝ ձեր հեռուստացույցում ներկայումս չի թույլատրվում անհայտ հավելվածներ տեղադրել այս աղբյուրից։ Սա կարող եք փոխել կարգավորումներում։"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Անվտանգության նկատառումներից ելնելով՝ ձեր ժամացույցում ներկայումս չի թույլատրվում անհայտ հավելվածներ տեղադրել այս աղբյուրից։ Սա կարող եք փոխել կարգավորումներում։"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Անվտանգության նկատառումներից ելնելով՝ ձեր հեռախոսում ներկայումս չի թույլատրվում անհայտ հավելվածներ տեղադրել այս աղբյուրից։ Սա կարող եք փոխել կարգավորումներում։"</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"Ձեր սարքը կազմաձևված չէ այս աղբյուրից հավելվածներ տեղադրելու համար։ Եթե թույլատրեք այս աղբյուրին հավելվածներ տեղադրել, սարքն ու տվյալները կարող են վտանգի ենթարկվել։ Այս թույլտվությունը կարող եք կառավարել <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ում։"</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"Ձեր հեռուստացույցը կազմաձևված չէ այս աղբյուրից հավելվածներ տեղադրելու համար։ Եթե թույլատրեք այս աղբյուրին հավելվածներ տեղադրել, սարքն ու տվյալները կարող են վտանգի ենթարկվել։ Այս թույլտվությունը կարող եք կառավարել <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ում։"</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"Ձեր ժամացույցը կազմաձևված չէ այս աղբյուրից հավելվածներ տեղադրելու համար։ Եթե թույլատրեք այս աղբյուրին հավելվածներ տեղադրել, սարքն ու տվյալները կարող են վտանգի ենթարկվել։ Այս թույլտվությունը կարող եք կառավարել <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ում։"</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"Ձեր պլանշետը կազմաձևված չէ այս աղբյուրից հավելվածներ տեղադրելու համար։ Եթե թույլատրեք այս աղբյուրին հավելվածներ տեղադրել, սարքն ու տվյալները կարող են վտանգի ենթարկվել։ Այս թույլտվությունը կարող եք կառավարել <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ում։"</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Ձեր հեռախոսը և անձնական տվյալներն առավել խոցելի են անհայտ հավելվածների գրոհների նկատմամբ: Տեղադրելով այս հավելվածը՝ դուք ընդունում եք, որ պատասխանատվություն եք կրում հավելվածի օգտագործման հետևանքով ձեր հեռախոսին հասցված ցանկացած վնասի կամ տվյալների կորստի համար։"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Ձեր պլանշետը և անձնական տվյալներն առավել խոցելի են անհայտ հավելվածների գրոհների նկատմամբ: Տեղադրելով այս հավելվածը՝ դուք ընդունում եք, որ պատասխանատվություն եք կրում հավելվածի օգտագործման հետևանքով ձեր պլանշետին հասցված ցանկացած վնասի կամ տվյալների կորստի համար։"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"Ձեր հեռուստացույցը և անձնական տվյալներն առավել խոցելի են անհայտ հավելվածների գրոհների նկատմամբ: Տեղադրելով այս հավելվածը՝ դուք ընդունում եք, որ պատասխանատվություն եք կրում հավելվածի օգտագործման հետևանքով ձեր հեռուստացույցին հասցված ցանկացած վնասի կամ տվյալների կորստի համար։"</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Ապատեղադրել թարմացումները"</string>
     <string name="button_settings" msgid="3837571366246132287">"Կարգավորումներ"</string>
     <string name="button_retry" msgid="6736082260813816198">"Նորից փորձել"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"Միշտ թույլատրել"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"Միայն այս անգամ"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"Չթույլատրել"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>-ի կրկնօրինակ"</string>
 </resources>

@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Autorisation requise"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Installation bloquée"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"Autoriser "<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>" à installer des applis?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Préparation de l\'appli en cours…"</string>
     <string name="title_install" msgid="6806728682404990326">"Installer cette appli?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Installation en cours…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"À des fins de sécurité, l\'installation d\'applis inconnues provenant de cette source n\'est pas autorisée sur ce téléviseur. Vous pouvez modifier cette option dans les paramètres."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"À des fins de sécurité, l\'installation d\'applis inconnues provenant de cette source n\'est pas autorisée sur cette montre. Vous pouvez modifier cette option dans les paramètres."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"À des fins de sécurité, l\'installation d\'applis inconnues provenant de cette source n\'est pas autorisée sur ce téléphone. Vous pouvez modifier cette option dans les paramètres."</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"Votre appareil n\'est pas configuré pour installer des applis à partir de cette source. Autoriser cette source à installer des applis peut mettre votre appareil et vos données en danger. Vous pouvez contrôler cette autorisation dans les <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"Votre téléviseur n\'est pas configuré pour installer des applis à partir de cette source. Autoriser cette source à installer des applis peut mettre votre appareil et vos données en danger. Vous pouvez contrôler cette autorisation dans les <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"Votre montre n\'est pas configurée pour installer des applis à partir de cette source. Autoriser cette source à installer des applis peut mettre votre appareil et vos données en danger. Vous pouvez contrôler cette autorisation dans les <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"Votre tablette n\'est pas configurée pour installer des applis à partir de cette source. Autoriser cette source à installer des applis peut mettre votre appareil et vos données en danger. Vous pouvez contrôler cette autorisation dans les <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Votre téléphone et vos données personnelles sont plus vulnérables aux attaques provenant d\'applis inconnues. En installant cette appli, vous acceptez d\'être responsable de tout dommage causé à votre téléphone ou de toute perte de données pouvant découler de l\'utilisation de cette appli."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Votre tablette et vos données personnelles sont plus vulnérables aux attaques provenant d\'applis inconnues. En installant cette appli, vous acceptez d\'être l\'unique responsable de tout dommage causé à votre tablette ou de toute perte de données pouvant découler de l\'utilisation de telles applis."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"Votre téléviseur et vos données personnelles sont plus vulnérables aux attaques d\'applis inconnues. En installant cette appli, vous acceptez d\'être l\'unique responsable de tout dommage causé à votre téléviseur ou de toute perte de données pouvant découler de son utilisation."</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Désinstaller les mises à jour"</string>
     <string name="button_settings" msgid="3837571366246132287">"Paramètres"</string>
     <string name="button_retry" msgid="6736082260813816198">"Réessayer"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"Toujours autoriser"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"Seulement cette fois"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"Ne pas autoriser"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"Clone <xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>"</string>
 </resources>

@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"ଅନୁମତି ଆବଶ୍ୟକ"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"ଇନଷ୍ଟଲକୁ ବ୍ଲକ କରାଯାଇଛି"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ପାଇଁ "<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>"କୁ ଅନୁମତି ଦେବେ?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"ଆପକୁ ପ୍ରସ୍ତୁତ କରାଯାଉଛି…"</string>
     <string name="title_install" msgid="6806728682404990326">"ଏହି ଆପକୁ ଇନଷ୍ଟଲ କରିବେ?"</string>
     <string name="title_installing" msgid="3738380766257176010">"ଇନଷ୍ଟଲ କରାଯାଉଛି…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"ଆପଣଙ୍କ ସୁରକ୍ଷା ପାଇଁ, ଆପଣଙ୍କ ଟିଭିକୁ ବର୍ତ୍ତମାନ ଏହି ସୋର୍ସରୁ ଆସିଥିବା ଅଜଣା ଆପ୍ସକୁ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଅନୁମତି ଦିଆଯାଇନାହିଁ। ଆପଣ ଏହାକୁ ସେଟିଂସରେ ପରିବର୍ତ୍ତନ କରିପାରିବେ।"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"ଆପଣଙ୍କ ସୁରକ୍ଷା ପାଇଁ ବର୍ତ୍ତମାନ ଏହି ସୋର୍ସରୁ ଅଜଣା ଆପ୍ସକୁ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଆପଣଙ୍କ ୱାଚକୁ ଅନୁମତି ଦିଆଯାଇନାହିଁ। ଆପଣ ଏହାକୁ ସେଟିଂସରେ ପରିବର୍ତ୍ତନ କରିପାରିବେ।"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"ଆପଣଙ୍କ ସୁରକ୍ଷା ପାଇଁ, ଆପଣଙ୍କ ଫୋନକୁ ବର୍ତ୍ତମାନ ଏହି ସୋର୍ସରୁ ଆସିଥିବା ଅଜଣା ଆପ୍ସକୁ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଅନୁମତି ଦିଆଯାଇନାହିଁ। ଆପଣ ଏହାକୁ ସେଟିଂସରେ ପରିବର୍ତ୍ତନ କରିପାରିବେ।"</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"ଏହି ସୋର୍ସରୁ ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଆପଣଙ୍କ ଡିଭାଇସକୁ କନଫିଗର କରାଯାଇନାହିଁ। ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଏହି ସୋର୍ସକୁ ଅନୁମତି ଦେବା ଫଳରେ ଏହା ଆପଣଙ୍କ ଡିଭାଇସ ଏବଂ ଡାଟାକୁ ବିପଦରେ ପକାଇପାରେ। ଆପଣ ଏହି ଅନୁମତିକୁ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ରେ ନିୟନ୍ତ୍ରଣ କରିପାରିବେ।"</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"ଏହି ସୋର୍ସରୁ ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଆପଣଙ୍କ ଟିଭିକୁ କନଫିଗର କରାଯାଇନାହିଁ। ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଏହି ସୋର୍ସକୁ ଅନୁମତି ଦେବା ଫଳରେ ଏହା ଆପଣଙ୍କ ଡିଭାଇସ ଏବଂ ଡାଟାକୁ ବିପଦରେ ପକାଇପାରେ। ଆପଣ ଏହି ଅନୁମତିକୁ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ରେ ନିୟନ୍ତ୍ରଣ କରିପାରିବେ।"</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"ଏହି ସୋର୍ସରୁ ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଆପଣଙ୍କ ୱାଚକୁ କନଫିଗର କରାଯାଇନାହିଁ। ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଏହି ସୋର୍ସକୁ ଅନୁମତି ଦେବା ଫଳରେ ଏହା ଆପଣଙ୍କ ଡିଭାଇସ ଏବଂ ଡାଟାକୁ ବିପଦରେ ପକାଇପାରେ। ଆପଣ ଏହି ଅନୁମତିକୁ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ରେ ନିୟନ୍ତ୍ରଣ କରିପାରିବେ।"</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"ଏହି ସୋର୍ସରୁ ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଆପଣଙ୍କ ଟାବଲେଟକୁ କନଫିଗର କରାଯାଇନାହିଁ। ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଏହି ସୋର୍ସକୁ ଅନୁମତି ଦେବା ଫଳରେ ଏହା ଆପଣଙ୍କ ଡିଭାଇସ ଏବଂ ଡାଟାକୁ ବିପଦରେ ପକାଇପାରେ। ଆପଣ ଏହି ଅନୁମତିକୁ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ରେ ନିୟନ୍ତ୍ରଣ କରିପାରିବେ।"</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"ଆପଣଙ୍କ ଫୋନ ଏବଂ ବ୍ୟକ୍ତିଗତ ଡାଟା ଅଜଣା ଆପ୍ସର ଆକ୍ରମଣ ପ୍ରତି ଅଧିକ ଅସୁରକ୍ଷିତ ଅଟେ। ଏହି ଆପକୁ ଇନଷ୍ଟଲ କରି, ଆପଣ ଏହାର ବ୍ୟବହାର ଯୋଗୁଁ ଆପଣଙ୍କର ଟିଭିରେ ହେଉଥିବା ଯେ କୌଣସି କ୍ଷତି କିମ୍ବା ଡାଟା ହରାଇବା ପାଇଁ ଦାୟୀ ଅଟନ୍ତି ବୋଲି ରାଜି ହେଉଛନ୍ତି।"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"ଆପଣଙ୍କ ଟାବଲେଟ ଏବଂ ବ୍ୟକ୍ତିଗତ ଡାଟା ଅଜଣା ଆପ୍ସର ଆକ୍ରମଣ ପ୍ରତି ଅଧିକ ଅସୁରକ୍ଷିତ ଅଟେ। ଏହି ଆପକୁ ଇନଷ୍ଟଲ କରି, ଆପଣ ଏହାର ବ୍ୟବହାର ଯୋଗୁଁ ଆପଣଙ୍କର ଟିଭିରେ ହେଉଥିବା ଯେ କୌଣସି କ୍ଷତି କିମ୍ବା ଡାଟା ହରାଇବା ପାଇଁ ଦାୟୀ ଅଟନ୍ତି ବୋଲି ରାଜି ହେଉଛନ୍ତି।"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"ଆପଣଙ୍କ ଟିଭି ଏବଂ ବ୍ୟକ୍ତିଗତ ଡାଟା ଅଜଣା ଆପ୍ସର ଆକ୍ରମଣ ପ୍ରତି ଅଧିକ ଅସୁରକ୍ଷିତ ଅଟେ। ଏହି ଆପକୁ ଇନଷ୍ଟଲ କରି, ଆପଣ ଏହାର ବ୍ୟବହାର ଯୋଗୁଁ ଆପଣଙ୍କର ଟିଭିରେ ହେଉଥିବା ଯେ କୌଣସି କ୍ଷତି କିମ୍ବା ଡାଟା ହରାଇବା ପାଇଁ ଦାୟୀ ଅଟନ୍ତି ବୋଲି ରାଜି ହେଉଛନ୍ତି।"</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"ଅପଡେଟଗୁଡ଼ିକୁ ଅନଇନଷ୍ଟଲ କରନ୍ତୁ"</string>
     <string name="button_settings" msgid="3837571366246132287">"ସେଟିଂସ"</string>
     <string name="button_retry" msgid="6736082260813816198">"ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"ସର୍ବଦା ଅନୁମତି ଦିଅନ୍ତୁ"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"କେବଳ ଏହି ଥର"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"ଅନୁମତି ଦିଅନ୍ତୁ ନାହିଁ"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g> କ୍ଲୋନ"</string>
 </resources>

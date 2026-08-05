@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"इसके लिए अनुमति चाहिए"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"इंस्टॉलेशन पर रोक लगाई गई"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"क्या "<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>" को ऐप्लिकेशन इंस्टॉल करने की अनुमति देनी है?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"ऐप्लिकेशन तैयार किया जा रहा है…"</string>
     <string name="title_install" msgid="6806728682404990326">"क्या आपको यह ऐप्लिकेशन इंस्टॉल करना है?"</string>
     <string name="title_installing" msgid="3738380766257176010">"इंस्टॉल हो रहा है…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"आपकी सुरक्षा के लिए, फ़िलहाल आपके टीवी के पास इस सोर्स से अनजान ऐप्लिकेशन इंस्टॉल करने की अनुमति नहीं है. इसे सेटिंग में जाकर बदला जा सकता है."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"आपकी सुरक्षा के लिए, फ़िलहाल आपकी स्मार्टवॉच के पास इस सोर्स से अनजान ऐप्लिकेशन इंस्टॉल करने की अनुमति नहीं है. इसे सेटिंग में जाकर बदला जा सकता है."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"आपकी सुरक्षा के लिए, फ़िलहाल आपके फ़ोन के पास इस सोर्स से अनजान ऐप्लिकेशन इंस्टॉल करने की अनुमति नहीं है. इसे सेटिंग में जाकर बदला जा सकता है."</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"आपके फ़ोन को इस सोर्स से ऐप्लिकेशन इंस्टॉल करने के लिए कॉन्फ़िगर नहीं किया गया है. इस सोर्स से ऐप्लिकेशन इंस्टॉल करने की अनुमति देने पर, आपके डिवाइस और डेटा की सुरक्षा को खतरा हो सकता है. <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> में जाकर, इस अनुमति को कंट्रोल किया जा सकता है."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"आपके टीवी को इस सोर्स से ऐप्लिकेशन इंस्टॉल करने के लिए कॉन्फ़िगर नहीं किया गया है. इस सोर्स से ऐप्लिकेशन इंस्टॉल करने की अनुमति देने पर, आपके डिवाइस और डेटा की सुरक्षा को खतरा हो सकता है. <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> में जाकर, इस अनुमति को कंट्रोल किया जा सकता है."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"आपकी स्मार्टवॉच को इस सोर्स से ऐप्लिकेशन इंस्टॉल करने के लिए कॉन्फ़िगर नहीं किया गया है. इस सोर्स से ऐप्लिकेशन इंस्टॉल करने की अनुमति देने पर, आपके डिवाइस और डेटा की सुरक्षा को खतरा हो सकता है. <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> में जाकर, इस अनुमति को कंट्रोल किया जा सकता है."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"आपके टैबलेट को इस सोर्स से ऐप्लिकेशन इंस्टॉल करने के लिए कॉन्फ़िगर नहीं किया गया है. इस सोर्स से ऐप्लिकेशन इंस्टॉल करने की अनुमति देने पर, आपके डिवाइस और डेटा की सुरक्षा को खतरा हो सकता है. <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> में जाकर, इस अनुमति को कंट्रोल किया जा सकता है."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"आपके फ़ोन और निजी डेटा को अनजान ऐप्लिकेशन से नुकसान होने का जोखिम ज़्यादा होता है. इस सोर्स से ऐप्लिकेशन इंस्टॉल करने का मतलब, आप इस बात से सहमत हैं कि उनके इस्तेमाल की वजह से अपने फ़ोन या डेटा को होने वाले किसी भी नुकसान की ज़िम्मेदारी आपकी होगी."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"आपके टीवी और निजी डेटा को, अनजान ऐप्लिकेशन से नुकसान पहुंचने की काफ़ी आशंका रहती है. इस ऐप्लिकेशन को इंस्टॉल करने का मतलब है कि अगर इससे टैबलेट को कोई नुकसान होता है या आपका डेटा चोरी होता है, तो इसकी पूरी ज़िम्मेदारी आपकी होगी."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"आपके टीवी और निजी डेटा को, अनजान ऐप्लिकेशन से नुकसान पहुंचने की काफ़ी आशंका रहती है. इस ऐप्लिकेशन को इंस्टॉल करने का मतलब है कि अगर इससे टीवी को कोई नुकसान होता है या आपका डेटा चोरी होता है, तो इसकी पूरी ज़िम्मेदारी आपकी होगी."</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"अपडेट अनइंस्टॉल करें"</string>
     <string name="button_settings" msgid="3837571366246132287">"सेटिंग"</string>
     <string name="button_retry" msgid="6736082260813816198">"दोबारा कोशिश करें"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"हमेशा के लिए अनुमति दें"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"सिर्फ़ इस बार अनुमति दें"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"अनुमति न दें"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g> का क्लोन"</string>
 </resources>

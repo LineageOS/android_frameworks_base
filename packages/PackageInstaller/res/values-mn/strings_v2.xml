@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Зөвшөөрөл шаардлагатай"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Суулгахыг блоклосон"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998"><b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>"-д апп суулгахыг зөвшөөрөх үү?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Аппыг бэлтгэж байна…"</string>
     <string name="title_install" msgid="6806728682404990326">"Энэ аппыг суулгах уу?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Суулгаж байна…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Таны аюулгүй байдлыг хангах үүднээс одоогоор таны ТВ-д энэ эх сурвалжаас тодорхойгүй апп суулгахыг зөвшөөрөхгүй байна. Та үүнийг Тохиргооноос өөрчилж болно."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Таны аюулгүй байдлыг хангах үүднээс таны цаганд энэ эх сурвалжаас тодорхойгүй апп суулгахыг одоогоор зөвшөөрөхгүй байна. Та үүнийг Тохиргооноос өөрчилж болно."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Таны аюулгүй байдлыг хангах үүднээс таны утсанд энэ эх сурвалжаас тодорхойгүй апп суулгахыг одоогоор зөвшөөрөхгүй байна. Та үүнийг Тохиргооноос өөрчилж болно."</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"Таны төхөөрөмжийг энэ эх сурвалжаас апп суулгахаар тохируулаагүй. Энэ эх сурвалжид апп суулгахыг зөвшөөрөх нь таны төхөөрөмж, өгөгдлийг эрсдэлд оруулж болзошгүй. Та энэ зөвшөөрлийг <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>-с хянах боломжтой."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"Таны ТВ-ийг энэ эх сурвалжаас апп суулгахаар тохируулаагүй. Энэ эх сурвалжид апп суулгахыг зөвшөөрөх нь таны төхөөрөмж, өгөгдлийг эрсдэлд оруулж болзошгүй. Та энэ зөвшөөрлийг <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>-с хянах боломжтой."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"Таны цагийг энэ эх сурвалжаас апп суулгахаар тохируулаагүй. Энэ эх сурвалжид апп суулгахыг зөвшөөрөх нь таны төхөөрөмж, өгөгдлийг эрсдэлд оруулж болзошгүй. Та энэ зөвшөөрлийг <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>-с хянах боломжтой."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"Таны таблетыг энэ эх сурвалжаас апп суулгахаар тохируулаагүй. Энэ эх сурвалжид апп суулгахыг зөвшөөрөх нь таны төхөөрөмж, өгөгдлийг эрсдэлд оруулж болзошгүй. Та энэ зөвшөөрлийг <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>-с хянах боломжтой."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Таны утас, хувийн өгөгдөл тодорхойгүй аппын халдлагад илүү өртөмтгий байдаг. Та энэ аппыг суулгаснаар үүний ашиглалтаас үүдэн гарч болох таны утсанд учрах аливаа гэмтэл, өгөгдөл алдагдлыг хариуцахаа зөвшөөрч байна."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Таны таблет, хувийн өгөгдөл тодорхойгүй аппын халдлагад илүү өртөмтгий байдаг. Та энэ аппыг суулгаснаар үүний ашиглалтаас үүдэн гарч болох таны таблетад учрах аливаа гэмтэл, өгөгдөл алдагдлыг хариуцахаа зөвшөөрч байна."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"Таны ТВ, хувийн өгөгдөл тодорхойгүй аппын халдлагад илүү өртөмтгий байдаг. Та энэ аппыг суулгаснаар үүний ашиглалтаас үүдэн гарч болох таны ТВ-д учрах аливаа гэмтэл, өгөгдөл алдагдлыг хариуцахаа зөвшөөрч байна."</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Шинэчлэлтийг устгах"</string>
     <string name="button_settings" msgid="3837571366246132287">"Тохиргоо"</string>
     <string name="button_retry" msgid="6736082260813816198">"Дахин оролдох"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"Үргэлж зөвшөөрөх"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"Зөвхөн энэ удаа"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"Бүү зөвшөөр"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>-н клон"</string>
 </resources>

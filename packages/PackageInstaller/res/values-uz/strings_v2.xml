@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Ruxsat olish zarur"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Oʻrnatish bloklandi"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998"><b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>" ilova oʻrnatishiga ruxsat berilsinmi?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Ilova tayyorlanmoqda…"</string>
     <string name="title_install" msgid="6806728682404990326">"Bu ilova oʻrnatilsinmi?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Oʻrnatilmoqda…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Xavfsizlik yuzasidan, televizoringizga hozirda bu manbadan notanish ilovalarni o‘rnatishga ruxsat berilmagan. Buni sozlamalardan oʻzgartirish mumkin."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Xavfsizlik yuzasidan, soatingizga hozirda bu manbadan notanish ilovalarni oʻrnatishga ruxsat berilmagan. Buni sozlamalardan oʻzgartirish mumkin."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Xavfsizlik yuzasidan, telefoningizga hozirda bu manbadan notanish ilovalarni o‘rnatishga ruxsat berilmagan. Buni sozlamalardan oʻzgartirish mumkin."</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"Qurilma bu manbadan ilova oʻrnatish uchun sozlanmagan. Bu manbaga ilova oʻrnatishga ruxsat berish qurilma va maʼlumotlaringizni xavf ostiga qoldirishi mumkin. Bu ruxsatni <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> orqali boshqarish mumkin."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"Televizor bu manbadan ilova oʻrnatish uchun sozlanmagan. Bu manbaga ilova oʻrnatishga ruxsat berish qurilma va maʼlumotlaringizni xavf ostiga qoldirishi mumkin. Bu ruxsatni <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> orqali boshqarish mumkin."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"Soat bu manbadan ilova oʻrnatish uchun sozlanmagan. Bu manbaga ilova oʻrnatishga ruxsat berish qurilma va maʼlumotlaringizni xavf ostiga qoldirishi mumkin. Bu ruxsatni <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> orqali boshqarish mumkin."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"Planshet bu manbadan ilova oʻrnatish uchun sozlanmagan. Bu manbaga ilova oʻrnatishga ruxsat berish qurilma va maʼlumotlaringizni xavf ostiga qoldirishi mumkin. Bu ruxsatni <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> orqali boshqarish mumkin."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Telefoningiz va shaxsiy axborotlaringiz notanish ilovalar hujumiga zaif bo‘ladi. Bu ilovani o‘rnatish bilan telefoningizga yetkaziladigan shikast va axborotlaringizni o‘chirib yuborilishiga javobgarlikni o‘z zimmangizga olasiz."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Planshetingiz va shaxsiy axborotlaringiz notanish ilovalar hujumiga zaif bo‘ladi. Bu ilovani o‘rnatish bilan planshetingizga yetkaziladigan shikast va axborotlaringizni o‘chirib yuborilishiga javobgarlikni o‘z zimmangizga olasiz."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"TV va shaxsiy axborotlaringiz notanish ilovalar hujumiga zaif bo‘ladi. Bu ilovani o‘rnatish bilan televizoringizga yetkaziladigan shikast va axborotlaringizni o‘chirib yuborilishiga javobgarlikni o‘z zimmangizga olasiz."</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Yangilanishlarni oʻchirish"</string>
     <string name="button_settings" msgid="3837571366246132287">"Sozlamalar"</string>
     <string name="button_retry" msgid="6736082260813816198">"Qayta urinish"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"Har doim ruxsat"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"Faqat shu safar"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"Rad etish"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g> nusxasi"</string>
 </resources>

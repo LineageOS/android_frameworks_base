@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Potrebno je dovoljenje"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Namestitev je blokirana"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"Ali viru "<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>" dovolite nameščanje aplikacij?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Pripravljanje aplikacije …"</string>
     <string name="title_install" msgid="6806728682404990326">"Ali želite namestiti to aplikacijo?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Nameščanje …"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Televizor zaradi varnosti trenutno nima dovoljenja za nameščanje neznanih aplikacij iz tega vira. To lahko spremenite v nastavitvah."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Ura zaradi varnosti trenutno nima dovoljenja za nameščanje neznanih aplikacij iz tega vira. To lahko spremenite v nastavitvah."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Telefon zaradi varnosti trenutno nima dovoljenja za nameščanje neznanih aplikacij iz tega vira. To lahko spremenite v nastavitvah."</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"Naprava ni konfigurirana za nameščanje aplikacij iz tega vira. Če boste temu viru dovolili nameščanje aplikacij, boste morda ogrozili svojo napravo in podatke. To dovoljenje lahko upravljate v meniju <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"Televizor ni konfiguriran za nameščanje aplikacij iz tega vira. Če temu viru dovolite nameščanje aplikacij, lahko ogrozite svojo napravo in podatke. To dovoljenje lahko upravljate v meniju <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"Ura ni konfigurirana za nameščanje aplikacij iz tega vira. Če temu viru dovolite nameščanje aplikacij, lahko ogrozite svojo napravo in podatke. To dovoljenje lahko upravljate v meniju <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"Tablični računalnik ni konfiguriran za nameščanje aplikacij iz tega vira. Če boste temu viru dovolili nameščanje aplikacij, boste morda ogrozili svojo napravo in podatke. To dovoljenje lahko upravljate v meniju <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Neznane aplikacije lahko resno ogrozijo varnost telefona in osebnih podatkov. Z namestitvijo te aplikacije se strinjate, da ste sami odgovorni za morebitno škodo, nastalo v telefonu, ali izgubo podatkov, do katerih lahko pride zaradi uporabe te aplikacije."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Neznane aplikacije lahko resno ogrozijo varnost tabličnega računalnika in osebnih podatkov. Z namestitvijo te aplikacije se strinjate, da ste sami odgovorni za morebitno škodo, nastalo v tabličnem računalniku, ali izgubo podatkov, do katerih lahko pride zaradi uporabe te aplikacije."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"Neznane aplikacije lahko resno ogrozijo varnost televizorja in osebnih podatkov. Z namestitvijo te aplikacije se strinjate, da ste sami odgovorni za morebitno škodo, nastalo v televizorju, ali izgubo podatkov, do katerih lahko pride zaradi uporabe te aplikacije."</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Odmesti posodobitve"</string>
     <string name="button_settings" msgid="3837571366246132287">"Nastavitve"</string>
     <string name="button_retry" msgid="6736082260813816198">"Poskusi znova"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"Vedno dovoli"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"Samo tokrat"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"Ne dovoli"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"Klon aplikacije <xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>"</string>
 </resources>

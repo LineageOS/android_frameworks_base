@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"საჭიროა ნებართვა"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"ინსტალაცია დაბლოკილია"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"გსურთ "<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>"-ისთვის აპების ინსტალაციის ნებართვის დაშვება?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"მიმდინარეობს აპის მომზადება…"</string>
     <string name="title_install" msgid="6806728682404990326">"გსურთ ამ აპის ინსტალაცია?"</string>
     <string name="title_installing" msgid="3738380766257176010">"მიმდინარეობს ინსტალაცია…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"თქვენივე უსაფრთხოებისთვის ამჟამად თქვენი ტელევიზორისთვის არ არის დაშვებული უცნობი აპების ინსტალაცია ამ წყაროდან. ამის შეცვლა პარამეტრებიდან შეგიძლიათ."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"თქვენივე უსაფრთხოებისთვის ამჟამად თქვენი საათისთვის არ არის დაშვებული უცნობი აპების ინსტალაცია ამ წყაროდან. ამის შეცვლა პარამეტრებიდან შეგიძლიათ."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"თქვენივე უსაფრთხოებისთვის ამჟამად თქვენი ტელეფონისთვის არ არის დაშვებული უცნობი აპების ინსტალაცია ამ წყაროდან. ამის შეცვლა პარამეტრებიდან შეგიძლიათ."</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"თქვენი მოწყობილობა არ არის კონფიგურირებული ამ წყაროდან აპების ინსტალაციისთვის. ამ წყაროსთვის აპების ინსტალაციის დაშვებამ შეიძლება თქვენი მოწყობილობა და მონაცემები რისკის ქვეშ დააყენოს. ამ ნებართვის მართვა შეგიძლიათ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>-ში."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"თქვენი ტელევიზორი არ არის კონფიგურირებული ამ წყაროდან აპების ინსტალაციისთვის. ამ წყაროსთვის აპების ინსტალაციის დაშვებამ შეიძლება თქვენი მოწყობილობა და მონაცემები რისკის ქვეშ დააყენოს. ამ ნებართვის მართვა შეგიძლიათ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>-ში."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"თქვენი საათი არ არის კონფიგურირებული ამ წყაროდან აპების ინსტალაციისთვის. ამ წყაროსთვის აპების ინსტალაციის დაშვებამ შეიძლება თქვენი მოწყობილობა და მონაცემები რისკის ქვეშ დააყენოს. ამ ნებართვის მართვა შეგიძლიათ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>-ში."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"თქვენი ტაბლეტი არ არის კონფიგურირებული ამ წყაროდან აპების ინსტალაციისთვის. ამ წყაროსთვის აპების ინსტალაციის დაშვებამ შეიძლება თქვენი მოწყობილობა და მონაცემები რისკის ქვეშ დააყენოს. ამ ნებართვის მართვა შეგიძლიათ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>-ში."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"თქვენი ტელეფონი და პერსონალური მონაცემები მეტად დაუცველია უცნობი აპების შეტევის წინაშე. ამ აპის ინსტალაციით ეთანხმებით, პასუხისმგებელი იყოთ მისი გამოყენების შედეგად ტელეფონისთვის მიყენებულ ზიანსა თუ მონაცემების დაკარგვაზე."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"თქვენი ტაბლეტი და პერსონალური მონაცემები მეტად დაუცველია უცნობი აპების შეტევის წინაშე. ამ აპის ინსტალაციით ეთანხმებით, პასუხისმგებელი იყოთ მისი გამოყენების შედეგად ტაბლეტისთვის მიყენებულ ზიანსა თუ მონაცემების დაკარგვაზე."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"თქვენი ტელევიზორი და პერსონალური მონაცემები მეტად დაუცველია უცნობი აპების შეტევის წინაშე. ამ აპის ინსტალაციით ეთანხმებით, პასუხისმგებელი იყოთ მისი გამოყენების შედეგად ტელევიზორისთვის მიყენებულ ზიანსა თუ მონაცემების დაკარგვაზე."</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"განახლებების დეინსტალაცია"</string>
     <string name="button_settings" msgid="3837571366246132287">"პარამეტრები"</string>
     <string name="button_retry" msgid="6736082260813816198">"ხელახლა ცდა"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"ყოველთვის დაშვება"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"მხოლოდ ამ ერთხელ"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"უარყოფა"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g> კლონი"</string>
 </resources>

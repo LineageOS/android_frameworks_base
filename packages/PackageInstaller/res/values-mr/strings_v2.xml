@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"परवानगी आवश्यक आहे"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"इंस्टॉल करणे ब्लॉक केले आहे"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998"><b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>" ला अ‍ॅप्स इंस्टॉल करण्याची अनुमती द्यायची आहे का?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"अ‍ॅप तयार करत आहे…"</string>
     <string name="title_install" msgid="6806728682404990326">"हे ॲप इंस्टॉल करायचे का?"</string>
     <string name="title_installing" msgid="3738380766257176010">"इंस्टॉल करत आहे…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"तुमच्या सुरक्षेसाठी, तुमच्या टीव्हीला सध्या या स्रोतावरील अज्ञात अ‍ॅप्स इंस्टॉल करण्याची अनुमती नाही. तुम्ही हे सेटिंग्ज मध्ये बदलू शकता."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"तुमच्या सुरक्षेसाठी, तुमच्या वॉचला सध्या या स्रोतावरील अज्ञात अ‍ॅप्स इंस्टॉल करण्याची अनुमती नाही. तुम्ही हे सेटिंग्ज मध्ये बदलू शकता."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"तुमच्या सुरक्षेसाठी, तुमच्या फोनला सध्या या स्रोतावरील अज्ञात अ‍ॅप्स इंस्टॉल करण्याची अनुमती नाही. तुम्ही हे सेटिंग्ज मध्ये बदलू शकता."</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"तुमचे डिव्हाइस या स्रोतावरून ॲप्स इंस्टॉल करण्यासाठी कॉन्फिगर केलेले नाही. या स्रोताला अ‍ॅप्स इंस्टॉल करण्याची अनुमती दिल्यास, तुमचे डिव्हाइस आणि डेटा धोक्यात येऊ शकतो. तुम्ही <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> मध्ये ही परवानगी नियंत्रित करू शकता."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"तुमचा टीव्ही या स्रोतावरून ॲप्स इंस्टॉल करण्यासाठी कॉन्फिगर केलेला नाही. या स्रोताला अ‍ॅप्स इंस्टॉल करण्याची अनुमती दिल्यास, तुमचे डिव्हाइस आणि डेटा धोक्यात येऊ शकतो. तुम्ही <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> मध्ये ही परवानगी नियंत्रित करू शकता."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"तुमचे वॉच या स्रोतावरून ॲप्स इंस्टॉल करण्यासाठी कॉन्फिगर केलेले नाही. या स्रोताला अ‍ॅप्स इंस्टॉल करण्याची अनुमती दिल्यास, तुमचे डिव्हाइस आणि डेटा धोक्यात येऊ शकतो. तुम्ही <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> मध्ये ही परवानगी नियंत्रित करू शकता."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"तुमचा टॅबलेट या स्रोतावरून ॲप्स इंस्टॉल करण्यासाठी कॉन्फिगर केलेला नाही. या स्रोताला अ‍ॅप्स इंस्टॉल करण्याची अनुमती दिल्यास, तुमचे डिव्हाइस आणि डेटा धोक्यात येऊ शकतो. तुम्ही <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> मध्ये ही परवानगी नियंत्रित करू शकता."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"तुमचा फोन आणि वैयक्तिक डेटा अज्ञात अ‍ॅप्सकडून होणाऱ्या हल्ल्यामुळे अधिक असुरक्षित आहे. हे अ‍ॅप इंस्टॉल करून, तुम्ही सहमती देता, की ते वापरल्याने तुमच्या फोनला होणाऱ्या कोणत्याही नुकसानासाठी किंवा डेटाच्या हानीसाठी तुम्ही जबाबदार आहात."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"तुमचा टॅबलेट आणि वैयक्तिक डेटा अज्ञात अ‍ॅप्सकडून होणाऱ्या हल्ल्यामुळे अधिक असुरक्षित आहे. हे अ‍ॅप इंस्टॉल करून, तुम्ही सहमती देता, की ते वापरल्याने तुमच्या टॅबलेटला होणाऱ्या कोणत्याही नुकसानासाठी किंवा डेटाच्या हानीसाठी तुम्ही जबाबदार आहात."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"तुमचा टीव्ही आणि वैयक्तिक डेटा अज्ञात अ‍ॅप्सकडून होणाऱ्या हल्ल्यामुळे अधिक असुरक्षित आहे. हे अ‍ॅप इंस्टॉल करून तुम्ही सहमती देता, की ते वापरल्याने तुमच्या टीव्हीला होणाऱ्या कोणत्याही नुकसानासाठी किंवा डेटाच्या हानीसाठी तुम्ही जबाबदार आहात."</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"अपडेट अनइंस्टॉल करा"</string>
     <string name="button_settings" msgid="3837571366246132287">"सेटिंग्ज"</string>
     <string name="button_retry" msgid="6736082260813816198">"पुन्हा प्रयत्न करा"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"नेहमी अनुमती द्या"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"फक्त यावेळी"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"अनुमती देऊ नका"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g> चे क्लोन"</string>
 </resources>

@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"権限が必要です"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"インストールはブロックされました"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998"><b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>" にアプリのインストールを許可しますか？"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"アプリを準備しています…"</string>
     <string name="title_install" msgid="6806728682404990326">"このアプリをインストールしますか？"</string>
     <string name="title_installing" msgid="3738380766257176010">"インストールしています…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"セキュリティ上の理由から、お使いのテレビでは現在、この提供元からの不明なアプリをインストールすることはできません。これは [設定] で変更できます。"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"セキュリティ上の理由から、お使いのウォッチでは現在、この提供元からの不明なアプリをインストールすることはできません。これは [設定] で変更できます。"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"セキュリティ上の理由から、お使いのスマートフォンでは現在、この提供元からの不明なアプリをインストールすることはできません。これは [設定] で変更できます。"</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"お使いのデバイスは、この提供元からアプリをインストールするように設定されていません。この提供元によるアプリのインストールを許可すると、デバイスやデータが危険にさらされる恐れがあります。この権限は <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> で管理できます。"</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"お使いのテレビは、この提供元からアプリをインストールするように設定されていません。この提供元によるアプリのインストールを許可すると、デバイスやデータが危険にさらされる恐れがあります。この権限は <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> で管理できます。"</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"お使いのスマートウォッチは、この提供元からアプリをインストールするように設定されていません。この提供元によるアプリのインストールを許可すると、デバイスやデータが危険にさらされる恐れがあります。この権限は <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> で管理できます。"</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"お使いのタブレットは、この提供元からアプリをインストールするように設定されていません。この提供元によるアプリのインストールを許可すると、デバイスやデータが危険にさらされる恐れがあります。この権限は <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> で管理できます。"</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"不明なアプリをインストールすると、スマートフォンや個人データの保護が低下します。この提供元からアプリをインストールすることで、それに伴って生じかねないスマートフォンへの侵害やデータ損失について、各自が責任を負うことに同意します。"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"不明なアプリをインストールすると、タブレットや個人データへの攻撃を受けやすくなります。このアプリをインストールすることで、アプリの使用により生じる恐れのあるタブレットの損傷やデータの損失について、ご自身が単独で責任を負うことに同意することになります。"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"不明なアプリをインストールすると、テレビや個人データへの攻撃を受けやすくなります。このアプリをインストールすることで、アプリの使用により生じる恐れあるテレビの損傷やデータの損失について、ご自身が単独で責任を負うことに同意することになります。"</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"アップデートをアンインストール"</string>
     <string name="button_settings" msgid="3837571366246132287">"設定"</string>
     <string name="button_retry" msgid="6736082260813816198">"再試行"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"常に許可"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"今回のみ"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"許可しない"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g> のクローン"</string>
 </resources>

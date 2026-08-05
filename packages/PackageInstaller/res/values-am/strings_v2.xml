@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"ፈቃድ ያስፈልጋል"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"መጫን ታግዷል"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998"><b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>" መተግበሪያዎችን እንዲጭን ይፈቀድ?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"መተግበሪያን በማዘጋጀት ላይ…"</string>
     <string name="title_install" msgid="6806728682404990326">"ይህ መተግበሪያ ይጫን?"</string>
     <string name="title_installing" msgid="3738380766257176010">"በመጫን ላይ…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"ለእርስዎ ደህንነት ሲባል በአሁኑ ጊዜ የእርስዎ ቲቪ ከዚህ ምንጭ ያልታወቁ መተግበሪያዎችን እንዲጭን አይፈቀድለትም። ይህን በቅንብሮች ውስጥ መቀየር ይችላሉ።"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"ለእርስዎ ደህንነት ሲባል በአሁኑ ጊዜ የእጅ ሰዓትዎ ያልታወቁ መተግበሪያዎችን ከዚህ ምንጭ እንዲጭን አይፈቀድለትም። ይህን በቅንብሮች ውስጥ መቀየር ይችላሉ።"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"ለእርስዎ ደህንነት ሲባል በአሁኑ ጊዜ ስልክዎ ከዚህ ምንጭ ያልታወቁ መተግበሪያዎችን እንዲጭን አልተፈቀደለትም። ይህን በቅንብሮች ውስጥ መቀየር ይችላሉ።"</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"መሣሪያዎ ከዚህ ምንጭ መተግበሪያዎችን ለመጫን አልተዋቀረም። ይህ ምንጭ መተግበሪያዎችን እንዲጭን መፍቀድ የእርስዎን መሣሪያ እና ውሂብ አደጋ ላይ ሊጥል ይችላል። ይህን ፈቃድ በ<xliff:g id="SETTINGS_LINK">%1$s</xliff:g> ውስጥ መቆጣጠር ይችላሉ።"</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"የእርስዎ ቲቪ ከዚህ ምንጭ መተግበሪያዎችን ለመጫን አልተዋቀረም። ይህ ምንጭ መተግበሪያዎችን እንዲጭን መፍቀድ የእርስዎን መሣሪያ እና ውሂብ አደጋ ላይ ሊጥል ይችላል። ይህን ፈቃድ በ<xliff:g id="SETTINGS_LINK">%1$s</xliff:g> ውስጥ መቆጣጠር ይችላሉ።"</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"የእጅ ሰዓትዎ ከዚህ ምንጭ መተግበሪያዎችን ለመጫን አልተዋቀረም። ይህ ምንጭ መተግበሪያዎችን እንዲጭን መፍቀድ የእርስዎን መሣሪያ እና ውሂብ አደጋ ላይ ሊጥል ይችላል። ይህን ፈቃድ በ<xliff:g id="SETTINGS_LINK">%1$s</xliff:g> ውስጥ መቆጣጠር ይችላሉ።"</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"ጡባዊዎ ከዚህ ምንጭ መተግበሪያዎችን ለመጫን አልተዋቀረም። ይህ ምንጭ መተግበሪያዎችን እንዲጭን መፍቀድ የእርስዎን መሣሪያ እና ውሂብ አደጋ ላይ ሊጥል ይችላል። ይህን ፈቃድ በ<xliff:g id="SETTINGS_LINK">%1$s</xliff:g> ውስጥ መቆጣጠር ይችላሉ።"</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"የእርስዎ ስልክ እና ግላዊ ውሂብ በማይታወቁ መተግበሪያዎች ለሚደርሱ ጥቃቶች በይልበልጥ ተጋላጭ ናቸው። ይህን መተግበሪያ በመጫንዎ በእርስዎ ስልክ ላይ ለሚደርስ ማንኛውም ጉዳት ወይም መተግበሪያውን በመጠቀም ለሚከሰት የውሂብ መጥፋት ኃላፊነቱን እንደሚወስዱ ተስማምተዋል።"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"የእርስዎ ጡባዊ እና ግላዊ ውሂብ በማይታወቁ መተግበሪያዎች ለሚደርሱ ጥቃቶች በይበልጥ ተጋላጭ ናቸው። ይህን መተግበሪያ በመጫንዎ በእርስዎ ጡባዊ ላይ ለሚደርስ ማንኛውም ጉዳት ወይም መተግበሪያውን በመጠቀም ለሚከሰት የውሂብ መጥፋት ኃላፊነቱን እንደሚወስዱ ተስማምተዋል።"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"የእርስዎ ቲቪ እና ግላዊ ውሂብ በማይታወቁ መተግበሪያዎች ለሚደርሱ ጥቃቶች በይበልጥ ተጋላጭ ናቸው። ይህን መተግበሪያ በመጫንዎ በእርስዎ ቴሌቪዥን ላይ ለሚደርስ ማንኛወም ጉዳት ወይም መተግበሪያውን በመጠቀም ለሚከሰት የውሂብ መጥፋት ኃላፊነቱን እንደሚወስዱ ተስማምተዋል።"</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"ዝማኔዎችን አትጫን"</string>
     <string name="button_settings" msgid="3837571366246132287">"ቅንብሮች"</string>
     <string name="button_retry" msgid="6736082260813816198">"እንደገና ይሞክሩ"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"ሁልጊዜ ፍቀድ"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"አሁን ብቻ"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"አትፍቀድ"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"የ<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g> ብዜት"</string>
 </resources>

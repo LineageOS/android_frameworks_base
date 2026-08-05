@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"అనుమతి అవసరం"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"ఇన్‌స్టలేషన్ బ్లాక్ అయింది"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"యాప్‌లను ఇన్‌స్టాల్ చేయడానికి "<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>"‌ను అనుమతించాలా?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"యాప్ సిద్ధమవుతోంది…"</string>
     <string name="title_install" msgid="6806728682404990326">"ఈ యాప్‌ను ఇన్‌స్టాల్ చేయాలా?"</string>
     <string name="title_installing" msgid="3738380766257176010">"ఇన్‌స్టాల్ అవుతోంది…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"మీ సెక్యూరిటీ కోసం, ఈ సోర్స్ నుండి తెలియని యాప్‌లను ఇన్‌స్టాల్ చేయడానికి మీ టీవీకి ప్రస్తుతం అనుమతి లేదని గమనించండి. మీరు దీన్ని సెట్టింగ్‌లలో మార్చవచ్చు."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"మీ సెక్యూరిటీ కోసం, ఈ సోర్స్ నుండి తెలియని యాప్‌లను ఇన్‌స్టాల్ చేయడానికి మీ వాచ్‌కు ప్రస్తుతం అనుమతి లేదని గమనించండి. మీరు దీన్ని సెట్టింగ్‌లలో మార్చవచ్చు."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"మీ సెక్యూరిటీ కోసం, ఈ సోర్స్ నుండి తెలియని యాప్‌లను ఇన్‌స్టాల్ చేయడానికి మీ ఫోన్‌కు ప్రస్తుతం అనుమతి లేదని గమనించండి. మీరు దీన్ని సెట్టింగ్‌లలో మార్చవచ్చు."</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"ఈ సోర్స్ నుండి యాప్‌లను ఇన్‌స్టాల్ చేయడానికి మీ డివైజ్ కాన్ఫిగర్ అవ్వలేదు. యాప్‌లను ఇన్‌స్టాల్ చేయడానికి ఈ సోర్స్‌ను అనుమతించడం ద్వారా మీ డివైజ్, డేటా ప్రమాదంలో పడవచ్చు. మీరు ఈ అనుమతిని <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>‌లో కంట్రోల్ చేయవచ్చు."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"ఈ సోర్స్ నుండి యాప్‌లను ఇన్‌స్టాల్ చేయడానికి మీ టీవీ కాన్ఫిగర్ అవ్వలేదు. యాప్‌లను ఇన్‌స్టాల్ చేయడానికి ఈ సోర్స్‌ను అనుమతించడం ద్వారా మీ డివైజ్, డేటా ప్రమాదంలో పడవచ్చు. మీరు ఈ అనుమతిని <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>‌లో కంట్రోల్ చేయవచ్చు."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"ఈ సోర్స్ నుండి యాప్‌లను ఇన్‌స్టాల్ చేయడానికి మీ వాచ్ కాన్ఫిగర్ అవ్వలేదు. యాప్‌లను ఇన్‌స్టాల్ చేయడానికి ఈ సోర్స్‌ను అనుమతించడం ద్వారా మీ డివైజ్, డేటా ప్రమాదంలో పడవచ్చు. మీరు ఈ అనుమతిని <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>‌లో కంట్రోల్ చేయవచ్చు."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"ఈ సోర్స్ నుండి యాప్‌లను ఇన్‌స్టాల్ చేయడానికి మీ టాబ్లెట్ కాన్ఫిగర్ అవ్వలేదు. యాప్‌లను ఇన్‌స్టాల్ చేయడానికి ఈ సోర్స్‌ను అనుమతించడం ద్వారా మీ డివైజ్, డేటా ప్రమాదంలో పడవచ్చు. మీరు ఈ అనుమతిని <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>‌లో కంట్రోల్ చేయవచ్చు."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"తెలియని యాప్‌ల వల్ల మీ ఫోన్‌కు, వ్యక్తిగత (పర్సనల్) డేటాకు హాని కలిగే అవకాశం ఎక్కువగా ఉంటుంది. ఈ యాప్‌ను ఇన్‌స్టాల్ చేయడం ద్వారా మీరు దీనికి అంగీకరిస్తున్నారు: ఈ యాప్ వినియోగం వల్ల మీ ఫోన్‌కు ఏదైనా నష్టం జరిగినా లేదా ఏదైనా డేటా పోయినా మీదే బాధ్యత."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"తెలియని యాప్‌ల వల్ల మీ టాబ్లెట్‌పై, వ్యక్తిగత డేటాపై అటాక్ జరిగే అవకాశం ఎక్కువ ఉంటుంది. ఈ యాప్‌ను ఇన్‌స్టాల్ చేయడం ద్వారా, దాని వినియోగం కారణంగా మీ టాబ్లెట్‌కు ఏమైనా నష్టం జరిగినా కానీ, డేటా ఏమైనా పోయినా కానీ, మీదే బాధ్యత అని మీరు అంగీకరిస్తున్నారు."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"తెలియని యాప్‌ల వల్ల మీ TVపై, వ్యక్తిగత డేటాపై అటాక్ జరిగే అవకాశం ఎక్కువ ఉంటుంది. ఈ యాప్‌ను ఇన్‌స్టాల్ చేయడం ద్వారా, దాని వినియోగం కారణంగా మీ TVకి ఏమైనా నష్టం జరిగినా కానీ, డేటా ఏమైనా పోయినా కానీ, మీదే బాధ్యత అని మీరు అంగీకరిస్తున్నారు."</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"అప్‌డేట్‌లను అన్‌ఇన్‌స్టాల్ చేయండి"</string>
     <string name="button_settings" msgid="3837571366246132287">"సెట్టింగ్‌లు"</string>
     <string name="button_retry" msgid="6736082260813816198">"మళ్లీ ట్రై చేయండి"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"ఎల్లవేళలా అనుమతించండి"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"ఈ ఒక్కసారి మాత్రమే"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"అనుమతించవద్దు"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g> క్లోన్"</string>
 </resources>

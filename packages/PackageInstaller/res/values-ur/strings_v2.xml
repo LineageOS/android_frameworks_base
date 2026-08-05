@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"اجازت درکار ہے"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"انسٹال کرنے کو بلاک کردیا گیا"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"‫"<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>" کو ایپس انسٹال کرنے کی اجازت دیں؟"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"ایپ تیار ہو رہی ہے…"</string>
     <string name="title_install" msgid="6806728682404990326">"یہ ایپ انسٹال کریں؟"</string>
     <string name="title_installing" msgid="3738380766257176010">"انسٹال ہو رہی ہے…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"‏آپ کی سیکیورٹی کی خاطر فی الحال آپ کے TV کو اس ماخذ سے نامعلوم ایپس انسٹال کرنے کی اجازت نہیں ہے۔ آپ ترتیبات میں اسے تبدیل کر سکتے ہیں۔"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"آپ کی سیکیورٹی کی خاطر، فی الحال آپ کی گھڑی کو اس ماخذ سے نامعلوم ایپس کو انسٹال کرنے کی اجازت نہیں ہے۔ آپ ترتیبات میں اسے تبدیل کر سکتے ہیں۔"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"آپ کی سیکیورٹی کی خاطر فی الحال آپ کے فون کو اس ماخذ سے نامعلوم ایپس انسٹال کرنے کی اجازت نہیں ہے۔ آپ ترتیبات میں اسے تبدیل کر سکتے ہیں۔"</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"آپ کا آلہ اس ماخذ سے ایپس انسٹال کرنے کے لیے کنفیگر نہیں کیا گیا ہے۔ اس ماخذ کو ایپس انسٹال کرنے کی اجازت دینے سے آپ کے آلے اور ڈیٹا کو خطرہ لاحق ہو سکتا ہے۔ آپ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> میں اس اجازت کو کنٹرول کر سکتے ہیں۔"</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"‏آپ کا TV اس ماخذ سے ایپس انسٹال کرنے کے لیے کنفیگر نہیں ہے۔ اس ماخذ کو ایپس انسٹال کرنے کی اجازت دینے سے آپ کے آلے اور ڈیٹا کو خطرہ لاحق ہو سکتا ہے۔ آپ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> میں اس اجازت کو کنٹرول کر سکتے ہیں۔"</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"آپ کی گھڑی اس ماخذ سے ایپس انسٹال کرنے کے لیے کنفیگر نہیں کی گئی ہے۔ اس ماخذ کو ایپس انسٹال کرنے کی اجازت دینے سے آپ کے آلے اور ڈیٹا کو خطرہ لاحق ہو سکتا ہے۔ آپ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> میں اس اجازت کو کنٹرول کر سکتے ہیں۔"</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"آپ کا ٹیبلیٹ اس ماخذ سے ایپس انسٹال کرنے کے لیے کنفیگر نہیں کیا گیا ہے۔ اس ماخذ کو ایپس انسٹال کرنے کی اجازت دینے سے آپ کے آلے اور ڈیٹا کو خطرہ لاحق ہو سکتا ہے۔ آپ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> میں اس اجازت کو کنٹرول کر سکتے ہیں۔"</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"آپ کے فون اور ذاتی ڈیٹا کو نامعلوم ایپس کی جانب سے حملے کا زیادہ خطرہ ہے۔ اس ایپ کو انسٹال کر کے، آپ اس بات سے متفق ہیں کہ آپ اس سے اپنے فون کو ہونے والے کسی بھی نقصان یا ڈیٹا کے نقصان کے لئے خود ذمہ دار ہیں۔"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"آپ کے ٹیبلیٹ اور ذاتی ڈیٹا کو نامعلوم ایپس کی جانب سے حملے کا زیادہ خطرہ ہے۔ اس ایپ کو انسٹال کر کے، آپ اس بات سے متفق ہیں کہ آپ اس سے اپنے ٹیبلیٹ کو ہونے والے کسی بھی نقصان یا ڈیٹا کے نقصان کے لئے خود ذمہ دار ہیں۔"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"‏آپ کے TV اور ذاتی ڈیٹا کو نامعلوم ایپس کی جانب سے حملے کا زیادہ خطرہ ہے۔ اس ایپ کو انسٹال کر کے، آپ اس بات سے متفق ہیں کہ آپ اس سے اپنے TV کو ہونے والے کسی بھی نقصان یا ڈیٹا کے نقصان کے لئے خود ذمہ دار ہیں۔"</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"اپ ڈیٹس اَن انسٹال کریں"</string>
     <string name="button_settings" msgid="3837571366246132287">"ترتیبات"</string>
     <string name="button_retry" msgid="6736082260813816198">"دوبارہ کوشش کریں"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"ہمیشہ اجازت دیں"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"صرف اس وقت"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"اجازت نہ دیں"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"‫<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g> کلون"</string>
 </resources>

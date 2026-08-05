@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"يجب الحصول على إذن"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"التثبيت محظور"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"السماح لـ "<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>" بتثبيت التطبيقات؟"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"جارٍ تجهيز التطبيق…"</string>
     <string name="title_install" msgid="6806728682404990326">"هل المطلوب تثبيت هذا التطبيق؟"</string>
     <string name="title_installing" msgid="3738380766257176010">"جارٍ التثبيت…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"للحفاظ على أمانك، غير مسموح حاليًا لجهاز التلفزيون بتثبيت تطبيقات غير معروفة من هذا المصدر. ويمكنك تغيير ذلك في الإعدادات."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"للحفاظ على أمانك، غير مسموح حاليًا لساعتك بتثبيت تطبيقات غير معروفة من هذا المصدر. ويمكنك تغيير ذلك في الإعدادات."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"للحفاظ على أمانك، غير مسموح حاليًا لهاتفك بتثبيت تطبيقات غير معروفة من هذا المصدر. ويمكنك تغيير ذلك في الإعدادات."</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"لم يتم ضبط جهازك لتثبيت التطبيقات من هذا المصدر. قد يؤدي السماح لهذا المصدر بتثبيت التطبيقات إلى تعرُّض جهازك وبياناتك للخطر. يمكنك التحكّم في هذا الإذن من خلال \"<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>\"."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"لم يتم ضبط التلفزيون لتثبيت التطبيقات من هذا المصدر. قد يؤدي السماح لهذا المصدر بتثبيت التطبيقات إلى تعرُّض جهازك وبياناتك للخطر. يمكنك التحكّم في هذا الإذن من خلال \"<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>\"."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"لم يتم ضبط ساعتك لتثبيت التطبيقات من هذا المصدر. قد يؤدي السماح لهذا المصدر بتثبيت التطبيقات إلى تعرُّض جهازك وبياناتك للخطر. يمكنك التحكّم في هذا الإذن من خلال \"<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>\"."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"لم يتم ضبط جهازك اللوحي لتثبيت التطبيقات من هذا المصدر. قد يؤدي السماح لهذا المصدر بتثبيت التطبيقات إلى تعرُّض جهازك وبياناتك للخطر. يمكنك التحكّم في هذا الإذن من خلال \"<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>\"."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"إنّ التطبيقات غير المعروفة تجعل هاتفك وبياناتك الشخصية أكثر عُرضة للهجمات. ويعني تثبيت هذا التطبيق موافقتك على تحمُّل مسؤولية أي ضرر يحدث للهاتف أو فقدان للبيانات قد ينتج عن استخدامه."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"الجهاز اللوحي والبيانات الشخصية أكثر عرضة لهجوم التطبيقات غير المعروفة. ويعني تثبيت هذا التطبيق موافقتك على تحمّل مسؤولية أي ضرر يحدث للجهاز اللوحي أو فقدان البيانات الذي قد ينتج عن استخدامه."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"جهاز التلفزيون والبيانات الشخصية أكثر عرضة لهجوم التطبيقات غير المعروفة. ويعني تثبيت هذا التطبيق موافقتك على تحمُّل مسؤولية أي ضرر يحدث لجهاز التلفزيون أو فقدان البيانات الذي قد ينتج عن استخدامه."</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"إلغاء تثبيت التحديثات"</string>
     <string name="button_settings" msgid="3837571366246132287">"الإعدادات"</string>
     <string name="button_retry" msgid="6736082260813816198">"إعادة المحاولة"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"السماح دومًا"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"هذه المرّة فقط"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"عدم السماح"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"نسخة طبق الأصل من \"<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>\""</string>
 </resources>

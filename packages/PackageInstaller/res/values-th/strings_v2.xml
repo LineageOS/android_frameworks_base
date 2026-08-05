@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"ต้องมีสิทธิ์"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"การติดตั้งถูกบล็อกอยู่"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"อนุญาตให้ "<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>" ติดตั้งแอปไหม"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"กำลังเตรียมแอป…"</string>
     <string name="title_install" msgid="6806728682404990326">"ติดตั้งแอปนี้ใช่ไหม"</string>
     <string name="title_installing" msgid="3738380766257176010">"กำลังติดตั้ง…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"เพื่อความปลอดภัย ปัจจุบันไม่อนุญาตให้ติดตั้งแอปที่ไม่รู้จักจากแหล่งที่มานี้ในทีวี คุณเปลี่ยนค่านี้ได้ในการตั้งค่า"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"เพื่อความปลอดภัย ปัจจุบันไม่อนุญาตให้ติดตั้งแอปที่ไม่รู้จักจากแหล่งที่มานี้ในนาฬิกา คุณเปลี่ยนค่านี้ได้ในการตั้งค่า"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"เพื่อความปลอดภัย ปัจจุบันไม่อนุญาตให้ติดตั้งแอปที่ไม่รู้จักจากแหล่งที่มานี้ในโทรศัพท์ คุณเปลี่ยนค่านี้ได้ในการตั้งค่า"</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"อุปกรณ์ของคุณไม่ได้กำหนดค่าให้ติดตั้งแอปจากแหล่งที่มานี้ การอนุญาตให้แหล่งที่มานี้ติดตั้งแอปอาจทำให้อุปกรณ์และข้อมูลของคุณมีความเสี่ยง คุณควบคุมสิทธิ์นี้ได้ใน <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>"</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"ทีวีของคุณไม่ได้กำหนดค่าให้ติดตั้งแอปจากแหล่งที่มานี้ การอนุญาตให้แหล่งที่มานี้ติดตั้งแอปอาจทำให้อุปกรณ์และข้อมูลของคุณมีความเสี่ยง คุณควบคุมสิทธิ์นี้ได้ใน <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>"</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"นาฬิกาของคุณไม่ได้กำหนดค่าให้ติดตั้งแอปจากแหล่งที่มานี้ การอนุญาตให้แหล่งที่มานี้ติดตั้งแอปอาจทำให้อุปกรณ์และข้อมูลของคุณมีความเสี่ยง คุณควบคุมสิทธิ์นี้ได้ใน <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>"</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"แท็บเล็ตของคุณไม่ได้กำหนดค่าให้ติดตั้งแอปจากแหล่งที่มานี้ การอนุญาตให้แหล่งที่มานี้ติดตั้งแอปอาจทำให้อุปกรณ์และข้อมูลของคุณมีความเสี่ยง คุณควบคุมสิทธิ์นี้ได้ใน <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>"</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"โทรศัพท์และข้อมูลส่วนตัวของคุณมีความเสี่ยงมากขึ้นที่จะถูกโจมตีจากแอปที่ไม่รู้จัก การติดตั้งแอปนี้แสดงว่าคุณยอมรับว่าจะรับผิดชอบต่อความเสียหายใดๆ ที่จะเกิดขึ้นกับโทรศัพท์หรือการสูญเสียข้อมูลที่อาจเกิดจากการใช้งานแอปดังกล่าว"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"แท็บเล็ตและข้อมูลส่วนตัวของคุณมีความเสี่ยงมากขึ้นที่จะถูกโจมตีจากแอปที่ไม่รู้จัก การติดตั้งแอปนี้แสดงว่าคุณยอมรับว่าจะรับผิดชอบต่อความเสียหายใดๆ ที่จะเกิดขึ้นกับแท็บเล็ตหรือการสูญเสียข้อมูลที่อาจเกิดจากการใช้งานแอปดังกล่าว"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"ทีวีและข้อมูลส่วนตัวของคุณมีความเสี่ยงมากขึ้นที่จะถูกโจมตีจากแอปที่ไม่รู้จัก การติดตั้งแอปนี้แสดงว่าคุณยอมรับว่าจะรับผิดชอบต่อความเสียหายใดๆ ที่จะเกิดขึ้นกับทีวีหรือการสูญเสียข้อมูลที่อาจเกิดจากการใช้งานแอปดังกล่าว"</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"ถอนการติดตั้งอัปเดต"</string>
     <string name="button_settings" msgid="3837571366246132287">"การตั้งค่า"</string>
     <string name="button_retry" msgid="6736082260813816198">"ลองอีกครั้ง"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"อนุญาตเสมอ"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"เฉพาะครั้งนี้"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"ไม่อนุญาต"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"โคลนของ <xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>"</string>
 </resources>

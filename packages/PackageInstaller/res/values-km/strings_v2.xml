@@ -19,6 +19,8 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"តម្រូវ​ឱ្យ​មាន​ការអនុញ្ញាត"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"បាន​ទប់ស្កាត់​ការ​ដំឡើង"</string>
+    <!-- no translation found for title_three_button_unknown_source (1857617829027501998) -->
+    <skip />
     <string name="title_install_staging" msgid="6207460764383813714">"កំពុងរៀបចំកម្មវិធី…"</string>
     <string name="title_install" msgid="6806728682404990326">"ដំឡើង​កម្មវិធី​នេះឬ?"</string>
     <string name="title_installing" msgid="3738380766257176010">"កំពុងដំឡើង…"</string>
@@ -71,6 +73,14 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"ដើម្បីសុវត្ថិភាពរបស់អ្នក បច្ចុប្បន្នទូរទស្សន៍របស់អ្នកមិនត្រូវបានអនុញ្ញាតឱ្យដំឡើងកម្មវិធីដែលមិនស្គាល់ពីប្រភពនេះទេ។ អ្នកអាច​ប្ដូរវាបាន​នៅក្នុងការ​កំណត់។"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"ដើម្បីសុវត្ថិភាពរបស់អ្នក បច្ចុប្បន្ននាឡិការបស់អ្នកមិនត្រូវបានអនុញ្ញាតឱ្យដំឡើងកម្មវិធីដែលមិនស្គាល់ពីប្រភពនេះទេ។ អ្នកអាច​ប្ដូរវាបាន​នៅក្នុងការ​កំណត់។"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"ដើម្បីសុវត្ថិភាពរបស់អ្នក បច្ចុប្បន្នទូរសព្ទរបស់អ្នកមិនត្រូវបានអនុញ្ញាតឱ្យដំឡើងកម្មវិធីដែលមិនស្គាល់ពីប្រភពនេះទេ។ អ្នកអាច​ប្ដូរវាបាន​នៅក្នុងការ​កំណត់។"</string>
+    <!-- no translation found for message_three_button_unknown_source (8810343065788265443) -->
+    <skip />
+    <!-- no translation found for message_three_button_unknown_source (4190660408075339067) -->
+    <skip />
+    <!-- no translation found for message_three_button_unknown_source (6156484914420469451) -->
+    <skip />
+    <!-- no translation found for message_three_button_unknown_source (3063758169136046431) -->
+    <skip />
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"ទូរសព្ទ និងទិន្នន័យផ្ទាល់ខ្លួនរបស់អ្នកងាយនឹងរងគ្រោះពីការវាយប្រហារពីកម្មវិធីដែលមិនស្គាល់។ ប្រសិនបើដំឡើងកម្មវិធីនេះ មានន័យថាអ្នកទទួលខុសត្រូវលើការខូចខាតទាំងឡាយចំពោះទូរសព្ទ ឬការបាត់បង់ទិន្នន័យរបស់អ្នក ដែលអាចបណ្ដាលមកពីការប្រើប្រាស់កម្មវិធីនេះ។"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"ថេប្លេត និងទិន្នន័យផ្ទាល់ខ្លួនរបស់អ្នកងាយនឹងរងគ្រោះពីការវាយប្រហារពីកម្មវិធីដែលមិនស្គាល់។ ប្រសិនបើដំឡើងកម្មវិធីនេះ មានន័យថាអ្នកទទួលខុសត្រូវលើការខូចខាតទាំងឡាយចំពោះថេប្លេត ឬការបាត់បង់ទិន្នន័យរបស់អ្នក ដែលអាចបណ្ដាលមកពីការប្រើប្រាស់កម្មវិធីនេះ។"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"ទូរទស្សន៍ និងទិន្នន័យផ្ទាល់ខ្លួនរបស់អ្នកងាយនឹងរងគ្រោះពីការវាយប្រហារពីកម្មវិធីដែលមិនស្គាល់។ ប្រសិនបើដំឡើងកម្មវិធីនេះ មានន័យថាអ្នកទទួលខុសត្រូវលើការខូចខាតទាំងឡាយចំពោះទូរទស្សន៍ ឬការបាត់បង់ទិន្នន័យរបស់អ្នក ដែលអាចបណ្ដាលមកពីការប្រើប្រាស់កម្មវិធីនេះ។"</string>
@@ -137,5 +147,11 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"លុប​កំណែថ្មី"</string>
     <string name="button_settings" msgid="3837571366246132287">"ការកំណត់"</string>
     <string name="button_retry" msgid="6736082260813816198">"ព្យាយាមម្ដងទៀត"</string>
+    <!-- no translation found for button_always_allow (3401056283520589832) -->
+    <skip />
+    <!-- no translation found for button_allow_once (3024677838600258707) -->
+    <skip />
+    <!-- no translation found for button_dont_allow (1666555952354189008) -->
+    <skip />
     <string name="string_cloned_app_label" msgid="3596634458716024562">"ក្លូន <xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>"</string>
 </resources>
