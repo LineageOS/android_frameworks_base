@@ -432,6 +432,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
     @SystemServerLock(LockGuard.INDEX_WINDOW)
     final Object mGlobalLockWithoutBoost = mGlobalLock;
     ActivityTaskSupervisor mTaskSupervisor;
+    private LaunchParamsControllerV2 mLaunchParamsControllerV2;
     ActivityClientController mActivityClientController;
     WindowContainerVisibilityHelper mVisibilityHelper;
     RootWindowContainer mRootWindowContainer;
@@ -1048,6 +1049,9 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         mPendingIntentController = intentController;
         mActivityStateUpdater = processStateController.createActivityStateAsyncUpdater(looper);
         mTaskSupervisor = createTaskSupervisor();
+        if (com.android.window.flags.Flags.shellControlledLaunchParams()) {
+            mLaunchParamsControllerV2 = new LaunchParamsControllerV2(this);
+        }
         mDisplayLaunchPermissionChecker = new DisplayLaunchPermissionChecker(this);
         mActivityClientController = new ActivityClientController(this);
         mVisibilityHelper = new WindowContainerVisibilityHelperImpl(this);
@@ -8656,5 +8660,9 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
             sIsPip2ExperimentEnabled = Flags.enablePip2() && (!isTv || Flags.enablePip2OnTv());
         }
         return sIsPip2ExperimentEnabled;
+    }
+
+    LaunchParamsControllerV2 getLaunchParamsControllerV2() {
+        return mLaunchParamsControllerV2;
     }
 }
