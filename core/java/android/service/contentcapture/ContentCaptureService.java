@@ -621,6 +621,9 @@ public abstract class ContentCaptureService extends Service {
             }
 
             onContentCaptureFrameAvailable(new ContentCaptureSessionId(sessionId), frame);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Malformed ContentCaptureFrame from session " + sessionId
+                    + " (uid " + uid + "), ignoring frame.", e);
         }
     }
 
@@ -650,9 +653,12 @@ public abstract class ContentCaptureService extends Service {
             }
 
             try (SharedMemory sm = SharedMemory.fromFileDescriptor(fd)) {
-                if (size <= 0 || size > sm.getSize()) {
+                if (size < ContentCaptureDoubleBuffer.MIN_SHARED_MEMORY_SIZE
+                        || size > sm.getSize()) {
                     Log.w(TAG, "Invalid shared memory size: " + size
-                            + " (actual size: " + sm.getSize() + ")");
+                            + " (actual size: " + sm.getSize()
+                            + ", min required: "
+                            + ContentCaptureDoubleBuffer.MIN_SHARED_MEMORY_SIZE + ")");
                     return;
                 }
                 ByteBuffer mappedBuffer =
@@ -669,7 +675,8 @@ public abstract class ContentCaptureService extends Service {
 
                 mSharedMemoryDoubleBuffers.put(sessionId, newConsumer);
                 Log.d(TAG, "SharedMemory is mapped and connected successfully on main thread");
-            } catch (ErrnoException | IllegalArgumentException e) {
+            } catch (ErrnoException | IllegalArgumentException | IndexOutOfBoundsException
+                     | SecurityException e) {
                 Log.w(TAG, "Error mapping sharedMemory", e);
             }
         } finally {
@@ -1000,6 +1007,10 @@ public abstract class ContentCaptureService extends Service {
 
     /**
      * Checks if the given {@code uid} owns the session associated with the sessionId.
+     *
+     * @param sessionId the session ID to check.
+     * @param uid       the calling UID.
+     * @return true if the UID owns the session, false otherwise.
      */
     private boolean handleIsRightCallerFor(int sessionId, int uid) {
         if (mSessionUids.indexOfKey(sessionId) < 0) {
