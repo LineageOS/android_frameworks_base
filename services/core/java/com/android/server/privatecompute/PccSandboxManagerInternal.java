@@ -80,7 +80,6 @@ import com.android.server.pm.pkg.AndroidPackage;
 import java.io.Closeable;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -210,6 +209,12 @@ public class PccSandboxManagerInternal implements OnRoleHoldersChangedListener {
         mExecutor = pccSandboxManagerService.getExecutorService();
 
         mPackageManagerInternal.getPackageList(new PackageReceiver());
+    }
+
+    void onPeriodicCleanupJob() {
+        if (mPccSandboxManagerService != null) {
+            mPccSandboxManagerService.onPeriodicCleanup();
+        }
     }
 
     /**

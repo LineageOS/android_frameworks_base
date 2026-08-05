@@ -162,7 +162,7 @@ public class PccSandboxManagerServiceImplTest {
 
     @Mock private Injector mInjector;
     @Mock private PccSandboxManagerInternal mInternal;
-    @Mock private EgressValidationHelperInternal mEgressValidationHelperInternal;
+    @Mock private EgressValidationHelper mEgressValidationHelperInternal;
     @Mock private RoleManager mRoleManager;
     @Mock private KeyguardManager mKeyguardManager;
     private AuditLogDatabaseManager mDatabaseManager;

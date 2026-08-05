@@ -60,8 +60,8 @@ public class PccSandboxManagerService extends SystemService {
     public void onBootPhase(int phase) {
         if (phase == SystemService.PHASE_SYSTEM_SERVICES_READY) {
             mInternal.awaitPccInitialization();
-            if (Flags.enablePccAssistantEgress() && mEgressValidationHelper != null) {
-                mEgressValidationHelper.scheduleCleanupJob();
+            if (Flags.enablePccAssistantEgress()) {
+                mServiceImpl.scheduleCleanupJob();
             }
         }
     }

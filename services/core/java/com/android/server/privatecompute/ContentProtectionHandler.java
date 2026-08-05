@@ -16,10 +16,13 @@
 
 package com.android.server.privatecompute;
 
+import static android.service.personalcontext.Flags.allowUnderstanderRegistration;
+
 import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
+import android.app.ActivityManager;
 import android.app.ondeviceintelligence.Content;
 import android.app.ondeviceintelligence.ModelDownloadCallback;
 import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
@@ -31,6 +34,7 @@ import android.app.ondeviceintelligence.contentprotection.ContentProtectionRespo
 import android.app.privatecompute.AssistantQueryRequest;
 import android.app.privatecompute.PccEgressException;
 import android.app.privatecompute.flags.Flags;
+import android.app.role.RoleManager;
 import android.content.Context;
 import android.os.CancellationSignal;
 import android.os.OutcomeReceiver;
@@ -60,27 +64,39 @@ final class ContentProtectionHandler {
 
     private volatile ContentProtectionModel mContentProtectionModel = null;
     private volatile boolean mIsContentProtectionSupported = false;
+    private volatile boolean mIsModelDownloading = false;
+    private volatile boolean mIsModelDownloaded = false;
+    private volatile boolean mRetryModelDownload = false;
     private volatile long mLastModelCheckTimestampMs = 0;
 
-    ContentProtectionHandler(@NonNull Context context, @NonNull ExecutorService executorService) {
+    private final PccSandboxManagerServiceImpl mService;
+
+    ContentProtectionHandler(
+            @NonNull Context context,
+            @NonNull ExecutorService executorService,
+            @NonNull PccSandboxManagerServiceImpl service) {
         mContext = context;
         mExecutorService = executorService;
+        mService = service;
     }
 
     void onUserUnlocked(int userId) {
-        if (userId == UserHandle.USER_SYSTEM
-                && Flags.enableIntentClassification()
-                && mContentProtectionModel == null) {
-            mExecutorService.execute(this::initializeContentProtectionModel);
+        if (Flags.enableIntentClassification() && mContentProtectionModel == null) {
+            mExecutorService.execute(() -> {
+                var unused = initializeContentProtectionModel(userId);
+            });
         }
     }
 
     void resetForTesting() {
         mContentProtectionModel = null;
         mIsContentProtectionSupported = false;
+        mIsModelDownloading = false;
+        mIsModelDownloaded = false;
         mLastModelCheckTimestampMs = 0;
         if (Flags.enableIntentClassification()) {
-            AndroidFuture<ContentProtectionModel> future = fetchContentProtectionModel();
+            AndroidFuture<ContentProtectionModel> future =
+                    fetchContentProtectionModel(ActivityManager.getCurrentUser());
             if (future != null) {
                 try {
                     future.get(10000, TimeUnit.MILLISECONDS);
@@ -93,18 +109,41 @@ final class ContentProtectionHandler {
 
     @Nullable
     synchronized AndroidFuture<ContentProtectionModel> initializeContentProtectionModel() {
-        return fetchContentProtectionModel();
+        // Use currently active userId for initial model download. Secondary profiles'
+        // download will be triggered upon first request.
+        return initializeContentProtectionModel(ActivityManager.getCurrentUser());
     }
 
     @Nullable
-    private AndroidFuture<ContentProtectionModel> fetchContentProtectionModel() {
+    synchronized AndroidFuture<ContentProtectionModel> initializeContentProtectionModel(
+            int userId) {
+        return fetchContentProtectionModel(userId);
+    }
+
+    private boolean hasUserConsentForCurrentAssistant(int userId) {
+        if (!allowUnderstanderRegistration()) {
+            return true;
+        }
+        final RoleManager roleManager = mContext.getSystemService(RoleManager.class);
+        if (roleManager == null) {
+            return true;
+        }
+        final List<String> holders =
+                roleManager.getRoleHoldersAsUser(
+                        RoleManager.ROLE_ASSISTANT, UserHandle.of(userId));
+        if (holders == null || holders.isEmpty()) {
+            return false;
+        }
+        final String assistantPackage = holders.get(0);
+        return mService.hasUserConsent(userId, assistantPackage);
+    }
+
+    @Nullable
+    private AndroidFuture<ContentProtectionModel> fetchContentProtectionModel(int userId) {
         if (!Flags.enableIntentClassification()) {
             return null;
         }
-        OnDeviceIntelligenceManager odim =
-                mContext.getSystemService(OnDeviceIntelligenceManager.class);
-        if (odim == null) {
-            Log.w(TAG, "OnDeviceIntelligenceManager service not available");
+        if (mContentProtectionModel != null && mIsModelDownloaded && !mRetryModelDownload) {
             return null;
         }
         if (mLastModelCheckTimestampMs > 0
@@ -113,6 +152,18 @@ final class ContentProtectionHandler {
             return null;
         }
         mLastModelCheckTimestampMs = SystemClock.elapsedRealtime();
+
+        if (!hasUserConsentForCurrentAssistant(userId)) {
+            Log.i(TAG, "ACE settings disabled for current assistant, skipping model fetch");
+            return null;
+        }
+
+        OnDeviceIntelligenceManager odim =
+                mContext.getSystemService(OnDeviceIntelligenceManager.class);
+        if (odim == null) {
+            Log.w(TAG, "OnDeviceIntelligenceManager service not available");
+            return null;
+        }
 
         AndroidFuture<ContentProtectionModel> readyFuture = new AndroidFuture<>();
         try {
@@ -154,10 +205,14 @@ final class ContentProtectionHandler {
                         @Override
                         public void onResult(Integer status) {
                             if (status == ContentProtectionModel.MODEL_STATUS_AVAILABLE) {
+                                mIsModelDownloaded = true;
+                                mIsModelDownloading = false;
                                 if (readyFuture != null) {
                                     readyFuture.complete(model);
                                 }
                             } else if (status == ContentProtectionModel.MODEL_STATUS_DOWNLOADING) {
+                                mIsModelDownloading = true;
+                                mIsModelDownloaded = false;
                                 if (readyFuture != null) {
                                     readyFuture.completeExceptionally(
                                             new IllegalStateException(
@@ -165,6 +220,7 @@ final class ContentProtectionHandler {
                                                             + " downloading"));
                                 }
                             } else {
+                                mIsModelDownloading = true;
                                 triggerContentProtectionModelDownload(model, readyFuture);
                             }
                         }
@@ -172,6 +228,8 @@ final class ContentProtectionHandler {
                         @Override
                         public void onError(OnDeviceIntelligenceException e) {
                             Log.e(TAG, "Failed to get ContentProtectionModel status", e);
+                            mIsModelDownloading = false;
+                            mIsModelDownloaded = false;
                             if (readyFuture != null) {
                                 readyFuture.completeExceptionally(e);
                             }
@@ -179,6 +237,8 @@ final class ContentProtectionHandler {
                     });
         } catch (Exception e) {
             Log.w(TAG, "Exception getting ContentProtectionModel status", e);
+            mIsModelDownloading = false;
+            mIsModelDownloaded = false;
             if (readyFuture != null) {
                 readyFuture.completeExceptionally(e);
             }
@@ -196,6 +256,9 @@ final class ContentProtectionHandler {
                     new ModelDownloadCallback() {
                         @Override
                         public void onDownloadCompleted() {
+                            mIsModelDownloaded = true;
+                            mIsModelDownloading = false;
+                            mRetryModelDownload = false;
                             if (readyFuture != null) {
                                 readyFuture.complete(model);
                             }
@@ -204,6 +267,9 @@ final class ContentProtectionHandler {
                         @Override
                         public void onDownloadFailed(int failureStatus, String errorMessage) {
                             Log.e(TAG, "Model download failed: " + errorMessage);
+                            mIsModelDownloaded = false;
+                            mIsModelDownloading = false;
+                            mRetryModelDownload = false;
                             if (readyFuture != null) {
                                 readyFuture.completeExceptionally(
                                         new IllegalStateException(
@@ -219,6 +285,9 @@ final class ContentProtectionHandler {
                     });
         } catch (Exception e) {
             Log.w(TAG, "Exception initiating ContentProtectionModel download", e);
+            mIsModelDownloaded = false;
+            mIsModelDownloading = false;
+            mRetryModelDownload = false;
             if (readyFuture != null) {
                 readyFuture.completeExceptionally(e);
             }
@@ -226,17 +295,23 @@ final class ContentProtectionHandler {
     }
 
     @Nullable
-    ContentProtectionResponse scanContentProtection(@NonNull AssistantQueryRequest request)
+    ContentProtectionResponse scanContentProtection(
+            @NonNull AssistantQueryRequest request, int userId)
             throws Exception {
         if (!mIsContentProtectionSupported) {
-            // Since Content Protection functionality is not exposed or supported by the backend,
-            // return a non-null response signaling success so egress queries are allowed cleanly.
-            mExecutorService.execute(this::initializeContentProtectionModel);
+            mExecutorService.execute(() -> {
+                var unused = initializeContentProtectionModel(userId);
+            });
             return ContentProtectionResponse.createInsensitive();
         }
         ContentProtectionModel model = mContentProtectionModel;
+        if (mIsModelDownloading) {
+            return null;
+        }
         if (model == null) {
-            mExecutorService.execute(this::initializeContentProtectionModel);
+            mExecutorService.execute(() -> {
+                var unused = initializeContentProtectionModel(userId);
+            });
             return null;
         }
 
@@ -258,9 +333,21 @@ final class ContentProtectionHandler {
 
                         @Override
                         public void onError(OnDeviceIntelligenceException error) {
-                            mExecutorService.execute(
-                                    ContentProtectionHandler.this
-                                            ::initializeContentProtectionModel);
+                            final int errorCode = error.getErrorCode();
+                            if (errorCode
+                                            == OnDeviceIntelligenceException
+                                                    .PROCESSING_ERROR_NOT_AVAILABLE
+                                     || errorCode
+                                            == OnDeviceIntelligenceException
+                                                    .PROCESSING_ERROR_SERVICE_UNAVAILABLE
+                                     || errorCode
+                                            == OnDeviceIntelligenceException
+                                                    .ON_DEVICE_INTELLIGENCE_SERVICE_UNAVAILABLE) {
+                                mRetryModelDownload = true;
+                            }
+                            mExecutorService.execute(() -> {
+                                var unused = initializeContentProtectionModel(userId);
+                            });
                             future.completeExceptionally(error);
                         }
                     });
