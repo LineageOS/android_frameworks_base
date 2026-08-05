@@ -132,3 +132,10 @@ flag {
   bug: "514626551"
 }
 
+flag {
+  name: "extract_storage_logic"
+  namespace: "app_widgets"
+  description: "Extracts storage logic from AppWidgetServiceImpl"
+  bug: "539407427"
+}
+
