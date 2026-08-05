@@ -109,77 +109,73 @@ class SceneFrameworkIntegrationTest : SysuiTestCase() {
     private val kosmos = testKosmos()
 
     @Before
-    fun setUp() =
-        kosmos.run {
-            overrideResource(R.bool.config_enable_emergency_call_while_sim_locked, true)
-            whenever(mockTelecomManager.isInCall).thenReturn(false)
-            whenever(emergencyAffordanceManager.needsEmergencyAffordance()).thenReturn(true)
+    fun setUp() = kosmos.run {
+        overrideResource(R.bool.config_enable_emergency_call_while_sim_locked, true)
+        whenever(mockTelecomManager.isInCall).thenReturn(false)
+        whenever(emergencyAffordanceManager.needsEmergencyAffordance()).thenReturn(true)
 
-            fakeMobileConnectionsRepository.isAnySimSecure.value = false
+        fakeMobileConnectionsRepository.isAnySimSecure.value = false
 
-            fakeTelephonyRepository.apply {
-                setHasTelephonyCalling(true)
-                setCallState(TelephonyManager.CALL_STATE_IDLE)
-                setIsInCall(false)
-            }
-
-            sceneContainerStartable.start()
-
-            lockscreenUserActionsViewModel.activateIn(testScope)
-            shadeSceneContentViewModel.activateIn(testScope)
-            shadeUserActionsViewModel.activateIn(testScope)
-            bouncerOverlayContentViewModel.activateIn(testScope)
-            sceneContainerViewModel.activateIn(testScope)
-
-            assertWithMessage("Initial scene key mismatch!")
-                .that(sceneContainerViewModel.currentScene)
-                .isEqualTo(sceneContainerConfig.initialSceneKey)
-            assertWithMessage("Initial scene container visibility mismatch!")
-                .that(sceneContainerViewModel.isVisible)
-                .isTrue()
+        fakeTelephonyRepository.apply {
+            setHasTelephonyCalling(true)
+            setCallState(TelephonyManager.CALL_STATE_IDLE)
+            setIsInCall(false)
         }
+
+        sceneContainerStartable.start()
+
+        lockscreenUserActionsViewModel.activateIn(testScope)
+        shadeSceneContentViewModel.activateIn(testScope)
+        shadeUserActionsViewModel.activateIn(testScope)
+        bouncerOverlayContentViewModel.activateIn(testScope)
+        sceneContainerViewModel.activateIn(testScope)
+
+        assertWithMessage("Initial scene key mismatch!")
+            .that(sceneContainerViewModel.currentScene)
+            .isEqualTo(sceneContainerConfig.initialSceneKey)
+        assertWithMessage("Initial scene container visibility mismatch!")
+            .that(sceneContainerViewModel.isVisible)
+            .isTrue()
+    }
 
     @Test fun startsInLockscreenScene() = kosmos.runTest { assertCurrentScene(Scenes.Lockscreen) }
 
     @Test
-    fun clickLockButtonAndEnterCorrectPin_unlocksDevice() =
-        kosmos.runTest {
-            emulateUserDrivenOverlayTransition(show = Overlays.Bouncer)
+    fun clickLockButtonAndEnterCorrectPin_unlocksDevice() = kosmos.runTest {
+        emulateUserDrivenOverlayTransition(show = Overlays.Bouncer)
 
-            fakeSceneDataSource.pause()
-            enterPin()
-            emulatePendingTransitionProgress(expectedVisible = false)
-            assertCurrentScene(Scenes.Gone)
-            assertOverlaysEmpty()
-        }
-
-    @Test
-    fun swipeUpOnLockscreen_enterCorrectPin_unlocksDevice() =
-        kosmos.runTest {
-            val actions by collectLastValue(kosmos.lockscreenUserActionsViewModel.actions)
-            val upDestinationOverlayKey =
-                (actions?.get(Swipe.Up) as? UserActionResult.ShowOverlay)?.overlay
-            assertThat(upDestinationOverlayKey).isEqualTo(Overlays.Bouncer)
-            emulateUserDrivenOverlayTransition(show = upDestinationOverlayKey)
-
-            fakeSceneDataSource.pause()
-            enterPin()
-            emulatePendingTransitionProgress(expectedVisible = false)
-            assertCurrentScene(Scenes.Gone)
-            assertOverlaysEmpty()
-        }
+        fakeSceneDataSource.pause()
+        enterPin()
+        emulatePendingTransitionProgress(expectedVisible = false)
+        assertCurrentScene(Scenes.Gone)
+        assertOverlaysEmpty()
+    }
 
     @Test
-    fun swipeUpOnLockscreen_withAuthMethodSwipe_dismissesLockscreen() =
-        kosmos.runTest {
-            setAuthMethod(AuthenticationMethodModel.None, enableLockscreen = true)
+    fun swipeUpOnLockscreen_enterCorrectPin_unlocksDevice() = kosmos.runTest {
+        val actions by collectLastValue(kosmos.lockscreenUserActionsViewModel.actions)
+        val upDestinationOverlayKey =
+            (actions?.get(Swipe.Up) as? UserActionResult.ShowOverlay)?.overlay
+        assertThat(upDestinationOverlayKey).isEqualTo(Overlays.Bouncer)
+        emulateUserDrivenOverlayTransition(show = upDestinationOverlayKey)
 
-            val actions by collectLastValue(lockscreenUserActionsViewModel.actions)
-            val upDestinationSceneKey =
-                (actions?.get(Swipe.Up) as? UserActionResult.ChangeScene)?.toScene
-            assertThat(upDestinationSceneKey).isEqualTo(Scenes.Gone)
-            emulateUserDrivenSceneTransition(to = upDestinationSceneKey)
-        }
+        fakeSceneDataSource.pause()
+        enterPin()
+        emulatePendingTransitionProgress(expectedVisible = false)
+        assertCurrentScene(Scenes.Gone)
+        assertOverlaysEmpty()
+    }
+
+    @Test
+    fun swipeUpOnLockscreen_withAuthMethodSwipe_dismissesLockscreen() = kosmos.runTest {
+        setAuthMethod(AuthenticationMethodModel.None, enableLockscreen = true)
+
+        val actions by collectLastValue(lockscreenUserActionsViewModel.actions)
+        val upDestinationSceneKey =
+            (actions?.get(Swipe.Up) as? UserActionResult.ChangeScene)?.toScene
+        assertThat(upDestinationSceneKey).isEqualTo(Scenes.Gone)
+        emulateUserDrivenSceneTransition(to = upDestinationSceneKey)
+    }
 
     @Test
     fun swipeUpOnShadeScene_withAuthMethodSwipe_lockscreenNotDismissed_goesToLockscreen() =
@@ -200,227 +196,210 @@ class SceneFrameworkIntegrationTest : SysuiTestCase() {
         }
 
     @Test
-    fun swipeUpOnShadeScene_withAuthMethodSwipe_lockscreenDismissed_goesToGone() =
-        kosmos.runTest {
-            enableSingleShade()
-            val actions by collectLastValue(shadeUserActionsViewModel.actions)
-            val canSwipeToEnter by collectLastValue(deviceEntryInteractor.canSwipeToEnter)
+    fun swipeUpOnShadeScene_withAuthMethodSwipe_lockscreenDismissed_goesToGone() = kosmos.runTest {
+        enableSingleShade()
+        val actions by collectLastValue(shadeUserActionsViewModel.actions)
+        val canSwipeToEnter by collectLastValue(deviceEntryInteractor.canSwipeToEnter)
 
-            setAuthMethod(AuthenticationMethodModel.None, enableLockscreen = true)
+        setAuthMethod(AuthenticationMethodModel.None, enableLockscreen = true)
 
-            assertThat(canSwipeToEnter).isTrue()
-            assertCurrentScene(Scenes.Lockscreen)
+        assertThat(canSwipeToEnter).isTrue()
+        assertCurrentScene(Scenes.Lockscreen)
 
-            // Emulate a user swipe to dismiss the lockscreen.
-            emulateUserDrivenSceneTransition(to = Scenes.Gone)
-            assertCurrentScene(Scenes.Gone)
+        // Emulate a user swipe to dismiss the lockscreen.
+        emulateUserDrivenSceneTransition(to = Scenes.Gone)
+        assertCurrentScene(Scenes.Gone)
 
-            // Emulate a user swipe to the shade scene.
-            emulateUserDrivenSceneTransition(to = Scenes.Shade)
-            assertCurrentScene(Scenes.Shade)
+        // Emulate a user swipe to the shade scene.
+        emulateUserDrivenSceneTransition(to = Scenes.Shade)
+        assertCurrentScene(Scenes.Shade)
 
-            val upDestinationSceneKey =
-                (actions?.get(Swipe.Up) as? UserActionResult.ChangeScene)?.toScene
-            assertThat(upDestinationSceneKey).isEqualTo(Scenes.Gone)
-            emulateUserDrivenSceneTransition(to = Scenes.Gone)
-        }
-
-    @Test
-    fun withAuthMethodNone_deviceWakeUp_skipsLockscreen() =
-        kosmos.runTest {
-            setAuthMethod(AuthenticationMethodModel.None, enableLockscreen = false)
-            putDeviceToSleep()
-            assertCurrentScene(Scenes.Lockscreen)
-
-            wakeUpDevice()
-            assertCurrentScene(Scenes.Gone)
-        }
+        val upDestinationSceneKey =
+            (actions?.get(Swipe.Up) as? UserActionResult.ChangeScene)?.toScene
+        assertThat(upDestinationSceneKey).isEqualTo(Scenes.Gone)
+        emulateUserDrivenSceneTransition(to = Scenes.Gone)
+    }
 
     @Test
-    fun withAuthMethodSwipe_deviceWakeUp_doesNotSkipLockscreen() =
-        kosmos.runTest {
-            setAuthMethod(AuthenticationMethodModel.None, enableLockscreen = true)
-            putDeviceToSleep()
-            assertCurrentScene(Scenes.Lockscreen)
+    fun withAuthMethodNone_deviceWakeUp_skipsLockscreen() = kosmos.runTest {
+        setAuthMethod(AuthenticationMethodModel.None, enableLockscreen = false)
+        putDeviceToSleep()
+        assertCurrentScene(Scenes.Lockscreen)
 
-            wakeUpDevice()
-            assertCurrentScene(Scenes.Lockscreen)
-        }
-
-    @Test
-    fun lockDeviceLocksDevice() =
-        kosmos.runTest {
-            unlockDevice()
-            assertCurrentScene(Scenes.Gone)
-
-            lockDevice()
-            assertCurrentScene(Scenes.Lockscreen)
-        }
+        wakeUpDevice()
+        assertCurrentScene(Scenes.Gone)
+    }
 
     @Test
-    fun deviceGoesToSleep_switchesToLockscreen() =
-        kosmos.runTest {
-            unlockDevice()
-            assertCurrentScene(Scenes.Gone)
+    fun withAuthMethodSwipe_deviceWakeUp_doesNotSkipLockscreen() = kosmos.runTest {
+        setAuthMethod(AuthenticationMethodModel.None, enableLockscreen = true)
+        putDeviceToSleep()
+        assertCurrentScene(Scenes.Lockscreen)
 
-            putDeviceToSleep()
-            assertCurrentScene(Scenes.Lockscreen)
-        }
-
-    @Test
-    fun deviceGoesToSleep_wakeUp_unlock() =
-        kosmos.runTest {
-            unlockDevice()
-            assertCurrentScene(Scenes.Gone)
-            putDeviceToSleep()
-            assertCurrentScene(Scenes.Lockscreen)
-            wakeUpDevice()
-            assertCurrentScene(Scenes.Lockscreen)
-
-            // set UI state to match view-model
-            transitionState.value = ObservableTransitionState.Idle(Scenes.Lockscreen)
-            unlockDevice()
-            assertCurrentScene(Scenes.Gone)
-        }
+        wakeUpDevice()
+        assertCurrentScene(Scenes.Lockscreen)
+    }
 
     @Test
-    fun swipeUpOnLockscreenWhileUnlocked_dismissesLockscreen() =
-        kosmos.runTest {
-            unlockDevice()
-            val actions by collectLastValue(lockscreenUserActionsViewModel.actions)
-            val upDestinationSceneKey =
-                (actions?.get(Swipe.Up) as? UserActionResult.ChangeScene)?.toScene
-            assertThat(upDestinationSceneKey).isEqualTo(Scenes.Gone)
-        }
+    fun lockDeviceLocksDevice() = kosmos.runTest {
+        unlockDevice()
+        assertCurrentScene(Scenes.Gone)
+
+        lockDevice()
+        assertCurrentScene(Scenes.Lockscreen)
+    }
 
     @Test
-    fun deviceGoesToSleep_withLockTimeout_staysOnLockscreen() =
-        kosmos.runTest {
-            unlockDevice()
-            assertCurrentScene(Scenes.Gone)
-            putDeviceToSleep()
-            assertCurrentScene(Scenes.Lockscreen)
+    fun deviceGoesToSleep_switchesToLockscreen() = kosmos.runTest {
+        unlockDevice()
+        assertCurrentScene(Scenes.Gone)
 
-            // Pretend like the timeout elapsed and now lock the device.
-            lockDevice()
-            assertCurrentScene(Scenes.Lockscreen)
-        }
+        putDeviceToSleep()
+        assertCurrentScene(Scenes.Lockscreen)
+    }
 
     @Test
-    fun dismissingIme_whileOnPasswordBouncer_navigatesToLockscreen() =
-        kosmos.runTest {
-            setAuthMethod(AuthenticationMethodModel.Password)
-            val actions by collectLastValue(lockscreenUserActionsViewModel.actions)
-            val upDestinationOverlayKey =
-                (actions?.get(Swipe.Up) as? UserActionResult.ShowOverlay)?.overlay
-            assertThat(upDestinationOverlayKey).isEqualTo(Overlays.Bouncer)
-            emulateUserDrivenOverlayTransition(show = upDestinationOverlayKey)
+    fun deviceGoesToSleep_wakeUp_unlock() = kosmos.runTest {
+        unlockDevice()
+        assertCurrentScene(Scenes.Gone)
+        putDeviceToSleep()
+        assertCurrentScene(Scenes.Lockscreen)
+        wakeUpDevice()
+        assertCurrentScene(Scenes.Lockscreen)
 
-            fakeSceneDataSource.pause()
-            dismissIme()
-
-            emulatePendingTransitionProgress()
-            assertCurrentScene(Scenes.Lockscreen)
-        }
+        // set UI state to match view-model
+        transitionState.value = ObservableTransitionState.Idle(Scenes.Lockscreen)
+        unlockDevice()
+        assertCurrentScene(Scenes.Gone)
+    }
 
     @Test
-    fun bouncerActionButtonClick_opensEmergencyServicesDialer() =
-        kosmos.runTest {
-            setAuthMethod(AuthenticationMethodModel.Password)
-            val actions by collectLastValue(lockscreenUserActionsViewModel.actions)
-            val upDestinationOverlayKey =
-                (actions?.get(Swipe.Up) as? UserActionResult.ShowOverlay)?.overlay
-            assertThat(upDestinationOverlayKey).isEqualTo(Overlays.Bouncer)
-            emulateUserDrivenOverlayTransition(show = upDestinationOverlayKey)
-
-            val bouncerActionButton = bouncerOverlayContentViewModel.actionButton
-            assertWithMessage("Bouncer action button not visible")
-                .that(bouncerActionButton)
-                .isNotNull()
-            kosmos.bouncerOverlayContentViewModel.onActionButtonClicked(bouncerActionButton!!)
-
-            // TODO(b/369765704): Assert that an activity was started once we use ActivityStarter.
-        }
+    fun swipeUpOnLockscreenWhileUnlocked_dismissesLockscreen() = kosmos.runTest {
+        unlockDevice()
+        val actions by collectLastValue(lockscreenUserActionsViewModel.actions)
+        val upDestinationSceneKey =
+            (actions?.get(Swipe.Up) as? UserActionResult.ChangeScene)?.toScene
+        assertThat(upDestinationSceneKey).isEqualTo(Scenes.Gone)
+    }
 
     @Test
-    fun bouncerActionButtonClick_duringCall_returnsToCall() =
-        kosmos.runTest {
-            setAuthMethod(AuthenticationMethodModel.Password)
-            startPhoneCall()
-            val actions by collectLastValue(lockscreenUserActionsViewModel.actions)
-            val upDestinationOverlayKey =
-                (actions?.get(Swipe.Up) as? UserActionResult.ShowOverlay)?.overlay
-            assertThat(upDestinationOverlayKey).isEqualTo(Overlays.Bouncer)
-            emulateUserDrivenOverlayTransition(show = upDestinationOverlayKey)
+    fun deviceGoesToSleep_withLockTimeout_staysOnLockscreen() = kosmos.runTest {
+        unlockDevice()
+        assertCurrentScene(Scenes.Gone)
+        putDeviceToSleep()
+        assertCurrentScene(Scenes.Lockscreen)
 
-            val bouncerActionButton = bouncerOverlayContentViewModel.actionButton
-            assertWithMessage("Bouncer action button not visible during call")
-                .that(bouncerActionButton)
-                .isNotNull()
-            kosmos.bouncerOverlayContentViewModel.onActionButtonClicked(bouncerActionButton!!)
-
-            verifyCurrent(mockTelecomManager).showInCallScreen(any())
-        }
+        // Pretend like the timeout elapsed and now lock the device.
+        lockDevice()
+        assertCurrentScene(Scenes.Lockscreen)
+    }
 
     @Test
-    fun showBouncer_whenLockedSimIntroduced() =
-        kosmos.runTest {
-            setAuthMethod(AuthenticationMethodModel.None)
-            introduceLockedSim()
-            assertCurrentOverlay(Overlays.Bouncer)
-        }
+    fun dismissingIme_whileOnPasswordBouncer_navigatesToLockscreen() = kosmos.runTest {
+        setAuthMethod(AuthenticationMethodModel.Password)
+        val actions by collectLastValue(lockscreenUserActionsViewModel.actions)
+        val upDestinationOverlayKey =
+            (actions?.get(Swipe.Up) as? UserActionResult.ShowOverlay)?.overlay
+        assertThat(upDestinationOverlayKey).isEqualTo(Overlays.Bouncer)
+        emulateUserDrivenOverlayTransition(show = upDestinationOverlayKey)
+
+        fakeSceneDataSource.pause()
+        dismissIme()
+
+        emulatePendingTransitionProgress()
+        assertCurrentScene(Scenes.Lockscreen)
+    }
 
     @Test
-    fun goesToGone_whenSimUnlocked_whileDeviceUnlocked() =
-        kosmos.runTest {
-            fakeSceneDataSource.pause()
-            introduceLockedSim()
-            emulatePendingTransitionProgress()
-            enterSimPin(
-                authMethodAfterSimUnlock = AuthenticationMethodModel.None,
-                enableLockscreen = false,
-            )
+    fun bouncerActionButtonClick_opensEmergencyServicesDialer() = kosmos.runTest {
+        setAuthMethod(AuthenticationMethodModel.Password)
+        val actions by collectLastValue(lockscreenUserActionsViewModel.actions)
+        val upDestinationOverlayKey =
+            (actions?.get(Swipe.Up) as? UserActionResult.ShowOverlay)?.overlay
+        assertThat(upDestinationOverlayKey).isEqualTo(Overlays.Bouncer)
+        emulateUserDrivenOverlayTransition(show = upDestinationOverlayKey)
 
-            assertCurrentScene(Scenes.Gone)
-        }
+        val bouncerActionButton = bouncerOverlayContentViewModel.actionButton
+        assertWithMessage("Bouncer action button not visible").that(bouncerActionButton).isNotNull()
+        kosmos.bouncerOverlayContentViewModel.onActionButtonClicked(bouncerActionButton!!)
 
-    @Test
-    fun showLockscreen_whenSimUnlocked_whileDeviceLocked() =
-        kosmos.runTest {
-            fakeSceneDataSource.pause()
-            introduceLockedSim()
-            emulatePendingTransitionProgress()
-            enterSimPin(authMethodAfterSimUnlock = AuthenticationMethodModel.Pin)
-            assertCurrentScene(Scenes.Lockscreen)
-        }
+        // TODO(b/369765704): Assert that an activity was started once we use ActivityStarter.
+    }
 
     @Test
-    fun swipeDownOnLockscreen_goesToShade() =
-        kosmos.runTest {
-            assertCurrentScene(Scenes.Lockscreen)
-            val actions by collectLastValue(lockscreenUserActionsViewModel.actions)
-            val downDestinationSceneKey =
-                (actions?.get(Swipe.Down) as? UserActionResult.ChangeScene)?.toScene
-            assertThat(downDestinationSceneKey).isEqualTo(Scenes.Shade)
-            emulateUserDrivenSceneTransition(to = downDestinationSceneKey)
-            assertCurrentScene(Scenes.Shade)
-        }
+    fun bouncerActionButtonClick_duringCall_returnsToCall() = kosmos.runTest {
+        setAuthMethod(AuthenticationMethodModel.Password)
+        startPhoneCall()
+        val actions by collectLastValue(lockscreenUserActionsViewModel.actions)
+        val upDestinationOverlayKey =
+            (actions?.get(Swipe.Up) as? UserActionResult.ShowOverlay)?.overlay
+        assertThat(upDestinationOverlayKey).isEqualTo(Overlays.Bouncer)
+        emulateUserDrivenOverlayTransition(show = upDestinationOverlayKey)
+
+        val bouncerActionButton = bouncerOverlayContentViewModel.actionButton
+        assertWithMessage("Bouncer action button not visible during call")
+            .that(bouncerActionButton)
+            .isNotNull()
+        kosmos.bouncerOverlayContentViewModel.onActionButtonClicked(bouncerActionButton!!)
+
+        verifyCurrent(mockTelecomManager).showInCallScreen(any())
+    }
 
     @Test
-    fun swipeDownOnShade_goesToQuickSettings() =
-        kosmos.runTest {
-            // The transition to Scenes.QuickSettings is only available in Single shade mode.
-            assumeTrue(shadeMode is ShadeMode.Single)
+    fun showBouncer_whenLockedSimIntroduced() = kosmos.runTest {
+        setAuthMethod(AuthenticationMethodModel.None)
+        introduceLockedSim()
+        assertCurrentOverlay(Overlays.Bouncer)
+    }
 
-            emulateUserDrivenSceneTransition(to = Scenes.Shade)
-            assertCurrentScene(Scenes.Shade)
-            val actions by collectLastValue(shadeUserActionsViewModel.actions)
-            val downDestinationSceneKey =
-                (actions?.get(Swipe.Down) as? UserActionResult.ChangeScene)?.toScene
-            assertThat(downDestinationSceneKey).isEqualTo(Scenes.QuickSettings)
-            emulateUserDrivenSceneTransition(to = downDestinationSceneKey)
-            assertCurrentScene(Scenes.QuickSettings)
-        }
+    @Test
+    fun goesToGone_whenSimUnlocked_whileDeviceUnlocked() = kosmos.runTest {
+        fakeSceneDataSource.pause()
+        introduceLockedSim()
+        emulatePendingTransitionProgress()
+        enterSimPin(
+            authMethodAfterSimUnlock = AuthenticationMethodModel.None,
+            enableLockscreen = false,
+        )
+
+        assertCurrentScene(Scenes.Gone)
+    }
+
+    @Test
+    fun showLockscreen_whenSimUnlocked_whileDeviceLocked() = kosmos.runTest {
+        fakeSceneDataSource.pause()
+        introduceLockedSim()
+        emulatePendingTransitionProgress()
+        enterSimPin(authMethodAfterSimUnlock = AuthenticationMethodModel.Pin)
+        assertCurrentScene(Scenes.Lockscreen)
+    }
+
+    @Test
+    fun swipeDownOnLockscreen_goesToShade() = kosmos.runTest {
+        assertCurrentScene(Scenes.Lockscreen)
+        val actions by collectLastValue(lockscreenUserActionsViewModel.actions)
+        val downDestinationSceneKey =
+            (actions?.get(Swipe.Down) as? UserActionResult.ChangeScene)?.toScene
+        assertThat(downDestinationSceneKey).isEqualTo(Scenes.Shade)
+        emulateUserDrivenSceneTransition(to = downDestinationSceneKey)
+        assertCurrentScene(Scenes.Shade)
+    }
+
+    @Test
+    fun swipeDownOnShade_goesToQuickSettings() = kosmos.runTest {
+        enableSingleShade()
+        // The transition to Scenes.QuickSettings is only available in Single shade mode.
+        assumeTrue(shadeMode is ShadeMode.Single)
+
+        emulateUserDrivenSceneTransition(to = Scenes.Shade)
+        assertCurrentScene(Scenes.Shade)
+        val actions by collectLastValue(shadeUserActionsViewModel.actions)
+        val downDestinationSceneKey =
+            (actions?.get(Swipe.Down) as? UserActionResult.ChangeScene)?.toScene
+        assertThat(downDestinationSceneKey).isEqualTo(Scenes.QuickSettings)
+        emulateUserDrivenSceneTransition(to = downDestinationSceneKey)
+        assertCurrentScene(Scenes.QuickSettings)
+    }
 
     /**
      * Asserts that the current scene in the view-model matches what's expected.
