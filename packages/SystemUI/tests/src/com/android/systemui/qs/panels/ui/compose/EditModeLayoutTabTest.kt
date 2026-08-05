@@ -43,6 +43,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.theme.PlatformTheme
 import com.android.internal.logging.uiEventLoggerFake
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.desktop.domain.interactor.enableUsingDesktopStatusBar
@@ -66,8 +67,8 @@ import com.android.systemui.qs.panels.ui.metrics.QSLayoutEvent
 import com.android.systemui.qs.panels.ui.model.EditModeTab
 import com.android.systemui.qs.panels.ui.viewmodel.editModeViewModel
 import com.android.systemui.res.R
-import com.android.systemui.shade.domain.interactor.fakeShadeModeInteractor
-import com.android.systemui.shade.shared.model.ShadeMode
+import com.android.systemui.shade.domain.interactor.enableDualShade
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.testKosmos
 import com.google.android.msdl.data.model.MSDLToken
 import com.google.common.truth.Truth.assertThat
@@ -117,68 +118,66 @@ class EditModeLayoutTabTest : SysuiTestCase() {
     }
 
     @Test
-    fun doubleTapToMove_shouldMove() =
-        kosmos.runTest {
-            fakeShadeModeInteractor.shadeMode = ShadeMode.Single
-            val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
-            qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
+    fun doubleTapToMove_shouldMove() = kosmos.runTest {
+        enableSingleShade()
+        val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
+        qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
 
-            composeRule.setLayoutTabContent()
+        composeRule.setLayoutTabContent()
 
-            // Assert components are displayed in default order
-            kosmos.assertShadeComponents(isDualShade = false, defaultOrdering)
+        // Assert components are displayed in default order
+        assertShadeComponents(isDualShade = false, defaultOrdering)
 
-            // Double tap Brightness
-            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).performTouchInput {
-                doubleClick()
-            }
-
-            // Tap Media
-            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(MEDIA)).performClick()
-
-            // Assert ordering changed
-            val expectedOrdering = QsShadeComponentOrdering(listOf(MEDIA, BRIGHTNESS, TILES_GRID))
-            kosmos.assertShadeComponents(isDualShade = false, expectedOrdering)
-
-            // Assert event was logged
-            assertUiEventsLogs(BRIGHTNESS, 1)
+        // Double tap Brightness
+        composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).performTouchInput {
+            doubleClick()
         }
 
+        // Tap Media
+        composeRule.onNodeWithTag(qsShadeComponentsToTestTag(MEDIA)).performClick()
+
+        // Assert ordering changed
+        val expectedOrdering = QsShadeComponentOrdering(listOf(MEDIA, BRIGHTNESS, TILES_GRID))
+        assertShadeComponents(isDualShade = false, expectedOrdering)
+
+        // Assert event was logged
+        assertUiEventsLogs(BRIGHTNESS, 1)
+    }
+
     @Test
-    fun doubleTapToMove_cancelByTappingSame_shouldNotMove() =
-        kosmos.runTest {
-            fakeShadeModeInteractor.shadeMode = ShadeMode.Single
-            val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
-            qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
+    fun doubleTapToMove_cancelByTappingSame_shouldNotMove() = kosmos.runTest {
+        enableSingleShade()
+        val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
+        qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
 
-            composeRule.setLayoutTabContent()
+        composeRule.setLayoutTabContent()
 
-            // Double tap Brightness
-            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).performTouchInput {
-                doubleClick()
-            }
-
-            // Tap Brightness again
-            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).performClick()
-
-            // Assert ordering did not change
-            kosmos.assertShadeComponents(isDualShade = false, defaultOrdering)
-
-            // Assert event was not logged
-            assertNoUiEventsLogs()
+        // Double tap Brightness
+        composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).performTouchInput {
+            doubleClick()
         }
 
-    @Test
-    fun draggedComponent_singleShade_shouldMove() =
-        kosmos.runTest {
-            dragBrightnessOneBelowAndAssert(
-                isDualShade = false,
-                defaultOrdering = QsShadeComponentOrdering(BRIGHTNESS, TILES_GRID, MEDIA),
-                expectedOrdering = QsShadeComponentOrdering(TILES_GRID, BRIGHTNESS, MEDIA),
-            )
-        }
+        // Tap Brightness again
+        composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).performClick()
+
+        // Assert ordering did not change
+        assertShadeComponents(isDualShade = false, defaultOrdering)
+
+        // Assert event was not logged
+        assertNoUiEventsLogs()
+    }
 
     @Test
+    fun draggedComponent_singleShade_shouldMove() = kosmos.runTest {
+        dragBrightnessOneBelowAndAssert(
+            isDualShade = false,
+            defaultOrdering = QsShadeComponentOrdering(BRIGHTNESS, TILES_GRID, MEDIA),
+            expectedOrdering = QsShadeComponentOrdering(TILES_GRID, BRIGHTNESS, MEDIA),
+        )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DUAL_SHADE)
     fun draggedComponent_dualShade_shouldMove() {
         kosmos.runTest {
             dragBrightnessOneBelowAndAssert(
@@ -193,9 +192,9 @@ class EditModeLayoutTabTest : SysuiTestCase() {
     @Test
     fun customA11yActions_dependOnPlacementMode() {
         kosmos.runTest {
-            fakeShadeModeInteractor.shadeMode = ShadeMode.Single
+            enableSingleShade()
             val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
-            kosmos.qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
+            qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
 
             composeRule.setLayoutTabContent()
 
@@ -237,7 +236,7 @@ class EditModeLayoutTabTest : SysuiTestCase() {
     @Test
     fun keyboard_mToMove_enterToPlace_shouldMove() {
         kosmos.runTest {
-            fakeShadeModeInteractor.shadeMode = ShadeMode.Single
+            enableSingleShade()
             val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
             qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
 
@@ -261,7 +260,7 @@ class EditModeLayoutTabTest : SysuiTestCase() {
 
             // Assert ordering changed
             val expectedOrdering = QsShadeComponentOrdering(listOf(MEDIA, BRIGHTNESS, TILES_GRID))
-            kosmos.assertShadeComponents(isDualShade = false, expectedOrdering)
+            assertShadeComponents(isDualShade = false, expectedOrdering)
 
             // Assert event was logged
             assertUiEventsLogs(BRIGHTNESS, 1)
@@ -271,7 +270,7 @@ class EditModeLayoutTabTest : SysuiTestCase() {
     @Test
     fun keyboard_mToMove_cancelByPressingMAgain_shouldNotMove() {
         kosmos.runTest {
-            fakeShadeModeInteractor.shadeMode = ShadeMode.Single
+            enableSingleShade()
             val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
             qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
 
@@ -299,7 +298,7 @@ class EditModeLayoutTabTest : SysuiTestCase() {
             }
 
             // Assert ordering did not change
-            kosmos.assertShadeComponents(isDualShade = false, defaultOrdering)
+            assertShadeComponents(isDualShade = false, defaultOrdering)
 
             // Assert event was not logged
             assertNoUiEventsLogs()
@@ -309,7 +308,7 @@ class EditModeLayoutTabTest : SysuiTestCase() {
     @Test
     fun layoutTab_whenDesktopStatusBarEnabled_isNotVisible() {
         kosmos.runTest {
-            fakeShadeModeInteractor.shadeMode = ShadeMode.Single
+            enableSingleShade()
 
             // Enable desktop status bar
             enableUsingDesktopStatusBar()
@@ -328,12 +327,7 @@ class EditModeLayoutTabTest : SysuiTestCase() {
         defaultOrdering: QsShadeComponentOrdering,
         expectedOrdering: QsShadeComponentOrdering,
     ) {
-        fakeShadeModeInteractor.shadeMode =
-            if (isDualShade) {
-                ShadeMode.Dual
-            } else {
-                ShadeMode.Single
-            }
+        if (isDualShade) enableDualShade() else enableSingleShade()
         composeRule.setLayoutTabContent()
 
         // Assert components are displayed in default order
