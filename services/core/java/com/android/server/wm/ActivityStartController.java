@@ -178,9 +178,9 @@ public class ActivityStartController {
 
         final ActivityOptions options = ActivityOptions.makeBasic();
         options.setLaunchWindowingMode(WINDOWING_MODE_FULLSCREEN);
-        if (!ActivityRecord.isResolverActivity(aInfo.name)) {
-            // The resolver activity shouldn't be put in root home task because when the
-            // foreground is standard type activity, the resolver activity should be put on the
+        if (!ActivityRecord.isResolverOrForwarderActivity(aInfo.name)) {
+            // Resolver and forwarder activities shouldn't be put in root home task because when the
+            // foreground is standard type activity, they should be put on the
             // top of current foreground instead of bring root home task to front.
             options.setLaunchActivityType(ACTIVITY_TYPE_HOME);
         }
