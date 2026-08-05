@@ -19,18 +19,19 @@ package com.android.server.wm;
 import static android.app.WindowConfiguration.windowingModeToString;
 
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_TASKS_LAUNCH_PARAMS;
+import static com.android.server.wm.DisplayLaunchRule.Result.STATUS_UNRESOLVED;
 
 import android.annotation.NonNull;
 
 import com.android.internal.protolog.ProtoLog;
 
-/**
- * Calculates display and params for activity launches by the registered rules.
- *
- * TODO(b/424359358): Implement rules registration and evaluation.
- */
+import java.util.ArrayList;
+import java.util.List;
+
+/** Calculates display and params for activity launches by the registered rules. */
 class LaunchParamsControllerV2 {
     private final ActivityTaskManagerService mService;
+    private final List<DisplayLaunchRule> mDisplayRules = new ArrayList<>();
 
     LaunchParamsControllerV2(@NonNull ActivityTaskManagerService service) {
         mService = service;
@@ -44,16 +45,34 @@ class LaunchParamsControllerV2 {
         // TODO(b/424359358): Register default launch rules.
     }
 
+    /** Replaces the registered display rules. */
+    void setDisplayRules(@NonNull List<DisplayLaunchRule> displayRules) {
+        mDisplayRules.clear();
+        mDisplayRules.addAll(displayRules);
+    }
+
     /** Calculates display area. */
     @NonNull
     TaskDisplayArea calculateDisplay(@NonNull LaunchArgs args) {
-        // TODO(b/424359358): Implement display calculation.
-        final TaskDisplayArea tda = mService.mRootWindowContainer.getDefaultTaskDisplayArea();
-        final String tdaSource = "default-task-display-area";
+        DisplayLaunchRule.Result currentResult =
+                new DisplayLaunchRule.Result(null, "init", STATUS_UNRESOLVED);
+        for (int i = 0; i < mDisplayRules.size(); i++) {
+            final DisplayLaunchRule rule = mDisplayRules.get(i);
+            currentResult = rule.evaluate(args, currentResult);
+            if (currentResult.isFinal()) {
+                break;
+            }
+        }
+
+        final DisplayLaunchRule.Result finalResult = currentResult.applyFallbackIfNeeded(
+                mService.mRootWindowContainer::getDefaultTaskDisplayArea,
+                "default-task-display-area");
         ProtoLog.v(WM_DEBUG_TASKS_LAUNCH_PARAMS, "calculateDisplay resolved tda="
                         + "%s (mode=%s, display-id=%d) via source '%s' for reason '%s'",
-                tda, windowingModeToString(tda.getWindowingMode()), tda.getDisplayId(),
-                tdaSource, args.reason());
-        return tda;
+                finalResult.taskDisplayArea(),
+                windowingModeToString(finalResult.taskDisplayArea().getWindowingMode()),
+                finalResult.taskDisplayArea().getDisplayId(),
+                finalResult.reason(), args.reason());
+        return finalResult.taskDisplayArea();
     }
 }
