@@ -244,7 +244,15 @@ class DisplayUpdater implements MultiDisplayListener {
 
                 display.onDisplayInfoUpdated(newDisplayInfo);
                 mRootWindowContainer.setShouldShowSystemDecorationsForNewDisplay(display);
-                if (display.isSystemDecorationsSupported()) {
+                // Even when isSystemDecorationsSupported() is false, a display may support Home
+                // (e.g. virtual displays created with setHomeSupported(true)). Calling
+                // startSystemDecorations starts Home and notifies DisplayPolicy, which internally
+                // checks isHomeSupported to start Wallpaper on secondary displays while checking
+                // isSystemDecorationsSupported to start status/navigation bars.
+                // TODO(b/540361838): Clean up DisplayPolicy#notifyDisplayAddSystemDecorations and
+                // RootWindowContainer#startSystemDecorations so Home and Wallpaper initialization
+                // are cleanly decoupled from system decorations support.
+                if (display.isSystemDecorationsSupported() || display.isHomeSupported()) {
                     mRootWindowContainer.startSystemDecorations(
                             display, /* reason= */ "displayAdded");
                 }
@@ -264,7 +272,8 @@ class DisplayUpdater implements MultiDisplayListener {
                 final int disconnectReparentDisplayId = handleReparentOnChangeIfNeeded(transition,
                         displayContent, newDisplayInfo);
 
-                final boolean wasSysDecorsSupported = displayContent.isSystemDecorationsSupported();
+                final boolean wasSysDecorsSupported = displayContent.isSystemDecorationsSupported()
+                        || displayContent.isHomeSupported();
                 displayContent.onDisplayInfoUpdated(newDisplayInfo);
                 // Only set the initial shouldShowSystemDecors value for new displays that haven't
                 // started system decorations yet. Calling this unconditionally on every display
@@ -274,7 +283,8 @@ class DisplayUpdater implements MultiDisplayListener {
                     mRootWindowContainer.setShouldShowSystemDecorationsForNewDisplay(
                             displayContent);
                 }
-                final boolean isSysDecorsSupported = displayContent.isSystemDecorationsSupported();
+                final boolean isSysDecorsSupported = displayContent.isSystemDecorationsSupported()
+                        || displayContent.isHomeSupported();
                 // Some other component (e.g. Launcher or SystemUI) may have reactively created the
                 // DisplayContent before DisplayUpdater processes the display addition (e.g. via
                 // attachWindowContextToDisplayArea). In this case, the display already exists when
