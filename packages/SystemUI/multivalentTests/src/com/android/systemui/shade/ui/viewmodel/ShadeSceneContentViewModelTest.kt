@@ -35,7 +35,6 @@ import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useStandardTestDispatcher
-import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.remedia.data.repository.mediaPipelineRepository
@@ -52,6 +51,7 @@ import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.disableflags.data.repository.fakeDisableFlagsRepository
 import com.android.systemui.testKosmos
+import com.android.systemui.testKosmosNew
 import com.android.systemui.unfold.fakeUnfoldTransitionProgressProvider
 import com.android.systemui.window.data.repository.fakeWindowRootViewBlurRepository
 import com.google.common.truth.Truth.assertThat
@@ -68,10 +68,11 @@ import org.junit.runner.RunWith
 @EnableSceneContainer
 class ShadeSceneContentViewModelTest : SysuiTestCase() {
 
-    private val kosmos = testKosmos().useUnconfinedTestDispatcher()
+    private val kosmos = testKosmosNew()
 
-    private val Kosmos.underTest: ShadeSceneContentViewModel by
-        Kosmos.Fixture { shadeSceneContentViewModel }
+    private val Kosmos.underTest: ShadeSceneContentViewModel by Kosmos.Fixture {
+        shadeSceneContentViewModel
+    }
 
     @Before
     fun setUp() {
@@ -82,83 +83,78 @@ class ShadeSceneContentViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun addAndRemoveMedia_mediaVisibilityIsUpdated() =
-        kosmos.runTest {
-            enableSingleShade()
-            val userMedia = MediaData(active = true)
+    fun addAndRemoveMedia_mediaVisibilityIsUpdated() = kosmos.runTest {
+        enableSingleShade()
+        val userMedia = MediaData(active = true)
 
-            assertThat(underTest.showMedia).isFalse()
+        assertThat(underTest.showMedia).isFalse()
 
-            mediaPipelineRepository.addCurrentUserMediaEntry(userMedia)
+        mediaPipelineRepository.addCurrentUserMediaEntry(userMedia)
 
-            assertThat(underTest.showMedia).isTrue()
+        assertThat(underTest.showMedia).isTrue()
 
-            mediaPipelineRepository.removeCurrentUserMediaEntry(userMedia.instanceId)
+        mediaPipelineRepository.removeCurrentUserMediaEntry(userMedia.instanceId)
 
-            assertThat(underTest.showMedia).isFalse()
-        }
+        assertThat(underTest.showMedia).isFalse()
+    }
 
     @Test
     @DisableFlags(FLAG_DUAL_SHADE)
-    fun shadeMode_dualShadeFlagOff() =
-        kosmos.runTest {
-            enableSplitShade()
-            assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Split)
+    fun shadeMode_dualShadeFlagOff() = kosmos.runTest {
+        enableSplitShade()
+        assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Split)
 
-            enableSingleShade()
-            assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Single)
-        }
-
-    @Test
-    @EnableFlags(FLAG_DUAL_SHADE)
-    fun shadeMode_dualShadeFlagOn() =
-        kosmos.runTest {
-            enableDualShade()
-            assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Dual)
-
-            enableSingleShade()
-            assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Single)
-        }
+        enableSingleShade()
+        assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Single)
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun shadeModeChange_dualOnLockscreen_switchToOverlay() =
-        kosmos.runTest {
-            setDeviceEntered(false)
-            val scene by collectLastValue(sceneInteractor.currentScene)
-            val overlays by collectLastValue(sceneInteractor.currentOverlays)
+    fun shadeMode_dualShadeFlagOn() = kosmos.runTest {
+        enableDualShade()
+        assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Dual)
 
-            enableSingleShade()
-
-            shadeInteractor.expandNotificationsShade("test")
-            assertThat(scene).isEqualTo(Scenes.Shade)
-            assertThat(overlays).isEmpty()
-
-            enableDualShade()
-
-            assertThat(scene).isEqualTo(Scenes.Lockscreen)
-            assertThat(overlays).containsExactly(Overlays.NotificationsShade)
-        }
+        enableSingleShade()
+        assertThat(underTest.shadeMode).isEqualTo(ShadeMode.Single)
+    }
 
     @Test
     @EnableFlags(FLAG_DUAL_SHADE)
-    fun shadeModeChange_dualOnGone_switchToOverlay() =
-        kosmos.runTest {
-            setDeviceEntered(true)
-            val scene by collectLastValue(sceneInteractor.currentScene)
-            val overlays by collectLastValue(sceneInteractor.currentOverlays)
+    fun shadeModeChange_dualOnLockscreen_switchToOverlay() = kosmos.runTest {
+        setDeviceEntered(false)
+        val scene by collectLastValue(sceneInteractor.currentScene)
+        val overlays by collectLastValue(sceneInteractor.currentOverlays)
 
-            enableSingleShade()
+        enableSingleShade()
 
-            shadeInteractor.expandNotificationsShade("test")
-            assertThat(scene).isEqualTo(Scenes.Shade)
-            assertThat(overlays).isEmpty()
+        shadeInteractor.expandNotificationsShade("test")
+        assertThat(scene).isEqualTo(Scenes.Shade)
+        assertThat(overlays).isEmpty()
 
-            enableDualShade()
+        enableDualShade()
 
-            assertThat(scene).isEqualTo(Scenes.Gone)
-            assertThat(overlays).containsExactly(Overlays.NotificationsShade)
-        }
+        assertThat(scene).isEqualTo(Scenes.Lockscreen)
+        assertThat(overlays).containsExactly(Overlays.NotificationsShade)
+    }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun shadeModeChange_dualOnGone_switchToOverlay() = kosmos.runTest {
+        setDeviceEntered(true)
+        val scene by collectLastValue(sceneInteractor.currentScene)
+        val overlays by collectLastValue(sceneInteractor.currentOverlays)
+
+        enableSingleShade()
+
+        shadeInteractor.expandNotificationsShade("test")
+        assertThat(scene).isEqualTo(Scenes.Shade)
+        assertThat(overlays).isEmpty()
+
+        enableDualShade()
+
+        assertThat(scene).isEqualTo(Scenes.Gone)
+        assertThat(overlays).containsExactly(Overlays.NotificationsShade)
+    }
 
     @Test
     fun unfoldTransitionProgress() =
@@ -194,46 +190,42 @@ class ShadeSceneContentViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun disable2QuickSettings_isQsEnabledIsFalse() =
-        kosmos.runTest {
-            assertThat(underTest.isQsEnabled).isTrue()
+    fun disable2QuickSettings_isQsEnabledIsFalse() = kosmos.runTest {
+        assertThat(underTest.isQsEnabled).isTrue()
 
-            fakeDisableFlagsRepository.disableFlags.update {
-                it.copy(disable2 = DISABLE2_QUICK_SETTINGS)
-            }
-
-            assertThat(underTest.isQsEnabled).isFalse()
+        fakeDisableFlagsRepository.disableFlags.update {
+            it.copy(disable2 = DISABLE2_QUICK_SETTINGS)
         }
+
+        assertThat(underTest.isQsEnabled).isFalse()
+    }
 
     @Test
-    fun squishiness() =
-        kosmos.runTest {
-            val squishiness by collectLastValue(tileSquishinessInteractor.squishiness)
+    fun squishiness() = kosmos.runTest {
+        val squishiness by collectLastValue(tileSquishinessInteractor.squishiness)
 
-            underTest.setTileSquishiness(0f)
-            assertThat(squishiness).isWithin(0.0001f).of(0.1f)
+        underTest.setTileSquishiness(0f)
+        assertThat(squishiness).isWithin(0.0001f).of(0.1f)
 
-            underTest.setTileSquishiness(1f)
-            assertThat(squishiness).isEqualTo(1f)
-        }
-
-    @Test
-    fun transparencyEnabled_blurredWallpaperNotSupported_isDisabled() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_supportBlurredWallpaper, false)
-            fakeWindowRootViewBlurRepository.isBlurSupported.value = true
-
-            assertThat(underTest.isTransparencyEnabled).isFalse()
-        }
+        underTest.setTileSquishiness(1f)
+        assertThat(squishiness).isEqualTo(1f)
+    }
 
     @Test
-    fun transparencyEnabled_blurredWallpaperSupported_blurSupported_isEnabled() =
-        kosmos.runTest {
-            overrideResource(R.bool.config_supportBlurredWallpaper, true)
-            fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+    fun transparencyEnabled_blurredWallpaperNotSupported_isDisabled() = kosmos.runTest {
+        overrideResource(R.bool.config_supportBlurredWallpaper, false)
+        fakeWindowRootViewBlurRepository.isBlurSupported.value = true
 
-            assertThat(underTest.isTransparencyEnabled).isTrue()
-        }
+        assertThat(underTest.isTransparencyEnabled).isFalse()
+    }
+
+    @Test
+    fun transparencyEnabled_blurredWallpaperSupported_blurSupported_isEnabled() = kosmos.runTest {
+        overrideResource(R.bool.config_supportBlurredWallpaper, true)
+        fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+
+        assertThat(underTest.isTransparencyEnabled).isTrue()
+    }
 
     @Test
     fun transparencyEnabled_blurredWallpaperSupported_blurUnsupported_isDisabled() =
@@ -318,8 +310,7 @@ class ShadeSceneContentViewModelTest : SysuiTestCase() {
                 override fun freezeAndAnimateToCurrentState() {}
             }
 
-        assertThat(underTest.carouselExpansionTarget(transitionState = transition))
-            .isEqualTo(0f)
+        assertThat(underTest.carouselExpansionTarget(transitionState = transition)).isEqualTo(0f)
     }
 
     @Test
@@ -337,12 +328,12 @@ class ShadeSceneContentViewModelTest : SysuiTestCase() {
                 override fun freezeAndAnimateToCurrentState() {}
             }
 
-        assertThat(underTest.carouselExpansionTarget(transitionState = transition))
-            .isEqualTo(1f)
+        assertThat(underTest.carouselExpansionTarget(transitionState = transition)).isEqualTo(1f)
     }
 
     @Test
     fun carouselExpansionTarget_shadeScene_isOne() = kosmos.runTest {
+        enableSingleShade()
         assertThat(
                 underTest.carouselExpansionTarget(
                     transitionState = TransitionState.Idle(currentScene = Scenes.Shade)
@@ -366,8 +357,7 @@ class ShadeSceneContentViewModelTest : SysuiTestCase() {
                 override fun freezeAndAnimateToCurrentState() {}
             }
 
-        assertThat(underTest.carouselExpansionTarget(transitionState = transition))
-            .isEqualTo(1f)
+        assertThat(underTest.carouselExpansionTarget(transitionState = transition)).isEqualTo(1f)
     }
 
     private fun Kosmos.prepareConfiguration(): Int {

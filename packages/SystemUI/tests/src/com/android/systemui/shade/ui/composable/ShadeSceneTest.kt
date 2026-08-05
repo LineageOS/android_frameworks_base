@@ -82,7 +82,9 @@ class ShadeSceneTest : SysuiTestCase() {
                         PlatformTheme {
                             WithStatusIconContext(tintedIconManagerFactory) {
                                 with(shadeScene) {
-                                    TestContentScope(currentScene = Scenes.Shade) { Content(Modifier) }
+                                    TestContentScope(currentScene = Scenes.Shade) {
+                                        Content(Modifier)
+                                    }
                                 }
                             }
                         }
@@ -101,34 +103,33 @@ class ShadeSceneTest : SysuiTestCase() {
         }
 
     @Test
-    fun splitShadeHierarchy() =
-        kosmos.runTest {
-            usingMediaInComposeFragment = true
+    fun splitShadeHierarchy() = kosmos.runTest {
+        usingMediaInComposeFragment = true
 
-            enableSplitShade()
-            runCurrent()
+        enableSplitShade()
+        runCurrent()
 
-            // Set the shade content.
-            composeTestRule.setContent {
-                ObserveReadsRoot {
-                    PlatformTheme {
-                        WithStatusIconContext(tintedIconManagerFactory) {
-                            with(shadeScene) {
-                                TestContentScope(currentScene = Scenes.Shade) { Content(Modifier) }
-                            }
+        // Set the shade content.
+        composeTestRule.setContent {
+            ObserveReadsRoot {
+                PlatformTheme {
+                    WithStatusIconContext(tintedIconManagerFactory) {
+                        with(shadeScene) {
+                            TestContentScope(currentScene = Scenes.Shade) { Content(Modifier) }
                         }
                     }
                 }
             }
-
-            currentTilesInteractor.setTiles(listOf(TileSpec.create("small")))
-            runCurrent()
-            composeTestRule.waitForIdle()
-
-            // Verify that the qs small tile exists.
-            composeTestRule.onNodeWithTag(resIdToTestTag("qs_tile_small")).assertExists()
-
-            // Verify that the split shade qs exists.
-            composeTestRule.onNodeWithTag("element:SplitShadeQuickSettings").assertExists()
         }
+
+        currentTilesInteractor.setTiles(listOf(TileSpec.create("small")))
+        runCurrent()
+        composeTestRule.waitForIdle()
+
+        // Verify that the qs small tile exists.
+        composeTestRule.onNodeWithTag(resIdToTestTag("qs_tile_small")).assertExists()
+
+        // Verify that the split shade qs exists.
+        composeTestRule.onNodeWithTag("element:SplitShadeQuickSettings").assertExists()
+    }
 }
