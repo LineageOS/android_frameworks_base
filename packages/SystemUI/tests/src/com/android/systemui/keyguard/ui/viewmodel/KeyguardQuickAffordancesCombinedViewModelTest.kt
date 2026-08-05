@@ -73,6 +73,7 @@ import com.android.systemui.securelockdevice.domain.interactor.secureLockDeviceI
 import com.android.systemui.settings.UserFileManager
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shared.keyguard.shared.model.KeyguardQuickAffordanceSlots
 import com.android.systemui.statusbar.phone.systemUIDialogDismissReceiverFactory
 import com.android.systemui.statusbar.policy.KeyguardStateController
@@ -793,6 +794,7 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
     @Test
     @EnableSceneContainer
     fun shadeExpansionAlpha_changes_whenTransitioningFromShadeToLockscreen() = testScope.runTest {
+        kosmos.enableSingleShade()
         kosmos.setTransition(
             sceneTransition = Idle(Scenes.Shade),
             stateTransition = TransitionStep(from = LOCKSCREEN, to = UNDEFINED, value = 1f),
