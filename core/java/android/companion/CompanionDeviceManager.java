@@ -2621,6 +2621,9 @@ public final class CompanionDeviceManager {
      * key will be obsoleted. Therefore, the returned {@link DeviceId} is the one that contains
      * the newly assigned key and should be used for subsequent operations.
      *
+     * <p>Calling this method also refreshes the association's
+     * {@link AssociationInfo#getAssociationToken()}.
+     *
      * <p>This device id also helps the system uniquely identify your device for efficient device
      * management and prevents duplicate entries.
      *
@@ -2631,6 +2634,7 @@ public final class CompanionDeviceManager {
      * @param deviceId to be used as device identifier to represent the associated device.
      *
      * @see AssociationInfo#getDeviceId()
+     * @see AssociationInfo#getAssociationToken()
      */
     @FlaggedApi(Flags.FLAG_ASSOCIATION_VERIFICATION)
     @Nullable

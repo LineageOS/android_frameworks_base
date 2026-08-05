@@ -223,9 +223,11 @@ public final class AssociationInfo implements Parcelable {
     /**
      * Association owner app can give this token to other apps to execute actions e.g. request remote
      * device authentication on this association without revealing the actual association
-     * information.
+     * information. This token is automatically refreshed whenever the companion app calls
+     * {@link CompanionDeviceManager#createAndSetDeviceId(int, DeviceId)}.
      *
      * @return A system generated token for this association.
+     * @see CompanionDeviceManager#createAndSetDeviceId(int, DeviceId)
      */
     @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
     @NonNull
