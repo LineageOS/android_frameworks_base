@@ -53,6 +53,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
@@ -1524,7 +1525,7 @@ public class RootWindowContainerTests extends WindowTestsBase {
         final ResolveInfo resolveInfo = new ResolveInfo();
         resolveInfo.activityInfo = aInfo;
         doReturn(resolveInfo).when(mSupervisor).resolveIntent(any(), any(), anyInt(),
-                anyInt(), anyInt(), anyInt());
+                anyLong(), anyInt(), anyInt());
 
         final int userId = 0;
         assertTrue(mWm.mRoot.isDefaultHome(homeComponent, userId));

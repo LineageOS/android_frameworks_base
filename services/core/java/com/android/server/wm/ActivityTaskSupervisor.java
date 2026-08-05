@@ -776,11 +776,11 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
         return (aInfo.applicationInfo.flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
     }
 
-    ResolveInfo resolveIntent(Intent intent, String resolvedType, int userId, int flags,
+    ResolveInfo resolveIntent(Intent intent, String resolvedType, int userId, long flags,
             int filterCallingUid, int callingPid) {
         try {
             Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "resolveIntent");
-            int modifiedFlags = flags
+            long modifiedFlags = flags
                     | PackageManager.MATCH_DEFAULT_ONLY | ActivityManagerService.STOCK_PM_FLAGS;
             if (intent.isWebIntent()
                         || (intent.getFlags() & Intent.FLAG_ACTIVITY_MATCH_EXTERNAL) != 0) {

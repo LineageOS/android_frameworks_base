@@ -2741,8 +2741,7 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         appInfo.logo = logo;
         appInfo.manageSpaceActivityName = manageSpaceActivityName;
         appInfo.maxAspectRatio = maxAspectRatio;
-        appInfo.memoryBudgets.clear();
-        appInfo.memoryBudgets.addAll(memoryBudgets);
+        appInfo.memoryBudgets = new ArrayList<>(memoryBudgets);
         appInfo.metaData = metaData;
         appInfo.minAspectRatio = minAspectRatio;
         appInfo.minSdkVersion = minSdkVersion;

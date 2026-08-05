@@ -568,12 +568,12 @@ public interface Computer extends PackageDataSnapshot {
             @PackageManager.ComponentInfoFlagsBits long flags, @Nullable String metaDataKey);
 
     @Nullable
-    InstrumentationInfo getInstrumentationInfoAsUser(@NonNull ComponentName component, int flags,
+    InstrumentationInfo getInstrumentationInfoAsUser(@NonNull ComponentName component, long flags,
             int userId);
 
     @NonNull
     ParceledListSlice<InstrumentationInfo> queryInstrumentationAsUser(
-            @NonNull String targetPackage, int flags, int userId);
+            @NonNull String targetPackage, long flags, int userId);
 
     boolean getApplicationHiddenSettingAsUser(@NonNull String packageName, @UserIdInt int userId);
 
@@ -695,7 +695,8 @@ public interface Computer extends PackageDataSnapshot {
             @UserIdInt int sourceUserId, @UserIdInt int targetUserId);
 
     @NonNull
-    List<ApplicationInfo> getPersistentApplications(boolean safeMode, int flags);
+    List<ApplicationInfo> getPersistentApplications(boolean safeMode,
+            @PackageManager.ApplicationInfoFlagsBits long flags);
 
     @NonNull
     SparseArray<String> getAppsWithSharedUserIds();

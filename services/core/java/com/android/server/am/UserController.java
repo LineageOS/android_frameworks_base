@@ -4659,7 +4659,7 @@ class UserController implements Handler.Callback {
             mService.mAtmInternal.loadRecentTasksForUser(userId);
         }
 
-        void startPersistentApps(int matchFlags) {
+        void startPersistentApps(long matchFlags) {
             mService.startPersistentApps(matchFlags);
         }
 

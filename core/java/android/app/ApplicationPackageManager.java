@@ -74,6 +74,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageInfoList;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageItemInfo;
+import android.content.pm.MemoryBudget;
 import android.content.pm.PackageManager;
 import android.content.pm.ParceledListSlice;
 import android.content.pm.PermissionGroupInfo;
@@ -543,6 +544,26 @@ public class ApplicationPackageManager extends PackageManager {
     public ApplicationInfo getApplicationInfo(String packageName, ApplicationInfoFlags flags)
             throws NameNotFoundException {
         return getApplicationInfoAsUser(packageName, flags, getUserId());
+    }
+
+    @Override
+    @NonNull
+    public List<MemoryBudget> getMemoryBudgets(@NonNull ApplicationInfo info) {
+        if (info.memoryBudgets != null) {
+            return Collections.unmodifiableList(info.memoryBudgets);
+        }
+        try {
+            int userId = UserHandle.getUserId(info.uid);
+            ApplicationInfo fullInfo = getApplicationInfoAsUser(info.packageName,
+                    ApplicationInfoFlags.of(GET_MEMORY_BUDGETS), userId);
+            info.memoryBudgets = fullInfo.memoryBudgets != null
+                    ? fullInfo.memoryBudgets
+                    : new ArrayList<>();
+            return Collections.unmodifiableList(info.memoryBudgets);
+        } catch (NameNotFoundException e) {
+            info.memoryBudgets = new ArrayList<>();
+            return Collections.emptyList();
+        }
     }
 
     @Override

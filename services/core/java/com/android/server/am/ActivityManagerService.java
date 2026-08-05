@@ -672,7 +672,8 @@ public class ActivityManagerService extends IActivityManager.Stub
     private static final String SHELL_APP_PACKAGE = "com.android.shell";
 
     // The flags that are set for all calls we make to the package manager.
-    public static final int STOCK_PM_FLAGS = PackageManager.GET_SHARED_LIBRARY_FILES;
+    public static final long STOCK_PM_FLAGS = PackageManager.GET_SHARED_LIBRARY_FILES
+            | PackageManager.GET_MEMORY_BUDGETS;
 
     static final String SYSTEM_USER_HOME_NEEDED = "ro.system_user_home_needed";
 
@@ -2251,9 +2252,12 @@ public class ActivityManagerService extends IActivityManager.Stub
                     /* allowIsolated= */ true);
             ServiceManager.addService("memory_budget", mMemoryBudgetService);
 
+            PackageManager.ApplicationInfoFlags flags =
+                    PackageManager.ApplicationInfoFlags.of(STOCK_PM_FLAGS | MATCH_SYSTEM_ONLY);
             ApplicationInfo info = mContext.getPackageManager().getApplicationInfo(
-                    "android", STOCK_PM_FLAGS | MATCH_SYSTEM_ONLY);
+                    "android", flags);
             mSystemThread.installSystemApplicationInfo(info, getClass().getClassLoader());
+            final IApplicationThread appThread = mSystemThread.getApplicationThread();
 
             synchronized (mGlobalLock) {
                 ProcessRecord app = mProcessList.newProcessRecordLocked(info, info.processName,
@@ -2264,10 +2268,12 @@ public class ActivityManagerService extends IActivityManager.Stub
                         null,
                         new HostingRecord(HostingRecord.HOSTING_TYPE_SYSTEM));
                 app.setPersistent(true);
-                app.setPid(MY_PID);
-                mProcessStateController.setMaxAdj(app, SYSTEM_ADJ);
-                app.makeActive(new ApplicationThreadDeferred(mSystemThread.getApplicationThread()),
-                        mProcessStats);
+                synchronized (mProcLock) {
+                    app.setPid(MY_PID);
+                    mProcessStateController.setMaxAdj(app, SYSTEM_ADJ);
+                    app.makeActive(new ApplicationThreadDeferred(appThread),
+                            mProcessStats);
+                }
                 app.mProfile.addHostingComponentType(HOSTING_COMPONENT_TYPE_SYSTEM);
                 addPidLocked(app);
                 updateLruProcessLocked(app, false, null);
@@ -8123,7 +8129,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
     }
 
-    void startPersistentApps(int matchFlags) {
+    void startPersistentApps(long matchFlags) {
         if (mFactoryTest == FactoryTest.FACTORY_TEST_LOW_LEVEL) return;
 
         synchronized (mGlobalLock) {
