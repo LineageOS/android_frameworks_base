@@ -16383,27 +16383,14 @@ package android.service.personalcontext.hint {
   }
 
   @FlaggedApi("android.service.personalcontext.public_apis") public final class NotificationDetails implements android.os.Parcelable {
-    ctor public NotificationDetails(@NonNull android.service.notification.StatusBarNotification);
     method public int describeContents();
-    method public int getId();
     method @NonNull public String getKey();
     method @NonNull public android.app.Notification getNotification();
     method @NonNull public String getPackageName();
-    method public long getPostTime();
+    method public long getPostTimeMillis();
     method @NonNull public android.os.UserHandle getUser();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.hint.NotificationDetails> CREATOR;
-  }
-
-  @FlaggedApi("android.service.personalcontext.public_apis") public static final class NotificationDetails.Builder {
-    ctor public NotificationDetails.Builder();
-    method @NonNull public android.service.personalcontext.hint.NotificationDetails build();
-    method @NonNull public android.service.personalcontext.hint.NotificationDetails.Builder setId(int);
-    method @NonNull public android.service.personalcontext.hint.NotificationDetails.Builder setKey(@NonNull String);
-    method @NonNull public android.service.personalcontext.hint.NotificationDetails.Builder setNotification(@NonNull android.app.Notification);
-    method @NonNull public android.service.personalcontext.hint.NotificationDetails.Builder setPackageName(@NonNull String);
-    method @NonNull public android.service.personalcontext.hint.NotificationDetails.Builder setPostTime(long);
-    method @NonNull public android.service.personalcontext.hint.NotificationDetails.Builder setUser(@NonNull android.os.UserHandle);
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public abstract class NotificationEvent {
