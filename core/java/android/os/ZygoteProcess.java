@@ -920,8 +920,11 @@ public class ZygoteProcess implements IZygoteProcess {
         synchronized (mLock) {
             mApiDenylistExemptions = exemptions;
             boolean ok = maybeSetApiDenylistExemptions(primaryZygoteState, true);
-            if (ok) {
+            if (ok && mZygoteSecondarySocketAddress != null) {
                 ok = maybeSetApiDenylistExemptions(secondaryZygoteState, true);
+            }
+            if (ok && mUsapPoolEnabled) {
+                informZygotesOfUsapPoolStatus();
             }
             return ok;
         }
@@ -938,7 +941,12 @@ public class ZygoteProcess implements IZygoteProcess {
         synchronized (mLock) {
             mHiddenApiAccessLogSampleRate = rate;
             maybeSetHiddenApiAccessLogSampleRate(primaryZygoteState);
-            maybeSetHiddenApiAccessLogSampleRate(secondaryZygoteState);
+            if (mZygoteSecondarySocketAddress != null) {
+                maybeSetHiddenApiAccessLogSampleRate(secondaryZygoteState);
+            }
+            if (mUsapPoolEnabled) {
+                informZygotesOfUsapPoolStatus();
+            }
         }
     }
 
@@ -953,7 +961,12 @@ public class ZygoteProcess implements IZygoteProcess {
         synchronized (mLock) {
             mHiddenApiAccessStatslogSampleRate = rate;
             maybeSetHiddenApiAccessStatslogSampleRate(primaryZygoteState);
-            maybeSetHiddenApiAccessStatslogSampleRate(secondaryZygoteState);
+            if (mZygoteSecondarySocketAddress != null) {
+                maybeSetHiddenApiAccessStatslogSampleRate(secondaryZygoteState);
+            }
+            if (mUsapPoolEnabled) {
+                informZygotesOfUsapPoolStatus();
+            }
         }
     }
 
@@ -1050,6 +1063,7 @@ public class ZygoteProcess implements IZygoteProcess {
 
             maybeSetApiDenylistExemptions(primaryZygoteState, false);
             maybeSetHiddenApiAccessLogSampleRate(primaryZygoteState);
+            maybeSetHiddenApiAccessStatslogSampleRate(primaryZygoteState);
         }
     }
 
@@ -1065,6 +1079,7 @@ public class ZygoteProcess implements IZygoteProcess {
 
             maybeSetApiDenylistExemptions(secondaryZygoteState, false);
             maybeSetHiddenApiAccessLogSampleRate(secondaryZygoteState);
+            maybeSetHiddenApiAccessStatslogSampleRate(secondaryZygoteState);
         }
     }
 
