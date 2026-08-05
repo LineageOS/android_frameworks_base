@@ -26,7 +26,7 @@ import com.android.systemui.animation.TransitionAnimator
 import com.android.systemui.animation.TransitionSource
 
 private fun ActivityTransitionAnimator.Controller.withStateAwareness(
-    onActivityLaunchIntentStarted: (Boolean) -> Unit,
+    onActivityLaunchIntentStarted: () -> Unit,
     onActivityLaunchTransitionStart: () -> Unit,
     onActivityLaunchTransitionEnd: () -> Unit,
 ): ActivityTransitionAnimator.Controller {
@@ -48,7 +48,7 @@ private fun ActivityTransitionAnimator.Controller.withStateAwareness(
         }
 
         override fun onIntentStarted(willAnimate: Boolean) {
-            onActivityLaunchIntentStarted(willAnimate)
+            onActivityLaunchIntentStarted()
             delegate.onIntentStarted(willAnimate)
         }
     }
@@ -77,7 +77,7 @@ private fun DialogTransitionAnimator.Controller.withStateAwareness(
 private fun TransitionSource.stateAwareTransitionSource(
     onDialogDrawingStart: () -> Unit,
     onDialogDrawingEnd: () -> Unit,
-    onActivityLaunchIntentStarted: (Boolean) -> Unit,
+    onActivityLaunchIntentStarted: () -> Unit,
     onActivityLaunchTransitionStart: () -> Unit,
     onActivityLaunchTransitionEnd: () -> Unit,
 ): TransitionSource {
@@ -124,7 +124,7 @@ private fun TransitionSource.stateAwareTransitionSource(
 fun Expandable.withStateAwareness(
     onDialogDrawingStart: () -> Unit,
     onDialogDrawingEnd: () -> Unit,
-    onActivityLaunchIntentStarted: (Boolean) -> Unit,
+    onActivityLaunchIntentStarted: () -> Unit,
     onActivityLaunchTransitionStart: () -> Unit,
     onActivityLaunchTransitionEnd: () -> Unit,
 ): Expandable {

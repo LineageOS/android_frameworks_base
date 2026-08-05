@@ -407,15 +407,4 @@ class SliderHapticFeedbackProviderTest : SysuiTestCase() {
             // THEN the dragTextureLastProgress tracker is reset
             assertEquals(-1f, sliderHapticFeedbackProvider.dragTextureLastProgress)
         }
-
-    private fun generateTicksComposition(velocity: Float, progress: Float): VibrationEffect {
-        val ticks = VibrationEffect.startComposition()
-        repeat(config.numberOfLowTicks) {
-            ticks.addPrimitive(
-                VibrationEffect.Composition.PRIMITIVE_LOW_TICK,
-                sliderHapticFeedbackProvider.scaleOnDragTexture(velocity, progress),
-            )
-        }
-        return ticks.compose()
-    }
 }
