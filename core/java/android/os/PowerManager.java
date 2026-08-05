@@ -3023,7 +3023,6 @@ public final class PowerManager {
      * {@link PowerManager#removeThermalHeadroomListener}
      * to notify caller of Thermal headroom or thresholds changes.
      */
-    @FlaggedApi(Flags.FLAG_ALLOW_THERMAL_THRESHOLDS_CALLBACK)
     public interface OnThermalHeadroomChangedListener {
 
         /**
@@ -3145,7 +3144,6 @@ public final class PowerManager {
      *
      * @param listener listener to be added,
      */
-    @FlaggedApi(Flags.FLAG_ALLOW_THERMAL_THRESHOLDS_CALLBACK)
     public void addThermalHeadroomListener(@NonNull OnThermalHeadroomChangedListener listener) {
         Objects.requireNonNull(listener, "Thermal headroom listener cannot be null");
         addThermalHeadroomListener(mContext.getMainExecutor(), listener);
@@ -3157,7 +3155,6 @@ public final class PowerManager {
      * @param executor {@link Executor} to handle listener callback.
      * @param listener listener to be added.
      */
-    @FlaggedApi(Flags.FLAG_ALLOW_THERMAL_THRESHOLDS_CALLBACK)
     public void addThermalHeadroomListener(@NonNull @CallbackExecutor Executor executor,
             @NonNull OnThermalHeadroomChangedListener listener) {
         Objects.requireNonNull(listener, "Thermal headroom listener cannot be null");
@@ -3201,7 +3198,6 @@ public final class PowerManager {
      *
      * @param listener listener to be removed
      */
-    @FlaggedApi(Flags.FLAG_ALLOW_THERMAL_THRESHOLDS_CALLBACK)
     public void removeThermalHeadroomListener(@NonNull OnThermalHeadroomChangedListener listener) {
         Objects.requireNonNull(listener, "Thermal headroom listener cannot be null");
         synchronized (mThermalHeadroomListenerMap) {

@@ -40,9 +40,6 @@ import java.lang.ref.ReferenceQueue;
 
 import android.content.Context;
 import android.platform.test.annotations.DisabledOnRavenwood;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.ravenwood.RavenwoodRule;
 
 import androidx.test.InstrumentationRegistry;
@@ -60,7 +57,6 @@ import org.mockito.MockitoAnnotations;
 
 import android.content.res.Resources;
 
-import java.lang.reflect.Field;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
@@ -98,10 +94,6 @@ public class PowerManagerTest {
             System.loadLibrary("powermanagertest_jni");
         }
     }
-
-    // Required for RequiresFlagsEnabled and RequiresFlagsDisabled annotations to take effect.
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     /**
      * Setup any common data for the upcoming tests.
@@ -308,7 +300,6 @@ public class PowerManagerTest {
      * Confirm that we can add/remove thermal headroom listener.
      */
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ALLOW_THERMAL_THRESHOLDS_CALLBACK)
     public void testThermalHeadroomCallback() throws Exception {
         float headroom = mPm.getThermalHeadroom(0);
         // If the device doesn't support thermal headroom, return early
