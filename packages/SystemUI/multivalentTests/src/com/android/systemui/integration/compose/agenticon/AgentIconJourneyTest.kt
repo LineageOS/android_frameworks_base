@@ -22,11 +22,11 @@ import android.testing.TestableLooper
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.compose.animation.scene.isElement
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.agentIconUiStateInteractor
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIconState
@@ -35,6 +35,7 @@ import com.android.systemui.agenticon.shared.createPendingIntent
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AgentIconLocation
+import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
@@ -131,14 +132,14 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         setAgentTask(state = customTaskState, event = customTaskEvent, async = true)
 
         // Verify whisper is displayed.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
         checkpoint("Whisper displayed")
 
         // Fast-forward virtual clock past the whisper duration.
         advanceTestTime(AgentIconConfig.Whisper.Task.defaultDuration + 1.seconds)
 
         // Verify whisper is gone and the new state icon is displayed.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertDoesNotExist()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertDoesNotExist()
         composeTestRule
             .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
             .assertIsDisplayed()
@@ -188,13 +189,13 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         setAgentTask(event = customTaskEvent, async = true)
 
         // Verify whisper text is actively displayed on screen.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
 
         // Clear the task while the whisper is still displayed mid-flight.
         clearAgentTask()
 
         // Verify whisper and custom state icon are immediately cleared, restoring default icon.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertDoesNotExist()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertDoesNotExist()
         composeTestRule
             .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
             .assertDoesNotExist()
@@ -221,10 +222,12 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         setAgentTask(event = customTaskEvent, async = true)
 
         // Verify whisper is displayed.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
 
         // Tap the whisper.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).performTouchInput { click() }
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).performTouchInput {
+            click()
+        }
         runCurrentAndIdle()
 
         // Verify that the PendingIntent was triggered via ActivityStarter.
@@ -284,23 +287,23 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         runCurrentAndIdle()
 
         // Verify whisper is visible initially.
-        composeTestRule.onNodeWithText(SCREEN_WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
 
         // Checkpoint 1 (10s): verify whisper still persists.
         val checkpoint1 = 10.seconds
         advanceTestTime(checkpoint1)
-        composeTestRule.onNodeWithText(SCREEN_WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
 
         // Checkpoint 2 (2s before default duration): verify boundary check.
         val checkpoint2 = screenWhisperDefaultDuration - 2.seconds
         advanceTestTime(checkpoint2 - checkpoint1)
-        composeTestRule.onNodeWithText(SCREEN_WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
 
         // Checkpoint 3 (1s after default duration): verify whisper is dismissed.
         val checkpoint3 = screenWhisperDefaultDuration + 1.seconds
         advanceTestTime(checkpoint3 - checkpoint2)
 
-        composeTestRule.onNodeWithText(SCREEN_WHISPER_TEXT).assertDoesNotExist()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertDoesNotExist()
         composeTestRule
             .onNodeWithContentDescription(
                 requireNotNull(defaultAgentIconState.icon.contentDescription)
@@ -325,14 +328,16 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         runCurrentAndIdle()
 
         // Verify whisper is displayed.
-        composeTestRule.onNodeWithText(SCREEN_WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
 
         // Perform a horizontal swipe to dismiss the whisper immediately.
-        composeTestRule.onNodeWithText(SCREEN_WHISPER_TEXT).performTouchInput { swipeLeft() }
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).performTouchInput {
+            swipeLeft()
+        }
         runCurrentAndIdle()
 
         // Verify whisper is immediately dismissed and default icon is restored.
-        composeTestRule.onNodeWithText(SCREEN_WHISPER_TEXT).assertDoesNotExist()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertDoesNotExist()
         composeTestRule
             .onNodeWithContentDescription(
                 requireNotNull(defaultAgentIconState.icon.contentDescription)
@@ -354,7 +359,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         setAgentTask(event = initialWhisper, async = true)
 
         // Verify whisper is visible on screen.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
 
         // 2. Advance the virtual clock partially (2 seconds into whisper).
         val checkpoint1 = 2.seconds
@@ -365,14 +370,14 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         setAgentTask(state = customTaskState, async = true)
 
         // 4. Assert that the initial whisper is still visible and uninterrupted.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
 
         // 5. Advance the virtual clock past the remaining whisper duration.
         val checkpoint2 = AgentIconConfig.Whisper.Task.defaultDuration + 1.seconds
         advanceTestTime(checkpoint2 - checkpoint1)
 
         // 6. Assert the whisper collapses and the new state icon is shown.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertDoesNotExist()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertDoesNotExist()
         composeTestRule
             .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
             .assertIsDisplayed()
@@ -400,7 +405,9 @@ class AgentIconJourneyTest : AgentIconTestBase() {
 
             // 1. Whisper is never displayed because the registered SHADE surface only supports
             // ICON.
-            composeTestRule.onNodeWithText(WHISPER_TEXT).assertDoesNotExist()
+            composeTestRule
+                .onNode(isElement(AgentIconStl.Elements.ShortWhisper))
+                .assertDoesNotExist()
 
             // 2. The state icon IS displayed.
             composeTestRule
@@ -436,11 +443,11 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         runCurrentAndIdle()
 
         // 1. Whisper initially shows.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
 
         // 2. Advance time but less than minDurationToBeConsideredShown
         advanceTestTime(AgentIconConfig.Whisper.minDurationToBeConsideredShown / 2)
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
 
         // 3. Specifically unregister STATUS_BAR (e.g. status bar hidden) and register SHADE
         // (which only supports ICON).
@@ -451,7 +458,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         runCurrentAndIdle()
 
         // 4. Whisper is no longer displayed.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertDoesNotExist()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertDoesNotExist()
 
         // 5. Advance past the whisper watchdog timeout.
         advanceTestTime(AgentIconConfig.Whisper.Task.defaultDuration * 2 + 2.seconds)
@@ -487,19 +494,19 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         setAgentTask(event = customTaskEvent, async = true)
 
         // Verify whisper is displayed.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
 
         // Advance virtual clock to safety buffer before timeout and verify whisper still persists.
         val checkpointBeforeExpiry = taskWhisperDefaultDuration - 2.seconds
         advanceTestTime(checkpointBeforeExpiry)
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
 
         // Advance virtual clock past default duration timeout threshold.
         val checkpointAfterExpiry = taskWhisperDefaultDuration + 1.seconds
         advanceTestTime(checkpointAfterExpiry - checkpointBeforeExpiry)
 
         // Verify whisper is gone and default icon is restored.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertDoesNotExist()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertDoesNotExist()
         composeTestRule
             .onNodeWithContentDescription(
                 requireNotNull(defaultAgentIconState.icon.contentDescription)

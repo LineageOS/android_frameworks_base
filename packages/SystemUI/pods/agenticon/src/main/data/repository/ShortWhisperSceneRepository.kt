@@ -47,6 +47,9 @@ class ShortWhisperSceneRepository @Inject constructor() {
     var attributionCallback by mutableStateOf<(() -> Unit)?>(null)
         private set
 
+    var appName by mutableStateOf<String?>(null)
+        private set
+
     /**
      * Timeout of the current whisper before we clean up its state.
      *
@@ -70,5 +73,6 @@ class ShortWhisperSceneRepository @Inject constructor() {
         currentTimeout = timeout
         isShowingTaskWhisper = event is AgentTaskEventModel
         instanceId = event.instanceId
+        appName = event.appName
     }
 }

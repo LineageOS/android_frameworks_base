@@ -272,6 +272,7 @@ constructor(
                         contentDescription = details.contentDescription,
                         attributionCallback = attributionCallback,
                         instanceId = interactor.generateInstanceId(),
+                        appName = packageName,
                     )
 
                 serviceScope.launch {

@@ -40,6 +40,8 @@ interface ShortWhisperSceneViewModel {
 
     val hasClickAction: Boolean
 
+    val appName: String?
+
     /**
      * Launches the click action for the whisper, which should show the agent UI, and dismisses it.
      */

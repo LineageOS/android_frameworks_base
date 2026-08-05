@@ -39,9 +39,11 @@ import com.android.systemui.agenticon.domain.interactor.fakeShortWhisperSceneInt
 import com.android.systemui.agenticon.domain.interactor.shortWhisperSceneInteractor
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.EventClickAction
+import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.shared.model.WhisperDismissReason
+import com.android.systemui.agenticon.ui.R as AgentIconR
 import com.android.systemui.agenticon.ui.model.WhisperBackground
 import com.android.systemui.classifier.fakeFalsingManager
 import com.android.systemui.kosmos.Kosmos
@@ -732,6 +734,60 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
         val result = underTest.loadIconDrawable(context, untrustedIcon, DIMENSIONS)
 
         assertThat(result).isNull()
+    }
+
+    @Test
+    fun contentDescription_whenCustomDescriptionSet_returnsCustom() = kosmos.runTest {
+        val custom = "Custom description"
+        fakeShortWhisperSceneInteractor.contentDescription = custom
+        fakeShortWhisperSceneInteractor.appName = "App"
+        fakeShortWhisperSceneInteractor.mainContent = EventMainContentModel(text = "Text")
+
+        assertThat(underTest.contentDescription).isEqualTo(custom)
+    }
+
+    @Test
+    fun contentDescription_whenMainContentTextPresent_returnsFormattedWithText() = kosmos.runTest {
+        val appName = "MyCoolApp"
+        val text = "Task is running"
+        fakeShortWhisperSceneInteractor.contentDescription = null
+        fakeShortWhisperSceneInteractor.appName = appName
+        fakeShortWhisperSceneInteractor.mainContent = EventMainContentModel(text = text)
+
+        val expected =
+            context.getString(AgentIconR.string.whisper_text_content_description, appName, text)
+        assertThat(underTest.contentDescription).isEqualTo(expected)
+    }
+
+    @Test
+    fun contentDescription_whenIconOnly_returnsFormattedIconOnly() = kosmos.runTest {
+        val appName = "MyCoolApp"
+        fakeShortWhisperSceneInteractor.contentDescription = null
+        fakeShortWhisperSceneInteractor.appName = appName
+        fakeShortWhisperSceneInteractor.mainContent = null
+
+        val expected =
+            context.getString(AgentIconR.string.whisper_icon_only_content_description, appName)
+        assertThat(underTest.contentDescription).isEqualTo(expected)
+    }
+
+    @Test
+    fun contentDescription_whenMainContentAndAppNameNull_returnsNull() = kosmos.runTest {
+        fakeShortWhisperSceneInteractor.contentDescription = null
+        fakeShortWhisperSceneInteractor.appName = null
+        fakeShortWhisperSceneInteractor.mainContent = null
+
+        assertThat(underTest.contentDescription).isNull()
+    }
+
+    @Test
+    fun contentDescription_whenAppNameNull_returnsMainContent() = kosmos.runTest {
+        val text = "Task is running"
+        fakeShortWhisperSceneInteractor.contentDescription = null
+        fakeShortWhisperSceneInteractor.appName = null
+        fakeShortWhisperSceneInteractor.mainContent = EventMainContentModel(text = text)
+
+        assertThat(underTest.contentDescription).isEqualTo(text)
     }
 
     private fun createUntrustedIcon(bitmap: Bitmap): UntrustedIconModel {

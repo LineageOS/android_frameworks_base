@@ -16,6 +16,9 @@
 package com.android.systemui.agenticon.domain.interactor
 
 import android.agenticon.AgentTaskOutcome
+import android.content.mockPackageManager
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.os.RemoteException
 import android.platform.test.annotations.DisableFlags
@@ -48,8 +51,13 @@ import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.whenever
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
@@ -58,6 +66,12 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
     private val kosmos = testKosmosNew().apply { setAgentIconSupported(true) }
 
     private val Kosmos.underTest by Kosmos.Fixture { agentIconApiInteractor }
+
+    @Before
+    fun setUp() {
+        whenever(kosmos.mockPackageManager.getApplicationInfo(any<String>(), any<Int>()))
+            .thenThrow(PackageManager.NameNotFoundException())
+    }
 
     private class FakeAgentTaskCallback : IAgentTaskCallback.Stub() {
         var outcome: AgentTaskOutcome? = null
@@ -264,6 +278,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
         assertThat(shortWhisperSceneRepository.clickAction)
             .isEqualTo(EventClickAction.PendingIntent(pendingIntent))
         assertThat(shortWhisperSceneRepository.background).isNull()
+        assertThat(shortWhisperSceneRepository.appName).isEqualTo("pkg")
 
         assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
 
@@ -278,6 +293,34 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
         assertThat(callback.outcome).isNotNull()
         assertThat(callback.outcome!!.isStateChanged).isFalse()
         assertThat(callback.outcome!!.isEventShown).isTrue()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_validApplicationInfo_setsAppNameFromLabel() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+        realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
+
+        val appInfo = ApplicationInfo().apply { packageName = "com.example.app" }
+        doReturn(appInfo)
+            .whenever(kosmos.mockPackageManager)
+            .getApplicationInfo(eq("com.example.app"), any<Int>())
+        doReturn("Example App Name")
+            .whenever(kosmos.mockPackageManager)
+            .getApplicationLabel(appInfo)
+
+        val event = createAgentTaskEvent(context, text = "text")
+        val update = createAgentTaskUpdate(event = event, state = null)
+        val callback = FakeAgentTaskCallback()
+        fakeCommandQueuePodInterface.setAgentTask(
+            request = update,
+            callback = callback,
+            packageName = "com.example.app",
+            userId = 0,
+        )
+
+        assertThat(shortWhisperSceneRepository.appName).isEqualTo("Example App Name")
     }
 
     @Test
@@ -303,6 +346,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
         assertThat(receivedBackground.icon).isEqualTo(background)
         assertThat(receivedBackground.appPackageName).isEqualTo("pkg")
         assertThat(receivedBackground.contentDescription).isNull()
+        assertThat(shortWhisperSceneRepository.appName).isEqualTo("pkg")
 
         assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
 
@@ -337,6 +381,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
         assertThat(receivedStartIcon.icon).isEqualTo(whisperStartIcon)
         assertThat(receivedStartIcon.appPackageName).isEqualTo("pkg")
         assertThat(receivedStartIcon.contentDescription).isNull()
+        assertThat(shortWhisperSceneRepository.appName).isEqualTo("pkg")
     }
 
     @Test
@@ -362,6 +407,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
         assertThat(receivedEndIcon.icon).isEqualTo(whisperEndIcon)
         assertThat(receivedEndIcon.appPackageName).isEqualTo("pkg")
         assertThat(receivedEndIcon.contentDescription).isNull()
+        assertThat(shortWhisperSceneRepository.appName).isEqualTo("pkg")
     }
 
     @Test
@@ -403,6 +449,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             assertThat(receivedEndIcon.contentDescription).isNull()
 
             assertThat(shortWhisperSceneRepository.mainContent?.text).isNull()
+            assertThat(shortWhisperSceneRepository.appName).isEqualTo("pkg")
         }
 
     @Test
@@ -426,6 +473,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
 
             assertThat(iconSceneRepository.icon).isNotNull()
             assertThat(shortWhisperSceneRepository.mainContent?.text).isNotNull()
+            assertThat(shortWhisperSceneRepository.appName).isEqualTo("pkg")
 
             // Immediately, we get no callback because we're waiting for the whisper to expire
             assertThat(callback.outcome).isNull()
@@ -462,6 +510,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
         )
 
         assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("First event")
+        assertThat(shortWhisperSceneRepository.appName).isEqualTo("pkg")
         assertThat(firstCallback.outcome).isNull()
         assertThat(firstCallback.error).isNull()
 
@@ -480,6 +529,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
 
         runCurrent()
         assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Second event")
+        assertThat(shortWhisperSceneRepository.appName).isEqualTo("pkg")
         assertThat(firstCallback.outcome!!.isEventShown).isTrue()
         assertThat(firstCallback.error).isNull()
 

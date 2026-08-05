@@ -57,6 +57,9 @@ sealed interface WhisperEventModel {
 
     /** Instance ID for this specific whisper. Used for UI event logging. */
     val instanceId: InstanceId?
+
+    /** The name of the agent app sending the whisper. */
+    val appName: String?
 }
 
 /** Represents an agent task event. */
@@ -66,6 +69,7 @@ data class AgentTaskEventModel(
     override val clickAction: EventClickAction? = null,
     override val contentDescription: CharSequence? = null,
     override val instanceId: InstanceId? = null,
+    override val appName: String? = null,
 ) : WhisperEventModel {
     override val duration: Duration = AgentIconConfig.Whisper.Task.defaultDuration
     override val timeout: Duration = AgentIconConfig.Whisper.Task.timeout
@@ -78,6 +82,7 @@ data class AgentContextualEventModel(
     override val clickAction: EventClickAction? = null,
     override val contentDescription: CharSequence? = null,
     override val instanceId: InstanceId? = null,
+    override val appName: String? = null,
 
     /**
      * Callback invoked to display attribution information (for example, a dialog) on special

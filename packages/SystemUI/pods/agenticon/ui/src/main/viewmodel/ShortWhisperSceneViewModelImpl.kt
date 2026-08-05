@@ -38,9 +38,11 @@ import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.shared.model.WhisperDismissReason
+import com.android.systemui.agenticon.ui.R
 import com.android.systemui.agenticon.ui.model.LoadedWhisperIcon
 import com.android.systemui.agenticon.ui.model.WhisperBackground
 import com.android.systemui.dagger.qualifiers.UiBackground
+import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.PerDisplaySingleton
 import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.log.LogBuffer
@@ -48,9 +50,9 @@ import com.android.systemui.log.core.Logger
 import com.android.systemui.wallpaper.WallpaperColorsWrapper
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
+import kotlin.math.abs
 import kotlin.time.Duration
 import kotlinx.coroutines.withContext
-import kotlin.math.abs
 
 @PerDisplaySingleton
 class ShortWhisperSceneViewModelImpl
@@ -63,6 +65,7 @@ constructor(
     private val wallpaperColorsWrapper: WallpaperColorsWrapper,
     @UiBackground private val uiBackgroundCoroutineContext: CoroutineContext,
     @AgentIconLog logBuffer: LogBuffer,
+    @DisplayAware private val context: Context,
 ) : ShortWhisperSceneViewModel {
     private val logger = Logger(logBuffer, tag = "WhisperVM")
 
@@ -73,7 +76,7 @@ constructor(
         get() = interactor.background
 
     override val contentDescription: CharSequence?
-        get() = interactor.contentDescription
+        get() = contentDescription()
 
     override val hasAttributionCallback: Boolean
         get() = interactor.attributionCallback != null
@@ -83,6 +86,9 @@ constructor(
 
     override val currentTimeout: Duration
         get() = interactor.currentTimeout ?: AgentIconConfig.Whisper.Contextual.timeout
+
+    override val appName: String?
+        get() = interactor.appName
 
     override fun launchAgentClickAction(bounds: Rect?) {
         interactor.clickAction?.let {
@@ -267,6 +273,26 @@ constructor(
             }
         }
         return true
+    }
+
+    private fun contentDescription(): String? {
+        val customDescription = interactor.contentDescription
+        if (!customDescription.isNullOrEmpty()) {
+            return customDescription.toString()
+        }
+
+        val mainContent = interactor.mainContent
+        val appName = interactor.appName
+        val text = mainContent?.text
+        if (appName.isNullOrBlank()) {
+            return if (!text.isNullOrEmpty()) text else null
+        }
+
+        return if (text.isNullOrEmpty()) {
+            context.getString(R.string.whisper_icon_only_content_description, appName)
+        } else {
+            context.getString(R.string.whisper_text_content_description, appName, text)
+        }
     }
 
     override fun dismiss(reason: WhisperDismissReason) {

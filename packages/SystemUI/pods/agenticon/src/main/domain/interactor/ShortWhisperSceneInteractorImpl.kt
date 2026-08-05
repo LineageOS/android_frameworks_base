@@ -62,6 +62,9 @@ constructor(
     override val instanceId: InstanceId?
         get() = repository.instanceId
 
+    override val appName: String?
+        get() = repository.appName
+
     override fun logClick() {
         agentIconRepository.defaultState?.let {
             when (repository.isShowingTaskWhisper) {

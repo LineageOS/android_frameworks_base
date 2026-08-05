@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.ui.viewmodel
 
+import android.content.applicationContext
 import com.android.systemui.agenticon.domain.interactor.agentEgressInteractor
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.agentIconUiStateInteractor
@@ -53,6 +54,7 @@ val Kosmos.shortWhisperSceneViewModelImpl by Kosmos.Fixture {
         wallpaperColorsWrapper = wallpaperColorsWrapper,
         uiBackgroundCoroutineContext = backgroundCoroutineContext,
         logBuffer = agentIconLogger,
+        context = applicationContext,
     )
 }
 

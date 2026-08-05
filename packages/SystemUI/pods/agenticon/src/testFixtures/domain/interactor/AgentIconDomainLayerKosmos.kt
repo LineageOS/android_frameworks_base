@@ -100,6 +100,8 @@ val Kosmos.agentIconApiInteractor by Kosmos.Fixture {
         logBuffer = agentIconLogger,
         agentEgressInteractor = agentEgressInteractor,
         backgroundScope = backgroundScope,
+        backgroundDispatcher = testDispatcher,
+        packageManager = packageManager,
     )
 }
 

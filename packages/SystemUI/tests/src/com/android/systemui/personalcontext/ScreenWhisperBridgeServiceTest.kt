@@ -122,6 +122,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         assertThat(event.mainContent.leadingIcons).hasSize(1)
         assertThat(event.mainContent.leadingIcons.first().icon).isEqualTo(icon)
         assertThat(event.background).isNull()
+        assertThat(event.appName).isEqualTo(underTest.packageName)
 
         // Verify click invokes bridgeCallback
         assertThat(event.clickAction).isInstanceOf(EventClickAction.Callback::class.java)
@@ -171,6 +172,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         assertThat(event.attributionCallback).isNotNull()
         event.attributionCallback?.invoke()
         verify(bridgeCallback).onWhisperLongClicked()
+        assertThat(event.appName).isEqualTo(underTest.packageName)
     }
 
     @Test

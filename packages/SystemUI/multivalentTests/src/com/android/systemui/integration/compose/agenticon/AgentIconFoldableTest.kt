@@ -19,13 +19,14 @@ package com.android.systemui.integration.compose.agenticon
 import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.compose.animation.scene.isElement
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIconState
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
+import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.clock.ClockModernization
@@ -74,7 +75,8 @@ class AgentIconFoldableTest : AgentIconTestBase() {
 
         // Verify that the Task Whisper is not visible in the Split Shade header,
         // and the default Agent Icon continues to be displayed.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertDoesNotExist()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertDoesNotExist()
+
         assertAtLeastOneNodeIsDisplayed(
             requireNotNull(defaultAgentIconState.icon.contentDescription)
         )
@@ -93,14 +95,14 @@ class AgentIconFoldableTest : AgentIconTestBase() {
         setAgentTask(event = taskWhisper, async = true)
 
         // Assert the Task Whisper is visible.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
 
         // Perform unfolding.
         simulateUnfold(composeTestRule)
         runCurrentAndIdle()
 
         // Assert the Task Whisper remains visible after unfolding.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
     }
 
     @Test
@@ -118,14 +120,14 @@ class AgentIconFoldableTest : AgentIconTestBase() {
         setAgentTask(event = taskWhisper, async = true)
 
         // Assert the Task Whisper is visible.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
 
         // Perform folding.
         simulateFold(composeTestRule, FoldBehavior.ALWAYS)
         runCurrentAndIdle()
 
         // Assert the Task Whisper remains visible after folding.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
     }
 
     @Test
@@ -144,14 +146,14 @@ class AgentIconFoldableTest : AgentIconTestBase() {
         runCurrentAndIdle()
 
         // Assert the Screen Whisper is visible.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
 
         // Perform unfolding.
         simulateUnfold(composeTestRule)
         runCurrentAndIdle()
 
         // Assert the Screen Whisper remains visible after unfolding.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
     }
 
     @Test
@@ -172,13 +174,13 @@ class AgentIconFoldableTest : AgentIconTestBase() {
         runCurrentAndIdle()
 
         // Assert the Screen Whisper is visible.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
 
         // Perform folding.
         simulateFold(composeTestRule, FoldBehavior.ALWAYS)
         runCurrentAndIdle()
 
         // Assert the Screen Whisper remains visible after folding.
-        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+        composeTestRule.onNode(isElement(AgentIconStl.Elements.ShortWhisper)).assertIsDisplayed()
     }
 }
