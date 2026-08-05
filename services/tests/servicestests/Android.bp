@@ -194,34 +194,21 @@ java_defaults {
         "flag-junit",
         "servicestests-assert-utils",
         "truth",
+        "services.core",
     ],
 }
 
-// Unit tests for UriGrantManager, running on ravenwood.
-// Note UriGrantManager does not support Ravenwood (yet). We're just running the original
-// unit tests as is on Ravenwood. So here, we use the original "services.core", because
-// "services.core.ravenwood" doesn't have the target code.
-// (Compare to FrameworksServicesTestsRavenwood_Compat, which does support Ravenwood.)
 android_ravenwood_test {
     name: "FrameworksServicesTestsRavenwood_Uri",
     defaults: ["FrameworksServicesTestsRavenwood-defaults"],
-    static_libs: [
-        "services.core",
-    ],
     srcs: [
         "src/com/android/server/uri/**/*.java",
     ],
 }
 
-// Unit tests for compat-framework.
-// Compat-framework does support Ravenwood, and it uses the ravenwood anottations,
-// so we link "services.core.ravenwood".
 android_ravenwood_test {
     name: "FrameworksServicesTestsRavenwood_Compat",
     defaults: ["FrameworksServicesTestsRavenwood-defaults"],
-    static_libs: [
-        "services.core.ravenwood",
-    ],
     srcs: [
         "src/com/android/server/compat/**/*.java",
     ],
@@ -233,7 +220,6 @@ android_ravenwood_test {
     team: "trendy_team_framework_bpm",
     static_libs: [
         "platform-parametric-runner-lib-no-robo",
-        "services.core.ravenwood",
     ],
     srcs: [
         "src/com/android/server/am/psc/**/*.java",
@@ -243,12 +229,6 @@ android_ravenwood_test {
 android_ravenwood_test {
     name: "FrameworksServicesTestsRavenwood_Am",
     defaults: ["FrameworksServicesTestsRavenwood-defaults"],
-    static_libs: [
-        "services.core.ravenwood",
-    ],
-    libs: [
-        "mockito-ravenwood-prebuilt",
-    ],
     srcs: [
         "src/com/android/server/am/ManifestMemoryBudgetsTest.java",
     ],
@@ -260,13 +240,24 @@ android_ravenwood_test {
     static_libs: [
         "androidx.test.ext.junit",
         "frameworks-base-testutils",
-        "services.core.ravenwood",
-    ],
-    libs: [
-        "mockito-ravenwood-prebuilt",
     ],
     srcs: [
         "src/com/android/server/power/PowerManagerBatchProxyTest.java",
+    ],
+}
+
+android_ravenwood_test {
+    name: "FrameworksServicesTestsRavenwood_SystemConfig",
+    defaults: ["FrameworksServicesTestsRavenwood-defaults"],
+    static_libs: [
+        "android.content.pm.flags-aconfig-java",
+        "android.permission.flags-aconfig-java",
+        "android.security.flags-aconfig-java",
+        "testng",
+    ],
+    srcs: [
+        "src/com/android/server/systemconfig/**/*.java",
+        "src/com/android/server/systemconfig/**/*.kt",
     ],
 }
 
@@ -339,7 +330,7 @@ java_library {
     ],
     static_libs: [
         "hamcrest-library",
-        "services.core.ravenwood",
+        "services.core",
     ],
     libs: [
         "android.test.runner.stubs.system",
