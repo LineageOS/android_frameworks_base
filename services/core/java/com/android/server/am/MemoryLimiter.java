@@ -36,7 +36,7 @@ import android.app.ApplicationExitInfo;
 import android.app.UidObserver;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.pm.MemoryBudget;
+import android.content.pm.MemoryBudgetInfo;
 import android.content.pm.PackageManager;
 import android.os.Handler;
 import android.os.Message;
@@ -1731,18 +1731,18 @@ class MemoryLimiter implements AutoCloseable {
                 if (manifest == null) {
                     return null;
                 }
-                MemoryBudget fb;
-                MemoryBudget pb;
-                MemoryBudget bb;
+                MemoryBudgetInfo fb;
+                MemoryBudgetInfo pb;
+                MemoryBudgetInfo bb;
 
                 if (mIsUidLimiter) {
-                    fb = manifest.getPackageBudget(MemoryBudget.STATE_FOREGROUND);
-                    pb = manifest.getPackageBudget(MemoryBudget.STATE_PERCEPTIBLE);
-                    bb = manifest.getPackageBudget(MemoryBudget.STATE_BACKGROUND);
+                    fb = manifest.getPackageBudget(MemoryBudgetInfo.STATE_FOREGROUND);
+                    pb = manifest.getPackageBudget(MemoryBudgetInfo.STATE_PERCEPTIBLE);
+                    bb = manifest.getPackageBudget(MemoryBudgetInfo.STATE_BACKGROUND);
                 } else {
-                    fb = manifest.getProcessBudget(MemoryBudget.STATE_FOREGROUND);
-                    pb = manifest.getProcessBudget(MemoryBudget.STATE_PERCEPTIBLE);
-                    bb = manifest.getProcessBudget(MemoryBudget.STATE_BACKGROUND);
+                    fb = manifest.getProcessBudget(MemoryBudgetInfo.STATE_FOREGROUND);
+                    pb = manifest.getProcessBudget(MemoryBudgetInfo.STATE_PERCEPTIBLE);
+                    bb = manifest.getProcessBudget(MemoryBudgetInfo.STATE_BACKGROUND);
                 }
                 if (fb == null && pb == null && bb == null) {
                     return null;
@@ -1755,12 +1755,12 @@ class MemoryLimiter implements AutoCloseable {
             }
 
             /**
-             * Given a MemoryBudget and a ceiling, return a suitable limits.  A null memory budget
-             * picks the ceiling limits.  A budget that exceeds the ceiling is silently replaced
-             * by the ceiling.
+             * Given a MemoryBudgetInfo and a ceiling, return a suitable limits.
+             * A null memory budget picks the ceiling limits.  A budget that
+             * exceeds the ceiling is silently replaced by the ceiling.
              */
             @NonNull
-            private static Limits budgetLimit(@Nullable MemoryBudget b, @NonNull Limits base) {
+            private static Limits budgetLimit(@Nullable MemoryBudgetInfo b, @NonNull Limits base) {
                 if (b == null) {
                     return base;
                 }

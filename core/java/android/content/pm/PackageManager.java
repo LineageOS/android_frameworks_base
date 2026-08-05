@@ -6242,7 +6242,7 @@ public abstract class PackageManager {
      */
     @NonNull
     @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED)
-    public List<MemoryBudget> getMemoryBudgets(@NonNull ApplicationInfo info) {
+    public List<MemoryBudgetInfo> getMemoryBudgets(@NonNull ApplicationInfo info) {
         throw new UnsupportedOperationException(
                 "getMemoryBudgets not implemented in subclass");
     }

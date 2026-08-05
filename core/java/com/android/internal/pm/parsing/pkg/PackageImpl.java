@@ -32,7 +32,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.ConfigurationInfo;
 import android.content.pm.FeatureGroupInfo;
 import android.content.pm.FeatureInfo;
-import android.content.pm.MemoryBudget;
+import android.content.pm.MemoryBudgetInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.SigningDetails;
@@ -406,7 +406,7 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     @DataClass.ParcelWith(Parcelling.BuiltIn.ForBoolean.class)
     private Boolean requestRawExternalStorageAccess;
     @NonNull
-    private final List<MemoryBudget> memoryBudgets = new ArrayList<>();
+    private final List<MemoryBudgetInfo> memoryBudgets = new ArrayList<>();
     @NonNull
     @DataClass.ParcelWith(Parcelling.BuiltIn.ForInternedStringSet.class)
     private Set<String> mimeGroups = emptySet();
@@ -3607,7 +3607,7 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         this.mPageSizeAppCompatFlags = in.readInt();
         this.mParsedAllowComponentAccessPolicy = in.readTypedObject(
                 ParsedAllowComponentAccessPolicyImpl.CREATOR);
-        in.readTypedList(this.memoryBudgets, MemoryBudget.CREATOR);
+        in.readTypedList(this.memoryBudgets, MemoryBudgetInfo.CREATOR);
         assignDerivedFields();
         assignDerivedFields2();
 
@@ -3875,16 +3875,16 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     }
 
     @Override
-    public PackageImpl addMemoryBudget(MemoryBudget budget) {
+    public PackageImpl addMemoryBudget(MemoryBudgetInfo budget) {
         // This method will throw if the incoming budget is incompatible with the budgets that are
         // already in the list.
-        MemoryBudget.addBudget(memoryBudgets, budget);
+        MemoryBudgetInfo.addBudget(memoryBudgets, budget);
         return this;
     }
 
     @NonNull
     @Override
-    public List<MemoryBudget> getMemoryBudgets() {
+    public List<MemoryBudgetInfo> getMemoryBudgets() {
         return Collections.unmodifiableList(memoryBudgets);
     }
 

@@ -21,7 +21,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.ConfigurationInfo
 import android.content.pm.FeatureGroupInfo
 import android.content.pm.FeatureInfo
-import android.content.pm.MemoryBudget
+import android.content.pm.MemoryBudgetInfo
 import android.content.pm.PackageManager
 import android.content.pm.SignedPackage
 import android.content.pm.SigningDetails
@@ -330,7 +330,7 @@ class AndroidPackageTest : ParcelableComponentTest(AndroidPackage::class, Packag
         getSetByValue(
             AndroidPackage::getMemoryBudgets,
             PackageImpl::addMemoryBudget,
-            MemoryBudget(100, MemoryBudget.STATE_FOREGROUND, MemoryBudget.FEATURE_WATCH, 10, 4),
+            MemoryBudgetInfo(100, MemoryBudgetInfo.STATE_FOREGROUND, MemoryBudgetInfo.FEATURE_WATCH, 10, 4),
             transformGet = { it.singleOrNull() },
             compare = { first, second -> first == second }
         ),

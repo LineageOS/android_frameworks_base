@@ -24,7 +24,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.ConfigurationInfo;
 import android.content.pm.FeatureGroupInfo;
 import android.content.pm.FeatureInfo;
-import android.content.pm.MemoryBudget;
+import android.content.pm.MemoryBudgetInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.SigningDetails;
 import android.os.Bundle;
@@ -645,13 +645,13 @@ public interface ParsingPackage {
     /**
      * Adds a memory budget for the application.
      */
-    ParsingPackage addMemoryBudget(@NonNull MemoryBudget memoryBudget);
+    ParsingPackage addMemoryBudget(@NonNull MemoryBudgetInfo memoryBudget);
 
     /**
      * Returns the memory budgets for the application.
      */
     @NonNull
-    List<MemoryBudget> getMemoryBudgets();
+    List<MemoryBudgetInfo> getMemoryBudgets();
 
     /**
      * Returns whether this application has processes with their own memory budget.
