@@ -936,6 +936,7 @@ android.view.inputmethod.ViewFocusParameterInfo
 android.window.ActivityTransitionInfo
 android.window.DesktopExperienceFlags
 android.window.DesktopModeFlags
+android.window.PreferredDisplayLaunchRuleData
 android.window.TransitionInfo
 android.window.WindowContainerToken
 com.android.internal.display.BrightnessSynchronizer

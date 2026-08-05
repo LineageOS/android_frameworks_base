@@ -17,11 +17,20 @@
 package com.android.server.wm;
 
 import static android.app.WindowConfiguration.windowingModeToString;
+import static android.window.PreferredDisplayLaunchRuleData.RESOLVER_ACTIVITY_OPTIONS_CALLER_DISPLAY_ID;
+import static android.window.PreferredDisplayLaunchRuleData.RESOLVER_ACTIVITY_OPTIONS_LAUNCH_DISPLAY_ID;
+import static android.window.PreferredDisplayLaunchRuleData.RESOLVER_ACTIVITY_OPTIONS_TDA_FEATURE_AND_DISPLAY_ID;
+import static android.window.PreferredDisplayLaunchRuleData.RESOLVER_ACTIVITY_OPTIONS_TDA_TOKEN;
+import static android.window.PreferredDisplayLaunchRuleData.RESOLVER_SOURCE_ACTIVITY_TDA_EXCEPT_VISIBLE_TASK;
+import static android.window.PreferredDisplayLaunchRuleData.RESOLVER_SOURCE_NO_DISPLAY_ACTIVITY_HANDOVER_DISPLAY_ID;
+import static android.window.PreferredDisplayLaunchRuleData.RESOLVER_SOURCE_NO_DISPLAY_ACTIVITY_HANDOVER_TDA;
+import static android.window.PreferredDisplayLaunchRuleData.RESOLVER_TARGET_TASK_TDA;
 
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_TASKS_LAUNCH_PARAMS;
 import static com.android.server.wm.DisplayLaunchRule.Result.STATUS_UNRESOLVED;
 
 import android.annotation.NonNull;
+import android.window.PreferredDisplayLaunchRuleData;
 
 import com.android.internal.protolog.ProtoLog;
 
@@ -42,7 +51,24 @@ class LaunchParamsControllerV2 {
      * Adds default registered rules before IPC from Shell is called.
      */
     private void registerDefaultRules() {
-        // TODO(b/424359358): Register default launch rules.
+        setDisplayRules(List.of(
+                new PreferredDisplayLaunchRule(mService,
+                        new PreferredDisplayLaunchRuleData(
+                                new int[]{
+                                        RESOLVER_ACTIVITY_OPTIONS_TDA_TOKEN,
+                                        RESOLVER_ACTIVITY_OPTIONS_TDA_FEATURE_AND_DISPLAY_ID,
+                                        RESOLVER_ACTIVITY_OPTIONS_LAUNCH_DISPLAY_ID,
+                                        RESOLVER_SOURCE_NO_DISPLAY_ACTIVITY_HANDOVER_TDA,
+                                        RESOLVER_SOURCE_NO_DISPLAY_ACTIVITY_HANDOVER_DISPLAY_ID,
+                                        RESOLVER_SOURCE_ACTIVITY_TDA_EXCEPT_VISIBLE_TASK,
+                                        RESOLVER_TARGET_TASK_TDA,
+                                        RESOLVER_ACTIVITY_OPTIONS_CALLER_DISPLAY_ID
+                                },
+                                true /* resolveAsFinal */
+                        ))
+                // TODO(b/424359358): Register FallbackDisplayLaunchRule.
+                // TODO(b/424359358): Register projected mode rules in desktop mode.
+        ));
     }
 
     /** Replaces the registered display rules. */
