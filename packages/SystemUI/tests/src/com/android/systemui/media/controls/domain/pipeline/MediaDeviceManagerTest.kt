@@ -134,7 +134,25 @@ public class MediaDeviceManagerTest(flags: FlagsParameterization) : SysuiTestCas
     @Mock private lateinit var routingSession: RoutingSessionInfo
     @Mock private lateinit var selectedRoute: MediaRoute2Info
     @Mock private lateinit var controller: MediaController
-    @Mock private lateinit var playbackInfo: PlaybackInfo
+    private val localPlaybackInfo =
+        PlaybackInfo(
+            PlaybackInfo.PLAYBACK_TYPE_LOCAL,
+            /* volumeControl= */ 0,
+            /* maxVolume= */ 0,
+            /* currentVolume= */ 0,
+            android.media.AudioAttributes.Builder().build(),
+            /* volumeControlId= */ null,
+        )
+    private val remotePlaybackInfo =
+        PlaybackInfo(
+            PlaybackInfo.PLAYBACK_TYPE_REMOTE,
+            /* volumeControl= */ 0,
+            /* maxVolume= */ 0,
+            /* currentVolume= */ 0,
+            android.media.AudioAttributes.Builder().build(),
+            /* volumeControlId= */ null,
+        )
+    private var playbackInfo = localPlaybackInfo
     @Mock private lateinit var configurationController: ConfigurationController
     @Mock private lateinit var localBluetoothProfileManager: LocalBluetoothProfileManager
     @Mock private lateinit var localBluetoothLeBroadcast: LocalBluetoothLeBroadcast
@@ -208,8 +226,7 @@ public class MediaDeviceManagerTest(flags: FlagsParameterization) : SysuiTestCas
         )
         whenever(sdm.getSuggestedDevice()).thenReturn(suggestedDeviceState1)
 
-        whenever(playbackInfo.playbackType).thenReturn(PlaybackInfo.PLAYBACK_TYPE_LOCAL)
-        whenever(controller.playbackInfo).thenReturn(playbackInfo)
+        whenever(controller.playbackInfo).thenAnswer { playbackInfo }
 
         // Create a media sesssion and notification for testing.
         session = MediaSession(context, SESSION_KEY)
@@ -317,7 +334,7 @@ public class MediaDeviceManagerTest(flags: FlagsParameterization) : SysuiTestCas
         reset(listener)
         // WHEN media data is loaded with a different token
         // AND that token results in a null route
-        whenever(playbackInfo.playbackType).thenReturn(PlaybackInfo.PLAYBACK_TYPE_REMOTE)
+        playbackInfo = remotePlaybackInfo
         whenever(lmm.currentConnectedDevice).thenReturn(null)
         val data = loadMediaAndCaptureDeviceData()
 
@@ -588,7 +605,7 @@ public class MediaDeviceManagerTest(flags: FlagsParameterization) : SysuiTestCas
 
     @Test
     fun onMediaDataLoaded_withRemotePlaybackType_noCurrentDevice_returnsOtherDevice() {
-        whenever(playbackInfo.playbackType).thenReturn(PlaybackInfo.PLAYBACK_TYPE_REMOTE)
+        playbackInfo = remotePlaybackInfo
         whenever(lmm.getCurrentConnectedDevice()).thenReturn(null)
 
         val data = loadMediaAndCaptureDeviceData()
@@ -599,7 +616,7 @@ public class MediaDeviceManagerTest(flags: FlagsParameterization) : SysuiTestCas
 
     @Test
     fun onMediaDataLoaded_withRemotePlaybackType_singleDevicePlayback_usesDeviceIcon() {
-        whenever(playbackInfo.playbackType).thenReturn(PlaybackInfo.PLAYBACK_TYPE_REMOTE)
+        playbackInfo = remotePlaybackInfo
         // Only 1 selected device - no group playback
         val device1 = mock<MediaDevice> { on { isSelected } doReturn true }
         whenever(lmm.mediaDevices).thenReturn(listOf(device1))
@@ -612,7 +629,7 @@ public class MediaDeviceManagerTest(flags: FlagsParameterization) : SysuiTestCas
 
     @Test
     fun onMediaDataLoaded_withRemotePlaybackType_groupDevicePlayback_usesGroupIcon() {
-        whenever(playbackInfo.playbackType).thenReturn(PlaybackInfo.PLAYBACK_TYPE_REMOTE)
+        playbackInfo = remotePlaybackInfo
         // 2 selected devices - group playback
         val device1 = mock<MediaDevice> { on { isSelected } doReturn true }
         val device2 = mock<MediaDevice> { on { isSelected } doReturn true }
@@ -626,7 +643,7 @@ public class MediaDeviceManagerTest(flags: FlagsParameterization) : SysuiTestCas
 
     @Test
     fun onMediaDataLoaded_withRemotePlaybackType_hasSessionName_usesSessionName() {
-        whenever(playbackInfo.playbackType).thenReturn(PlaybackInfo.PLAYBACK_TYPE_REMOTE)
+        playbackInfo = remotePlaybackInfo
         whenever(lmm.sessionName).thenReturn("Session name")
 
         val data = loadMediaAndCaptureDeviceData()
@@ -637,7 +654,7 @@ public class MediaDeviceManagerTest(flags: FlagsParameterization) : SysuiTestCas
 
     @Test
     fun onMediaDataLoaded_withRemotePlaybackType_noSessionName_usesDeviceName() {
-        whenever(playbackInfo.playbackType).thenReturn(PlaybackInfo.PLAYBACK_TYPE_REMOTE)
+        playbackInfo = remotePlaybackInfo
         whenever(lmm.sessionName).thenReturn(null)
 
         val data = loadMediaAndCaptureDeviceData()
@@ -652,7 +669,6 @@ public class MediaDeviceManagerTest(flags: FlagsParameterization) : SysuiTestCas
         // GIVEN a notif is added
         loadMediaAndCaptureDeviceData()
         reset(listener)
-        whenever(playbackInfo.playbackType).thenReturn(PlaybackInfo.PLAYBACK_TYPE_LOCAL)
         // GIVEN that broadcast is on
         whenever(localBluetoothLeBroadcast.isEnabled(null)).thenReturn(true)
         // WHEN the selected device changes state
@@ -681,9 +697,7 @@ public class MediaDeviceManagerTest(flags: FlagsParameterization) : SysuiTestCas
     @EnableFlags(FLAG_MEDIA_CONTROLS_IN_COMPOSE)
     @Test
     fun audioInfoLocalPlaybackType_composeEnabled() {
-        whenever(playbackInfo.playbackType).thenReturn(PlaybackInfo.PLAYBACK_TYPE_LOCAL)
         whenever(device.deviceType).thenReturn(MediaDevice.MediaDeviceType.TYPE_PHONE_DEVICE)
-        whenever(controller.playbackInfo).thenReturn(playbackInfo)
         // GIVEN a controller with local playback type
         val data = loadMediaAndCaptureDeviceData()
         assertThat(data.name).isNull()
@@ -692,12 +706,10 @@ public class MediaDeviceManagerTest(flags: FlagsParameterization) : SysuiTestCas
 
     @Test
     fun audioInfoPlaybackTypeChanged() {
-        whenever(playbackInfo.getPlaybackType()).thenReturn(PlaybackInfo.PLAYBACK_TYPE_LOCAL)
-        whenever(controller.getPlaybackInfo()).thenReturn(playbackInfo)
         // GIVEN a controller with local playback type
         loadMediaAndCaptureDeviceData()
         // WHEN onAudioInfoChanged fires with remote playback type
-        whenever(playbackInfo.getPlaybackType()).thenReturn(PlaybackInfo.PLAYBACK_TYPE_REMOTE)
+        playbackInfo = remotePlaybackInfo
         val captor = argumentCaptor<MediaController.Callback>()
         verify(controller).registerCallback(captor.capture())
         captor.firstValue.onAudioInfoChanged(playbackInfo)
@@ -705,8 +717,7 @@ public class MediaDeviceManagerTest(flags: FlagsParameterization) : SysuiTestCas
     }
     @Test
     fun audioInfoHasntChanged() {
-        whenever(playbackInfo.getPlaybackType()).thenReturn(PlaybackInfo.PLAYBACK_TYPE_REMOTE)
-        whenever(controller.getPlaybackInfo()).thenReturn(playbackInfo)
+        playbackInfo = remotePlaybackInfo
         // GIVEN a controller with remote playback type
         loadMediaAndCaptureDeviceData()
         clearInvocations(lmm)

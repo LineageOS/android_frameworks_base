@@ -22,4 +22,10 @@ import kotlinx.coroutines.flow.StateFlow
 interface ScreenCaptureDeviceStateRepository {
     /** Emits `true` if the device is considered a large screen for screen capture purposes. */
     val isLargeScreen: StateFlow<Boolean>
+
+    /**
+     * Emits `true` if the device is considered a small screen for screen capture purposes and the
+     * new screen capture UI should be displayed.
+     */
+    val isNewSmallScreenSharingEnabled: StateFlow<Boolean>
 }

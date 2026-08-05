@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.notification.stack
 
+import android.content.testableContext
 import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import android.util.AttributeSet
@@ -63,6 +64,7 @@ class NotificationSectionsManagerTest : SysuiTestCase() {
         whenever(nssl.generateLayoutParams(any<AttributeSet>()))
             .thenReturn(ViewGroup.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
         whenever(nssl.indexOfChild(any<View>())).thenReturn(-1)
+        whenever(nssl.context).thenReturn(kosmos.testableContext)
 
         sectionsManager.initialize(nssl)
     }

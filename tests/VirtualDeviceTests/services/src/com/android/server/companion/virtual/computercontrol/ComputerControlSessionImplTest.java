@@ -24,9 +24,9 @@ import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_DEFAULT_
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_RECENTS;
 import static android.companion.virtual.computercontrol.ComputerControlSession.BLOCK_REASON_AUTHENTICATION_PROMPT_REQUESTED;
 import static android.companion.virtual.computercontrol.ComputerControlSession.BLOCK_REASON_CALLER_INITIATED;
-import static android.companion.virtual.computercontrol.ComputerControlSession.BLOCK_REASON_SUSPENDED;
 import static android.companion.virtual.computercontrol.ComputerControlSession.BLOCK_REASON_DISALLOWED_ACTIVITY_LAUNCH;
 import static android.companion.virtual.computercontrol.ComputerControlSession.BLOCK_REASON_SECURE_CONTENT;
+import static android.companion.virtual.computercontrol.ComputerControlSession.BLOCK_REASON_SUSPENDED;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_CALLER_INITIATED;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_SESSION_EMPTY;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_SESSION_TIMED_OUT;
@@ -85,7 +85,6 @@ import android.companion.virtual.VirtualDeviceParams;
 import android.companion.virtual.audio.AudioCapture;
 import android.companion.virtual.audio.AudioInjection;
 import android.companion.virtual.audio.VirtualAudioDevice;
-import android.companion.virtual.computercontrol.ComputerControlAccessibilityProxy;
 import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.companion.virtual.computercontrol.IComputerControlLifecycleCallback;
@@ -125,6 +124,7 @@ import android.os.IBinder;
 import android.os.PowerManager;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
+import android.os.SystemClock;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -179,6 +179,7 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -271,6 +272,76 @@ public class ComputerControlSessionImplTest {
             (session) -> session.insertText("text", true, true, null)
     );
 
+    private static class TestPolicy implements ComputerControlInteractionPolicy {
+        private final int mResult;
+        private final List<String> mCheckedInteractions = new ArrayList<>();
+
+        TestPolicy(int result) {
+            mResult = result;
+        }
+
+        List<String> getCheckedInteractions() {
+            return mCheckedInteractions;
+        }
+
+        @Override
+        public void checkInteractionFallback(String interactionName, Callback callback) {
+            mCheckedInteractions.add(interactionName);
+            callback.onResult(mResult);
+        }
+    }
+
+    @FunctionalInterface
+    private interface PolicyInteractionConsumer {
+        void accept(ComputerControlSessionImpl session, IInteractionResultReceiver receiver)
+                throws Exception;
+    }
+
+    private record PolicyInteractionTestCase(
+            String name,
+            PolicyInteractionConsumer interactor
+    ) {}
+
+    private static final List<PolicyInteractionTestCase> ALL_POLICY_INTERACTIONS = List.of(
+            new PolicyInteractionTestCase(
+                    "startActivity",
+                    (session, receiver) -> {
+                        Intent intent = new Intent(Intent.ACTION_VIEW).setPackage(TARGET_PACKAGE_1);
+                        session.startActivity(intent, /* options= */ null, receiver);
+                    }
+            ),
+            new PolicyInteractionTestCase(
+                    "startShortcut",
+                    (session, receiver) -> session.startShortcut(
+                            TARGET_PACKAGE_1, "shortcut_id", /* options= */ null, receiver)
+            ),
+            new PolicyInteractionTestCase(
+                    "tap",
+                    (session, receiver) -> session.tap(10, 20, receiver)
+            ),
+            new PolicyInteractionTestCase(
+                    "swipe",
+                    (session, receiver) -> session.swipe(10, 20, 30, 40, receiver)
+            ),
+            new PolicyInteractionTestCase(
+                    "longPress",
+                    (session, receiver) -> session.longPress(10, 20, receiver)
+            ),
+            new PolicyInteractionTestCase(
+                    "performAction",
+                    (session, receiver) -> session.performAction(
+                            ComputerControlSession.ACTION_GO_BACK, receiver)
+            ),
+            new PolicyInteractionTestCase(
+                    "insertText",
+                    (session, receiver) -> session.insertText(
+                            "sample text",
+                            /* replaceExisting= */ false,
+                            /* commit= */ false,
+                            receiver)
+            )
+    );
+
     @Rule
     public SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     @Mock
@@ -360,6 +431,7 @@ public class ComputerControlSessionImplTest {
     private ITargetPackagesAdditionCallback mTargetPackagesAdditionCallback;
     @Mock
     private IResultReceiver mA11yEmbeddedConnectionReceiver;
+    private TestPolicy mRemotePolicy;
 
     @Captor
     private ArgumentCaptor<Intent> mIntentArgumentCaptor;
@@ -511,6 +583,8 @@ public class ComputerControlSessionImplTest {
             }
         }).when(mBinderDelegate).withCleanCallingIdentity(
                 any(FunctionalUtils.ThrowingSupplier.class));
+
+        mRemotePolicy = new TestPolicy(IInteractionResultReceiver.Result.SUCCESS);
     }
 
     private void mockDisplay(int displayId) throws Exception {
@@ -3700,7 +3774,8 @@ public class ComputerControlSessionImplTest {
                 globalSessionTimeoutDurationMs, () -> mTransaction, request,
                 mVirtualDeviceFactory, mPendingIntentFactory, mOnClosedListener, Runnable::run,
                 displayConfig, mScheduler, mBinderDelegate,
-                Mockito.mock(BiConsumer.class), java.util.function.Function.identity());
+                Mockito.mock(BiConsumer.class), java.util.function.Function.identity(),
+                mRemotePolicy);
         verify(mActivityTaskManagerInternal)
                 .registerTaskStackListener(mTaskStackListenerCaptor.capture());
 
@@ -3930,7 +4005,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void registerAccessibilityProxy_registersOnActiveAndUnregistersOnBlockedOrClosed()
             throws Exception {
         createComputerControlSession(mDefaultParams);
@@ -3953,21 +4027,9 @@ public class ComputerControlSessionImplTest {
                 any(ComputerControlAccessibilityProxy.class));
     }
 
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void registerAccessibilityProxy_flagDisabled_doesNotRegister() throws Exception {
-        createComputerControlSession(mDefaultParams);
-        verify(mAccessibilityManager, never()).registerDisplayProxy(any());
 
-        mSession.notifyBlocked();
-        waitForIdle();
-        mSession.close();
-        waitForIdle();
-        verify(mAccessibilityManager, never()).unregisterDisplayProxy(any());
-    }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void stabilityListener_forwardsTriggers() throws Exception {
         createComputerControlSession(mDefaultParams);
         mSession.notifyFirstFrameReceived();
@@ -3993,7 +4055,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void stabilityListener_tap_forwardsTriggers() throws Exception {
         createComputerControlSession(mDefaultParams);
         mSession.notifyFirstFrameReceived();
@@ -4016,7 +4077,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void requestUiSnapshot_returnsSuccess() throws Exception {
         createComputerControlSession(mDefaultParams);
         startAppAndAdoptTask(ALLOWED_TASK_ID);
@@ -4028,20 +4088,9 @@ public class ComputerControlSessionImplTest {
                 any(), eq(IInteractionResultReceiver.Result.SUCCESS));
     }
 
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void requestUiSnapshot_flagDisabled_returnsFailed() throws Exception {
-        createComputerControlSession(mDefaultParams);
 
-        IUiSnapshotResultReceiver receiver = mock(IUiSnapshotResultReceiver.class);
-        mSession.requestUiSnapshot(receiver);
-
-        verify(receiver, timeout(500L)).onUiSnapshotResult(
-                isNull(), eq(IInteractionResultReceiver.Result.FAILED));
-    }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void requestUiSnapshot_inBlockedState_returnsSuccess() throws Exception {
         createComputerControlSession(mDefaultParams);
         startAppAndAdoptTask(ALLOWED_TASK_ID);
@@ -4056,7 +4105,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void requestUiSnapshot_inBlockedState_secureContent_returnsNotPermitted()
             throws Exception {
         createComputerControlSession(mDefaultParams);
@@ -4076,7 +4124,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void requestUiSnapshot_inBlockedState_afterVirtualDisplayTopFocused_returnsNotPermitted()
             throws Exception {
         createComputerControlSession(mDefaultParams);
@@ -4095,7 +4142,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void notifyFirstFrameReceived_allowsSessionToBecomeStable() throws Exception {
         createComputerControlSession(mDefaultParams);
         when(mOwnerPackageManager.queryIntentActivities(any(), any()))
@@ -4124,7 +4170,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void stabilityListener_interactionCancelled_stillFiresStable() throws Exception {
         createComputerControlSession(mDefaultParams);
         mSession.notifyFirstFrameReceived();
@@ -4148,7 +4193,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void stabilityListener_interactionFailed_stillFiresStable() throws Exception {
         createComputerControlSession(mDefaultParams);
         mSession.notifyFirstFrameReceived();
@@ -4171,7 +4215,6 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void stabilityListener_interactionBlocked_stillFiresStable() throws Exception {
         createComputerControlSession(mDefaultParams);
         mSession.notifyFirstFrameReceived();
@@ -4192,6 +4235,229 @@ public class ComputerControlSessionImplTest {
         verify(receiver, timeout(500L)).onInteractionResult(
                 IInteractionResultReceiver.Result.NOT_PERMITTED);
         verify(remoteListener, timeout(500L)).onSessionStable();
+    }
+
+    @Test
+    public void stabilityListener_accessibilityEvent_extendsTimeout() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mSession.notifyFirstFrameReceived();
+        waitForIdle();
+
+        IStabilityListener remoteListener = mock(IStabilityListener.class);
+        when(remoteListener.asBinder()).thenReturn(new Binder());
+
+        mSession.addStabilityListener(100L, remoteListener);
+
+        mSession.tap(10, 20, mock(IInteractionResultReceiver.class));
+        waitForIdle();
+
+        verify(remoteListener, timeout(500L)).onSessionUnstable(
+                ComputerControlSession.UNSTABLE_REASON_CALLER_INTERACTION);
+
+        ArgumentCaptor<ComputerControlAccessibilityProxy> proxyCaptor =
+                ArgumentCaptor.forClass(ComputerControlAccessibilityProxy.class);
+        verify(mAccessibilityManager).registerDisplayProxy(proxyCaptor.capture());
+        ComputerControlAccessibilityProxy a11yProxy = proxyCaptor.getValue();
+
+        for (int i = 0; i < 4; i++) {
+            SystemClock.sleep(60);
+            a11yProxy.onAccessibilityEvent(null);
+        }
+        verify(remoteListener, never()).onSessionStable();
+
+        verify(remoteListener, timeout(500L)).onSessionStable();
+    }
+
+    @Test
+    public void stabilityListener_additionalInteractions_extendsTimeout() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mSession.notifyFirstFrameReceived();
+        waitForIdle();
+
+        IStabilityListener remoteListener = mock(IStabilityListener.class);
+        when(remoteListener.asBinder()).thenReturn(new Binder());
+
+        mSession.addStabilityListener(100L, remoteListener);
+
+        mSession.tap(10, 20, mock(IInteractionResultReceiver.class));
+        waitForIdle();
+
+        verify(remoteListener, timeout(500L)).onSessionUnstable(
+                ComputerControlSession.UNSTABLE_REASON_CALLER_INTERACTION);
+
+        for (int i = 0; i < 4; i++) {
+            SystemClock.sleep(60);
+            mSession.tap(10, 20, mock(IInteractionResultReceiver.class));
+            waitForIdle();
+        }
+        verify(remoteListener, never()).onSessionStable();
+
+        verify(remoteListener, timeout(500L)).onSessionStable();
+    }
+
+    @Test
+    public void stabilityListener_updateInsets_firesCallback() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mSession.notifyFirstFrameReceived();
+        setupMockMirror();
+        IInteractiveMirror mirror = mSession.createInteractiveMirror(
+                mA11yEmbeddedConnectionReceiver, new SurfaceControl());
+        waitForIdle();
+
+        IStabilityListener remoteListener = mock(IStabilityListener.class);
+        when(remoteListener.asBinder()).thenReturn(new Binder());
+
+        mSession.addStabilityListener(100L, remoteListener);
+
+        mirror.updateInsets(Insets.of(0, 10, 0, 0));
+        waitForIdle();
+
+        verify(remoteListener, timeout(500L)).onSessionUnstable(
+                ComputerControlSession.UNSTABLE_REASON_INSETS_CHANGE);
+        verify(remoteListener, timeout(500L)).onSessionStable();
+    }
+
+    @Test
+    public void stabilityListener_unstableReasonCanChange() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mSession.notifyFirstFrameReceived();
+        setupMockMirror();
+        IInteractiveMirror mirror = mSession.createInteractiveMirror(
+                mA11yEmbeddedConnectionReceiver, new SurfaceControl());
+        waitForIdle();
+
+        IStabilityListener remoteListener = mock(IStabilityListener.class);
+        when(remoteListener.asBinder()).thenReturn(new Binder());
+
+        mSession.addStabilityListener(100L, remoteListener);
+
+        mirror.updateInsets(Insets.of(0, 10, 0, 0));
+        waitForIdle();
+        verify(remoteListener, timeout(500L)).onSessionUnstable(
+                ComputerControlSession.UNSTABLE_REASON_INSETS_CHANGE);
+
+        mSession.tap(10, 20, mock(IInteractionResultReceiver.class));
+        waitForIdle();
+
+        verify(remoteListener, timeout(500L)).onSessionUnstable(
+                ComputerControlSession.UNSTABLE_REASON_CALLER_INTERACTION);
+
+        mirror.updateInsets(Insets.of(0, 20, 0, 0));
+        waitForIdle();
+        verify(remoteListener, timeout(500L).times(2)).onSessionUnstable(
+                ComputerControlSession.UNSTABLE_REASON_INSETS_CHANGE);
+
+        verify(remoteListener, timeout(500L)).onSessionStable();
+    }
+
+    @Test
+    public void stabilityListener_asyncInteraction_keepsSessionUnstableUntilResult()
+            throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mSession.notifyFirstFrameReceived();
+        waitForIdle();
+
+        IStabilityListener remoteListener = mock(IStabilityListener.class);
+        when(remoteListener.asBinder()).thenReturn(new Binder());
+
+        mSession.addStabilityListener(100L, remoteListener);
+
+        IInteractionResultReceiver receiver = mock(IInteractionResultReceiver.class);
+        mSession.swipe(10, 20, 30, 40, receiver);
+
+        verify(remoteListener, timeout(500L)).onSessionUnstable(
+                ComputerControlSession.UNSTABLE_REASON_CALLER_INTERACTION);
+
+        SystemClock.sleep(200);
+        verify(remoteListener, never()).onSessionStable();
+
+        verify(receiver, timeout(5000L)).onInteractionResult(
+                IInteractionResultReceiver.Result.SUCCESS);
+        verify(remoteListener, timeout(500L)).onSessionStable();
+    }
+
+    @Test
+    public void removeStabilityListener_removesListenerAndUnlinksDeathRecipient() throws Exception {
+        createComputerControlSession(mDefaultParams);
+        mSession.notifyFirstFrameReceived();
+        waitForIdle();
+
+        IStabilityListener remoteListener = mock(IStabilityListener.class);
+        IBinder binder = mock(IBinder.class);
+        when(remoteListener.asBinder()).thenReturn(binder);
+
+        mSession.addStabilityListener(100L, remoteListener);
+
+        mSession.removeStabilityListener(remoteListener);
+        waitForIdle();
+
+        verify(binder).unlinkToDeath(any(), eq(0));
+    }
+
+    @Test
+    @EnableFlags({
+            Flags.FLAG_FIX_COMPUTER_CONTROL_START_ACTIVITY_IDENTITY,
+            Flags.FLAG_COMPUTER_CONTROL_START_SHORTCUT
+    })
+    public void remotePolicy_allowsInteraction_runsForAllMethods() throws Exception {
+        when(mLauncherAppsServiceInternal.startShortcut(
+                anyInt(), anyInt(), anyString(), anyString(), any(), anyString(), any(),
+                any(), anyInt()))
+                .thenReturn(true);
+        TestPolicy testPolicy = new TestPolicy(IInteractionResultReceiver.Result.SUCCESS);
+        createComputerControlSessionWithRemotePolicy(mDefaultParams, testPolicy);
+
+        for (PolicyInteractionTestCase testCase : ALL_POLICY_INTERACTIONS) {
+            IInteractionResultReceiver receiver = mock(IInteractionResultReceiver.class);
+            testCase.interactor().accept(mSession, receiver);
+            waitForIdle();
+            assertThat(testPolicy.getCheckedInteractions()).contains(testCase.name());
+            // Wait for up to 5 seconds to wait for asynchronous multi-step interactions
+            // (e.g., swipe, longPress) to complete.
+            verify(receiver, timeout(5000L))
+                    .onInteractionResult(IInteractionResultReceiver.Result.SUCCESS);
+        }
+    }
+
+    @Test
+    @EnableFlags({
+            Flags.FLAG_FIX_COMPUTER_CONTROL_START_ACTIVITY_IDENTITY,
+            Flags.FLAG_COMPUTER_CONTROL_START_SHORTCUT
+    })
+    public void remotePolicy_deniesInteraction_blocksAllMethods() throws Exception {
+        when(mLauncherAppsServiceInternal.startShortcut(
+                anyInt(), anyInt(), anyString(), anyString(), any(), anyString(), any(),
+                any(), anyInt()))
+                .thenReturn(true);
+        TestPolicy denyPolicy = new TestPolicy(IInteractionResultReceiver.Result.NOT_PERMITTED);
+        createComputerControlSessionWithRemotePolicy(mDefaultParams, denyPolicy);
+
+        for (PolicyInteractionTestCase testCase : ALL_POLICY_INTERACTIONS) {
+            IInteractionResultReceiver receiver = mock(IInteractionResultReceiver.class);
+            testCase.interactor().accept(mSession, receiver);
+            waitForIdle();
+            assertThat(denyPolicy.getCheckedInteractions()).contains(testCase.name());
+            verify(receiver).onInteractionResult(IInteractionResultReceiver.Result.NOT_PERMITTED);
+        }
+    }
+
+    private void createComputerControlSessionWithRemotePolicy(
+            ComputerControlSessionParams params, ComputerControlInteractionPolicy remotePolicy) {
+        DisplayManagerGlobal displayManagerGlobal = new DisplayManagerGlobal(mDisplayManager);
+        displayManagerGlobal.disableLocalDisplayInfoCaches();
+        var attributionSource = new AttributionSource(
+                UserHandle.getUid(USER_ID, 0), AGENT_PACKAGE, ATTRIBUTION_TAG);
+        var request = ComputerControlSessionRequest.create(
+                mContext, mAppThread, attributionSource, params, mCallback);
+        mSession = new ComputerControlSessionImpl(
+                mContext, displayManagerGlobal, mAllowlistController, mViewConfiguration,
+                GLOBAL_TIMEOUT_MILLIS, () -> mTransaction, request,
+                mVirtualDeviceFactory, mPendingIntentFactory, mOnClosedListener, Runnable::run,
+                ComputerControlDisplayConfig.EMPTY_DISPLAY_CONFIG, mScheduler, mBinderDelegate,
+                Mockito.mock(BiConsumer.class), java.util.function.Function.identity(),
+                remotePolicy);
+        mSession.initialize(mLifecycleCallback, mClientSurface);
+        waitForIdle();
     }
 
     private static WindowManagerInternal.DisplayMirror mockDisplayMirror() {

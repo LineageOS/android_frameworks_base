@@ -61,7 +61,7 @@ public class UnderstanderCallbackTest {
     private PersonalContextManager mManager;
     private FakeSettingsProvider mFakeSettingsProvider;
     private TestCallbackListener mMockListener;
-    private PersonalContextManager.UnderstanderCallback mCallback;
+    private Runnable mCallback;
     private final Executor mExecutor = Runnable::run; // Synchronous executor
 
     /** Listener interface for testing callback triggers. */
@@ -84,12 +84,7 @@ public class UnderstanderCallbackTest {
         // Clear setting
         putStringSecureSettingAndWait(SETTING_KEY, "");
 
-        mCallback = new PersonalContextManager.UnderstanderCallback() {
-            @Override
-            public void onEnabledUnderstandersChanged() {
-                mMockListener.onEnabledUnderstandersChanged();
-            }
-        };
+        mCallback = mMockListener::onEnabledUnderstandersChanged;
     }
 
     @After

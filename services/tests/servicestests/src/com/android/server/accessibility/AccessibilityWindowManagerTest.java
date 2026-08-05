@@ -162,6 +162,8 @@ public class AccessibilityWindowManagerTest {
     public void setUp() throws RemoteException {
         MockitoAnnotations.initMocks(this);
         when(mMockA11yUserManager.getCurrentUserIdLocked()).thenReturn(USER_SYSTEM_ID);
+        when(mMockA11yUserManager.getUserAssignedToDisplayLocked(anyInt()))
+                .thenReturn(USER_SYSTEM_ID);
         when(mMockA11ySecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(
                 USER_PROFILE)).thenReturn(USER_PROFILE_PARENT);
         when(mMockA11ySecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(
@@ -1162,7 +1164,7 @@ public class AccessibilityWindowManagerTest {
         startTrackingPerDisplay(SECONDARY_DISPLAY_ID);
 
         final ArrayList<Integer> displayList = mA11yWindowManager.getDisplayListLocked(
-                DISPLAY_TYPE_DEFAULT);
+                DISPLAY_TYPE_DEFAULT, USER_SYSTEM_ID);
         assertTrue(displayList.equals(mExpectedDisplayList));
     }
 
@@ -1281,7 +1283,8 @@ public class AccessibilityWindowManagerTest {
         final RemoteAccessibilityConnection differentUidConnection =
                 mA11yWindowManager.new RemoteAccessibilityConnection(
                         windowId, connection.getRemote(), connection.getPackageName(),
-                        Binder.getCallingUid() + 1000, USER_SYSTEM_ID);
+                        Binder.getCallingUid() + 1000, USER_SYSTEM_ID,
+                        Binder.getCallingUid() + 1000);
 
         // Spy on the manager to override getConnectionLocked and getCallingUid for this test
         AccessibilityWindowManager spyManager = Mockito.spy(mA11yWindowManager);
@@ -1309,7 +1312,8 @@ public class AccessibilityWindowManagerTest {
         final RemoteAccessibilityConnection differentUidConnection =
                 mA11yWindowManager.new RemoteAccessibilityConnection(
                         windowId, connection.getRemote(), connection.getPackageName(),
-                        Binder.getCallingUid() + 1000, USER_SYSTEM_ID);
+                        Binder.getCallingUid() + 1000, USER_SYSTEM_ID,
+                        Binder.getCallingUid() + 1000);
 
         AccessibilityWindowManager spyManager = Mockito.spy(mA11yWindowManager);
         doReturn(differentUidConnection).when(spyManager)

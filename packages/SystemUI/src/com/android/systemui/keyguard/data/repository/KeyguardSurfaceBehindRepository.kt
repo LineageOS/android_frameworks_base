@@ -16,7 +16,11 @@
 
 package com.android.systemui.keyguard.data.repository
 
+import android.content.res.Resources
+import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.res.R
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +38,9 @@ interface KeyguardSurfaceBehindRepository {
     /** Whether we have a RemoteAnimationTarget to run animations on the surface. */
     val isSurfaceRemoteAnimationTargetAvailable: Flow<Boolean>
 
+    /** Whether the keyguard surface behind animation is enabled in config. */
+    val isKeyguardSurfaceBehindAnimationEnabled: Boolean
+
     /** Set whether we're running animations on the surface. */
     fun setAnimatingSurface(animating: Boolean)
 
@@ -42,13 +49,22 @@ interface KeyguardSurfaceBehindRepository {
 }
 
 @SysUISingleton
-class KeyguardSurfaceBehindRepositoryImpl @Inject constructor() : KeyguardSurfaceBehindRepository {
+class KeyguardSurfaceBehindRepositoryImpl
+@Inject
+constructor(@Main private val resources: Resources) : KeyguardSurfaceBehindRepository {
     private val _isAnimatingSurface = MutableStateFlow(false)
     override val isAnimatingSurface = _isAnimatingSurface.asStateFlow()
 
     private val _isSurfaceRemoteAnimationTargetAvailable = MutableStateFlow(false)
     override val isSurfaceRemoteAnimationTargetAvailable =
         _isSurfaceRemoteAnimationTargetAvailable.asStateFlow()
+
+    override val isKeyguardSurfaceBehindAnimationEnabled: Boolean =
+        if (Flags.keyguardSurfaceBehindAnimationEnabledConfig()) {
+            resources.getBoolean(R.bool.config_keyguardSurfaceBehindAnimationEnabled)
+        } else {
+            true
+        }
 
     override fun setAnimatingSurface(animating: Boolean) {
         _isAnimatingSurface.value = animating

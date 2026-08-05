@@ -16,9 +16,11 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
+import android.content.Context
 import android.widget.ImageView
 import androidx.compose.runtime.getValue
 import com.android.systemui.animation.Expandable
+import com.android.systemui.camera.domain.interactor.CameraProtectionInteractor
 import com.android.systemui.common.shared.model.Text.Loaded
 import com.android.systemui.common.shared.model.asIcon
 import com.android.systemui.display.dagger.DisplayAware
@@ -37,6 +39,7 @@ import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.notifications.data.repository.ActiveNotificationsStore
 import com.android.systemui.notifications.visualalerts.briefs.domain.interactor.NotificationBriefsInteractor
 import com.android.systemui.notifications.visualalerts.briefs.domain.model.NotificationBriefModel
+import com.android.systemui.notifications.visualalerts.briefs.shared.NotificationBriefs
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.ConnectedDisplaysStatusBarNotificationIconViewStore
@@ -49,6 +52,7 @@ import kotlinx.coroutines.launch
 class DisplayAwareHeadlineViewModelImpl
 @AssistedInject
 constructor(
+    @DisplayAware private val context: Context,
     @field:DisplayId @DisplayAware thisDisplayId: Int,
     @DisplayAware private val adapter: HeadlineItemsAdapter,
     @DisplayAware private val displayStateInteractor: DisplayStateInteractor,
@@ -56,12 +60,20 @@ constructor(
     private val delegateViewModel: MutableHeadlineViewModel,
     private val briefsInteractor: NotificationBriefsInteractor,
     private val shadeInteractor: ShadeInteractor,
+    private val cameraProtectionInteractor: CameraProtectionInteractor,
 ) : HeadlineViewModel by delegateViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     override val format: HeadlineFormat by
         displayStateInteractor.isWideScreen
             .map(::headlineFormat)
             .hydratedStateOf("format", headlineFormat(displayStateInteractor.isWideScreen.value))
+
+    override val cameraProtectionBounds: android.graphics.Rect? by
+        cameraProtectionInteractor.activeProtectionInfo
+            .map { info ->
+                if (info?.displayUniqueId == context.display.uniqueId) info?.bounds else null
+            }
+            .hydratedStateOf("cameraProtectionBounds", null)
 
     private val iconViewStore: ConnectedDisplaysStatusBarNotificationIconViewStore =
         iconViewStoreFactory.create(thisDisplayId)
@@ -86,22 +98,24 @@ constructor(
         coroutineScope {
             launch { iconViewStore.activate() }
             launch { adapter.chips.collect { delegateViewModel.updateChips(it) } }
-            launch {
-                briefsInteractor.currentBrief.collect { brief ->
-                    delegateViewModel.updateBriefs(
-                        brief?.let {
-                            val cachedExpandable = briefExpandable
-                            val expandable =
-                                if (cachedExpandable?.first != it.key) {
-                                    val newExpandable = Expandable.empty()
-                                    briefExpandable = Pair(it.key, newExpandable)
-                                    newExpandable
-                                } else {
-                                    cachedExpandable.second
-                                }
-                            listOf(briefItem(brief, expandable))
-                        } ?: emptyList()
-                    )
+            if (NotificationBriefs.isEnabled) {
+                launch {
+                    briefsInteractor.currentBrief.collect { brief ->
+                        delegateViewModel.updateBriefs(
+                            brief?.let {
+                                val cachedExpandable = briefExpandable
+                                val expandable =
+                                    if (cachedExpandable?.first != it.key) {
+                                        val newExpandable = Expandable.empty()
+                                        briefExpandable = Pair(it.key, newExpandable)
+                                        newExpandable
+                                    } else {
+                                        cachedExpandable.second
+                                    }
+                                listOf(briefItem(brief, expandable))
+                            } ?: emptyList()
+                        )
+                    }
                 }
             }
             if (HeadlineHunAnimation.isEnabled) {

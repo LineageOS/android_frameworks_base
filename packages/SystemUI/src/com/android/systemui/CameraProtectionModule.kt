@@ -17,11 +17,14 @@
 package com.android.systemui
 
 import android.content.Context
+import com.android.systemui.camera.data.repository.CameraProtectionRepositoryModule
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Main
 import dagger.Module
 import dagger.Provides
+import java.util.concurrent.Executor
 
-@Module
+@Module(includes = [CameraProtectionRepositoryModule::class])
 object CameraProtectionModule {
 
     @Provides
@@ -31,5 +34,15 @@ object CameraProtectionModule {
         context: Context,
     ): CameraProtectionLoader {
         return factory.create(context)
+    }
+
+    @Provides
+    @SysUISingleton
+    fun cameraAvailabilityListener(
+        context: Context,
+        @Main executor: Executor,
+        cameraProtectionLoader: CameraProtectionLoader,
+    ): CameraAvailabilityListener {
+        return CameraAvailabilityListener.build(context, executor, cameraProtectionLoader)
     }
 }

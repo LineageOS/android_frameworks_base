@@ -2401,6 +2401,10 @@ int ResTable_config::diff(const ResTable_config& o) const {
     return diffs;
 }
 
+bool ResTable_config::hasSameLocale(const ResTable_config& o) const {
+    return compareLocales(*this, o) == 0;
+}
+
 // There isn't a well specified "importance" order between variants and
 // scripts. We can't easily tell whether, say "en-Latn-US" is more or less
 // specific than "en-US-POSIX".

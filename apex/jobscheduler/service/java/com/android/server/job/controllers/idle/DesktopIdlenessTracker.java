@@ -268,13 +268,13 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
         filter.addAction(ACTION_IDLE_WAKEUP);
         filter.addAction(Intent.ACTION_DOCK_IDLE);
         filter.addAction(Intent.ACTION_DOCK_ACTIVE);
+        filter.addAction(Intent.ACTION_POWER_DISCONNECTED);
         context.registerReceiver(
                 this,
                 filter,
                 null,
                 AppSchedulingModuleThread.getHandler(),
                 Context.RECEIVER_NOT_EXPORTED);
-        Intent batteryIntent = context.registerReceiver(null, BATTERY_CHANGED_FILTER);
 
         mDockIdle = false;
         Intent dockIntent = context.registerReceiver(
@@ -321,11 +321,7 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
 
         mBatteryNotLow = service.isBatteryNotLow();
         mIsCharging = service.isBatteryCharging();
-        if (batteryIntent != null) {
-            mIsStablePower = calculateStablePower(batteryIntent);
-        } else {
-            mIsStablePower = mIsCharging && mBatteryNotLow;
-        }
+        updateStablePowerState(mIsCharging);
 
         mInMaintenance = isMaintenanceWindow();
 
@@ -381,22 +377,20 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
     /**
      * Updates the stable power state based on charging status and wattage.
      *
-     * Implements a latching mechanism: once stable power is reached, it stays true
-     * until charging stops. This is designed to save power by avoiding continuous
-     * monitoring of battery broadcasts. It also accounts for Power Delivery (PD)
+     * Implements a latching mechanism: once stable power is reached, it stays true until
+     * the device is disconnected from power. This is designed to save power by avoiding
+     * continuous monitoring of battery broadcasts. It also accounts for Power Delivery (PD)
      * behavior, where maximum power might not be negotiated immediately when plugged in.
      * We keep monitoring until stable power is achieved, and then we can stop monitoring.
      */
     private void updateStablePowerState(boolean isCharging) {
-        if (isCharging) {
-            final Intent intent = mContext.registerReceiver(null, BATTERY_CHANGED_FILTER);
-            boolean isStableNow = calculateStablePower(intent);
-            if (isStableNow) {
-                mIsStablePower = true;
-                unregisterBatteryReceiver();
-            } else {
-                registerBatteryReceiver();
-            }
+        final Intent intent = mContext.registerReceiver(null, BATTERY_CHANGED_FILTER);
+        boolean isStableNow = calculateStablePower(intent);
+        if (isStableNow) {
+            mIsStablePower = true;
+            unregisterBatteryReceiver();
+        } else if (isCharging) {
+            registerBatteryReceiver();
         } else {
             mIsStablePower = false;
             unregisterBatteryReceiver();
@@ -459,6 +453,10 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
             mInMaintenance = isMaintenanceWindow();
         } else if (ActivityManagerService.ACTION_TRIGGER_IDLE.equals(action)) {
             mInactiveSince = sElapsedRealtimeClock.millis() - mInactivityThresholdMs;
+        } else if (Intent.ACTION_POWER_DISCONNECTED.equals(action)) {
+            mIsCharging = false;
+            mIsStablePower = false;
+            unregisterBatteryReceiver();
         } else if (ACTION_IDLE_WAKEUP.equals(action)) {
             // Alarm fired
         }
@@ -491,16 +489,24 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
     }
 
     private boolean calculateStablePower(Intent intent) {
-        if (intent == null || !mIsCharging || !mBatteryNotLow) {
+        if (intent == null || !mBatteryNotLow) {
+            return false;
+        }
+        // Return false only when physically unplugged (plugged == 0).
+        // Prevents full battery (NOT_CHARGING) from being misclassified as unplugged.
+        final int plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
+        if (plugged == 0) {
             return false;
         }
         final int currentUa = intent.getIntExtra(BatteryManager.EXTRA_MAX_CHARGING_CURRENT, -1);
         final int voltageUv = intent.getIntExtra(BatteryManager.EXTRA_MAX_CHARGING_VOLTAGE, -1);
         if (currentUa <= 0 || voltageUv <= 0) {
-            return false; // Fallback
+            return mIsStablePower;
         }
         final long wattageUw = (long) currentUa * voltageUv / 1_000_000;
-        return wattageUw >= MIN_STABLE_WATTAGE_UW;
+        // Retain stable power once threshold is met while connected to power.
+        // Prevents unlatching on full battery, avoiding downgrade to non-wakeup alarms.
+        return wattageUw >= MIN_STABLE_WATTAGE_UW || mIsStablePower;
     }
 
     private boolean isMaintenanceWindow() {
@@ -530,8 +536,18 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
             return;
         }
 
+        Intent batteryIntent = mContext != null
+                ? mContext.registerReceiver(null, BATTERY_CHANGED_FILTER)
+                : null;
+        int plugged = batteryIntent != null
+                ? batteryIntent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
+                : 0;
+        // On battery only when cable is physically unplugged (plugged == 0).
+        // Prevents full battery (NOT_CHARGING) on AC power from being treated as on-battery.
+        boolean isOnBattery = (plugged == 0);
+
         // Idleness piggybacks on maintenance window when on battery.
-        if (!mIsCharging && mInMaintenance) {
+        if (isOnBattery && mInMaintenance) {
             setIdle(true);
             mAlarmManager.cancel(mIdleAlarmIntent);
             mAlarmManager.cancel(mIdleAlarmListener);
@@ -550,7 +566,7 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
         if (now >= idleTime) {
             // Reached inactivity threshold
             boolean isIdle = true;
-            if (!mIsCharging) {
+            if (isOnBattery) {
                 // On battery, only report isIdle = true during maintenance window
                 isIdle = mInMaintenance;
             }
@@ -563,7 +579,7 @@ public final class DesktopIdlenessTracker extends BroadcastReceiver implements I
                         mIdleWindowSlop, "JS idleness",
                         AppSchedulingModuleThread.getExecutor(), mIdleAlarmListener);
             } else {
-                if (!mIsCharging && !mInMaintenance) {
+                if (isOnBattery && !mInMaintenance) {
                     // Don't schedule alarm on battery and outside maintenance window.
                     // We wait for the device to enter maintenance window to report idleness.
                     setIdle(false);

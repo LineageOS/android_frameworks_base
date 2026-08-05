@@ -529,7 +529,7 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
                 final AccessibilityWindowInfo.WindowListSparseArray allWindows =
                         new AccessibilityWindowInfo.WindowListSparseArray();
                 final ArrayList<Integer> displayList = mA11yWindowManager.getDisplayListLocked(
-                        mDisplayTypes);
+                        mDisplayTypes, mAssignedUserId);
                 final int displayListCounts = displayList.size();
                 if (displayListCounts > 0) {
                     for (int i = 0; i < displayListCounts; i++) {

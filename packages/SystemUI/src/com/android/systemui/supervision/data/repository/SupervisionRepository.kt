@@ -22,8 +22,6 @@ import android.app.admin.DevicePolicyManager
 import android.app.role.RoleManager
 import android.app.supervision.SupervisionManager
 import android.app.supervision.SupervisionManager.SupervisionListener
-import android.app.supervision.flags.Flags
-import android.content.ComponentName
 import android.content.Context
 import android.content.pm.UserInfo
 import android.os.UserHandle
@@ -88,53 +86,14 @@ constructor(
             )
         }
 
-        if (Flags.enableSupervisionSettingsUiUpdates()) {
-            return SupervisionModel(
-                isSupervisionEnabled = true,
-                label = context.getString(R.string.status_bar_supervision),
-                icon = context.getDrawable(R.drawable.ic_pin_supervision),
-                disclaimerText =
-                    context.getString(R.string.monitoring_description_parental_controls),
-                footerText = context.getString(R.string.quick_settings_disclosure_parental_controls),
-            )
-        }
-
-        val systemSupervisionRoleHolders =
-            roleManager.getRoleHoldersAsUser(RoleManager.ROLE_SYSTEM_SUPERVISION, userHandle)
-        val supervisionRoleHolders =
-            roleManager.getRoleHoldersAsUser(RoleManager.ROLE_SUPERVISION, userHandle)
-        val po = devicePolicyManager.getProfileOwnerAsUser(userHandle)
-        val defaultSupervisionComponent =
-            ComponentName.unflattenFromString(
-                context.getString(
-                    com.android.internal.R.string.config_defaultSupervisionProfileOwnerComponent
-                )
-            )
-        val isSupervisionProfileOwner = po != null && po == defaultSupervisionComponent
-        val isOnDeviceSupervision =
-            systemSupervisionRoleHolders.isNotEmpty() &&
-                systemSupervisionRoleHolders.none { supervisionRoleHolders.contains(it) } &&
-                !isSupervisionProfileOwner
-
-        return if (isOnDeviceSupervision) {
-            SupervisionModel(
-                isSupervisionEnabled = true,
-                label = context.getString(R.string.status_bar_pin_supervision),
-                icon = context.getDrawable(R.drawable.ic_pin_supervision),
-                disclaimerText = context.getString(R.string.monitoring_description_pin_protection),
-                footerText = context.getString(R.string.quick_settings_disclosure_pin_protection),
-            )
-        } else {
-            SupervisionModel(
-                isSupervisionEnabled = true,
-                label = context.getString(R.string.status_bar_supervision),
-                icon = context.getDrawable(R.drawable.ic_supervision),
-                disclaimerText =
-                    context.getString(R.string.monitoring_description_parental_controls_legacy),
-                footerText =
-                    context.getString(R.string.quick_settings_disclosure_parental_controls_legacy),
-            )
-        }
+        return SupervisionModel(
+            isSupervisionEnabled = true,
+            label = context.getString(R.string.status_bar_supervision),
+            icon = context.getDrawable(R.drawable.ic_pin_supervision),
+            disclaimerText =
+                context.getString(R.string.monitoring_description_parental_controls),
+            footerText = context.getString(R.string.quick_settings_disclosure_parental_controls),
+        )
     }
 
     override val supervision: Flow<SupervisionModel> =

@@ -98,6 +98,9 @@
   <java-symbol type="id" name="headers" />
   <java-symbol type="id" name="hour" />
   <java-symbol type="id" name="icon" />
+  <java-symbol type="id" name="avatar_container" />
+  <java-symbol type="id" name="mask_view" />
+  <java-symbol type="id" name="avatar_view" />
   <java-symbol type="id" name="image" />
   <java-symbol type="id" name="increment" />
   <java-symbol type="id" name="indicator" />
@@ -396,7 +399,6 @@
   <java-symbol type="bool" name="config_supportManagedProfileOnNonMainUser"/>
   <java-symbol type="bool" name="config_supportProfilesOnNonMainUser"/>
   <java-symbol type="bool" name="config_createInitialAdminUserOnHsum"/>
-  <java-symbol type="bool" name="config_experimental_designateMainUser"/>
   <java-symbol type="bool" name="config_canSwitchToHeadlessSystemUser"/>
   <java-symbol type="bool" name="config_hsuAsLoginScreen"/>
   <java-symbol type="bool" name="config_hideUserSwitchingUiDuringSetup"/>
@@ -1774,6 +1776,7 @@
   <java-symbol type="layout" name="immersive_mode_cling" />
   <java-symbol type="id" name="immersive_cling_icon" />
   <java-symbol type="layout" name="user_switching_dialog" />
+  <java-symbol type="layout" name="desktop_user_switching_dialog" />
   <java-symbol type="layout" name="common_tab_settings" />
   <java-symbol type="layout" name="resolver_list_per_profile" />
   <java-symbol type="layout" name="chooser_list_per_profile" />
@@ -4031,6 +4034,7 @@
   <java-symbol type="color" name="notification_default_color_light" />
   <java-symbol type="color" name="notification_default_color_dark" />
   <java-symbol type="dimen" name="notification_secondary_text_disabled_alpha" />
+  <java-symbol type="array" name="config_testOnly_smallIconPreferredForPromotedNotificationApps" />
 
   <java-symbol type="string" name="app_category_game" />
   <java-symbol type="string" name="app_category_audio" />

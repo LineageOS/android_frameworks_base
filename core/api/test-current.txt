@@ -3672,6 +3672,10 @@ package android.service.personalcontext.hint {
     method @NonNull public java.util.Set<android.service.personalcontext.hint.PublishedContextHint> getInterestedHintClusters(@NonNull java.util.Set<android.service.personalcontext.hint.PublishedContextHint>, @NonNull java.util.Set<java.util.UUID>);
   }
 
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class NotificationDetails implements android.os.Parcelable {
+    ctor public NotificationDetails(@NonNull android.app.Notification, @NonNull String, long, @NonNull String, @NonNull android.os.UserHandle);
+  }
+
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class PublishedContextHint {
     method public boolean isSignatureValid(@NonNull javax.crypto.spec.SecretKeySpec) throws java.security.GeneralSecurityException;
     field public static final String HMAC_ALGORITHM = "HmacSHA256";

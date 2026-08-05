@@ -1565,6 +1565,16 @@ flag {
 }
 
 flag {
+    name: "projected_mode_launch_keep_source_display_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Prioritize source task display area when launching a task from projected mode."
+    bug: "443010234"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "protect_set_launch_windowing_mode_api"
     namespace: "lse_desktop_experience"
     description: "Protect setLaunchWindowingMode API from being called by 3P apps."

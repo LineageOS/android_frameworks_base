@@ -26,6 +26,7 @@ import android.util.proto.ProtoOutputStream;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackSubscriptionUpdateMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChangedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipAccessedMessage;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestMessage;
@@ -76,7 +77,9 @@ public record TaskContinuityMessage(@Nullable Data data) implements Proto {
                     android.companion.TaskContinuityMessage.UNIVERSAL_CLIPBOARD_CLIP_ITEM_REQUEST,
                     UniversalClipboardClipItemRequestMessage.Builder::new,
                     android.companion.TaskContinuityMessage.UNIVERSAL_CLIPBOARD_CLIP_ACCESSED,
-                    UniversalClipboardClipAccessedMessage.Builder::new);
+                    UniversalClipboardClipAccessedMessage.Builder::new,
+                    android.companion.TaskContinuityMessage.TASK_STACK_SUBSCRIPTION_UPDATE,
+                    TaskStackSubscriptionUpdateMessage.Builder::new);
 
     public static class Builder extends Proto.Builder<TaskContinuityMessage> {
         private Data mData;

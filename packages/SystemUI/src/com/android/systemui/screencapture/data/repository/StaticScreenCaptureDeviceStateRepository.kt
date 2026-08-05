@@ -18,6 +18,7 @@
 package com.android.systemui.screencapture.data.repository
 
 import android.content.res.Resources
+import com.android.systemui.Flags
 import com.android.systemui.res.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,5 +33,15 @@ class StaticScreenCaptureDeviceStateRepository(resources: Resources) :
     ScreenCaptureDeviceStateRepository {
     override val isLargeScreen: StateFlow<Boolean> =
         MutableStateFlow(resources.getBoolean(R.bool.config_enableLargeScreenScreencapture))
+            .asStateFlow()
+
+    override val isNewSmallScreenSharingEnabled: StateFlow<Boolean> =
+        MutableStateFlow(
+                if (isLargeScreen.value) {
+                    false
+                } else {
+                    Flags.smallScreenScreencaptureShare()
+                }
+            )
             .asStateFlow()
 }

@@ -49,6 +49,8 @@ import java.nio.ByteBuffer;
 @SystemApi
 public final class ContentCaptureFrameCharSequence implements CharSequence {
 
+    private static final int MAX_STRING_LENGTH_BYTES = 500_000;
+
     /**
      * Creates an uninitialized, empty sequence.
      *
@@ -101,15 +103,20 @@ public final class ContentCaptureFrameCharSequence implements CharSequence {
             int offset) {
         mFrame = frame;
         mBuffer = buffer;
-        if (offset == 0) {
+        if (offset <= 0 || offset + 4 > buffer.capacity()) {
             mLength = 0;
             mStartOffset = 0;
-        } else {
-            // Header is 4 bytes size (in bytes)
-            int sizeBytes = buffer.getInt(offset);
-            mLength = sizeBytes / 2;
-            mStartOffset = offset + 4;
+            return;
         }
+        int remainingCapacity = buffer.capacity() - (offset + 4);
+        int sizeBytes = buffer.getInt(offset);
+        if (sizeBytes < 0 || sizeBytes > remainingCapacity || sizeBytes > MAX_STRING_LENGTH_BYTES) {
+            mLength = 0;
+            mStartOffset = 0;
+            return;
+        }
+        mLength = sizeBytes / 2;
+        mStartOffset = offset + 4;
     }
 
     private void checkIsActive() {

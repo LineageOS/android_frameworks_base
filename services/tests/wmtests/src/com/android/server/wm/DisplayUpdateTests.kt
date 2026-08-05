@@ -266,6 +266,97 @@ class DisplayUpdateTests : WindowTestsBase() {
     }
 
     @Test
+    fun testDisplayAdded_supportsHomeOnly_startsHomeWithoutSystemDecorations() {
+        val listener = mock<IDisplayWindowListener>()
+        val binder = mock<android.os.IBinder>()
+        whenever(listener.asBinder()).thenReturn(binder)
+        mWm.registerDisplayWindowListener(listener)
+
+        spyOn(mWm.mAtmService)
+        doReturn(true).whenever(mWm.mAtmService).isBooted()
+        spyOn(mRootWindowContainer)
+
+        // Display does NOT support system decorations, but DOES support Home.
+        doAnswer { false }.whenever(mWm.mDisplayWindowSettings)
+            .shouldShowSystemDecorsLocked(any())
+        doAnswer { true }.whenever(mWm.mDisplayWindowSettings)
+            .isHomeSupportedLocked(any())
+
+        var newDisplayId = Display.INVALID_DISPLAY
+        displayManager.updateDisplays {
+            newDisplayId = add {
+                info.type = Display.TYPE_VIRTUAL
+                info.flags = Display.FLAG_TRUSTED
+            }.displayInfo.displayId
+        }
+        testPlayer.flush()
+        advanceWmHandler()
+
+        val display = mRootWindowContainer.getDisplayContent(newDisplayId)!!
+        assertThat(display).isNotNull()
+
+        // Verify startHomeOnDisplay is called and mSystemDecorationsStarted is set,
+        // but onDisplayAddSystemDecorations is NEVER called on display listeners.
+        assertThat(display.mSystemDecorationsStarted).isTrue()
+        verify(mRootWindowContainer).startHomeOnDisplay(
+            anyInt(), eq("displayAdded"), eq(newDisplayId)
+        )
+        verify(listener, never()).onDisplayAddSystemDecorations(eq(newDisplayId))
+    }
+
+    @Test
+    fun testDisplayChanged_becomesSupportingHomeOnly_startsHomeWithoutSystemDecorations() {
+        val listener = mock<IDisplayWindowListener>()
+        val binder = mock<android.os.IBinder>()
+        whenever(listener.asBinder()).thenReturn(binder)
+        mWm.registerDisplayWindowListener(listener)
+
+        spyOn(mWm.mAtmService)
+        doReturn(true).whenever(mWm.mAtmService).isBooted()
+        spyOn(mRootWindowContainer)
+
+        // Initially, display does NOT support system decorations and does NOT support Home.
+        var isHomeSupported = false
+        doAnswer { false }.whenever(mWm.mDisplayWindowSettings)
+            .shouldShowSystemDecorsLocked(any())
+        doAnswer { isHomeSupported }.whenever(mWm.mDisplayWindowSettings)
+            .isHomeSupportedLocked(any())
+
+        var newDisplayId = Display.INVALID_DISPLAY
+        displayManager.updateDisplays {
+            newDisplayId = add {
+                info.type = Display.TYPE_VIRTUAL
+                info.flags = Display.FLAG_TRUSTED
+            }.displayInfo.displayId
+        }
+        testPlayer.flush()
+        advanceWmHandler()
+
+        val display = mRootWindowContainer.getDisplayContent(newDisplayId)!!
+        assertThat(display).isNotNull()
+        assertThat(display.mSystemDecorationsStarted).isFalse()
+
+        // Update the setting to support Home (but still no system decorations).
+        isHomeSupported = true
+
+        displayManager.updateDisplays {
+            change(newDisplayId) {
+                info.logicalWidth = info.logicalWidth + 1
+            }
+        }
+        testPlayer.flush()
+        advanceWmHandler()
+
+        // Verify startHomeOnDisplay is called on change and mSystemDecorationsStarted is set,
+        // but onDisplayAddSystemDecorations is NEVER called on display listeners.
+        assertThat(display.mSystemDecorationsStarted).isTrue()
+        verify(mRootWindowContainer).startHomeOnDisplay(
+            anyInt(), eq("displayAdded"), eq(newDisplayId)
+        )
+        verify(listener, never()).onDisplayAddSystemDecorations(eq(newDisplayId))
+    }
+
+    @Test
     fun testDisplaySizeChanged_updatesDisplayContent() {
         displayManager.updateDisplays {
             change(secondaryDisplayId) {

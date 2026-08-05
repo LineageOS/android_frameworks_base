@@ -588,12 +588,10 @@ java_library {
     },
     lint: {
         baseline_filename: "lint-baseline.xml",
-        warning_checks: [
-            "FlaggedApi",
-        ],
         error_checks: [
             "RecycleLeaks",
             "UnsafeRecycle",
+            "FlaggedApi",
         ],
     },
     header_jar_override: "framework-minus-apex-headers",

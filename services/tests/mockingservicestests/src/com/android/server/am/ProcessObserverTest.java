@@ -73,6 +73,8 @@ public class ProcessObserverTest {
     private static final String TAG = "ProcessObserverTest";
 
     private static final String PACKAGE = "com.foo";
+    private static final int TEST_PID = 1234;
+    private static final int TEST_UID = 10001;
 
     @Rule
     public final ApplicationExitInfoTest.ServiceThreadRule
@@ -240,10 +242,41 @@ public class ProcessObserverTest {
      * Verify that a process start event is dispatched to process observers.
      */
     @Test
-    public void testNormal() throws Exception {
+    public void normalProcessStart() throws Exception {
         ProcessRecord app = startProcess();
         verify(mProcessObserver).onProcessStarted(
                 app.getPid(), app.uid, app.info.uid, PACKAGE, PACKAGE);
+    }
+
+    /**
+     * Verify that a process died event is dispatched to process observers.
+     */
+    @Test
+    public void processDied() throws Exception {
+        mProcessList.dispatchProcessDied(TEST_PID, TEST_UID);
+        verify(mProcessObserver).onProcessDied(TEST_PID, TEST_UID);
+    }
+
+    /**
+     * Verify that foreground activities change event is dispatched to process observers.
+     */
+    @Test
+    public void processesChanged_foregroundActivities() throws Exception {
+        mProcessList.enqueueProcessChangeItemLocked(TEST_PID, TEST_UID,
+                ProcessList.ProcessChangeItem.CHANGE_ACTIVITIES, true);
+        mProcessList.dispatchProcessesChanged();
+        verify(mProcessObserver).onForegroundActivitiesChanged(TEST_PID, TEST_UID, true);
+    }
+
+    /**
+     * Verify that foreground services change event is dispatched to process observers.
+     */
+    @Test
+    public void processesChanged_foregroundServices() throws Exception {
+        mProcessList.enqueueProcessChangeItemLocked(TEST_PID, TEST_UID,
+                ProcessList.ProcessChangeItem.CHANGE_FOREGROUND_SERVICES, 7);
+        mProcessList.dispatchProcessesChanged();
+        verify(mProcessObserver).onForegroundServicesChanged(TEST_PID, TEST_UID, 7);
     }
 
     private ProcessRecord startProcess() throws Exception {

@@ -20,12 +20,15 @@ import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.view.WindowManager.TRANSIT_CHANGE;
+import static android.view.WindowManager.TRANSIT_CLOSE;
 import static android.view.WindowManager.TRANSIT_FLAG_KEYGUARD_APPEARING;
 import static android.view.WindowManager.TRANSIT_OPEN;
 import static android.view.WindowManager.TRANSIT_SLEEP;
 import static android.view.WindowManager.TRANSIT_TO_BACK;
 import static android.window.TransitionInfo.FLAG_SYNC;
 import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
+
+import static com.android.internal.jank.Cuj.CUJ_DEFAULT_TASK_TO_TASK_ANIMATION;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -101,10 +104,12 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
     private final TestShellExecutor mMainExecutor = new TestShellExecutor();
     private final TestShellExecutor mAnimExecutor = new TestShellExecutor();
     private final Handler mMainHandler = new Handler(Looper.getMainLooper());
+    private final Handler mAnimHandler = mock(Handler.class);
 
     private ShellInit mShellInit;
     private RootTaskDisplayAreaOrganizer mRootTaskDisplayAreaOrganizer;
     private DefaultTransitionHandler mTransitionHandler;
+    private InteractionJankMonitor mInteractionJankMonitor;
 
     static final String TAG = "DefaultHandlerTest";
 
@@ -115,10 +120,11 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
                 mMainExecutor,
                 mContext,
                 mShellInit);
+        mInteractionJankMonitor = mock(InteractionJankMonitor.class);
         mTransitionHandler = new DefaultTransitionHandler(
                 mContext, mShellInit, mDisplayController, mDisplayInsetsController,
-                mTransactionPool, mMainExecutor, mMainHandler, mAnimExecutor,
-                mRootTaskDisplayAreaOrganizer, mock(InteractionJankMonitor.class),
+                mTransactionPool, mMainExecutor, mMainHandler, mAnimExecutor, mAnimHandler,
+                mRootTaskDisplayAreaOrganizer, mInteractionJankMonitor,
                 Optional::empty);
         mShellInit.init();
     }
@@ -577,6 +583,74 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
         // Should NOT follow display move path
         verify(startT2, never()).setAlpha(eq(childChange2.getLeash()), anyFloat());
         verify(startT2, never()).reparent(any(), any());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_TRANSITION_HANDLER_CUJ_TAGS)
+    public void startAnimation_taskTransition_beginsJankCuj() {
+        when(mInteractionJankMonitor.begin(any(), any(), any(), anyInt())).thenReturn(true);
+
+        final IBinder token = new Binder();
+        final TransitionInfo.Change openTask = new ChangeBuilder(createTaskInfo(1),
+                TRANSIT_OPEN).build();
+        final TransitionInfo.Change closeTask = new ChangeBuilder(createTaskInfo(2),
+                TRANSIT_CLOSE).build();
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(openTask)
+                .addChange(closeTask)
+                .build();
+        final SurfaceControl.Transaction startT = MockTransactionPool.create();
+        final SurfaceControl.Transaction finishT = MockTransactionPool.create();
+
+        mTransitionHandler.startAnimation(token, info, startT, finishT,
+                mock(Transitions.TransitionFinishCallback.class));
+
+        flushHandlers();
+
+        verify(mInteractionJankMonitor).begin(
+                eq(info.getRoot(0).getLeash()),
+                eq(mContext),
+                eq(mAnimHandler),
+                eq(CUJ_DEFAULT_TASK_TO_TASK_ANIMATION));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_TRANSITION_HANDLER_CUJ_TAGS)
+    public void startAnimation_taskTransition_endsJankCuj() {
+        when(mInteractionJankMonitor.begin(any(), any(), any(), anyInt())).thenReturn(true);
+
+        final IBinder token = new Binder();
+        final TransitionInfo.Change openTask = new ChangeBuilder(createTaskInfo(1),
+                TRANSIT_OPEN).build();
+        final TransitionInfo.Change closeTask = new ChangeBuilder(createTaskInfo(2),
+                TRANSIT_CLOSE).build();
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(openTask)
+                .addChange(closeTask)
+                .build();
+        final SurfaceControl.Transaction startT = MockTransactionPool.create();
+        final SurfaceControl.Transaction finishT = MockTransactionPool.create();
+
+        mTransitionHandler.startAnimation(token, info, startT, finishT,
+                mock(Transitions.TransitionFinishCallback.class));
+
+        flushHandlers();
+
+        mergeSync(mTransitionHandler, token);
+        flushHandlers();
+
+        verify(mInteractionJankMonitor).end(eq(CUJ_DEFAULT_TASK_TO_TASK_ANIMATION));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_TRANSITION_HANDLER_CUJ_TAGS)
+    public void onTransitionConsumed_cancelsJankCuj() {
+        final IBinder token = new Binder();
+        final SurfaceControl.Transaction finishT = MockTransactionPool.create();
+
+        mTransitionHandler.onTransitionConsumed(token, false, finishT);
+
+        verify(mInteractionJankMonitor).cancel(eq(CUJ_DEFAULT_TASK_TO_TASK_ANIMATION));
     }
 
     private static void mergeSync(Transitions.TransitionHandler handler, IBinder token) {

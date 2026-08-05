@@ -16,9 +16,6 @@
 
 package com.android.changelogging.tool
 
-import com.intellij.psi.PsiClass
-import com.intellij.psi.PsiFile
-import com.intellij.psi.SyntaxTraverser
 import java.io.File
 
 class CompanionClassGenerator(private val graph: TrackedGraph) {
@@ -26,20 +23,17 @@ class CompanionClassGenerator(private val graph: TrackedGraph) {
 
     data class GeneratedFile(val path: File, val content: String)
 
-    fun generate(psiFile: PsiFile): List<GeneratedFile> {
+    fun generate(): List<GeneratedFile> {
         val result = mutableListOf<GeneratedFile>()
         var emittedMutableCompanion = false
 
         val companionClasses =
-            SyntaxTraverser.psiTraverser(psiFile).filter(PsiClass::class.java).mapNotNull { clazz ->
-                val fqn = clazz.qualifiedName ?: return@mapNotNull null
-                val type = graph.getType(fqn) ?: return@mapNotNull null
-                if (type.isInstrumentable) {
-                    return@mapNotNull null
+            graph.types
+                .filter { !it.isInstrumentable }
+                .map { type ->
+                    emittedMutableCompanion = emittedMutableCompanion || !type.isImmutable
+                    generateCompanionClass(type)
                 }
-                emittedMutableCompanion = emittedMutableCompanion || !type.isImmutable
-                generateCompanionClass(type)
-            }
 
         result.addAll(companionClasses)
 

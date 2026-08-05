@@ -230,6 +230,41 @@ class WindowDecoration2Tests : ShellTestCase() {
         }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
+    fun relayout_shouldUpdateTaskSurfaceOutlineFalse_clearsBorderAndBoxShadow() =
+        testScope.runTest {
+            val taskInfo = createFreeformTask().apply { isVisible = true }
+            TestWindowDecoration(taskInfo).use {
+                val mockStartT = spy(StubTransaction())
+                val mockFinishT = spy(StubTransaction())
+                it.relayout(
+                    WindowDecoration2.RelayoutParams(
+                        runningTaskInfo = taskInfo,
+                        captionType = CaptionController.CaptionType.APP_HEADER,
+                        hasGlobalFocus = true,
+                        displayExclusionRegion = Region.obtain(),
+                        isCaptionVisible = false,
+                        inSyncWithTransition = true,
+                        shouldUpdateTaskSurfaceOutline = false,
+                    ),
+                    mockStartT,
+                    mockFinishT,
+                    WindowContainerTransaction(),
+                    mockTaskSurface,
+                )
+
+                verify(mockStartT)
+                    .setBoxShadowSettings(eq(mockSurfaceControl), argThat { boxShadows.isEmpty() })
+                verify(mockStartT)
+                    .setBorderSettings(eq(mockSurfaceControl), argThat { strokeWidth == 0.0f })
+                verify(mockFinishT)
+                    .setBoxShadowSettings(eq(mockSurfaceControl), argThat { boxShadows.isEmpty() })
+                verify(mockFinishT)
+                    .setBorderSettings(eq(mockSurfaceControl), argThat { strokeWidth == 0.0f })
+            }
+        }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
     fun relayout_updatesCornerRadiusPropertyAnimator() =
         testScope.runTest {

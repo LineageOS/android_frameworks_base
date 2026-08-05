@@ -55,12 +55,35 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
                 switch (w->getFieldSlotType(field)) {
                 case CursorWindow::FIELD_TYPE_STRING: {
                     size_t size;
-                    w->getFieldSlotValueString(field, &size);
+                    auto str = w->getFieldSlotValueString(field, &size);
+                    if (str && size > 0) {
+                        // Read first and last bytes to trigger ASAN if out of
+                        // bounds. 'volatile' forces the read to prevent
+                        // optimization.
+                        volatile char first = str[0];
+                        volatile char last = str[size - 1];
+
+                        // Suppress unused variable warnings.
+                        (void)first;
+                        (void)last;
+                    }
                     break;
                 }
                 case CursorWindow::FIELD_TYPE_BLOB: {
                     size_t size;
-                    w->getFieldSlotValueBlob(field, &size);
+                    auto blob = w->getFieldSlotValueBlob(field, &size);
+                    if (blob && size > 0) {
+                        auto ptr = static_cast<const uint8_t*>(blob);
+                        // Read first and last bytes to trigger ASAN if out of
+                        // bounds. 'volatile' forces the read to prevent
+                        // optimization.
+                        volatile uint8_t first = ptr[0];
+                        volatile uint8_t last = ptr[size - 1];
+
+                        // Suppress unused variable warnings.
+                        (void)first;
+                        (void)last;
+                    }
                     break;
                 }
                 }

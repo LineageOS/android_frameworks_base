@@ -7469,12 +7469,16 @@ class DesktopTasksController(
 
     // TODO: b/457313894 - remove this method once IDesktopModeImpl is moved to a separate class.
     /** Creates a new instance of the external interface to pass to another process. */
-    public fun createExternalInterface(): ExternalInterfaceBinder =
+    @VisibleForTesting
+    public fun createExternalInterface(
+        callingUserIdProvider: () -> Int = { Binder.getCallingUserHandle().identifier }
+    ): ExternalInterfaceBinder =
         IDesktopModeImpl(
             shellController,
             recentsTransitionStateTracker,
             this,
             desktopRemoteListener,
+            callingUserIdProvider,
         )
 
     /**
@@ -8329,6 +8333,7 @@ class DesktopTasksController(
         private var recentsTransitionStateTracker: RecentsTransitionStateTracker?,
         private var controller: DesktopTasksController?,
         private val desktopRemoteListener: DesktopRemoteListener,
+        private val callingUserIdProvider: () -> Int = { Binder.getCallingUserHandle().identifier },
     ) : IDesktopMode.Stub(), ExternalInterfaceBinder {
 
         private lateinit var remoteListener:
@@ -8510,7 +8515,7 @@ class DesktopTasksController(
         }
 
         override fun setTaskListener(listener: IDesktopTaskListener?) {
-            val callingUserId = Binder.getCallingUserHandle().identifier
+            val callingUserId = callingUserIdProvider()
             ProtoLog.v(
                 WM_SHELL_DESKTOP_MODE,
                 "IDesktopModeImpl: set task listener=%s callingUserId=%d taskListenerUserId=%d",

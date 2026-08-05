@@ -92,6 +92,16 @@ flag {
 }
 
 flag {
+    name: "keyguard_surface_behind_animation_enabled_config"
+    namespace: "users_and_accounts"
+    description: "Allow keyguard surface behind animation to be enabled or disabled via config."
+    bug: "539921094"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "more_indicators_and_buttons_on_password_bouncer_2"
     namespace: "users_and_accounts"
     description: "Enable more indicators and buttons on PasswordBouncer, such as a 'reveal password' button"

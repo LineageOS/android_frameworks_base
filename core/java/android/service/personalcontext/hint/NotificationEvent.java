@@ -24,11 +24,9 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
-import android.app.Notification;
 import android.app.NotificationChannel;
 import android.os.Bundle;
 import android.os.Parcel;
-import android.os.UserHandle;
 import android.service.notification.NotificationAssistantService;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
@@ -109,37 +107,13 @@ public abstract class NotificationEvent {
         writeToParcelImpl(dest, flags);
     }
 
+    @Nullable
     static NotificationEvent readFromParcel(Parcel src) {
         final int eventType = src.readInt();
         return switch (eventType) {
             case EVENT_TYPE_ENQUEUED -> new NotificationEnqueuedEvent(src);
             case EVENT_TYPE_REMOVED -> new NotificationRemovedEvent(src);
-            default ->
-                    new NotificationEvent() {
-                        @Override
-                        public int getEventType() {
-                            return EVENT_TYPE_UNKNOWN;
-                        }
-
-                        @NonNull
-                        @Override
-                        public NotificationDetails getNotificationDetails() {
-                            return new NotificationDetails.Builder()
-                                    .setNotification(new Notification())
-                                    .setPackageName("")
-                                    .setId(0)
-                                    .setPostTime(0)
-                                    .setKey("")
-                                    .setUser(UserHandle.CURRENT)
-                                    .build();
-                        }
-
-                        @NonNull
-                        @Override
-                        Bundle toBundleImpl() {
-                            return new Bundle();
-                        }
-                    };
+            default -> null;
         };
     }
 
@@ -149,7 +123,7 @@ public abstract class NotificationEvent {
      * <p>Bundle should have come from {@link #toBundle()} and must contain keys {@link
      * #KEY_EVENT_TYPE} and {@link #KEY_EVENT_DATA}.
      */
-    @NonNull
+    @Nullable
     static NotificationEvent fromBundle(@NonNull Bundle bundle) {
         final int eventType = bundle.getInt(KEY_EVENT_TYPE);
         final Bundle eventData = bundle.getBundle(KEY_EVENT_DATA);
@@ -158,32 +132,7 @@ public abstract class NotificationEvent {
         return switch (eventType) {
             case EVENT_TYPE_ENQUEUED -> new NotificationEnqueuedEvent(eventData);
             case EVENT_TYPE_REMOVED -> new NotificationRemovedEvent(eventData);
-            default ->
-                    new NotificationEvent() {
-                        @Override
-                        public int getEventType() {
-                            return EVENT_TYPE_UNKNOWN;
-                        }
-
-                        @NonNull
-                        @Override
-                        public NotificationDetails getNotificationDetails() {
-                            return new NotificationDetails.Builder()
-                                    .setNotification(new Notification())
-                                    .setPackageName("")
-                                    .setId(0)
-                                    .setPostTime(0)
-                                    .setKey("")
-                                    .setUser(UserHandle.CURRENT)
-                                    .build();
-                        }
-
-                        @NonNull
-                        @Override
-                        Bundle toBundleImpl() {
-                            return new Bundle();
-                        }
-                    };
+            default -> null;
         };
     }
 

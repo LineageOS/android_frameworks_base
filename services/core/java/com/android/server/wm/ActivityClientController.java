@@ -1107,6 +1107,7 @@ class ActivityClientController extends IActivityClientController.Stub {
             synchronized (mGlobalLock) {
                 final ActivityRecord r = ensureValidPictureInPictureActivityParams(
                         "setPictureInPictureParams", token, params);
+                Slog.i(TAG, "setPictureInPictureParams from " + r.shortComponentName);
                 r.setPictureInPictureParams(params);
             }
         } finally {

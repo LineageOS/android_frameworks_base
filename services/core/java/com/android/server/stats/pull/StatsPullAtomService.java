@@ -50,6 +50,7 @@ import static android.telephony.TelephonyManager.UNKNOWN_CARRIER_ID;
 import static android.util.MathUtils.constrain;
 import static android.view.Display.HdrCapabilities.HDR_TYPE_INVALID;
 
+import static com.android.internal.os.MemcgProcMemoryUtil.isMemcgV2Supported;
 import static com.android.internal.os.MemcgProcMemoryUtil.readHighWaterMarkMemorySnapshot;
 import static com.android.internal.os.MemcgProcMemoryUtil.readMemcgMemorySnapshot;
 import static com.android.internal.os.MemcgProcMemoryUtil.readMemcgProcessStatSnapshot;
@@ -1097,9 +1098,11 @@ public class StatsPullAtomService extends SystemService {
         if (ENABLE_AGGREGATED_KERNEL_WAKELOCK_STATS_PULLER) {
             registerAggregatedKernelWakelockInfo();
         }
-        registerMemcgInformation();
-        registerMemcgMemoryHighWaterMark();
-        registerMemcgMemoryStats();
+        if (isMemcgV2Supported()) {
+            registerMemcgInformation();
+            registerMemcgMemoryHighWaterMark();
+            registerMemcgMemoryStats();
+        }
         registerAdaptiveSuspendStats();
         registerSlabInfoStats();
     }

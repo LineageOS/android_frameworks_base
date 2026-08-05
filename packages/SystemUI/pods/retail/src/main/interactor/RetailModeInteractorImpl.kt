@@ -19,11 +19,14 @@ package com.android.systemui.retail.domain.interactor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.retail.data.repository.RetailModeRepository
 import javax.inject.Inject
+import kotlinx.coroutines.flow.StateFlow
 
 @SysUISingleton
 public class RetailModeInteractorImpl
 @Inject
 constructor(private val repository: RetailModeRepository) : RetailModeInteractor {
+    override val retailMode: StateFlow<Boolean> = repository.retailMode
+
     override val isInRetailMode: Boolean
         get() = repository.inRetailMode
 }

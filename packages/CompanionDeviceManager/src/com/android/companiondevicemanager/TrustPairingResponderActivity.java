@@ -33,12 +33,13 @@ import static java.util.Objects.requireNonNull;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.KeyguardManager;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.os.ResultReceiver;
 import android.util.Log;
 import android.view.View;
-import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -74,8 +75,8 @@ public class TrustPairingResponderActivity extends Activity {
 
         TextView titleView = findViewById(R.id.title);
         TextView pinCodeView = findViewById(R.id.pin_code);
-        Button allowButton = findViewById(R.id.btn_positive);
-        Button disallowButton = findViewById(R.id.btn_negative);
+        View allowButton = findViewById(R.id.btn_positive);
+        View disallowButton = findViewById(R.id.btn_negative);
 
         final Intent intent = getIntent();
         mPinCode = intent.getStringExtra(EXTRA_PIN_CODE);
@@ -124,6 +125,12 @@ public class TrustPairingResponderActivity extends Activity {
     protected void onStop() {
         super.onStop();
         if (!mResultSent && !isChangingConfigurations()) {
+            PowerManager pm = getSystemService(PowerManager.class);
+            KeyguardManager km = getSystemService(KeyguardManager.class);
+            if ((pm != null && !pm.isInteractive()) || (km != null && km.isKeyguardLocked())) {
+                Log.i(LOG_TAG, "Screen non-interactive or Keyguard locked; keeping dialog alive.");
+                return;
+            }
             Log.i(LOG_TAG, "Dialog moved to background or stopped without result; "
                     + "cancelling trust pairing.");
             disallow();
@@ -169,4 +176,3 @@ public class TrustPairingResponderActivity extends Activity {
         outContent.setDefaultIntent(new Intent());
     }
 }
-

@@ -40,7 +40,7 @@ data class MediaDataModel(
     val appIconModel: MediaAppIconModel,
     val background: Icon?,
     val title: String,
-    val subtitle: String,
+    val subtitle: String?,
     val colorScheme: MediaColorScheme?,
     /** List of generic action buttons for the media player, based on notification actions */
     val notificationActions: List<MediaNotificationAction>,

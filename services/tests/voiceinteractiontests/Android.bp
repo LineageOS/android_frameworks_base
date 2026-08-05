@@ -46,6 +46,7 @@ android_test {
         "truth",
         "frameworks-base-testutils",
         "androidx.test.rules",
+        "android.app.privatecompute.flags-aconfig-java",
     ],
 
     libs: [

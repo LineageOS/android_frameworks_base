@@ -22,6 +22,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.util.DataClass;
 import com.android.internal.util.Preconditions;
@@ -33,6 +34,7 @@ import java.util.Objects;
  * Parcelable version of {@link android.permission.PermissionManager.SplitPermissionInfo}
  */
 @Hide
+@RavenwoodKeepWholeClass
 @DataClass(genEqualsHashCode = true)
 public class SplitPermissionInfoParcelable implements Parcelable {
 

@@ -1236,10 +1236,4 @@ interface IWindowManager
      * Returns whether the display with {@code displayId} ignores orientation request.
      */
     boolean getIgnoreOrientationRequest(int displayId);
-
-    /**
-     * Checks if sensitive content protection is enabled for a display.
-     */
-    @EnforcePermission("STATUS_BAR_SERVICE")
-    boolean isSensitiveContentProtectionEnabled(int displayId);
 }

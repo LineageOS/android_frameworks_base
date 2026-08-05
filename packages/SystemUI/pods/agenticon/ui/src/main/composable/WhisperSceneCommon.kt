@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.ui.composable
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.DrawableWrapper
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -158,5 +159,14 @@ internal fun rememberWhisperIconPainter(
                     ImageLoaderDimensions.createSquareDimensions(sizePx),
                 )
         }
-    return rememberDrawablePainter(drawable)
+
+    val staticDrawable = drawable?.let { StaticDrawableWrapper(it) }
+    return rememberDrawablePainter(staticDrawable)
+
 }
+
+/**
+ * Wraps a [Drawable] to hide its [Animatable] interface if it has one, preventing auto-animation in
+ * [rememberDrawablePainter].
+ */
+private class StaticDrawableWrapper(delegate: Drawable) : DrawableWrapper(delegate)

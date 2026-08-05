@@ -760,6 +760,7 @@ android.view.Display
 android.view.DisplayAdjustments
 android.view.DisplayEventReceiver
 android.view.DisplayInfo
+android.view.FrameWorkloadTracker
 android.view.Gravity
 android.view.InflateException
 android.view.InputChannel
@@ -847,6 +848,7 @@ com.android.internal.os.LoggingPrintStream
 com.android.internal.os.LongArrayMultiStateCounter
 com.android.internal.os.LongMultiStateCounter
 com.android.internal.os.LooperStats
+com.android.internal.os.MemcgProcMemoryUtil
 com.android.internal.os.MonotonicClock
 com.android.internal.os.PowerProfile
 com.android.internal.os.PowerStats

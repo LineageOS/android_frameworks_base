@@ -23,6 +23,7 @@ import android.annotation.SystemApi;
 import android.graphics.ImageFormat;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraExtensionCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.hardware.camera2.CaptureRequest;
 import android.hardware.camera2.CaptureResult;
@@ -161,9 +162,11 @@ public abstract class AdvancedExtender {
             @NonNull String cameraId);
 
     /**
-     * Returns supported output format/size map for image capture. OEM is
-     * required to support both {@link android.graphics.ImageFormat#JPEG} and
-     * {@link android.graphics.ImageFormat#YUV_420_888} format output.
+     * Returns supported output format/size map for image capture. Starting from API level 37.1,
+     * devices are required to support both {@link android.graphics.ImageFormat#JPEG} and
+     * {@link android.graphics.ImageFormat#YUV_420_888} format output if still capture
+     * functionality is supported. An empty map can be returned if still capture
+     * functionality is not supported {@link #isStillCaptureAvailable()}.
      * An example of how the map is parsed can be found in
      * {@link #initializeParcelable(Map)}
      *
@@ -324,6 +327,30 @@ public abstract class AdvancedExtender {
     public abstract List<Pair<CameraCharacteristics.Key, Object>>
             getAvailableCharacteristicsKeyValues();
 
+    /**
+     * Indicates whether the extension supports the still capture feature.
+     *
+     * <p>If still capture is supported, {@link #getSupportedCaptureOutputResolutions(String)}
+     * must return a non-empty map of supported formats and sizes for the mandatory
+     * pixel formats {@link ImageFormat#JPEG} and {@link ImageFormat#YUV_420_888} as well as any
+     * optional ones that the implementation wants to advertise as available. Clients will be able
+     * to trigger still captures via
+     * {@link SessionProcessor#startMultiFrameCapture(Executor, SessionProcessor.CaptureCallback)}.
+     * If still capture is not supported, then clients will always receive an empty list when
+     * calling {@link CameraExtensionCharacteristics#getExtensionSupportedSizes(int, int)}. Neither
+     * {@link ImageFormat#JPEG}/{@link ImageFormat#YUV_420_888} nor any of the optional pixel
+     * formats such as {@link ImageFormat#JPEG_R}, {@link ImageFormat#DEPTH_JPEG} and so on will be
+     * allowed as extension session outputs.
+     * </p>
+     *
+     * @return true if the feature is supported, otherwise false
+     */
+    @FlaggedApi(Flags.FLAG_OPTIONAL_EXTENSION_STILL_CAPTURE)
+    public boolean isStillCaptureAvailable() {
+        // default to true
+        return true;
+    }
+
     private final class AdvancedExtenderImpl extends IAdvancedExtenderImpl.Stub {
         @Override
         public boolean isExtensionAvailable(String cameraId,
@@ -473,6 +500,15 @@ public abstract class AdvancedExtender {
             }
 
             return null;
+        }
+
+        @Override
+        public boolean isStillCaptureAvailable() {
+            if (Flags.optionalExtensionStillCapture()) {
+                return AdvancedExtender.this.isStillCaptureAvailable();
+            } else {
+                return true;
+            }
         }
     }
 

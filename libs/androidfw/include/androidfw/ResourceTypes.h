@@ -1374,11 +1374,15 @@ struct ResTable_config
         CONFIG_COLOR_MODE = ACONFIGURATION_COLOR_MODE,
         CONFIG_GRAMMATICAL_GENDER = ACONFIGURATION_GRAMMATICAL_GENDER,
     };
-    
+
     // Compare two configuration, returning CONFIG_* flags set for each value
     // that is different.
     int diff(const ResTable_config& o) const;
-    
+
+    // Return true if the two configurations have the same locale (language,
+    // region, script, variant and numbering system).
+    bool hasSameLocale(const ResTable_config& o) const;
+
     // Return true if 'this' is more specific than 'o'.
     bool isMoreSpecificThan(const ResTable_config& o) const;
 

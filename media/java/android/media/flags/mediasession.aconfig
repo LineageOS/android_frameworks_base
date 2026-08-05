@@ -50,3 +50,14 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "use_default_stream_type_for_media_session_volume"
+  namespace: "media_solutions"
+  description: "Pass USE_DEFAULT_STREAM_TYPE to AudioService when adjusting volume for local MediaSession."
+  bug: "524560288"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+

@@ -185,6 +185,7 @@ public class ScreenDecorationsTest extends SysuiTestCase {
     private List<DecorProvider> mMockCutoutList;
     private final CameraProtectionLoader mCameraProtectionLoader =
             new CameraProtectionLoaderImpl(mContext);
+    private CameraAvailabilityListener mCameraAvailabilityListener;
     private Handler mMainHandler;
 
     private final KosmosJavaAdapter mKosmosJavaAdapter = new KosmosJavaAdapter(this);
@@ -199,6 +200,9 @@ public class ScreenDecorationsTest extends SysuiTestCase {
         mMainHandler = new Handler(TestableLooper.get(this).getLooper());
         mSecureSettings = new FakeSettings();
         mExecutor = new FakeExecutor(new FakeSystemClock());
+        mCameraAvailabilityListener =
+                CameraAvailabilityListener.Factory.build(
+                        mContext, mExecutor, mCameraProtectionLoader);
         mThreadFactory = new FakeThreadFactory(mExecutor);
         mThreadFactory.setHandler(mMainHandler);
 
@@ -259,35 +263,50 @@ public class ScreenDecorationsTest extends SysuiTestCase {
                 mKeyguardInteractor,
                 mShadeInteractor));
 
-        mScreenDecorations = spy(new ScreenDecorations(mContext, mSecureSettings,
-                mCommandRegistry, mUserTracker, mDisplayTracker, mDotViewController,
-                mPrivacyDotDecorProviderFactory, mFaceScanningProviderFactory,
-                new ScreenDecorationsLogger(logcatLogBuffer("TestLogBuffer")),
-                mFakeFacePropertyRepository, mJavaAdapter, mCameraProtectionLoader,
-                mWindowManager, mShadeInteractor, mKeyguardInteractor, mMainHandler, mExecutor) {
-            @Override
-            public void start() {
-                super.start();
-                mExecutor.runAllReady();
-            }
+        mScreenDecorations =
+                spy(
+                        new ScreenDecorations(
+                                mContext,
+                                mSecureSettings,
+                                mCommandRegistry,
+                                mUserTracker,
+                                mDisplayTracker,
+                                mDotViewController,
+                                mPrivacyDotDecorProviderFactory,
+                                mFaceScanningProviderFactory,
+                                new ScreenDecorationsLogger(logcatLogBuffer("TestLogBuffer")),
+                                mFakeFacePropertyRepository,
+                                mJavaAdapter,
+                                mCameraAvailabilityListener,
+                                mWindowManager,
+                                mShadeInteractor,
+                                mKeyguardInteractor,
+                                mMainHandler,
+                                mExecutor) {
+                            @Override
+                            public void start() {
+                                super.start();
+                                mExecutor.runAllReady();
+                            }
 
-            @Override
-            public void onConfigChanged(Configuration newConfig) {
-                super.onConfigChanged(newConfig);
-                mExecutor.runAllReady();
-            }
+                            @Override
+                            public void onConfigChanged(Configuration newConfig) {
+                                super.onConfigChanged(newConfig);
+                                mExecutor.runAllReady();
+                            }
 
-            @Override
-            protected void updateOverlayWindowVisibilityIfViewExists(@Nullable View view) {
-                super.updateOverlayWindowVisibilityIfViewExists(view);
-                mExecutor.runAllReady();
-            }
+                            @Override
+                            protected void updateOverlayWindowVisibilityIfViewExists(
+                                    @Nullable View view) {
+                                super.updateOverlayWindowVisibilityIfViewExists(view);
+                                mExecutor.runAllReady();
+                            }
 
-            @Override
-            protected CutoutDecorProviderFactory getCutoutFactory() {
-                return ScreenDecorationsTest.this.mCutoutFactory;
-            }
-        });
+                            @Override
+                            protected CutoutDecorProviderFactory getCutoutFactory() {
+                                return ScreenDecorationsTest.this.mCutoutFactory;
+                            }
+                        });
         mScreenDecorations.mDisplayInfo = mDisplayInfo;
         // Make sure tests are never run starting in debug mode
         mScreenDecorations.setDebug(false);
@@ -1296,13 +1315,25 @@ public class ScreenDecorationsTest extends SysuiTestCase {
         mFaceScanningProviders.add(mFaceScanningDecorProvider);
         when(mFaceScanningProviderFactory.getProviders()).thenReturn(mFaceScanningProviders);
         when(mFaceScanningProviderFactory.getHasProviders()).thenReturn(true);
-        ScreenDecorations screenDecorations = new ScreenDecorations(mContext,
-                mSecureSettings, mCommandRegistry, mUserTracker, mDisplayTracker,
-                mDotViewController,
-                mPrivacyDotDecorProviderFactory, mFaceScanningProviderFactory,
-                new ScreenDecorationsLogger(logcatLogBuffer("TestLogBuffer")),
-                mFakeFacePropertyRepository, mJavaAdapter, mCameraProtectionLoader,
-                mWindowManager, mShadeInteractor, mKeyguardInteractor, mMainHandler, mExecutor);
+        ScreenDecorations screenDecorations =
+                new ScreenDecorations(
+                        mContext,
+                        mSecureSettings,
+                        mCommandRegistry,
+                        mUserTracker,
+                        mDisplayTracker,
+                        mDotViewController,
+                        mPrivacyDotDecorProviderFactory,
+                        mFaceScanningProviderFactory,
+                        new ScreenDecorationsLogger(logcatLogBuffer("TestLogBuffer")),
+                        mFakeFacePropertyRepository,
+                        mJavaAdapter,
+                        mCameraAvailabilityListener,
+                        mWindowManager,
+                        mShadeInteractor,
+                        mKeyguardInteractor,
+                        mMainHandler,
+                        mExecutor);
         screenDecorations.start();
         when(mContext.getDisplay()).thenReturn(mDisplay);
         when(mDisplay.getDisplayInfo(any())).thenAnswer(new Answer<Boolean>() {

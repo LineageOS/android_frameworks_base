@@ -19,6 +19,9 @@ package android.graphics;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -28,6 +31,7 @@ import android.platform.test.annotations.DisabledOnRavenwood;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.graphics.hwui.flags.Flags;
 
@@ -593,5 +597,39 @@ public class BitmapTest {
 
         Bitmap shared = bm.asShared();
         assertTrue(shared.isShared());
+    }
+
+    @Test
+    public void testRecycle() {
+        // create a bitmap with NinePatch
+        Bitmap bm = BitmapFactory.decodeResource(
+                InstrumentationRegistry.getInstrumentation().getTargetContext().getResources(),
+                com.android.frameworks.coretests.R.drawable.drawable_background);
+
+        bm.setColorSpace(ColorSpace.get(ColorSpace.Named.SRGB));
+        bm.setGainmap(new Gainmap(Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888)));
+
+        assertNotNull("NinePatchChunk should not be null before recycling", bm.getNinePatchChunk());
+        assertNotNull("NinePatchInsets should not be null before recycling",
+                bm.getNinePatchInsets());
+        assertNotNull("ColorSpace should not be null before recycling", bm.getColorSpace());
+        assertNotNull("Gainmap should not be null before recycling", bm.getGainmap());
+
+        assertFalse("Bitmap should not be recycled initially", bm.isRecycled());
+
+        bm.recycle();
+
+        assertTrue("Bitmap should be marked as recycled", bm.isRecycled());
+        assertNull("NinePatchChunk should be null after recycling", bm.getNinePatchChunk());
+        assertNull("NinePatchInsets should be null after recycling", bm.getNinePatchInsets());
+        assertThrows("getGainmap() should throw IllegalStateException after recycling",
+                IllegalStateException.class, () -> bm.getGainmap());
+        assertThrows("getColorSpace() should throw IllegalStateException after recycling",
+                IllegalStateException.class, () -> bm.getColorSpace());
+        assertThrows("getHardwareBuffer() should throw IllegalStateException after recycling",
+                IllegalStateException.class, () -> bm.getHardwareBuffer());
+
+        bm.recycle();
+        assertTrue("Bitmap should remain recycled", bm.isRecycled());
     }
 }

@@ -626,25 +626,16 @@ public final class DeviceStateManagerServiceTest {
                 () -> {
                     final int pid = Binder.getCallingPid();
                     final int uid = Binder.getCallingUid();
-                    try {
-                        mService.mProcessObserver.onForegroundActivitiesChanged(pid, uid,
-                                true /* foregroundActivities */);
-                    } catch (RemoteException e) {
-                        throw new RuntimeException(e);
-                    }
+                    mService.mProcessObserver.onForegroundActivitiesChanged(pid, uid,
+                            true /* foregroundActivities */);
                 },
                 // When the app is not foreground, the state should change
                 () -> {
                     when(mWindowProcessController.getPid()).thenReturn(FAKE_PROCESS_ID);
-                    try {
-                        final int pid = Binder.getCallingPid();
-                        final int uid = Binder.getCallingUid();
-                        mService.mProcessObserver.onForegroundActivitiesChanged(pid, uid,
-                                false /* foregroundActivities */);
-
-                    } catch (RemoteException e) {
-                        throw new RuntimeException(e);
-                    }
+                    final int pid = Binder.getCallingPid();
+                    final int uid = Binder.getCallingUid();
+                    mService.mProcessObserver.onForegroundActivitiesChanged(pid, uid,
+                            false /* foregroundActivities */);
                 }
         );
     }

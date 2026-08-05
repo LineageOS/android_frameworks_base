@@ -1169,7 +1169,7 @@ public class ZygoteProcess implements IZygoteProcess {
      * Try connecting to the Zygote over and over again until we hit a time-out.
      * @param zygoteSocketName The name of the socket to connect to.
      */
-    public static void waitForConnectionToZygote(String zygoteSocketName) {
+    public static void waitForConnectionToZygote(String zygoteSocketName) throws IOException {
         final LocalSocketAddress zygoteSocketAddress =
                 new LocalSocketAddress(zygoteSocketName, LocalSocketAddress.Namespace.RESERVED);
         waitForConnectionToZygote(zygoteSocketAddress);
@@ -1179,7 +1179,8 @@ public class ZygoteProcess implements IZygoteProcess {
      * Try connecting to the Zygote over and over again until we hit a time-out.
      * @param zygoteSocketAddress The name of the socket to connect to.
      */
-    public static void waitForConnectionToZygote(LocalSocketAddress zygoteSocketAddress) {
+    public static void waitForConnectionToZygote(LocalSocketAddress zygoteSocketAddress)
+            throws IOException {
         waitForConnectionToZygote(zygoteSocketAddress, false);
     }
 
@@ -1187,12 +1188,13 @@ public class ZygoteProcess implements IZygoteProcess {
      * Try connecting to the Native Zygote over and over again until we hit a time-out.
      * @param zygoteSocketAddress The name of the socket to connect to.
      */
-    public static void waitForConnectionToNativeZygote(LocalSocketAddress zygoteSocketAddress) {
+    public static void waitForConnectionToNativeZygote(LocalSocketAddress zygoteSocketAddress)
+            throws IOException {
         waitForConnectionToZygote(zygoteSocketAddress, true);
     }
 
     private static void waitForConnectionToZygote(LocalSocketAddress zygoteSocketAddress,
-                                                  boolean isNativeZygote) {
+                                                  boolean isNativeZygote) throws IOException {
         int numRetries = ZYGOTE_CONNECT_TIMEOUT_MS / ZYGOTE_CONNECT_RETRY_DELAY_MS;
         for (int n = numRetries; n >= 0; n--) {
             try {
@@ -1214,8 +1216,9 @@ public class ZygoteProcess implements IZygoteProcess {
                 Thread.sleep(ZYGOTE_CONNECT_RETRY_DELAY_MS);
             } catch (InterruptedException ignored) { }
         }
-        Slog.wtf(LOG_TAG, "Failed to connect to Zygote through socket "
-                + zygoteSocketAddress.getName());
+        String msg = "Failed to connect to Zygote through socket " + zygoteSocketAddress.getName();
+        Slog.wtf(LOG_TAG, msg);
+        throw new IOException(msg);
     }
 
     /**

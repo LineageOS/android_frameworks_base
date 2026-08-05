@@ -672,6 +672,8 @@ public final class ViewRootImpl implements ViewParent,
     @UnsupportedAppUsage
     boolean mStopped = false;
 
+    private boolean mNotifyRendererOfFirstFrame = true;
+
     // Set to true if the owner of this window is in ambient mode,
     // which means it won't receive input events.
     boolean mIsAmbientMode = false;
@@ -3071,6 +3073,7 @@ public final class ViewRootImpl implements ViewParent,
                 // Make sure that relayoutWindow will be called to get valid surface because
                 // the previous surface may have been released.
                 mAppVisibilityChanged = true;
+                mNotifyRendererOfFirstFrame = true;
                 scheduleTraversals();
             } else {
                 if (renderer != null) {
@@ -3388,9 +3391,14 @@ public final class ViewRootImpl implements ViewParent,
      * this knowledge to adjust the scheduling of off-thread animations
      */
     void notifyRendererOfFramePending() {
-        if (mAttachInfo.mThreadedRenderer != null) {
-            mAttachInfo.mThreadedRenderer.notifyFramePending();
+        if (mAttachInfo.mThreadedRenderer == null) {
+            return;
         }
+        int reason = mNotifyRendererOfFirstFrame
+                ? HardwareRenderer.CPU_LOAD_RESET_REASON_FIRST_FRAME
+                : HardwareRenderer.CPU_LOAD_RESET_REASON_OTHER;
+        mAttachInfo.mThreadedRenderer.notifyFramePending(reason);
+        mNotifyRendererOfFirstFrame = false;
     }
 
     void notifyRendererOfNoFrame() {

@@ -1,3 +1,7 @@
 # WM Shell sub-module dagger owners
 jorgegil@google.com
 madym@google.com
+
+# TODO(b/542520868): Remove this once the migration is complete.
+# For desktop-related changes.
+toshikikikuchi@google.com

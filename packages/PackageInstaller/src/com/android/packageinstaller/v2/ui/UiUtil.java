@@ -33,6 +33,7 @@ import androidx.annotation.StringRes;
 import com.android.packageinstaller.R;
 import com.android.packageinstaller.v2.model.PackageUtil;
 
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -240,6 +241,17 @@ public class UiUtil {
                 context, R.style.Theme_PackageInstaller_BottomSheetDialog);
         dialog.setTitle(title);
         dialog.setContentView(contentView);
+
+        dialog.setOnShowListener(dialogInterface -> {
+            BottomSheetDialog bsd = (BottomSheetDialog) dialogInterface;
+            View bottomSheet = bsd.findViewById(
+                    com.google.android.material.R.id.design_bottom_sheet);
+            if (bottomSheet != null) {
+                BottomSheetBehavior<View> behavior = BottomSheetBehavior.from(bottomSheet);
+                behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+                behavior.setSkipCollapsed(true);
+            }
+        });
 
         return dialog;
     }

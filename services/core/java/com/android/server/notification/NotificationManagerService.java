@@ -8695,6 +8695,8 @@ public class NotificationManagerService extends SystemService {
             if (signals.containsKey(KEY_TYPE)) {
                 signals.remove(KEY_TYPE);
                 if (!hasFlag(r.getNotification().flags, FLAG_PROMOTED_ONGOING)) {
+                    EventLogTags.writeNotificationAdjusted(
+                            r.getKey(), KEY_TYPE, String.valueOf(r.getBundleType()));
                     addStaticBundleRuleAdjustment(r);
                     logClassificationChannelAdjustmentReceived(r, isPosted, r.getBundleType());
                 }
@@ -8978,7 +8980,7 @@ public class NotificationManagerService extends SystemService {
                         notificationRecord.getIsAppImportanceLocked());
                 if (nmContextualDisplayLaunch()
                         && notificationRecord.getImportance() == IMPORTANCE_MAX) {
-                    summaryRecord.setAssistantImportance(IMPORTANCE_MAX);
+                    summaryRecord.setSystemImportance(IMPORTANCE_MAX);
                 }
 
                 summaries.put(summarySbn.getGroupKey(), summarySbn.getKey());
@@ -13552,7 +13554,7 @@ public class NotificationManagerService extends SystemService {
     }
 
     @Nullable
-    private static NotificationRecord findNotificationByListLocked(
+    static NotificationRecord findNotificationByListLocked(
             ArrayList<NotificationRecord> list, String pkg, String tag, int id, int userId) {
         final int len = list.size();
         for (int i = 0; i < len; i++) {
@@ -14979,17 +14981,20 @@ public class NotificationManagerService extends SystemService {
                 @Adjustment.Keys String key, boolean supported) {
             HashSet<String> disabledAdjustments =
                     mNasUnsupported.getOrDefault(userId, new HashSet<>());
+            boolean changed = false;
             if (supported) {
-                disabledAdjustments.remove(key);
+                changed = disabledAdjustments.remove(key);
             } else {
-                disabledAdjustments.add(key);
+                changed = disabledAdjustments.add(key);
             }
             mNasUnsupported.put(userId, disabledAdjustments);
             mContext.sendBroadcastAsUser(
                     new Intent(SUPPORTED_NAS_ADJUSTMENT_KEYS_CHANGED)
                             .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT),
                     UserHandle.SYSTEM, STATUS_BAR_SERVICE);
-            handleSavePolicyFile();
+            if (changed) {
+                handleSavePolicyFile();
+            }
         }
 
         @GuardedBy("mNotificationLock")

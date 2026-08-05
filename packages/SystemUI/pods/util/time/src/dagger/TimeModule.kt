@@ -18,9 +18,15 @@ package com.android.systemui.util.time
 
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import javax.inject.Singleton
+import kotlin.time.TimeSource
 
 @Module
-public abstract class TimeModule {
-    @Singleton @Binds public abstract fun bindSystemClock(impl: SystemClockImpl): SystemClock
+public interface TimeModule {
+    @Singleton @Binds fun bindSystemClock(impl: SystemClockImpl): SystemClock
+
+    companion object {
+        @Singleton @Provides fun providesTimeSource(): TimeSource = TimeSource.Monotonic
+    }
 }

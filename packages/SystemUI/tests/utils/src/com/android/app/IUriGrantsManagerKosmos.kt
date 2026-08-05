@@ -20,4 +20,4 @@ import android.app.IUriGrantsManager
 import com.android.systemui.kosmos.Kosmos
 import org.mockito.kotlin.mock
 
-val Kosmos.iUriGrantsManager by Kosmos.Fixture { mock<IUriGrantsManager>() }
+var Kosmos.iUriGrantsManager by Kosmos.Fixture { mock<IUriGrantsManager>() }

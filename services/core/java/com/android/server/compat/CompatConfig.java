@@ -25,8 +25,11 @@ import android.compat.Compatibility.ChangeConfig;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageManagerInternal;
 import android.os.Build;
 import android.os.Environment;
+import android.os.Process;
+import android.os.UserHandle;
 import android.text.TextUtils;
 import android.util.LongArray;
 import android.util.Slog;
@@ -48,6 +51,7 @@ import com.android.server.compat.config.Change;
 import com.android.server.compat.config.Config;
 import com.android.server.compat.overrides.ChangeOverrides;
 import com.android.server.compat.overrides.Overrides;
+import com.android.server.LocalServices;
 import com.android.server.compat.overrides.XmlWriter;
 import com.android.server.pm.ApexManager;
 
@@ -440,23 +444,33 @@ final class CompatConfig {
 
     private void addPackageOverridesWithoutSaving(CompatibilityOverrideConfig overrides,
             String packageName, boolean skipUnknownChangeIds) {
+        if (overrides.overrides.isEmpty()) {
+            return;
+        }
+        ApplicationInfo applicationInfo = getApplicationInfoOrNull(packageName);
         for (Long changeId : overrides.overrides.keySet()) {
             if (skipUnknownChangeIds && !isKnownChangeId(changeId)) {
                 Slog.w(TAG, "Trying to add overrides for unknown Change ID " + changeId + ". "
                         + "Skipping Change ID.");
                 continue;
             }
-            addOverrideUnsafe(changeId, packageName, overrides.overrides.get(changeId));
+            addOverrideUnsafe(changeId, packageName, overrides.overrides.get(changeId),
+                    applicationInfo);
         }
     }
 
     private boolean addOverrideUnsafe(long changeId, String packageName,
             PackageOverride overrides) {
+        return addOverrideUnsafe(changeId, packageName, overrides, null);
+    }
+
+    private boolean addOverrideUnsafe(long changeId, String packageName,
+            PackageOverride overrides, @Nullable ApplicationInfo appInfo) {
         final AtomicBoolean alreadyKnown = new AtomicBoolean(true);
         OverrideAllowedState allowedState =
-                mOverrideValidator.getOverrideAllowedState(changeId, packageName);
+                mOverrideValidator.getOverrideAllowedState(changeId, packageName, appInfo);
         allowedState.enforce(changeId, packageName);
-        Long versionCode = getVersionCodeOrNull(packageName);
+        Long versionCode = getVersionCodeOrNull(packageName, appInfo);
 
         final CompatChange c = mChanges.computeIfAbsent(changeId, (key) -> {
             alreadyKnown.set(false);
@@ -550,10 +564,15 @@ final class CompatConfig {
      * It does not save the overrides.
      */
     private boolean removeOverrideUnsafe(long changeId, String packageName) {
-        Long versionCode = getVersionCodeOrNull(packageName);
+        return removeOverrideUnsafe(changeId, packageName, null);
+    }
+
+    private boolean removeOverrideUnsafe(long changeId, String packageName,
+            @Nullable ApplicationInfo appInfo) {
+        Long versionCode = getVersionCodeOrNull(packageName, appInfo);
         CompatChange c = mChanges.get(changeId);
         if (c != null) {
-            return removeOverrideUnsafe(c, packageName, versionCode);
+            return removeOverrideUnsafe(c, packageName, versionCode, appInfo);
         }
         return false;
     }
@@ -564,9 +583,14 @@ final class CompatConfig {
      */
     private boolean removeOverrideUnsafe(CompatChange change, String packageName,
             @Nullable Long versionCode) {
+        return removeOverrideUnsafe(change, packageName, versionCode, null);
+    }
+
+    private boolean removeOverrideUnsafe(CompatChange change, String packageName,
+            @Nullable Long versionCode, @Nullable ApplicationInfo appInfo) {
         long changeId = change.getId();
         OverrideAllowedState allowedState =
-                mOverrideValidator.getOverrideAllowedState(changeId, packageName);
+                mOverrideValidator.getOverrideAllowedState(changeId, packageName, appInfo);
         boolean overrideExists = change.removePackageOverride(packageName, allowedState,
                 versionCode);
         if (overrideExists) {
@@ -617,11 +641,13 @@ final class CompatConfig {
      * @param packageName the package for which the overrides should be purged
      */
     void removePackageOverrides(String packageName) {
-        Long versionCode = getVersionCodeOrNull(packageName);
+        ApplicationInfo applicationInfo = getApplicationInfoOrNull(packageName);
+        Long versionCode = getVersionCodeOrNull(packageName, applicationInfo);
         boolean shouldInvalidateCache = false;
         CompatChange[] changes = mChangesArray;
         for (CompatChange change : changes) {
-            shouldInvalidateCache |= removeOverrideUnsafe(change, packageName, versionCode);
+            shouldInvalidateCache |= removeOverrideUnsafe(change, packageName, versionCode,
+                    applicationInfo);
         }
         if (shouldInvalidateCache) {
             saveOverrides();
@@ -653,13 +679,17 @@ final class CompatConfig {
     private boolean removePackageOverridesWithoutSaving(
             CompatibilityOverridesToRemoveConfig overridesToRemove, String packageName) {
         boolean shouldInvalidateCache = false;
+        if (overridesToRemove.changeIds.isEmpty()) {
+            return false;
+        }
+        ApplicationInfo applicationInfo = getApplicationInfoOrNull(packageName);
         for (Long changeId : overridesToRemove.changeIds) {
             if (!isKnownChangeId(changeId)) {
                 Slog.w(TAG, "Trying to remove overrides for unknown Change ID " + changeId + ". "
                         + "Skipping Change ID.");
                 continue;
             }
-            shouldInvalidateCache |= removeOverrideUnsafe(changeId, packageName);
+            shouldInvalidateCache |= removeOverrideUnsafe(changeId, packageName, applicationInfo);
         }
         return shouldInvalidateCache;
     }
@@ -668,13 +698,14 @@ final class CompatConfig {
             int targetSdkVersion) {
         LongArray allowed = new LongArray();
         CompatChange[] changes = mChangesArray;
+        ApplicationInfo applicationInfo = getApplicationInfoOrNull(packageName);
         for (CompatChange change : changes) {
             if (change.getEnableSinceTargetSdk() != targetSdkVersion) {
                 continue;
             }
             OverrideAllowedState allowedState =
                     mOverrideValidator.getOverrideAllowedState(change.getId(),
-                            packageName);
+                            packageName, applicationInfo);
             if (allowedState.state == OverrideAllowedState.ALLOWED) {
                 allowed.add(change.getId());
             }
@@ -691,9 +722,10 @@ final class CompatConfig {
     int enableTargetSdkChangesForPackage(String packageName, int targetSdkVersion) {
         long[] changes = getAllowedChangesSinceTargetSdkForPackage(packageName, targetSdkVersion);
         boolean shouldInvalidateCache = false;
+        ApplicationInfo applicationInfo = getApplicationInfoOrNull(packageName);
         for (long changeId : changes) {
             shouldInvalidateCache |= addOverrideUnsafe(changeId, packageName,
-                    new PackageOverride.Builder().setEnabled(true).build());
+                    new PackageOverride.Builder().setEnabled(true).build(), applicationInfo);
         }
         if (shouldInvalidateCache) {
             saveOverrides();
@@ -711,9 +743,10 @@ final class CompatConfig {
     int disableTargetSdkChangesForPackage(String packageName, int targetSdkVersion) {
         long[] changes = getAllowedChangesSinceTargetSdkForPackage(packageName, targetSdkVersion);
         boolean shouldInvalidateCache = false;
+        ApplicationInfo applicationInfo = getApplicationInfoOrNull(packageName);
         for (long changeId : changes) {
             shouldInvalidateCache |= addOverrideUnsafe(changeId, packageName,
-                    new PackageOverride.Builder().setEnabled(false).build());
+                    new PackageOverride.Builder().setEnabled(false).build(), applicationInfo);
         }
         if (shouldInvalidateCache) {
             saveOverrides();
@@ -977,13 +1010,14 @@ final class CompatConfig {
      * Rechecks all the existing overrides for a package.
      */
     void recheckOverrides(String packageName) {
-        Long versionCode = getVersionCodeOrNull(packageName);
+        ApplicationInfo applicationInfo = getApplicationInfoOrNull(packageName);
+        Long versionCode = getVersionCodeOrNull(packageName, applicationInfo);
         boolean shouldInvalidateCache = false;
         CompatChange[] changes = mChangesArray;
         for (CompatChange c : changes) {
             OverrideAllowedState allowedState =
                     mOverrideValidator.getOverrideAllowedStateForRecheck(c.getId(),
-                            packageName);
+                            packageName, applicationInfo);
             shouldInvalidateCache |= c.recheckOverride(packageName, allowedState, versionCode);
         }
         if (shouldInvalidateCache) {
@@ -995,39 +1029,88 @@ final class CompatConfig {
     @android.ravenwood.annotation.RavenwoodReplace(
             blockedBy = PackageManager.class,
             reason = "PackageManager.getApplicationInfo() isn't supported yet")
-    private Long getVersionCodeOrNull(String packageName) {
-        return getVersionCodeOrNullImpl(packageName);
+    private ApplicationInfo getApplicationInfoOrNull(String packageName) {
+        return getApplicationInfoOrNullImpl(packageName);
     }
 
     @SuppressWarnings("unused")
     @Nullable
-    private Long getVersionCodeOrNull$ravenwood(String packageName) {
+    private ApplicationInfo getApplicationInfoOrNull$ravenwood(String packageName) {
         try {
-            // It's possible that the context is mocked, try the real method first
-            return getVersionCodeOrNullImpl(packageName);
+            return getApplicationInfoOrNullImpl(packageName);
         } catch (Throwable e) {
-            // For now, Ravenwood doesn't support the concept of "app updates", so let's
-            // just use a fixed version code for all packages.
-            return 1L;
+            return null;
         }
     }
 
     @Nullable
-    private Long getVersionCodeOrNullImpl(String packageName) {
+    private ApplicationInfo getApplicationInfoOrNullImpl(String packageName) {
         if (packageName == null) {
             return null;
+        }
+        try {
+            PackageManagerInternal pmi = LocalServices.getService(PackageManagerInternal.class);
+            if (pmi != null) {
+                ApplicationInfo info = pmi.getApplicationInfo(packageName, MATCH_ANY_USER,
+                        Process.SYSTEM_UID, UserHandle.USER_SYSTEM);
+                if (info != null) {
+                    return info;
+                }
+            }
+        } catch (Throwable ignored) {
+            // Fall through to standard PackageManager if LocalServices / PMI is unavailable
         }
         final PackageManager pm = mContext.getPackageManager();
         if (pm == null) {
             return null;
         }
         try {
-            ApplicationInfo applicationInfo = pm.getApplicationInfo(
-                    packageName, MATCH_ANY_USER);
-            return applicationInfo.longVersionCode;
+            return pm.getApplicationInfo(packageName, MATCH_ANY_USER);
+        } catch (SecurityException e) {
+            try {
+                return pm.getApplicationInfo(packageName, 0);
+            } catch (PackageManager.NameNotFoundException ex) {
+                return null;
+            }
         } catch (PackageManager.NameNotFoundException e) {
             return null;
         }
+    }
+
+    @Nullable
+    @android.ravenwood.annotation.RavenwoodReplace(
+            blockedBy = PackageManager.class,
+            reason = "PackageManager.getApplicationInfo() isn't supported yet")
+    private Long getVersionCodeOrNull(String packageName) {
+        return getVersionCodeOrNullImpl(packageName);
+    }
+
+    @Nullable
+    private Long getVersionCodeOrNull(String packageName, @Nullable ApplicationInfo appInfo) {
+        if (appInfo != null) {
+            return appInfo.longVersionCode;
+        }
+        return getVersionCodeOrNull(packageName);
+    }
+
+    @SuppressWarnings("unused")
+    @Nullable
+    private Long getVersionCodeOrNull$ravenwood(String packageName) {
+        try {
+            Long versionCode = getVersionCodeOrNullImpl(packageName);
+            return versionCode != null ? versionCode : 1L;
+        } catch (Throwable e) {
+            return 1L;
+        }
+    }
+
+    @Nullable
+    private Long getVersionCodeOrNullImpl(String packageName) {
+        ApplicationInfo applicationInfo = getApplicationInfoOrNull(packageName);
+        if (applicationInfo != null) {
+            return applicationInfo.longVersionCode;
+        }
+        return null;
     }
 
     void registerContentObserver() {

@@ -438,6 +438,16 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
      * the current contents.
      */
     private void resizeSharedMemory() {
+        if (mDirectServiceInterface == null) {
+            if (sDebug) {
+                Log.d(TAG, "Shared memory OOM while waiting for direct service; "
+                        + "marking limit reached.");
+            }
+            if (mContentCaptureFrameDoubleBuffer != null) {
+                mContentCaptureFrameDoubleBuffer.setOomLimitReached();
+            }
+            return;
+        }
         if (mCurrentSharedMemorySize >= MAX_SHARED_MEMORY_SIZE) {
             if (sDebug) {
                 Log.w(TAG, "Max shared memory size reached, dropping events.");
@@ -663,6 +673,8 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
             } catch (RemoteException e) {
                 Log.w(TAG, "Failed to link to death on " + binder + ": " + e);
             }
+        } else if (!isContentCaptureVersion1()) {
+            runOnUiThread(this::cleanUpSharedMemory);
         }
 
         if (isContentProtectionEnabled()) {
@@ -1071,7 +1083,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
         final IContentCaptureDirectManager connection = mDirectServiceInterface;
         if (connection == null || mContentCaptureFrameDoubleBuffer == null) {
             if (sVerbose) {
-                Log.w(TAG, "Scheduled frame commit failed because mDirectServiceInterface="
+                Log.w(TAG, "Skipping frame commit: mDirectServiceInterface="
                         + connection + " mContentCaptureFrameBuffer="
                         + mContentCaptureFrameDoubleBuffer);
             }

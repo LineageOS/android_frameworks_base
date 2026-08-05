@@ -409,7 +409,7 @@ constructor(
                 appIconModel = iconModel,
                 background = background,
                 title = song.toString(),
-                subtitle = artist.toString(),
+                subtitle = artist?.toString() ?: null,
                 colorScheme = getScheme(artwork, packageName, userId),
                 notificationActions = actions,
                 notificationActionsCompressed = actionsToShowInCompact,

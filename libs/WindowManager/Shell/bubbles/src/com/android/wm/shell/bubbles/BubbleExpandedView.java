@@ -823,7 +823,9 @@ public class BubbleExpandedView extends LinearLayout {
                             mStackView.setupLocalMenu(info);
                         }
                     });
-
+            setAccessibilityPaneTitle(mContext.getString(
+                    R.string.bubble_accessibility_pane_title,
+                    mBubble.getAppName()));
             if (isNew) {
                 mPendingIntent = mBubble.getPendingIntent();
                 if ((mPendingIntent != null || mBubble.hasMetadataShortcutId())

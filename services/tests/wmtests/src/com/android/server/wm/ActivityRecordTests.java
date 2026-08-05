@@ -30,6 +30,7 @@ import static android.content.pm.ActivityInfo.CONFIG_KEYBOARD_HIDDEN;
 import static android.content.pm.ActivityInfo.CONFIG_NAVIGATION;
 import static android.content.pm.ActivityInfo.CONFIG_ORIENTATION;
 import static android.content.pm.ActivityInfo.CONFIG_SCREEN_LAYOUT;
+import static android.content.pm.ActivityInfo.FORCE_CONSOLIDATE_SIZE_CONFIG_CHANGES;
 import static android.content.pm.ActivityInfo.CONFIG_SCREEN_SIZE;
 import static android.content.pm.ActivityInfo.CONFIG_SMALLEST_SCREEN_SIZE;
 import static android.content.pm.ActivityInfo.CONFIG_TOUCHSCREEN;
@@ -47,7 +48,9 @@ import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSET;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+import static android.content.pm.ActivityInfo.SIZE_CONFIG_MASK;
 import static android.content.pm.ActivityInfo.SKIP_ACTIVITY_RECREATION_ON_CONFIG_CHANGE;
+
 import static android.content.pm.ApplicationInfo.CATEGORY_GAME;
 import static android.content.pm.ApplicationInfo.CATEGORY_SOCIAL;
 import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
@@ -173,6 +176,7 @@ import com.android.server.wm.ActivityRecord.State;
 import com.android.server.wm.utils.StubOrganizer;
 import com.android.window.flags.Flags;
 
+import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
 import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
 
 import org.junit.Assert;
@@ -3929,6 +3933,142 @@ public class ActivityRecordTests extends WindowTestsBase {
         ensureActivityConfiguration(activity);
 
         assertFalse(activity.isRelaunching());
+    }
+
+    /**
+     * Verifies that {@link ActivityInfo#SIZE_CONFIG_MASK} incorporates all expected size-related
+     * configuration flags: orientation, screen layout, screen size, and smallest screen size.
+     */
+    @Test
+    public void testSizeConfigMask_includesExpectedConfigs() {
+        final int expectedMask =
+                CONFIG_ORIENTATION
+                        | CONFIG_SCREEN_LAYOUT
+                        | CONFIG_SCREEN_SIZE
+                        | CONFIG_SMALLEST_SCREEN_SIZE;
+        assertEquals(expectedMask, SIZE_CONFIG_MASK);
+    }
+
+    /**
+     * Verifies that when {@link Flags#FLAG_CONSOLIDATE_SIZE_CONFIG_CHANGES} is disabled, {@link
+     * ActivityRecord#getHandledConfigChanges()} returns the raw configuration changes declared in
+     * the manifest without synthesizing size flags.
+     */
+    @Test
+    @DisableFlags(Flags.FLAG_CONSOLIDATE_SIZE_CONFIG_CHANGES)
+    public void testHandledConfigChanges_consolidationDisabled_returnsRaw() {
+        final ActivityRecord activity = createActivityWithTask();
+        activity.info.configChanges = CONFIG_ORIENTATION;
+        assertEquals(CONFIG_ORIENTATION, activity.getHandledConfigChanges());
+    }
+
+    /**
+     * Verifies that when size consolidation is enabled, declaring a single size-related flag (e.g.,
+     * {@link ActivityInfo#CONFIG_ORIENTATION}) causes {@link
+     * ActivityRecord#getHandledConfigChanges()} to synthesize handling for all flags in {@link
+     * ActivityInfo#SIZE_CONFIG_MASK}.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_CONSOLIDATE_SIZE_CONFIG_CHANGES)
+    @EnableCompatChanges({FORCE_CONSOLIDATE_SIZE_CONFIG_CHANGES})
+    public void testHandledConfigChanges_singleSizeFlag_synthesizesFullMask() {
+        final ActivityRecord activity = createActivityWithTask();
+        activity.info.configChanges = CONFIG_ORIENTATION;
+        assertEquals(SIZE_CONFIG_MASK, activity.getHandledConfigChanges() & SIZE_CONFIG_MASK);
+    }
+
+    /**
+     * Verifies that when an activity explicitly opts out of size consolidation via manifest
+     * property {@link ActivityInfo#PROPERTY_COMPAT_CONSOLIDATE_SIZE_CONFIG_CHANGES}, {@link
+     * ActivityRecord#getHandledConfigChanges()} returns raw configuration changes.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_CONSOLIDATE_SIZE_CONFIG_CHANGES)
+    @EnableCompatChanges({FORCE_CONSOLIDATE_SIZE_CONFIG_CHANGES})
+    public void testHandledConfigChanges_manifestOptOut_returnsRaw() {
+        final ActivityRecord activity = createActivityWithTask();
+        activity.info.configChanges = CONFIG_ORIENTATION;
+
+        AppCompatRecreateOnConfigChangePolicy policy =
+                activity.mAppCompatController.getRecreateOnConfigChangePolicy();
+        spyOn(policy);
+        doReturn(true).when(policy).isConsolidateSizeConfigChangesOptOut();
+
+        assertEquals(CONFIG_ORIENTATION, activity.getHandledConfigChanges());
+    }
+
+    /**
+     * Verifies the Safety Gate logic: when an activity declares zero size-related flags (e.g., only
+     * {@link ActivityInfo#CONFIG_LOCALE}), {@link ActivityRecord#getHandledConfigChanges()} skips
+     * consolidation and returns raw configuration changes.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_CONSOLIDATE_SIZE_CONFIG_CHANGES)
+    @EnableCompatChanges({FORCE_CONSOLIDATE_SIZE_CONFIG_CHANGES})
+    public void testHandledConfigChanges_noSizeFlags_returnsRaw() {
+        final ActivityRecord activity = createActivityWithTask();
+        activity.info.configChanges = ActivityInfo.CONFIG_LOCALE;
+        assertEquals(ActivityInfo.CONFIG_LOCALE, activity.getHandledConfigChanges());
+    }
+
+    /**
+     * Verifies that when {@link Flags#FLAG_CONSOLIDATE_SIZE_CONFIG_CHANGES} and {@link
+     * ActivityInfo#FORCE_CONSOLIDATE_SIZE_CONFIG_CHANGES} are enabled, an activity that only
+     * declared {@link ActivityInfo#CONFIG_ORIENTATION} will have its handled mask expanded to cover
+     * {@link ActivityInfo#SIZE_CONFIG_MASK}. Consequently, changes to {@code smallestScreenWidthDp}
+     * (such as unfolding a foldable device) will suppress activity relaunching and dispatch {@code
+     * onConfigurationChanged} instead.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_CONSOLIDATE_SIZE_CONFIG_CHANGES)
+    @EnableCompatChanges({FORCE_CONSOLIDATE_SIZE_CONFIG_CHANGES})
+    public void testShouldRelaunch_sizeConsolidated_suppressesRelaunch() {
+        final ComponentName component = ComponentName.createRelative(mContext,
+                ActivityRecordTests.class.getName());
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setComponent(component)
+                .setCreateTask(true).build();
+        activity.info.configChanges = CONFIG_ORIENTATION;
+        activity.finishRelaunching();
+
+        final Task task = activity.getTask();
+        activity.setState(RESUMED, "Testing");
+
+        final Configuration newConfig = new Configuration(task.getConfiguration());
+        newConfig.smallestScreenWidthDp += 100;
+        task.onRequestedOverrideConfigurationChanged(newConfig);
+        ensureActivityConfiguration(activity);
+
+        assertFalse(activity.isRelaunching());
+    }
+
+    /**
+     * Verifies that when {@link Flags#FLAG_CONSOLIDATE_SIZE_CONFIG_CHANGES} is disabled, {@link
+     * ActivityRecord#getHandledConfigChanges()} skips consolidation and returns raw.
+     */
+    @Test
+    @DisableFlags(Flags.FLAG_CONSOLIDATE_SIZE_CONFIG_CHANGES)
+    @EnableCompatChanges({FORCE_CONSOLIDATE_SIZE_CONFIG_CHANGES})
+    public void testHandledConfigChanges_flagDisabled_returnsRaw() {
+        final ComponentName component = ComponentName.createRelative(mContext,
+                ActivityRecordTests.class.getName());
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setComponent(component)
+                .setCreateTask(true).build();
+        activity.info.configChanges = CONFIG_ORIENTATION;
+        assertEquals(CONFIG_ORIENTATION, activity.getHandledConfigChanges());
+    }
+
+    /**
+     * Verifies that when {@link ActivityInfo#FORCE_CONSOLIDATE_SIZE_CONFIG_CHANGES} is disabled,
+     * {@link ActivityRecord#getHandledConfigChanges()} skips consolidation and returns raw.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_CONSOLIDATE_SIZE_CONFIG_CHANGES)
+    @DisableCompatChanges({FORCE_CONSOLIDATE_SIZE_CONFIG_CHANGES})
+    public void testHandledConfigChanges_compatChangeDisabled_returnsRaw() {
+        final ActivityRecord activity = createActivityWithTask();
+        activity.info.applicationInfo.packageName = mContext.getPackageName();
+        activity.info.configChanges = CONFIG_ORIENTATION;
+        assertEquals(CONFIG_ORIENTATION, activity.getHandledConfigChanges());
     }
 
     @Test

@@ -23,6 +23,7 @@ import com.android.systemui.personalcontext.AutofillAttributionStartable
 import com.android.systemui.personalcontext.AutofillInsightConverterService
 import com.android.systemui.personalcontext.AutofillRendererService
 import com.android.systemui.personalcontext.ScreenWhisperBridgeService
+import com.android.systemui.personalcontext.VisualizerViewHostService
 import dagger.Binds
 import dagger.BindsOptionalOf
 import dagger.Module
@@ -62,4 +63,10 @@ interface PersonalContextModule {
     @IntoMap
     @ClassKey(ScreenWhisperBridgeService::class)
     fun bindScreenWhisperBridgeService(service: ScreenWhisperBridgeService): Service
+
+    /** Binds the service that hosts surface views for personal context visualizations. */
+    @Binds
+    @IntoMap
+    @ClassKey(VisualizerViewHostService::class)
+    fun bindVisualizerViewHostService(service: VisualizerViewHostService): Service
 }

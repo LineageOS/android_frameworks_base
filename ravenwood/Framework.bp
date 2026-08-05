@@ -156,10 +156,9 @@ java_genrule {
     ],
 }
 
-// This is used by unit tests too (so tests will be able to access HSG-processed implementation)
-// so it's visible to all.
 java_import {
     name: "services.core.ravenwood",
+    defaults: ["ravenwood-internal-only-visibility-java"],
     jars: [":services.core.ravenwood-base{ravenwood.jar}"],
 }
 

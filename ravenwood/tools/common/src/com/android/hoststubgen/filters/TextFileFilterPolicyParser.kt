@@ -86,6 +86,9 @@ data class TypeRenameSpec(
  * This receives [TextFileFilterPolicyBuilder] parsing result.
  */
 interface PolicyFileProcessor {
+    fun onCommentOnlyLine(comment: String) {
+    }
+
     /** "package" directive. */
     fun onPackage(name: String, policy: FilterPolicyWithReason)
     fun onPackageLog(packageName: String)
@@ -371,6 +374,9 @@ class TextFileFilterPolicyParser {
                     currentLineText = line
                     line = normalizeTextLine(line) // Remove comment and trim.
                     if (line.isEmpty()) {
+                        if (currentLineText.contains('#')) {
+                            processor.onCommentOnlyLine(getInlineComment(currentLineText))
+                        }
                         continue
                     }
                     currentInlineComment = getInlineComment(currentLineText)
@@ -439,17 +445,8 @@ class TextFileFilterPolicyParser {
         val className = classAndMethod.first
         val methodSpec = classAndMethod.second
 
-        val parenIdx = methodSpec.indexOf('(')
-        val methodFields = if (parenIdx < 0) {
-            arrayOf("method", methodSpec, rawPolicy)
-        } else {
-            val methodName = methodSpec.substring(0, parenIdx)
-            val methodDesc = methodSpec.substring(parenIdx)
-            arrayOf("method", methodName, methodDesc, rawPolicy)
-        }
-
         parseClass(arrayOf("class", className))
-        parseMethod(methodFields)
+        parseMethod(arrayOf("method", methodSpec, rawPolicy))
     }
 
     private fun resolveSpecialClass(className: String): SpecialClass {
@@ -599,6 +596,7 @@ class TextFileFilterPolicyParser {
             if (rawPolicy == "") {
                 if (classType == SpecialClass.NotSpecial && superClass == null) {
                     currentClassName = className
+                    processor.onClassStart(className)
                     return
                 }
                 throw ParseException("Special class or subclass directive must have a policy")
@@ -707,13 +705,22 @@ class TextFileFilterPolicyParser {
         if (fields.size < 3 || fields.size > 4) {
             throw ParseException("Method ('m') expects 3 or 4 fields.")
         }
-        val methodName = fields[1]
+        val rawMethodName = fields[1]
+        val parenIdx = rawMethodName.indexOf('(')
+        val methodName: String
         val signature: String
         val rawPolicy: String
-        if (fields.size <= 3) {
+
+        if (parenIdx >= 0) {
+            methodName = rawMethodName.substring(0, parenIdx)
+            signature = rawMethodName.substring(parenIdx)
+            rawPolicy = fields[2]
+        } else if (fields.size <= 3) {
+            methodName = rawMethodName
             signature = "*"
             rawPolicy = fields[2]
         } else {
+            methodName = rawMethodName
             signature = fields[2]
             rawPolicy = fields[3]
         }

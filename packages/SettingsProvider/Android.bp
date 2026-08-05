@@ -115,3 +115,15 @@ java_aconfig_library {
     name: "device_config_service_flags_java",
     aconfig_declarations: "device_config_service_flags",
 }
+
+filegroup {
+    name: "settings-provider-sources",
+    srcs: [
+        "src/com/android/providers/settings/SettingsService.java",
+        "src/com/android/providers/settings/DeviceConfigService.java",
+    ],
+    visibility: [
+        // To help detect shell commands -> API calls in xTS tests.
+        "//cts/tools/shell-api-extractor",
+    ],
+}

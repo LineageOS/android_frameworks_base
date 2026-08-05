@@ -277,3 +277,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    namespace: "windowing_sdk"
+    name: "consolidate_size_config_changes"
+    description: "Feature flag to consolidate size-related config changes to avoid activity relaunch."
+    bug: "527717849"
+}

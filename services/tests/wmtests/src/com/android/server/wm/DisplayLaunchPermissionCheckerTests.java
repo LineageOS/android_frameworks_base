@@ -17,7 +17,6 @@
 package com.android.server.wm;
 
 import static android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_START_SHORTCUT;
-import static android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
@@ -220,7 +219,6 @@ public class DisplayLaunchPermissionCheckerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void testDisplayCanLaunchActivities_allowLaunchForComputerControlSessionOwner() {
         final Display display = mDisplayContent.mDisplay;
         final ActivityInfo activityInfo = new ActivityInfo();
@@ -246,8 +244,7 @@ public class DisplayLaunchPermissionCheckerTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags({FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY,
-            FLAG_COMPUTER_CONTROL_START_SHORTCUT})
+    @EnableFlags(FLAG_COMPUTER_CONTROL_START_SHORTCUT)
     public void testDisplayCanLaunchActivities_allowLaunchForCcOwner_asInitiator() {
         final Display display = mDisplayContent.mDisplay;
         final ActivityInfo activityInfo = new ActivityInfo();

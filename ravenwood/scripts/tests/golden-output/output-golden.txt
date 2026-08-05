@@ -1845,10 +1845,8 @@ RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
 ** Running with Ravenrunner **
-Running: m ravenrunner ravenwood-runtime RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-Mocked m: ravenrunner ravenwood-runtime RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-Running: echo ravenrunner -t RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 20
-ravenrunner -t RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 20
+Running: echo ravenrunner RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 20
+ravenrunner RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 20
 Command finished: Status=0
 
 =========================================================================
@@ -1885,10 +1883,8 @@ RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
 ** Running with Ravenrunner **
-Running: m ravenrunner ravenwood-runtime RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-Mocked m: ravenrunner ravenwood-runtime RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-Running: echo ravenrunner -t RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 20
-ravenrunner -t RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 20
+Running: echo ravenrunner RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 20
+ravenrunner RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 20
 Command finished: Status=0
 
 =========================================================================
@@ -1963,8 +1959,8 @@ RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
 ** Running with Ravenrunner **
-Running: m ravenrunner ravenwood-runtime RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-Mocked m: ravenrunner ravenwood-runtime RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
+Running: echo ravenrunner -b RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 20
+ravenrunner -b RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 20
 Command finished: Status=0
 
 =========================================================================
@@ -2001,9 +1997,9 @@ RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
 ** Running with Ravenrunner **
-Running: m ravenrunner ravenwood-runtime RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-Mocked m: ravenrunner ravenwood-runtime RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-Command finished: Status=1
+Running: echo ravenrunner -b RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 20
+ravenrunner -b RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 20
+Command finished: Status=0
 
 =========================================================================
   Test: Ravenrunner with debugger fallback
@@ -3884,10 +3880,8 @@ RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=10
 RAVENWOOD_ANDROID_LOG_TAGS=
 RAVENWOOD_STAT_FILE_MARKER=
 ** Running with Ravenrunner **
-Running: m ravenrunner ravenwood-runtime RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-Mocked m: ravenrunner ravenwood-runtime RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests
-Running: echo ravenrunner -t RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 10
-ravenrunner -t RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 10
+Running: echo ravenrunner RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 10
+ravenrunner RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests --sharding 10
 Command finished: Status=0
 
 =========================================================================

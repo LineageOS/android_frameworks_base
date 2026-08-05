@@ -21,6 +21,7 @@ import com.android.internal.logging.InstanceId
 import com.android.systemui.animation.Expandable
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInteractor
 import com.android.systemui.headline.shared.HeadlineHunAnimation
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.media.remedia.domain.interactor.MediaInteractor
@@ -212,6 +213,10 @@ constructor(
     /** Snooze the currently pinned HUN. */
     fun snooze() {
         headsUpRepository.snooze()
+        if (StatusBarHeadline.isEnabled) {
+            headsUpRepository.hunExpandables.update { _ -> emptyMap() }
+            headsUpRepository.visibleHuns.update { _ -> emptySet() }
+        }
     }
 
     /** Unpin all currently pinned HUNs. */

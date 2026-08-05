@@ -54,8 +54,10 @@ class GestureDetectionState(
     // EMA (Exponential Moving Average) State:
     // - Low-pass filter to smooth erratic asynchronous cursor samples and reduce micro-jitter.
     @VisibleForTesting var emaInitialized = false
+
     // Memoized smoothed X coordinate (in DIPs).
     @VisibleForTesting var emaLastX = 0.0f
+
     // Memoized smoothed Y coordinate (in DIPs).
     @VisibleForTesting var emaLastY = 0.0f
 
@@ -64,12 +66,16 @@ class GestureDetectionState(
     // - Drains continuously with fast-decay penalties.
     // Accumulated bucket volume (total detection score).
     var bucketScore = 0.0f
+
     // Effective number of paying intervals still inside bucket. Decays proportionally with score.
     var bucketPayoutCount = 0.0f
+
     // Combined X vector components of contribute payouts. Used for direction stability.
     var bucketVectorX = 0.0f
+
     // Combined Y vector components of contribute payouts. Used for direction stability.
     var bucketVectorY = 0.0f
+
     // Tracks intervals without a valid payout. Used to accelerate drainage upon stagnation.
     var currentNonContributingStreak = 0
 
@@ -78,10 +84,13 @@ class GestureDetectionState(
     //   asynchronous event updates.
     // - Unused milliseconds accumulating toward the next synthetic tick.
     private var dspBudgetMs = 0.0f
+
     // Absolute timestamp reference of the trailing synthetic heartbeat checkpoint.
     private var lastDspTickMs = 0L
+
     // Memorized raw async positional anchor X used for synthetic pipeline progression calculus.
     private var lastAsyncDipX = 0.0f
+
     // Memorized raw async positional anchor Y used for synthetic pipeline progression calculus.
     private var lastAsyncDipY = 0.0f
 
@@ -103,8 +112,10 @@ class GestureDetectionState(
     // - Metrics evaluating swing cycles and spatial features.
     // Timestamp of the last zero-crossing detection. Used in guarding pipeline frequency.
     @VisibleForTesting var lastZCrossMs = -1L
+
     // Cumulative geometric dispersion across current sweep.
     @VisibleForTesting var sumAbsZ = 0.0f
+
     // Synthetic budget ticks elapsed within active reversal gate.
     // Used to calculate harmonic mean displacement.
     @VisibleForTesting var swingIntervals = 0
@@ -112,6 +123,7 @@ class GestureDetectionState(
     // Timings.
     // Last synchronous synthetic evaluation tick.
     @VisibleForTesting var lastEvalTimeMs = -1L
+
     // Last asynchronous cursor event.
     @VisibleForTesting var lastAsyncTimeMs = -1L
 
@@ -482,23 +494,23 @@ class GestureDetectionState(
         // Fixed Parameters
         private const val STREAK_DECAY_FACTOR = 1.30f
         private const val STREAK_ACCEL_THRESHOLD = 1
-        private const val PCA_WINDOW_INTERVALS = 20
+        private const val PCA_WINDOW_INTERVALS = 12
 
         // Default Parameter Constants (Fixed across levels if not overridden)
         private const val DECAY_MS_TOUCHPAD = 800.0f
-        private const val MIN_MEAN_Z_TOUCHPAD = 60.0f
+        private const val MIN_MEAN_Z_TOUCHPAD = 40.0f
 
         private const val DECAY_MS_MOUSE = 800.0f
-        private const val MIN_MEAN_Z_MOUSE = 60.0f
+        private const val MIN_MEAN_Z_MOUSE = 40.0f
 
         // Sensitivity Levels - Touchpad
         // Mapping: L0=Low, L1=Medium, L2=High, L3=Very High
         private val LEVEL_0_TOUCHPAD =
             StateParameters(
-                scoreThreshold = 102.5f,
+                scoreThreshold = 100.0f,
                 maxPayoutCap = 35.0f,
                 decayMs = DECAY_MS_TOUCHPAD,
-                minLinearity = 0.89f,
+                minLinearity = 0.88f,
                 minMeanZ = MIN_MEAN_Z_TOUCHPAD,
                 minStability = 0.8f,
                 minPayouts = 3.0f,
@@ -506,46 +518,46 @@ class GestureDetectionState(
             )
         private val LEVEL_1_TOUCHPAD =
             StateParameters(
-                scoreThreshold = 80.0f,
+                scoreThreshold = 75.0f,
                 maxPayoutCap = 40.0f,
-                decayMs = DECAY_MS_TOUCHPAD,
-                minLinearity = 0.85f,
-                minMeanZ = MIN_MEAN_Z_TOUCHPAD,
-                minStability = 0.8f,
-                minPayouts = 2.0f,
-                maxHalfPeriodMs = 700.0f,
-            )
-        private val LEVEL_2_TOUCHPAD =
-            StateParameters(
-                scoreThreshold = 72.5f,
-                maxPayoutCap = 45.0f,
                 decayMs = DECAY_MS_TOUCHPAD,
                 minLinearity = 0.82f,
                 minMeanZ = MIN_MEAN_Z_TOUCHPAD,
                 minStability = 0.8f,
                 minPayouts = 2.0f,
-                maxHalfPeriodMs = 800.0f,
+                maxHalfPeriodMs = 750.0f,
             )
-        private val LEVEL_3_TOUCHPAD =
+        private val LEVEL_2_TOUCHPAD =
             StateParameters(
-                scoreThreshold = 65.0f,
-                maxPayoutCap = 50.0f,
+                scoreThreshold = 55.0f,
+                maxPayoutCap = 45.0f,
                 decayMs = DECAY_MS_TOUCHPAD,
-                minLinearity = 0.79f,
+                minLinearity = 0.75f,
                 minMeanZ = MIN_MEAN_Z_TOUCHPAD,
                 minStability = 0.8f,
                 minPayouts = 1.5f,
                 maxHalfPeriodMs = 900.0f,
             )
+        private val LEVEL_3_TOUCHPAD =
+            StateParameters(
+                scoreThreshold = 35.0f,
+                maxPayoutCap = 50.0f,
+                decayMs = DECAY_MS_TOUCHPAD,
+                minLinearity = 0.65f,
+                minMeanZ = MIN_MEAN_Z_TOUCHPAD,
+                minStability = 0.8f,
+                minPayouts = 1.0f,
+                maxHalfPeriodMs = 1200.0f,
+            )
 
         // Sensitivity Levels - Mouse
-        // Mapping: L0=Low, L1=Medium, L2=High, L3=High (Sneaky duplication)
+        // Mapping: L0=Low, L1=Medium, L2=High, L3=Hyper
         private val LEVEL_0_MOUSE =
             StateParameters(
                 scoreThreshold = 110.0f,
                 maxPayoutCap = 35.0f,
                 decayMs = DECAY_MS_MOUSE,
-                minLinearity = 0.89f,
+                minLinearity = 0.88f,
                 minMeanZ = MIN_MEAN_Z_MOUSE,
                 minStability = 0.8f,
                 minPayouts = 3.0f,
@@ -556,33 +568,33 @@ class GestureDetectionState(
                 scoreThreshold = 80.0f,
                 maxPayoutCap = 40.0f,
                 decayMs = DECAY_MS_MOUSE,
-                minLinearity = 0.85f,
+                minLinearity = 0.82f,
                 minMeanZ = MIN_MEAN_Z_MOUSE,
                 minStability = 0.8f,
                 minPayouts = 2.0f,
-                maxHalfPeriodMs = 700.0f,
+                maxHalfPeriodMs = 750.0f,
             )
         private val LEVEL_2_MOUSE =
             StateParameters(
-                scoreThreshold = 72.5f,
+                scoreThreshold = 60.0f,
                 maxPayoutCap = 45.0f,
                 decayMs = DECAY_MS_MOUSE,
-                minLinearity = 0.82f,
+                minLinearity = 0.75f,
                 minMeanZ = MIN_MEAN_Z_MOUSE,
                 minStability = 0.8f,
-                minPayouts = 2.0f,
-                maxHalfPeriodMs = 800.0f,
+                minPayouts = 1.5f,
+                maxHalfPeriodMs = 900.0f,
             )
         private val LEVEL_3_MOUSE =
             StateParameters(
-                scoreThreshold = 72.5f, // Duplicate of Level 2
-                maxPayoutCap = 45.0f,
+                scoreThreshold = 40.0f,
+                maxPayoutCap = 50.0f,
                 decayMs = DECAY_MS_MOUSE,
-                minLinearity = 0.82f,
+                minLinearity = 0.65f,
                 minMeanZ = MIN_MEAN_Z_MOUSE,
                 minStability = 0.8f,
-                minPayouts = 2.0f,
-                maxHalfPeriodMs = 800.0f,
+                minPayouts = 1.0f,
+                maxHalfPeriodMs = 1200.0f,
             )
     }
 }

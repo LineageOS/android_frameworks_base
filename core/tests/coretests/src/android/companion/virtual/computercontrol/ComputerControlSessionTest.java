@@ -16,9 +16,6 @@
 
 package android.companion.virtual.computercontrol;
 
-import static android.companion.virtual.computercontrol.ComputerControlSession.UNSTABLE_REASON_CALLER_INTERACTION;
-import static android.companion.virtual.computercontrol.ComputerControlSession.UNSTABLE_REASON_INSETS_CHANGE;
-
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -40,7 +37,6 @@ import static org.testng.Assert.assertThrows;
 
 import android.companion.virtual.computercontrol.ComputerControlSession.InteractionException;
 import android.companion.virtual.computercontrol.ComputerControlSession.ScreenshotException;
-import android.companion.virtualdevice.flags.Flags;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.graphics.Canvas;
@@ -51,8 +47,6 @@ import android.os.ICancellationSignal;
 import android.os.OutcomeReceiver;
 import android.os.RemoteException;
 import android.os.SystemClock;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Size;
 import android.view.Surface;
@@ -96,8 +90,6 @@ public class ComputerControlSessionTest {
     @Mock
     private ComputerControlSession.StabilityListener mMockStabilityListener;
     @Mock
-    private ComputerControlSession.InjectedA11yManager mA11yManager;
-    @Mock
     private ICancellationSignal mCancellationSignal;
     @Mock
     private OutcomeReceiver<Void, InteractionException> mOutcomeReceiver;
@@ -124,7 +116,7 @@ public class ComputerControlSessionTest {
     public void setUp() throws RemoteException {
         mMockitoSession = MockitoAnnotations.openMocks(this);
 
-        mSession = new ComputerControlSession(DISPLAY_ID, WIDTH, HEIGHT, mMockSession, mA11yManager,
+        mSession = new ComputerControlSession(DISPLAY_ID, WIDTH, HEIGHT, mMockSession,
                 mMockOnClosedRunnable);
 
         // Capture session initialization args from constructor.
@@ -474,38 +466,7 @@ public class ComputerControlSessionTest {
         verify(mMockOnClosedRunnable).run();
     }
 
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void onActive_registersAccessibilityProxy() throws RemoteException {
-        mLifecycle.onActive();
-        verify(mA11yManager).registerDisplayProxy(any());
-    }
 
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void onBlocked_unregistersAccessibilityProxy() throws RemoteException {
-        mLifecycle.onActive();
-        mLifecycle.onBlocked(ComputerControlSession.BLOCK_REASON_UNKNOWN, TARGET_PACKAGE);
-        verify(mA11yManager).unregisterDisplayProxy(any());
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void onClosed_doesNotUnregisterAccessibilityProxy() throws RemoteException {
-        mLifecycle.onActive();
-        mLifecycle.onClosed(ComputerControlSession.CLOSE_REASON_CALLER_INITIATED);
-        verify(mA11yManager, never()).unregisterDisplayProxy(any());
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void setStabilityListener_withDuration_succeeds() {
-        // Verifies that setting a stability listener with a valid duration, executor,
-        // and listener does not throw an exception.
-        mSession.setStabilityListener(Duration.ofMillis(500), mExecutor, mMockStabilityListener);
-
-        mSession.clearStabilityListener();
-    }
 
     @Test
     public void setStabilityListener_nullDuration_throwsException() {
@@ -560,238 +521,6 @@ public class ComputerControlSessionTest {
         mLifecycle.onClosed(ComputerControlSession.CLOSE_REASON_CALLER_INITIATED);
         // This should not throw any exception or perform any action.
         mSession.clearStabilityListener();
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void close_clearsStabilityListener() throws RemoteException {
-        mSession.setStabilityListener(Duration.ofMillis(500), mExecutor, mMockStabilityListener);
-        mLifecycle.onClosed(ComputerControlSession.CLOSE_REASON_CALLER_INITIATED);
-
-        // Setting a listener now should be a no-op instead of throwing IllegalStateException
-        mSession.setStabilityListener(Duration.ofMillis(500), mExecutor, mMockStabilityListener);
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void setStabilityListener_waitsForFirstFrame() throws Exception {
-        mSession.setStabilityListener(Duration.ofMillis(0), mExecutor, mMockStabilityListener);
-        // Tap to reset the idle state.
-        mSession.tap(0, 0, null, mExecutor, mOutcomeReceiver);
-        verify(mMockSession).tap(eq(0), eq(0), mResultReceiverCaptor.capture());
-        mResultReceiverCaptor.getValue().onInteractionResult(
-                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
-
-        verify(mMockStabilityListener, timeout(100))
-                .onSessionUnstable(UNSTABLE_REASON_CALLER_INTERACTION);
-
-        // Verify onSessionStable is NOT called initially
-        verify(mMockStabilityListener, Mockito.after(200).never()).onSessionStable();
-
-        drawFrame(mSurface);
-
-        verify(mMockStabilityListener, timeout(FRAME_PROCESSING_DELAY_MS)).onSessionStable();
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void setStabilityListener_waitsForFirstFrame_afterAccessibilityEvent()
-            throws RemoteException {
-        mLifecycle.onActive();
-        verify(mA11yManager).registerDisplayProxy(mProxyCaptor.capture());
-        var a11yProxy = mProxyCaptor.getValue();
-        mSession.setStabilityListener(Duration.ofMillis(0), mExecutor, mMockStabilityListener);
-        // Tap to reset the idle state.
-        mSession.tap(0, 0, null, mExecutor, mOutcomeReceiver);
-        verify(mMockSession).tap(eq(0), eq(0), mResultReceiverCaptor.capture());
-        mResultReceiverCaptor.getValue().onInteractionResult(
-                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
-
-        verify(mMockStabilityListener, timeout(100))
-                .onSessionUnstable(UNSTABLE_REASON_CALLER_INTERACTION);
-        verify(mMockStabilityListener, Mockito.after(100).never()).onSessionStable();
-
-        // Verify listener is NOT called after accessibility event
-        a11yProxy.onAccessibilityEvent(null);
-        verify(mMockStabilityListener, Mockito.after(100).never()).onSessionStable();
-
-        drawFrame(mSurface);
-
-        verify(mMockStabilityListener, timeout(FRAME_PROCESSING_DELAY_MS)).onSessionStable();
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void setStabilityListener_accessibilityEvent_extendsTimeout() throws RemoteException {
-        mLifecycle.onActive();
-        verify(mA11yManager).registerDisplayProxy(mProxyCaptor.capture());
-        var a11yProxy = mProxyCaptor.getValue();
-        drawFrame(mSurface);
-
-        mSession.setStabilityListener(Duration.ofMillis(100), mExecutor, mMockStabilityListener);
-        // Tap to reset the idle state.
-        mSession.tap(0, 0, null, mExecutor, mOutcomeReceiver);
-        verify(mMockSession).tap(eq(0), eq(0), mResultReceiverCaptor.capture());
-        mResultReceiverCaptor.getValue().onInteractionResult(
-                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
-
-        verify(mMockStabilityListener, timeout(100))
-                .onSessionUnstable(UNSTABLE_REASON_CALLER_INTERACTION);
-
-        for (int i = 0; i < 4; i++) {
-            SystemClock.sleep(60);
-            a11yProxy.onAccessibilityEvent(null);
-        }
-        verify(mMockStabilityListener, never()).onSessionStable();
-
-        verify(mMockStabilityListener, timeout(2 * 100)).onSessionStable();
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void setStabilityListener_additionalInteractions_extendsTimeout() throws Exception {
-        drawFrame(mSurface);
-
-        mSession.setStabilityListener(Duration.ofMillis(100), mExecutor, mMockStabilityListener);
-        // Tap to reset the idle state.
-        mSession.tap(0, 0, null, mExecutor, mOutcomeReceiver);
-        verify(mMockSession).tap(eq(0), eq(0), mResultReceiverCaptor.capture());
-        mResultReceiverCaptor.getValue().onInteractionResult(
-                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
-
-        verify(mMockStabilityListener, timeout(100))
-                .onSessionUnstable(UNSTABLE_REASON_CALLER_INTERACTION);
-
-        for (int i = 0; i < 4; i++) {
-            SystemClock.sleep(60);
-            mSession.tap(0, 0, null, mExecutor, mOutcomeReceiver);
-            verify(mMockSession, times(i + 2)).tap(eq(0), eq(0), mResultReceiverCaptor.capture());
-            mResultReceiverCaptor.getValue().onInteractionResult(
-                    IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
-        }
-        verify(mMockStabilityListener, never()).onSessionStable();
-
-        verify(mMockStabilityListener, timeout(2 * 100)).onSessionStable();
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void setStabilityListener_frameAvailableWithNoInteractions_noCallback() {
-        mSession.setStabilityListener(Duration.ofMillis(0), mExecutor, mMockStabilityListener);
-
-        drawFrame(mSurface);
-        SystemClock.sleep(FRAME_PROCESSING_DELAY_MS);
-
-        verifyNoInteractions(mMockStabilityListener);
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void setStabilityListener_frameAlreadyAvailable_firesImmediately() throws Exception {
-        drawFrame(mSurface);
-        SystemClock.sleep(FRAME_PROCESSING_DELAY_MS);
-
-        mSession.setStabilityListener(Duration.ofMillis(0), mExecutor, mMockStabilityListener);
-        // Tap to reset the idle state.
-        mSession.tap(0, 0, null, mExecutor, mOutcomeReceiver);
-        verify(mMockSession).tap(eq(0), eq(0), mResultReceiverCaptor.capture());
-        mResultReceiverCaptor.getValue().onInteractionResult(
-                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
-
-        verify(mMockStabilityListener, timeout(100))
-                .onSessionUnstable(UNSTABLE_REASON_CALLER_INTERACTION);
-        verify(mMockStabilityListener, timeout(100)).onSessionStable();
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void setStabilityListener_frameAlreadyAvailable_firesAfterAccessibilityEvent()
-            throws RemoteException {
-        mLifecycle.onActive();
-        verify(mA11yManager).registerDisplayProxy(mProxyCaptor.capture());
-        var a11yProxy = mProxyCaptor.getValue();
-        drawFrame(mSurface);
-        SystemClock.sleep(FRAME_PROCESSING_DELAY_MS);
-
-        mSession.setStabilityListener(Duration.ofMillis(100), mExecutor, mMockStabilityListener);
-        // Tap to reset the idle state.
-        mSession.tap(0, 0, null, mExecutor, mOutcomeReceiver);
-        verify(mMockSession).tap(eq(0), eq(0), mResultReceiverCaptor.capture());
-        mResultReceiverCaptor.getValue().onInteractionResult(
-                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
-
-        verify(mMockStabilityListener, timeout(100))
-                .onSessionUnstable(UNSTABLE_REASON_CALLER_INTERACTION);
-        a11yProxy.onAccessibilityEvent(null);
-
-        verify(mMockStabilityListener, timeout(2 * 100)).onSessionStable();
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void setStabilityListener_onMirrorInsetsChanged_firesCallback() throws Exception {
-        mLifecycle.onActive();
-        drawFrame(mSurface);
-        SystemClock.sleep(FRAME_PROCESSING_DELAY_MS);
-
-        mSession.setStabilityListener(Duration.ofMillis(0), mExecutor, mMockStabilityListener);
-        mSession.onMirrorInsetsChanged();
-
-        verify(mMockStabilityListener, timeout(100))
-                .onSessionUnstable(UNSTABLE_REASON_INSETS_CHANGE);
-        verify(mMockStabilityListener, timeout(100)).onSessionStable();
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void setStabilityListener_unstableReasonCanChange() throws Exception {
-        mLifecycle.onActive();
-        drawFrame(mSurface);
-        SystemClock.sleep(FRAME_PROCESSING_DELAY_MS);
-        mSession.setStabilityListener(Duration.ofMillis(100), mExecutor, mMockStabilityListener);
-
-        mSession.onMirrorInsetsChanged();
-        verify(mMockStabilityListener, timeout(100))
-                .onSessionUnstable(UNSTABLE_REASON_INSETS_CHANGE);
-
-        mSession.tap(0, 0, null, mExecutor, mOutcomeReceiver);
-        verify(mMockSession).tap(eq(0), eq(0), mResultReceiverCaptor.capture());
-        mResultReceiverCaptor.getValue().onInteractionResult(
-                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
-
-        verify(mMockStabilityListener, timeout(100))
-                .onSessionUnstable(UNSTABLE_REASON_CALLER_INTERACTION);
-
-        mSession.onMirrorInsetsChanged();
-        verify(mMockStabilityListener, timeout(100).times(2))
-                .onSessionUnstable(UNSTABLE_REASON_INSETS_CHANGE);
-
-        verify(mMockStabilityListener, timeout(2 * 100)).onSessionStable();
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void asyncInteraction_keepsSessionUnstableUntilResult() throws Exception {
-        mLifecycle.onActive();
-        verify(mA11yManager).registerDisplayProxy(mProxyCaptor.capture());
-        drawFrame(mSurface);
-
-        mSession.setStabilityListener(Duration.ofMillis(100), mExecutor, mMockStabilityListener);
-
-        mSession.swipe(1, 2, 3, 4, null, Runnable::run, mOutcomeReceiver);
-
-        verify(mMockStabilityListener, timeout(100))
-                .onSessionUnstable(UNSTABLE_REASON_CALLER_INTERACTION);
-
-        SystemClock.sleep(200);
-
-        verify(mMockStabilityListener, never()).onSessionStable();
-
-        verify(mMockSession).swipe(eq(1), eq(2), eq(3), eq(4), mResultReceiverCaptor.capture());
-        mResultReceiverCaptor.getValue().onInteractionResult(
-                IComputerControlSession.IInteractionResultReceiver.Result.SUCCESS);
-
-        verify(mMockStabilityListener, timeout(200)).onSessionStable();
     }
 
     @Test
@@ -1064,75 +793,6 @@ public class ComputerControlSessionTest {
         verify(mMockSession, never()).notifyScreenshotResult();
     }
 
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void requestUiSnapshot_sessionActive_succeeds() throws RemoteException {
-        var callback = Mockito.mock(UiSnapshotCallback.class);
-        mLifecycle.onActive();
-
-        mSession.requestUiSnapshot(mExecutor, callback, null);
-
-        verify(callback).onResult(notNull());
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void requestUiSnapshot_sessionUninitialized_fails() throws RemoteException {
-        var callback = Mockito.mock(UiSnapshotCallback.class);
-
-        mSession.requestUiSnapshot(mExecutor, callback, null);
-
-        verify(callback).onError(withCode(ScreenshotException.ERROR_PROHIBITED));
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void requestUiSnapshot_sessionBlocked_fails() throws RemoteException {
-        var callback = Mockito.mock(UiSnapshotCallback.class);
-        mLifecycle.onBlocked(ComputerControlSession.BLOCK_REASON_UNKNOWN, "ABC");
-
-        mSession.requestUiSnapshot(mExecutor, callback, null);
-
-        verify(callback).onError(withCode(ScreenshotException.ERROR_PROHIBITED));
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void requestUiSnapshot_sessionClosed_fails() throws RemoteException {
-        var callback = Mockito.mock(UiSnapshotCallback.class);
-        mSession.close();
-        mLifecycle.onClosed(ComputerControlSession.CLOSE_REASON_CALLER_INITIATED);
-
-        mSession.requestUiSnapshot(mExecutor, callback, null);
-
-        verify(callback).onError(withCode(ScreenshotException.ERROR_PROHIBITED));
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void requestUiSnapshot_withCancellationSignal_succeeds() throws RemoteException {
-        var callback = Mockito.mock(UiSnapshotCallback.class);
-        mLifecycle.onActive();
-        var canceller = new CancellationSignal();
-
-        mSession.requestUiSnapshot(mExecutor, callback, canceller);
-
-        verify(callback).onResult(notNull());
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
-    public void requestUiSnapshot_cancelled_fails() throws RemoteException {
-        var callback = Mockito.mock(UiSnapshotCallback.class);
-        mLifecycle.onActive();
-        var canceller = new CancellationSignal();
-        canceller.cancel();
-
-        mSession.requestUiSnapshot(mExecutor, callback, canceller);
-
-        verify(callback).onError(withCode(ScreenshotException.ERROR_CANCELED));
-    }
-
     private static void drawFrame(Surface surface) {
         Canvas canvas;
         try {
@@ -1167,7 +827,6 @@ public class ComputerControlSessionTest {
         }
     }
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void setStabilityListener_systemOwned_delegatesToSession() throws RemoteException {
         mSession.setStabilityListener(Duration.ofMillis(500), mExecutor, mMockStabilityListener);
 
@@ -1175,7 +834,6 @@ public class ComputerControlSessionTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void clearStabilityListener_systemOwned_delegatesToSession() throws RemoteException {
         mSession.setStabilityListener(Duration.ofMillis(500), mExecutor, mMockStabilityListener);
         ArgumentCaptor<IStabilityListener> listenerCaptor =
@@ -1187,13 +845,11 @@ public class ComputerControlSessionTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void getAccessibilityWindows_systemOwned_returnsEmptyList() {
         assertThat(mSession.getAccessibilityWindows()).isEmpty();
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void requestUiSnapshot_systemOwned_success() throws RemoteException {
         var callback = Mockito.mock(UiSnapshotCallback.class);
         mLifecycle.onActive();
@@ -1213,7 +869,6 @@ public class ComputerControlSessionTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void requestUiSnapshot_systemOwned_failure() throws RemoteException {
         var callback = Mockito.mock(UiSnapshotCallback.class);
         mLifecycle.onActive();
@@ -1231,7 +886,6 @@ public class ComputerControlSessionTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void requestUiSnapshot_systemOwned_cancellation() throws RemoteException {
         var callback = Mockito.mock(UiSnapshotCallback.class);
         mLifecycle.onActive();
@@ -1251,7 +905,6 @@ public class ComputerControlSessionTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void onImageAvailable_systemOwned_notifiesFirstFrame() throws RemoteException {
         mSession.setStabilityListener(Duration.ofMillis(500), mExecutor, mMockStabilityListener);
         drawFrame(mSurface);
@@ -1261,7 +914,6 @@ public class ComputerControlSessionTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SYSTEM_OWNED_A11Y_PROXY)
     public void onImageAvailable_systemOwned_notifiesFirstFrameOnlyOnce() throws RemoteException {
         mSession.setStabilityListener(Duration.ofMillis(500), mExecutor, mMockStabilityListener);
         drawFrame(mSurface);

@@ -2,6 +2,9 @@
   "presubmit": [
     {
       "name": "CtsPrintTestCases_Presubmit"
+    },
+    {
+      "name": "PrintSpoolerDeviceTest"
     }
   ],
   "postsubmit": [

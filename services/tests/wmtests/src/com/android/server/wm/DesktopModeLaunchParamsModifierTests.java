@@ -2396,7 +2396,8 @@ public class DesktopModeLaunchParamsModifierTests extends
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PRIORITIZE_VISIBLE_TASK_DISPLAY_OVER_SOURCE)
+    @EnableFlags({Flags.FLAG_PRIORITIZE_VISIBLE_TASK_DISPLAY_OVER_SOURCE,
+            Flags.FLAG_PROJECTED_MODE_LAUNCH_KEEP_SOURCE_DISPLAY_BUGFIX})
     public void test_taskLaunchFromSource_visibleTask_tasksDisplayAreaPrioritized() {
         setupDesktopModeLaunchParamsModifier();
 
@@ -2415,6 +2416,53 @@ public class DesktopModeLaunchParamsModifierTests extends
         assertNotEquals(sourceTask.getTaskDisplayArea(), mResult.mPreferredTaskDisplayArea);
         assertEquals(launchingTask.getTaskDisplayArea(), mResult.mPreferredTaskDisplayArea);
 
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_PRIORITIZE_VISIBLE_TASK_DISPLAY_OVER_SOURCE,
+            Flags.FLAG_PROJECTED_MODE_LAUNCH_KEEP_SOURCE_DISPLAY_BUGFIX})
+    public void test_taskLaunchFromSource_visibleTask_nonFreeformSourceDisplayPrioritized() {
+        setupDesktopModeLaunchParamsModifier();
+
+        final TestDisplayContent primaryDisplay =
+                createNewDisplayContent(WINDOWING_MODE_FREEFORM);
+        final TestDisplayContent secondaryDisplay =
+                createNewDisplayContent(WINDOWING_MODE_FULLSCREEN);
+        final Task launchingTask = createStandardTask(primaryDisplay);
+        final Task sourceTask = createStandardTaskWithActivity(secondaryDisplay);
+
+        // Mark task as already visible.
+        launchingTask.setVisibleRequested(true);
+
+        new CalculateRequestBuilder().setTask(launchingTask)
+                .setSource(sourceTask.getRootActivity()).calculate();
+        assertEquals(sourceTask.getTaskDisplayArea(), mResult.mPreferredTaskDisplayArea);
+        assertEquals(sourceTask.getWindowingMode(), mResult.mWindowingMode);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_PRIORITIZE_VISIBLE_TASK_DISPLAY_OVER_SOURCE,
+            Flags.FLAG_PROJECTED_MODE_LAUNCH_KEEP_SOURCE_DISPLAY_BUGFIX})
+    public void test_taskLaunchFromSource_visibleTask_launchDisplayInOptionsPrioritized() {
+        setupDesktopModeLaunchParamsModifier();
+
+        final TestDisplayContent primaryDisplay =
+                createNewDisplayContent(WINDOWING_MODE_FREEFORM);
+        final TestDisplayContent secondaryDisplay =
+                createNewDisplayContent(WINDOWING_MODE_FULLSCREEN);
+        final TestDisplayContent thirdDisplay =
+                createNewDisplayContent(WINDOWING_MODE_FULLSCREEN);
+        final Task launchingTask = createStandardTask(primaryDisplay);
+        final Task sourceTask = createStandardTaskWithActivity(secondaryDisplay);
+
+        // Mark task as already visible.
+        launchingTask.setVisibleRequested(true);
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        options.setLaunchDisplayId(thirdDisplay.getDisplayId());
+
+        new CalculateRequestBuilder().setTask(launchingTask)
+                .setSource(sourceTask.getRootActivity()).setOptions(options).calculate();
+        assertEquals(thirdDisplay.getDefaultTaskDisplayArea(), mResult.mPreferredTaskDisplayArea);
     }
 
     @Test

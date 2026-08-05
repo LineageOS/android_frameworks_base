@@ -24,7 +24,9 @@ import android.os.UserHandle
 import android.provider.AlarmClock
 import androidx.annotation.VisibleForTesting
 import com.android.systemui.CoreStartable
+import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
@@ -35,6 +37,8 @@ import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.log.LogBuffer
+import com.android.systemui.log.core.Logger
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.commandline.CommandRegistry
 import com.android.systemui.statusbar.commandline.ParseableCommand
@@ -63,7 +67,9 @@ constructor(
     private val commandRegistry: CommandRegistry,
     private val interactor: AgentIconInteractor,
     private val agentEgressInteractor: AgentEgressInteractor,
+    @AgentIconLog logBuffer: LogBuffer,
 ) : CoreStartable {
+    private val logger = Logger(logBuffer, tag = "DemoCommand")
 
     override fun start() {
         if (!StatusBarAgentIcon.isEnabled) {
@@ -81,12 +87,33 @@ constructor(
 
                 if (cmd.clear || (state == null && event == null)) {
                     interactor.clearAllCustomAgentState(reason = "Demo command")
+                    logger.d("Clear all agent state")
+                } else if (cmd.contextual && event != null) {
+                    backgroundScope.launch {
+                        val contextual =
+                            AgentContextualEventModel(
+                                mainContent = event.mainContent,
+                                clickAction = event.clickAction,
+                                background = event.background,
+                            )
+                        val result = interactor.publishContextualEvent(contextual)
+                        logger.d({ "publish contextual: $str1\nresult=$bool1" }) {
+                            str1 = contextual.toString()
+                            bool1 = result
+                        }
+                    }
                 } else {
                     val update = AgentTaskUpdateModel(state = state, event = event)
                     // TODO: b/514310130 - Only set this if demo mode is enabled.
                     // TODO: b/515407627 - This setter won't work if the default state isn't set.
                     // Add another command for setting default state during demo mode.
-                    backgroundScope.launch { interactor.setAgentTask(update) }
+                    backgroundScope.launch {
+                        val result = interactor.setAgentTask(update)
+                        logger.d({ "setAgentTask: $str1\nresult=$str2" }) {
+                            str1 = update.toString()
+                            str2 = result.toString()
+                        }
+                    }
                 }
 
                 if (cmd.egress) {
@@ -230,6 +257,14 @@ class AgentIconCommand(private val callback: Callback) : ParseableCommand(NAME) 
 
     val egress: Boolean by
         flag(longName = "egress", shortName = "e", description = "Indicate egress is happening")
+
+    val contextual: Boolean by
+        flag(
+            longName = "contextual",
+            shortName = "s",
+            description =
+                "Indicate that the text (if any) should be sent as a contextual event. If so, no icon will be sent",
+        )
 
     override fun execute(pw: PrintWriter) {
         callback.onExecute(this)

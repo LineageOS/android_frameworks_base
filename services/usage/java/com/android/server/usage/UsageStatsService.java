@@ -520,6 +520,18 @@ public class UsageStatsService extends SystemService implements
         }
     }
 
+    @VisibleForTesting
+    void removeUserUsageStatsServiceForTest(int userId) {
+        synchronized (mLock) {
+            final UserUsageStatsService service = mUserState.get(userId);
+            if (service != null) {
+                service.userStopped();
+            }
+            mUserState.remove(userId);
+            mUserUnlockedStates.remove(userId);
+        }
+    }
+
     @Override
     public void onBootPhase(int phase) {
         mAppStandby.onBootPhase(phase);

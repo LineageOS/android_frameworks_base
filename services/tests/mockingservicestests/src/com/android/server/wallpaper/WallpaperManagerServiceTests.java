@@ -1361,6 +1361,20 @@ public class WallpaperManagerServiceTests {
         ExtendedMockito.doAnswer(invocation -> true).when(
                 () -> UserManager.isHeadlessSystemUserMode());
 
+        // Prepare TEST_WALLPAPER_COMPONENT to be a valid wallpaper component.
+        final ServiceInfo si =
+                mIpm.getServiceInfo(
+                        TEST_WALLPAPER_COMPONENT,
+                        PackageManager.GET_META_DATA | PackageManager.GET_PERMISSIONS,
+                        0);
+        doReturn(si).when(mIpm).getServiceInfo(any(), anyLong(), anyInt());
+        final Intent intent = new Intent(WallpaperService.SERVICE_INTERFACE);
+        final ParceledListSlice ris =
+                mIpm.queryIntentServices(intent,
+                        intent.resolveTypeIfNeeded(sContext.getContentResolver()),
+                        PackageManager.GET_META_DATA, 0);
+        doReturn(ris).when(mIpm).queryIntentServices(any(), any(), anyLong(), anyInt());
+
         Resources resources = sContext.getResources();
         spyOn(resources);
         doReturn(true)

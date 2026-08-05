@@ -190,6 +190,62 @@ public class VibrationEffectTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void testBuilder_addEvents_withPause() {
+        VibrationEffect effectWithPause = VibrationEffect.startComposition()
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK)
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 1f, 50)
+                .compose();
+
+        VibrationEffect builtEffect = new VibrationEffect.Builder()
+                .addEvents(100, effectWithPause.getEvents())
+                .build();
+        assertThat(builtEffect).isInstanceOf(VibrationEffect.Composed.class);
+        VibrationEffect.Composed composed = (VibrationEffect.Composed) builtEffect;
+        assertThat(composed.getSegments()).hasSize(2);
+        // First primitive starts at 100ms
+        assertThat(composed.getSegments().get(0).getStartTimeMillis()).isEqualTo(100);
+        // Second primitive starts at 162ms = 100ms (initial offset) + 12ms + 50ms (pause delay).
+        // The 12ms is the estimated duration of PRIMITIVE_CLICK defined in
+        // VibrationEffect.getEstimatedPrimitiveDuration(PRIMITIVE_CLICK).
+        assertThat(composed.getSegments().get(1).getStartTimeMillis()).isEqualTo(162);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void testBuilder_addEvents_withRelativeDelay() {
+        VibrationEffect effectWithRelativeDelay = VibrationEffect.startComposition()
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK)
+                .addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, 1f, 150,
+                        VibrationEffect.Composition.DELAY_TYPE_RELATIVE_START_OFFSET)
+                .compose();
+
+        VibrationEffect builtEffect = new VibrationEffect.Builder()
+                .addEvents(100, effectWithRelativeDelay.getEvents())
+                .build();
+        assertThat(builtEffect).isInstanceOf(VibrationEffect.Composed.class);
+        VibrationEffect.Composed composed = (VibrationEffect.Composed) builtEffect;
+        assertThat(composed.getSegments()).hasSize(2);
+        // First primitive starts at 100ms
+        assertThat(composed.getSegments().get(0).getStartTimeMillis()).isEqualTo(100);
+        // Second primitive starts at 100ms + 150ms relative offset = 250ms
+        assertThat(composed.getSegments().get(1).getStartTimeMillis()).isEqualTo(250);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    public void testBuilder_getEvents_isImmutable() {
+        VibrationEffect effect = new VibrationEffect.Builder()
+                .addPreset(100, VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK))
+                .build();
+        List<VibrationEffect.Event> events = effect.getEvents();
+
+        assertThrows(UnsupportedOperationException.class,
+                () -> events.add(events.get(0)));
+        assertThrows(UnsupportedOperationException.class, events::clear);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPOSITION_API)
     public void testBuilder_addPreset_SegmentStartTime() {
         VibrationEffect builtEffect = new VibrationEffect.Builder()
                 .addPreset(100, VibrationEffect.Preset.create(VibrationEffect.Preset.PRESET_CLICK))

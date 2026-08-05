@@ -16,6 +16,7 @@
 
 package com.android.systemui.deviceentry.domain.interactor
 
+import com.android.systemui.auth.biometrics.fingerprint.udfps.interactor.deviceEntryUdfpsInteractor
 import com.android.systemui.biometrics.data.repository.facePropertyRepository
 import com.android.systemui.biometrics.domain.interactor.peripheralFpsInteractor
 import com.android.systemui.biometrics.domain.interactor.sideFpsSensorInteractor
@@ -23,15 +24,14 @@ import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testScope
 
-val Kosmos.authRippleInteractor by
-    Kosmos.Fixture {
-        AuthRippleInteractor(
-            deviceEntrySourceInteractor = deviceEntrySourceInteractor,
-            deviceEntryUdfpsInteractor = deviceEntryUdfpsInteractor,
-            keyguardInteractor = keyguardInteractor,
-            sideFpsSensorInteractor = sideFpsSensorInteractor,
-            facePropertyRepository = facePropertyRepository,
-            peripheralFpsInteractor = peripheralFpsInteractor,
-            backgroundScope = testScope.backgroundScope,
-        )
-    }
+val Kosmos.authRippleInteractor by Kosmos.Fixture {
+    AuthRippleInteractor(
+        deviceEntrySourceInteractor = deviceEntrySourceInteractor,
+        deviceEntryUdfpsInteractor = deviceEntryUdfpsInteractor,
+        keyguardInteractor = keyguardInteractor,
+        sideFpsSensorInteractor = sideFpsSensorInteractor,
+        facePropertyRepository = facePropertyRepository,
+        peripheralFpsInteractor = peripheralFpsInteractor,
+        backgroundScope = testScope.backgroundScope,
+    )
+}

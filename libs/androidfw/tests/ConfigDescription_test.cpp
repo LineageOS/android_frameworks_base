@@ -157,6 +157,34 @@ TEST(ConfigDescriptionTest, RangeQualifiersDoNotConflict) {
   EXPECT_FALSE(ParseConfigOrDie("600x400").ConflictsWith(ParseConfigOrDie("300x200")));
 }
 
+TEST(ConfigDescriptionTest, DominatesIdenticalConfigurations) {
+  EXPECT_TRUE(ParseConfigOrDie("en-rUS").Dominates(ParseConfigOrDie("en-rUS")));
+}
+
+TEST(ConfigDescriptionTest, DominatesFailsOnDifferentLocales) {
+  EXPECT_FALSE(ParseConfigOrDie("en-rUS").Dominates(ParseConfigOrDie("en-rGB")));
+  EXPECT_FALSE(ParseConfigOrDie("en-rUS").Dominates(ParseConfigOrDie("fr-rFR")));
+}
+
+TEST(ConfigDescriptionTest, DominatesFailsOnDifferentMcc) {
+  EXPECT_FALSE(ParseConfigOrDie("mcc310").Dominates(ParseConfigOrDie("mcc311")));
+}
+
+TEST(ConfigDescriptionTest, DominatesFailsOnDifferentMnc) {
+  EXPECT_FALSE(ParseConfigOrDie("mnc11").Dominates(ParseConfigOrDie("mnc12")));
+}
+
+TEST(ConfigDescriptionTest, DefaultConfigDominatesWhenMccMncLocaleMatch) {
+  EXPECT_TRUE(ConfigDescription().Dominates(ParseConfigOrDie("hdpi")));
+  EXPECT_TRUE(ConfigDescription().Dominates(ParseConfigOrDie("land")));
+}
+
+TEST(ConfigDescriptionTest, DefaultConfigFailsToDominateWhenMccMncLocaleDiffer) {
+  EXPECT_FALSE(ConfigDescription().Dominates(ParseConfigOrDie("en-rUS")));
+  EXPECT_FALSE(ConfigDescription().Dominates(ParseConfigOrDie("mcc310")));
+  EXPECT_FALSE(ConfigDescription().Dominates(ParseConfigOrDie("mnc11")));
+}
+
 TEST(ConfigDescriptionTest, TestGrammaticalGenderQualifier) {
   ConfigDescription config;
   EXPECT_TRUE(TestParse("feminine", &config));

@@ -77,6 +77,7 @@ import android.os.UserHandle;
 import android.permission.flags.Flags;
 import android.ravenwood.annotation.RavenwoodKeepPartialClass;
 import android.ravenwood.annotation.RavenwoodKeepStaticInitializer;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -1423,6 +1424,7 @@ public final class PermissionManager {
      * permissions. This object describes one such split.
      */
     @Immutable
+    @RavenwoodKeepWholeClass
     public static final class SplitPermissionInfo {
         private @NonNull final SplitPermissionInfoParcelable mSplitPermissionInfoParcelable;
 

@@ -82,6 +82,9 @@ class MutableHeadlineViewModelImpl @Inject constructor() : MutableHeadlineViewMo
     // Default value, actual format set in the display aware viewmodel
     override val format: HeadlineFormat = HeadlineFormat.CAROUSEL
 
+    // Default value, actual format set in the display aware viewmodel
+    override val cameraProtectionBounds: android.graphics.Rect? = null
+
     override fun iconView(key: String): ImageView? {
         // Unsupported for this implementation
         return null

@@ -29,6 +29,7 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.pdf.PdfEditor;
 import android.graphics.pdf.PdfRenderer;
+import android.graphics.pdf.RectCart;
 import android.os.IBinder;
 import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
@@ -38,6 +39,7 @@ import android.print.PrintAttributes.Margins;
 import android.util.Log;
 import android.view.View;
 
+import com.android.printspooler.flags.Flags;
 import com.android.printspooler.util.BitmapSerializeUtils;
 import com.android.printspooler.util.PageRangeUtils;
 
@@ -295,9 +297,11 @@ public final class PdfManipulationService extends Service {
                     Log.i(LOG_TAG, "applyPrintAttributes()");
                 }
 
+                // TODO: Clean these variables when Flags.fixPrintingToPdf() is removed.
                 Rect mediaBox = new Rect();
                 Rect cropBox = new Rect();
                 Matrix transform = new Matrix();
+                RectCart pageBox = new RectCart();
 
                 final boolean layoutDirectionRtl = getResources().getConfiguration()
                         .getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
@@ -310,6 +314,56 @@ public final class PdfManipulationService extends Service {
 
                 final int pageCount = mEditor.getPageCount();
                 for (int i = 0; i < pageCount; i++) {
+                    if (Flags.fixPrintingToPdf()) {
+                        if (!mEditor.getPageMediaBox(i, pageBox)) {
+                            Log.e(LOG_TAG, "Malformed PDF file");
+                            return;
+                        }
+
+                        final int srcWidthPts = pageBox.width();
+                        final int srcHeightPts = pageBox.height();
+
+                        // Update the media box and crop box to the desired size.
+                        pageBox.right = dstWidthPts;
+                        pageBox.top = dstHeightPts;
+                        pageBox.left = pageBox.bottom = 0;
+                        mEditor.setPageMediaBox(i, pageBox);
+                        mEditor.setPageCropBox(i, pageBox);
+
+                        // Calculate the scale for the page.
+                        final float scale;
+                        if (scaleForPrinting) {
+                            scale = Math.min((float) dstWidthPts / srcWidthPts,
+                                    (float) dstHeightPts / srcHeightPts);
+                        } else {
+                            scale = 1.0f;
+                        }
+
+                        // Initialize the transformation matrix with scale.
+                        transform.setScale(scale, scale);
+
+                        // Make sure the content is aligned to the top edge after media box
+                        // resizing and scaling. If in RTL mode the content will be aligned to the
+                        // top-right corner, in LTR mode to the top-left corner.
+                        final float dx = layoutDirectionRtl
+                                ? (dstWidthPts - Math.round(srcWidthPts * scale)) : 0;
+                        final float dy = dstHeightPts - Math.round(srcHeightPts * scale);
+                        transform.postTranslate(dx, dy);
+
+                        // Drop the content outside of the minimal margins.
+                        Margins minMargins = attributes.getMinMargins();
+                        pageBox.left += pointsFromMils(minMargins.getLeftMils());
+                        pageBox.top -= pointsFromMils(minMargins.getTopMils());
+                        pageBox.right -= pointsFromMils(minMargins.getRightMils());
+                        pageBox.bottom += pointsFromMils(minMargins.getBottomMils());
+
+                        // Apply the accumulated transforms.
+                        mEditor.setTransformAndClip(i, transform, pageBox);
+
+                        // Skip the code that is executed when the flag is disabled.
+                        // TODO: remove this together with Flags.fixPrintingToPdf().
+                        continue;
+                    }
                     if (!mEditor.getPageMediaBox(i, mediaBox)) {
                         Log.e(LOG_TAG, "Malformed PDF file");
                         return;

@@ -409,7 +409,7 @@ public final class Helper {
     /**
      * Gets a context with the proper display id.
      */
-    static Context getDisplayContext(Context context, int displayId) {
+    public static Context getDisplayContext(Context context, int displayId) {
         if (context.getDisplayId() == displayId) {
             if (sDebug) {
                 Slogf.d(TAG, "getDisplayContext(): context %s already has displayId %d", context,

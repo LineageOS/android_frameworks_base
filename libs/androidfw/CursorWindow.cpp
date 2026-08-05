@@ -32,9 +32,6 @@ namespace android {
  */
 static constexpr const size_t kInlineSize = 16384;
 
-static constexpr const size_t kSlotShift = 4;
-static constexpr const size_t kSlotSizeBytes = 1 << kSlotShift;
-
 CursorWindow::CursorWindow() {
 }
 
@@ -349,19 +346,9 @@ status_t CursorWindow::alloc(size_t size, uint32_t* outOffset) {
     return OK;
 }
 
-CursorWindow::FieldSlot* CursorWindow::getFieldSlot(uint32_t row, uint32_t column) {
-    // This is carefully tuned to use as few cycles as
-    // possible, since this is an extremely hot code path;
-    // see CursorWindow_bench.cpp for more details
-    void *result = static_cast<uint8_t*>(mSlotsStart)
-            - (((row * mNumColumns) + column) << kSlotShift);
-    if (result < mSlotsEnd || result > mSlotsStart || column >= mNumColumns) {
-        LOG(ERROR) << "Failed to read row " << row << ", column " << column
-                << " from a window with " << mNumRows << " rows, " << mNumColumns << " columns";
-        return nullptr;
-    } else {
-        return static_cast<FieldSlot*>(result);
-    }
+void CursorWindow::logFieldSlotError(uint32_t row, uint32_t column) {
+    LOG(ERROR) << "Failed to read row " << row << ", column " << column
+            << " from a window with " << mNumRows << " rows, " << mNumColumns << " columns";
 }
 
 status_t CursorWindow::putBlob(uint32_t row, uint32_t column, const void* value, size_t size) {

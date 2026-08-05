@@ -33,9 +33,6 @@
 
 namespace {
 
-jclass errnoExceptionClass;
-jmethodID errnoExceptionCtor;  // MethodID for ErrnoException.<init>(String,I)
-
 jobject SharedMemory_nCreate(JNIEnv* env, jobject, jstring jname, jint size) {
 
     // Name is optional so we can't use ScopedUtfChars for this as it throws NPE on null
@@ -90,10 +87,6 @@ const JNINativeMethod methods[] =
 namespace android {
 
 int register_android_os_SharedMemory(JNIEnv* env) {
-    errnoExceptionClass =
-        MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/system/ErrnoException"));
-    errnoExceptionCtor =
-        GetMethodIDOrDie(env, errnoExceptionClass, "<init>", "(Ljava/lang/String;I)V");
     return RegisterMethodsOrDie(env, "android/os/SharedMemory", methods, NELEM(methods));
 }
 

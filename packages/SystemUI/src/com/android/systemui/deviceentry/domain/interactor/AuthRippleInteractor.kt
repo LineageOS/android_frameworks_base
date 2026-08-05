@@ -17,6 +17,7 @@ package com.android.systemui.deviceentry.domain.interactor
 
 import android.graphics.PointF
 import android.hardware.biometrics.BiometricSourceType
+import com.android.systemui.auth.biometrics.fingerprint.udfps.interactor.DeviceEntryUdfpsInteractor
 import com.android.systemui.biometrics.data.repository.FacePropertyRepository
 import com.android.systemui.biometrics.domain.interactor.PeripheralFpsInteractor
 import com.android.systemui.biometrics.domain.interactor.SideFpsSensorInteractor

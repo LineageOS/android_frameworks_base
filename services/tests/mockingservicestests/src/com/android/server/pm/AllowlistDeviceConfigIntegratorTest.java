@@ -16,29 +16,21 @@
 
 package com.android.server.pm;
 
-import static com.android.dx.mockito.inline.extended.ExtendedMockito.doAnswer;
-import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
-
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 
 import android.multiuser.Flags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DeviceConfig;
-import android.provider.DeviceConfig.OnPropertiesChangedListener;
-import android.provider.DeviceConfig.Properties;
 
 import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.modules.utils.testing.TestableDeviceConfig;
 
-import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 
-import java.util.Map;
 import java.util.concurrent.Executor;
 
 @EnableFlags(Flags.FLAG_HSU_ACTIVITIES_ALLOWLIST_DEVICE_CONFIG_INTEGRATION)
@@ -51,35 +43,19 @@ public final class AllowlistDeviceConfigIntegratorTest {
     @Rule
     public final SetFlagsRule setFlagsRule = new SetFlagsRule();
 
-    // TODO(b/459539168): Refactor to use TestableDeviceConfig instead of
-    // mockStatic(DeviceConfig.class) once TestableDeviceConfig supports retrieving
-    // registered listeners (e.g. by exposing them via a getter).
     @Rule
-    public final ExtendedMockitoRule extendedMockito =
-            new ExtendedMockitoRule.Builder(this)
-                    .mockStatic(DeviceConfig.class)
-                    .build();
+    public final ExtendedMockitoRule extendedMockito = new ExtendedMockitoRule.Builder(this)
+            .addStaticMockFixtures(() -> new TestableDeviceConfig().doNotLowerCaseKeyNames())
+            .build();
 
     private final Executor mExecutor = Runnable::run;
     private final TestAllowlist mAllowlist = new TestAllowlist();
     private final AllowlistDeviceConfigIntegrator<String> mIntegrator =
             new AllowlistDeviceConfigIntegrator<>(NAMESPACE, KEY, ";", mExecutor, mAllowlist);
 
-    // NOTE: will be indirectly set when mIntegrator.init() is called
-    private OnPropertiesChangedListener mListener;
-
-    @Before
-    public void setDefaultExpectations() {
-        doAnswer(invocation -> {
-            mListener = invocation.getArgument(2);
-            return null;
-        }).when(() -> DeviceConfig.addOnPropertiesChangedListener(
-                eq(NAMESPACE), eq(mExecutor), any(OnPropertiesChangedListener.class)));
-    }
-
     @Test
     public void testInit_twice() {
-        mockDeviceConfigGetString("a");
+        setDeviceConfigProperty(KEY, "a");
         mIntegrator.init();
 
         assertThrows(IllegalStateException.class, mIntegrator::init);
@@ -87,7 +63,7 @@ public final class AllowlistDeviceConfigIntegratorTest {
 
     @Test
     public void testInit_nullValue() {
-        mockDeviceConfigGetString(null);
+        deleteDeviceConfigProperty(KEY);
 
         mIntegrator.init();
 
@@ -96,7 +72,7 @@ public final class AllowlistDeviceConfigIntegratorTest {
 
     @Test
     public void testInit_emptyValue() {
-        mockDeviceConfigGetString("");
+        setDeviceConfigProperty(KEY, "");
 
         mIntegrator.init();
 
@@ -105,7 +81,7 @@ public final class AllowlistDeviceConfigIntegratorTest {
 
     @Test
     public void testInit_blankValue() {
-        mockDeviceConfigGetString(" ");
+        setDeviceConfigProperty(KEY, " ");
 
         mIntegrator.init();
 
@@ -114,7 +90,7 @@ public final class AllowlistDeviceConfigIntegratorTest {
 
     @Test
     public void testInit_validValue() {
-        mockDeviceConfigGetString("a;b;c");
+        setDeviceConfigProperty(KEY, "a;b;c");
 
         mIntegrator.init();
 
@@ -123,7 +99,7 @@ public final class AllowlistDeviceConfigIntegratorTest {
 
     @Test
     public void testInit_withInvalidAndEmptyElements() {
-        mockDeviceConfigGetString("a; ;b;" + TestAllowlist.INVALID_NORMALIZED_NAME);
+        setDeviceConfigProperty(KEY, "a; ;b;" + TestAllowlist.INVALID_NORMALIZED_NAME);
 
         mIntegrator.init();
 
@@ -132,29 +108,32 @@ public final class AllowlistDeviceConfigIntegratorTest {
 
     @Test
     public void testOnPropertiesChanged_updatesAllowlist() {
-        mockDeviceConfigGetString("z");
+        setDeviceConfigProperty(KEY, "z");
         mIntegrator.init();
 
-        Properties properties = new Properties(NAMESPACE, Map.of(KEY, "d;e"));
-        mListener.onPropertiesChanged(properties);
+        setDeviceConfigProperty(KEY, "d;e");
 
         assertThat(mAllowlist.getWritableAllowlist()).containsExactly("d", "e");
     }
 
     @Test
     public void testOnPropertiesChanged_ignoresUnrelatedKeys() {
-        mockDeviceConfigGetString("z");
+        setDeviceConfigProperty(KEY, "z");
         mIntegrator.init();
 
-        Properties properties = new Properties(NAMESPACE, Map.of(OTHER_KEY, "d;e"));
-        mListener.onPropertiesChanged(properties);
+        setDeviceConfigProperty(OTHER_KEY, "d;e");
 
         assertThat(mAllowlist.getWritableAllowlist()).containsExactly("z");
     }
 
-    private void mockDeviceConfigGetString(String value) {
-        doReturn(value)
-                .when(() -> DeviceConfig.getString(NAMESPACE, KEY, /* defaultValue= */ null));
+
+
+    private static void setDeviceConfigProperty(String key, String value) {
+        DeviceConfig.setProperty(NAMESPACE, key, value, /* makeDefault= */ false);
+    }
+
+    private static void deleteDeviceConfigProperty(String key) {
+        DeviceConfig.deleteProperty(NAMESPACE, key);
     }
 
     private static final class TestAllowlist extends GenericAllowlist<String> {

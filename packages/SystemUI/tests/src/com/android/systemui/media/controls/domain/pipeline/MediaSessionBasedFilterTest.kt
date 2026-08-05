@@ -79,8 +79,24 @@ class MediaSessionBasedFilterTest : SysuiTestCase() {
     private lateinit var token3: MediaSession.Token
     private lateinit var token4: MediaSession.Token
 
-    @Mock private lateinit var remotePlaybackInfo: PlaybackInfo
-    @Mock private lateinit var localPlaybackInfo: PlaybackInfo
+    private val remotePlaybackInfo =
+        PlaybackInfo(
+            PlaybackInfo.PLAYBACK_TYPE_REMOTE,
+            /* volumeControl= */ 0,
+            /* maxVolume= */ 0,
+            /* currentVolume= */ 0,
+            android.media.AudioAttributes.Builder().build(),
+            /* volumeControlId= */ null,
+        )
+    private val localPlaybackInfo =
+        PlaybackInfo(
+            PlaybackInfo.PLAYBACK_TYPE_LOCAL,
+            /* volumeControl= */ 0,
+            /* maxVolume= */ 0,
+            /* currentVolume= */ 0,
+            android.media.AudioAttributes.Builder().build(),
+            /* volumeControlId= */ null,
+        )
 
     private lateinit var session1: MediaSession
     private lateinit var session2: MediaSession
@@ -125,9 +141,6 @@ class MediaSessionBasedFilterTest : SysuiTestCase() {
         mediaData2 = info.copy(token = token2)
         mediaData3 = info.copy(token = token3)
         mediaData4 = info.copy(token = token4)
-
-        whenever(remotePlaybackInfo.getPlaybackType()).thenReturn(PlaybackInfo.PLAYBACK_TYPE_REMOTE)
-        whenever(localPlaybackInfo.getPlaybackType()).thenReturn(PlaybackInfo.PLAYBACK_TYPE_LOCAL)
 
         whenever(controller1.getPlaybackInfo()).thenReturn(localPlaybackInfo)
         whenever(controller2.getPlaybackInfo()).thenReturn(localPlaybackInfo)

@@ -454,8 +454,9 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
                     final ClipData.Item item = data.getItemAt(i);
                     final Intent intent = item.getIntent();
                     final PendingIntent pi = intent.getParcelableExtra(
-                            ClipDescription.EXTRA_PENDING_INTENT);
-                    final UserHandle user = intent.getParcelableExtra(Intent.EXTRA_USER);
+                            ClipDescription.EXTRA_PENDING_INTENT, PendingIntent.class);
+                    final UserHandle user =
+                            intent.getParcelableExtra(Intent.EXTRA_USER, UserHandle.class);
                     if (pi == null || user == null) {
                         throw new IllegalArgumentException("Clip data must include the pending "
                                 + "intent to launch and its associated user to launch for.");
@@ -494,7 +495,8 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
                 final Intent intent = item.getIntent();
                 final String shortcutId = intent.getStringExtra(EXTRA_SHORTCUT_ID);
                 final String packageName = intent.getStringExtra(EXTRA_PACKAGE_NAME);
-                final UserHandle user = intent.getParcelableExtra(Intent.EXTRA_USER);
+                final UserHandle user =
+                        intent.getParcelableExtra(Intent.EXTRA_USER, UserHandle.class);
                 if (TextUtils.isEmpty(shortcutId)
                         || TextUtils.isEmpty(packageName)
                         || user == null) {

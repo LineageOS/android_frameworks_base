@@ -937,6 +937,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
         if (SceneContainerFlag.isEnabled()) {
             mHeadsUpTouchHelper = new HeadsUpTouchHelper(
                     mHeadsUpManager,
+                    headsUpNotificationInteractor,
                     statusBarService.get(),
                     getHeadsUpCallback(),
                     getHeadsUpNotificationViewController()

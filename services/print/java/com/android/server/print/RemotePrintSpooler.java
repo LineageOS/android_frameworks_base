@@ -100,13 +100,16 @@ final class RemotePrintSpooler {
     @GuardedBy("mLock")
     private long mLastOperationCompletedTimeMillis;
 
+    @GuardedBy("mLock")
+    private boolean mHasActivePrintJobs;
+
     /** Runnable posted to {@link #mHandler} to execute delayed unbinding. */
     private final Runnable mUnbindRunnable =
             new Runnable() {
                 @Override
                 public void run() {
                     synchronized (mLock) {
-                        if (mActiveOperationCount == 0) {
+                        if (mActiveOperationCount == 0 && !mHasActivePrintJobs) {
                             final long elapsedMs =
                                     mClock.getAsLong() - mLastOperationCompletedTimeMillis;
                             if (elapsedMs >= UNBIND_SPOOLER_DELAY_TIMEOUT) {
@@ -251,6 +254,12 @@ final class RemotePrintSpooler {
         mIntent = new Intent();
         mIntent.setComponent(new ComponentName(PrintManager.PRINT_SPOOLER_PACKAGE_NAME,
                 PrintManager.PRINT_SPOOLER_PACKAGE_NAME + ".model.PrintSpoolerService"));
+    }
+
+    public void setHasActivePrintJobs(boolean hasActiveJobs) {
+        synchronized (mLock) {
+            mHasActivePrintJobs = hasActiveJobs;
+        }
     }
 
     public void increasePriority() {

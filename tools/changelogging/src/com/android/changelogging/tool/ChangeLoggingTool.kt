@@ -54,7 +54,13 @@ object ChangeLoggingTool {
                                 cliArgs.classpathFiles,
                                 javaHome,
                             )
-                        runPipeline(reader, writer, requireNotNull(uastEnv), cliArgs.packages)
+                        runPipeline(
+                            reader,
+                            writer,
+                            requireNotNull(uastEnv),
+                            cliArgs.packages,
+                            cliArgs.emitCompanionClasses,
+                        )
                     }
                 }
             }
@@ -72,6 +78,7 @@ object ChangeLoggingTool {
         writer: SrcJarWriter,
         uastEnv: UastEnvironment,
         allowedPackages: List<String> = emptyList(),
+        emitCompanionClasses: Boolean = false,
     ) {
         val allowList = PackageAllowList(allowedPackages)
         val (filesToInstrument, passthroughFiles) =
@@ -112,10 +119,12 @@ object ChangeLoggingTool {
             val originalCode = javaFile.fileOnDisk.readText()
             val transformedCode = CodeTransformer().transform(originalCode, codeChanges)
             writer.write(javaFile.path, transformedCode)
+        }
 
-            // Process non-instrumentable types: generate companion classes
-            val newFiles = companionClassGenerator.generate(psiFile)
-            newFiles.forEach { newFile -> writer.write(newFile.path, newFile.content) }
+        if (emitCompanionClasses) {
+            companionClassGenerator.generate().forEach { newFile ->
+                writer.write(newFile.path, newFile.content)
+            }
         }
 
         // Process passthrough files: leave them as they are
