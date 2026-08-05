@@ -26,6 +26,7 @@ data class CliArgs(
     val outputSrcJar: File,
     val noop: Boolean,
     val packages: List<String> = emptyList(),
+    val emitCompanionClasses: Boolean = false,
 )
 
 class Cli {
@@ -35,10 +36,15 @@ class Cli {
         var noop = false
         val inputFiles = mutableListOf<File>()
         val packages = mutableListOf<String>()
+        var emitCompanionClasses = false
 
         var i = 0
         while (i < args.size) {
             when (val arg = args[i]) {
+                "--emit-companion-classes" -> {
+                    emitCompanionClasses = true
+                    i += 1
+                }
                 "--classpath" -> {
                     requireArgs(i + 1 < args.size) { "Missing value for $arg" }
                     val cpString = args[i + 1]
@@ -88,15 +94,22 @@ class Cli {
             }
         }
 
-        return CliArgs(inputFiles, classpathFiles, requireNotNull(outputSrcJar), noop, packages)
+        return CliArgs(
+            inputFiles,
+            classpathFiles,
+            requireNotNull(outputSrcJar),
+            noop,
+            packages,
+            emitCompanionClasses,
+        )
     }
 
     fun printUsage() {
         println(
-            "Usage: changelogging [--classpath <paths>] [--out-srcjar <output.srcjar>] [--packages <pkg1,pkg2,...>] [--noop] <input.srcjar>"
+            "Usage: changelogging [--classpath <paths>] [--out-srcjar <output.srcjar>] [--packages <pkg1,pkg2,...>] [--emit-companion-classes] [--noop] <input.srcjar>"
         )
         println(
-            "Usage: changelogging [--classpath <paths>] [--out-srcjar <output.srcjar>] [--packages <pkg1,pkg2,...>] [--noop] [<input.java>, ...]"
+            "Usage: changelogging [--classpath <paths>] [--out-srcjar <output.srcjar>] [--packages <pkg1,pkg2,...>] [--emit-companion-classes] [--noop] [<input.java>, ...]"
         )
     }
 

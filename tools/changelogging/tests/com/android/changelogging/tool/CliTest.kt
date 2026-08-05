@@ -72,6 +72,22 @@ class CliTest {
         assertThat(parsed.classpathFiles[1].path).isEqualTo("cpB.jar")
     }
 
+    @Test
+    fun withEmitCompanionClassesFlag() {
+        val parsed =
+            Cli()
+                .parseArgs(
+                    arrayOf(
+                        "--emit-companion-classes",
+                        "--out-srcjar",
+                        "output.srcjar",
+                        "input.srcjar",
+                    )
+                )
+
+        assertThat(parsed.emitCompanionClasses).isTrue()
+    }
+
     @Test(expected = InvalidCliArgsException::class)
     fun missingOutSrcJarThrows() {
         Cli().parseArgs(arrayOf("input.java"))

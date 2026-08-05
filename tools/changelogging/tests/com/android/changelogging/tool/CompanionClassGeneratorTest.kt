@@ -40,19 +40,6 @@ class CompanionClassGeneratorTest : TestBase() {
                         ),
                 )
             )
-        val originalCode =
-            """
-            package com.example;
-
-            public class Insets {
-                public final int left;
-
-                public Insets(int left) {
-                    this.left = left;
-                }
-            }
-            """
-                .trimIndent()
 
         val expectedContent =
             """
@@ -75,7 +62,6 @@ class CompanionClassGeneratorTest : TestBase() {
             )
 
         checkGeneratedCompanion(
-            originalCode,
             types,
             listOf(nonInstrumentableType),
             expectedFiles = listOf(expectedFile),
@@ -101,14 +87,6 @@ class CompanionClassGeneratorTest : TestBase() {
                         ),
                 )
             )
-        val originalCode =
-            """
-            package com.example;
-            public class MutableClass {
-                public int value;
-            }
-            """
-                .trimIndent()
 
         val expectedContent =
             """
@@ -156,58 +134,22 @@ class CompanionClassGeneratorTest : TestBase() {
             )
 
         checkGeneratedCompanion(
-            originalCode,
             types,
             listOf(nonInstrumentableType),
             expectedFiles = listOf(expectedFile, expectedDirtySetFile),
         )
     }
 
-    @Test
-    fun doNotGenerateCompanionClassForInstrumentableType() {
-        val types =
-            listOf(
-                RawType(
-                    classFqn = "com.example.Insets",
-                    fields =
-                        listOf(
-                            RawType.Field("left", "int", proto = listOf("com.protos.Insets.LEFT"))
-                        ),
-                )
-            )
-        val originalCode =
-            """
-            package com.example;
-
-            public class Insets {
-                public final int left;
-                public Insets(int left) {
-                    this.left = left;
-                }
-            }
-            """
-                .trimIndent()
-
-        checkGeneratedCompanion(originalCode, types, emptyList(), emptyList())
-    }
-
     private fun checkGeneratedCompanion(
-        originalCode: String,
         types: List<RawType>,
         nonInstrumentableTypes: List<NonInstrumentableType>,
         expectedFiles: List<CompanionClassGenerator.GeneratedFile>,
     ) {
-        var actualFiles: List<CompanionClassGenerator.GeneratedFile>
-        try {
-            val psiFile = setUpTestEnvironment(originalCode)
-            val graph = TrackedGraph(types, nonInstrumentableTypes)
-            PolymorphismAnalyzer().analyze(graph)
-            ImmutabilityAnalyzer().analyze(graph)
-            DirtyBitAssigner().assign(graph)
-            actualFiles = CompanionClassGenerator(graph).generate(psiFile)
-        } finally {
-            cleanUpTestEnvironment()
-        }
+        val graph = TrackedGraph(types, nonInstrumentableTypes)
+        PolymorphismAnalyzer().analyze(graph)
+        ImmutabilityAnalyzer().analyze(graph)
+        DirtyBitAssigner().assign(graph)
+        val actualFiles = CompanionClassGenerator(graph).generate()
 
         assertThat(actualFiles.size).isEqualTo(expectedFiles.size)
         for (i in actualFiles.indices) {
