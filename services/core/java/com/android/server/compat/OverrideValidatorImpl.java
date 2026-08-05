@@ -29,6 +29,7 @@ import static com.android.internal.compat.OverrideAllowedState.LOGGING_ONLY_CHAN
 import static com.android.internal.compat.OverrideAllowedState.PLATFORM_TOO_OLD;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -84,17 +85,27 @@ public class OverrideValidatorImpl extends IOverrideValidator.Stub {
      */
     OverrideAllowedState getOverrideAllowedStateForRecheck(long changeId,
             @NonNull String packageName) {
-        return getOverrideAllowedStateInternal(changeId, packageName, true);
+        return getOverrideAllowedStateInternal(changeId, packageName, true, null);
+    }
+
+    OverrideAllowedState getOverrideAllowedStateForRecheck(long changeId,
+            @NonNull String packageName, @Nullable ApplicationInfo appInfo) {
+        return getOverrideAllowedStateInternal(changeId, packageName, true, appInfo);
     }
 
     @Override
     public OverrideAllowedState getOverrideAllowedState(long changeId, String packageName) {
-        return getOverrideAllowedStateInternal(changeId, packageName, false);
+        return getOverrideAllowedStateInternal(changeId, packageName, false, null);
+    }
+
+    OverrideAllowedState getOverrideAllowedState(long changeId, String packageName,
+            @Nullable ApplicationInfo appInfo) {
+        return getOverrideAllowedStateInternal(changeId, packageName, false, appInfo);
     }
 
     @SuppressWarnings("AndroidFrameworkRequiresPermission")
     private OverrideAllowedState getOverrideAllowedStateInternal(long changeId, String packageName,
-            boolean isRecheck) {
+            boolean isRecheck, @Nullable ApplicationInfo appInfo) {
         if (mCompatConfig.isLoggingOnly(changeId)) {
             return new OverrideAllowedState(LOGGING_ONLY_CHANGE, -1, -1);
         }
@@ -125,11 +136,23 @@ public class OverrideValidatorImpl extends IOverrideValidator.Stub {
                                 == PERMISSION_GRANTED) {
             return new OverrideAllowedState(ALLOWED, -1, -1);
         }
-        ApplicationInfo applicationInfo;
-        try {
-            applicationInfo = packageManager.getApplicationInfo(packageName, MATCH_ANY_USER);
-        } catch (NameNotFoundException e) {
-            return new OverrideAllowedState(DEFERRED_VERIFICATION, -1, -1);
+        ApplicationInfo applicationInfo = appInfo;
+        if (applicationInfo == null) {
+            try {
+                applicationInfo = packageManager.getApplicationInfo(packageName, MATCH_ANY_USER);
+            } catch (SecurityException e) {
+                try {
+                    applicationInfo = packageManager.getApplicationInfo(packageName, 0);
+                } catch (NameNotFoundException ex) {
+                    // Handled in finally block.
+                }
+            } catch (NameNotFoundException e) {
+                // Handled in finally block.
+            } finally {
+                if (applicationInfo == null) {
+                    return new OverrideAllowedState(DEFERRED_VERIFICATION, -1, -1);
+                }
+            }
         }
         int appTargetSdk = applicationInfo.targetSdkVersion;
         // Only allow overriding debuggable apps.
