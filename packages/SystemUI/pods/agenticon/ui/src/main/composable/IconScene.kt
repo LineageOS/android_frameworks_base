@@ -23,6 +23,8 @@ import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -30,6 +32,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -123,16 +126,28 @@ fun AgentIconContent(
         var modifiableBounds by remember { mutableStateOf<Rect?>(null) }
         val bounds by rememberUpdatedState(modifiableBounds)
 
+        val interactionSource = remember { MutableInteractionSource() }
+
         Box(
             modifier =
                 modifier
                     .thenIf(viewModel.hasClickAction) {
-                        Modifier.clickable { viewModel.launchAgentClickAction(bounds) }
+                        // Maximize clickability by applying the `clickable` modifier on the large
+                        // bounding box, but apply the ripple indication to just the actual icon so
+                        // that the indication is centered on the icon.
+                        Modifier.clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                        ) {
+                            viewModel.launchAgentClickAction(bounds)
+                        }
                     }
                     .fillMaxHeight()
                     .padding(start = insetStart, end = 10.dp)
         ) {
             val sizeDp = with(LocalDensity.current) { AgentIconDimensions.IconSize.toDp() }
+            val touchRippleRadiusDp = (sizeDp / 2) * 1.5f
+
             Image(
                 painter =
                     rememberIconDrawablePainter(
@@ -145,6 +160,12 @@ fun AgentIconContent(
                 modifier =
                     Modifier.size(sizeDp)
                         .align(Alignment.Center)
+                        .thenIf(viewModel.hasClickAction) {
+                            Modifier.indication(
+                                interactionSource = interactionSource,
+                                indication = ripple(bounded = false, radius = touchRippleRadiusDp),
+                            )
+                        }
                         // Invoke `onAgentIconBoundsChangedForExternalApp` on just the image so that
                         // it's the correct size. (`IconScene` is made much larger for clickability,
                         // so it can't be invoked there.)
