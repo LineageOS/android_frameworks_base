@@ -173,6 +173,16 @@ flag {
 }
 
 flag {
+    name: "clear_prefetch_on_clear_cache"
+    namespace: "accessibility"
+    description: "Clears pending prefetch interactions when clearing accessibility cache."
+    bug: "41359654"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "collection_info_item_counts"
     namespace: "accessibility"
     is_exported: true
