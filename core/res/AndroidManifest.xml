@@ -875,6 +875,9 @@
     <protected-broadcast android:name="android.os.storage.action.FILE_OPERATION_COMPLETED" />
     <protected-broadcast android:name="android.service.personalcontext.action.PERSONAL_CONTEXT_ENABLED_CHANGED" />
 
+    <!-- Added in 26Q3 -->
+    <protected-broadcast android:name="com.android.internal.action.USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED" />
+
     <!-- Added in 26Q4 -->
     <protected-broadcast android:name="android.app.action.DYNAMIC_BUNDLE_MODIFIED" />
     <protected-broadcast android:name="android.app.action.BRIDGED_NOTIFICATION_PREFERENCES" />
