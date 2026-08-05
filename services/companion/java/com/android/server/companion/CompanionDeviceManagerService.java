@@ -633,6 +633,7 @@ public class CompanionDeviceManagerService extends SystemService {
                             + "setting before request the notification access");
                     if (android.permission.flags.Flags.enhancedConfirmationModeApisEnabled()) {
                         intent = getContext()
+                                .createContextAsUser(UserHandle.of(userId), 0)
                                 .getSystemService(EnhancedConfirmationManager.class)
                                 .createRestrictedSettingDialogIntent(callingPackage,
                                         AppOpsManager.OPSTR_ACCESS_NOTIFICATIONS);

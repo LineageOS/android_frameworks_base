@@ -41,6 +41,7 @@ import android.content.pm.PackageManagerInternal;
 import android.content.pm.Signature;
 import android.os.Binder;
 import android.os.Process;
+import android.os.UserHandle;
 import android.permission.flags.Flags;
 import android.util.Slog;
 
@@ -193,12 +194,14 @@ public final class PackageUtils {
     public static boolean isRestrictedSettingsAllowed(
             Context context, String packageName, int uid) {
         if (Flags.enhancedConfirmationModeApisEnabled()) {
-            EnhancedConfirmationManager ecm = context.getSystemService(
-                    EnhancedConfirmationManager.class);
+            final UserHandle user = UserHandle.getUserHandleForUid(uid);
+            final EnhancedConfirmationManager ecm = context
+                    .createContextAsUser(user, 0)
+                    .getSystemService(EnhancedConfirmationManager.class);
             try {
                 return !ecm.isRestricted(packageName, AppOpsManager.OPSTR_ACCESS_NOTIFICATIONS);
             } catch (PackageManager.NameNotFoundException e) {
-                return true;
+                return false;
             }
         } else {
             final int mode = context.getSystemService(AppOpsManager.class).noteOpNoThrow(
