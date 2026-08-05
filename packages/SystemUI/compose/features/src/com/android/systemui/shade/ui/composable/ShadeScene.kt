@@ -25,12 +25,16 @@ import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -58,6 +62,7 @@ import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -137,6 +142,7 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.session.ui.composable.SaveableSession
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.composable.Scene
+import com.android.systemui.scene.ui.composable.ShadeDimens
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.shade.ui.composable.ShadeScene.Companion.SplitShadeInternalScenes.Edit
 import com.android.systemui.shade.ui.composable.ShadeScene.Companion.SplitShadeInternalScenes.QS
@@ -157,10 +163,6 @@ object Shade {
         val ShadeHeader = ElementKey("ShadeHeader")
         val BackgroundScrim =
             ElementKey("ShadeBackgroundScrim", contentPicker = LowestZIndexContentPicker)
-    }
-
-    object Dimensions {
-        val HorizontalPadding = 16.dp
     }
 }
 
@@ -330,17 +332,28 @@ private fun ContentScope.SingleShade(
         } else {
             null
         }
-    val notificationStackPadding = dimensionResource(id = R.dimen.notification_side_paddings_single)
 
-    val systemBarsWindowInsets = WindowInsets.systemBars
+    val shadeDimensions = if (Flags.unifiedShadeDimensions()) ShadeDimens.Notifications else null
+    val (startMargin, endMargin) =
+        if (shadeDimensions != null) {
+            with(shadeDimensions.margins) {
+                val layoutDirection = LocalLayoutDirection.current
+                calculateStartPadding(layoutDirection) to calculateEndPadding(layoutDirection)
+            }
+        } else {
+            val marginHorizontal = dimensionResource(R.dimen.notification_panel_margin_horizontal)
+            marginHorizontal to marginHorizontal
+        }
     val density = LocalDensity.current
-    val navBarHeight = { with(density) { systemBarsWindowInsets.getBottom(this).toDp() } }
-    val stackVerticalPaddingPx = {
-        with(density) { (notificationStackPadding + navBarHeight()).toPx() }.roundToInt()
+    val paddingTop =
+        shadeDimensions?.contentPaddingTop
+            ?: dimensionResource(id = R.dimen.notification_side_paddings_single)
+    val paddingBottom =
+        shadeDimensions?.contentPaddingBottom
+            ?: with(density) { WindowInsets.systemBars.getBottom(this).toDp() }
+    val stackVerticalPaddingsPx = {
+        with(density) { (paddingTop + paddingBottom).toPx() }.roundToInt()
     }
-
-    val shadeHorizontalPadding =
-        dimensionResource(id = R.dimen.notification_panel_margin_horizontal)
 
     val targetScrimCornerRadius = dimensionResource(R.dimen.notification_scrim_corner_radius)
     val animatedScrimCornerRadius by
@@ -416,8 +429,8 @@ private fun ContentScope.SingleShade(
             },
             mediaAndQqsHeader = {
                 val qqsLayoutPaddingBottom = 16.dp
-                val qsHorizontalMargin =
-                    shadeHorizontalPadding + dimensionResource(id = R.dimen.qs_horizontal_margin)
+                val qqsHorizontalMargin =
+                    startMargin + dimensionResource(id = R.dimen.qs_horizontal_margin)
                 val drawMediaInContainer by
                     remember(layoutState, notificationsPlaceholderViewModel) {
                         derivedStateOf {
@@ -439,7 +452,7 @@ private fun ContentScope.SingleShade(
                                 IntOffset(x = 0, y = down / 2)
                             }
                             .padding(bottom = qqsLayoutPaddingBottom)
-                            .padding(horizontal = qsHorizontalMargin),
+                            .padding(horizontal = qqsHorizontalMargin),
                     tiles =
                         @Composable {
                             // Because the ShadeScene is always composed, we need to manually tell
@@ -457,17 +470,15 @@ private fun ContentScope.SingleShade(
                                             with(density) { animatedScrimCornerRadius.toPx() }
                                         )
                                     }
-                                    // This no-op scrollable is added here for an odd reason.
-                                    // It's here plainly to "mark" this compose node as a
-                                    // "scrollable container" such that child elements within
-                                    // its sub-tree delay the appearance of their pressed
-                                    // visual indication. This is the background highlight
-                                    // and/or "ripple" effect that shows up when certain
-                                    // elements like buttons or QS tiles are pressed on.
-                                    // The delay is just long enough to make sure that the
-                                    // user has enough time to drag down on the shade scene
-                                    // but not so long that it makes the pressed elements
-                                    // feel unresponsive.
+                                    // This no-op scrollable is added here for an odd reason. It's
+                                    // here plainly to "mark" this compose node as a "scrollable
+                                    // container" such that child elements within its subtree delay
+                                    // the appearance of their pressed visual indication. This is
+                                    // the background highlight and/or "ripple" effect that shows up
+                                    // when certain elements like buttons or QS tiles are pressed
+                                    // on. The delay is just long enough to make sure that the user
+                                    // has enough time to drag down on the shade scene but not so
+                                    // long that it makes the pressed elements feel unresponsive.
                                     .noOpScrollable(orientation = Orientation.Vertical)
                             ) {
                                 val qqsViewModel =
@@ -652,18 +663,18 @@ private fun ContentScope.SingleShade(
                     jankMonitor = jankMonitor,
                     shouldContentFillMaxSize = true,
                     shouldScrimBackgroundFillMaxHeight = true,
-                    stackTopPadding = notificationStackPadding,
-                    stackBottomPadding = navBarHeight,
+                    stackTopPadding = paddingTop,
+                    stackBottomPadding = { paddingBottom },
                     contentScrollState = scrollState,
                     scrollingContentOverscrollEffect = scrollingContentOverscrollEffect,
                     shortContentOverscrollEffect = shortContentOverscrollEffect,
-                    modifier = Modifier.padding(horizontal = shadeHorizontalPadding),
+                    modifier = Modifier.padding(start = startMargin, end = endMargin),
                     allowSwipeToExpandChildren = isScrimAtRest,
                     animatedScrimCornerRadius = { animatedScrimCornerRadius },
                     scrollableContent = {
                         Box(
                             Modifier.onSizeChanged { size ->
-                                onContentHeightChanged(size.height + stackVerticalPaddingPx())
+                                onContentHeightChanged(size.height + stackVerticalPaddingsPx())
                             }
                         ) {
                             StackPlaceholder(
@@ -688,7 +699,7 @@ private fun ContentScope.SingleShade(
                                 tag = "$tag.Single",
                                 stackScrollView = notificationStackScrollView,
                                 viewModel = notificationsPlaceholderViewModel,
-                                modifier = Modifier.padding(top = notificationStackPadding),
+                                modifier = Modifier.padding(top = paddingTop),
                             )
 
                             if (NotificationRulesUi.isEnabled) {
@@ -712,10 +723,10 @@ private fun ContentScope.SingleShade(
                 }
             },
         )
-        Box(
+        Spacer(
             modifier =
                 Modifier.align(Alignment.BottomCenter)
-                    .height { navBarHeight().roundToPx() }
+                    .height(paddingBottom)
                     // Intercepts touches, prevents the scrollable container behind from scrolling.
                     .clickable(interactionSource = null, indication = null) { /* do nothing */ }
                     .semantics { hideFromAccessibility() }
@@ -779,7 +790,6 @@ private fun ContentScope.SplitShade(
     shadeSession: SaveableSession,
     jankMonitor: InteractionJankMonitor,
 ) {
-
     val lifecycleOwner = LocalLifecycleOwner.current
     val footerActionsViewModel =
         remember(lifecycleOwner, viewModel) { viewModel.getFooterActionsViewModel(lifecycleOwner) }
@@ -792,6 +802,8 @@ private fun ContentScope.SplitShade(
     val notificationStackPadding = dimensionResource(id = R.dimen.notification_side_paddings_split)
     val navBarBottomHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
+    val qsDimensions = if (Flags.unifiedShadeDimensions()) ShadeDimens.QuickSettings else null
+    val notifsDimensions = if (Flags.unifiedShadeDimensions()) ShadeDimens.Notifications else null
     val brightnessMirrorShowing = qsContainerViewModel.brightnessSliderViewModel.showMirror
 
     val contentAlpha by
@@ -848,7 +860,9 @@ private fun ContentScope.SplitShade(
                                 translationX = viewModel.unfoldTranslationXForStartSide
                             }
                             .fillMaxSize()
-                            .padding(bottom = navBarBottomHeight)
+                            .padding(
+                                bottom = qsDimensions?.contentPaddingBottom ?: navBarBottomHeight
+                            )
                 ) {
                     if (viewModel.isQsEnabled) {
                         val sceneState =
@@ -945,7 +959,12 @@ private fun ContentScope.SplitShade(
                                         Modifier.testTag("edit_mode_scene")
                                             .padding(
                                                 horizontal =
-                                                    QuickSettingsShade.Dimensions.HorizontalPadding
+                                                    qsDimensions?.contentPaddingHorizontal
+                                                        ?: dimensionResource(
+                                                            id =
+                                                                R.dimen
+                                                                    .overlay_qs_layout_horizontal_padding
+                                                        )
                                             ),
                                     )
                                 }
@@ -953,14 +972,18 @@ private fun ContentScope.SplitShade(
                         }
                     }
                 }
+
                 ScrollingNotificationPanel(
                     tag = "$tag.Split",
                     shadeSession = shadeSession,
                     stackScrollView = notificationStackScrollView,
                     viewModel = notificationsPlaceholderViewModel,
                     jankMonitor = jankMonitor,
-                    stackTopPadding = notificationStackPadding,
-                    stackBottomPadding = { notificationStackPadding },
+                    stackTopPadding =
+                        notifsDimensions?.contentPaddingTop ?: notificationStackPadding,
+                    stackBottomPadding = {
+                        notifsDimensions?.contentPaddingBottom ?: notificationStackPadding
+                    },
                     shouldFillMaxHeight = true,
                     useVerticalOverscrollEffect = false,
                     modifier =
@@ -968,8 +991,15 @@ private fun ContentScope.SplitShade(
                             .fillMaxHeight()
                             .padding(
                                 end =
-                                    dimensionResource(R.dimen.notification_panel_margin_horizontal),
-                                bottom = navBarBottomHeight,
+                                    notifsDimensions
+                                        ?.margins
+                                        ?.calculateEndPadding(LocalLayoutDirection.current)
+                                        ?: dimensionResource(
+                                            id = R.dimen.notification_panel_margin_horizontal
+                                        ),
+                                bottom =
+                                    notifsDimensions?.margins?.calculateBottomPadding()
+                                        ?: navBarBottomHeight,
                             ),
                     scrollableContent = {
                         StackPlaceholder(
@@ -993,7 +1023,12 @@ private fun ContentScope.SplitShade(
                                 tag = "$tag.Split",
                                 stackScrollView = notificationStackScrollView,
                                 viewModel = notificationsPlaceholderViewModel,
-                                modifier = Modifier.padding(top = notificationStackPadding),
+                                modifier =
+                                    Modifier.padding(
+                                        top =
+                                            notifsDimensions?.contentPaddingTop
+                                                ?: notificationStackPadding
+                                    ),
                             )
 
                             if (NotificationRulesUi.isEnabled) {

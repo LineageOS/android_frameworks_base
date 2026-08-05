@@ -84,7 +84,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
             setupMediaOnLockscreenTest()
             enableSingleShade()
 
-            composeTestRule.setContent { sceneContainerForMediaTesting() }
+            composeTestRule.setContent { SceneContainerForMediaTesting() }
             runCurrent()
             composeTestRule.waitForIdle()
 
@@ -105,7 +105,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
             enableSingleShade()
             fakeSettings.putBool(Settings.Secure.MEDIA_CONTROLS_LOCK_SCREEN, false)
 
-            composeTestRule.setContent { sceneContainerForMediaTesting() }
+            composeTestRule.setContent { SceneContainerForMediaTesting() }
             runCurrent()
             composeTestRule.waitForIdle()
 
@@ -122,7 +122,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
             setupMediaOnLockscreenTest()
             enableSingleShade()
 
-            composeTestRule.setContent { sceneContainerForMediaTesting() }
+            composeTestRule.setContent { SceneContainerForMediaTesting() }
             runCurrent()
             composeTestRule.waitForIdle()
 
@@ -165,7 +165,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
             setupMediaOnLockscreenTest()
             enableSingleShade()
 
-            composeTestRule.setContent { sceneContainerForMediaTesting() }
+            composeTestRule.setContent { SceneContainerForMediaTesting() }
             runCurrent()
 
             // Verify that the UMO shows on Shade.
@@ -192,7 +192,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
             setupMediaOnLockscreenTest(isUnlocked = true)
             enableSingleShade()
 
-            composeTestRule.setContent { sceneContainerForMediaTesting() }
+            composeTestRule.setContent { SceneContainerForMediaTesting() }
             runCurrent()
 
             // Verify that the UMO shows on Shade.
@@ -236,7 +236,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
             // Start in the unfolded state.
             enableSplitShade()
 
-            composeTestRule.setContent { sceneContainerForMediaTesting() }
+            composeTestRule.setContent { SceneContainerForMediaTesting() }
             runCurrent()
 
             // Verify that the UMO shows on Lockscreen.
@@ -292,7 +292,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
             // Start in the unfolded state.
             enableSplitShade()
 
-            composeTestRule.setContent { sceneContainerForMediaTesting() }
+            composeTestRule.setContent { SceneContainerForMediaTesting() }
             runCurrent()
 
             // Verify that the UMO shows on Lockscreen.
@@ -349,7 +349,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
             // Start in the unfolded state.
             enableSplitShade()
 
-            composeTestRule.setContent { sceneContainerForMediaTesting() }
+            composeTestRule.setContent { SceneContainerForMediaTesting() }
             runCurrent()
 
             // Verify that the UMO shows on Lockscreen.
@@ -401,7 +401,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
     }
 
     @Composable
-    private fun sceneContainerForMediaTesting() {
+    private fun SceneContainerForMediaTesting() {
         PlatformTheme {
             ObserveReadsRoot {
                 WithStatusIconContext(kosmos.tintedIconManagerFactory) {

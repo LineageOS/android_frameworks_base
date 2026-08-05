@@ -40,6 +40,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -75,14 +77,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.max
@@ -119,7 +124,7 @@ import com.android.systemui.privacy.ui.view.ComposeOngoingPrivacyChip
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.DualShadeEducationElement
 import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.scene.ui.composable.OverlayPanel
+import com.android.systemui.scene.ui.composable.ShadeDimens
 import com.android.systemui.shade.ui.composable.ShadeHeader.Values.ClockScale
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
 import com.android.systemui.statusbar.phone.StatusBarLocation
@@ -176,6 +181,11 @@ object ShadeHeader {
         val ChipMinimumHeight = 24.dp
         val ChipPaddingHorizontal = 6.dp
         val ChipPaddingVertical = 2.dp
+
+        val MinHorizontalPadding: Dp
+            @Composable
+            @ReadOnlyComposable
+            get() = maxOf(LocalScreenCornerRadius.current / 2f, 16.dp)
     }
 
     object Colors {
@@ -210,8 +220,7 @@ fun ContentScope.CollapsedShadeHeader(
     modifier: Modifier = Modifier,
 ) {
     val cutoutLocation = LocalDisplayCutout.current().location
-    val horizontalPadding =
-        max(LocalScreenCornerRadius.current / 2f, Shade.Dimensions.HorizontalPadding)
+    val horizontalPadding = ShadeHeader.Dimensions.MinHorizontalPadding
 
     val useExpandedTextFormat by
         remember(cutoutLocation) {
@@ -569,12 +578,26 @@ fun ContentScope.OverlayShadeHeader(
     showClock: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val horizontalPadding =
-        maxOf(
-            LocalScreenCornerRadius.current / 2f,
-            Shade.Dimensions.HorizontalPadding,
-            OverlayPanel.Dimensions.PanelMarginHorizontal,
-        )
+    val layoutDirection = LocalLayoutDirection.current
+    val minPadding = ShadeHeader.Dimensions.MinHorizontalPadding
+    val marginStart =
+        when {
+            !Flags.unifiedShadeDimensions() ->
+                dimensionResource(R.dimen.overlay_panel_margin_horizontal)
+            ShadeDimens.Notifications.horizontalAlignment == Alignment.Start ->
+                ShadeDimens.Notifications.margins.calculateStartPadding(layoutDirection)
+            // When both shades are end-aligned, their start margin is measured from the middle of
+            // the screen, so shouldn't be used here. Instead, assume the margin from the end of the
+            // screen should be symmetrical.
+            else -> ShadeDimens.QuickSettings.margins.calculateEndPadding(layoutDirection)
+        }.coerceAtLeast(minPadding)
+    val marginEnd =
+        if (Flags.unifiedShadeDimensions()) {
+                ShadeDimens.QuickSettings.margins.calculateEndPadding(layoutDirection)
+            } else {
+                dimensionResource(R.dimen.overlay_panel_margin_horizontal)
+            }
+            .coerceAtLeast(minPadding)
 
     // This layout assumes it is globally positioned at (0, 0) and is the same width as the screen.
     CutoutAwareShadeHeader(
@@ -588,7 +611,7 @@ fun ContentScope.OverlayShadeHeader(
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                     onClick = viewModel::onNotificationsChipClicked,
                     clickTargetModifier =
-                        Modifier.fillMaxHeight().padding(horizontal = horizontalPadding),
+                        Modifier.fillMaxHeight().padding(start = marginStart, end = minPadding),
                     modifier =
                         Modifier.bouncy(
                             isEnabled = viewModel.animateNotificationsChipBounce,
@@ -625,7 +648,7 @@ fun ContentScope.OverlayShadeHeader(
                     hoverBackgroundColor = quickSettingsHighlight.hoverBackgroundColor,
                     onClick = viewModel::onQuickSettingsChipClicked,
                     clickTargetModifier =
-                        Modifier.fillMaxHeight().padding(horizontal = horizontalPadding),
+                        Modifier.fillMaxHeight().padding(start = minPadding, end = marginEnd),
                     modifier =
                         Modifier.bouncy(
                             isEnabled = viewModel.animateSystemIconChipBounce,
@@ -655,9 +678,7 @@ fun ContentScope.OverlayShadeHeader(
                     )
                 }
                 if (!groupedPrivacyChip() && viewModel.isPrivacyChipVisible) {
-                    Box(
-                        modifier = Modifier.fillMaxHeight().padding(horizontal = horizontalPadding)
-                    ) {
+                    Box(modifier = Modifier.fillMaxHeight().padding(horizontal = minPadding)) {
                         PrivacyChip(
                             privacyList = viewModel.privacyItems,
                             onClick = viewModel::onPrivacyChipClicked,
