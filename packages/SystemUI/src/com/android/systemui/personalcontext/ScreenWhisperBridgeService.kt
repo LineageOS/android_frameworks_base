@@ -33,6 +33,7 @@ import android.service.personalcontext.insight.ScreenWhisperAutofillInsight
 import android.service.personalcontext.insight.ScreenWhisperInsight
 import android.util.Log
 import android.view.autofill.AutofillId
+import android.view.autofill.AutofillManager
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
@@ -55,6 +56,7 @@ class ScreenWhisperBridgeService
 @Inject
 constructor(
     private val agentIconInteractor: Optional<AgentIconInteractor>,
+    private val autofillManager: AutofillManager?,
     @Background private val bgDispatcher: CoroutineDispatcher,
 ) : Service() {
 
@@ -76,7 +78,15 @@ constructor(
             ) {
                 val serviceInsight = HintConversionUtils.toService(insight.contextInsight) ?: return
                 val details = extractDetails(serviceInsight) ?: return
-                publishToAgentIcon(details, insight, callback = null)
+                val clickAction = EventClickAction.Callback {
+                    autofillManager?.autofillRemoteApp(
+                        autofillId,
+                        details.title,
+                        activityToken,
+                        taskId,
+                    )
+                }
+                publishToAgentIcon(details, clickAction)
             }
 
             override fun showWhisper(
@@ -85,13 +95,19 @@ constructor(
             ) {
                 val serviceInsight = HintConversionUtils.toService(insight.contextInsight) ?: return
                 val details = extractDetails(serviceInsight) ?: return
-                publishToAgentIcon(details, insight, callback)
+                val clickAction = EventClickAction.Callback {
+                    try {
+                        callback.onWhisperClicked(insight)
+                    } catch (e: RemoteException) {
+                        Log.e(TAG, "Failed to send whisper click to renderer", e)
+                    }
+                }
+                publishToAgentIcon(details, clickAction)
             }
 
             private fun publishToAgentIcon(
                 details: ExtractedDetails,
-                insight: android.app.personalcontext.insight.ContextInsightWrapper,
-                callback: IScreenWhisperBridgeCallback?,
+                clickAction: EventClickAction? = null,
             ) {
                 val interactor = agentIconInteractor.orElse(null) ?: return
 
@@ -112,16 +128,6 @@ constructor(
                         leadingIcons = leadingIcons,
                         trailingIcons = emptyList(),
                     )
-
-                val clickAction = callback?.let { cb ->
-                    EventClickAction.Callback {
-                        try {
-                            cb.onWhisperClicked(insight)
-                        } catch (e: RemoteException) {
-                            Log.e(TAG, "Failed to send whisper click to renderer", e)
-                        }
-                    }
-                }
 
                 val event =
                     AgentContextualEventModel(
@@ -150,21 +156,33 @@ constructor(
             return null
         }
 
-        val targetInsight =
-            (contextInsight as? ScreenWhisperInsight)?.childInsight
-                ?: (contextInsight as? ScreenWhisperAutofillInsight)?.childInsight
-                ?: contextInsight
-
         val displayDetails =
-            (targetInsight as? DisplayInsight)?.details
-                ?: (targetInsight as? ActionableInsight)?.displayDetails
-                ?: (targetInsight as? PromptInsight)?.details
-                ?: return null
+            when (contextInsight) {
+                is ScreenWhisperAutofillInsight ->
+                    extractDisplayDetails(contextInsight.childInsight)
+                is ScreenWhisperInsight -> extractDisplayDetails(contextInsight.childInsight)
+                is DisplayInsight -> contextInsight.details
+                is ActionableInsight -> contextInsight.displayDetails
+                is PromptInsight -> contextInsight.details
+                else -> null
+            } ?: return null
 
-        val title = displayDetails.title?.toString() ?: return null
-        val icon = displayDetails.icon
-        val contentDescription = displayDetails.contentDescription?.toString()
-        return ExtractedDetails(title = title, icon = icon, contentDescription = contentDescription)
+        return ExtractedDetails(
+            title = displayDetails.title.toString(),
+            icon = displayDetails.icon,
+            contentDescription = displayDetails.contentDescription?.toString(),
+        )
+    }
+
+    private fun extractDisplayDetails(
+        childInsight: ContextInsight?
+    ): android.service.personalcontext.insight.InsightDisplayDetails? {
+        return when (childInsight) {
+            is DisplayInsight -> childInsight.details
+            is ActionableInsight -> childInsight.displayDetails
+            is PromptInsight -> childInsight.details
+            else -> null
+        }
     }
 
     companion object {
