@@ -32,6 +32,21 @@ package com.android.extensions.safetyevaluator {
     field public static final int ERROR_UNSPECIFIED = 0; // 0x0
   }
 
+  public abstract class SafetyEvaluatorScope {
+    ctor public SafetyEvaluatorScope();
+    method @MainThread public void onClose();
+    method @MainThread public abstract void onEvaluateEvent(@NonNull com.android.extensions.safetyevaluator.events.SafetyEvent, @NonNull android.os.CancellationSignal, @NonNull android.os.OutcomeReceiver<com.android.extensions.safetyevaluator.SafetyEvaluationResult, com.android.extensions.safetyevaluator.SafetyEvaluatorException>);
+    method @MainThread public void onOpen();
+  }
+
+  public abstract class SafetyEvaluatorService extends android.app.Service {
+    ctor public SafetyEvaluatorService();
+    method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
+    method @MainThread @NonNull public abstract com.android.extensions.safetyevaluator.SafetyEvaluatorScope onOpenScope();
+    field public static final String BIND_PERMISSION = "android.permission.BIND_SAFETY_EVALUATOR_SERVICE";
+    field public static final String SERVICE_INTERFACE = "com.android.extensions.safetyevaluator.SafetyEvaluatorService";
+  }
+
 }
 
 package com.android.extensions.safetyevaluator.events {
