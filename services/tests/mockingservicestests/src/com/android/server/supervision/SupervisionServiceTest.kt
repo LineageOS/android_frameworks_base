@@ -538,23 +538,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
-    fun setSupervisionEnabledForUser_clearsContentFilters() {
-        assertThat(service.isSupervisionEnabledForUser(USER_ID)).isFalse()
-        putSecureSetting(BROWSER_CONTENT_FILTERS_ENABLED, 1)
-        putSecureSetting(SEARCH_CONTENT_FILTERS_ENABLED, 1)
-
-        setSupervisionEnabledForUser(USER_ID, true)
-        assertThat(getSecureSetting(BROWSER_CONTENT_FILTERS_ENABLED)).isEqualTo(1)
-        assertThat(getSecureSetting(SEARCH_CONTENT_FILTERS_ENABLED)).isEqualTo(1)
-
-        setSupervisionEnabledForUser(USER_ID, false)
-        assertThat(getSecureSetting(BROWSER_CONTENT_FILTERS_ENABLED)).isEqualTo(-1)
-        assertThat(getSecureSetting(SEARCH_CONTENT_FILTERS_ENABLED)).isEqualTo(-1)
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
     fun setSupervisionEnabledForUser_permanentlyClearsContentFilters() {
         assertThat(service.isSupervisionEnabledForUser(USER_ID)).isFalse()
         putSecureSetting(BROWSER_CONTENT_FILTERS_ENABLED, 1)
@@ -680,25 +663,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
-    fun setSupervisionEnabledForUser_internal_clearsContentFilters() {
-        putSecureSetting(BROWSER_CONTENT_FILTERS_ENABLED, 1)
-        putSecureSetting(SEARCH_CONTENT_FILTERS_ENABLED, 0)
-        assertThat(service.isSupervisionEnabledForUser(USER_ID)).isFalse()
-
-        setSupervisionEnabledForUserInternal(USER_ID, true)
-        assertThat(service.isSupervisionEnabledForUser(USER_ID)).isTrue()
-        assertThat(getSecureSetting(BROWSER_CONTENT_FILTERS_ENABLED)).isEqualTo(1)
-        assertThat(getSecureSetting(SEARCH_CONTENT_FILTERS_ENABLED)).isEqualTo(0)
-
-        setSupervisionEnabledForUserInternal(USER_ID, false)
-        assertThat(service.isSupervisionEnabledForUser(USER_ID)).isFalse()
-        assertThat(getSecureSetting(BROWSER_CONTENT_FILTERS_ENABLED)).isEqualTo(-1)
-        assertThat(getSecureSetting(SEARCH_CONTENT_FILTERS_ENABLED)).isEqualTo(0)
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
     fun setSupervisionEnabledForUser_internal_permanentlyClearsContentFilters() {
         putSecureSetting(BROWSER_CONTENT_FILTERS_ENABLED, 1)
         putSecureSetting(SEARCH_CONTENT_FILTERS_ENABLED, 0)
@@ -780,7 +744,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
     fun createConfirmSupervisionCredentialsIntent_hasSupervisionAppApprovalActivity_returnsValidIntent() {
         val userId = context.getUserId()
         service.mInternal.setSupervisionEnabledForUser(userId, true)
@@ -1295,7 +1258,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
     fun canLaunchPinRecovery_noEmailAndAlternativeRecoveryMethods_returnsFalse() {
         setRoleHoldersAsUser(RoleManager.ROLE_SUPERVISION, UserHandle.of(USER_ID), listOf())
         assertThat(service.canLaunchPinRecovery(USER_ID)).isFalse()
@@ -1309,7 +1271,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
     fun canLaunchPinRecovery_hasVerifiedEmailButNoAlternativeRecoveryMethods_returnsTrue() {
         setRoleHoldersAsUser(RoleManager.ROLE_SUPERVISION, UserHandle.of(USER_ID), listOf())
         setSupervisionRecoveryInfo(state = STATE_VERIFIED)
@@ -1317,7 +1278,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
     fun canLaunchPinRecovery_noEmailButHasAlternativeRecoveryMethods_returnsTrue() {
         val supervisionPackage = "com.example.supervisionapp"
         setRoleHoldersAsUser(
@@ -1890,7 +1850,6 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
     fun onPullAtom_populatesData() {
         // Mock user info
         whenever(mockUserManagerInternal.getUserInfo(USER_ID))
