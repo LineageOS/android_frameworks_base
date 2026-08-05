@@ -438,13 +438,20 @@ public final class InsightSurfaceClientInfo implements Parcelable {
     /**
      * Called when a nested scroll has stopped on the embedded surface with the given velocity.
      *
+     * <p>May be called multiple times if axes are stopped separately, but will be called only
+     * once for each axis during a scroll.
+     *
+     * <p>Possible flag values are {@link android.view.View#SCROLL_AXIS_HORIZONTAL} or {@link
+     * android.view.View#SCROLL_AXIS_VERTICAL}.
+     *
+     * @param axes bitmask containing the axes in which the scroll has stopped
      * @param velocityX ending fling velocity in the X direction
      * @param velocityY ending fling velocity in the Y direction
      */
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
-    public void onScrollStop(float velocityX, float velocityY) {
+    public void onScrollStop(int axes, float velocityX, float velocityY) {
         try {
-            mClient.onScrollStop(velocityX, velocityY);
+            mClient.onScrollStop(axes, velocityX, velocityY);
         } catch (RemoteException e) {
             Log.e(TAG, "Error calling onScrollStop", e);
         }

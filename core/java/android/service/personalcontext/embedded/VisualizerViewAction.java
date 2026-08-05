@@ -20,7 +20,6 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SuppressLint;
 import android.app.PendingIntent;
 import android.app.personalcontext.understander.FeedbackRequest;
 import android.content.Context;
@@ -180,7 +179,7 @@ public final class VisualizerViewAction implements Parcelable {
      *
      * @see Builder#setShouldCloseSessionOnTriggered(boolean)
      */
-    public boolean getShouldCloseSessionOnTriggered() {
+    public boolean shouldCloseSessionOnTriggered() {
         return mShouldCloseSessionOnTriggered;
     }
 
@@ -260,29 +259,16 @@ public final class VisualizerViewAction implements Parcelable {
         private ContextInsight mEgressInsight = null;
         private ContextInsight mAttributionInsight = null;
         private FeedbackRequest mFeedbackRequest = null;
-        private boolean mShouldCloseSessionOnTriggered;
+        private boolean mShouldCloseSessionOnTriggered = false;
 
         /** If true, an action has been set on this builder already. */
         private boolean mActionSet = false;
 
         /**
-         * Creates a new {@link Builder} with the specified session closure behavior.
-         *
-         * @param shouldCloseSessionOnTriggered {@code true} if triggering this action should close
-         *     the visualization session.
-         * @see #setShouldCloseSessionOnTriggered(boolean)
-         */
-        public Builder(boolean shouldCloseSessionOnTriggered) {
-            mShouldCloseSessionOnTriggered = shouldCloseSessionOnTriggered;
-        }
-
-        /**
          * Creates a new {@link Builder} that defaults to not closing the visualization session on
          * trigger.
          */
-        public Builder() {
-            this(false);
-        }
+        public Builder() {}
 
         /**
          * Configures an action to egress an insight to the client app.
@@ -358,7 +344,6 @@ public final class VisualizerViewAction implements Parcelable {
          *
          * @return this {@link Builder} instance.
          */
-        @SuppressLint("MissingGetterMatchingBuilder")
         @NonNull
         public Builder setShouldCloseSessionOnTriggered(boolean shouldCloseSessionOnTriggered) {
             mShouldCloseSessionOnTriggered = shouldCloseSessionOnTriggered;

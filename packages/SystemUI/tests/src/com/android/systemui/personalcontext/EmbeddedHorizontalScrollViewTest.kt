@@ -70,7 +70,7 @@ class EmbeddedHorizontalScrollViewTest : SysuiTestCase() {
         verify(clientInfo).onScrollDelta(200f, 0f)
 
         sendEvent(MotionEvent.ACTION_UP, x = 300f, y = 100f)
-        verify(clientInfo).onScrollStop(0f, 0f)
+        verify(clientInfo).onScrollStop(View.SCROLL_AXIS_HORIZONTAL, 0f, 0f)
     }
 
     @Test
@@ -84,7 +84,7 @@ class EmbeddedHorizontalScrollViewTest : SysuiTestCase() {
         verify(clientInfo).onScrollDelta(0f, 200f)
 
         sendEvent(MotionEvent.ACTION_UP, x = 100f, y = 300f)
-        verify(clientInfo).onScrollStop(0f, 0f)
+        verify(clientInfo).onScrollStop(View.SCROLL_AXIS_VERTICAL, 0f, 0f)
     }
 
     @Test
@@ -99,7 +99,7 @@ class EmbeddedHorizontalScrollViewTest : SysuiTestCase() {
         verify(clientInfo, never()).onScrollDelta(200f, 200f)
 
         sendEvent(MotionEvent.ACTION_UP, x = 300f, y = 300f)
-        verify(clientInfo, never()).onScrollStop(0f, 0f)
+        verify(clientInfo, never()).onScrollStop(anyInt(), anyFloat(), anyFloat())
     }
 
     @Test
@@ -128,13 +128,14 @@ class EmbeddedHorizontalScrollViewTest : SysuiTestCase() {
     @Test
     fun dispatchTouchEvent_whenOnScrollStopThrowsException_doesNotCrash() {
         whenever(clientInfo.nestedScrollAxes).thenReturn(View.SCROLL_AXIS_HORIZONTAL)
-        whenever(clientInfo.onScrollStop(0f, 0f)).thenThrow(RuntimeException("Test"))
+        whenever(clientInfo.onScrollStop(View.SCROLL_AXIS_HORIZONTAL, 0f, 0f))
+            .thenThrow(RuntimeException("Test"))
 
         sendEvent(MotionEvent.ACTION_DOWN)
         sendEvent(MotionEvent.ACTION_MOVE, x = 300f, y = 100f)
         sendEvent(MotionEvent.ACTION_UP, x = 300f, y = 100f)
 
-        verify(clientInfo).onScrollStop(0f, 0f)
+        verify(clientInfo).onScrollStop(View.SCROLL_AXIS_HORIZONTAL, 0f, 0f)
     }
 
     private fun sendEvent(action: Int, x: Float = 100f, y: Float = 100f) {
@@ -154,7 +155,7 @@ class EmbeddedHorizontalScrollViewTest : SysuiTestCase() {
         verify(clientInfo).onScrollDelta(200f, 0f)
 
         sendEvent(MotionEvent.ACTION_CANCEL, x = 300f, y = 100f)
-        verify(clientInfo).onScrollStop(0f, 0f)
+        verify(clientInfo).onScrollStop(View.SCROLL_AXIS_HORIZONTAL, 0f, 0f)
     }
 
     @Test
@@ -206,6 +207,6 @@ class EmbeddedHorizontalScrollViewTest : SysuiTestCase() {
         sendEvent(MotionEvent.ACTION_UP, x = 100f, y = 100f)
 
         verify(clientInfo, never()).onScrollStart(anyInt())
-        verify(clientInfo, never()).onScrollStop(anyFloat(), anyFloat())
+        verify(clientInfo, never()).onScrollStop(anyInt(), anyFloat(), anyFloat())
     }
 }

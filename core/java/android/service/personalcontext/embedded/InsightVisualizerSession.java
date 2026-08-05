@@ -32,6 +32,7 @@ import android.widget.RemoteViews;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Set;
+import java.util.concurrent.Executor;
 
 /**
  * Interface representing an active interactive visualization session with a client application.
@@ -49,6 +50,9 @@ import java.util.Set;
  *
  * <p>This session is live from the time it was created until {@link #close} is called, after which
  * no more visualizations will be requested.
+ *
+ * <p>All calls on this session will be executed on the {@link Executor} configured via {@link
+ * ContextUnderstanderService#setExecutor}, or on the main looper by default.
  */
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public interface InsightVisualizerSession extends AutoCloseable {

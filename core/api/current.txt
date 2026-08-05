@@ -46134,14 +46134,13 @@ package android.service.personalcontext.embedded {
     method @Nullable public android.service.personalcontext.insight.ContextInsight getAttributionInsight();
     method @Nullable public android.service.personalcontext.insight.ContextInsight getEgressInsight();
     method @Nullable public android.app.personalcontext.understander.FeedbackRequest getFeedbackRequest();
-    method public boolean getShouldCloseSessionOnTriggered();
+    method public boolean shouldCloseSessionOnTriggered();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.embedded.VisualizerViewAction> CREATOR;
   }
 
   @FlaggedApi("android.service.personalcontext.public_apis") public static final class VisualizerViewAction.Builder {
     ctor public VisualizerViewAction.Builder();
-    ctor public VisualizerViewAction.Builder(boolean);
     method @NonNull public android.service.personalcontext.embedded.VisualizerViewAction build();
     method @NonNull public android.service.personalcontext.embedded.VisualizerViewAction.Builder setAttributionInsight(@NonNull android.service.personalcontext.insight.ContextInsight);
     method @NonNull public android.service.personalcontext.embedded.VisualizerViewAction.Builder setEgressInsight(@NonNull android.service.personalcontext.insight.ContextInsight);
