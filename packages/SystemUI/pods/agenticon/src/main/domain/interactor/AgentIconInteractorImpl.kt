@@ -42,6 +42,9 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import javax.inject.Inject
+import kotlin.time.Duration
+import kotlin.time.TimeSource
+import kotlin.time.measureTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -49,6 +52,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 
 @SysUISingleton
@@ -58,6 +62,7 @@ constructor(
     private val agentIconRepository: AgentIconRepository,
     private val iconSceneRepository: IconSceneRepository,
     private val shortWhisperSceneRepository: ShortWhisperSceneRepository,
+    private val timeSource: TimeSource,
     @Background private val backgroundScope: CoroutineScope,
     @Main private val mainDispatcher: CoroutineDispatcher,
     @AgentIconLog logBuffer: LogBuffer,
@@ -93,6 +98,9 @@ constructor(
     private var defaultState by agentIconRepository::defaultState
 
     private var whisperTimeoutJob by agentIconRepository::whisperTimeoutJob
+
+    private var queuedContextualEventElapsedTimeJob by
+        agentIconRepository::queuedContextualEventElapsedTimeJob
 
     private val isAgentIconSettingEnabled by agentIconRepository::isAgentIconSettingEnabled
 
@@ -205,6 +213,9 @@ constructor(
                 setAgentUpdateInternal(AgentUpdate(event))
             } catch (e: WhisperCancellationException) {
                 e.outcome
+            } catch (e: Exception) {
+                logger.e({ "Error when trying to publish $str1" }, e) { str1 = event.toString() }
+                throw e
             }
         return when (result) {
             is SetAgentTaskResultModel.Error -> false
@@ -226,20 +237,33 @@ constructor(
     private suspend fun processTaskEventAndState(
         event: EventModel<*>,
         state: AgentTaskStateModel?,
+        durationOverride: Duration? = null,
     ): SetAgentTaskResultModel {
         val isContextualEvent = event is AgentContextualEventModel
+        val isTaskWhisperActive =
+            shortWhisperSceneRepository.isShowingTaskWhisper == true &&
+                whisperTimeoutJob?.isActive == true
 
-        if (isContextualEvent && !(whisperTimeoutJob?.isCompleted ?: true)) {
-            // TODO(b/514310898): Enqueue screen whisper
-            return SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
+        if (isContextualEvent && isTaskWhisperActive) {
+            if (state != null) {
+                logger.e("State should be null with a contextual event")
+            }
+            queuedContextualEventElapsedTimeJob?.cancel()
+            return waitForTaskWhispersToBeCompletedAndResendContextualEvent(event)
+        }
+
+        if (isContextualEvent) {
+            queuedContextualEventElapsedTimeJob?.cancel()
+            queuedContextualEventElapsedTimeJob = null
         }
 
         val duration =
-            if (isContextualEvent) {
-                AgentIconInteractor.CONTEXTUAL_WHISPER_DURATION
-            } else {
-                AgentIconInteractor.TASK_WHISPER_DURATION
-            }
+            durationOverride
+                ?: if (isContextualEvent) {
+                    AgentIconInteractor.CONTEXTUAL_WHISPER_DURATION
+                } else {
+                    AgentIconInteractor.TASK_WHISPER_DURATION
+                }
         val timeout = duration.withWhisperTimeout()
 
         shortWhisperSceneRepository.setToEvent(event, timeout)
@@ -279,6 +303,57 @@ constructor(
 
         return withTimeoutOrNull(timeout) { whisperTimeoutJob?.await() }
             ?: SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
+    }
+
+    /**
+     * Creates a deferred job that will wait until all task whispers have been processed. Once that
+     * happens, it will trigger the contextual state to be processed for the remaining duration.
+     */
+    private suspend fun waitForTaskWhispersToBeCompletedAndResendContextualEvent(
+        event: AgentContextualEventModel
+    ): SetAgentTaskResultModel {
+        // Wait for all task events to complete, but don't wait more than the duration of the
+        // contextual whisper
+        val waitDeferred =
+            backgroundScope.async(mainDispatcher) {
+                withTimeout(AgentIconInteractor.CONTEXTUAL_WHISPER_DURATION) {
+                    timeSource.measureTime {
+                        var currentJob = whisperTimeoutJob
+                        while (
+                            currentJob != null &&
+                                shortWhisperSceneRepository.isShowingTaskWhisper == true
+                        ) {
+                            currentJob.join()
+
+                            val nextJob = whisperTimeoutJob
+                            if (nextJob === currentJob) {
+                                break
+                            }
+                            currentJob = nextJob
+                        }
+                    }
+                }
+            }
+        queuedContextualEventElapsedTimeJob = waitDeferred
+        val elapsed =
+            try {
+                waitDeferred.await()
+            } catch (e: CancellationException) {
+                null
+            }
+
+        if (elapsed == null) {
+            return SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
+        }
+        val remaining = AgentIconInteractor.CONTEXTUAL_WHISPER_DURATION - elapsed
+        logger.i({ "Contextual event showing with remaining time $long1 ms" }) {
+            long1 = remaining.inWholeMilliseconds
+        }
+        return if (remaining > Duration.ZERO) {
+            processTaskEventAndState(event = event, state = null, durationOverride = remaining)
+        } else {
+            SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
+        }
     }
 
     private fun processTaskStateOnly(state: AgentTaskStateModel?): SetAgentTaskResultModel {
@@ -345,6 +420,8 @@ constructor(
     }
 
     override fun clearAllCustomAgentState(reason: String) {
+        queuedContextualEventElapsedTimeJob?.cancel()
+        queuedContextualEventElapsedTimeJob = null
         clearWhisper()
 
         if (isAgentIconSettingEnabled && defaultState != null) {
