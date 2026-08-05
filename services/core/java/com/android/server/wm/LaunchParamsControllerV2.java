@@ -17,6 +17,10 @@
 package com.android.server.wm;
 
 import static android.app.WindowConfiguration.windowingModeToString;
+import static android.window.FallbackDisplayLaunchRuleData.FALLBACK_TOP_FOCUSED_OR_ROOT_DEFAULT_TDA;
+import static android.window.FallbackDisplayLaunchRuleData.FALLBACK_REAL_CALLING_PROCESS_TDA;
+import static android.window.FallbackDisplayLaunchRuleData.FALLBACK_TARGET_ACTIVITY_LAUNCHED_FROM_PROCESS_TDA;
+import static android.window.FallbackDisplayLaunchRuleData.FALLBACK_TARGET_ACTIVITY_PROCESS_TDA;
 import static android.window.PreferredDisplayLaunchRuleData.RESOLVER_ACTIVITY_OPTIONS_CALLER_DISPLAY_ID;
 import static android.window.PreferredDisplayLaunchRuleData.RESOLVER_ACTIVITY_OPTIONS_LAUNCH_DISPLAY_ID;
 import static android.window.PreferredDisplayLaunchRuleData.RESOLVER_ACTIVITY_OPTIONS_TDA_FEATURE_AND_DISPLAY_ID;
@@ -30,6 +34,7 @@ import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_TASKS_LAUN
 import static com.android.server.wm.DisplayLaunchRule.Result.STATUS_UNRESOLVED;
 
 import android.annotation.NonNull;
+import android.window.FallbackDisplayLaunchRuleData;
 import android.window.PreferredDisplayLaunchRuleData;
 
 import com.android.internal.protolog.ProtoLog;
@@ -65,8 +70,17 @@ class LaunchParamsControllerV2 {
                                         RESOLVER_ACTIVITY_OPTIONS_CALLER_DISPLAY_ID
                                 },
                                 true /* resolveAsFinal */
+                        )),
+                new FallbackDisplayLaunchRule(mService,
+                        new FallbackDisplayLaunchRuleData(
+                                new int[]{
+                                        FALLBACK_TARGET_ACTIVITY_LAUNCHED_FROM_PROCESS_TDA,
+                                        FALLBACK_TARGET_ACTIVITY_PROCESS_TDA,
+                                        FALLBACK_REAL_CALLING_PROCESS_TDA,
+                                        FALLBACK_TOP_FOCUSED_OR_ROOT_DEFAULT_TDA
+                                },
+                                true /* resolveAsFinal */
                         ))
-                // TODO(b/424359358): Register FallbackDisplayLaunchRule.
                 // TODO(b/424359358): Register projected mode rules in desktop mode.
         ));
     }

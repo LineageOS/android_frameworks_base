@@ -647,7 +647,7 @@ class LaunchParamsUtil {
     /**
      * Returns {@code true} if the given activity can be placed on the TaskDisplayArea.
      */
-    private static boolean canPlaceEntityOnDisplay(@Nullable TaskDisplayArea tda,
+    static boolean canPlaceEntityOnDisplay(@Nullable TaskDisplayArea tda,
             @Nullable ActivityRecord activity, @Nullable ActivityStarter.Request request,
             @NonNull ActivityTaskManagerService atms) {
         if (tda == null) {
