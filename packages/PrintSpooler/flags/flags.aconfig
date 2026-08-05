@@ -46,6 +46,16 @@ flag {
 }
 
 flag {
+    name: "fix_printing_to_pdf"
+    namespace: "printing"
+    description: "Fix printing landscape PDF in portrait orientation."
+    bug: "513375949"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "new_print_preview"
     namespace: "printing"
     description: "Use the new print preview activity."

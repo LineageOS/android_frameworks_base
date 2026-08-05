@@ -52,6 +52,13 @@ static struct {
     jfieldID bottom;
 } gRectClassInfo;
 
+static struct {
+    jfieldID left;
+    jfieldID top;
+    jfieldID right;
+    jfieldID bottom;
+} gRectCartClassInfo;
+
 static jint nativeRemovePage(JNIEnv* env, jclass thiz, jlong documentPtr, jint pageIndex) {
     FPDF_DOCUMENT document = reinterpret_cast<FPDF_DOCUMENT>(documentPtr);
 
@@ -158,6 +165,38 @@ static void nativeSetTransformAndClip(JNIEnv* env, jclass thiz, jlong documentPt
     FPDF_ClosePage(page);
 }
 
+static void nativeSetTransformAndClip2(JNIEnv* env, jclass thiz, jlong documentPtr, jint pageIndex,
+                                       jlong transformPtr, jint clipLeft, jint clipTop,
+                                       jint clipRight, jint clipBottom) {
+    FPDF_DOCUMENT document = reinterpret_cast<FPDF_DOCUMENT>(documentPtr);
+
+    FPDF_PAGE page = FPDF_LoadPage(document, pageIndex);
+    if (!page) {
+        jniThrowException(env, "java/lang/IllegalStateException", "cannot open page");
+        return;
+    }
+
+    const SkMatrix* matrix = reinterpret_cast<const SkMatrix*>(transformPtr);
+    SkScalar transformValues[6];
+    if (!matrix->asAffine(transformValues)) {
+        FPDF_ClosePage(page);
+        jniThrowException(env, "java/lang/IllegalArgumentException",
+                          "transform matrix has perspective. Only affine matrices are allowed.");
+        return;
+    }
+
+    FS_MATRIX transform = {
+            transformValues[SkMatrix::kAScaleX], transformValues[SkMatrix::kASkewY],
+            transformValues[SkMatrix::kASkewX],  transformValues[SkMatrix::kAScaleY],
+            transformValues[SkMatrix::kATransX], transformValues[SkMatrix::kATransY]};
+
+    FS_RECTF clip = {(float)clipLeft, (float)clipTop, (float)clipRight, (float)clipBottom};
+
+    FPDFPage_TransFormWithClip(page, &transform, &clip);
+
+    FPDF_ClosePage(page);
+}
+
 static void nativeGetPageSize(JNIEnv* env, jclass thiz, jlong documentPtr,
         jint pageIndex, jobject outSize) {
     FPDF_DOCUMENT document = reinterpret_cast<FPDF_DOCUMENT>(documentPtr);
@@ -183,6 +222,53 @@ static void nativeGetPageSize(JNIEnv* env, jclass thiz, jlong documentPtr,
     env->SetIntField(outSize, gPointClassInfo.y, height);
 
     FPDF_ClosePage(page);
+}
+
+static bool nativeGetPageBox2(JNIEnv* env, jclass thiz, jlong documentPtr, jint pageIndex,
+                              PageBox pageBox, jobject outBox) {
+    FPDF_DOCUMENT document = reinterpret_cast<FPDF_DOCUMENT>(documentPtr);
+
+    FPDF_PAGE page = FPDF_LoadPage(document, pageIndex);
+    if (!page) {
+        jniThrowException(env, "java/lang/IllegalStateException", "cannot open page");
+        return false;
+    }
+
+    float left;
+    float top;
+    float right;
+    float bottom;
+
+    const FPDF_BOOL success = (pageBox == PAGE_BOX_MEDIA)
+                                      ? FPDFPage_GetMediaBox(page, &left, &bottom, &right, &top)
+                                      : FPDFPage_GetCropBox(page, &left, &bottom, &right, &top);
+
+    FPDF_ClosePage(page);
+
+    if (!success) {
+        return false;
+    }
+
+    env->SetIntField(outBox, gRectCartClassInfo.left, (int)left);
+    env->SetIntField(outBox, gRectCartClassInfo.top, (int)top);
+    env->SetIntField(outBox, gRectCartClassInfo.right, (int)right);
+    env->SetIntField(outBox, gRectCartClassInfo.bottom, (int)bottom);
+
+    return true;
+}
+
+static jboolean nativeGetPageMediaBox2(JNIEnv* env, jclass thiz, jlong documentPtr, jint pageIndex,
+                                       jobject outMediaBox) {
+    const bool success =
+            nativeGetPageBox2(env, thiz, documentPtr, pageIndex, PAGE_BOX_MEDIA, outMediaBox);
+    return success ? JNI_TRUE : JNI_FALSE;
+}
+
+static jboolean nativeGetPageCropBox2(JNIEnv* env, jclass thiz, jlong documentPtr, jint pageIndex,
+                                      jobject outMediaBox) {
+    const bool success =
+            nativeGetPageBox2(env, thiz, documentPtr, pageIndex, PAGE_BOX_CROP, outMediaBox);
+    return success ? JNI_TRUE : JNI_FALSE;
 }
 
 static bool nativeGetPageBox(JNIEnv* env, jclass thiz, jlong documentPtr, jint pageIndex,
@@ -233,6 +319,35 @@ static jboolean nativeGetPageCropBox(JNIEnv* env, jclass thiz, jlong documentPtr
     return success ? JNI_TRUE : JNI_FALSE;
 }
 
+static void nativeSetPageBox2(JNIEnv* env, jclass thiz, jlong documentPtr, jint pageIndex,
+                              PageBox pageBox, jint left, jint top, jint right, jint bottom) {
+    FPDF_DOCUMENT document = reinterpret_cast<FPDF_DOCUMENT>(documentPtr);
+
+    FPDF_PAGE page = FPDF_LoadPage(document, pageIndex);
+    if (!page) {
+        jniThrowException(env, "java/lang/IllegalStateException", "cannot open page");
+        return;
+    }
+
+    if (pageBox == PAGE_BOX_MEDIA) {
+        FPDFPage_SetMediaBox(page, left, bottom, right, top);
+    } else {
+        FPDFPage_SetCropBox(page, left, bottom, right, top);
+    }
+
+    FPDF_ClosePage(page);
+}
+
+static void nativeSetPageMediaBox2(JNIEnv* env, jclass thiz, jlong documentPtr, jint pageIndex,
+                                   jint left, jint top, jint right, jint bottom) {
+    nativeSetPageBox2(env, thiz, documentPtr, pageIndex, PAGE_BOX_MEDIA, left, top, right, bottom);
+}
+
+static void nativeSetPageCropBox2(JNIEnv* env, jclass thiz, jlong documentPtr, jint pageIndex,
+                                  jint left, jint top, jint right, jint bottom) {
+    nativeSetPageBox2(env, thiz, documentPtr, pageIndex, PAGE_BOX_CROP, left, top, right, bottom);
+}
+
 static void nativeSetPageBox(JNIEnv* env, jclass thiz, jlong documentPtr, jint pageIndex,
         PageBox pageBox, jobject box) {
     FPDF_DOCUMENT document = reinterpret_cast<FPDF_DOCUMENT>(documentPtr);
@@ -269,19 +384,25 @@ static void nativeSetPageCropBox(JNIEnv* env, jclass thiz, jlong documentPtr, ji
 }
 
 static const JNINativeMethod gPdfEditor_Methods[] = {
-    {"nativeOpen", "(IJ)J", (void*) nativeOpen},
-    {"nativeClose", "(J)V", (void*) nativeClose},
-    {"nativeGetPageCount", "(J)I", (void*) nativeGetPageCount},
-    {"nativeRemovePage", "(JI)I", (void*) nativeRemovePage},
-    {"nativeWrite", "(JI)V", (void*) nativeWrite},
-    {"nativeSetTransformAndClip", "(JIJIIII)V", (void*) nativeSetTransformAndClip},
-    {"nativeGetPageSize", "(JILandroid/graphics/Point;)V", (void*) nativeGetPageSize},
-    {"nativeScaleForPrinting", "(J)Z", (void*) nativeScaleForPrinting},
-    {"nativeGetPageMediaBox", "(JILandroid/graphics/Rect;)Z", (void*) nativeGetPageMediaBox},
-    {"nativeSetPageMediaBox", "(JILandroid/graphics/Rect;)V", (void*) nativeSetPageMediaBox},
-    {"nativeGetPageCropBox", "(JILandroid/graphics/Rect;)Z", (void*) nativeGetPageCropBox},
-    {"nativeSetPageCropBox", "(JILandroid/graphics/Rect;)V", (void*) nativeSetPageCropBox}
-};
+        {"nativeOpen", "(IJ)J", (void*)nativeOpen},
+        {"nativeClose", "(J)V", (void*)nativeClose},
+        {"nativeGetPageCount", "(J)I", (void*)nativeGetPageCount},
+        {"nativeRemovePage", "(JI)I", (void*)nativeRemovePage},
+        {"nativeWrite", "(JI)V", (void*)nativeWrite},
+        {"nativeSetTransformAndClip", "(JIJIIII)V", (void*)nativeSetTransformAndClip},
+        {"nativeSetTransformAndClip2", "(JIJIIII)V", (void*)nativeSetTransformAndClip2},
+        {"nativeGetPageSize", "(JILandroid/graphics/Point;)V", (void*)nativeGetPageSize},
+        {"nativeScaleForPrinting", "(J)Z", (void*)nativeScaleForPrinting},
+        {"nativeGetPageMediaBox", "(JILandroid/graphics/Rect;)Z", (void*)nativeGetPageMediaBox},
+        {"nativeGetPageMediaBox2", "(JILandroid/graphics/pdf/RectCart;)Z",
+         (void*)nativeGetPageMediaBox2},
+        {"nativeSetPageMediaBox", "(JILandroid/graphics/Rect;)V", (void*)nativeSetPageMediaBox},
+        {"nativeSetPageMediaBox2", "(JIIIII)V", (void*)nativeSetPageMediaBox2},
+        {"nativeGetPageCropBox", "(JILandroid/graphics/Rect;)Z", (void*)nativeGetPageCropBox},
+        {"nativeGetPageCropBox2", "(JILandroid/graphics/pdf/RectCart;)Z",
+         (void*)nativeGetPageCropBox2},
+        {"nativeSetPageCropBox", "(JILandroid/graphics/Rect;)V", (void*)nativeSetPageCropBox},
+        {"nativeSetPageCropBox2", "(JIIIII)V", (void*)nativeSetPageCropBox2}};
 
 int register_android_graphics_pdf_PdfEditor(JNIEnv* env) {
     const int result = RegisterMethodsOrDie(
@@ -297,6 +418,12 @@ int register_android_graphics_pdf_PdfEditor(JNIEnv* env) {
     gRectClassInfo.top = GetFieldIDOrDie(env, rectClass, "top", "I");
     gRectClassInfo.right = GetFieldIDOrDie(env, rectClass, "right", "I");
     gRectClassInfo.bottom = GetFieldIDOrDie(env, rectClass, "bottom", "I");
+
+    jclass rectCartClass = FindClassOrDie(env, "android/graphics/pdf/RectCart");
+    gRectCartClassInfo.left = GetFieldIDOrDie(env, rectCartClass, "left", "I");
+    gRectCartClassInfo.top = GetFieldIDOrDie(env, rectCartClass, "top", "I");
+    gRectCartClassInfo.right = GetFieldIDOrDie(env, rectCartClass, "right", "I");
+    gRectCartClassInfo.bottom = GetFieldIDOrDie(env, rectCartClass, "bottom", "I");
 
     return result;
 };
