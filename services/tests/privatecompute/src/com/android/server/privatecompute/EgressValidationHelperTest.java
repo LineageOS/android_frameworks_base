@@ -201,7 +201,7 @@ public class EgressValidationHelperTest {
     public void testValidation_exhausted_auditDisabled_removesFromCache() {
         String sessionId = "exhausted_audit_disabled";
 
-        mInjector.setAuditModeEnabled(false);
+        mInjector.setAuditModeStatus(PccSandboxManager.STATUS_OFF);
 
         mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(1));
 
@@ -498,10 +498,10 @@ public class EgressValidationHelperTest {
     }
 
     @Test
-    public void testAuditing_auditModeDisabled_auditsWithoutHints() throws Exception {
-        mInjector.setAuditModeEnabled(false);
+    public void testAuditing_auditModeLimited_auditsWithoutHints() throws Exception {
+        mInjector.setAuditModeStatus(PccSandboxManager.STATUS_LIMITED);
 
-        String sessionId = "audit_disabled_session";
+        String sessionId = "audit_limited_session";
 
         List<ContextHint> hints = createSampleHints(5);
         mLocalService.streamHints(TEST_USER_ID, sessionId, hints);
@@ -527,6 +527,26 @@ public class EgressValidationHelperTest {
                 .isEqualTo(TEST_REQUEST_CONTENT);
 
         assertThat(bundle.containsKey(AuditLogBundleKeys.HINTS)).isFalse();
+    }
+
+    @Test
+    public void testAuditing_auditModeOff_doesNotAudit() throws Exception {
+        mInjector.setAuditModeStatus(PccSandboxManager.STATUS_OFF);
+
+        String sessionId = "audit_off_session";
+
+        List<ContextHint> hints = createSampleHints(5);
+        mLocalService.streamHints(TEST_USER_ID, sessionId, hints);
+
+        reset(mMockBackgroundExecutor);
+
+        AssistantQueryRequest mockRequest = createMockRequest(sessionId);
+        mLocalService.onEgressSuccess(
+                TEST_USER_ID, TEST_CALLING_UID, TEST_TARGET_UID,
+                TEST_SANDBOX_PACKAGE_NAME, mockRequest);
+
+        verify(mMockBackgroundExecutor, never()).execute(any());
+        verify(mMockPccManager, never()).writeToAuditLog(any(), any(), anyInt());
     }
 
     @Test
@@ -701,8 +721,11 @@ public class EgressValidationHelperTest {
             mPccManager = pccManager;
         }
 
-        void setAuditModeEnabled(boolean enabled) {
-            mAuditModeEnabled = enabled;
+        private int mAuditModeStatus = PccSandboxManager.STATUS_ALL;
+
+        void setAuditModeStatus(int status) {
+            mAuditModeStatus = status;
+            mAuditModeEnabled = (status == PccSandboxManager.STATUS_ALL);
         }
 
         @Override
@@ -712,7 +735,7 @@ public class EgressValidationHelperTest {
 
         @Override
         int getAuditModeStatus() {
-            return mAuditModeEnabled ? PccSandboxManager.STATUS_ALL : PccSandboxManager.STATUS_OFF;
+            return mAuditModeStatus;
         }
 
         void closeDatabase() {
