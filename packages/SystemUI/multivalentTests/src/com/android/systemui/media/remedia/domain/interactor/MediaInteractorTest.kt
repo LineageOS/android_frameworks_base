@@ -48,6 +48,7 @@ import com.android.systemui.scene.data.repository.Idle
 import com.android.systemui.scene.data.repository.Transition
 import com.android.systemui.scene.data.repository.setSceneTransition
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -75,196 +76,188 @@ class MediaInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun onUpdateIsGutsVisible_valueIsUpdatedVisible() =
-        kosmos.runTest {
-            assertThat(underTest.isGutsVisible).isFalse()
-            underTest.setIsGutsVisible(true)
+    fun onUpdateIsGutsVisible_valueIsUpdatedVisible() = kosmos.runTest {
+        assertThat(underTest.isGutsVisible).isFalse()
+        underTest.setIsGutsVisible(true)
 
-            assertThat(underTest.isGutsVisible).isTrue()
+        assertThat(underTest.isGutsVisible).isTrue()
 
-            underTest.setIsGutsVisible(false)
+        underTest.setIsGutsVisible(false)
 
-            assertThat(underTest.isGutsVisible).isFalse()
-        }
-
-    @Test
-    fun onUpdateSelectedIndex_valueIsUpdated() =
-        kosmos.runTest {
-            assertThat(underTest.currentCarouselIndex).isEqualTo(0)
-
-            underTest.storeCurrentCarouselIndex(1)
-
-            assertThat(underTest.currentCarouselIndex).isEqualTo(1)
-        }
+        assertThat(underTest.isGutsVisible).isFalse()
+    }
 
     @Test
-    fun reorderMedia_resetsIndex_resetsIsGutsVisible() =
-        kosmos.runTest {
-            underTest.reorderMedia()
+    fun onUpdateSelectedIndex_valueIsUpdated() = kosmos.runTest {
+        assertThat(underTest.currentCarouselIndex).isEqualTo(0)
 
-            assertThat(underTest.isGutsVisible).isFalse()
-            assertThat(underTest.currentCarouselIndex).isEqualTo(0)
-        }
+        underTest.storeCurrentCarouselIndex(1)
+
+        assertThat(underTest.currentCarouselIndex).isEqualTo(1)
+    }
+
+    @Test
+    fun reorderMedia_resetsIndex_resetsIsGutsVisible() = kosmos.runTest {
+        underTest.reorderMedia()
+
+        assertThat(underTest.isGutsVisible).isFalse()
+        assertThat(underTest.currentCarouselIndex).isEqualTo(0)
+    }
 
     @Test
     @EnableFlags(FLAG_MEDIA_OUTPUT_DIALOG_USE_DISPLAY_CONTEXT)
-    fun onOutputDeviceClick_showsOutputDialog() =
-        kosmos.runTest {
-            val packageName = "com.test.app"
-            val appUid = 12345
-            val token = MediaSession(context, "TEST").sessionToken
-            val mediaData =
-                kosmos.fakeActiveMediaData.copy(
-                    packageName = packageName,
-                    appUid = appUid,
-                    token = token,
-                    device = MediaDeviceData(name = "Test Device", icon = null, enabled = true),
-                )
-            kosmos.setFakeCurrentMediaData(listOf(mediaData))
+    fun onOutputDeviceClick_showsOutputDialog() = kosmos.runTest {
+        val packageName = "com.test.app"
+        val appUid = 12345
+        val token = MediaSession(context, "TEST").sessionToken
+        val mediaData =
+            kosmos.fakeActiveMediaData.copy(
+                packageName = packageName,
+                appUid = appUid,
+                token = token,
+                device = MediaDeviceData(name = "Test Device", icon = null, enabled = true),
+            )
+        kosmos.setFakeCurrentMediaData(listOf(mediaData))
 
-            val session = underTest.sessions[0]
-            session.outputDevice.onClick?.invoke(context, null)
+        val session = underTest.sessions[0]
+        session.outputDevice.onClick?.invoke(context, null)
 
-            verify(kosmos.mediaOutputDialogManager)
-                .createAndShowWithController(
-                    userHandle = UserHandle.getUserHandleForUid(appUid),
-                    packageName = packageName,
-                    aboveStatusBar = true,
-                    controller = null,
-                    dialogContext = context,
-                    token = token,
-                )
-        }
+        verify(kosmos.mediaOutputDialogManager)
+            .createAndShowWithController(
+                userHandle = UserHandle.getUserHandleForUid(appUid),
+                packageName = packageName,
+                aboveStatusBar = true,
+                controller = null,
+                dialogContext = context,
+                token = token,
+            )
+    }
 
     @Test
     @DisableFlags(FLAG_MEDIA_OUTPUT_DIALOG_USE_DISPLAY_CONTEXT)
-    fun onOutputDeviceClick_flagDisabled_showsOutputDialogWithoutContext() =
-        kosmos.runTest {
-            val packageName = "com.test.app"
-            val appUid = 12345
-            val token = MediaSession(context, "TEST").sessionToken
-            val mediaData =
-                kosmos.fakeActiveMediaData.copy(
-                    packageName = packageName,
-                    appUid = appUid,
-                    token = token,
-                    device = MediaDeviceData(name = "Test Device", icon = null, enabled = true),
-                )
-            kosmos.setFakeCurrentMediaData(listOf(mediaData))
+    fun onOutputDeviceClick_flagDisabled_showsOutputDialogWithoutContext() = kosmos.runTest {
+        val packageName = "com.test.app"
+        val appUid = 12345
+        val token = MediaSession(context, "TEST").sessionToken
+        val mediaData =
+            kosmos.fakeActiveMediaData.copy(
+                packageName = packageName,
+                appUid = appUid,
+                token = token,
+                device = MediaDeviceData(name = "Test Device", icon = null, enabled = true),
+            )
+        kosmos.setFakeCurrentMediaData(listOf(mediaData))
 
-            val session = underTest.sessions[0]
-            session.outputDevice.onClick?.invoke(context, null)
+        val session = underTest.sessions[0]
+        session.outputDevice.onClick?.invoke(context, null)
 
-            verify(kosmos.mediaOutputDialogManager)
-                .createAndShowWithController(
-                    userHandle = UserHandle.getUserHandleForUid(appUid),
-                    packageName = packageName,
-                    aboveStatusBar = true,
-                    controller = null,
-                    dialogContext = null,
-                    token = token,
-                )
-        }
-
-    @Test
-    fun disabledDevice_noOutputSwitcherClick() =
-        kosmos.runTest {
-            val mediaData =
-                kosmos.fakeActiveMediaData.copy(
-                    device = MediaDeviceData(name = "Test Device", icon = null, enabled = false)
-                )
-            kosmos.setFakeCurrentMediaData(listOf(mediaData))
-
-            val session = underTest.sessions[0]
-            session.outputDevice.onClick?.invoke(context, null)
-
-            verify(kosmos.mediaOutputDialogManager, never())
-                .createAndShowWithController(
-                    anyOrNull(),
-                    anyOrNull(),
-                    anyOrNull(),
-                    anyOrNull(),
-                    anyOrNull(),
-                    anyOrNull(),
-                    anyOrNull(),
-                    anyOrNull(),
-                    anyOrNull(),
-                )
-        }
+        verify(kosmos.mediaOutputDialogManager)
+            .createAndShowWithController(
+                userHandle = UserHandle.getUserHandleForUid(appUid),
+                packageName = packageName,
+                aboveStatusBar = true,
+                controller = null,
+                dialogContext = null,
+                token = token,
+            )
+    }
 
     @Test
-    fun onShadeScene_reorderingNotAllowed() =
-        kosmos.runTest {
-            kosmos.setSceneTransition(Idle(Scenes.Shade))
+    fun disabledDevice_noOutputSwitcherClick() = kosmos.runTest {
+        val mediaData =
+            kosmos.fakeActiveMediaData.copy(
+                device = MediaDeviceData(name = "Test Device", icon = null, enabled = false)
+            )
+        kosmos.setFakeCurrentMediaData(listOf(mediaData))
 
-            assertThat(repository.isReorderingAllowed).isFalse()
-        }
+        val session = underTest.sessions[0]
+        session.outputDevice.onClick?.invoke(context, null)
 
-    @Test
-    fun fromLockscreenToAod_reorderingAllowed() =
-        kosmos.runTest {
-            kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
-
-            assertThat(repository.isReorderingAllowed).isFalse()
-
-            transitionKeyguard(from = LOCKSCREEN, to = AOD)
-
-            assertThat(repository.isReorderingAllowed).isTrue()
-        }
-
-    @Test
-    fun fromGoneToShade_reorderingNotAllowed() =
-        kosmos.runTest {
-            kosmos.setSceneTransition(Idle(Scenes.Gone))
-
-            assertThat(repository.isReorderingAllowed).isTrue()
-
-            kosmos.setSceneTransition(Idle(Scenes.Shade))
-
-            assertThat(repository.isReorderingAllowed).isFalse()
-        }
+        verify(kosmos.mediaOutputDialogManager, never())
+            .createAndShowWithController(
+                anyOrNull(),
+                anyOrNull(),
+                anyOrNull(),
+                anyOrNull(),
+                anyOrNull(),
+                anyOrNull(),
+                anyOrNull(),
+                anyOrNull(),
+                anyOrNull(),
+            )
+    }
 
     @Test
-    fun fromShadeToGone_reorderingIsAllowed() =
-        kosmos.runTest {
-            kosmos.setSceneTransition(Idle(Scenes.Shade))
+    fun onShadeScene_reorderingNotAllowed() = kosmos.runTest {
+        enableSingleShade()
+        kosmos.setSceneTransition(Idle(Scenes.Shade))
 
-            assertThat(repository.isReorderingAllowed).isFalse()
-
-            kosmos.setSceneTransition(Idle(Scenes.Gone))
-
-            assertThat(repository.isReorderingAllowed).isTrue()
-        }
+        assertThat(repository.isReorderingAllowed).isFalse()
+    }
 
     @Test
-    fun fromShadeToQS_reorderingIsNotAllowed() =
-        kosmos.runTest {
-            kosmos.setSceneTransition(Idle(Scenes.Shade))
+    fun fromLockscreenToAod_reorderingAllowed() = kosmos.runTest {
+        kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
 
-            assertThat(repository.isReorderingAllowed).isFalse()
+        assertThat(repository.isReorderingAllowed).isFalse()
 
-            kosmos.setSceneTransition(Transition(Scenes.Shade, Scenes.QuickSettings))
+        transitionKeyguard(from = LOCKSCREEN, to = AOD)
 
-            assertThat(repository.isReorderingAllowed).isFalse()
-        }
+        assertThat(repository.isReorderingAllowed).isTrue()
+    }
 
     @Test
-    fun isAnimationAllowed() =
-        kosmos.runTest {
-            val isAnimationAllowed by collectLastValue(underTest.isAnimationAllowed)
+    fun fromGoneToShade_reorderingNotAllowed() = kosmos.runTest {
+        enableSingleShade()
+        kosmos.setSceneTransition(Idle(Scenes.Gone))
 
-            transitionKeyguard(from = LOCKSCREEN, to = AOD)
-            assertThat(isAnimationAllowed).isFalse()
+        assertThat(repository.isReorderingAllowed).isTrue()
 
-            transitionKeyguard(from = AOD, to = LOCKSCREEN)
-            assertThat(isAnimationAllowed).isTrue()
+        kosmos.setSceneTransition(Idle(Scenes.Shade))
 
-            transitionKeyguard(from = LOCKSCREEN, to = DOZING)
-            assertThat(isAnimationAllowed).isFalse()
+        assertThat(repository.isReorderingAllowed).isFalse()
+    }
 
-            transitionKeyguard(from = DOZING, to = LOCKSCREEN)
-            assertThat(isAnimationAllowed).isTrue()
-        }
+    @Test
+    fun fromShadeToGone_reorderingIsAllowed() = kosmos.runTest {
+        enableSingleShade()
+        kosmos.setSceneTransition(Idle(Scenes.Shade))
+
+        assertThat(repository.isReorderingAllowed).isFalse()
+
+        kosmos.setSceneTransition(Idle(Scenes.Gone))
+
+        assertThat(repository.isReorderingAllowed).isTrue()
+    }
+
+    @Test
+    fun fromShadeToQS_reorderingIsNotAllowed() = kosmos.runTest {
+        enableSingleShade()
+        kosmos.setSceneTransition(Idle(Scenes.Shade))
+
+        assertThat(repository.isReorderingAllowed).isFalse()
+
+        kosmos.setSceneTransition(Transition(Scenes.Shade, Scenes.QuickSettings))
+
+        assertThat(repository.isReorderingAllowed).isFalse()
+    }
+
+    @Test
+    fun isAnimationAllowed() = kosmos.runTest {
+        val isAnimationAllowed by collectLastValue(underTest.isAnimationAllowed)
+
+        transitionKeyguard(from = LOCKSCREEN, to = AOD)
+        assertThat(isAnimationAllowed).isFalse()
+
+        transitionKeyguard(from = AOD, to = LOCKSCREEN)
+        assertThat(isAnimationAllowed).isTrue()
+
+        transitionKeyguard(from = LOCKSCREEN, to = DOZING)
+        assertThat(isAnimationAllowed).isFalse()
+
+        transitionKeyguard(from = DOZING, to = LOCKSCREEN)
+        assertThat(isAnimationAllowed).isTrue()
+    }
 
     private suspend fun Kosmos.transitionKeyguard(from: KeyguardState, to: KeyguardState) {
         if (from == AOD || to == AOD) {
