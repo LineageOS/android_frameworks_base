@@ -139,7 +139,8 @@ public final class TvInputManager {
             VIDEO_UNAVAILABLE_REASON_CAS_NO_CARD, VIDEO_UNAVAILABLE_REASON_CAS_CARD_MUTE,
             VIDEO_UNAVAILABLE_REASON_CAS_CARD_INVALID, VIDEO_UNAVAILABLE_REASON_CAS_BLACKOUT,
             VIDEO_UNAVAILABLE_REASON_CAS_REBOOTING, VIDEO_UNAVAILABLE_REASON_CAS_UNKNOWN,
-            VIDEO_UNAVAILABLE_REASON_STOPPED, VIDEO_UNAVAILABLE_REASON_NO_VIDEO_NO_AUDIO})
+            VIDEO_UNAVAILABLE_REASON_STOPPED, VIDEO_UNAVAILABLE_REASON_NO_VIDEO_NO_AUDIO,
+            VIDEO_UNAVAILABLE_REASON_SCRAMBLED, VIDEO_UNAVAILABLE_REASON_NO_VIDEO})
     public @interface VideoUnavailableReason {}
 
     /** Indicates that this TV message contains watermarking data */
@@ -230,7 +231,7 @@ public final class TvInputManager {
             "android.media.tv.TvInputManager.raw_data";
 
     static final int VIDEO_UNAVAILABLE_REASON_START = 0;
-    static final int VIDEO_UNAVAILABLE_REASON_END = 18;
+    static final int VIDEO_UNAVAILABLE_REASON_END = 22;
 
     /**
      * Reason for {@link TvInputService.Session#notifyVideoUnavailable(int)} and
@@ -348,7 +349,7 @@ public final class TvInputManager {
      * {@link TvView.TvInputCallback#onVideoUnavailable(String, int)}: Video is unavailable because
      * of unknown CAS error.
      */
-    public static final int VIDEO_UNAVAILABLE_REASON_CAS_UNKNOWN = VIDEO_UNAVAILABLE_REASON_END;
+    public static final int VIDEO_UNAVAILABLE_REASON_CAS_UNKNOWN = 18;
 
     /**
      * Reason for {@link TvInputService.Session#notifyVideoUnavailable(int)} and
@@ -365,6 +366,24 @@ public final class TvInputManager {
      */
     @Hide
     public static final int VIDEO_UNAVAILABLE_REASON_NO_VIDEO_NO_AUDIO = 20;
+
+    /**
+     * Reason for {@link TvInputService.Session#notifyVideoUnavailable(int)} and
+     * {@link TvView.TvInputCallback#onVideoUnavailable(String, int)}: Video is unavailable because
+     * the channel is scrambled and cannot be decrypted.
+     *
+     */
+    @Hide
+    public static final int VIDEO_UNAVAILABLE_REASON_SCRAMBLED = 21;
+
+    /**
+     * Reason for {@link TvInputService.Session#notifyVideoUnavailable(int)} and
+     * {@link TvView.TvInputCallback#onVideoUnavailable(String, int)}: Video is unavailable because
+     * there is no video output even though the service contains a video stream.
+     *
+     */
+    @Hide
+    public static final int VIDEO_UNAVAILABLE_REASON_NO_VIDEO = VIDEO_UNAVAILABLE_REASON_END;
 
     @Hide
     @Retention(RetentionPolicy.SOURCE)
