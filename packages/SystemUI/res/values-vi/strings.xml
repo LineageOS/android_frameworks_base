@@ -79,7 +79,6 @@
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"Thay đổi ngôn ngữ"</string>
     <string name="hdmi_cec_set_menu_language_decline" msgid="7650721096558646011">"Giữ ngôn ngữ hiện tại"</string>
     <string name="share_wifi_button_text" msgid="1285273973812029240">"Chia sẻ Wi‑Fi"</string>
-    <string name="add_network_button_text" msgid="4046392140897987570">"Thêm mạng"</string>
     <string name="wifi_debugging_title" msgid="7300007687492186076">"Cho phép gỡ lỗi qua Wi-Fi trên mạng này?"</string>
     <string name="wifi_debugging_message" msgid="5461204211731802995">"Tên mạng (SSID)\n<xliff:g id="SSID_0">%1$s</xliff:g>\n\nĐịa chỉ Wi‑Fi (BSSID)\n<xliff:g id="BSSID_1">%2$s</xliff:g>"</string>
     <string name="wifi_debugging_always" msgid="2968383799517975155">"Luôn cho phép trên mạng này"</string>
@@ -1082,7 +1081,7 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"Báo lại sau <xliff:g id="TIME_AMOUNT">%1$s</xliff:g>"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# giờ}=2{# giờ}other{# giờ}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# phút}other{# phút}}"</string>
-    <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"để mở trình đơn giảm hạng"</string>
+    <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"mở trình đơn giảm hạng"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"Làm nổi bật thông báo có giới hạn thời gian từ <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"Trình tiết kiệm pin"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"Nút <xliff:g id="NAME">%1$s</xliff:g>"</string>
@@ -1519,6 +1518,8 @@
     <string name="controls_media_active_session" msgid="3146882316024153337">"Không thể ẩn phiên phát nội dung nghe nhìn hiện tại."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"Ẩn"</string>
     <string name="controls_media_settings_button" msgid="2655026936750090374">"Cài đặt nội dung nghe nhìn"</string>
+    <!-- no translation found for controls_media_playing_item_description_no_artist (7818195975843677755) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"Đang phát <xliff:g id="SONG_NAME">%1$s</xliff:g> của <xliff:g id="ARTIST_NAME">%2$s</xliff:g> trên <xliff:g id="APP_LABEL">%3$s</xliff:g>"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g>/<xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> đang chạy"</string>
@@ -1555,6 +1556,10 @@
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"Ứng dụng không xác định"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"Dừng truyền"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"Các thiết bị có sẵn để xuất âm thanh."</string>
+    <!-- no translation found for media_input_dialog_accessibility_title (3550797072128388384) -->
+    <skip />
+    <!-- no translation found for media_output_and_input_dialog_accessibility_title (5624231345766281467) -->
+    <skip />
     <string name="media_output_dialog_accessibility_seekbar" msgid="5332843993805568978">"Âm lượng"</string>
     <string name="media_output_dialog_volume_percentage" msgid="1613984910585111798">"<xliff:g id="PERCENTAGE">%1$d</xliff:g>%%"</string>
     <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"Để xem các thiết bị khác, bạn cần phải cấp quyền cho <xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g>"</string>
@@ -1704,12 +1709,9 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"Bạn có thể tạo tối đa %1$d lối tắt mở ứng dụng. Bạn có thể tạo thêm %2$d lối tắt.\nNhấn và giữ một lối tắt mở ứng dụng hiện có để thay đổi hoặc xoá."</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"Bạn đã đạt đến giới hạn tối đa là %1$d lối tắt mở ứng dụng. Trước tiên, hãy xoá một lối tắt mở ứng dụng hiện có.\nNhấn và giữ một lối tắt mở ứng dụng hiện có để thay đổi hoặc xoá."</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"Chọn ứng dụng"</string>
-    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
-    <skip />
+    <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"Xoá lối tắt?"</string>
+    <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"Bạn có chắc chắn muốn xoá \"%1$s\" không?"</string>
+    <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"Bạn có chắc chắn muốn xoá lối tắt này không?"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"Các ứng dụng ghi chú đã cài đặt có thể cho phép truy cập vào các ghi chú hiện có của bạn trên màn hình khoá"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"OK"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"Ghi chú trên màn hình khoá"</string>

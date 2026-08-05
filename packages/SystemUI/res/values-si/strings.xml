@@ -79,7 +79,6 @@
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"භාෂාව වෙනස් කරන්න"</string>
     <string name="hdmi_cec_set_menu_language_decline" msgid="7650721096558646011">"වත්මන් භාෂාව තබා ගන්න"</string>
     <string name="share_wifi_button_text" msgid="1285273973812029240">"Wi‑Fi බෙදා ගන්න"</string>
-    <string name="add_network_button_text" msgid="4046392140897987570">"ජාලය එක් කරන්න"</string>
     <string name="wifi_debugging_title" msgid="7300007687492186076">"මෙම ජාලයේ නොරැහැන් නිදොස්කරණය ඉඩ දෙන්නද?"</string>
     <string name="wifi_debugging_message" msgid="5461204211731802995">"ජාල නම (SSID)\n<xliff:g id="SSID_0">%1$s</xliff:g>\n\nWi‑Fi ලිපිනය (BSSID)\n<xliff:g id="BSSID_1">%2$s</xliff:g>"</string>
     <string name="wifi_debugging_always" msgid="2968383799517975155">"මෙම ජාලයේ සැමවිට ඉඩ දෙන්න"</string>
@@ -1082,7 +1081,7 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"<xliff:g id="TIME_AMOUNT">%1$s</xliff:g>ක් මදක් නතර කරන ලදී"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{පැය #ක්}=2{පැය #ක්}one{පැය #ක්}other{පැය #ක්}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{මිනිත්තු #ක්}one{මිනිත්තු #ක්}other{මිනිත්තු #ක්}}"</string>
-    <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"පහළ දැමීමේ මෙනුව විවෘත කිරීමට"</string>
+    <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"පහත දැමීමේ මෙනුව විවෘත කරන්න"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"<xliff:g id="APP_NAME">%1$s</xliff:g> වෙතින් කාලය සංවේදී දැනුම්දීම් උද්දීපනය කරන්න"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"බැටරි සුරැකුම"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"<xliff:g id="NAME">%1$s</xliff:g> බොත්තම"</string>
@@ -1519,6 +1518,8 @@
     <string name="controls_media_active_session" msgid="3146882316024153337">"වත්මන් මාධ්‍ය සැසිය සැඟවිය නොහැකිය."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"සඟවන්න"</string>
     <string name="controls_media_settings_button" msgid="2655026936750090374">"මාධ්‍ය සැකසීම්"</string>
+    <!-- no translation found for controls_media_playing_item_description_no_artist (7818195975843677755) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="ARTIST_NAME">%2$s</xliff:g>ගේ <xliff:g id="SONG_NAME">%1$s</xliff:g> ගීතය <xliff:g id="APP_LABEL">%3$s</xliff:g> වෙතින් ධාවනය වෙමින් පවතී"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="TOTAL_TIME">%2$s</xliff:g>කින් <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> ධාවනය වේ"</string>
@@ -1555,6 +1556,10 @@
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"නොදන්නා යෙදුම"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"විකාශය නවතන්න"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"ශ්‍රව්‍ය ප්‍රතිදානය සඳහා තිබෙන උපාංග."</string>
+    <!-- no translation found for media_input_dialog_accessibility_title (3550797072128388384) -->
+    <skip />
+    <!-- no translation found for media_output_and_input_dialog_accessibility_title (5624231345766281467) -->
+    <skip />
     <string name="media_output_dialog_accessibility_seekbar" msgid="5332843993805568978">"හඬ පරිමාව"</string>
     <string name="media_output_dialog_volume_percentage" msgid="1613984910585111798">"<xliff:g id="PERCENTAGE">%1$d</xliff:g>%%"</string>
     <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"තවත් උපාංග බැලීමට, ඔබට <xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g> සඳහා අවසර ලබා දීමට අවශ්‍ය විය හැක"</string>
@@ -1704,12 +1709,9 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"ඔබට යෙදුම් දියත් කිරීමේ කෙටිමං %1$dක් දක්වා තැනිය හැක. ඔබට තවත් කෙටිමං %2$dක් සෑදිය හැක.\nවින්‍යාස කිරීමට හෝ ඉවත් කිරීමට පවතින යෙදුම් දියත් කිරීමේ කෙටිමඟක් මත දිගු වේලාවක් ඔබා ගෙන සිටින්න."</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"ඔබ යෙදුම් දියත් කිරීමේ කෙටිමං %1$dක උපරිම සීමාවට ළඟා වී ඇත. කරුණාකර පවතින යෙදුම් දියත් කිරීමේ කෙටිමඟක් පළමුව මකන්න.\nවින්‍යාස කිරීමට හෝ ඉවත් කිරීමට පවතින යෙදුම් දියත් කිරීමේ කෙටිමඟක් මත දිගු වේලාවක් ඔබා ගෙන සිටින්න."</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"යෙදුම තෝරන්න"</string>
-    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
-    <skip />
+    <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"කෙටිමඟ මකන්න ද?"</string>
+    <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"ඔබට “%1$s” මැකීමට අවශ්‍ය බව විශ්වාසද?"</string>
+    <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"ඔබට මෙම කෙටිමඟ මැකීමට අවශ්‍ය බව විශ්වාස ද?"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"ස්ථාපිත සටහන් යෙදුම් අගුළු තිරයෙහි ඔබේ පවතින සටහන් වෙත ප්‍රවේශයට ඉඩ දිය හැක"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"හරි"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"අගුළු තිරයෙහි සටහන්"</string>

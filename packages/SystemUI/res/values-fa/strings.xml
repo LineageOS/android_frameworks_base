@@ -79,7 +79,6 @@
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"تغییر زبان"</string>
     <string name="hdmi_cec_set_menu_language_decline" msgid="7650721096558646011">"حفظ زبان فعلی"</string>
     <string name="share_wifi_button_text" msgid="1285273973812029240">"‏هم‌رسانی کردن Wi‑Fi"</string>
-    <string name="add_network_button_text" msgid="4046392140897987570">"افزودن شبکه"</string>
     <string name="wifi_debugging_title" msgid="7300007687492186076">"اشکال‌زدایی بی‌سیم در این شبکه مجاز شود؟"</string>
     <string name="wifi_debugging_message" msgid="5461204211731802995">"‏نام شبکه (SSID)\n<xliff:g id="SSID_0">%1$s</xliff:g>\n\nنشانی Wi‑Fi (BSSID)‎\n<xliff:g id="BSSID_1">%2$s</xliff:g>"</string>
     <string name="wifi_debugging_always" msgid="2968383799517975155">"در این شبکه همیشه اجازه دادن"</string>
@@ -1082,7 +1081,7 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"<xliff:g id="TIME_AMOUNT">%1$s</xliff:g> به تعویق افتاد"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# ساعت}=2{# ساعت}one{# ساعت}other{# ساعت}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# دقیقه}one{# دقیقه}other{# دقیقه}}"</string>
-    <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"برای باز کردن منو تنزل"</string>
+    <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"باز کردن منو تنزل"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"برجسته کردن اعلان‌های زمان‌محور از «<xliff:g id="APP_NAME">%1$s</xliff:g>»"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"بهینه‌سازی باتری"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"دکمه <xliff:g id="NAME">%1$s</xliff:g>"</string>
@@ -1388,7 +1387,7 @@
     <string name="slice_permission_text_2" msgid="6758906940360746983">"- می‌تواند در <xliff:g id="APP">%1$s</xliff:g> اقدام انجام دهد"</string>
     <string name="slice_permission_checkbox" msgid="4242888137592298523">"به <xliff:g id="APP">%1$s</xliff:g> اجازه داده شود تکه‌هایی از برنامه‌ها نشان دهد"</string>
     <string name="slice_permission_allow" msgid="6340449521277951123">"اجازه دادن"</string>
-    <string name="slice_permission_deny" msgid="6870256451658176895">"مجاز نبودن"</string>
+    <string name="slice_permission_deny" msgid="6870256451658176895">"رد کردن"</string>
     <string name="auto_saver_title" msgid="6873691178754086596">"برای زمان‌بندی «بهینه‌سازی باتری» تک‌ضرب بزنید"</string>
     <string name="auto_saver_text" msgid="3214960308353838764">"وقتی باتری روبه‌اتمام است، بهینه‌سازی باتری را روشن کنید"</string>
     <string name="no_auto_saver_action" msgid="7467924389609773835">"نه متشکرم"</string>
@@ -1519,6 +1518,8 @@
     <string name="controls_media_active_session" msgid="3146882316024153337">"جلسه رسانه کنونی نمی‌تواند پنهان شود."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"پنهان کردن"</string>
     <string name="controls_media_settings_button" msgid="2655026936750090374">"تنظیمات رسانه"</string>
+    <!-- no translation found for controls_media_playing_item_description_no_artist (7818195975843677755) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="SONG_NAME">%1$s</xliff:g> از <xliff:g id="ARTIST_NAME">%2$s</xliff:g> ازطریق <xliff:g id="APP_LABEL">%3$s</xliff:g> پخش می‌شود"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> از <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> درحال اجرا است"</string>
@@ -1555,6 +1556,10 @@
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"برنامه ناشناس"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"توقف پخش محتوا"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"دستگاه‌های دردسترس برای خروجی صوتی."</string>
+    <!-- no translation found for media_input_dialog_accessibility_title (3550797072128388384) -->
+    <skip />
+    <!-- no translation found for media_output_and_input_dialog_accessibility_title (5624231345766281467) -->
+    <skip />
     <string name="media_output_dialog_accessibility_seekbar" msgid="5332843993805568978">"میزان صدا"</string>
     <string name="media_output_dialog_volume_percentage" msgid="1613984910585111798">"‎%%<xliff:g id="PERCENTAGE">%1$d</xliff:g>"</string>
     <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"برای دیدن دستگاه‌های بیشتر، شاید لازم باشد به «<xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g>» اجازه‌ها را بدهید"</string>
@@ -1704,12 +1709,9 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"‏می‌توانید حداکثر %1$d میان‌بر فعال‌سازی برنامه ایجاد کنید. می‌توانید %2$d میان‌بر دیگر ایجاد کنید.\nبرای پیکربندی یا برداشتن هرکدام از میان‌برهای فعال‌سازی برنامه موجود، روی آن طولانی فشار دهید."</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"‏به حداکثر تعداد %1$d میان‌بر فعال‌سازی برنامه رسیده‌اید. لطفاً ابتدا یکی از میان‌برهای فعال‌سازی برنامه موجود را حذف کنید.\nبرای پیکربندی یا برداشتن هرکدام از میان‌برهای فعال‌سازی برنامه موجود، روی آن طولانی فشار دهید."</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"انتخاب برنامه"</string>
-    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
-    <skip />
+    <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"میان‌بر حذف شود؟"</string>
+    <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"‏مطمئنید می‌خواهید «%1$s» را حذف کنید؟"</string>
+    <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"مطمئنید می‌خواهید این میان‌بر را حذف کنید؟"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"برنامه‌های یادداشت نصب‌شده ممکن است دسترسی به یادداشت‌های موجودتان در صفحه قفل را مجاز کنند"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"تأیید"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"یادداشت‌ها در صفحه قفل"</string>
@@ -1750,14 +1752,14 @@
     <string name="set_default_notes_app_toast_content" msgid="2812374329662610753">"برنامه پیش‌فرض یادداشت را در «تنظیمات» تنظیم کنید"</string>
     <string name="install_app" msgid="5066668100199613936">"نصب برنامه"</string>
     <string name="dismissible_keyguard_swipe" msgid="8377597870094949432">"برای ادامه دادن، تند به‌بالا بکشید"</string>
-    <string name="connected_display_dialog_start_mirroring" msgid="6237895789920854982">"روی نمایشگر خارجی قرینه‌سازی شود؟"</string>
-    <string name="connected_display_dialog_dual_display_stop_warning" msgid="4174707498892447947">"نمایشگر داخلی شما قرینه‌سازی می‌شود. نمایشگر جلو خاموش می‌شود."</string>
-    <string name="mirror_display" msgid="2515262008898122928">"قرینه‌سازی نمایشگر"</string>
+    <string name="connected_display_dialog_start_mirroring" msgid="6237895789920854982">"روی نمایشگر خارجی آینه‌سازی شود؟"</string>
+    <string name="connected_display_dialog_dual_display_stop_warning" msgid="4174707498892447947">"نمایشگر داخلی شما آینه‌سازی می‌شود. نمایشگر جلو خاموش می‌شود."</string>
+    <string name="mirror_display" msgid="2515262008898122928">"آینه‌سازی نمایشگر"</string>
     <string name="dismiss_dialog" msgid="2195508495854675882">"بستن"</string>
     <string name="connected_display_dialog_title" msgid="307028192512988669">"اتصال به نمایشگر خارجی"</string>
     <string name="remember_choice" msgid="2063510191006325221">"دیگر نپرسیدن از من"</string>
     <string name="start_desktop_mode" msgid="5459815912537830841">"رایانه"</string>
-    <string name="start_mirroring" msgid="3611044878130481882">"قرینه‌سازی"</string>
+    <string name="start_mirroring" msgid="3611044878130481882">"آینه‌سازی"</string>
     <string name="connected_display_icon_desc" msgid="6373560639989971997">"نمایشگر متصل شد"</string>
     <string name="connected_display_connection_text" msgid="6787771675124372815">"متصل‌شده به نمایشگر خارجی"</string>
     <string name="connected_display_removal_text" msgid="8270253839172935318">"اتصال نمایشگر خارجی قطع شد"</string>
