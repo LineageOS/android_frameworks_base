@@ -1170,8 +1170,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                 taskId,
                 wct,
                 source,
-                /* remoteTransition= */ null,
-                /* targetTransition= */ null) == null) {
+                /* remoteTransition= */ null) == null) {
             mLatencyTracker.onActionCancel(
                     LatencyTracker.ACTION_DESKTOP_MODE_ENTER_APP_HANDLE_MENU);
         }
