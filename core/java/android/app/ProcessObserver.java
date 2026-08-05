@@ -17,6 +17,7 @@
 package android.app;
 
 import android.annotation.Hide;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Default implementation of {@link IProcessObserver} for which all methods are
@@ -24,6 +25,7 @@ import android.annotation.Hide;
  * handling.
  */
 @Hide
+@RavenwoodKeepWholeClass
 public abstract class ProcessObserver extends IProcessObserver.Stub {
     @Override
     public void onProcessStarted(int pid, int processUid, int packageUid,

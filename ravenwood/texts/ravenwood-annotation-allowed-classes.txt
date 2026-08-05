@@ -65,6 +65,7 @@ android.app.FullscreenRequestHandler
 android.app.Instrumentation
 android.app.LoadedApk
 android.app.LocaleConfig
+android.app.ProcessObserver
 android.app.PropertyInvalidatedCache
 android.app.QueuedWork
 android.app.ResourcesManager
