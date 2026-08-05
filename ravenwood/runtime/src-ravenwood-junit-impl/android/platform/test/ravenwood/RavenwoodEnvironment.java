@@ -358,7 +358,7 @@ public final class RavenwoodEnvironment {
         return mMaxBugreportsPerTest.get();
     }
 
-    private static final int DEFAULT_SLOW_TIMEOUT_SECONDS = 10;
+    private static final int DEFAULT_SLOW_TEST_BUGREPORT_TIMEOUT_SECONDS = 20;
 
     /**
      * If a test takes more time than this timeout, we'll dump all the thread stacks at this
@@ -369,12 +369,20 @@ public final class RavenwoodEnvironment {
      *
      * Returns 0 if the timeout should be disabled.
      */
-    public int getSlowTestTimeoutSeconds() {
+    public int getSlowTestBugreportTimeoutSeconds() {
         if (RavenwoodImplUtils.isDebuggerAttached()) {
             // If the debugger is attached, never do it.
             return 0;
         }
-        return getIntEnvVar("RAVENWOOD_SLOW_TIMEOUT_SECONDS", DEFAULT_SLOW_TIMEOUT_SECONDS);
+        var valSec = System.getProperty("android.ravenwood.prop.slow_test_bugreport_sec");
+        if (valSec != null && !valSec.isEmpty()) {
+            try {
+                return Integer.parseInt(valSec);
+            } catch (NumberFormatException ignore) {
+            }
+        }
+        return getIntEnvVar("RAVENWOOD_SLOW_TIMEOUT_SECONDS",
+                DEFAULT_SLOW_TEST_BUGREPORT_TIMEOUT_SECONDS);
     }
 
     private static final int DEFAULT_DIE_TIMEOUT_SECONDS = 60 * 60 * 1; // 1 hour
@@ -390,7 +398,45 @@ public final class RavenwoodEnvironment {
             // If the debugger is attached, never do it.
             return 0;
         }
+        var valSec = System.getProperty("android.ravenwood.prop.slow_test_die_sec");
+        if (valSec != null && !valSec.isEmpty()) {
+            try {
+                return Integer.parseInt(valSec);
+            } catch (NumberFormatException ignore) {
+            }
+        }
         return getIntEnvVar("RAVENWOOD_DIE_TIMEOUT_SECONDS", DEFAULT_DIE_TIMEOUT_SECONDS);
+    }
+
+    private static final int DEFAULT_SLOW_TEST_FAILURE_TIMEOUT_SECONDS = 5 * 60;
+
+    private final IntCache mSlowTestFailureTimeoutSeconds = IntCache.with(() -> {
+        var valSec = System.getProperty("android.ravenwood.prop.slow_test_sec");
+        if (valSec != null && !valSec.isEmpty()) {
+            try {
+                return Integer.parseInt(valSec);
+            } catch (NumberFormatException ignore) {
+            }
+        }
+        return getIntEnvVar("RAVENWOOD_SLOW_TEST_FAILURE_TIMEOUT_SECONDS",
+                DEFAULT_SLOW_TEST_FAILURE_TIMEOUT_SECONDS);
+    });
+
+    /**
+     *  If a test took longer than this threshold, we report the test as a failure.
+     *  Unlike the other timeouts
+     *  ({@link #getSlowTestBugreportTimeoutSeconds} and {@link #getDieTimeoutSeconds}),
+     *  which we use a BG thread to measure the timeout, we only run this check after each
+     *  test completes. So if there's a test that's taking really long time, we can't detect it,
+     *  and in the meantime, tradefed may detect a scoket timeout and report the whole test module
+     *  as a failure, which is not ideal because ATH won't show useful test result.
+     *
+     *  TODO: For the above reason, we may wan to detect it using a BG thrad too, but doing so
+     *  means we'd need to explicitly call JUnit test failure (and other) callbacks, so it may be
+     *  tricker.
+     */
+    public int getSlowTestFailureTimeoutSeconds() {
+        return mSlowTestFailureTimeoutSeconds.get();
     }
 
     /**

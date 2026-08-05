@@ -27,10 +27,12 @@ import android.util.Pair;
 
 import com.android.ravenwood.common.RavenwoodInternalUtils;
 
+import org.junit.AssumptionViolatedException;
 import org.junit.runner.Description;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -90,8 +92,36 @@ public final class RavenwoodRunnerState {
 
     /** Called when a test method finishes */
     public void exitTestMethod(Description description) {
+        exitTestMethod(description, 0, null);
+    }
+
+    /** Called when a test method finishes with timing and error context */
+    public void exitTestMethod(
+            Description description, long startTimeNanos, Throwable testThrowable) {
         RavenwoodBugreportManager.exitTestMethod(description);
         RavenwoodErrorHandler.exitTestMethod(description);
+
+        if (startTimeNanos > 0 && !(testThrowable instanceof AssumptionViolatedException)) {
+            long durationMillis = (System.nanoTime() - startTimeNanos) / 1_000_000;
+            int thresholdMillis = RavenwoodEnvironment.getInstance()
+                    .getSlowTestFailureTimeoutSeconds() * 1000;
+            if (durationMillis > thresholdMillis) {
+                double durationSec = durationMillis / 1000.0;
+                double thresholdSec = thresholdMillis / 1000.0;
+                String msg = String.format(Locale.US,
+                        "Test too slow! Test took %.1f seconds, "
+                                + "which is longer than the threshold %.1f seconds.",
+                        durationSec, thresholdSec);
+                if (testThrowable != null) {
+                    msg += " (FYI: The test failed with " + testThrowable + ")";
+                }
+                AssertionError slowError = new AssertionError(msg);
+                if (testThrowable != null) {
+                    slowError.addSuppressed(testThrowable);
+                }
+                throw slowError;
+            }
+        }
     }
 
     public void enterRavenwoodRule(RavenwoodRule rule) {

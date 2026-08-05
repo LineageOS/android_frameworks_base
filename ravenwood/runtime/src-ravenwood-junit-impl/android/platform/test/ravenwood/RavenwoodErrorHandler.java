@@ -161,10 +161,10 @@ public class RavenwoodErrorHandler {
     private static void scheduleTimeout() {
         cancelTimeout();
         var env = RavenwoodEnvironment.getInstance();
-        if (env.getSlowTestTimeoutSeconds() > 0) {
+        if (env.getSlowTestBugreportTimeoutSeconds() > 0) {
             sPendingSlowTimeout = sTimeoutExecutor.schedule(
                     RavenwoodErrorHandler::onTestSlowTimedOut,
-                    env.getSlowTestTimeoutSeconds(),
+                    env.getSlowTestBugreportTimeoutSeconds(),
                     TimeUnit.SECONDS);
         }
         if (env.getDieTimeoutSeconds() > 0) {
