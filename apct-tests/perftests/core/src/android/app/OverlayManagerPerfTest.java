@@ -20,6 +20,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.om.OverlayManager;
+import android.os.SystemClock;
 import android.perftests.utils.BenchmarkState;
 import android.perftests.utils.PerfStatusReporter;
 import android.perftests.utils.TestPackageInstaller;
@@ -139,7 +140,7 @@ public class OverlayManagerPerfTest {
                 assetsUpdated = true;
                 break;
             }
-            Thread.yield();
+            SystemClock.sleep(50);
         } while (System.nanoTime() < endTime);
         assertTrue("Failed to set state to " + enabled + " for overlays " + overlayPackages,
                 assetsUpdated);
