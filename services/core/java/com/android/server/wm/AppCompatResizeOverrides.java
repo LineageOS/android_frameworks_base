@@ -19,7 +19,6 @@ package com.android.server.wm;
 import static android.content.pm.ActivityInfo.FORCE_NON_RESIZE_APP;
 import static android.content.pm.ActivityInfo.FORCE_RESIZE_APP;
 import static android.content.pm.ActivityInfo.OVERRIDE_ENABLE_VIRTUAL_GAMEPAD;
-import static android.content.pm.ActivityInfo.PROPERTY_COMPAT_CONSOLIDATE_SIZE_CONFIG_CHANGES;
 import static android.view.WindowManager.PROPERTY_COMPAT_ALLOW_RESIZEABLE_ACTIVITY_OVERRIDES;
 import static android.view.WindowManager.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY;
 import static android.view.WindowManager.PROPERTY_COMPAT_ALLOW_VIRTUAL_GAMEPAD_OVERRIDE;
@@ -65,9 +64,6 @@ class AppCompatResizeOverrides {
     private final OptPropFactory.OptProp mAllowVirtualGamepadOverrideOptProp;
 
     @NonNull
-    private final OptPropFactory.OptProp mConsolidateSizeConfigChangesOptProp;
-
-    @NonNull
     private final BooleanSupplier mAllowRestrictedResizability;
 
     private final BooleanSupplier mEnableSizeOverrideForVirtualGamepad;
@@ -80,8 +76,6 @@ class AppCompatResizeOverrides {
                 PROPERTY_COMPAT_ALLOW_RESIZEABLE_ACTIVITY_OVERRIDES);
         mAllowVirtualGamepadOverrideOptProp = optPropBuilder.create(
                 PROPERTY_COMPAT_ALLOW_VIRTUAL_GAMEPAD_OVERRIDE);
-        mConsolidateSizeConfigChangesOptProp = optPropBuilder.create(
-                PROPERTY_COMPAT_CONSOLIDATE_SIZE_CONFIG_CHANGES);
         mAllowRestrictedResizability = AppCompatUtils.asLazy(() -> {
             if (mActivityRecord.info.applicationInfo.isChangeEnabled(
                     DISABLE_OPT_OUT_UNIVERSAL_RESIZABLE_BY_DEFAULT)) {
@@ -171,14 +165,6 @@ class AppCompatResizeOverrides {
     /** @see android.view.WindowManager#PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY */
     boolean allowRestrictedResizability() {
         return mAllowRestrictedResizability.getAsBoolean();
-    }
-
-    /**
-     * Returns true if the app explicitly opted out of size config changes consolidation via
-     * manifest property {@link ActivityInfo#PROPERTY_COMPAT_CONSOLIDATE_SIZE_CONFIG_CHANGES}.
-     */
-    boolean isConsolidateSizeConfigChangesOptOut() {
-        return mConsolidateSizeConfigChangesOptProp.isFalse();
     }
 
     public void dumpDebug(@NonNull ProtoOutputStream proto) {
