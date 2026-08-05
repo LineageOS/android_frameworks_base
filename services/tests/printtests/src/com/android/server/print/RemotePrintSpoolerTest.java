@@ -121,7 +121,7 @@ public class RemotePrintSpoolerTest {
         mClock = new OffsettableClock.Stopped();
         mTestLooper = new TestLooper();
         mHandler = new Handler(mTestLooper.getLooper());
-        mSpooler = new RemotePrintSpooler(mContext, 0, false, mMockCallbacks, mHandler, mClock);
+        mSpooler = new RemotePrintSpooler(mContext, 0, true, mMockCallbacks, mHandler, mClock);
     }
 
     @After
@@ -269,6 +269,20 @@ public class RemotePrintSpoolerTest {
         mTestLooper.dispatchAll();
 
         verify(mContext).unbindService(any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PRINT_SPOOLER_AUTO_UNBIND)
+    public void testAutoUnbind_whenActivePrintJobsExist_suppressesUnbind() throws Exception {
+        mSpooler.setHasActivePrintJobs(true);
+        mSpooler.getPrintJobInfos(null, 0, 0);
+
+        long extraDelay = RemotePrintSpooler.UNBIND_SPOOLER_DELAY_TIMEOUT + 1000;
+        mClock.fastForward(extraDelay);
+        mTestLooper.moveTimeForward(extraDelay);
+        mTestLooper.dispatchAll();
+
+        verify(mContext, never()).unbindService(any());
     }
 
     @Test
