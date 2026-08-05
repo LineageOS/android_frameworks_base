@@ -157,6 +157,9 @@ public class BackupManagerMonitorEventSender {
 
     public void sendAgentLoggingResults(PackageInfo pkg, List<DataTypeResult> results,
             @OperationType int operationType) {
+        if (results == null || results.isEmpty()) {
+            return;
+        }
         Bundle loggerResultsBundle = new Bundle();
         loggerResultsBundle.putParcelableList(
                 EXTRA_LOG_AGENT_LOGGING_RESULTS, results);
