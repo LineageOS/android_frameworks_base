@@ -228,7 +228,10 @@ class DesktopTasksTransitionObserverTest : ShellTestCase() {
 
         verify(mixedHandler)
             .addPendingMixedTransition(
-                DesktopMixedTransitionHandler.PendingMixedTransition.Close(mockTransition)
+                DesktopMixedTransitionHandler.PendingMixedTransition.Close(
+                    mockTransition,
+                    topTransparentTask.taskId,
+                )
             )
     }
 
@@ -358,7 +361,10 @@ class DesktopTasksTransitionObserverTest : ShellTestCase() {
 
         verify(mixedHandler, never())
             .addPendingMixedTransition(
-                DesktopMixedTransitionHandler.PendingMixedTransition.Close(mockTransition)
+                DesktopMixedTransitionHandler.PendingMixedTransition.Close(
+                    mockTransition,
+                    topTransparentTask.taskId,
+                )
             )
     }
 

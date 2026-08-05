@@ -36,12 +36,15 @@ import com.android.window.flags.Flags
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.suppliers.TransactionSupplier
+import com.android.wm.shell.dagger.DynamicOverride
 import com.android.wm.shell.dagger.WMSingleton
+import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.shared.animation.WindowAnimator
 import com.android.wm.shell.shared.animation.WindowAnimator.BoundsAnimationParams.AnimationTiming
 import com.android.wm.shell.shared.annotations.ShellAnimationThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.transition.Transitions
+import com.android.wm.shell.transition.Transitions.TRANSIT_HIDE_AND_REMOVE
 import javax.inject.Inject
 
 /** The [Transitions.TransitionHandler] that handles transitions for closing desktop mode tasks. */
@@ -55,6 +58,7 @@ constructor(
     private val transactionSupplier: TransactionSupplier,
     @param:ShellAnimationThread private val animHandler: Handler,
     private val displayController: DisplayController,
+    @param:DynamicOverride private val desksOrganizer: DesksOrganizer,
 ) : Transitions.TransitionHandler {
 
     private val runningAnimations = mutableMapOf<IBinder, List<Animator>>()
@@ -73,7 +77,9 @@ constructor(
         finishTransaction: Transaction,
         finishCallback: Transitions.TransitionFinishCallback,
     ): Boolean {
-        if (info.type != WindowManager.TRANSIT_CLOSE) return false
+        if (info.type != WindowManager.TRANSIT_CLOSE && info.type != TRANSIT_HIDE_AND_REMOVE) {
+            return false
+        }
         val animations = mutableListOf<Animator>()
         val onAnimFinish: (Animator) -> Unit = { animator ->
             mainExecutor.execute {
@@ -87,9 +93,10 @@ constructor(
                 }
             }
         }
-        val closingChanges = getCloseChanges(info.changes)
-        animations +=
-            closingChanges.map { createCloseAnimation(it, finishTransaction, onAnimFinish) }
+        val closingChanges = getCloseChanges(info.type, info.changes)
+        animations += closingChanges.mapNotNull {
+            createCloseAnimationIfNeeded(it, finishTransaction, onAnimFinish)
+        }
         if (animations.isEmpty()) return false
         closingChanges.forEach { change ->
             // BLAST requires non-empty startTransaction (b/513068420)
@@ -120,18 +127,30 @@ constructor(
         return true
     }
 
-    fun getCloseChanges(changes: List<TransitionInfo.Change>) =
-        changes.filter {
-            it.mode == WindowManager.TRANSIT_CLOSE &&
-                it.taskInfo?.windowingMode == WINDOWING_MODE_FREEFORM
-        }
+    fun getCloseChanges(transitType: Int, changes: List<TransitionInfo.Change>) = changes.filter {
+        isCloseChange(transitType, it) && it.taskInfo?.windowingMode == WINDOWING_MODE_FREEFORM
+    }
 
-    private fun createCloseAnimation(
+    private fun isCloseChange(transitType: Int, change: TransitionInfo.Change): Boolean {
+        if (change.mode == WindowManager.TRANSIT_CLOSE) {
+            return true
+        }
+        return Flags.desktopHideAndRemove() &&
+            transitType == TRANSIT_HIDE_AND_REMOVE &&
+            change.mode == WindowManager.TRANSIT_TO_BACK
+    }
+
+    private fun createCloseAnimationIfNeeded(
         change: TransitionInfo.Change,
         finishTransaction: Transaction,
         onAnimFinish: (Animator) -> Unit,
-    ): Animator {
+    ): Animator? {
         finishTransaction.hide(change.leash)
+        if (desksOrganizer.isDeskChange(change)) {
+            // There is no need to create an animation for desk deactivation when a task is closing.
+            // Just hide them at the end of everything.
+            return null
+        }
         return AnimatorSet().apply {
             if (Flags.newAppWindowAnimationsFullOpacity()) {
                 play(createBoundsCloseAnimation(change, fullOpacityBoundsAnimDef))

@@ -263,6 +263,25 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
     }
 
     @Test
+    fun onTransitionReady_hideAndRemoveTransition_doesNothingToToBack() {
+        testScope.runTest {
+            val info = mock<TransitionInfo>()
+            whenever(info.type).thenReturn(Transitions.TRANSIT_HIDE_AND_REMOVE)
+            val mockChange = mock<TransitionInfo.Change>()
+            val mockTaskInfo = createFreeformTask()
+            whenever(mockChange.taskInfo).thenReturn(mockTaskInfo)
+            whenever(mockChange.mode).thenReturn(TRANSIT_TO_BACK)
+            whenever(info.changes).thenReturn(listOf(mockChange))
+
+            transitionObserver.onTransitionReady(info)
+
+            verify(desksOrganizer, never())
+                .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo), any(), any())
+            verify(transitions, never()).startTransition(any(), any(), any())
+        }
+    }
+
+    @Test
     fun onTransitionReady_multipleOrphanFreeformTasks_maintainZOrder() {
         testScope.runTest {
             // Setup transition info changes with two freeform tasks.

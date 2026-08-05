@@ -89,6 +89,16 @@ flag {
 }
 
 flag {
+    name: "desktop_hide_and_remove"
+    namespace: "lse_desktop_experience"
+    description: "Introduces a new task removal path that hides the task first."
+    bug: "529573554"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "desktop_minimize_last_task_bugfix"
     namespace: "lse_desktop_experience"
     description: "Fixes a bug where minimizing the last task on a desk is not animated."
