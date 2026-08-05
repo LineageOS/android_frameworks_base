@@ -4496,6 +4496,7 @@
   <java-symbol type="bool" name="config_displayBlanksAfterDoze" />
   <java-symbol type="bool" name="config_displayBrightnessBucketsInDoze" />
   <java-symbol type="bool" name="config_displayColorFadeDisabled" />
+  <java-symbol type="string" name="config_brightnessCappingAccessPackage" />
   <java-symbol type="integer" name="config_colorFadeDejankFrames" />
   <java-symbol type="integer" name="config_storageManagerDaystoRetainDefault" />
   <java-symbol type="string" name="config_headlineFontFamily" />

@@ -6553,6 +6553,7 @@ public final class DisplayManagerService extends SystemService {
 
             final int callingUid = Binder.getCallingUid();
             AppOpsManager appOpsManager = mContext.getSystemService(AppOpsManager.class);
+            appOpsManager.checkPackage(callingUid, callingPackage);
             final int mode = appOpsManager.noteOp(AppOpsManager.OP_GET_USAGE_STATS,
                     callingUid, callingPackage);
             final boolean hasUsageStats;
@@ -6571,7 +6572,7 @@ public final class DisplayManagerService extends SystemService {
             try {
                 synchronized (mSyncRoot) {
                     return mDisplayPowerControllers.get(Display.DEFAULT_DISPLAY)
-                            .getBrightnessEvents(userId, hasUsageStats);
+                            .getBrightnessEvents(userId, hasUsageStats, callingPackage);
                 }
             } finally {
                 Binder.restoreCallingIdentity(token);

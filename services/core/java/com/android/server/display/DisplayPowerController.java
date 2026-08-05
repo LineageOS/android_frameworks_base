@@ -245,6 +245,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
     // The unique ID of the primary display device currently tied to this logical display
     private String mUniqueDisplayId;
     private String mPhysicalDisplayName;
+    private float mTrackedLastSliderPosition = PowerManager.BRIGHTNESS_INVALID_FLOAT;
 
     // Tracker for brightness changes.
     @Nullable
@@ -672,13 +673,21 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
      * @param userId         userId to fetch data for
      * @param includePackage if false will null out the package name in events
      */
-    @Nullable
     public ParceledListSlice<BrightnessChangeEvent> getBrightnessEvents(
             @UserIdInt int userId, boolean includePackage) {
+        return getBrightnessEvents(userId, includePackage, null);
+    }
+
+    @Nullable
+    public ParceledListSlice<BrightnessChangeEvent> getBrightnessEvents(
+            @UserIdInt int userId, boolean includePackage, String callingPackage) {
         if (mBrightnessTracker == null) {
             return null;
         }
-        return mBrightnessTracker.getEvents(userId, includePackage);
+        String allowedPackage = mContext.getString(
+                com.android.internal.R.string.config_brightnessCappingAccessPackage);
+        boolean isAllowed = allowedPackage != null && allowedPackage.equals(callingPackage);
+        return mBrightnessTracker.getEvents(userId, includePackage, isAllowed);
     }
 
     public void onSwitchUser(@UserIdInt int newUserId, int userSerial, float newBrightness) {
@@ -713,6 +722,7 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
             mAutomaticBrightnessController.resetShortTermModel();
         }
         mBrightnessClamperController.onUserSwitch();
+        mTrackedLastSliderPosition = PowerManager.BRIGHTNESS_INVALID_FLOAT;
         sendUpdatePowerState();
     }
 
@@ -2522,11 +2532,19 @@ final class DisplayPowerController implements AutomaticBrightnessController.Call
         final float powerFactor = mPowerRequest.lowPowerMode
                 ? mPowerRequest.screenLowPowerBrightnessFactor
                 : 1.0f;
+
+        float sliderCap = mBrightnessClamperController.getMaxBrightness();
+        float sliderPosition = brightness;
+        float lastSliderPosition = mTrackedLastSliderPosition;
+
         mBrightnessTracker.notifyBrightnessChanged(brightnessInNits, userInitiated,
                 powerFactor, wasShortTermModelActive,
                 mAutomaticBrightnessController.isDefaultConfig(), mUniqueDisplayId,
                 mAutomaticBrightnessController.getLastSensorValues(),
-                mAutomaticBrightnessController.getLastSensorTimestamps());
+                mAutomaticBrightnessController.getLastSensorTimestamps(),
+                sliderPosition, lastSliderPosition, sliderCap);
+
+        mTrackedLastSliderPosition = sliderPosition;
     }
 
     public void addDisplayBrightnessFollower(DisplayPowerController follower) {

@@ -2820,6 +2820,28 @@ public final class DisplayPowerControllerTest {
     }
 
     @Test
+    public void testGetBrightnessEvents_filtersAllowedCallingPackage() {
+        final String allowedPackage = "com.allowed.capping.package";
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.string.config_brightnessCappingAccessPackage,
+                allowedPackage);
+
+        mHolder = createDisplayPowerController(DISPLAY_ID, UNIQUE_ID);
+
+        // Allowed calling package
+        mHolder.dpc.getBrightnessEvents(0, true, allowedPackage);
+        verify(mBrightnessTrackerMock).getEvents(0, true, true);
+
+        // Disallowed calling package
+        mHolder.dpc.getBrightnessEvents(0, true, "com.disallowed.package");
+        verify(mBrightnessTrackerMock).getEvents(0, true, false);
+
+        // Null calling package
+        mHolder.dpc.getBrightnessEvents(0, true, null);
+        verify(mBrightnessTrackerMock, times(2)).getEvents(0, true, false);
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_MIN_BRIGHTNESS_OVERRIDE_ENABLED)
     public void testRampRateForCustomDuration_useRampAnimatorToCalculateRate() {
         long transitionDuration = 5000L;
