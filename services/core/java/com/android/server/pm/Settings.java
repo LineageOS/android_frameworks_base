@@ -6116,8 +6116,7 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
     void dumpGidsLPr(PrintWriter pw, String prefix, int[] gids) {
         if (!ArrayUtils.isEmpty(gids)) {
             pw.print(prefix);
-            pw.print("gids="); pw.println(
-                    PackageManagerServiceUtils.arrayToString(gids));
+            pw.print("gids="); pw.println(Arrays.toString(gids));
         }
     }
 
