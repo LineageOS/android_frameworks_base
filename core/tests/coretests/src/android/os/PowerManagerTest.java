@@ -610,6 +610,23 @@ public class PowerManagerTest {
     }
 
     @Test
+    public void testWakeLockZeroTimeout() throws Exception {
+        TestWakeLockEnv env = new TestWakeLockEnv();
+        PowerManager.WakeLock wl = createTestWakeLock(env,
+                PowerManager.PARTIAL_WAKE_LOCK, "testZeroTimeout");
+
+        // Acquire with 0ms timeout.
+        wl.acquire(0);
+        assertTrue(wl.isHeld());
+
+        // Wait for it to expire.
+        env.advanceTime(0);
+
+        // Verify it was released.
+        assertFalse(wl.isHeld());
+    }
+
+    @Test
     public void testWakeLockTimeoutReschedule() throws Exception {
         TestWakeLockEnv env = new TestWakeLockEnv();
         PowerManager.WakeLock wl = createTestWakeLock(env,
