@@ -151,7 +151,7 @@ public final class AutoFillUI implements AutofillUiPresenter {
      * Hides the fill UI.
      */
     @Override
-    public void hideFillUi(@NonNull PresenterCallback callback) {
+    public void hideFillDropdown(@NonNull PresenterCallback callback) {
         mHandler.post(() -> hideFillUiUiThread(callback, true));
     }
 
@@ -163,12 +163,12 @@ public final class AutoFillUI implements AutofillUiPresenter {
         mHandler.post(() -> hideFillDialogUiThread(callback));
     }
     /**
-     * Filters the options in the fill UI.
+     * Filters the options in the fill UI (dropdown).
      *
      * @param filterText The filter prefix.
      */
     @Override
-    public void filterFillUi(@Nullable String filterText, @NonNull PresenterCallback callback) {
+    public void setDropdownFilterText(@Nullable String filterText, @NonNull PresenterCallback callback) {
         mHandler.post(() -> {
             if (callback != mCallback) {
                 return;
@@ -198,7 +198,7 @@ public final class AutoFillUI implements AutofillUiPresenter {
      * @param maxInputLengthForAutofill max user input to provide suggestion
      */
     @Override
-    public void showFillUi(@NonNull AutofillId focusedId, @NonNull FillResponse response,
+    public void showFillDropdown(@NonNull AutofillId focusedId, @NonNull FillResponse response,
             @Nullable String filterText, @Nullable String servicePackageName,
             @NonNull ComponentName componentName, @NonNull CharSequence serviceLabel,
             @NonNull Drawable serviceIcon, @NonNull PresenterCallback callback,
@@ -206,8 +206,8 @@ public final class AutoFillUI implements AutofillUiPresenter {
             int maxInputLengthForAutofill) {
         if (sDebug) {
             final int size = filterText == null ? 0 : filterText.length();
-            Slogf.d(TAG, "showFillUi(): id=%s, filter=%d chars, displayId=%d", focusedId, size,
-                    context.getDisplayId());
+            Slogf.d(TAG, "showFillDropdown(): id=%s, filter=%d chars, displayId=%d",
+                    focusedId, size, context.getDisplayId());
         }
         final LogMaker log = Helper
                 .newLogMaker(MetricsEvent.AUTOFILL_FILL_UI, componentName, servicePackageName,
@@ -231,7 +231,7 @@ public final class AutoFillUI implements AutofillUiPresenter {
                     log.setType(MetricsEvent.TYPE_DETAIL);
                     hideFillUiUiThread(callback, true);
                     if (mCallback != null) {
-                        mCallback.authenticate(response.getRequestId(),
+                        mCallback.onAuthenticate(response.getRequestId(),
                                 AutofillManager.AUTHENTICATION_ID_DATASET_ID_UNDEFINED,
                                 response.getAuthentication(), response.getClientState(),
                                 UI_TYPE_MENU);
@@ -251,7 +251,7 @@ public final class AutoFillUI implements AutofillUiPresenter {
                     hideFillUiUiThread(callback, true);
                     if (mCallback != null) {
                         final int datasetIndex = response.getDatasets().indexOf(dataset);
-                        mCallback.fill(response.getRequestId(), datasetIndex,
+                        mCallback.onFill(response.getRequestId(), datasetIndex,
                                 dataset, UI_TYPE_MENU);
                     }
                 }
@@ -288,7 +288,7 @@ public final class AutoFillUI implements AutofillUiPresenter {
                 @Override
                 public void requestHideFillUiWhenDestroyed() {
                     if (mCallback != null) {
-                        mCallback.requestHideFillUiWhenDestroyed(focusedId);
+                        mCallback.requestHideFillDropdownWhenDestroyed(focusedId);
                     }
                 }
 
@@ -392,7 +392,7 @@ public final class AutoFillUI implements AutofillUiPresenter {
                                 mSaveEventLogger.maybeSetSaveButtonClicked(true);
                             }
                             hideSaveUiUiThread(callback);
-                            callback.save();
+                            callback.onSaveTriggered();
                             destroySaveUiUiThread(pendingSaveUi, true);
                         }
 
@@ -411,7 +411,7 @@ public final class AutoFillUI implements AutofillUiPresenter {
                                             + listener, e);
                                 }
                             }
-                            callback.cancelSave();
+                            callback.onSaveCancelled();
                             destroySaveUiUiThread(pendingSaveUi, true);
                         }
 
@@ -420,7 +420,7 @@ public final class AutoFillUI implements AutofillUiPresenter {
                             if (log.getType() == MetricsEvent.TYPE_UNKNOWN) {
                                 log.setType(MetricsEvent.TYPE_CLOSE);
 
-                                callback.cancelSave();
+                                callback.onSaveCancelled();
                             }
                             mMetricsLogger.write(log);
                             if (mSaveEventLogger != null) {
@@ -482,7 +482,7 @@ public final class AutoFillUI implements AutofillUiPresenter {
                             log(MetricsEvent.TYPE_DETAIL);
                             hideFillDialogUiThread(callback);
                             if (mCallback != null) {
-                                mCallback.authenticate(response.getRequestId(),
+                                mCallback.onAuthenticate(response.getRequestId(),
                                         AutofillManager.AUTHENTICATION_ID_DATASET_ID_UNDEFINED,
                                         response.getAuthentication(), response.getClientState(),
                                         UI_TYPE_DIALOG);
@@ -508,7 +508,7 @@ public final class AutoFillUI implements AutofillUiPresenter {
                             hideFillDialogUiThread(callback);
                             if (mCallback != null) {
                                 final int datasetIndex = response.getDatasets().indexOf(dataset);
-                                mCallback.fill(response.getRequestId(), datasetIndex, dataset,
+                                mCallback.onFill(response.getRequestId(), datasetIndex, dataset,
                                         UI_TYPE_DIALOG);
                             }
                         }
@@ -573,7 +573,7 @@ public final class AutoFillUI implements AutofillUiPresenter {
      * Hides all autofill UIs.
      */
     @Override
-    public void hideAll(@Nullable PresenterCallback callback) {
+    public void hideAllUi(@Nullable PresenterCallback callback) {
         mHandler.post(() -> hideAllUiThread(callback));
     }
 

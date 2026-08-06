@@ -232,7 +232,7 @@ public final class AutofillManagerService
                         }
                     }
                 } else {
-                    mPresenter.hideAll(null);
+                    mPresenter.hideAllUi(null);
                 }
             }
         }
@@ -635,7 +635,7 @@ public final class AutofillManagerService
         if (sSupportMultiUserMultiDisplay) {
             hideAutoFillUIForUser(from.getUserIdentifier());
         } else {
-            mPresenter.hideAll(null);
+            mPresenter.hideAllUi(null);
         }
     }
 
@@ -643,7 +643,7 @@ public final class AutofillManagerService
     private void hideAutoFillUIForUser(@UserIdInt int userId) {
         final AutofillUiPresenter presenter = mPresenters.get(userId);
         if (presenter != null) {
-            presenter.hideAll(null);
+            presenter.hideAllUi(null);
         }
     }
 
@@ -1297,7 +1297,7 @@ public final class AutofillManagerService
             if (sSupportMultiUserMultiDisplay) {
                 hideAutoFillUIForUser(userId);
             } else {
-                mPresenter.hideAll(null);
+                mPresenter.hideAllUi(null);
             }
             synchronized (mLock) {
                 final AutofillManagerServiceImpl service =

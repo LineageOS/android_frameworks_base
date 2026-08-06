@@ -78,19 +78,19 @@ public interface AutofillUiPresenter {
 
     /** Hides the fill UI (dropdown), keeping other UI intact. */
     @AnyThread
-    void hideFillUi(@NonNull PresenterCallback callback);
+    void hideFillDropdown(@NonNull PresenterCallback callback);
 
     /** Hides the fill dialog, keeping other UI intact. */
     @AnyThread
     void hideFillDialog(@NonNull PresenterCallback callback);
 
-    /** Filters the fill UI as the user types. */
+    /** Filters the fill UI (dropdown) as the user types. */
     @AnyThread
-    void filterFillUi(@Nullable String filterText, @NonNull PresenterCallback callback);
+    void setDropdownFilterText(@Nullable String filterText, @NonNull PresenterCallback callback);
 
     /** Shows the fill UI (dropdown). */
     @AnyThread
-    void showFillUi(@NonNull AutofillId focusedId, @NonNull FillResponse response,
+    void showFillDropdown(@NonNull AutofillId focusedId, @NonNull FillResponse response,
             @Nullable String filterText, @Nullable String servicePackageName,
             @NonNull ComponentName componentName, @NonNull CharSequence serviceLabel,
             @NonNull Drawable serviceIcon, @NonNull PresenterCallback callback,
@@ -121,7 +121,7 @@ public interface AutofillUiPresenter {
 
     /** Hides all active UI components (fill UI and Save UI) without destroying them. */
     @AnyThread
-    void hideAll(@Nullable PresenterCallback callback);
+    void hideAllUi(@Nullable PresenterCallback callback);
 
     /** Destroys all autofill UIs. */
     @AnyThread
@@ -150,21 +150,21 @@ public interface AutofillUiPresenter {
         // thread (android.ui); hence each is annotated @UiThread.
         /** Called when the user selects a dataset that must be authenticated before filling. */
         @UiThread
-        void authenticate(int requestId, int datasetIndex, @NonNull IntentSender intent,
+        void onAuthenticate(int requestId, int datasetIndex, @NonNull IntentSender intent,
                 @Nullable Bundle extras, int uiType);
 
         /** Called when the user selects a dataset to autofill the current fields. */
         @UiThread
-        void fill(int requestId, int datasetIndex, @NonNull Dataset dataset,
+        void onFill(int requestId, int datasetIndex, @NonNull Dataset dataset,
                 @FillEventHistory.Event.UiType int uiType);
 
         /** Called when the user accepts the Save UI (clicks "Save"). */
         @UiThread
-        void save();
+        void onSaveTriggered();
 
         /** Called when the user dismisses or cancels the Save UI. */
         @UiThread
-        void cancelSave();
+        void onSaveCancelled();
 
         /**
          * Requests attaching the dropdown fill UI window to the anchored view in the client app.
@@ -183,7 +183,7 @@ public interface AutofillUiPresenter {
          * UI-lifecycle event, not a session-lifecycle one.
          */
         @UiThread
-        void requestHideFillUiWhenDestroyed(AutofillId id);
+        void requestHideFillDropdownWhenDestroyed(AutofillId id);
 
         /** Requests starting the given intent sender and then finishing the session. */
         @UiThread
