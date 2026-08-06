@@ -1472,6 +1472,19 @@ public abstract class ActivityManagerInternal {
     public abstract void addCreatorToken(Intent intent, String creatorPackage);
 
     /**
+     * Add a creator token for all embedded intents (stored as extra) of the given intent.
+     *
+     * @param intent The given intent
+     * @param creatorPackage the package name of the creator app.
+     * @param alwaysStamp if true, always stamp the creator token even if the creator is same as
+     *                    target.
+     */
+    @Hide
+    public void addCreatorToken(Intent intent, String creatorPackage, boolean alwaysStamp) {
+        addCreatorToken(intent, creatorPackage);
+    }
+
+    /**
      * Returns whether {@code clientUid} has a service binding or provider client to
      * {@code uid}.
      *

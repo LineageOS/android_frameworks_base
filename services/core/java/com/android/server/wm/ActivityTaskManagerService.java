@@ -1393,7 +1393,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         PendingIntentRecord pir = (PendingIntentRecord) target;
 
         if (fillInIntent != null) {
-            mAmInternal.addCreatorToken(fillInIntent, pir.getPackageName());
+            mAmInternal.addCreatorToken(fillInIntent, pir.getPackageName(), true);
         }
 
         synchronized (mGlobalLock) {
