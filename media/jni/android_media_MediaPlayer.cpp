@@ -25,6 +25,7 @@
 #include <media/MediaPlayerInterface.h>
 #include <media/MediaMetricsItem.h>
 #include <media/stagefright/foundation/ByteUtils.h>  // for FOURCC definition
+#include <media/stagefright/MediaMetricsAParcel.h>
 #include <stdio.h>
 #include <assert.h>
 #include <limits.h>
@@ -708,14 +709,18 @@ android_media_MediaPlayer_native_getMetrics(JNIEnv *env, jobject thiz)
     int key = FOURCC('m','t','r','X');
     status_t status = mp->getParameter(key, &p);
     if (status != OK) {
-        ALOGD("getMetrics() failed: %d", status);
+        ALOGW("getMetrics() failed: %d", status);
         return (jobject) NULL;
     }
 
+    // build and return the Bundle
     std::unique_ptr<mediametrics::Item> item(mediametrics::Item::create());
-    item->readFromParcel(p);
+    status = MediaMetricsFromParcel(item.get(), &p);
+    if (status != OK) {
+        ALOGW("couldn't convert parcel");
+        return (jobject) NULL;
+    }
     jobject mybundle = MediaMetricsJNI::writeMetricsToBundle(env, item.get(), NULL);
-
     return mybundle;
 }
 
