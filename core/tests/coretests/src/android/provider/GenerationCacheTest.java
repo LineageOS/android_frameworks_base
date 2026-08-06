@@ -250,4 +250,41 @@ public class GenerationCacheTest {
             Assert.fail(sb.toString());
         }
     }
+
+    /**
+     * Regression test for b/542643077.
+     * Tests that registering a new tracker replaces an existing closed tracker.
+     */
+    @Test
+    public void testRegisterTracker_replacesClosedTracker() throws Exception {
+        GenerationCache<String, String> cache = new GenerationCache<>(key -> {});
+        String key = "key1";
+
+        try (MemoryIntArray array1 = new MemoryIntArray(1);
+             MemoryIntArray array2 = new MemoryIntArray(1)) {
+
+            array1.set(0, 100);
+            array2.set(0, 200);
+
+            // Register first tracker
+            cache.registerTracker(key, array1, 0);
+            Assert.assertEquals(100, cache.readLiveGeneration(key));
+
+            // Close the first array (mimics it being closed externally or by error)
+            array1.close();
+            // Note: Do NOT call cache.readLiveGeneration(key) here. Doing so would
+            // trigger the error handler and remove the tracker from the cache,
+            // making the subsequent registerTracker call trivially succeed without
+            // exercising the eviction logic we want to test.
+
+            // Register second tracker. It should replace the closed one.
+            cache.registerTracker(key, array2, 0);
+
+            // The new tracker should be active (read live generation returns 200)
+            Assert.assertEquals(200, cache.readLiveGeneration(key));
+            Assert.assertFalse(array2.isClosed());
+        } finally {
+            cache.clear();
+        }
+    }
 }

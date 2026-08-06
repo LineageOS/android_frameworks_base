@@ -123,7 +123,8 @@ public class GenerationCache<K, V> {
 
   /**
    * Registers a new generation tracker for the key. If a tracker is already registered,
-   * the pre-existing one is kept and the newly created one is destroyed.
+   * the pre-existing one is kept and the newly created one is destroyed, unless the
+   * pre-existing one is closed.
    *
    * <p>See "Interleaving Trackers" in class Javadoc for details on concurrent registration race
    * conditions.
@@ -140,12 +141,33 @@ public class GenerationCache<K, V> {
               mErrorHandler.accept(k);
             });
 
-    // Use putIfAbsent to avoid replacing a valid tracker that was concurrently
-    // registered by another thread. If a tracker is already registered, we keep
-    // the existing one and destroy the newly created one to prevent leaks.
-    GenerationTracker<K> oldTracker = mTrackers.putIfAbsent(key, newTracker);
-    if (oldTracker != null) {
-      newTracker.destroy();
+    while (true) {
+      GenerationTracker<K> oldTracker = mTrackers.get(key);
+
+      // If there is an existing tracker and it is still valid, we keep it and
+      // discard the new one to prevent leaks.
+      if (oldTracker != null && oldTracker.readCurrentGeneration() >= 0) {
+        newTracker.destroy();
+        break;
+      }
+
+      // If the existing tracker is invalid (closed), we attempt to remove it.
+      if (oldTracker != null) {
+        if (mTrackers.remove(key, oldTracker)) {
+          oldTracker.destroy();
+        }
+        // If removal failed, it means another thread concurrently modified it.
+        // Retry to check the new state.
+        continue;
+      }
+
+      // Try to register the new tracker.
+      oldTracker = mTrackers.putIfAbsent(key, newTracker);
+      if (oldTracker == null) {
+        break;
+      }
+      // If registration failed, another thread registered one concurrently.
+      // Retry to check if the new one is valid.
     }
   }
 
