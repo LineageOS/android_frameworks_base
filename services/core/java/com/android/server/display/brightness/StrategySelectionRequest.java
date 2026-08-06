@@ -46,6 +46,8 @@ public final class StrategySelectionRequest {
 
     private boolean mIsChargingModeEnabled;
 
+    private boolean mIsAppOverrideBypassed;
+
     public StrategySelectionRequest(DisplayManagerInternal.DisplayPowerRequest displayPowerRequest,
             int targetDisplayState, float lastUserSetScreenBrightness,
             boolean userSetBrightnessChanged,
@@ -53,6 +55,19 @@ public final class StrategySelectionRequest {
             boolean isStylusBeingUsed,
             boolean isWearBedtimeModeEnabled,
             boolean isChargingModeEnabled) {
+        this(displayPowerRequest, targetDisplayState, lastUserSetScreenBrightness,
+                userSetBrightnessChanged, displayOffloadSession, isStylusBeingUsed,
+                isWearBedtimeModeEnabled, isChargingModeEnabled, false);
+    }
+
+    public StrategySelectionRequest(DisplayManagerInternal.DisplayPowerRequest displayPowerRequest,
+            int targetDisplayState, float lastUserSetScreenBrightness,
+            boolean userSetBrightnessChanged,
+            DisplayManagerInternal.DisplayOffloadSession displayOffloadSession,
+            boolean isStylusBeingUsed,
+            boolean isWearBedtimeModeEnabled,
+            boolean isChargingModeEnabled,
+            boolean isAppOverrideBypassed) {
         mDisplayPowerRequest = displayPowerRequest;
         mTargetDisplayState = targetDisplayState;
         mLastUserSetScreenBrightness = lastUserSetScreenBrightness;
@@ -61,6 +76,7 @@ public final class StrategySelectionRequest {
         mIsStylusBeingUsed = isStylusBeingUsed;
         mIsWearBedtimeModeEnabled = isWearBedtimeModeEnabled;
         mIsChargingModeEnabled = isChargingModeEnabled;
+        mIsAppOverrideBypassed = isAppOverrideBypassed;
     }
 
     public DisplayManagerInternal.DisplayPowerRequest getDisplayPowerRequest() {
@@ -88,6 +104,10 @@ public final class StrategySelectionRequest {
         return mIsChargingModeEnabled;
     }
 
+    public boolean isAppOverrideBypassed() {
+        return mIsAppOverrideBypassed;
+    }
+
     public DisplayManagerInternal.DisplayOffloadSession getDisplayOffloadSession() {
         return mDisplayOffloadSession;
     }
@@ -109,13 +129,14 @@ public final class StrategySelectionRequest {
                 && mDisplayOffloadSession.equals(other.getDisplayOffloadSession())
                 && mIsStylusBeingUsed == other.isStylusBeingUsed()
                 && mIsWearBedtimeModeEnabled == other.isWearBedtimeModeEnabled()
-                && mIsChargingModeEnabled == other.isChargingModeEnabled();
+                && mIsChargingModeEnabled == other.isChargingModeEnabled()
+                && mIsAppOverrideBypassed == other.isAppOverrideBypassed();
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(mDisplayPowerRequest, mTargetDisplayState,
                 mLastUserSetScreenBrightness, mUserSetBrightnessChanged, mDisplayOffloadSession,
-                mIsStylusBeingUsed);
+                mIsStylusBeingUsed, mIsAppOverrideBypassed);
     }
 }

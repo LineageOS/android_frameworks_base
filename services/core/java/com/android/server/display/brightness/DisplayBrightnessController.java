@@ -35,12 +35,14 @@ import com.android.internal.display.BrightnessSynchronizer;
 import com.android.server.display.AutomaticBrightnessController;
 import com.android.server.display.BrightnessMappingStrategy;
 import com.android.server.display.BrightnessSetting;
-import com.android.server.display.DisplayDeviceConfig;
 import com.android.server.display.DisplayBrightnessState;
+import com.android.server.display.DisplayDeviceConfig;
 import com.android.server.display.ScreenOffBrightnessSensorController;
 import com.android.server.display.brightness.strategy.AutoBrightnessFallbackStrategy;
 import com.android.server.display.brightness.strategy.AutomaticBrightnessStrategy;
 import com.android.server.display.brightness.strategy.DisplayBrightnessStrategy;
+import com.android.server.display.brightness.strategy.OverrideBrightnessStrategy;
+import com.android.server.display.feature.flags.Flags;
 
 import java.io.PrintWriter;
 
@@ -128,6 +130,11 @@ public final class DisplayBrightnessController {
     // True if the stylus is being used
     private boolean mIsStylusBeingUsed;
 
+    // True if the user has manually bypassed the app-requested window brightness override.
+    // This is typically set when the user drags the brightness slider while an override is active.
+    @GuardedBy("mLock")
+    private boolean mAppOverrideBypassed = false;
+
     /**
      * The constructor of DisplayBrightnessController.
      */
@@ -179,6 +186,7 @@ public final class DisplayBrightnessController {
             boolean isChargingModeEnabled) {
         DisplayBrightnessState state;
         synchronized (mLock) {
+
             mDisplayBrightnessStrategy = mDisplayBrightnessStrategySelector.selectStrategy(
                     constructStrategySelectionRequest(displayPowerRequest, targetDisplayState,
                             displayOffloadSession, isBedtimeModeWearEnabled,
@@ -214,8 +222,12 @@ public final class DisplayBrightnessController {
      */
     public boolean updateWindowManagerBrightnessOverride(@Nullable BrightnessOverride request) {
         synchronized (mLock) {
-            return mDisplayBrightnessStrategySelector.getOverrideBrightnessStrategy()
+            boolean changed = mDisplayBrightnessStrategySelector.getOverrideBrightnessStrategy()
                     .updateWindowManagerBrightnessOverride(request);
+            if (request == null || Float.isNaN(request.brightness())) {
+                mAppOverrideBypassed = false;
+            }
+            return changed;
         }
     }
 
@@ -752,6 +764,16 @@ public final class DisplayBrightnessController {
     private void setTemporaryBrightnessLocked(float temporaryBrightness) {
         mDisplayBrightnessStrategySelector.getTemporaryDisplayBrightnessStrategy()
                 .setTemporaryScreenBrightness(temporaryBrightness);
+        if (Flags.brightnessSliderConstraintBypass()
+                && BrightnessUtils.isValidBrightnessValue(temporaryBrightness)
+                && mDisplayBrightnessStrategy != null
+                && mDisplayBrightnessStrategy instanceof OverrideBrightnessStrategy) {
+            float wmsOverride = mDisplayBrightnessStrategySelector.getOverrideBrightnessStrategy()
+                    .getWindowManagerBrightnessOverride();
+            if (BrightnessUtils.isValidBrightnessValue(wmsOverride)) {
+                mAppOverrideBypassed = true;
+            }
+        }
     }
 
     private void notifyCurrentScreenBrightness() {
@@ -787,19 +809,17 @@ public final class DisplayBrightnessController {
         }
     }
 
+    @GuardedBy("mLock")
     private StrategySelectionRequest constructStrategySelectionRequest(
             DisplayManagerInternal.DisplayPowerRequest displayPowerRequest,
             int targetDisplayState,
             DisplayManagerInternal.DisplayOffloadSession displayOffloadSession,
             boolean isBedtimeModeEnabled, boolean isChargingModeEnabled) {
         boolean userSetBrightnessChanged = updateUserSetScreenBrightness();
-        float lastUserSetScreenBrightness;
-        synchronized (mLock) {
-            lastUserSetScreenBrightness = mLastUserSetScreenBrightness;
-        }
         return new StrategySelectionRequest(displayPowerRequest, targetDisplayState,
-                lastUserSetScreenBrightness, userSetBrightnessChanged, displayOffloadSession,
-                mIsStylusBeingUsed, isBedtimeModeEnabled, isChargingModeEnabled);
+                mLastUserSetScreenBrightness, userSetBrightnessChanged, displayOffloadSession,
+                mIsStylusBeingUsed, isBedtimeModeEnabled, isChargingModeEnabled,
+                mAppOverrideBypassed);
     }
 
     @GuardedBy("mLock")
