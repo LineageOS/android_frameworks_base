@@ -96,6 +96,7 @@ import androidx.test.filters.SmallTest;
 import com.android.internal.R;
 import com.android.internal.policy.DesktopModeCompatPolicy;
 import com.android.internal.policy.DesktopModeCompatUtils;
+import com.android.internal.policy.WindowingExemptionsInfo;
 import com.android.window.flags.Flags;
 
 import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
@@ -3324,5 +3325,35 @@ public class DesktopModeLaunchParamsModifierTests extends
         // and the bounds should not change.
         assertEquals(desiredBounds, resultBounds);
     }
-}
 
+    @Test
+    @EnableFlags(Flags.FLAG_REMEMBERED_BOUNDS_TRAMPOLINE_CROSS_PACKAGES_BUGFIX)
+    public void
+            testCalculate_topActivityExemptFromDesktopWindowing_recordsLastNonFullscreenBounds() {
+        setupDesktopModeLaunchParamsModifier();
+        doReturn(true)
+                .when(mDesktopModeCompatPolicy)
+                .isTopActivityExemptFromDesktopWindowing(any(WindowingExemptionsInfo.class));
+
+        final DisplayContent dc =
+                createDisplayContent(
+                        ORIENTATION_LANDSCAPE, LANDSCAPE_DISPLAY_BOUNDS, WINDOWING_MODE_FREEFORM);
+        final Task task = createStandardTask(dc);
+        final ActivityRecord activity =
+                createActivity(
+                        dc, ORIENTATION_LANDSCAPE, task, /* ignoreOrientationRequest= */ true);
+        final Rect bounds = new Rect(10, 20, 30, 40);
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        options.setLaunchBounds(bounds);
+
+        assertEquals(
+                RESULT_DONE,
+                new CalculateRequestBuilder()
+                        .setTask(task)
+                        .setActivity(activity)
+                        .setOptions(options)
+                        .calculate());
+        assertEquals(WINDOWING_MODE_FULLSCREEN, mResult.mWindowingMode);
+        assertEquals(bounds, task.mLastNonFullscreenBounds);
+    }
+}
