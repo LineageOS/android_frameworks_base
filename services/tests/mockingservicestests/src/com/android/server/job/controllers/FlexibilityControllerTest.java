@@ -85,7 +85,6 @@ import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DeviceConfig;
 import android.telephony.TelephonyManager;
-import android.telephony.UiccSlotMapping;
 import android.util.ArraySet;
 import android.util.EmptyArray;
 import android.util.SparseArray;
@@ -116,7 +115,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -213,7 +211,7 @@ public class FlexibilityControllerTest {
         JobSchedulerService.sElapsedRealtimeClock =
                 Clock.fixed(Instant.ofEpochMilli(FROZEN_TIME), ZoneOffset.UTC);
         // Set empty set of privileged apps.
-        setSimSlotMappings(null);
+        setActiveModemCount(0);
         setPowerWhitelistExceptIdle();
         // Initialize real objects.
         doReturn(Long.MAX_VALUE).when(mPrefetchController).getNextEstimatedLaunchTimeLocked(any());
@@ -1068,11 +1066,7 @@ public class FlexibilityControllerTest {
         // initialization.
         setCarrierPrivilegedAppList(2, carrier2Pkg);
 
-        UiccSlotMapping sim1 = mock(UiccSlotMapping.class);
-        UiccSlotMapping sim2 = mock(UiccSlotMapping.class);
-        doReturn(1).when(sim1).getLogicalSlotIndex();
-        doReturn(2).when(sim2).getLogicalSlotIndex();
-        setSimSlotMappings(List.of(sim1, sim2));
+        setActiveModemCount(3);
 
         JobStatus jsHighC1P1 = createJobStatus("testCarrierPrivilegedAppBypass",
                 createJob(0).setPriority(JobInfo.PRIORITY_HIGH), carrier1Pkg1);
@@ -1171,7 +1165,7 @@ public class FlexibilityControllerTest {
         }
 
         // Remove a SIM slot. The relevant app's should no longer have exempted jobs.
-        setSimSlotMappings(List.of(sim1));
+        setActiveModemCount(2);
         synchronized (mFlexibilityController.mLock) {
             assertTrue(mFlexibilityController.isFlexibilitySatisfiedLocked(jsHighC1P1));
             assertTrue(mFlexibilityController.isFlexibilitySatisfiedLocked(jsDefaultC1P1));
@@ -1853,23 +1847,21 @@ public class FlexibilityControllerTest {
         }
     }
 
-    private void setSimSlotMappings(@Nullable Collection<UiccSlotMapping> simSlotMapping) {
+    private void setActiveModemCount(int numPhones) {
         clearInvocations(mTelephonyManager);
-        final Collection<UiccSlotMapping> returnedMapping = simSlotMapping == null
-                ? Collections.emptyList() : simSlotMapping;
-        doReturn(returnedMapping).when(mTelephonyManager).getSimSlotMapping();
+        doReturn(numPhones).when(mTelephonyManager).getActiveModemCount();
         if (mBroadcastReceiver != null) {
             final Intent intent = new Intent(TelephonyManager.ACTION_MULTI_SIM_CONFIG_CHANGED);
             mBroadcastReceiver.onReceive(mContext, intent);
             waitForQuietModuleThread();
         }
-        if (returnedMapping.size() > 0) {
+        if (numPhones > 0) {
             ArgumentCaptor<TelephonyManager.CarrierPrivilegesCallback> callbackCaptor =
                     ArgumentCaptor.forClass(TelephonyManager.CarrierPrivilegesCallback.class);
             ArgumentCaptor<Integer> logicalIndexCaptor = ArgumentCaptor.forClass(Integer.class);
 
             final int minExpectedNewRegistrations = Math.max(0,
-                    returnedMapping.size() - mCarrierPrivilegedCallbacks.size());
+                    numPhones - mCarrierPrivilegedCallbacks.size());
             verify(mTelephonyManager, atLeast(minExpectedNewRegistrations))
                     .registerCarrierPrivilegesCallback(
                             logicalIndexCaptor.capture(), any(), callbackCaptor.capture());
