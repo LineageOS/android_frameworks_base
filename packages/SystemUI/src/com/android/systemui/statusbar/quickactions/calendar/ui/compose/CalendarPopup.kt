@@ -25,10 +25,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.dimensionResource
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
+import com.android.systemui.Flags
 import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.res.R
 import com.android.systemui.scene.ui.composable.OverlayPanel
+import com.android.systemui.scene.ui.composable.ShadeDimens
 import com.android.systemui.scene.ui.composable.VerticalExpandContainer
 import com.android.systemui.statusbar.quickactions.calendar.ui.viewmodel.CalendarPopupViewModel
 import java.time.LocalDate
@@ -66,6 +70,12 @@ fun ContentScope.CalendarPopup(viewModel: CalendarPopupViewModel, modifier: Modi
         VerticalExpandContainer(
             panelElement = CalendarPopupPanel,
             panelSpec = panelSpec,
+            panelWidth =
+                if (Flags.unifiedShadeDimensions()) {
+                    ShadeDimens.Notifications.width
+                } else {
+                    dimensionResource(R.dimen.overlay_panel_width)
+                },
             enableTransparency = false,
             addShadow = viewModel.addShadow,
         ) {

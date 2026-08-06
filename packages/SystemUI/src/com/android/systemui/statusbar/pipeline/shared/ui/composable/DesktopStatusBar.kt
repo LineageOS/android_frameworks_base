@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -64,6 +65,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -87,7 +89,7 @@ import com.android.systemui.compose.modifiers.sysUiResTagContainer
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
-import com.android.systemui.scene.ui.composable.OverlayPanel
+import com.android.systemui.scene.ui.composable.ShadeDimens
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.ShadeHighlightChip
 import com.android.systemui.shade.ui.composable.VariableDayDate
@@ -114,7 +116,19 @@ import kotlin.math.abs
 object DesktopStatusBar {
     object Dimensions {
         val PaddingHorizontal: Dp
-            @Composable @ReadOnlyComposable get() = OverlayPanel.Dimensions.PanelMarginHorizontal
+            @Composable
+            @ReadOnlyComposable
+            get() =
+                if (Flags.unifiedShadeDimensions()) {
+                    val layoutDirection = LocalLayoutDirection.current
+                    // Using the "end" padding here since the "start" shade margin on Desktop is the
+                    // minimal margin from the middle of the screen, which isn't useful for the
+                    // Desktop Status Bar's paddings. See the documentation of `margins` at
+                    // `ShadeContainerDimensions`.
+                    ShadeDimens.QuickSettings.margins.calculateEndPadding(layoutDirection)
+                } else {
+                    dimensionResource(R.dimen.overlay_panel_margin_horizontal)
+                }
 
         val ElementSpacing = 12.dp
         val ChipInternalSpacing = 6.dp
@@ -443,8 +457,7 @@ private fun NotificationsChip(viewModel: HomeStatusBarViewModel, modifier: Modif
                         tint.copy(alpha = ChipHighlightModel.Companion.Alpha.TRANSPARENT_RIPPLE)
                 else -> chipHighlightModel.hoverBackgroundColor to chipHighlightModel.rippleColor
             }
-        val contentDescription =
-            LocalContext.current.getString(R.string.accessibility_notification_bell)
+        val contentDescription = stringResource(R.string.accessibility_notification_bell)
 
         val interactionSource = remember { MutableInteractionSource() }
 

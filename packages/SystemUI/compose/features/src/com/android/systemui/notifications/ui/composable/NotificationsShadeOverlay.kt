@@ -69,9 +69,9 @@ import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenMo
 import com.android.systemui.res.R
 import com.android.systemui.scene.session.ui.composable.SaveableSession
 import com.android.systemui.scene.shared.model.Overlays
-import com.android.systemui.scene.ui.composable.LocalSceneContainerPreloadedResources
 import com.android.systemui.scene.ui.composable.Overlay
 import com.android.systemui.scene.ui.composable.OverlayPanel
+import com.android.systemui.scene.ui.composable.ShadeDimens
 import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.OverlayShadeHeader
@@ -109,8 +109,12 @@ constructor(
 
     @Composable
     override fun ContentScope.Content(modifier: Modifier) {
+        val isFullWidth = ShadeDimens.IsFullWidth
+        val shadeDimensions =
+            if (Flags.unifiedShadeDimensions()) ShadeDimens.Notifications else null
         val notificationStackPadding =
-            dimensionResource(id = R.dimen.notification_side_paddings_dual)
+            shadeDimensions?.contentPaddingHorizontal
+                ?: dimensionResource(id = R.dimen.notification_side_paddings_dual)
 
         val viewModel =
             rememberViewModel("NotificationsShadeOverlay-viewModel") {
@@ -118,9 +122,7 @@ constructor(
             }
         val placeholderViewModel =
             rememberViewModel("NotificationsShadeOverlay-notifPlaceholderViewModel") {
-                viewModel.notificationsPlaceholderViewModelFactory.create(
-                    Overlays.NotificationsShade
-                )
+                viewModel.notificationsPlaceholderViewModelFactory.create(key)
             }
         val notificationRulesParentViewModel =
             if (NotificationRulesUi.isEnabled) {
@@ -145,8 +147,6 @@ constructor(
 
         LaunchedEffectWithLifecycle(Unit) { viewModel.detectIsShadeTouchable() }
 
-        val isFullWidth = LocalSceneContainerPreloadedResources.current.isFullWidthShade
-
         val targetBlurRadiusPx: Float by
             remember(layoutState) {
                 derivedStateOf { viewModel.calculateTargetBlurRadius(layoutState.transitionState) }
@@ -164,10 +164,12 @@ constructor(
                 }
             }
         val shadeContainerState = remember { ContainerState() }
+
         OverlayPanel(
             panelElement = NotificationsShade.Elements.Panel,
             alignmentOnWideScreens = viewModel.alignmentOnWideScreens,
             statusBarHeightPx = viewModel.statusBarHeightPx,
+            dimensions = shadeDimensions,
             enableTransparency = viewModel.isTransparencyEnabled,
             addShadow = viewModel.addShadow,
             modifier =
@@ -212,7 +214,11 @@ constructor(
             ) {
                 if (isFullWidth) {
                     Box(
-                        Modifier.padding(start = 32.dp, end = notificationStackPadding, top = 4.dp)
+                        Modifier.padding(
+                            start = notificationStackPadding + 16.dp,
+                            end = notificationStackPadding,
+                            top = 4.dp,
+                        )
                     ) {
                         with(lockscreenElements) {
                             LockscreenElement(
@@ -241,8 +247,11 @@ constructor(
                     stackScrollView = stackScrollView,
                     viewModel = placeholderViewModel,
                     jankMonitor = jankMonitor,
-                    stackTopPadding = notificationStackPadding,
-                    stackBottomPadding = { notificationStackPadding },
+                    stackTopPadding =
+                        shadeDimensions?.contentPaddingTop ?: notificationStackPadding,
+                    stackBottomPadding = {
+                        shadeDimensions?.contentPaddingBottom ?: notificationStackPadding
+                    },
                     shouldDrawScrimBackground = false,
                     modifier =
                         Modifier.fillMaxWidth().focusProperties {
@@ -253,8 +262,12 @@ constructor(
                     scrollableContent = {
                         if (viewModel.showMedia) {
                             val mediaModifier =
-                                Modifier.padding(bottom = 16.dp)
-                                    .padding(horizontal = notificationStackPadding)
+                                Modifier.padding(bottom = notificationStackPadding)
+                                    .padding(
+                                        horizontal =
+                                            shadeDimensions?.contentPaddingHorizontal
+                                                ?: notificationStackPadding
+                                    )
                                     .doNotClipByShadeIf(
                                         isLockscreenToNotificationShadeTransition,
                                         shadeContainerState,
@@ -304,7 +317,12 @@ constructor(
                             tag = "NotifShadeOverlay",
                             stackScrollView = stackScrollView,
                             viewModel = placeholderViewModel,
-                            modifier = Modifier.padding(top = notificationStackPadding),
+                            modifier =
+                                Modifier.padding(
+                                    top =
+                                        shadeDimensions?.contentPaddingTop
+                                            ?: notificationStackPadding
+                                ),
                         )
 
                         if (NotificationRulesUi.isEnabled) {

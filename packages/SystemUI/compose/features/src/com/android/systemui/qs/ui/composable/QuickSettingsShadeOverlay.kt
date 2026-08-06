@@ -92,6 +92,7 @@ import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.systemui.Flags
 import com.android.systemui.blur.ui.composable.blur
 import com.android.systemui.brightness.ui.compose.BrightnessSliderContainer
 import com.android.systemui.brightness.ui.compose.BrightnessSliderDimensions
@@ -122,9 +123,9 @@ import com.android.systemui.qs.ui.viewmodel.QuickSettingsShadeOverlayActionsView
 import com.android.systemui.qs.ui.viewmodel.QuickSettingsShadeOverlayContentViewModel
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Overlays
-import com.android.systemui.scene.ui.composable.LocalSceneContainerPreloadedResources
 import com.android.systemui.scene.ui.composable.Overlay
 import com.android.systemui.scene.ui.composable.OverlayPanel
+import com.android.systemui.scene.ui.composable.ShadeDimens
 import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.OverlayShadeHeader
@@ -217,6 +218,9 @@ constructor(
             onDispose {}
         }
 
+        val shadeDimensions =
+            if (Flags.unifiedShadeDimensions()) ShadeDimens.QuickSettings else null
+
         Box(
             modifier =
                 modifier
@@ -228,6 +232,7 @@ constructor(
                 panelElement = QuickSettingsShade.Elements.Panel,
                 alignmentOnWideScreens = Alignment.End,
                 statusBarHeightPx = contentViewModel.statusBarHeightPx,
+                dimensions = shadeDimensions,
                 enableTransparency = contentViewModel.isTransparencyEnabled,
                 addShadow = contentViewModel.addShadow,
                 onScrimClicked = contentViewModel::onScrimClicked,
@@ -442,7 +447,7 @@ private fun ContentScope.QuickSettingsLayout(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.padding(horizontal = QuickSettingsShade.Dimensions.HorizontalPadding),
     ) {
-        if (LocalSceneContainerPreloadedResources.current.isFullWidthShade) {
+        if (ShadeDimens.IsFullWidth) {
             QuickSettingsOverlayPrivacyChip(qsContainerViewModel.shadeHeaderViewModel)
             VerticalSeparator(QuickSettingsShade.Dimensions.ShortPadding)
             QuickSettingsOverlayHeader(
@@ -830,7 +835,12 @@ object QuickSettingsShade {
         val HorizontalPadding: Dp
             @Composable
             @ReadOnlyComposable
-            get() = dimensionResource(id = R.dimen.overlay_qs_layout_horizontal_padding)
+            get() =
+                if (Flags.unifiedShadeDimensions()) {
+                    ShadeDimens.QuickSettings.contentPaddingHorizontal
+                } else {
+                    dimensionResource(id = R.dimen.overlay_qs_layout_horizontal_padding)
+                }
 
         val VerticalPadding: Dp
             @Composable
