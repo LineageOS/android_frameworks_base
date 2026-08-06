@@ -29,10 +29,10 @@ android_test_helper_app {
 
 java_genrule {
     name: "LargeResourcesUncompressed",
+    tools: ["zip2zip"],
     srcs: [":LargeResourcesCompressed"],
     out: ["LargeResourcesUncompressed.apk"],
-    cmd: "cp $(in) $(out) && unzip -o $(out) resources.arsc -d $(genDir)" +
-        " && zip -j $(out) $(genDir)/resources.arsc",
+    cmd: "$(location zip2zip) -i $(in) -o $(out) -0 resources.arsc",
 }
 
 java_library {

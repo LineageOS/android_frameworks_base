@@ -449,6 +449,7 @@ java_genrule {
     tools: [
         "soong_zip",
         "switcher4",
+        "zipsync",
     ],
     srcs: [
         ":ds-docs-java{.docs.zip}",
@@ -458,11 +459,11 @@ java_genrule {
     dist: {
         targets: ["docs"],
     },
-    cmd: "unzip -q $(location :ds-docs-java{.docs.zip}) -d $(genDir) && " +
-        "unzip -q $(location :ds-docs-kt{.docs.zip}) -d $(genDir)/en/reference/kotlin && " +
+    cmd: "$(location zipsync) -d $(genDir)/docs $(location :ds-docs-java{.docs.zip}) && " +
+        "$(location zipsync) -d $(genDir)/docs/en/reference/kotlin --keep-existing-files $(location :ds-docs-kt{.docs.zip}) && " +
         "SWITCHER=$$(cd $$(dirname $(location switcher4)) && pwd)/$$(basename $(location switcher4)) && " +
-        "(cd $(genDir)/en/reference && $$SWITCHER --work platform) > /dev/null && " +
-        "$(location soong_zip) -o $(out) -C $(genDir) -D $(genDir)",
+        "(cd $(genDir)/docs/en/reference && $$SWITCHER --work platform) > /dev/null && " +
+        "$(location soong_zip) -o $(out) -C $(genDir)/docs -D $(genDir)/docs",
 }
 
 droiddoc {
