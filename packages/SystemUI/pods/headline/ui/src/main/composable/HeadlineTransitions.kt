@@ -42,7 +42,6 @@ import com.android.compose.animation.scene.transformation.PropertyTransformation
 import com.android.compose.animation.scene.transformation.SharedElementPropertyTransformation
 import com.android.compose.animation.scene.transitions
 import com.android.internal.jank.Cuj
-import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.GoneScene
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.HunTransition
@@ -83,7 +82,7 @@ internal val HeadlineTransitions = transitions {
         }
     ) {
         if (transition.isGoneTransition()) {
-            if (HeadlineHunAnimation.isEnabled && transition.isHunTransition()) {
+            if (transition.isHunTransition()) {
                 hunTransition()
             } else {
                 goneTransition()
@@ -280,13 +279,11 @@ private fun TransitionBuilder.briefTransition() {
 
 /** Whether this transition involves showing or hiding a HUN. */
 internal fun TransitionState.Transition.isHunTransition(): Boolean {
-    return HeadlineHunAnimation.isEnabled && key == HunTransition
+    return key == HunTransition
 }
 
 /** The definition of the transition involving showing or hiding a HUN. */
 private fun TransitionBuilder.hunTransition() {
-    HeadlineHunAnimation.expectInNewMode()
-
     val appearingPill = appearingPill()
     val disappearingPill = disappearingPill()
     val overflowDots = overflowDots()

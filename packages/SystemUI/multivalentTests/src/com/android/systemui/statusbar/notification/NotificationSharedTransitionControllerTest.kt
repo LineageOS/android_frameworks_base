@@ -16,12 +16,11 @@
 
 package com.android.systemui.statusbar.notification
 
-import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper.RunWithLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.headline.shared.HeadlineHunAnimation
+import com.android.systemui.headline.shared.EnableHeadline
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.buildNotificationEntry
@@ -59,7 +58,7 @@ class NotificationSharedTransitionControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     fun testNotificationIsAnimating_duringLaunch_thenStops() {
         kosmos.runTest {
             controller =
@@ -80,7 +79,7 @@ class NotificationSharedTransitionControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     fun testNotificationIsAnimating_duringReturn_thenStops() {
         kosmos.runTest {
             controller =

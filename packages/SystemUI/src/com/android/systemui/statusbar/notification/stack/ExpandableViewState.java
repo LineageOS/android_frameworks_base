@@ -30,7 +30,7 @@ import androidx.annotation.Nullable;
 import com.android.app.animation.Interpolators;
 import com.android.internal.dynamicanimation.animation.DynamicAnimation;
 import com.android.systemui.animation.Expandable;
-import com.android.systemui.headline.shared.HeadlineHunAnimation;
+import com.android.systemui.headline.shared.StatusBarHeadline;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.PhysicsPropertyAnimator;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
@@ -97,7 +97,7 @@ public class ExpandableViewState extends ViewState {
 
     @Nullable
     private final Expandable mExpandable =
-            HeadlineHunAnimation.isEnabled() ? Expandable.empty() : null;
+            StatusBarHeadline.isEnabled() ? Expandable.empty() : null;
 
     public int height;
     public boolean hideSensitive;
@@ -282,7 +282,7 @@ public class ExpandableViewState extends ViewState {
                 view instanceof ExpandableView expandableView
                         ? expandableView.getViewState().getExpandable()
                         : getExpandable();
-        return HeadlineHunAnimation.isEnabled() && expandable != null
+        return StatusBarHeadline.isEnabled() && expandable != null
                 && !expandable.shouldBeVisible(/* default */ true);
     }
 

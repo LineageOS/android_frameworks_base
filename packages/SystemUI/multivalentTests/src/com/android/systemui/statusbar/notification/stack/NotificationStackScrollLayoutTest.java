@@ -84,7 +84,7 @@ import com.android.systemui.flags.EnableSceneContainer;
 import com.android.systemui.flags.FakeFeatureFlags;
 import com.android.systemui.flags.FeatureFlags;
 import com.android.systemui.flags.Flags;
-import com.android.systemui.headline.shared.HeadlineHunAnimation;
+import com.android.systemui.headline.shared.EnableHeadline;
 import com.android.systemui.kosmos.KosmosJavaAdapter;
 import com.android.systemui.notifications.ui.YSpace;
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository;
@@ -1464,7 +1464,7 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
 
     @Test
     @EnableSceneContainer
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     public void testGenerateHeadsUpDisappearEvent_hasStatusBarChips_smallScreen() {
         // GIVEN NSSL is ready for HUN animations
         Consumer<Boolean> headsUpAnimatingAwayListener = mock(BooleanConsumer.class);
@@ -1480,7 +1480,7 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
 
     @Test
     @EnableSceneContainer
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     public void testGenerateHeadsUpDisappearEvent_hasStatusBarChips_largeScreen() {
         // GIVEN NSSL is ready for HUN animations
         Consumer<Boolean> headsUpAnimatingAwayListener = mock(BooleanConsumer.class);
@@ -1593,7 +1593,7 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     public void testRemoteHeadsUpWithoutAnimation() {
         ExpandableNotificationRow firstRow = createRow();
         mStackScroller.removeHeadsUpWithoutAnimation(firstRow.getKey());

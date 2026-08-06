@@ -18,7 +18,7 @@ package com.android.systemui.statusbar.notification.ui.viewbinder
 
 import android.graphics.RectF
 import com.android.app.tracing.coroutines.launchTraced as launch
-import com.android.systemui.headline.shared.HeadlineHunAnimation
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.notifications.visualalerts.headsup.shared.HeadsUpRowKey
 import com.android.systemui.shade.domain.interactor.ShadeStatusBarComponentsInteractor
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
@@ -55,7 +55,7 @@ constructor(
                         val (pinned, all, statusBarChips) = data
 
                         val added =
-                            if (HeadlineHunAnimation.isEnabled) {
+                            if (StatusBarHeadline.isEnabled) {
                                 pinned - previousKeys
                             } else {
                                 all.union(pinned) - previousKeys
@@ -83,7 +83,7 @@ constructor(
                                         statusBarChipBounds,
                                     )
                                     row.markHeadsUpSeen()
-                                } else if (HeadlineHunAnimation.isEnabled) {
+                                } else if (StatusBarHeadline.isEnabled) {
                                     parentView.removeHeadsUpWithoutAnimation(
                                         obtainNotificationKey(key)
                                     )

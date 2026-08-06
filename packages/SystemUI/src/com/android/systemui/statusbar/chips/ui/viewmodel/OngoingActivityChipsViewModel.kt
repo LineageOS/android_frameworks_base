@@ -21,7 +21,6 @@ import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.display.dagger.PerDisplaySingleton
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
-import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
@@ -212,7 +211,7 @@ constructor(
             deviceEntryInteractor.isDeviceEntered,
             shadeStatusBarComponentsInteractor.isInFullscreenMode,
         ) { isDeviceEntered, isInFullscreenMode ->
-            !HeadlineHunAnimation.isEnabled || (isDeviceEntered && !isInFullscreenMode)
+            !StatusBarHeadline.isEnabled || (isDeviceEntered && !isInFullscreenMode)
         }
 
     /**

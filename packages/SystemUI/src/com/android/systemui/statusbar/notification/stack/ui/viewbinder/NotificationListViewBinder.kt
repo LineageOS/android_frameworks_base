@@ -26,7 +26,7 @@ import com.android.systemui.common.ui.ConfigurationState
 import com.android.systemui.common.ui.view.setImportantForAccessibilityYesNo
 import com.android.systemui.dagger.qualifiers.AndroidUi
 import com.android.systemui.dagger.qualifiers.NotifInflation
-import com.android.systemui.headline.shared.HeadlineHunAnimation
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.lifecycle.repeatWhenAttachedToWindow
 import com.android.systemui.plugins.FalsingManager
@@ -139,7 +139,7 @@ constructor(
                     }
                 }
 
-                if (HeadlineHunAnimation.isEnabled) {
+                if (StatusBarHeadline.isEnabled) {
                     launch {
                         shadeStatusBarComponentsInteractor.ongoingActivityChipsViewModel.collect {
                             vm ->

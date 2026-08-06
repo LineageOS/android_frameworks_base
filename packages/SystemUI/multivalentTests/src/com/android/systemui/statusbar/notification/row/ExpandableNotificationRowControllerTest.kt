@@ -32,7 +32,7 @@ import com.android.internal.statusbar.IStatusBarService
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.FeatureFlagsClassic
-import com.android.systemui.headline.shared.HeadlineHunAnimation
+import com.android.systemui.headline.shared.EnableHeadline
 import com.android.systemui.log.logcatLogBuffer
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.plugins.PluginManager
@@ -316,11 +316,10 @@ class ExpandableNotificationRowControllerTest : SysuiTestCase() {
 
     @Test
     fun settingsListener_userAll() {
-        val entryAll =
-            kosmos.buildNotificationEntry {
-                setUser(UserHandle.ALL)
-                setUid(UserHandle.ALL.getUid(1234))
-            }
+        val entryAll = kosmos.buildNotificationEntry {
+            setUser(UserHandle.ALL)
+            setUid(UserHandle.ALL.getUid(1234))
+        }
         val row = kosmos.createRowWithEntry(entryAll)
         val controllerUser = initController(row)
 
@@ -430,7 +429,7 @@ class ExpandableNotificationRowControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     fun registersTransitionSource() {
         controller.onViewAdded()
 
@@ -442,7 +441,7 @@ class ExpandableNotificationRowControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     fun unregistersTransitionSource() {
         controller.onViewAdded()
 

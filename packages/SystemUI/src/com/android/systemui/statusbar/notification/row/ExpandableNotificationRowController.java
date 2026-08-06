@@ -45,7 +45,7 @@ import com.android.systemui.animation.SharedContainerTransitionAnimator;
 import com.android.systemui.animation.TransitionAnimator;
 import com.android.systemui.animation.TransitionSource;
 import com.android.systemui.flags.FeatureFlagsClassic;
-import com.android.systemui.headline.shared.HeadlineHunAnimation;
+import com.android.systemui.headline.shared.StatusBarHeadline;
 import com.android.systemui.plugins.FalsingManager;
 import com.android.systemui.plugins.PluginManager;
 import com.android.systemui.plugins.statusbar.NotificationMenuRowPlugin;
@@ -550,7 +550,7 @@ public class ExpandableNotificationRowController implements NotifViewController 
 
     @Override
     public void onViewAdded() {
-        if (!HeadlineHunAnimation.isEnabled()) {
+        if (!StatusBarHeadline.isEnabled()) {
             return;
         }
 
@@ -566,7 +566,7 @@ public class ExpandableNotificationRowController implements NotifViewController 
 
     @Override
     public void onViewRemoved() {
-        if (!HeadlineHunAnimation.isEnabled()) {
+        if (!StatusBarHeadline.isEnabled()) {
             return;
         }
 
@@ -641,7 +641,7 @@ public class ExpandableNotificationRowController implements NotifViewController 
 
     @Nullable
     private TransitionSource createTransitionSource() {
-        if (!HeadlineHunAnimation.isEnabled()) {
+        if (!StatusBarHeadline.isEnabled()) {
             return null;
         }
 

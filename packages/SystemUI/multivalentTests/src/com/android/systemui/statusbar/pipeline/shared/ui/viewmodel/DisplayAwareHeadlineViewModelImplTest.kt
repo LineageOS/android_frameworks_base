@@ -24,7 +24,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.Expandable
 import com.android.systemui.display.data.repository.displayStateRepository
 import com.android.systemui.flags.EnableSceneContainer
-import com.android.systemui.headline.shared.HeadlineHunAnimation
+import com.android.systemui.headline.shared.EnableHeadline
 import com.android.systemui.headline.ui.model.HeadlineFormat
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
@@ -87,7 +87,7 @@ class DisplayAwareHeadlineViewModelImplTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @EnableHeadline
     fun hasVisibleHun_updatesCorrectly() = kosmos.runTest {
         fakeHeadlineItemsAdapter.hasVisibleHun.value = false
         assertThat(underTest.hasVisibleHun).isFalse()
