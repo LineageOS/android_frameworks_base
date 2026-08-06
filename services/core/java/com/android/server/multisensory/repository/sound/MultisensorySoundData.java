@@ -56,4 +56,9 @@ public class MultisensorySoundData {
         TOKEN_SOUND_NAMES.put(MultisensoryManager.TOKEN_KEYPRESS_RETURN, null);
         TOKEN_SOUND_NAMES.put(MultisensoryManager.TOKEN_KEYPRESS_DELETE, null);
     }
+
+    /** Get the sound setting name for a given multisensory token. */
+    public static String getSoundNameForToken(int token) {
+        return TOKEN_SOUND_NAMES.get(token);
+    }
 }
