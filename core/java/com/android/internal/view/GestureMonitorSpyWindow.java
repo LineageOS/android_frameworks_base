@@ -14,10 +14,13 @@
  * limitations under the License.
  */
 
-package com.android.server.input;
+package com.android.internal.view;
 
 import static android.os.InputConstants.DEFAULT_DISPATCHING_TIMEOUT_MILLIS;
 
+import android.annotation.Hide;
+import android.annotation.NonNull;
+import android.hardware.input.InputManager;
 import android.os.IBinder;
 import android.os.InputConfig;
 import android.view.InputApplicationHandle;
@@ -34,7 +37,8 @@ import android.view.WindowManager;
  * that it can spy on any pointer events that start in the DisplayContent bounds. When the
  * object is constructed, it will add itself to SurfaceFlinger.
  */
-class GestureMonitorSpyWindow {
+@Hide
+public class GestureMonitorSpyWindow {
     final InputApplicationHandle mApplicationHandle;
     final InputWindowHandle mWindowHandle;
 
@@ -42,7 +46,23 @@ class GestureMonitorSpyWindow {
     final IBinder mMonitorToken;
     final SurfaceControl mInputSurface;
 
-    GestureMonitorSpyWindow(IBinder token, String name, int displayId, int pid, int uid,
+    /**
+     * Configures the provided surface for gesture monitoring by setting various properties.
+     */
+    public static void configureSurfaceForGestureMonitoring(@NonNull SurfaceControl inputSurface) {
+        try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
+            t.setLayer(inputSurface, InputManager.INPUT_OVERLAY_LAYER_GESTURE_MONITOR);
+            t.setPosition(inputSurface, 0, 0);
+            t.setCrop(inputSurface, null /* crop to parent surface */);
+            t.show(inputSurface);
+            t.apply();
+        }
+    }
+
+    /**
+     * Creates a new spy window for gesture monitoring.
+     */
+    public GestureMonitorSpyWindow(IBinder token, String name, int displayId, int pid, int uid,
             SurfaceControl sc, IBinder inputChannelToken) {
         mMonitorToken = token;
         mInputSurface = sc;
@@ -64,16 +84,14 @@ class GestureMonitorSpyWindow {
         try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
             mWindowHandle.setTrustedOverlay(t, mInputSurface, true);
             t.setInputWindowInfo(mInputSurface, mWindowHandle);
-            t.setLayer(mInputSurface, InputManagerService.INPUT_OVERLAY_LAYER_GESTURE_MONITOR);
-            t.setPosition(mInputSurface, 0, 0);
-            t.setCrop(mInputSurface, null /* crop to parent surface */);
-            t.show(mInputSurface);
-
             t.apply();
         }
     }
 
-    void remove() {
+    /**
+     * Removes the spy window from SurfaceFlinger.
+     */
+    public void remove() {
         try (SurfaceControl.Transaction t = new SurfaceControl.Transaction()) {
             t.hide(mInputSurface);
             t.remove(mInputSurface);
@@ -81,7 +99,10 @@ class GestureMonitorSpyWindow {
         }
     }
 
-    String dump() {
+    /**
+     * Dumps the state of the spy window.
+     */
+    public String dump() {
         return "name='" + mWindowHandle.name + "', InputChannel token="
                 + mWindowHandle.token + ", displayId=" + mWindowHandle.displayId;
     }

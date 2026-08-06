@@ -194,6 +194,7 @@ import android.hardware.HardwareBuffer;
 import android.hardware.devicestate.DeviceState;
 import android.hardware.display.DisplayManagerInternal;
 import android.hardware.display.VirtualDisplayConfig;
+import android.hardware.input.InputManager;
 import android.metrics.LogMaker;
 import android.os.Bundle;
 import android.os.Debug;
@@ -275,7 +276,6 @@ import com.android.internal.protolog.ProtoLog;
 import com.android.internal.util.ToBooleanFunction;
 import com.android.internal.util.function.pooled.PooledLambda;
 import com.android.internal.util.function.pooled.PooledPredicate;
-import com.android.server.input.InputManagerService;
 import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.policy.WindowManagerPolicy;
 import com.android.server.wm.utils.RegionUtils;
@@ -1782,7 +1782,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         transaction
                 .setInputWindowInfo(mPointerEventDispatcherOverlayLayer, handle)
                 .setLayer(mPointerEventDispatcherOverlayLayer,
-                        InputManagerService.INPUT_OVERLAY_POINTER_EVENT_DISPATCHER)
+                        InputManager.INPUT_OVERLAY_POINTER_EVENT_DISPATCHER)
                 .setCrop(mPointerEventDispatcherOverlayLayer, null /* crop to parent surface */);
     }
 
