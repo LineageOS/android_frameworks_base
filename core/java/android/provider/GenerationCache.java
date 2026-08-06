@@ -16,6 +16,7 @@
 
 package android.provider;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
@@ -25,6 +26,7 @@ import android.system.SystemCleaner;
 import java.io.IOException;
 import java.lang.ref.Cleaner;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -46,40 +48,48 @@ import java.util.function.Consumer;
  * <p>Concurrency & Race Conditions (Benign Edge Cases):
  *
  * <ul>
- *   <li><b>TOCTOU in {@code putIfUnchanged}:</b> Between checking the live generation and executing
- *       the atomic write, the tracker's generation could advance. If this happens, a slightly stale
- *       value gets written into the cache with the old expected generation. This is benign because
- *       the next read will immediately detect a generation mismatch and trigger a {@code
- *       SOFT_MISS}, correcting the cache.
- *   <li><b>Interleaving Trackers:</b> If two threads experience concurrent hard misses for the same
- *       key, they will both execute IPC calls and both call {@code registerTracker} followed by
- *       {@code put}. If Thread A registers Tracker A, Thread B registers Tracker B (destroying A)
- *       and puts Value B (Gen B), and then Thread A puts Value A (Gen A), the cache will hold
- *       Tracker B but the entry will hold Gen A. This mismatch will cause the next read to result
- *       in an unnecessary {@code SOFT_MISS}, which will safely trigger a refetch and correct the
- *       cache. This is an acceptable trade-off for remaining lock-free.
+ *   <li><b>TOCTOU in {@code putIfUnchanged}:</b> Between checking the live
+ *       generation and executing the atomic write, the tracker's generation
+ *       could advance. If this happens, a slightly stale value gets written
+ *       into the cache with the old expected generation. This is benign
+ *       because the next read will immediately detect a generation mismatch
+ *       and trigger a {@code SOFT_MISS}, correcting the cache.
+ *   <li><b>Interleaving Trackers:</b> If two threads experience concurrent
+ *       hard misses for the same key, they will both execute IPC calls and
+ *       both call {@code registerTracker} followed by {@code put}. If Thread A
+ *       registers Tracker A, Thread B attempts to register Tracker B (which is
+ *       immediately destroyed because Tracker A is kept due to first-wins
+ *       logic) and puts Value B (Gen B), and then Thread A puts Value A (Gen A),
+ *       the cache will hold Tracker A but the entry will hold Gen A (while
+ *       the live generation in Tracker A is Gen B). This mismatch will cause
+ *       the next read to result in an unnecessary {@code SOFT_MISS}, which
+ *       will safely trigger a refetch and correct the cache. This is an
+ *       acceptable trade-off for remaining lock-free.
  * </ul>
  *
- * <p>Architectural Note: {@link ConcurrentHashMap} explicitly forbids {@code null} keys and values.
- * This cache wraps values in {@link CacheEntry} to safely allow caching system settings that are
- * deliberately unset ({@code null}).
+ * <p>Architectural Note: {@link ConcurrentHashMap} explicitly forbids
+ * {@code null} keys and values. This cache wraps values in {@link CacheEntry}
+ * to safely allow caching system settings that are deliberately unset
+ * ({@code null}).
  *
  * @param <K> The key type.
  * @param <V> The value type.
- * @hide
  */
 @RavenwoodKeepWholeClass
-class GenerationCache<K, V> {
+@Hide
+public class GenerationCache<K, V> {
   private static final String TAG = "GenerationCache";
   private static final boolean DEBUG = false;
 
   private static final Cleaner sCleaner = SystemCleaner.cleaner();
 
-  static final class CacheEntry<V> {
-    @Nullable final V value;
-    final int generation;
+  @Hide
+  public static final class CacheEntry<V> {
+    @Hide @Nullable public final V value;
+    @Hide public final int generation;
 
-    CacheEntry(@Nullable V value, int generation) {
+    @Hide
+    public CacheEntry(@Nullable V value, int generation) {
       this.value = value;
       this.generation = generation;
     }
@@ -89,7 +99,8 @@ class GenerationCache<K, V> {
   private final ConcurrentHashMap<K, GenerationTracker<K>> mTrackers = new ConcurrentHashMap<>();
   private final Consumer<K> mErrorHandler;
 
-  GenerationCache(@NonNull Consumer<K> errorHandler) {
+  @Hide
+  public GenerationCache(@NonNull Consumer<K> errorHandler) {
     mErrorHandler = errorHandler;
   }
 
@@ -97,25 +108,28 @@ class GenerationCache<K, V> {
    * Reads the live generation of the tracker for the key. Returns -1 if no tracker exists or if
    * the underlying MemoryIntArray is closed/errored.
    */
-  int readLiveGeneration(@NonNull K key) {
+  @Hide
+  public int readLiveGeneration(@NonNull K key) {
     GenerationTracker<K> tracker = mTrackers.get(key);
     return tracker != null ? tracker.readCurrentGeneration() : -1;
   }
 
   /** Returns the cached entry for the key, if any. */
+  @Hide
   @Nullable
-  CacheEntry<V> getCacheEntry(@NonNull K key) {
+  public CacheEntry<V> getCacheEntry(@NonNull K key) {
     return mValues.get(key);
   }
 
   /**
-   * Registers a new generation tracker for the key. Automatically destroys and replaces any
-   * pre-existing tracker.
+   * Registers a new generation tracker for the key. If a tracker is already registered,
+   * the pre-existing one is kept and the newly created one is destroyed.
    *
    * <p>See "Interleaving Trackers" in class Javadoc for details on concurrent registration race
    * conditions.
    */
-  void registerTracker(@NonNull K key, @NonNull MemoryIntArray array, int index) {
+  @Hide
+  public void registerTracker(@NonNull K key, @NonNull MemoryIntArray array, int index) {
     GenerationTracker<K> newTracker =
         new GenerationTracker<>(
             key,
@@ -139,18 +153,20 @@ class GenerationCache<K, V> {
    * Unconditionally puts a value in the cache with the given generation. Useful when we just
    * registered a new tracker and want to populate the cache.
    */
-  void put(@NonNull K key, @Nullable V value, int generation) {
+  @Hide
+  public void put(@NonNull K key, @Nullable V value, int generation) {
     mValues.put(key, new CacheEntry<>(value, generation));
   }
 
   /**
-   * Atomically puts a value in the cache if the live generation matches expectedGen. Prevents stale
-   * writes.
+   * Atomically puts a value in the cache if the live generation matches
+   * expectedGen. Prevents stale writes.
    *
    * <p>See "TOCTOU in {@code putIfUnchanged}" in class Javadoc for details on benign stale-write
    * race conditions.
    */
-  boolean putIfUnchanged(@NonNull K key, @Nullable V value, int expectedGen) {
+  @Hide
+  public boolean putIfUnchanged(@NonNull K key, @Nullable V value, int expectedGen) {
     GenerationTracker<K> tracker = mTrackers.get(key);
     if (tracker == null) {
       return false;
@@ -183,12 +199,14 @@ class GenerationCache<K, V> {
   }
 
   /** Invalidate the cached value for the key. */
-  void invalidate(@NonNull K key) {
+  @Hide
+  public void invalidate(@NonNull K key) {
     mValues.remove(key);
   }
 
   /** Destroys the tracker for the key if it matches the active tracker. */
-  void destroyTracker(@NonNull K key, @NonNull GenerationTracker<K> tracker) {
+  @Hide
+  public void destroyTracker(@NonNull K key, @NonNull GenerationTracker<K> tracker) {
     if (mTrackers.remove(key, tracker)) {
       tracker.destroy();
       mValues.remove(key);
@@ -196,7 +214,8 @@ class GenerationCache<K, V> {
   }
 
   /** Destroys the tracker for the key unconditionally. */
-  void destroyTracker(@NonNull K key) {
+  @Hide
+  public void destroyTracker(@NonNull K key) {
     GenerationTracker<K> tracker = mTrackers.remove(key);
     if (tracker != null) {
       tracker.destroy();
@@ -205,7 +224,8 @@ class GenerationCache<K, V> {
   }
 
   /** Clears all cached values and destroys all trackers. */
-  void clear() {
+  @Hide
+  public void clear() {
     for (GenerationTracker<K> tracker : mTrackers.values()) {
       tracker.destroy();
     }
@@ -220,34 +240,121 @@ class GenerationCache<K, V> {
     @NonNull private final TrackerState<K> mState;
 
     private static final class TrackerState<K> implements Runnable {
+      // State representation in mState (AtomicInteger):
+      // - Lower 30 bits (MASK_READER_COUNT): Active reader count.
+      // - Bit 30 (FLAG_CLOSED): Array is closed (no access allowed).
+      // - Bit 31 (FLAG_DESTROYED): Tracker is marked for destruction
+      //   (no new reads allowed, but existing reads can complete).
+      //
+      // State transition flow:
+      // 1. [Reader Count >= 0, CLOSED=0, DESTROYED=0] -> Active state.
+      //    Readers increment/decrement count.
+      // 2. [Reader Count > 0, CLOSED=0, DESTROYED=1] -> Destroyed (pending close) state
+      //    (triggered by destroyTracker). No new reads allowed.
+      //    Transition to 3 occurs atomically when the last active reader
+      //    decrements the count to 0.
+      // 3. [Reader Count = 0, CLOSED=1, DESTROYED=1] -> Closed state.
+      //    Underlying MemoryIntArray is closed.
+      private static final int MASK_READER_COUNT = 0x3FFFFFFF;
+      private static final int FLAG_DESTROYED = 0x80000000;
+      private static final int FLAG_CLOSED = 0x40000000;
+
       @NonNull private final MemoryIntArray mArray;
       private final int mIndex;
-      private volatile boolean mDestroyed = false;
+      @NonNull private final AtomicInteger mState = new AtomicInteger(0);
 
       TrackerState(@NonNull MemoryIntArray array, int index) {
         mArray = array;
         mIndex = index;
       }
 
-      int readGeneration(String tag, K key, Consumer<K> errorHandler) {
-        if (mDestroyed || mArray.isClosed()) {
-          return -1;
+      int readGeneration(K key, Consumer<K> errorHandler) {
+        int stateBefore;
+        int stateAfter;
+        // Try to atomically acquire a read reference by incrementing the reader count.
+        // We loop until CAS succeeds, or we detect that the tracker has been destroyed.
+        while (true) {
+          stateBefore = mState.get();
+          if ((stateBefore & FLAG_DESTROYED) != 0) {
+            return -1;
+          }
+          stateAfter = stateBefore + 1;
+          if (mState.compareAndSet(stateBefore, stateAfter)) {
+            break;
+          }
         }
+
+
         try {
           return mArray.get(mIndex);
         } catch (IOException | IllegalStateException e) {
-          Log.e(tag, "Error getting current generation", e);
+          Log.e(TAG, "Error getting current generation", e);
           errorHandler.accept(key);
+        } finally {
+          decrementAndMaybeClose();
         }
         return -1;
       }
 
+      private void decrementAndMaybeClose() {
+        int stateBefore;
+        int stateAfter;
+        // Try to atomically decrement the reader count.
+        // If the tracker is destroyed and we are the last reader, we also transition to CLOSED
+        // and trigger the array close.
+        while (true) {
+          stateBefore = mState.get();
+          if ((stateBefore & MASK_READER_COUNT) == 0) {
+            Log.wtf(TAG, "decrementAndMaybeClose called when reader count is 0! state="
+                + Integer.toHexString(stateBefore));
+            return;
+          }
+          stateAfter = stateBefore - 1;
+          boolean shouldClose = false;
+          if ((stateBefore & FLAG_DESTROYED) != 0 && (stateBefore & MASK_READER_COUNT) == 1) {
+            if ((stateBefore & FLAG_CLOSED) == 0) {
+              stateAfter |= FLAG_CLOSED;
+              shouldClose = true;
+            }
+          }
+          if (mState.compareAndSet(stateBefore, stateAfter)) {
+            if (shouldClose) {
+              closeArray();
+            }
+            break;
+          }
+        }
+      }
+
       @Override
       public void run() {
-        if (mDestroyed) {
-          return;
+        int stateBefore;
+        int stateAfter;
+        // Triggered by the GC Cleaner or explicit destroy.
+        // Mark the tracker as DESTROYED so no new reads can start.
+        // If there are no active readers, we can close the array immediately (CLOSED).
+        // Otherwise, the last reader will close it when decrementing the count.
+        while (true) {
+          stateBefore = mState.get();
+          if ((stateBefore & FLAG_DESTROYED) != 0) {
+            return;
+          }
+          stateAfter = stateBefore | FLAG_DESTROYED;
+          boolean shouldClose = false;
+          if ((stateBefore & MASK_READER_COUNT) == 0) {
+            stateAfter |= FLAG_CLOSED;
+            shouldClose = true;
+          }
+          if (mState.compareAndSet(stateBefore, stateAfter)) {
+            if (shouldClose) {
+              closeArray();
+            }
+            break;
+          }
         }
-        mDestroyed = true;
+      }
+
+      private void closeArray() {
         try {
           if (!Settings.isInSystemServer() && !mArray.isClosed()) {
             mArray.close();
@@ -270,7 +377,7 @@ class GenerationCache<K, V> {
     }
 
     int readCurrentGeneration() {
-      return mState.readGeneration(TAG, mKey, (k) -> mErrorHandler.accept(k, this));
+      return mState.readGeneration(mKey, (k) -> mErrorHandler.accept(k, this));
     }
 
     void destroy() {
