@@ -25,9 +25,12 @@ import android.service.personalcontext.builtin.InlineAutofillData;
 import android.service.personalcontext.hint.AutofillInlineRequestHint;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.NotificationEvent;
+import android.service.personalcontext.insight.ContextInsight;
+import android.service.personalcontext.insight.PromptInsight;
 import android.view.textclassifier.TextClassification;
 
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Personal context manager local system service interface.
@@ -83,4 +86,17 @@ public abstract class PersonalContextManagerInternal {
             @NonNull AutofillInlineRequestHint hint,
             @NonNull InlineAutofillData data,
             int userId);
+
+    /**
+     * Triggers disambiguation for a {@link PromptInsight}.
+     *
+     * @param promptInsight the prompt insight to disambiguate
+     * @param onInsightSelected callback invoked when the understander responds with the chosen
+     *                          insight (or null if cancelled)
+     * @param userId the user ID
+     */
+    public abstract void triggerPromptDisambiguation(
+            @NonNull PromptInsight promptInsight,
+            @Nullable Consumer<ContextInsight> onInsightSelected,
+            @UserIdInt int userId);
 }

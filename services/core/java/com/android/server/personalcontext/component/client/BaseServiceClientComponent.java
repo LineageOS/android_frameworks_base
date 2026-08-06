@@ -240,6 +240,10 @@ public abstract class BaseServiceClientComponent<C> implements Component {
         return mServiceInfo;
     }
 
+    public UserHandle getUserHandle() {
+        return mUserHandle;
+    }
+
     protected final Intent getServiceIntent() {
         return mServiceIntent;
     }

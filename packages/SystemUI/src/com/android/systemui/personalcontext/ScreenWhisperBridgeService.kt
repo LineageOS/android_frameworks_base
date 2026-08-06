@@ -18,18 +18,24 @@ package com.android.systemui.personalcontext
 
 import android.app.Service
 import android.app.personalcontext.builtin.IScreenWhisperBridge
+import android.app.personalcontext.builtin.IScreenWhisperBridgeCallback
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.IBinder
+import android.os.RemoteException
+import android.service.personalcontext.hint.HintConversionUtils
 import android.service.personalcontext.insight.ActionableInsight
 import android.service.personalcontext.insight.ContextInsight
-import android.service.personalcontext.insight.ContextInsightWrapper
 import android.service.personalcontext.insight.DisplayInsight
 import android.service.personalcontext.insight.NoResultInsight
+import android.service.personalcontext.insight.PromptInsight
+import android.service.personalcontext.insight.ScreenWhisperAutofillInsight
 import android.service.personalcontext.insight.ScreenWhisperInsight
+import android.util.Log
 import android.view.autofill.AutofillId
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
+import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.qualifiers.Background
@@ -68,26 +74,25 @@ constructor(
                 activityToken: IBinder,
                 taskId: Int,
             ) {
-                val serviceInsight =
-                    android.service.personalcontext.hint.HintConversionUtils.toService(
-                        insight.contextInsight
-                    ) ?: return
+                val serviceInsight = HintConversionUtils.toService(insight.contextInsight) ?: return
                 val details = extractDetails(serviceInsight) ?: return
-                publishToAgentIcon(details)
+                publishToAgentIcon(details, insight, callback = null)
             }
 
             override fun showWhisper(
-                insight: android.app.personalcontext.insight.ContextInsightWrapper
+                insight: android.app.personalcontext.insight.ContextInsightWrapper,
+                callback: IScreenWhisperBridgeCallback,
             ) {
-                val serviceInsight =
-                    android.service.personalcontext.hint.HintConversionUtils.toService(
-                        insight.contextInsight
-                    ) ?: return
+                val serviceInsight = HintConversionUtils.toService(insight.contextInsight) ?: return
                 val details = extractDetails(serviceInsight) ?: return
-                publishToAgentIcon(details)
+                publishToAgentIcon(details, insight, callback)
             }
 
-            private fun publishToAgentIcon(details: ExtractedDetails) {
+            private fun publishToAgentIcon(
+                details: ExtractedDetails,
+                insight: android.app.personalcontext.insight.ContextInsightWrapper,
+                callback: IScreenWhisperBridgeCallback?,
+            ) {
                 val interactor = agentIconInteractor.orElse(null) ?: return
 
                 val leadingIcons =
@@ -108,11 +113,21 @@ constructor(
                         trailingIcons = emptyList(),
                     )
 
+                val clickAction = callback?.let { cb ->
+                    EventClickAction.Callback {
+                        try {
+                            cb.onWhisperClicked(insight)
+                        } catch (e: RemoteException) {
+                            Log.e(TAG, "Failed to send whisper click to renderer", e)
+                        }
+                    }
+                }
+
                 val event =
                     AgentContextualEventModel(
                         mainContent = mainContent,
                         background = null,
-                        clickAction = null,
+                        clickAction = clickAction,
                         contentDescription = details.contentDescription,
                     )
 
@@ -136,11 +151,14 @@ constructor(
         }
 
         val targetInsight =
-            (contextInsight as? ScreenWhisperInsight)?.childInsight ?: contextInsight
+            (contextInsight as? ScreenWhisperInsight)?.childInsight
+                ?: (contextInsight as? ScreenWhisperAutofillInsight)?.childInsight
+                ?: contextInsight
 
         val displayDetails =
             (targetInsight as? DisplayInsight)?.details
                 ?: (targetInsight as? ActionableInsight)?.displayDetails
+                ?: (targetInsight as? PromptInsight)?.details
                 ?: return null
 
         val title = displayDetails.title?.toString() ?: return null

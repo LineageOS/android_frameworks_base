@@ -42,6 +42,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
+import android.app.PendingIntent;
 import android.app.personalcontext.understander.RegistrationRequest;
 import android.app.personalcontext.understander.RegistrationResponse;
 import android.app.role.RoleManager;
@@ -83,7 +84,13 @@ import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.RecentViewHint;
 import android.service.personalcontext.insight.BundleInsight;
+import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
+import android.service.personalcontext.insight.DisplayInsight;
+import android.service.personalcontext.insight.InsightDisplayDetails;
+import android.service.personalcontext.insight.PromptInsight;
+import android.service.personalcontext.insight.PromptRequest;
+import android.service.personalcontext.insight.PromptResponse;
 import android.testing.TestableContext;
 import android.util.ArrayMap;
 
@@ -1947,5 +1954,64 @@ public class PersonalContextManagerServiceTest {
                     }
                     return true;
                 });
+    }
+
+    @Test
+    public void testTriggerPromptDisambiguation() {
+        final InsightDisplayDetails displayDetails =
+                new InsightDisplayDetails.Builder("title")
+                        .setContentDescription("content description")
+                        .build();
+
+        final Intent[] capturedIntent = new Intent[1];
+        final PendingIntent pendingIntent = mock(PendingIntent.class);
+        try {
+            doAnswer(invocation -> {
+                Context context = invocation.getArgument(0);
+                int code = invocation.getArgument(1);
+                Intent fillInIntent = invocation.getArgument(2);
+                capturedIntent[0] = fillInIntent;
+                return null;
+            }).when(pendingIntent).send(
+                    any(Context.class),
+                    anyInt(),
+                    any(Intent.class),
+                    any(),
+                    any(),
+                    any(),
+                    any());
+        } catch (PendingIntent.CanceledException ignored) {
+        }
+
+        final PromptInsight promptInsight = new PromptInsight.Builder(displayDetails)
+                .setCount(5)
+                .setPromptIntent(pendingIntent)
+                .build();
+
+        final List<ContextInsight> receivedInsights = new ArrayList<>();
+        mLocalService.triggerPromptDisambiguation(
+                promptInsight,
+                receivedInsights::add,
+                USER_ID_1);
+
+        assertThat(capturedIntent[0]).isNotNull();
+        final PromptRequest promptRequest =
+                capturedIntent[0].getParcelableExtra(
+                        PersonalContextManager.EXTRA_PROMPT_REQUEST, PromptRequest.class);
+        assertThat(promptRequest).isNotNull();
+        assertThat(promptRequest.getPromptInsight()).isEqualTo(promptInsight);
+
+        // Simulate Understander responding with chosen insight
+        final DisplayInsight chosenInsight = new DisplayInsight.Builder(displayDetails).build();
+        final PromptResponse promptResponse = new PromptResponse(promptRequest, chosenInsight);
+
+        final PersonalContextManager manager =
+                new PersonalContextManager(mContext, mBinderService);
+        manager.respondToPrompt(promptResponse);
+
+        assertThat(receivedInsights).hasSize(1);
+        assertThat(receivedInsights.get(0).getInsightId()).isEqualTo(chosenInsight.getInsightId());
+        assertThat(((DisplayInsight) receivedInsights.get(0)).getDetails())
+                .isEqualTo(chosenInsight.getDetails());
     }
 }

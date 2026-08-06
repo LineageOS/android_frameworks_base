@@ -26,7 +26,9 @@ import android.annotation.RequiresNoPermission;
 import android.annotation.RequiresPermission;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
+import android.app.ActivityOptions;
 import android.app.BroadcastOptions;
+import android.app.PendingIntent;
 import android.app.assist.ActivityId;
 import android.app.personalcontext.understander.RegistrationRequest;
 import android.app.personalcontext.understander.RegistrationResponse;
@@ -41,6 +43,7 @@ import android.content.pm.ServiceInfo;
 import android.database.ContentObserver;
 import android.os.Binder;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
 import android.os.IServiceManager;
 import android.os.ParcelUuid;
@@ -74,6 +77,8 @@ import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.hint.TextClassificationHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
+import android.service.personalcontext.insight.PromptInsight;
+import android.service.personalcontext.insight.PromptRequest;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.interaction.AttributionDetails;
 import android.service.personalcontext.insight.interaction.InsightEvent;
@@ -132,6 +137,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 import javax.crypto.spec.SecretKeySpec;
 
@@ -2653,6 +2659,79 @@ public class PersonalContextManagerService extends SystemService {
                 mExecutor.execute(() -> handleAugmentedAutofillHint(hint, data, userId));
             } else {
                 handleAugmentedAutofillHint(hint, data, userId);
+            }
+        }
+
+        private void handleTriggerPromptDisambiguation(
+                @NonNull PromptInsight promptInsight,
+                @Nullable Consumer<ContextInsight> onInsightSelected,
+                int userId) {
+            Objects.requireNonNull(promptInsight, "promptInsight must not be null");
+
+            final PendingIntent promptIntent = promptInsight.getPromptIntent();
+            if (promptIntent == null) {
+                Slog.w(TAG, "PromptInsight has no prompt intent");
+                if (onInsightSelected != null) {
+                    onInsightSelected.accept(null);
+                }
+                return;
+            }
+
+            final ResultReceiver resultReceiver =
+                    new ResultReceiver((Handler) null) {
+                        @Override
+                        protected void onReceiveResult(int resultCode, Bundle resultData) {
+                            ContextInsight chosenInsight = null;
+                            if (resultData != null) {
+                                final ContextInsightWrapper wrapper =
+                                        resultData.getParcelable(
+                                                PersonalContextManager.EXTRA_PROMPT_CHOSEN_INSIGHT,
+                                                ContextInsightWrapper.class);
+                                if (wrapper != null) {
+                                    chosenInsight = wrapper.getContextInsight();
+                                }
+                            }
+                            if (onInsightSelected != null) {
+                                onInsightSelected.accept(chosenInsight);
+                            }
+                        }
+                    };
+
+            final PromptRequest promptRequest = new PromptRequest(promptInsight, resultReceiver);
+            final Intent fillInIntent = new Intent();
+            fillInIntent.putExtra(PersonalContextManager.EXTRA_PROMPT_REQUEST, promptRequest);
+
+            final ActivityOptions options = ActivityOptions.makeBasic()
+                    .setPendingIntentBackgroundActivityStartMode(
+                            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+            try {
+                promptIntent.send(
+                        getContext(),
+                        0,
+                        fillInIntent,
+                        /* onFinished= */ null,
+                        /* handler= */ null,
+                        /* requiredPermission= */ null,
+                        options.toBundle());
+            } catch (PendingIntent.CanceledException e) {
+                Slog.e(TAG, "Failed to launch prompt PendingIntent", e);
+                if (onInsightSelected != null) {
+                    onInsightSelected.accept(null);
+                }
+            }
+        }
+
+        @Override
+        public void triggerPromptDisambiguation(
+                @NonNull PromptInsight promptInsight,
+                @Nullable Consumer<ContextInsight> onInsightSelected,
+                int userId) {
+            if (Flags.localServiceExecutor()) {
+                mExecutor.execute(
+                        () -> handleTriggerPromptDisambiguation(
+                                promptInsight, onInsightSelected, userId));
+            } else {
+                handleTriggerPromptDisambiguation(promptInsight, onInsightSelected, userId);
             }
         }
     }
