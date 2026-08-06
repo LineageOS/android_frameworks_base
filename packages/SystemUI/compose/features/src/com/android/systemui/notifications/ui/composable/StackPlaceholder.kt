@@ -29,11 +29,14 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.modifiers.onUnplaced
+import com.android.systemui.Flags
 import com.android.systemui.notifications.ui.composable.Notifications.Elements
 import com.android.systemui.res.R
+import com.android.systemui.scene.ui.composable.ShadeDimens
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
 
@@ -53,8 +56,13 @@ internal fun ContentScope.StackPlaceholder(
     modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
-    val stackTopPadding =
-        resources.getDimensionPixelSize(R.dimen.notification_side_paddings_single).toFloat()
+    val stackTopPaddingPx =
+        if (Flags.unifiedShadeDimensions()) {
+            val density = LocalDensity.current
+            with(density) { ShadeDimens.Notifications.contentPaddingTop.toPx() }
+        } else {
+            resources.getDimensionPixelSize(R.dimen.notification_side_paddings_single).toFloat()
+        }
 
     Box(
         modifier =
@@ -67,7 +75,7 @@ internal fun ContentScope.StackPlaceholder(
                     debugLog(viewModel) { "$tag.STACK onSizeChanged: size=$size" }
                 }
                 .onPlaced { coordinates: LayoutCoordinates ->
-                    // NOTE: positionInWindow.y scrolls off screen, but boundsInWindow.top won't
+                    // NOTE: positionInWindow.y scrolls off-screen, but boundsInWindow.top won't
                     val positionInWindow = coordinates.positionInWindow()
                     debugLog(viewModel) {
                         "$tag.STACK onPlaced:" +
@@ -75,7 +83,7 @@ internal fun ContentScope.StackPlaceholder(
                             " position=$positionInWindow" +
                             " bounds=${coordinates.boundsInWindow()}"
                     }
-                    viewModel.setStackScrollTop(positionInWindow.y, stackTopPadding)
+                    viewModel.setStackScrollTop(positionInWindow.y, stackTopPaddingPx)
                 }
                 .onUnplaced {
                     debugLog(viewModel) { "$tag.STACK onUnplaced" }
