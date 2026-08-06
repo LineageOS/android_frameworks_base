@@ -22,15 +22,15 @@ import com.android.systemui.inputmethod.domain.interactor.imeSwitcherMenuInterac
 import com.android.systemui.kosmos.Kosmos
 import org.mockito.kotlin.mock
 
-val Kosmos.imeSwitcherMenuViewModel by
-    Kosmos.Fixture {
-        ImeSwitcherMenuViewModel(
-            context = applicationContext,
-            userId = 0,
-            interactor = imeSwitcherMenuInteractor,
-            dumpManager = dumpManager,
-        )
-    }
+val Kosmos.imeSwitcherMenuViewModel by Kosmos.Fixture {
+    ImeSwitcherMenuViewModel(
+        context = applicationContext,
+        userId = 0,
+        interactor = imeSwitcherMenuInteractor,
+        dumpManager = dumpManager,
+    )
+}
 
-val Kosmos.imeSwitcherMenuViewModelFactory by
-    Kosmos.Fixture { mock<ImeSwitcherMenuViewModel.Factory>() }
+val Kosmos.imeSwitcherMenuViewModelFactory by Kosmos.Fixture {
+    mock<ImeSwitcherMenuViewModel.Factory>()
+}
