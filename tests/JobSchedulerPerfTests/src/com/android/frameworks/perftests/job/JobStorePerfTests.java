@@ -74,7 +74,13 @@ public class JobStorePerfTests {
 
     @AfterClass
     public static void tearDownOnce() {
-        sTestDir.deleteOnExit();
+        try {
+            if (sJobStore != null) {
+                sJobStore.shutdownForTesting();
+            }
+        } finally {
+            sTestDir.deleteOnExit();
+        }
     }
 
     private void runPersistedJobWriting(List<JobStatus> jobList) {

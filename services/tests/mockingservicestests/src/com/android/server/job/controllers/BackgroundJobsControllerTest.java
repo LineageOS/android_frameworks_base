@@ -158,8 +158,14 @@ public class BackgroundJobsControllerTest {
 
     @After
     public void tearDown() {
-        if (mMockingSession != null) {
-            mMockingSession.finishMocking();
+        try {
+            if (mMockingSession != null) {
+                mMockingSession.finishMocking();
+            }
+        } finally {
+            if (mJobStore != null) {
+                mJobStore.shutdownForTesting();
+            }
         }
     }
 

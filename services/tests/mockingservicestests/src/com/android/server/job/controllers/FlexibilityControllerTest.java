@@ -240,8 +240,14 @@ public class FlexibilityControllerTest {
 
     @After
     public void teardown() {
-        if (mMockingSession != null) {
-            mMockingSession.finishMocking();
+        try {
+            if (mMockingSession != null) {
+                mMockingSession.finishMocking();
+            }
+        } finally {
+            if (mJobStore != null) {
+                mJobStore.shutdownForTesting();
+            }
         }
     }
 
