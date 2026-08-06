@@ -58,7 +58,7 @@ public interface Magnification extends CoreStartable {
     void setUserMagnificationScale(int userId, int displayId, float scale);
 
     @MainThread
-    void hideMagnificationSettingsPanel(int displayId);
+    void hideMagnificationPanel(int displayId);
 
     @MainThread
     void moveWindowMagnifierToPosition(

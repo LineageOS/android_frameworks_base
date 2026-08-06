@@ -54,6 +54,7 @@ import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.model.SysUiState;
 import com.android.systemui.settings.DisplayTracker;
+import com.android.systemui.settings.UserTracker;
 import com.android.systemui.statusbar.CommandQueue;
 import com.android.systemui.util.settings.SecureSettings;
 import com.android.systemui.utils.windowmanager.WindowManagerProvider;
@@ -104,13 +105,15 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
         private final WindowMagnifierCallback mWindowMagnifierCallback;
         private final SysUiState mSysUiState;
         private final SecureSettings mSecureSettings;
+        private final UserTracker mUserTracker;
         private final WindowManagerProvider mWindowManagerProvider;
         private final InputManager mInputManager;
 
         WindowMagnificationControllerSupplier(Context context, Handler handler,
                 WindowMagnifierCallback windowMagnifierCallback,
                 DisplayManager displayManager, SysUiState sysUiState,
-                SecureSettings secureSettings, WindowManagerProvider windowManagerProvider,
+                SecureSettings secureSettings, UserTracker userTracker,
+                WindowManagerProvider windowManagerProvider,
                 InputManager inputManager) {
             super(displayManager);
             mContext = context;
@@ -118,6 +121,7 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
             mWindowMagnifierCallback = windowMagnifierCallback;
             mSysUiState = sysUiState;
             mSecureSettings = secureSettings;
+            mUserTracker = userTracker;
             mWindowManagerProvider = windowManagerProvider;
             mInputManager = inputManager;
         }
@@ -144,6 +148,7 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
                     mWindowMagnifierCallback,
                     mSysUiState,
                     mSecureSettings,
+                    mUserTracker,
                     scvhSupplier,
                     windowManager,
                     mInputManager);
@@ -200,45 +205,50 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
     DisplayIdIndexSupplier<FullscreenMagnificationController>
             mFullscreenMagnificationControllerSupplier;
 
-    private static class SettingsSupplier extends
-            DisplayIdIndexSupplier<MagnificationSettingsController> {
+    private static class PanelSupplier extends
+            DisplayIdIndexSupplier<MagnificationPanelController> {
 
         private final Context mContext;
-        private final MagnificationSettingsController.Callback mSettingsControllerCallback;
+        private final MagnificationPanelController.Callback mPanelControllerCallback;
         private final SecureSettings mSecureSettings;
+        private final UserTracker mUserTracker;
         private final WindowManagerProvider mWindowManagerProvider;
         private final AccessibilityLogger mA11yLogger;
 
-        SettingsSupplier(Context context,
-                MagnificationSettingsController.Callback settingsControllerCallback,
+        PanelSupplier(Context context,
+                MagnificationPanelController.Callback panelControllerCallback,
                 DisplayManager displayManager,
-                SecureSettings secureSettings, WindowManagerProvider windowManagerProvider,
+                SecureSettings secureSettings, UserTracker userTracker,
+                WindowManagerProvider windowManagerProvider,
                 AccessibilityLogger a11yLogger) {
             super(displayManager);
             mContext = context;
-            mSettingsControllerCallback = settingsControllerCallback;
+            mPanelControllerCallback = panelControllerCallback;
             mSecureSettings = secureSettings;
+            mUserTracker = userTracker;
             mWindowManagerProvider = windowManagerProvider;
             mA11yLogger = a11yLogger;
         }
 
+        @NonNull
         @Override
-        protected MagnificationSettingsController createInstance(Display display) {
+        protected MagnificationPanelController createInstance(Display display) {
             final Context windowContext = mContext.createWindowContext(display,
                     TYPE_ACCESSIBILITY_OVERLAY, /* options */ null);
             windowContext.setTheme(com.android.systemui.res.R.style.Theme_SystemUI);
-            return new MagnificationSettingsController(
+            return new MagnificationPanelController(
                     windowContext,
                     new SfVsyncFrameCallbackProvider(),
-                    mSettingsControllerCallback,
+                    mPanelControllerCallback,
                     mSecureSettings,
+                    mUserTracker,
                     mWindowManagerProvider,
                     mA11yLogger);
         }
     }
 
     @VisibleForTesting
-    DisplayIdIndexSupplier<MagnificationSettingsController> mMagnificationSettingsSupplier;
+    DisplayIdIndexSupplier<MagnificationPanelController> mMagnificationPanelControllerSupplier;
 
     @Inject
     public MagnificationImpl(Context context,
@@ -249,11 +259,13 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
             SecureSettings secureSettings, DisplayTracker displayTracker,
             DisplayManager displayManager, AccessibilityLogger a11yLogger,
             IWindowManager iWindowManager, AccessibilityManager accessibilityManager,
-            WindowManagerProvider windowManagerProvider, InputManager inputManager) {
+            WindowManagerProvider windowManagerProvider, InputManager inputManager,
+            UserTracker userTracker) {
         this(context, mainHandler.getLooper(), executor, commandQueue,
                 magnificationPanelButtonController, sysUiState,
                 launcherProxyService, secureSettings, displayTracker, displayManager, a11yLogger,
-                iWindowManager, accessibilityManager, windowManagerProvider, inputManager);
+                iWindowManager, accessibilityManager, windowManagerProvider, inputManager,
+                userTracker);
     }
 
     @VisibleForTesting
@@ -266,7 +278,8 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
             IWindowManager iWindowManager,
             AccessibilityManager accessibilityManager,
             WindowManagerProvider windowManagerProvider,
-            InputManager inputManager) {
+            InputManager inputManager,
+            UserTracker userTracker) {
         mHandler = new Handler(looper) {
             @Override
             public void handleMessage(@NonNull Message msg) {
@@ -285,17 +298,19 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
         mA11yLogger = a11yLogger;
         mWindowMagnificationControllerSupplier = new WindowMagnificationControllerSupplier(context,
                 mHandler, mWindowMagnifierCallback,
-                displayManager, sysUiState, secureSettings, windowManagerProvider, inputManager);
+                displayManager, sysUiState, secureSettings, userTracker, windowManagerProvider,
+                inputManager);
         mFullscreenMagnificationControllerSupplier = new FullscreenMagnificationControllerSupplier(
                 context, displayManager, mHandler, mExecutor, iWindowManager,
                 windowManagerProvider);
-        mMagnificationSettingsSupplier = new SettingsSupplier(context,
-                mMagnificationSettingsControllerCallback, displayManager, secureSettings,
-                windowManagerProvider, mA11yLogger);
+        mMagnificationPanelControllerSupplier =
+                new PanelSupplier(context,
+                        mMagnificationPanelControllerCallback, displayManager, secureSettings,
+                        userTracker, windowManagerProvider, mA11yLogger);
 
         mMagnificationPanelButtonController.setClickListenerDelegate(
                 displayId -> mHandler.post(() -> {
-                    toggleSettingsPanelVisibility(displayId);
+                    toggleMagnificationPanelVisibility(displayId);
                 }));
     }
 
@@ -468,45 +483,45 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
         // Cleanup the cached instances for specific display
         mWindowMagnificationControllerSupplier.remove(displayId);
         mFullscreenMagnificationControllerSupplier.remove(displayId);
-        mMagnificationSettingsSupplier.remove(displayId);
+        mMagnificationPanelControllerSupplier.remove(displayId);
         mMagnificationPanelButtonController.onDisplayRemoved(displayId);
     }
 
     @MainThread
     void updateSettingsButtonStatus(int displayId,
-            @WindowMagnificationSettings.MagnificationSize int index) {
-        final MagnificationSettingsController magnificationSettingsController =
-                mMagnificationSettingsSupplier.get(displayId);
-        if (magnificationSettingsController != null) {
-            magnificationSettingsController.updateSettingsButtonStatusOnRestore(index);
+            @MagnificationPanel.MagnificationSize int index) {
+        final MagnificationPanelController magnificationPanelController =
+                mMagnificationPanelControllerSupplier.get(displayId);
+        if (magnificationPanelController != null) {
+            magnificationPanelController.updateSettingsButtonStatusOnRestore(index);
         }
     }
 
     @MainThread
-    void toggleSettingsPanelVisibility(int displayId) {
-        final MagnificationSettingsController magnificationSettingsController =
-                mMagnificationSettingsSupplier.get(displayId);
-        if (magnificationSettingsController != null) {
-            magnificationSettingsController.toggleSettingsPanelVisibility();
+    void toggleMagnificationPanelVisibility(int displayId) {
+        final MagnificationPanelController magnificationPanelController =
+                mMagnificationPanelControllerSupplier.get(displayId);
+        if (magnificationPanelController != null) {
+            magnificationPanelController.togglePanelVisibility();
         }
     }
 
     @Override
     @MainThread
-    public void hideMagnificationSettingsPanel(int displayId) {
-        final MagnificationSettingsController magnificationSettingsController =
-                mMagnificationSettingsSupplier.get(displayId);
-        if (magnificationSettingsController != null) {
-            magnificationSettingsController.closeMagnificationSettings();
+    public void hideMagnificationPanel(int displayId) {
+        final MagnificationPanelController magnificationPanelController =
+                mMagnificationPanelControllerSupplier.get(displayId);
+        if (magnificationPanelController != null) {
+            magnificationPanelController.closePanel();
         }
     }
 
     @MainThread
-    private boolean isMagnificationSettingsPanelShowing(int displayId) {
-        final MagnificationSettingsController magnificationSettingsController =
-                mMagnificationSettingsSupplier.get(displayId);
-        if (magnificationSettingsController != null) {
-            return magnificationSettingsController.isMagnificationSettingsShowing();
+    private boolean isMagnificationPanelShowing(int displayId) {
+        final MagnificationPanelController magnificationPanelController =
+                mMagnificationPanelControllerSupplier.get(displayId);
+        if (magnificationPanelController != null) {
+            return magnificationPanelController.isPanelShowing();
         }
         return false;
     }
@@ -527,7 +542,7 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
     private void showMagnificationButtonInternal(int displayId, int magnificationMode) {
         // not to show mode switch button if settings panel is already showing to
         // prevent settings panel be covered by the button.
-        if (isMagnificationSettingsPanelShowing(displayId)) {
+        if (isMagnificationPanelShowing(displayId)) {
             return;
         }
         mMagnificationPanelButtonController.showButton(displayId, magnificationMode);
@@ -553,10 +568,10 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
         }
         scales.put(displayId, scale);
 
-        final MagnificationSettingsController magnificationSettingsController =
-                mMagnificationSettingsSupplier.get(displayId);
-        if (magnificationSettingsController != null) {
-            magnificationSettingsController.setMagnificationScale(scale);
+        final MagnificationPanelController magnificationPanelController =
+                mMagnificationPanelControllerSupplier.get(displayId);
+        if (magnificationPanelController != null) {
+            magnificationPanelController.setMagnificationScale(scale);
         }
     }
 
@@ -606,50 +621,24 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
         @Override
         public void onClickPanelButton(int displayId) {
             mHandler.post(() -> {
-                toggleSettingsPanelVisibility(displayId);
+                toggleMagnificationPanelVisibility(displayId);
             });
         }
     };
 
     @VisibleForTesting
-    final MagnificationSettingsController.Callback mMagnificationSettingsControllerCallback =
-            new MagnificationSettingsController.Callback() {
+    final MagnificationPanelController.Callback mMagnificationPanelControllerCallback =
+            new MagnificationPanelController.Callback() {
                 @Override
                 public void onSetMagnifierSize(int displayId, int index) {
                     mHandler.post(() -> onSetMagnifierSizeInternal(displayId, index));
                 }
 
                 @Override
-                public void onSetDiagonalScrolling(int displayId, boolean enable) {
-                    mHandler.post(() -> onSetDiagonalScrollingInternal(displayId, enable));
-                }
-
-                @Override
-                public void onSetMagnifyTyping(int displayId, boolean enable) {
-                    mHandler.post(() -> onSetMagnifyTypingInternal(displayId, enable));
-                    mA11yLogger.log(enable
-                            ? MagnificationSettingsEvent
-                                    .MAGNIFICATION_SETTINGS_PANEL_FOLLOW_TYPING_ENABLED
-                            : MagnificationSettingsEvent
-                                    .MAGNIFICATION_SETTINGS_PANEL_FOLLOW_TYPING_DISABLED);
-                }
-
-                @Override
-                public void onSetMagnifyKeyboard(int displayId, boolean enable) {
-                    mHandler.post(() -> onSetMagnifyKeyboardInternal(displayId, enable));
-                    mA11yLogger.log(enable
-                            ? MagnificationSettingsEvent
-                                    .MAGNIFICATION_SETTINGS_PANEL_MAGNIFY_IME_ENABLED
-                            : MagnificationSettingsEvent
-                                    .MAGNIFICATION_SETTINGS_PANEL_MAGNIFY_IME_DISABLED);
-                }
-
-                @Override
                 public void onEditMagnifierSizeMode(int displayId, boolean enable) {
                     mHandler.post(() -> onEditMagnifierSizeModeInternal(displayId, enable));
                     mA11yLogger.log(enable
-                            ?
-                            MagnificationSettingsEvent
+                            ? MagnificationSettingsEvent
                                     .MAGNIFICATION_SETTINGS_SIZE_EDITING_ACTIVATED
                             : MagnificationSettingsEvent
                                     .MAGNIFICATION_SETTINGS_SIZE_EDITING_DEACTIVATED);
@@ -673,8 +662,9 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
                 }
 
                 @Override
-                public void onSettingsPanelVisibilityChanged(int displayId, boolean shown) {
-                    mHandler.post(() -> onSettingsPanelVisibilityChangedInternal(displayId, shown));
+                public void onPanelVisibilityChanged(int displayId, boolean shown) {
+                    mHandler.post(() -> onMagnificationPanelVisibilityChangedInternal(
+                            displayId, shown));
                 }
             };
 
@@ -684,33 +674,6 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
                 mWindowMagnificationControllerSupplier.get(displayId);
         if (windowMagnificationController != null) {
             windowMagnificationController.changeMagnificationSize(index);
-        }
-    }
-
-    @MainThread
-    private void onSetDiagonalScrollingInternal(int displayId, boolean enable) {
-        final WindowMagnificationController windowMagnificationController =
-                mWindowMagnificationControllerSupplier.get(displayId);
-        if (windowMagnificationController != null) {
-            windowMagnificationController.setDiagonalScrolling(enable);
-        }
-    }
-
-    @MainThread
-    private void onSetMagnifyTypingInternal(int displayId, boolean enable) {
-        final WindowMagnificationController windowMagnificationController =
-                mWindowMagnificationControllerSupplier.get(displayId);
-        if (windowMagnificationController != null) {
-            windowMagnificationController.setMagnifyTyping(enable);
-        }
-    }
-
-    @MainThread
-    private void onSetMagnifyKeyboardInternal(int displayId, boolean enable) {
-        final WindowMagnificationController windowMagnificationController =
-                mWindowMagnificationControllerSupplier.get(displayId);
-        if (windowMagnificationController != null) {
-            windowMagnificationController.setMagnifyKeyboard(enable);
         }
     }
 
@@ -731,10 +694,10 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
         final boolean isSwitchToWindowMode = (newMode == ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW);
         final boolean changed = isSwitchToWindowMode ^ isWindowMagnifierActivated;
         if (changed) {
-            final MagnificationSettingsController magnificationSettingsController =
-                    mMagnificationSettingsSupplier.get(displayId);
-            if (magnificationSettingsController != null) {
-                magnificationSettingsController.closeMagnificationSettings();
+            final MagnificationPanelController magnificationPanelController =
+                    mMagnificationPanelControllerSupplier.get(displayId);
+            if (magnificationPanelController != null) {
+                magnificationPanelController.closePanel();
             }
             if (mMagnificationConnectionImpl != null) {
                 mMagnificationConnectionImpl.onChangeMagnificationMode(displayId, newMode);
@@ -743,7 +706,7 @@ public class MagnificationImpl implements Magnification, CommandQueue.Callbacks 
     }
 
     @MainThread
-    private void onSettingsPanelVisibilityChangedInternal(int displayId, boolean shown) {
+    private void onMagnificationPanelVisibilityChangedInternal(int displayId, boolean shown) {
         final WindowMagnificationController windowMagnificationController =
                 mWindowMagnificationControllerSupplier.get(displayId);
         if (windowMagnificationController != null) {

@@ -16,7 +16,7 @@
 
 package com.android.systemui.accessibility;
 
-import static com.android.systemui.accessibility.WindowMagnificationSettings.MagnificationSize;
+import static com.android.systemui.accessibility.MagnificationPanel.MagnificationSize;
 
 import android.content.Context;
 import android.content.SharedPreferences;

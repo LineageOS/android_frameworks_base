@@ -16,13 +16,13 @@
 
 package com.android.systemui.accessibility;
 
-import static com.android.systemui.accessibility.WindowMagnificationSettings.MagnificationSize;
+import static com.android.systemui.accessibility.MagnificationPanel.MagnificationSize;
 
 /**
  * A callback to inform WindowMagnificationController about
  * the setting value change or the user interaction.
  */
-public interface WindowMagnificationSettingsCallback {
+public interface MagnificationPanelCallback {
 
     /**
      * Called when change magnification size.
@@ -33,27 +33,6 @@ public interface WindowMagnificationSettingsCallback {
      * 4 : MagnificationSize.FULLSCREEN
      */
     void onSetMagnifierSize(@MagnificationSize int index);
-
-    /**
-     * Called when set allow diagonal scrolling.
-     *
-     * @param enable Allow diagonal scrolling enable value.
-     */
-    void onSetDiagonalScrolling(boolean enable);
-
-    /**
-     * Called when set magnify typing.
-     *
-     * @param enable Magnify typing enable value.
-     */
-    void onSetMagnifyTyping(boolean enable);
-
-    /**
-     * Called when set magnify keyboard.
-     *
-     * @param enable Magnify keyboard enable value.
-     */
-    void onSetMagnifyKeyboard(boolean enable);
 
     /**
      * Called when change magnification size on free mode.
@@ -79,9 +58,9 @@ public interface WindowMagnificationSettingsCallback {
     void onModeSwitch(int newMode);
 
     /**
-     * Called when the visibility of the magnification settings panel changed.
+     * Called when the visibility of the magnification panel changed.
      *
-     * @param shown The visibility of the magnification settings panel.
+     * @param shown The visibility of the magnification panel.
      */
-    void onSettingsPanelVisibilityChanged(boolean shown);
+    void onPanelVisibilityChanged(boolean shown);
 }

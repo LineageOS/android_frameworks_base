@@ -21,7 +21,7 @@ import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_
 
 import static com.android.systemui.LauncherProxyService.LauncherProxyListener;
 import static com.android.systemui.accessibility.AccessibilityLogger.MagnificationSettingsEvent;
-import static com.android.systemui.accessibility.WindowMagnificationSettings.MagnificationSize;
+import static com.android.systemui.accessibility.MagnificationPanel.MagnificationSize;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_MAGNIFICATION_OVERLAP;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -62,6 +62,7 @@ import com.android.systemui.LauncherProxyService;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.model.SysUiState;
 import com.android.systemui.settings.FakeDisplayTracker;
+import com.android.systemui.settings.UserTracker;
 import com.android.systemui.statusbar.CommandQueue;
 import com.android.systemui.util.settings.SecureSettings;
 import com.android.systemui.utils.windowmanager.WindowManagerProvider;
@@ -107,14 +108,14 @@ public class MagnificationTest extends SysuiTestCase {
     private LauncherProxyListener mLauncherProxyListener;
     private FakeDisplayTracker mDisplayTracker = new FakeDisplayTracker(mContext);
 
-    private FakeSupplier<MagnificationSettingsController> mSettingsSupplier;
+    private FakeSupplier<MagnificationPanelController> mPanelSupplier;
 
     @Mock
     private WindowMagnificationController mWindowMagnificationController;
     @Mock
     private FullscreenMagnificationController mFullscreenMagnificationController;
     @Mock
-    private MagnificationSettingsController mMagnificationSettingsController;
+    private MagnificationPanelController mMagnificationPanelController;
     @Mock
     private AccessibilityLogger mA11yLogger;
     @Mock
@@ -123,6 +124,8 @@ public class MagnificationTest extends SysuiTestCase {
     private WindowManagerProvider mWindowManagerProvider;
     @Mock
     private InputManager mInputManager;
+    @Mock
+    private UserTracker mUserTracker;
 
     private Magnification.MagnificationActivationChangedListener mEnabledListener =
             Mockito.mock(Magnification.MagnificationActivationChangedListener.class);
@@ -158,15 +161,15 @@ public class MagnificationTest extends SysuiTestCase {
         when(mSysUiState.setFlag(anyLong(), anyBoolean())).thenReturn(mSysUiState);
 
         doAnswer(invocation -> {
-            mMagnification.mMagnificationSettingsControllerCallback
-                    .onSettingsPanelVisibilityChanged(TEST_DISPLAY, /* shown= */ true);
+            mMagnification.mMagnificationPanelControllerCallback
+                    .onPanelVisibilityChanged(TEST_DISPLAY, /* shown= */ true);
             return null;
-        }).when(mMagnificationSettingsController).toggleSettingsPanelVisibility();
+        }).when(mMagnificationPanelController).togglePanelVisibility();
         doAnswer(invocation -> {
-            mMagnification.mMagnificationSettingsControllerCallback
-                    .onSettingsPanelVisibilityChanged(TEST_DISPLAY, /* shown= */ false);
+            mMagnification.mMagnificationPanelControllerCallback
+                    .onPanelVisibilityChanged(TEST_DISPLAY, /* shown= */ false);
             return null;
-        }).when(mMagnificationSettingsController).closeMagnificationSettings();
+        }).when(mMagnificationPanelController).closePanel();
 
         when(mWindowMagnificationController.isActivated()).thenReturn(true);
 
@@ -177,14 +180,13 @@ public class MagnificationTest extends SysuiTestCase {
                 mSysUiState, mLauncherProxyService, mSecureSettings, mDisplayTracker,
                 mDisplayManager, mA11yLogger, mIWindowManager,
                 getContext().getSystemService(AccessibilityManager.class), mWindowManagerProvider,
-                mInputManager);
+                mInputManager, mUserTracker);
         mMagnification.mWindowMagnificationControllerSupplier = new FakeSupplier<>(
                 mDisplayManager, mWindowMagnificationController);
         mMagnification.mFullscreenMagnificationControllerSupplier = new FakeSupplier<>(
                 mDisplayManager, mFullscreenMagnificationController);
-        mSettingsSupplier = new FakeSupplier<>(
-                mDisplayManager, mMagnificationSettingsController);
-        mMagnification.mMagnificationSettingsSupplier = mSettingsSupplier;
+        mPanelSupplier = new FakeSupplier<>(mDisplayManager, mMagnificationPanelController);
+        mMagnification.mMagnificationPanelControllerSupplier = mPanelSupplier;
 
         mMagnification.start();
         mInstrumentation = InstrumentationRegistry.getInstrumentation();
@@ -261,7 +263,7 @@ public class MagnificationTest extends SysuiTestCase {
         mMagnification.mWindowMagnifierCallback.onClickPanelButton(TEST_DISPLAY);
         waitForIdleSync();
 
-        verify(mMagnificationSettingsController).toggleSettingsPanelVisibility();
+        verify(mMagnificationPanelController).togglePanelVisibility();
         verify(mA11yLogger).logWithPosition(
                 eq(MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_OPENED),
                 eq(ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW)
@@ -274,71 +276,23 @@ public class MagnificationTest extends SysuiTestCase {
                 .onWindowMagnifierBoundsRestored(TEST_DISPLAY, MagnificationSize.SMALL);
         waitForIdleSync();
 
-        verify(mMagnificationSettingsController)
+        verify(mMagnificationPanelController)
                 .updateSettingsButtonStatusOnRestore(MagnificationSize.SMALL);
     }
 
     @Test
     public void onSetMagnifierSize_delegateToMagnifier() {
         final @MagnificationSize int index = MagnificationSize.SMALL;
-        mMagnification.mMagnificationSettingsControllerCallback.onSetMagnifierSize(
+        mMagnification.mMagnificationPanelControllerCallback.onSetMagnifierSize(
                 TEST_DISPLAY, index);
         waitForIdleSync();
 
         verify(mWindowMagnificationController).changeMagnificationSize(eq(index));
     }
-
-    @Test
-    public void onSetDiagonalScrolling_delegateToMagnifier() {
-        mMagnification.mMagnificationSettingsControllerCallback.onSetDiagonalScrolling(
-                TEST_DISPLAY, /* enable= */ true);
-        waitForIdleSync();
-
-        verify(mWindowMagnificationController).setDiagonalScrolling(eq(true));
-    }
-
-    @Test
-    public void onSetMagnifyKeyboard_delegateToMagnifier() {
-        mMagnification.mMagnificationSettingsControllerCallback.onSetMagnifyKeyboard(
-                TEST_DISPLAY, /* enable= */ true);
-        waitForIdleSync();
-
-        verify(mWindowMagnificationController).setMagnifyKeyboard(eq(true));
-        verify(mA11yLogger).log(
-                eq(MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_MAGNIFY_IME_ENABLED));
-
-        mMagnification.mMagnificationSettingsControllerCallback.onSetMagnifyKeyboard(
-                TEST_DISPLAY, /* enable= */ false);
-        waitForIdleSync();
-        verify(mA11yLogger).log(
-                eq(MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_MAGNIFY_IME_ENABLED));
-        verify(mA11yLogger).log(
-                eq(MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_MAGNIFY_IME_DISABLED));
-    }
-
-    @Test
-    public void onSetMagnifyTyping_delegateToMagnifier() {
-        mMagnification.mMagnificationSettingsControllerCallback.onSetMagnifyTyping(
-                TEST_DISPLAY, /* enable= */ true);
-        waitForIdleSync();
-
-        verify(mWindowMagnificationController).setMagnifyTyping(eq(true));
-        verify(mA11yLogger).log(
-                eq(MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_FOLLOW_TYPING_ENABLED));
-
-        mMagnification.mMagnificationSettingsControllerCallback.onSetMagnifyTyping(
-                TEST_DISPLAY, /* enable= */ false);
-        waitForIdleSync();
-        verify(mA11yLogger).log(
-                eq(MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_FOLLOW_TYPING_ENABLED));
-        verify(mA11yLogger).log(eq(
-                MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_FOLLOW_TYPING_DISABLED));
-    }
-
     @Test
     public void onEditMagnifierSizeMode_windowActivated_delegateToMagnifier() {
         when(mWindowMagnificationController.isActivated()).thenReturn(true);
-        mMagnification.mMagnificationSettingsControllerCallback.onEditMagnifierSizeMode(
+        mMagnification.mMagnificationPanelControllerCallback.onEditMagnifierSizeMode(
                 TEST_DISPLAY, /* enable= */ true);
         waitForIdleSync();
 
@@ -346,7 +300,7 @@ public class MagnificationTest extends SysuiTestCase {
         verify(mA11yLogger).log(
                 eq(MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_SIZE_EDITING_ACTIVATED));
 
-        mMagnification.mMagnificationSettingsControllerCallback.onEditMagnifierSizeMode(
+        mMagnification.mMagnificationPanelControllerCallback.onEditMagnifierSizeMode(
                 TEST_DISPLAY, /* enable= */ false);
         waitForIdleSync();
         verify(mA11yLogger).log(
@@ -361,7 +315,7 @@ public class MagnificationTest extends SysuiTestCase {
         waitForIdleSync();
         final float scale = 3.0f;
         final boolean updatePersistence = false;
-        mMagnification.mMagnificationSettingsControllerCallback.onMagnifierScale(
+        mMagnification.mMagnificationPanelControllerCallback.onMagnifierScale(
                 TEST_DISPLAY, scale, updatePersistence);
 
         verify(mConnectionCallback).onPerformScaleAction(
@@ -377,11 +331,11 @@ public class MagnificationTest extends SysuiTestCase {
         mCommandQueue.requestMagnificationConnection(true);
         waitForIdleSync();
 
-        mMagnification.mMagnificationSettingsControllerCallback.onModeSwitch(
+        mMagnification.mMagnificationPanelControllerCallback.onModeSwitch(
                 TEST_DISPLAY, ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN);
         waitForIdleSync();
 
-        verify(mMagnificationSettingsController).closeMagnificationSettings();
+        verify(mMagnificationPanelController).closePanel();
         verify(mA11yLogger).log(
                 eq(MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_PANEL_CLOSED));
         verify(mConnectionCallback).onChangeMagnificationMode(eq(TEST_DISPLAY),
@@ -395,21 +349,21 @@ public class MagnificationTest extends SysuiTestCase {
         mCommandQueue.requestMagnificationConnection(true);
         waitForIdleSync();
 
-        mMagnification.mMagnificationSettingsControllerCallback.onModeSwitch(
+        mMagnification.mMagnificationPanelControllerCallback.onModeSwitch(
                 TEST_DISPLAY, ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW);
         waitForIdleSync();
 
-        verify(mMagnificationSettingsController, never()).closeMagnificationSettings();
+        verify(mMagnificationPanelController, never()).closePanel();
         verify(mConnectionCallback, never()).onChangeMagnificationMode(eq(TEST_DISPLAY),
                 /* magnificationMode = */ anyInt());
     }
 
     @Test
-    public void onSettingsPanelVisibilityChanged_windowActivated_delegateToMagnifier() {
+    public void onPanelVisibilityChanged_windowActivated_delegateToMagnifier() {
         when(mWindowMagnificationController.isActivated()).thenReturn(true);
         final boolean shown = false;
-        mMagnification.mMagnificationSettingsControllerCallback
-                .onSettingsPanelVisibilityChanged(TEST_DISPLAY, shown);
+        mMagnification.mMagnificationPanelControllerCallback
+                .onPanelVisibilityChanged(TEST_DISPLAY, shown);
         waitForIdleSync();
 
         verify(mWindowMagnificationController).updateDragHandleResourcesIfNeeded(eq(shown));
@@ -439,18 +393,18 @@ public class MagnificationTest extends SysuiTestCase {
 
     @Test
     public void onDisplayRemoved_instancesAreRemovedFromSupplier() {
-        int originalCachedItemsSize = mSettingsSupplier.getSize();
+        int originalCachedItemsSize = mPanelSupplier.getSize();
         int testDisplayId2 = 200;
         int testDisplayId3 = 300;
 
-        // Make the settings supplier add 2 new instance entries.
-        mMagnification.hideMagnificationSettingsPanel(testDisplayId2);
-        mMagnification.hideMagnificationSettingsPanel(testDisplayId3);
+        // Make the panel supplier add 2 new instance entries.
+        mMagnification.hideMagnificationPanel(testDisplayId2);
+        mMagnification.hideMagnificationPanel(testDisplayId3);
         // When displays removed, the related instance caches should be removed too.
         mDisplayTracker.triggerOnDisplayRemoved(testDisplayId2);
         mDisplayTracker.triggerOnDisplayRemoved(testDisplayId3);
 
-        assertThat(mSettingsSupplier.getSize()).isEqualTo(originalCachedItemsSize);
+        assertThat(mPanelSupplier.getSize()).isEqualTo(originalCachedItemsSize);
     }
 
     @Test
