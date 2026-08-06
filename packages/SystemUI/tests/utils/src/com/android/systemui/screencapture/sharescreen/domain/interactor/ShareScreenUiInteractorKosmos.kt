@@ -20,6 +20,7 @@ import android.content.applicationContext
 import com.android.internal.logging.uiEventLogger
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
+import com.android.systemui.mediaprojection.data.repository.fakeMediaProjectionRepository
 import com.android.systemui.screencapture.common.domain.interactor.screenCaptureRecentTaskInteractor
 import com.android.systemui.util.AsyncActivityLauncher
 import org.mockito.kotlin.mock
@@ -40,5 +41,6 @@ val Kosmos.shareScreenUiInteractor: ShareScreenUiInteractor by Fixture {
         mediaProjectionHelper = fakeMediaProjectionServiceHelperWrapper,
         context = applicationContext,
         uiEventLogger = uiEventLogger,
+        mediaProjectionRepository = fakeMediaProjectionRepository,
     )
 }

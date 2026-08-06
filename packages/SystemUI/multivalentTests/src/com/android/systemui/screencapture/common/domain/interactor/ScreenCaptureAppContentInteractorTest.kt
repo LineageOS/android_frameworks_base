@@ -25,6 +25,7 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.mediaprojection.data.repository.fakeMediaProjectionRepository
 import com.android.systemui.screencapture.common.data.repository.fakeScreenCaptureAppContentRepository
 import com.android.systemui.screencapture.common.repository.FakeAppContentProjectionCallback
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
@@ -57,7 +58,7 @@ class ScreenCaptureAppContentInteractorTest : SysuiTestCase() {
     private val fakeThrowable = IllegalStateException("FakeMessage")
 
     @Test
-    fun appContentsFor_singlePackage_propagatesSuccess() =
+    fun appContentsFor_singlePackage_propagatesSuccess() {
         kosmos.runTest {
             // Arrange
             val interactor =
@@ -66,6 +67,7 @@ class ScreenCaptureAppContentInteractorTest : SysuiTestCase() {
                     repository = fakeScreenCaptureAppContentRepository,
                     parameters =
                         ScreenCaptureUiParameters.ShareScreen(hostAppUserHandle = fakeUserHandle),
+                    mediaProjectionRepository = fakeMediaProjectionRepository,
                 )
             var result: Result<SingleAppContent>? = null
 
@@ -105,9 +107,10 @@ class ScreenCaptureAppContentInteractorTest : SysuiTestCase() {
             // Cleanup
             job.cancel()
         }
+    }
 
     @Test
-    fun appContentsFor_singlePackage_propagatesFailure() =
+    fun appContentsFor_singlePackage_propagatesFailure() {
         kosmos.runTest {
             // Arrange
             val interactor =
@@ -116,6 +119,7 @@ class ScreenCaptureAppContentInteractorTest : SysuiTestCase() {
                     repository = fakeScreenCaptureAppContentRepository,
                     parameters =
                         ScreenCaptureUiParameters.ShareScreen(hostAppUserHandle = fakeUserHandle),
+                    mediaProjectionRepository = fakeMediaProjectionRepository,
                 )
             var result: Result<SingleAppContent>? = null
 
@@ -144,4 +148,5 @@ class ScreenCaptureAppContentInteractorTest : SysuiTestCase() {
             // Cleanup
             job.cancel()
         }
+    }
 }

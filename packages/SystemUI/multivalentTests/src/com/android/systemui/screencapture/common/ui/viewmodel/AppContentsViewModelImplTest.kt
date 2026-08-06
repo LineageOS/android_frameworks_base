@@ -28,6 +28,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
+import com.android.systemui.mediaprojection.data.repository.fakeMediaProjectionRepository
 import com.android.systemui.screencapture.common.data.repository.fakeScreenCaptureAppContentRepository
 import com.android.systemui.screencapture.common.domain.interactor.screenCaptureAppContentInteractor
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureAppContent
@@ -99,6 +100,60 @@ class AppContentsViewModelImplTest : SysuiTestCase() {
             assertThat(result.value).containsExactly(fakeAppContent)
             viewModel.setSelectedItemViewModel(fakeAppContentViewModel)
             assertThat(viewModel.projectionCallback.value?.get()).isEqualTo(fakeCallback)
+        }
+    }
+
+    @Test
+    fun items_currentAppContentIsProjected_excludesCurrentAppContent() {
+        kosmos.runTest {
+            // Arrange
+            val fakeCallback = FakeAppContentProjectionCallback(context)
+
+            val content1 = fakeMediaProjectionAppContent
+            val content2 =
+                MediaProjectionAppContent.Builder(456)
+                    .setThumbnail(fakeThumbnail)
+                    .setTitle("FakeLabel2")
+                    .build()
+
+            val appContent2 =
+                ScreenCaptureAppContent(
+                    packageName = "FakeBasePackage",
+                    contentId = 456,
+                    label = "FakeLabel2",
+                    thumbnail = fakeThumbnail,
+                    icon = null,
+                )
+
+            // Set the projectedAppContentId BEFORE creating the view model
+            fakeMediaProjectionRepository.projectedAppContentId = 123
+
+            // Send success to populate the channel repository
+            fakeScreenCaptureAppContentRepository.setAppContentSuccess(
+                packageName = "FakeBasePackage",
+                user = UserHandle.CURRENT,
+                listOf(content1, content2),
+                WeakReference(fakeCallback),
+            )
+
+            // Create a fresh view model to simulate the re-instantiation when opening the "Present
+            // something else" screen
+            val filteredViewModel =
+                AppContentsViewModelImpl(
+                    appContentInteractor = screenCaptureAppContentInteractor,
+                    appContentViewModelFactory = appContentViewModelFactory,
+                    drawableLoaderViewModel = drawableLoaderViewModel,
+                    audioSwitchViewModel = audioSwitchViewModel,
+                    hostPackageName = "FakeBasePackage",
+                    thumbnailWidthPx = 200,
+                    thumbnailHeightPx = 100,
+                    iconSizePx = 50,
+                )
+            filteredViewModel.activateIn(testScope)
+
+            // Assert: Only appContent2 (id 456) is returned on the filtered view model
+            // (fakeAppContent is filtered out)
+            assertThat(filteredViewModel.items.value).containsExactly(appContent2)
         }
     }
 

@@ -66,6 +66,32 @@ constructor(
     @MediaProjectionLog private val logger: LogBuffer,
 ) : MediaProjectionRepository {
 
+    /** The backing field tracking the currently projected app content ID, if any. */
+    private var _projectedAppContentId: Int? = null
+    override var projectedAppContentId: Int?
+        get() = _projectedAppContentId
+        set(value) {
+            _projectedAppContentId = value
+            if (value != null) {
+                isWaitingForProjection = true
+            }
+        }
+
+    /**
+     * Prevents the old session's stop callback from clearing the cached content ID during a
+     * seamless tab-switch transition.
+     */
+    private var isWaitingForProjection = false
+
+    /**
+     * Tracks the number of active physical projection sessions in the system.
+     *
+     * Used to prevent a race condition during seamless tab-switch transitions where an asynchronous
+     * stop callback from an old session arrives after the new session has already started, which
+     * would otherwise prematurely clear the cached [projectedAppContentId].
+     */
+    private var activeProjectionCount = 0
+
     override suspend fun switchProjectedTask(task: RunningTaskInfo) {
         withContext(backgroundDispatcher) {
             if (mediaProjectionServiceHelper.updateTaskRecordingSession(task.token)) {
@@ -92,12 +118,34 @@ constructor(
         val callback =
             object : MediaProjectionManager.Callback() {
                 override fun onStart(info: MediaProjectionInfo?) {
-                    logger.log(TAG, LogLevel.DEBUG, {}, { "Callback#onStart" })
+                    activeProjectionCount += 1
+                    logger.log(
+                        TAG,
+                        LogLevel.DEBUG,
+                        {
+                            int1 = activeProjectionCount
+                            bool1 = isWaitingForProjection
+                        },
+                        { "Callback#onStart: activeSessions=$int1, waiting=$bool1" },
+                    )
+                    isWaitingForProjection = false
                     trySendWithFailureLogging(CallbackEvent.OnStart(info), TAG)
                 }
 
                 override fun onStop(info: MediaProjectionInfo?) {
-                    logger.log(TAG, LogLevel.DEBUG, {}, { "Callback#onStop" })
+                    activeProjectionCount = maxOf(0, activeProjectionCount - 1)
+                    logger.log(
+                        TAG,
+                        LogLevel.DEBUG,
+                        {
+                            int1 = activeProjectionCount
+                            bool1 = isWaitingForProjection
+                        },
+                        { "Callback#onStop: activeSessions=$int1, waiting=$bool1" },
+                    )
+                    if (!isWaitingForProjection && activeProjectionCount == 0) {
+                        _projectedAppContentId = null
+                    }
                     trySendWithFailureLogging(CallbackEvent.OnStop, TAG)
                 }
 
@@ -111,6 +159,7 @@ constructor(
                         { str1 = session.toString() },
                         { "Callback#onSessionSet: $str1" },
                     )
+                    isWaitingForProjection = false
                     trySendWithFailureLogging(
                         CallbackEvent.OnRecordingSessionSet(info, session),
                         TAG,
