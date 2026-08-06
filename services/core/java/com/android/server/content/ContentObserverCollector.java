@@ -22,17 +22,25 @@ import android.app.ActivityManagerInternal;
 import android.content.ContentResolver;
 import android.database.IContentObserver;
 import android.net.Uri;
+import android.os.IBinder;
 import android.os.RemoteException;
 import android.text.format.DateUtils;
 import android.util.ArrayMap;
 
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
 import com.android.server.LocalServices;
+import com.android.server.flags.Flags;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Collection of detected change notifications that should be delivered.
@@ -47,7 +55,55 @@ import java.util.Objects;
  */
 @VisibleForTesting
 public class ContentObserverCollector {
-    private static volatile long sBackgroundObserverDelay = 10 * DateUtils.SECOND_IN_MILLIS;
+    private static final long DEFAULT_BACKGROUND_OBSERVER_DELAY = 10 * DateUtils.SECOND_IN_MILLIS;
+
+    private static volatile long sBackgroundObserverDelay = DEFAULT_BACKGROUND_OBSERVER_DELAY;
+
+    @GuardedBy("sPendingBatches")
+    private static final Map<ObserverIdentityKey, PendingBatch> sPendingBatches =
+            new HashMap<>();
+
+    private record ObserverIdentityKey(
+            IBinder observerBinder, int uid, int userId, boolean selfChange) {
+        ObserverIdentityKey(IContentObserver observer, int uid, int userId, boolean selfChange) {
+            this(observer.asBinder(), uid, userId, selfChange);
+        }
+    }
+
+    /**
+     * Represents a coalesced batch of URI change notifications pending delivery to a specific
+     * background observer.
+     */
+    private static final class PendingBatch {
+        final IContentObserver mObserver;
+        final int mUserId;
+        final boolean mSelfChange;
+        int mFlags;
+        // TODO(b/542658406): Enforce MAX_COALESCED_URIS limit per batch to prevent memory growth
+        // and Binder TransactionTooLargeException.
+        final Set<Uri> mUris = new LinkedHashSet<>();
+
+        PendingBatch(IContentObserver observer, int userId,
+                boolean selfChange, int flags, List<Uri> initialUris) {
+            mObserver = observer;
+            mUserId = userId;
+            mSelfChange = selfChange;
+            mFlags = flags;
+            if (initialUris != null) {
+                mUris.addAll(initialUris);
+            }
+        }
+    }
+
+    /**
+     * Clears pending background notification batches for testing.
+     */
+    @VisibleForTesting
+    public static void clearPendingForTesting() {
+        synchronized (sPendingBatches) {
+            sPendingBatches.clear();
+        }
+    }
 
     private final ArrayMap<Key, List<Uri>> mCollected = new ArrayMap<>();
 
@@ -122,21 +178,78 @@ public class ContentObserverCollector {
                             ActivityManagerInternal.class)
                     .getUidProcessState(key.mUid);
             if (procState <= ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND || noDelay) {
-                try {
-                    key.mObserver.onChangeEtc(key.mSelfChange,
-                            value.toArray(new Uri[value.size()]), key.mFlags, key.mUserId);
-                } catch (RemoteException ignored) {
-                }
+                dispatchImmediate(key, value);
+            } else if (Flags.coalesceContentObserverNotifs()) {
+                dispatchCoalescedBackground(key, value);
             } else {
-                final Runnable task = () -> {
-                    try {
-                        key.mObserver.onChangeEtc(key.mSelfChange,
-                                value.toArray(new Uri[value.size()]), key.mFlags, key.mUserId);
-                    } catch (RemoteException ignored) {
-                    }
-                };
-                BackgroundThread.getHandler().postDelayed(task, sBackgroundObserverDelay);
+                dispatchLegacyBackground(key, value);
             }
+        }
+    }
+
+    /**
+     * Dispatches notifications immediately on the calling thread.
+     * <p>
+     * Used for foreground processes and urgent notifications
+     * (e.g., {@link ContentResolver#NOTIFY_NO_DELAY}) to ensure minimal latency.
+     */
+    private static void dispatchImmediate(Key key, List<Uri> uris) {
+        invokeOnChangeEtc(key.mObserver, key.mSelfChange, uris, key.mFlags, key.mUserId);
+    }
+
+    /**
+     * Dispatches background notifications with coalescing.
+     * <p>
+     * Accumulates pending URIs and aggregates flags for the same target observer over the
+     * {@link #sBackgroundObserverDelay} window before delivering a single coalesced Binder
+     * IPC callback.
+     */
+    private static void dispatchCoalescedBackground(Key key, List<Uri> uris) {
+        final ObserverIdentityKey identityKey = new ObserverIdentityKey(
+                key.mObserver, key.mUid, key.mUserId, key.mSelfChange);
+        synchronized (sPendingBatches) {
+            PendingBatch batch = sPendingBatches.get(identityKey);
+            if (batch == null) {
+                batch = new PendingBatch(key.mObserver, key.mUserId,
+                        key.mSelfChange, key.mFlags, uris);
+                sPendingBatches.put(identityKey, batch);
+
+                BackgroundThread.getHandler().postDelayed(() -> {
+                    final PendingBatch toDispatch;
+                    synchronized (sPendingBatches) {
+                        toDispatch = sPendingBatches.remove(identityKey);
+                    }
+                    if (toDispatch == null || toDispatch.mUris.isEmpty()) {
+                        return;
+                    }
+                    invokeOnChangeEtc(toDispatch.mObserver, toDispatch.mSelfChange,
+                            toDispatch.mUris, toDispatch.mFlags, toDispatch.mUserId);
+                }, sBackgroundObserverDelay);
+            } else {
+                batch.mUris.addAll(uris);
+                batch.mFlags |= key.mFlags;
+            }
+        }
+    }
+
+    /**
+     * Dispatches background notifications without coalescing (legacy behavior).
+     * <p>
+     * Posts a delayed task to {@link BackgroundThread} per notification entry after
+     * {@link #sBackgroundObserverDelay}.
+     */
+    private static void dispatchLegacyBackground(Key key, List<Uri> uris) {
+        final Runnable task = () -> invokeOnChangeEtc(
+                key.mObserver, key.mSelfChange, uris, key.mFlags, key.mUserId);
+        BackgroundThread.getHandler().postDelayed(task, sBackgroundObserverDelay);
+    }
+
+    private static void invokeOnChangeEtc(IContentObserver observer, boolean selfChange,
+            Collection<Uri> uris, int flags, int userId) {
+        try {
+            observer.onChangeEtc(selfChange, uris.toArray(new Uri[uris.size()]), flags, userId);
+        } catch (RemoteException ignored) {
+            // Observer process is dead; safely ignore Binder IPC failure.
         }
     }
 
@@ -146,5 +259,13 @@ public class ContentObserverCollector {
     @VisibleForTesting
     static void setBackgroundObserverDelayForTesting(long delayMs) {
         sBackgroundObserverDelay = delayMs;
+    }
+
+    /**
+     * Resets the delay for background observer dispatches to default for testing purposes.
+     */
+    @VisibleForTesting
+    static void resetBackgroundObserverDelayForTesting() {
+        sBackgroundObserverDelay = DEFAULT_BACKGROUND_OBSERVER_DELAY;
     }
 }
