@@ -3918,7 +3918,6 @@ public final class AlarmManagerServiceTest {
     }
 
     @Test
-    @EnableFlags("android.timezone.flags.enable_time_zone_offset_change_broadcast")
     public void testTzOffsetChangeAlarm_schedulesAndFires() throws Exception {
         mInjector.setCurrentTimeMillis(
                 TEST_TIME_JAN_1_2025, TIME_CONFIDENCE_HIGH, TIME_UPDATE_LOG_MSG);
@@ -3958,20 +3957,6 @@ public final class AlarmManagerServiceTest {
     }
 
     @Test
-    @DisableFlags("android.timezone.flags.enable_time_zone_offset_change_broadcast")
-    public void testTzOffsetChangeAlarm_notScheduledWhenFlagDisabled() throws Exception {
-        mInjector.setCurrentTimeMillis(
-                TEST_TIME_JAN_1_2025, TIME_CONFIDENCE_HIGH, TIME_UPDATE_LOG_MSG);
-        mTestTimer.expire(TIME_CHANGED_MASK);
-
-        mService.setTimeZoneImpl(TZ_ID_LA, TIME_ZONE_CONFIDENCE_HIGH, TIME_UPDATE_LOG_MSG);
-        assertNull(
-                "DST transition alarm should not be scheduled when flag is disabled",
-                findTimeZoneOffsetAlarm());
-    }
-
-    @Test
-    @EnableFlags("android.timezone.flags.enable_time_zone_offset_change_broadcast")
     public void testTzOffsetChangeAlarm_notScheduledForNonDstTimezone() throws Exception {
         mInjector.setCurrentTimeMillis(
                 TEST_TIME_JAN_1_2025, TIME_CONFIDENCE_HIGH, TIME_UPDATE_LOG_MSG);
@@ -3985,7 +3970,6 @@ public final class AlarmManagerServiceTest {
     }
 
     @Test
-    @EnableFlags("android.timezone.flags.enable_time_zone_offset_change_broadcast")
     public void testTzOffsetChangeAlarm_rescheduledOnTimezoneChange() throws Exception {
         mInjector.setCurrentTimeMillis(
                 TEST_TIME_JAN_1_2025, TIME_CONFIDENCE_HIGH, TIME_UPDATE_LOG_MSG);
@@ -4017,7 +4001,6 @@ public final class AlarmManagerServiceTest {
     }
 
     @Test
-    @EnableFlags("android.timezone.flags.enable_time_zone_offset_change_broadcast")
     public void testTzOffsetChangeAlarm_cancelledOnNonDstTimezoneChange() throws Exception {
         mInjector.setCurrentTimeMillis(
                 TEST_TIME_JAN_1_2025, TIME_CONFIDENCE_HIGH, TIME_UPDATE_LOG_MSG);
@@ -4036,7 +4019,6 @@ public final class AlarmManagerServiceTest {
     }
 
     @Test
-    @EnableFlags("android.timezone.flags.enable_time_zone_offset_change_broadcast")
     public void testTzOffsetChangeAlarm_rescheduledOnTimeCorrection() throws Exception {
         final long incorrectTime = 1704067200000L; // 2024-01-01
         mInjector.setCurrentTimeMillis(incorrectTime, TIME_CONFIDENCE_HIGH, TIME_UPDATE_LOG_MSG);
@@ -4068,7 +4050,6 @@ public final class AlarmManagerServiceTest {
     }
 
     @Test
-    @EnableFlags("android.timezone.flags.enable_time_zone_offset_change_broadcast")
     public void testTzOffsetChangeAlarm_rescheduledAfterFiring() throws Exception {
         mInjector.setCurrentTimeMillis(
                 TEST_TIME_JAN_1_2025, TIME_CONFIDENCE_HIGH, TIME_UPDATE_LOG_MSG);

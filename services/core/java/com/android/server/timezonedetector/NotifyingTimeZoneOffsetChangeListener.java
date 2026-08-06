@@ -97,10 +97,6 @@ public class NotifyingTimeZoneOffsetChangeListener implements TimeZoneOffsetChan
     @RequiresPermission("android.permission.INTERACT_ACROSS_USERS_FULL")
     public static NotifyingTimeZoneOffsetChangeListener create(
             Context context, ServiceConfigAccessor serviceConfigAccessor) {
-        if (!ExperimentHelper.isTimeZoneOffsetChangeNotificationEnabled()) {
-            return null;
-        }
-
         NotifyingTimeZoneOffsetChangeListener manager =
                 new NotifyingTimeZoneOffsetChangeListener(
                         context,

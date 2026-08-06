@@ -22,7 +22,6 @@ import static android.os.Flags.FLAG_ALLOW_PRIVATE_PROFILE;
 import static android.security.Flags.FLAG_PREVENT_INTENT_REDIRECT;
 import static android.security.Flags.preventIntentRedirect;
 import static android.timezone.flags.Flags.FLAG_ENABLE_HOME_TIME_ZONE_API;
-import static android.timezone.flags.Flags.FLAG_ENABLE_TIME_ZONE_OFFSET_CHANGE_BROADCAST;
 
 import static com.android.internal.util.FrameworkStatsLog.IMPLICIT_URI_GRANT_EVENT_REPORTED;
 import static com.android.internal.util.FrameworkStatsLog.IMPLICIT_URI_GRANT_EVENT_REPORTED__ACCESS_TYPE__READ;
@@ -2722,7 +2721,6 @@ public class Intent implements Parcelable, Cloneable {
      *
      * <p class="note">This is a protected intent that can only be sent by the system.
      */
-    @FlaggedApi(FLAG_ENABLE_TIME_ZONE_OFFSET_CHANGE_BROADCAST)
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     @BroadcastBehavior(includeBackground = true, protectedBroadcast = true)
     public static final String ACTION_TIMEZONE_OFFSET_CHANGED =
@@ -6966,7 +6964,6 @@ public class Intent implements Parcelable, Cloneable {
      *
      * <p>Type: int, the offset in seconds.
      */
-    @FlaggedApi(FLAG_ENABLE_TIME_ZONE_OFFSET_CHANGE_BROADCAST)
     public static final String EXTRA_NEW_TIMEZONE_OFFSET =
             "android.intent.extra.NEW_TIMEZONE_OFFSET";
 
@@ -6976,7 +6973,6 @@ public class Intent implements Parcelable, Cloneable {
      *
      * <p>Type: int, the offset in seconds.
      */
-    @FlaggedApi(FLAG_ENABLE_TIME_ZONE_OFFSET_CHANGE_BROADCAST)
     public static final String EXTRA_OLD_TIMEZONE_OFFSET =
             "android.intent.extra.OLD_TIMEZONE_OFFSET";
 
