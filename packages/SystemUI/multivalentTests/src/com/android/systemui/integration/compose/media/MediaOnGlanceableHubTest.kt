@@ -16,6 +16,7 @@
 
 package com.android.systemui.media
 
+import android.app.Flags.FLAG_STATUS_BAR_HEADLINE
 import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
 import android.testing.TestableLooper
@@ -31,7 +32,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
-import com.android.systemui.Flags
+import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_V2
+import com.android.systemui.Flags.FLAG_HEADLINE_UMO
 import com.android.systemui.bouncer.ui.composable.bouncerOverlay
 import com.android.systemui.communal.data.repository.fakeCommunalMediaRepository
 import com.android.systemui.communal.data.repository.fakeCommunalTutorialRepository
@@ -81,7 +83,7 @@ import org.robolectric.annotation.LooperMode
 @TestableLooper.RunWithLooper
 @LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 @EnableSceneContainer
-@EnableFlags(Flags.FLAG_GLANCEABLE_HUB_V2)
+@EnableFlags(FLAG_GLANCEABLE_HUB_V2, FLAG_STATUS_BAR_HEADLINE, FLAG_HEADLINE_UMO)
 @SystemUiIntegrationTest
 class MediaOnGlanceableHubTest : IntegrationTestBase() {
 

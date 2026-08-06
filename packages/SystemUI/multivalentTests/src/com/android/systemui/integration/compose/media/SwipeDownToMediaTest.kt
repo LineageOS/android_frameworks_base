@@ -16,7 +16,9 @@
 
 package com.android.systemui.media
 
+import android.app.Flags.FLAG_STATUS_BAR_HEADLINE
 import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -27,6 +29,7 @@ import com.android.compose.animation.scene.TestContentScope
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
+import com.android.systemui.Flags.FLAG_HEADLINE_UMO
 import com.android.systemui.compose.modifiers.resIdToTestTag
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.integration.SystemUiIntegrationTest
@@ -54,6 +57,7 @@ import org.robolectric.annotation.LooperMode
 @LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 @EnableSceneContainer
 @DisableFlags(FLAG_DUAL_SHADE)
+@EnableFlags(FLAG_STATUS_BAR_HEADLINE, FLAG_HEADLINE_UMO)
 @SystemUiIntegrationTest
 class SwipeDownToMediaTest : IntegrationTestBase() {
 
@@ -64,70 +68,68 @@ class SwipeDownToMediaTest : IntegrationTestBase() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun swipeDown_showsQqsAndMedia() =
-        kosmos.runTest {
-            usingMediaInComposeFragment = true
-            enableSingleShade()
+    fun swipeDown_showsQqsAndMedia() = kosmos.runTest {
+        usingMediaInComposeFragment = true
+        enableSingleShade()
 
-            // Start with the shade closed to properly test the swipe gesture.
-            composeTestRule.setContent {
-                PlatformTheme {
-                    ObserveReadsRoot {
-                        WithStatusIconContext(tintedIconManagerFactory) {
-                            with(shadeScene) {
-                                TestContentScope(currentScene = Scenes.Gone) { Content(Modifier) }
-                            }
+        // Start with the shade closed to properly test the swipe gesture.
+        composeTestRule.setContent {
+            PlatformTheme {
+                ObserveReadsRoot {
+                    WithStatusIconContext(tintedIconManagerFactory) {
+                        with(shadeScene) {
+                            TestContentScope(currentScene = Scenes.Gone) { Content(Modifier) }
                         }
                     }
                 }
             }
-            runCurrent()
-            composeTestRule.waitForIdle()
-
-            // Perform a realistic swipe from the top-center edge of the screen.
-            composeTestRule.swipeDownFromTopCenter()
-            runCurrent()
-
-            // Verify that the QQS panel exists.
-            composeTestRule.onNodeWithTag(QQS_PANEL_TAG, useUnmergedTree = true).assertExists()
-            // Verify that the media controls (UMO) are visible in the shade.
-            composeTestRule
-                .onNodeWithContentDescription(EXPECTED_UMO_CONTENT_DESC, substring = true)
-                .assertExists()
         }
+        runCurrent()
+        composeTestRule.waitForIdle()
+
+        // Perform a realistic swipe from the top-center edge of the screen.
+        composeTestRule.swipeDownFromTopCenter()
+        runCurrent()
+
+        // Verify that the QQS panel exists.
+        composeTestRule.onNodeWithTag(QQS_PANEL_TAG, useUnmergedTree = true).assertExists()
+        // Verify that the media controls (UMO) are visible in the shade.
+        composeTestRule
+            .onNodeWithContentDescription(EXPECTED_UMO_CONTENT_DESC, substring = true)
+            .assertExists()
+    }
 
     @Test
-    fun swipeDown_showsQqsAndMedia_splitShade() =
-        kosmos.runTest {
-            usingMediaInComposeFragment = true
-            enableSplitShade()
+    fun swipeDown_showsQqsAndMedia_splitShade() = kosmos.runTest {
+        usingMediaInComposeFragment = true
+        enableSplitShade()
 
-            // Start with the shade closed to properly test the swipe gesture.
-            composeTestRule.setContent {
-                ObserveReadsRoot {
-                    PlatformTheme {
-                        WithStatusIconContext(tintedIconManagerFactory) {
-                            with(shadeScene) {
-                                TestContentScope(currentScene = Scenes.Gone) { Content(Modifier) }
-                            }
+        // Start with the shade closed to properly test the swipe gesture.
+        composeTestRule.setContent {
+            ObserveReadsRoot {
+                PlatformTheme {
+                    WithStatusIconContext(tintedIconManagerFactory) {
+                        with(shadeScene) {
+                            TestContentScope(currentScene = Scenes.Gone) { Content(Modifier) }
                         }
                     }
                 }
             }
-            runCurrent()
-            composeTestRule.waitForIdle()
-
-            // Perform a realistic swipe from the top-center edge of the screen.
-            composeTestRule.swipeDownFromTopCenter()
-            runCurrent()
-
-            // Verify that the split shade qs exists.
-            composeTestRule.onNodeWithTag(SPLIT_SHADE_QS_TAG).assertExists()
-            // Verify that the media controls (UMO) are visible in the shade.
-            composeTestRule
-                .onNodeWithContentDescription(EXPECTED_UMO_CONTENT_DESC, substring = true)
-                .assertExists()
         }
+        runCurrent()
+        composeTestRule.waitForIdle()
+
+        // Perform a realistic swipe from the top-center edge of the screen.
+        composeTestRule.swipeDownFromTopCenter()
+        runCurrent()
+
+        // Verify that the split shade qs exists.
+        composeTestRule.onNodeWithTag(SPLIT_SHADE_QS_TAG).assertExists()
+        // Verify that the media controls (UMO) are visible in the shade.
+        composeTestRule
+            .onNodeWithContentDescription(EXPECTED_UMO_CONTENT_DESC, substring = true)
+            .assertExists()
+    }
 
     private companion object {
         private val QQS_PANEL_TAG = resIdToTestTag("quick_qs_panel")
