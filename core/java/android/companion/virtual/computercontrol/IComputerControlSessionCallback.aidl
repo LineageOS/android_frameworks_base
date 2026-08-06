@@ -16,8 +16,8 @@
 
 package android.companion.virtual.computercontrol;
 
-import android.app.PendingIntent;
 import android.companion.virtual.computercontrol.IComputerControlSession;
+import android.content.IntentSender;
 import android.hardware.display.IVirtualDisplayCallback;
 
 /**
@@ -28,7 +28,7 @@ import android.hardware.display.IVirtualDisplayCallback;
 oneway interface IComputerControlSessionCallback {
 
     /** Called when the session request needs to approved by the user. */
-    void onSessionPending(in PendingIntent pendingIntent);
+    void onSessionPending(in IntentSender intentSender);
 
     /** Called when the session has been successfully created. */
     void onSessionCreated(int displayId, int width, int height, in IComputerControlSession session);

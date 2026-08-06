@@ -36,10 +36,10 @@ import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
-import android.app.Activity;
 import android.app.ActivityManager.RunningTaskInfo;
 import android.app.ActivityOptions;
 import android.app.ActivityTaskManager;
+import android.app.AppInteractionAccessServiceInterface;
 import android.app.AppOpsManager;
 import android.app.KeyguardManager;
 import android.app.Notification;
@@ -90,7 +90,6 @@ import android.os.ICancellationSignal;
 import android.os.Parcel;
 import android.os.PowerManager;
 import android.os.RemoteException;
-import android.os.ResultReceiver;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
@@ -301,6 +300,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private final ComputerControlStatsController mStatsController;
     private final ActivityTaskManager mActivityTaskManager;
     @Nullable private final AppInteractionService mAppInteractionService;
+    @Nullable private final AppInteractionAccessServiceInterface mAppInteractionAccessService;
 
     @GuardedBy("mAllowlistedPackages")
     @VisibleForTesting
@@ -683,11 +683,13 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mActivityTaskManager = context.getSystemService(ActivityTaskManager.class);
         mStatsController = new ComputerControlStatsController(
                 context.getPackageManager(), request.attributionSource(), request.params());
-        if (android.app.appfunctions.flags.Flags.enableAppInteractionApi()) {
-            mAppInteractionService = LocalServices.getService(AppInteractionService.class);
-        } else {
-            mAppInteractionService = null;
-        }
+        mAppInteractionService = android.app.appfunctions.flags.Flags.enableAppInteractionApi()
+                ? LocalServices.getService(AppInteractionService.class)
+                : null;
+        mAppInteractionAccessService =
+                android.permission.flags.Flags.appInteractionAccessControlEnabled()
+                        ? LocalServices.getService(AppInteractionAccessServiceInterface.class)
+                        : null;
 
         // TODO(b/469400179): Consider using the display from the app's context instead.
         mMainDisplayId = mUserManagerInternal.getMainDisplayAssignedToUser(request.ownerUserId());
@@ -1804,14 +1806,25 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             return;
         }
 
-        final ResultReceiver resultReceiver =
-                new ConsentResultReceiver(new ArrayList<>(packagesToRequest),
-                        callback).prepareForIpc();
+        final IntentSender intentSender = mPendingIntentFactory.createConsentIntentSender(
+                mAppInteractionAccessService,
+                mRequest.ownerContext(), mRequest.ownerUid(), getOwnerPackageName(),
+                new ArrayList<>(packagesToRequest), getOwnerUserId(), mFgThreadExecutor,
+                granted -> {
+                    if (granted) {
+                        addTargetPackages(packagesToRequest, callback);
+                    } else {
+                        try {
+                            callback.onTargetPackagesAdditionFailure(
+                                    ComputerControlSession.ERROR_PERMISSION_DENIED);
+                        } catch (RemoteException e) {
+                            Slog.e(TAG, "Failed to notify target packages change failure", e);
+                        }
+                    }
+                });
+
         try {
-            callback.onTargetPackagesAdditionPending(
-                    mPendingIntentFactory.createConsentPendingIntent(
-                            mRequest.ownerContext(), mRequest.ownerUid(), getOwnerPackageName(),
-                            new ArrayList<>(packagesToRequest), resultReceiver));
+            callback.onTargetPackagesAdditionPending(intentSender);
         } catch (RemoteException e) {
             Slog.e(TAG, "Failed to notify add packages pending", e);
         }
@@ -2590,49 +2603,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         @Override
         public int hashCode() {
             return Objects.hash(mNotificationId, mNotificationTag);
-        }
-    }
-
-    private final class ConsentResultReceiver extends ResultReceiver {
-
-        private final List<String> mPackageNames;
-        private final ITargetPackagesAdditionCallback mCallback;
-
-        ConsentResultReceiver(@NonNull List<String> packageNames,
-                @NonNull ITargetPackagesAdditionCallback callback) {
-            super(null);
-            mPackageNames = packageNames;
-            mCallback = callback;
-        }
-
-        @Override
-        protected void onReceiveResult(int resultCode, Bundle data) {
-            if (resultCode == Activity.RESULT_OK) {
-                addTargetPackages(mPackageNames, mCallback);
-            } else {
-                try {
-                    mCallback.onTargetPackagesAdditionFailure(
-                            ComputerControlSession.ERROR_PERMISSION_DENIED);
-                } catch (RemoteException e) {
-                    Slog.e(TAG, "Failed to notify target packages change failure", e);
-                }
-            }
-        }
-
-        /**
-         * Convert this instance of a "locally-defined" ResultReceiver to an instance of
-         * {@link ResultReceiver} itself, which the receiving process will be able to
-         * unmarshall.
-         */
-        private ResultReceiver prepareForIpc() {
-            final Parcel parcel = Parcel.obtain();
-            writeToParcel(parcel, 0);
-            parcel.setDataPosition(0);
-
-            final ResultReceiver ipcFriendly = ResultReceiver.CREATOR.createFromParcel(parcel);
-            parcel.recycle();
-
-            return ipcFriendly;
         }
     }
 

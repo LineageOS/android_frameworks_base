@@ -16,19 +16,29 @@
 
 package com.android.server.companion.virtual.computercontrol;
 
+import static android.app.AppInteractionManager.REQUEST_ACCESS_RESULT_ALLOWED;
+import static android.app.AppInteractionManager.REQUEST_ACCESS_RESULT_ONE_TIME;
 import static android.app.PendingIntent.FLAG_CANCEL_CURRENT;
 import static android.app.PendingIntent.FLAG_IMMUTABLE;
 import static android.app.PendingIntent.FLAG_ONE_SHOT;
+import static android.companion.virtualdevice.flags.Flags.computerControlConsentMigration;
+import static android.permission.flags.Flags.appInteractionAccessControlEnabled;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
+import android.app.Activity;
 import android.app.ActivityOptions;
+import android.app.AppInteractionAccessServiceInterface;
 import android.app.PendingIntent;
 import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentSender;
 import android.hardware.display.DisplayManager;
 import android.os.Binder;
+import android.os.Bundle;
+import android.os.Parcel;
 import android.os.ResultReceiver;
 import android.os.UserHandle;
 import android.view.Display;
@@ -37,6 +47,9 @@ import com.android.server.LocalServices;
 import com.android.server.pm.UserManagerInternal;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 
 /**
  * Interface for creating a pending intent for a computer control session.
@@ -48,31 +61,70 @@ public interface ComputerControlPendingIntentFactory {
     PendingIntent create(@NonNull Context context, int uid, @NonNull Intent intent);
 
     /**
-     * Creates a new pending intent for the user consent dialog.
+     * Creates a new IntentSender for the user consent dialog, automatically routing to
+     * {@link AppInteractionAccessServiceInterface} if flags are enabled and service is available,
+     * or falling back to the legacy consent dialog PendingIntent.
+     *
+     * @param consentResultCallback receives {@code true} if consent was granted for all requested
+     *     target packages, or {@code false} otherwise.
      */
-    default PendingIntent createConsentPendingIntent(@NonNull Context context, int agentUid,
-            @NonNull String agentPackageName, @NonNull List<String> targetPackages,
-            @NonNull ResultReceiver resultReceiver) {
-        final Intent intent = new Intent(ComputerControlSession.ACTION_REQUEST_ACCESS)
-                .setComponent(ComponentName.createRelative("com.android.virtualdevicemanager",
-                        ".RequestComputerControlAccessActivity"))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra(Intent.EXTRA_UID, agentUid)
-                .putExtra(Intent.EXTRA_PACKAGE_NAME, agentPackageName)
-                .putExtra(Intent.EXTRA_PACKAGES, targetPackages.toArray(new String[0]))
-                .putExtra(Intent.EXTRA_RESULT_RECEIVER, resultReceiver);
-        return create(context, agentUid, intent);
+    @Nullable
+    default IntentSender createConsentIntentSender(
+            @Nullable AppInteractionAccessServiceInterface appInteractionAccessService,
+            @NonNull Context context, int agentUid, @NonNull String agentPackageName,
+            @NonNull List<String> targetPackages, int userId, @NonNull Executor executor,
+            @NonNull Consumer<Boolean> consentResultCallback) {
+        final boolean useAppInteractionService = appInteractionAccessControlEnabled()
+                && computerControlConsentMigration();
+        if (useAppInteractionService) {
+            final AppInteractionAccessServiceInterface service =
+                    Objects.requireNonNull(appInteractionAccessService);
+            int resolvedDisplayId = resolveDisplayId(context, agentUid);
+            return Binder.withCleanCallingIdentity(() ->
+                    service.createRequestAccessIntentSender(
+                            agentPackageName,
+                            targetPackages.toArray(new String[0]),
+                            userId,
+                            resolvedDisplayId,
+                            executor,
+                            accessResults -> handleAppInteractionAccessResults(
+                                    accessResults, consentResultCallback, targetPackages.size())));
+        } else {
+            ResultReceiver resultReceiver = new ResultReceiver(null) {
+                @Override
+                protected void onReceiveResult(int resultCode, Bundle resultData) {
+                    executor.execute(() -> consentResultCallback.accept(
+                            resultCode == Activity.RESULT_OK));
+                }
+            };
+            Parcel parcel = Parcel.obtain();
+            resultReceiver.writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+            ResultReceiver ipcFriendlyReceiver = ResultReceiver.CREATOR.createFromParcel(parcel);
+            parcel.recycle();
+
+            final Intent intent = new Intent(ComputerControlSession.ACTION_REQUEST_ACCESS)
+                    .setComponent(ComponentName.createRelative("com.android.virtualdevicemanager",
+                            ".RequestComputerControlAccessActivity"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra(Intent.EXTRA_UID, agentUid)
+                    .putExtra(Intent.EXTRA_PACKAGE_NAME, agentPackageName)
+                    .putExtra(Intent.EXTRA_PACKAGES, targetPackages.toArray(new String[0]))
+                    .putExtra(Intent.EXTRA_RESULT_RECEIVER, ipcFriendlyReceiver);
+            PendingIntent pendingIntent = create(context, agentUid, intent);
+            return pendingIntent != null ? pendingIntent.getIntentSender() : null;
+        }
     }
 
     /**
-     * Default implementation of {@link ComputerControlPendingIntentFactory}.
+     * Resolves the display ID for the given context and UID, falling back to the user's main
+     * display if the context display is null or a virtual display.
      */
-    ComputerControlPendingIntentFactory DEFAULT = (context, uid, intent) -> {
+    static int resolveDisplayId(@NonNull Context context, int uid) {
         int displayId = context.getDisplayId();
         DisplayManager dm = context.getSystemService(DisplayManager.class);
         Display display = dm != null ? dm.getDisplay(displayId) : null;
         if (display == null || display.getType() == Display.TYPE_VIRTUAL) {
-            // Fallback to user main display if the context is from a virtual display
             int userId = UserHandle.getUserId(uid);
             UserManagerInternal umInternal = LocalServices.getService(UserManagerInternal.class);
             if (umInternal != null) {
@@ -82,8 +134,14 @@ public interface ComputerControlPendingIntentFactory {
                 displayId = Display.DEFAULT_DISPLAY;
             }
         }
+        return displayId;
+    }
 
-        int finalDisplayId = displayId;
+    /**
+     * Default implementation of {@link ComputerControlPendingIntentFactory}.
+     */
+    ComputerControlPendingIntentFactory DEFAULT = (context, uid, intent) -> {
+        int finalDisplayId = resolveDisplayId(context, uid);
         return Binder.withCleanCallingIdentity(() ->
                 PendingIntent.getActivityAsUser(
                         context, /*requestCode= */ uid, intent,
@@ -95,4 +153,21 @@ public interface ComputerControlPendingIntentFactory {
                                 .toBundle(),
                         UserHandle.CURRENT));
     };
+
+    private static void handleAppInteractionAccessResults(int[] accessResults,
+            Consumer<Boolean> consentResultCallback, int expectedTargetCount) {
+        if (accessResults == null || accessResults.length != expectedTargetCount) {
+            consentResultCallback.accept(false);
+            return;
+        }
+        boolean allAllowed = true;
+        for (int result : accessResults) {
+            if (result != REQUEST_ACCESS_RESULT_ALLOWED
+                    && result != REQUEST_ACCESS_RESULT_ONE_TIME) {
+                allAllowed = false;
+                break;
+            }
+        }
+        consentResultCallback.accept(allAllowed);
+    }
 }
