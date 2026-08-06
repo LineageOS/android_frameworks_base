@@ -27,6 +27,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -34,15 +35,21 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.IActivityManager;
+import android.content.ActivityNotFoundException;
 import android.app.trust.TrustManager;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.UserInfo;
 import android.content.res.Resources;
 import android.graphics.Color;
+import android.hardware.display.DisplayManager;
 import android.media.AudioManager;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.PowerManager;
 import android.os.UserHandle;
@@ -79,6 +86,8 @@ import com.android.internal.util.EmergencyAffordanceManager;
 import com.android.internal.util.ScreenshotHelper;
 import com.android.internal.widget.LockPatternUtils;
 import com.android.keyguard.KeyguardUpdateMonitor;
+import com.android.systemui.feedback.FeedbackLauncher;
+import com.android.systemui.screenshot.ImageCapture;
 import com.android.systemui.Flags;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.broadcast.BroadcastDispatcher;
@@ -123,6 +132,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -159,8 +170,11 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
     @Mock private VibratorHelper mVibratorHelper;
     @Mock private UserLogoutInteractor mLogoutInteractor;
     @Mock private PowerManager mPowerManager;
+    @Mock private DisplayManager mDisplayManager;
     @Mock private EmergencyAffordanceManager mEmergencyAffordanceManager;
     @Mock private ScreenshotHelper mScreenshotHelper;
+    @Mock private Context mMockContext;
+    @Mock private ImageCapture mImageCapture;
 
     private TestableLooper mTestableLooper;
     private SecureSettings mSecureSettings;
@@ -174,6 +188,7 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
     private SelectedUserInteractor mFakeSelectedUserInteractor;
     private KeyguardUpdateMonitor mKeyguardUpdateMonitor;
     private FakeExecutor mBackgroundExecutor;
+    private FeedbackLauncher mFeedbackLauncher;
     private FakeDeviceEntryRepository mFakeDeviceEntryRepository;
     private TestScope mTestScope;
     private GlobalActionsDialogLite.ActionsDialogLiteDelegate.Factory mDelegateFactory;
@@ -208,6 +223,19 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
         mInteractor = kosmos.getGlobalActionsInteractor();
         mRepository = kosmos.getGlobalActionsRepository();
         mBackgroundExecutor = kosmos.getFakeExecutor();
+        when(mMockContext.getApplicationContext()).thenReturn(mMockContext);
+        when(mMockContext.getCacheDir()).thenReturn(mContext.getCacheDir());
+        when(mMockContext.getContentResolver()).thenReturn(mContext.getContentResolver());
+        when(mMockContext.getUserId()).thenReturn(mContext.getUserId());
+        when(mMockContext.getDisplay()).thenReturn(mContext.getDisplay());
+        mFeedbackLauncher = new FeedbackLauncher(
+                mMockContext,
+                mPackageManager,
+                mDisplayManager,
+                mImageCapture,
+                mUserTracker,
+                mBroadcastSender,
+                mBackgroundExecutor);
         mFakeDeviceEntryRepository = kosmos.getFakeDeviceEntryRepository();
         mTestScope = kosmos.getTestScope();
         mDelegateFactory = kosmos.getActionsDialogLiteDelegateFactory();
@@ -838,7 +866,180 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
     }
 
     @Test
-    public void testSendFeedbackAction_onPress_sendsBroadcast() {
+    @EnableFlags(Flags.FLAG_GLOBAL_ACTIONS_FEEDBACK_ACTIVITY_SCREENSHOT)
+    public void testSendFeedbackAction_onPress_launchesActivityWithUriPermission() {
+        GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
+        final ComponentName testComponent = new ComponentName("com.example", "FeedbackReceiver");
+        globalActionsDialogLite.mFirstFeedbackReceiver = testComponent;
+        GlobalActionsDialogLite.SendFeedbackAction feedbackAction =
+                globalActionsDialogLite.new SendFeedbackAction(testComponent);
+
+        ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.activityInfo = new ActivityInfo();
+        resolveInfo.activityInfo.packageName = testComponent.getPackageName();
+        resolveInfo.activityInfo.name = "com.example.FeedbackActivity";
+        resolveInfo.activityInfo.applicationInfo = new ApplicationInfo();
+        resolveInfo.activityInfo.applicationInfo.flags = ApplicationInfo.FLAG_SYSTEM;
+        when(mPackageManager.queryIntentActivitiesAsUser(any(Intent.class), anyInt(), anyInt()))
+                .thenReturn(List.of(resolveInfo));
+
+        when(mUserTracker.getUserHandle()).thenReturn(UserHandle.CURRENT);
+        feedbackAction.onPress();
+
+        // Process delayed looper messages to trigger delayed screenshot and activity launch
+        mTestableLooper.processAllMessages();
+        mBackgroundExecutor.runAllReady();
+
+        ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        verify(mMockContext).startActivityAsUser(intentCaptor.capture(), eq(UserHandle.CURRENT));
+        Intent capturedIntent = intentCaptor.getValue();
+        assertThat(capturedIntent.getAction()).isEqualTo(Settings.ACTION_REQUEST_FEEDBACK);
+        assertThat(capturedIntent.getComponent().getPackageName())
+                .isEqualTo(testComponent.getPackageName());
+        assertThat((capturedIntent.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0)
+                .isTrue();
+        verifyLogPosted(GlobalActionsEvent.GA_FEEDBACK_PRESS, 0 /* position */);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_GLOBAL_ACTIONS_FEEDBACK_ACTIVITY_SCREENSHOT)
+    public void testSendFeedbackAction_onPress_noActivity_fallsBackToBroadcast() {
+        GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
+        final ComponentName testComponent = new ComponentName("com.example", "FeedbackReceiver");
+        globalActionsDialogLite.mFirstFeedbackReceiver = testComponent;
+        GlobalActionsDialogLite.SendFeedbackAction feedbackAction =
+                globalActionsDialogLite.new SendFeedbackAction(testComponent);
+
+        when(mUserTracker.getUserHandle()).thenReturn(UserHandle.CURRENT);
+        when(mPackageManager.queryIntentActivitiesAsUser(any(Intent.class), anyInt(), anyInt()))
+                .thenReturn(List.of());
+        feedbackAction.onPress();
+
+        mTestableLooper.processAllMessages();
+        mBackgroundExecutor.runAllReady();
+
+        ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        verify(mBroadcastSender).sendBroadcastAsUser(
+                intentCaptor.capture(), eq(UserHandle.CURRENT));
+        Intent capturedIntent = intentCaptor.getValue();
+        assertThat(capturedIntent.getAction()).isEqualTo(Settings.ACTION_REQUEST_FEEDBACK);
+        assertThat(capturedIntent.getComponent()).isEqualTo(testComponent);
+        verifyLogPosted(GlobalActionsEvent.GA_FEEDBACK_PRESS, 0 /* position */);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_GLOBAL_ACTIONS_FEEDBACK_ACTIVITY_SCREENSHOT)
+    public void testSendFeedbackAction_onPress_nonSystemActivity_fallsBackToBroadcast() {
+        GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
+        final ComponentName testComponent = new ComponentName("com.example", "FeedbackReceiver");
+        globalActionsDialogLite.mFirstFeedbackReceiver = testComponent;
+        GlobalActionsDialogLite.SendFeedbackAction feedbackAction =
+                globalActionsDialogLite.new SendFeedbackAction(testComponent);
+
+        ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.activityInfo = new ActivityInfo();
+        resolveInfo.activityInfo.packageName = testComponent.getPackageName();
+        resolveInfo.activityInfo.name = "com.example.FeedbackActivity";
+        resolveInfo.activityInfo.applicationInfo = new ApplicationInfo();
+        when(mPackageManager.queryIntentActivitiesAsUser(any(Intent.class), anyInt(), anyInt()))
+                .thenReturn(List.of(resolveInfo));
+
+        when(mUserTracker.getUserHandle()).thenReturn(UserHandle.CURRENT);
+        feedbackAction.onPress();
+
+        mTestableLooper.processAllMessages();
+        mBackgroundExecutor.runAllReady();
+
+        ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        verify(mBroadcastSender).sendBroadcastAsUser(
+                intentCaptor.capture(), eq(UserHandle.CURRENT));
+        Intent capturedIntent = intentCaptor.getValue();
+        assertThat(capturedIntent.getAction()).isEqualTo(Settings.ACTION_REQUEST_FEEDBACK);
+        assertThat(capturedIntent.getComponent()).isEqualTo(testComponent);
+        verifyLogPosted(GlobalActionsEvent.GA_FEEDBACK_PRESS, 0 /* position */);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_GLOBAL_ACTIONS_FEEDBACK_ACTIVITY_SCREENSHOT)
+    public void testSendFeedbackAction_onPress_skipsNonSystemActivity_launchesSystemActivity() {
+        GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
+        final ComponentName testComponent = new ComponentName("com.example", "FeedbackReceiver");
+        globalActionsDialogLite.mFirstFeedbackReceiver = testComponent;
+        GlobalActionsDialogLite.SendFeedbackAction feedbackAction =
+                globalActionsDialogLite.new SendFeedbackAction(testComponent);
+
+        ResolveInfo nonSystemResolveInfo = new ResolveInfo();
+        nonSystemResolveInfo.activityInfo = new ActivityInfo();
+        nonSystemResolveInfo.activityInfo.packageName = "com.malicious.app";
+        nonSystemResolveInfo.activityInfo.name = "com.malicious.app.FakeFeedbackActivity";
+        nonSystemResolveInfo.activityInfo.applicationInfo = new ApplicationInfo();
+
+        ResolveInfo systemResolveInfo = new ResolveInfo();
+        systemResolveInfo.activityInfo = new ActivityInfo();
+        systemResolveInfo.activityInfo.packageName = testComponent.getPackageName();
+        systemResolveInfo.activityInfo.name = "com.example.FeedbackActivity";
+        systemResolveInfo.activityInfo.applicationInfo = new ApplicationInfo();
+        systemResolveInfo.activityInfo.applicationInfo.flags = ApplicationInfo.FLAG_SYSTEM;
+
+        when(mPackageManager.queryIntentActivitiesAsUser(any(Intent.class), anyInt(), anyInt()))
+                .thenReturn(List.of(nonSystemResolveInfo, systemResolveInfo));
+
+        when(mUserTracker.getUserHandle()).thenReturn(UserHandle.CURRENT);
+        feedbackAction.onPress();
+
+        mTestableLooper.processAllMessages();
+        mBackgroundExecutor.runAllReady();
+
+        ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        verify(mMockContext).startActivityAsUser(intentCaptor.capture(), eq(UserHandle.CURRENT));
+        Intent capturedIntent = intentCaptor.getValue();
+        assertThat(capturedIntent.getAction()).isEqualTo(Settings.ACTION_REQUEST_FEEDBACK);
+        assertThat(capturedIntent.getComponent().getPackageName())
+                .isEqualTo(testComponent.getPackageName());
+        assertThat((capturedIntent.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0)
+                .isTrue();
+        verifyLogPosted(GlobalActionsEvent.GA_FEEDBACK_PRESS, 0 /* position */);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_GLOBAL_ACTIONS_FEEDBACK_ACTIVITY_SCREENSHOT)
+    public void testSendFeedbackAction_onPress_activityLaunchFails_fallsBackToBroadcast() {
+        GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
+        final ComponentName testComponent = new ComponentName("com.example", "FeedbackReceiver");
+        globalActionsDialogLite.mFirstFeedbackReceiver = testComponent;
+        GlobalActionsDialogLite.SendFeedbackAction feedbackAction =
+                globalActionsDialogLite.new SendFeedbackAction(testComponent);
+
+        ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.activityInfo = new ActivityInfo();
+        resolveInfo.activityInfo.packageName = testComponent.getPackageName();
+        resolveInfo.activityInfo.name = "com.example.FeedbackActivity";
+        resolveInfo.activityInfo.applicationInfo = new ApplicationInfo();
+        resolveInfo.activityInfo.applicationInfo.flags = ApplicationInfo.FLAG_SYSTEM;
+        when(mPackageManager.queryIntentActivitiesAsUser(any(Intent.class), anyInt(), anyInt()))
+                .thenReturn(List.of(resolveInfo));
+
+        when(mUserTracker.getUserHandle()).thenReturn(UserHandle.CURRENT);
+        doThrow(new ActivityNotFoundException())
+                .when(mMockContext).startActivityAsUser(any(Intent.class), any());
+
+        feedbackAction.onPress();
+
+        mTestableLooper.processAllMessages();
+        mBackgroundExecutor.runAllReady();
+
+        ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        verify(mBroadcastSender).sendBroadcastAsUser(
+                intentCaptor.capture(), eq(UserHandle.CURRENT));
+        Intent capturedIntent = intentCaptor.getValue();
+        assertThat(capturedIntent.getAction()).isEqualTo(Settings.ACTION_REQUEST_FEEDBACK);
+        assertThat(capturedIntent.getComponent()).isEqualTo(testComponent);
+        verifyLogPosted(GlobalActionsEvent.GA_FEEDBACK_PRESS, 0 /* position */);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_GLOBAL_ACTIONS_FEEDBACK_ACTIVITY_SCREENSHOT)
+    public void testSendFeedbackAction_onPress_flagDisabled_sendsBroadcast() {
         GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
         final ComponentName testComponent = new ComponentName("com.example", "FeedbackReceiver");
         globalActionsDialogLite.mFirstFeedbackReceiver = testComponent;
@@ -848,6 +1049,9 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
         when(mUserTracker.getUserHandle()).thenReturn(UserHandle.CURRENT);
         feedbackAction.onPress();
 
+        mTestableLooper.processAllMessages();
+        mBackgroundExecutor.runAllReady();
+
         ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
         verify(mBroadcastSender).sendBroadcastAsUser(
                 intentCaptor.capture(), eq(UserHandle.CURRENT));
@@ -855,6 +1059,53 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
         assertThat(capturedIntent.getAction()).isEqualTo(Settings.ACTION_REQUEST_FEEDBACK);
         assertThat(capturedIntent.getComponent()).isEqualTo(testComponent);
         verifyLogPosted(GlobalActionsEvent.GA_FEEDBACK_PRESS, 0 /* position */);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_GLOBAL_ACTIONS_FEEDBACK_ACTIVITY_SCREENSHOT)
+    public void testPrepareFeedbackIntent_withScreenshots_attachesClipData() {
+        final ComponentName testComponent = new ComponentName("com.example", "FeedbackActivity");
+
+        List<Uri> uris = new ArrayList<>();
+        uris.add(Uri.parse(
+                "content://com.android.systemui.fileprovider/"
+                        + "feedback_screenshots/screenshot1.jpg"));
+
+        Intent intent = mFeedbackLauncher.prepareFeedbackIntent(testComponent, uris);
+
+        assertThat(intent.getAction()).isEqualTo(Settings.ACTION_REQUEST_FEEDBACK);
+        assertThat(intent.getComponent()).isEqualTo(testComponent);
+        assertThat((intent.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0).isTrue();
+        assertThat(intent.getClipData()).isNotNull();
+        assertThat(intent.getClipData().getDescription().getLabel().toString())
+                .isEqualTo("feedback_screenshots");
+        assertThat(intent.getClipData().getItemCount()).isEqualTo(1);
+        assertThat(intent.getClipData().getItemAt(0).getUri()).isEqualTo(uris.get(0));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_GLOBAL_ACTIONS_FEEDBACK_ACTIVITY_SCREENSHOT)
+    public void testDestroy_cleansUpStaleScreenshots() throws IOException {
+        GlobalActionsDialogLite globalActionsDialogLite = createGlobalActionsDialogLite();
+        File feedbackDir = new File(mContext.getCacheDir(), "feedback_screenshots");
+        feedbackDir.mkdirs();
+
+        File freshFile = File.createTempFile("fresh_", ".jpg", feedbackDir);
+        freshFile.setLastModified(System.currentTimeMillis());
+
+        File staleFile = File.createTempFile("stale_", ".jpg", feedbackDir);
+        staleFile.setLastModified(System.currentTimeMillis() - TimeUnit.MINUTES.toMillis(15));
+
+        assertThat(freshFile.exists()).isTrue();
+        assertThat(staleFile.exists()).isTrue();
+
+        globalActionsDialogLite.destroy();
+        mBackgroundExecutor.runAllReady();
+
+        assertThat(freshFile.exists()).isTrue();
+        assertThat(staleFile.exists()).isFalse();
+
+        freshFile.delete();
     }
 
     @Test
@@ -868,9 +1119,11 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
         mockUserId(0);
 
         ResolveInfo resolveInfo = new ResolveInfo();
-        resolveInfo.activityInfo = new android.content.pm.ActivityInfo();
+        resolveInfo.activityInfo = new ActivityInfo();
         resolveInfo.activityInfo.packageName = "com.example";
         resolveInfo.activityInfo.name = "FeedbackReceiver";
+        resolveInfo.activityInfo.applicationInfo = new ApplicationInfo();
+        resolveInfo.activityInfo.applicationInfo.flags = ApplicationInfo.FLAG_SYSTEM;
         List<ResolveInfo> receivers = new ArrayList<>();
         receivers.add(resolveInfo);
         when(mPackageManager.queryBroadcastReceiversAsUser(
@@ -923,7 +1176,7 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
         mockUserId(0);
 
         ResolveInfo resolveInfo = new ResolveInfo();
-        resolveInfo.activityInfo = new android.content.pm.ActivityInfo();
+        resolveInfo.activityInfo = new ActivityInfo();
         resolveInfo.activityInfo.packageName = "com.example";
         resolveInfo.activityInfo.name = "FeedbackReceiver";
         when(mPackageManager.queryBroadcastReceiversAsUser(
@@ -1014,7 +1267,7 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
         mockUserId(0);
 
         ResolveInfo resolveInfo = new ResolveInfo();
-        resolveInfo.activityInfo = new android.content.pm.ActivityInfo();
+        resolveInfo.activityInfo = new ActivityInfo();
         resolveInfo.activityInfo.packageName = "com.example";
         resolveInfo.activityInfo.name = "FeedbackReceiver";
         List<ResolveInfo> receivers = new ArrayList<>();
@@ -2043,6 +2296,7 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
                 mInteractor,
                 () -> new FakeDisplayWindowPropertiesRepository(mContext),
                 mPowerManager,
+                mFeedbackLauncher,
                 mBroadcastSender,
                 mEmergencyAffordanceManager,
                 mScreenshotHelper,
