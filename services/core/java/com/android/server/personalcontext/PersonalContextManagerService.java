@@ -126,6 +126,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
@@ -2486,24 +2487,42 @@ public class PersonalContextManagerService extends SystemService {
 
     @VisibleForTesting
     class LocalService extends PersonalContextManagerInternal {
+        private void runOnExecutor(@NonNull Runnable runnable) {
+            if (Flags.serviceExecutor() && !ExecutorUtils.isOnExecutorThread()) {
+                mExecutor.execute(() -> {
+                    try {
+                        runnable.run();
+                    } catch (Exception e) {
+                        Slog.e(TAG, "Error executing LocalService operation on executor", e);
+                    }
+                });
+            } else {
+                try {
+                    runnable.run();
+                } catch (Exception e) {
+                    Slog.e(TAG, "Error executing LocalService operation", e);
+                }
+            }
+        }
+
+        private <T> T runBlockingOnExecutorWithResult(@NonNull Callable<T> callable) {
+            try {
+                if (Flags.serviceExecutor() && !ExecutorUtils.isOnExecutorThread()) {
+                    return mExecutor.submit(callable).get();
+                } else {
+                    return callable.call();
+                }
+            } catch (Exception e) {
+                Slog.e(TAG, "Error executing LocalService operation on executor", e);
+                return null;
+            }
+        }
+
         @Override
         public boolean isPersonalContextServiceEnabledForPackage(
                 String packageName, @UserIdInt int userId) {
-            if (Flags.localServiceExecutor()) {
-                try {
-                    return mExecutor
-                            .submit(
-                                    () ->
-                                            isPersonalContextModeEnabled(
-                                                    packageName, Process.myUid(), userId))
-                            .get();
-                } catch (InterruptedException | ExecutionException e) {
-                    Slog.e(TAG, "Exception while executing isPersonalContextModeEnabled");
-                    return false;
-                }
-            } else {
-                return isPersonalContextModeEnabled(packageName, Process.myUid(), userId);
-            }
+            return Boolean.TRUE.equals(runBlockingOnExecutorWithResult(
+                    () -> isPersonalContextModeEnabled(packageName, Process.myUid(), userId)));
         }
 
         private void handleNotificationEvent(@NonNull NotificationEvent event) {
@@ -2556,11 +2575,7 @@ public class PersonalContextManagerService extends SystemService {
 
         @Override
         public void onNotificationEvent(@NonNull NotificationEvent event) {
-            if (Flags.localServiceExecutor()) {
-                mExecutor.execute(() -> handleNotificationEvent(event));
-            } else {
-                handleNotificationEvent(event);
-            }
+            runOnExecutor(() -> handleNotificationEvent(event));
         }
 
         private void handleTextClassifyRequest(
@@ -2605,11 +2620,7 @@ public class PersonalContextManagerService extends SystemService {
         @Override
         public void onTextClassifyRequest(
                 int userId, String sessionId, @NonNull TextClassification.Request request) {
-            if (Flags.localServiceExecutor()) {
-                mExecutor.execute(() -> handleTextClassifyRequest(userId, sessionId, request));
-            } else {
-                handleTextClassifyRequest(userId, sessionId, request);
-            }
+            runOnExecutor(() -> handleTextClassifyRequest(userId, sessionId, request));
         }
 
         private void handleTriggeringHint(@NonNull Set<ContextHint> hints,
@@ -2639,12 +2650,7 @@ public class PersonalContextManagerService extends SystemService {
                 @NonNull Set<ContextHint> hints,
                 @Nullable Set<RenderToken> renderTokens,
                 int userId) {
-            if (Flags.localServiceExecutor()) {
-                mExecutor.execute(
-                        () -> handleTriggeringHint(hints, renderTokens, userId));
-            } else {
-                handleTriggeringHint(hints, renderTokens, userId);
-            }
+            runOnExecutor(() -> handleTriggeringHint(hints, renderTokens, userId));
         }
 
         public void handleAugmentedAutofillHint(
@@ -2686,11 +2692,7 @@ public class PersonalContextManagerService extends SystemService {
                 @NonNull AutofillInlineRequestHint hint,
                 @NonNull InlineAutofillData data,
                 int userId) {
-            if (Flags.serviceExecutor()) {
-                mExecutor.execute(() -> handleAugmentedAutofillHint(hint, data, userId));
-            } else {
-                handleAugmentedAutofillHint(hint, data, userId);
-            }
+            runOnExecutor(() -> handleAugmentedAutofillHint(hint, data, userId));
         }
 
         private void handleTriggerPromptDisambiguation(
@@ -2757,13 +2759,8 @@ public class PersonalContextManagerService extends SystemService {
                 @NonNull PromptInsight promptInsight,
                 @Nullable Consumer<ContextInsight> onInsightSelected,
                 int userId) {
-            if (Flags.localServiceExecutor()) {
-                mExecutor.execute(
-                        () -> handleTriggerPromptDisambiguation(
-                                promptInsight, onInsightSelected, userId));
-            } else {
-                handleTriggerPromptDisambiguation(promptInsight, onInsightSelected, userId);
-            }
+            runOnExecutor(() -> handleTriggerPromptDisambiguation(
+                    promptInsight, onInsightSelected, userId));
         }
     }
 }

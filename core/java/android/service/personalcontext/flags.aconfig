@@ -135,12 +135,6 @@ flag {
     bug: "520066113"
 }
 
-flag {
-    namespace: "personal_context"
-    name: "local_service_executor"
-    description: "Runs all LocalService methods on the executor"
-    bug: "520066113"
-}
 
 flag {
     namespace: "personal_context"
