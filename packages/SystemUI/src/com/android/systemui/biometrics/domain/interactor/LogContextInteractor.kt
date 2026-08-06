@@ -20,12 +20,14 @@ import android.hardware.biometrics.AuthenticateOptions
 import android.hardware.biometrics.IBiometricContextListener
 import android.util.Log
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.display.data.repository.DeviceStateRepository
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.model.TransitionStep
+import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
@@ -83,6 +85,7 @@ constructor(
     keyguardTransitionInteractor: KeyguardTransitionInteractor,
     udfpsOverlayInteractor: UdfpsOverlayInteractor,
     sceneInteractor: Lazy<LegacySceneInteractor>,
+    powerInteractor: Lazy<PowerInteractor>,
 ) : LogContextInteractor {
 
     override val displayState: Flow<Int> by lazy {
@@ -90,12 +93,28 @@ constructor(
             combine(
                 sceneInteractor.get().currentScene,
                 keyguardTransitionInteractor.startedKeyguardTransitionStep,
-            ) { currentScene, transitionStep ->
+                powerInteractor.get().isAwake,
+            ) { currentScene, transitionStep, isAwake ->
                 when (currentScene) {
                     Scenes.Lockscreen ->
-                        transitionStep.toAuthenticateOptions(
-                            default = AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN
-                        )
+                        // Immediately update the display state as soon as the device STARTS waking
+                        // up instead of waiting for the AOD/Dozing -> KeyguardState transition
+                        // which doesn't get triggered until the device FINISHES waking up
+                        // (see Flags.wakefulnessForAnimations()).
+                        // If the device isn't waking to the lockscreen, this will eventually be
+                        // corrected on the next scene or transitionStep update.
+                        if (
+                            Flags.wakefulnessForAnimations() &&
+                                isAwake &&
+                                (transitionStep.to == KeyguardState.AOD ||
+                                    transitionStep.to == KeyguardState.DOZING)
+                        ) {
+                            AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN
+                        } else {
+                            transitionStep.toAuthenticateOptions(
+                                default = AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN
+                            )
+                        }
                     Scenes.Dream -> AuthenticateOptions.DISPLAY_STATE_SCREENSAVER
                     Scenes.Communal,
                     Scenes.Occluded,

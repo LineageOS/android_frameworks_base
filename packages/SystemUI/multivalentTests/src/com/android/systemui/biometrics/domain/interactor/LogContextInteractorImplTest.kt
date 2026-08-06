@@ -37,6 +37,10 @@ import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.model.TransitionState
 import com.android.systemui.keyguard.shared.model.TransitionStep
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.power.data.repository.fakePowerRepository
+import com.android.systemui.power.domain.interactor.powerInteractor
+import com.android.systemui.power.shared.model.WakeSleepReason
+import com.android.systemui.power.shared.model.WakefulnessState
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.phone.BiometricUnlockController
@@ -61,6 +65,7 @@ class LogContextInteractorImplTest : SysuiTestCase() {
     private val deviceStateRepository = kosmos.fakeDeviceStateRepository
     private val udfpsOverlayInteractor = kosmos.udfpsOverlayInteractor
     private val keyguardTransitionRepository = kosmos.fakeKeyguardTransitionRepository
+    private val powerRepository = kosmos.fakePowerRepository
 
     private lateinit var interactor: LogContextInteractorImpl
 
@@ -73,255 +78,300 @@ class LogContextInteractorImplTest : SysuiTestCase() {
                 keyguardTransitionInteractor = kosmos.keyguardTransitionInteractor,
                 udfpsOverlayInteractor = udfpsOverlayInteractor,
                 sceneInteractor = { kosmos.sceneInteractor },
+                powerInteractor = { kosmos.powerInteractor },
             )
     }
 
     @Test
-    fun isAodChanges() =
-        testScope.runTest {
-            val isAod = collectLastValue(interactor.isAod)
+    fun isAodChanges() = testScope.runTest {
+        val isAod = collectLastValue(interactor.isAod)
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.OFF)
-            assertThat(isAod()).isFalse()
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.OFF)
+        assertThat(isAod()).isFalse()
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.DOZING)
-            assertThat(isAod()).isFalse()
+        setWakefulnessState(WakefulnessState.ASLEEP)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.DOZING)
+        assertThat(isAod()).isFalse()
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.DREAMING)
-            assertThat(isAod()).isFalse()
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.DREAMING)
+        assertThat(isAod()).isFalse()
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.AOD)
-            assertThat(isAod()).isTrue()
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.AOD)
+        assertThat(isAod()).isTrue()
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.ALTERNATE_BOUNCER)
-            assertThat(isAod()).isFalse()
+        setWakefulnessState(WakefulnessState.AWAKE)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.ALTERNATE_BOUNCER)
+        assertThat(isAod()).isFalse()
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.PRIMARY_BOUNCER)
-            assertThat(isAod()).isFalse()
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.PRIMARY_BOUNCER)
+        assertThat(isAod()).isFalse()
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.LOCKSCREEN)
-            assertThat(isAod()).isFalse()
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.LOCKSCREEN)
+        assertThat(isAod()).isFalse()
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.GONE)
-            assertThat(isAod()).isFalse()
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.GONE)
+        assertThat(isAod()).isFalse()
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.OCCLUDED)
-            assertThat(isAod()).isFalse()
-        }
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.OCCLUDED)
+        assertThat(isAod()).isFalse()
+    }
 
     @Test
-    fun isAwakeChanges() =
-        testScope.runTest {
-            val isAwake = collectLastValue(interactor.isAwake)
+    fun isAwakeChanges() = testScope.runTest {
+        val isAwake = collectLastValue(interactor.isAwake)
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.OFF)
-            assertThat(isAwake()).isFalse()
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.OFF)
+        assertThat(isAwake()).isFalse()
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.DOZING)
-            assertThat(isAwake()).isFalse()
+        setWakefulnessState(WakefulnessState.STARTING_TO_SLEEP)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.DOZING)
+        assertThat(isAwake()).isFalse()
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.DREAMING)
-            assertThat(isAwake()).isTrue()
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.DREAMING)
+        assertThat(isAwake()).isTrue()
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.AOD)
-            assertThat(isAwake()).isFalse()
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.AOD)
+        assertThat(isAwake()).isFalse()
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.ALTERNATE_BOUNCER)
-            assertThat(isAwake()).isTrue()
+        setWakefulnessState(WakefulnessState.STARTING_TO_WAKE)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.ALTERNATE_BOUNCER)
+        assertThat(isAwake()).isTrue()
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.PRIMARY_BOUNCER)
-            assertThat(isAwake()).isTrue()
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.PRIMARY_BOUNCER)
+        assertThat(isAwake()).isTrue()
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.LOCKSCREEN)
-            assertThat(isAwake()).isTrue()
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.LOCKSCREEN)
+        assertThat(isAwake()).isTrue()
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.GONE)
-            assertThat(isAwake()).isTrue()
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.GONE)
+        assertThat(isAwake()).isTrue()
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.OCCLUDED)
-            assertThat(isAwake()).isTrue()
-        }
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.OCCLUDED)
+        assertThat(isAwake()).isTrue()
+    }
 
     @Test
     @EnableSceneContainer
-    fun displayStateChanges_withSceneContainer() =
-        testScope.runTest {
-            val displayState = collectLastValue(interactor.displayState)
+    fun displayStateChangeFromAod_updatesToLockscreenOnStartedWakingUp() = testScope.runTest {
+        val isAod = collectLastValue(interactor.isAod)
+        val displayState = collectLastValue(interactor.displayState)
+        kosmos.sceneInteractor.snapToScene(Scenes.Lockscreen, "test")
+        setWakefulnessState(WakefulnessState.ASLEEP)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.AOD)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_AOD)
+        assertThat(isAod()).isTrue()
 
-            kosmos.sceneInteractor.snapToScene(Scenes.Lockscreen, "test")
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.OFF)
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_NO_UI)
+        // when the device starts waking up, immediately display state will update to LOCKSCREEN
+        setWakefulnessState(WakefulnessState.STARTING_TO_WAKE)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
+        assertThat(isAod()).isFalse()
+    }
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.AOD)
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_AOD)
+    @Test
+    @EnableSceneContainer
+    fun displayStateChangeFromDozing_updatesToLockscreenOnStartedWakingUp() = testScope.runTest {
+        val displayState = collectLastValue(interactor.displayState)
+        kosmos.sceneInteractor.snapToScene(Scenes.Lockscreen, "test")
+        setWakefulnessState(WakefulnessState.ASLEEP)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.DOZING)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_NO_UI)
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.ALTERNATE_BOUNCER)
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
+        // when the device starts waking up, immediately display state will update to LOCKSCREEN
+        setWakefulnessState(WakefulnessState.STARTING_TO_WAKE)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
+    }
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.LOCKSCREEN)
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
+    @Test
+    @EnableSceneContainer
+    fun displayStateChanges_withSceneContainer() = testScope.runTest {
+        val displayState = collectLastValue(interactor.displayState)
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.DOZING)
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_NO_UI)
+        kosmos.sceneInteractor.snapToScene(Scenes.Lockscreen, "test")
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.OFF)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_NO_UI)
 
-            kosmos.sceneInteractor.snapToScene(Scenes.Dream, "test")
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_SCREENSAVER)
+        setWakefulnessState(WakefulnessState.STARTING_TO_SLEEP)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.AOD)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_AOD)
 
-            kosmos.sceneInteractor.snapToScene(Scenes.Communal, "test")
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
+        setWakefulnessState(WakefulnessState.AWAKE)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.ALTERNATE_BOUNCER)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
 
-            kosmos.sceneInteractor.snapToScene(Scenes.Occluded, "test")
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.LOCKSCREEN)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
 
-            // Unlock the device.
-            val isDeviceUnlocked by
-                collectLastValue(
-                    kosmos.deviceUnlockedInteractor.deviceUnlockStatus.map { it.isUnlocked }
-                )
-            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-                unlockStateInt = BiometricUnlockController.MODE_DISMISS,
-                biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
-                userId = 0,
+        setWakefulnessState(WakefulnessState.STARTING_TO_SLEEP)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.DOZING)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_NO_UI)
+
+        kosmos.sceneInteractor.snapToScene(Scenes.Dream, "test")
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_SCREENSAVER)
+
+        setWakefulnessState(WakefulnessState.AWAKE)
+        kosmos.sceneInteractor.snapToScene(Scenes.Communal, "test")
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
+
+        kosmos.sceneInteractor.snapToScene(Scenes.Occluded, "test")
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
+
+        // Unlock the device.
+        val isDeviceUnlocked by
+            collectLastValue(
+                kosmos.deviceUnlockedInteractor.deviceUnlockStatus.map { it.isUnlocked }
             )
-            runCurrent()
-            assertThat(isDeviceUnlocked).isTrue()
-            kosmos.sceneInteractor.snapToScene(Scenes.Gone, "")
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+            biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            userId = 0,
+        )
+        runCurrent()
+        assertThat(isDeviceUnlocked).isTrue()
+        kosmos.sceneInteractor.snapToScene(Scenes.Gone, "")
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.UNDEFINED)
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_UNKNOWN)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.UNDEFINED)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_UNKNOWN)
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.UNDEFINED)
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_UNKNOWN)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.UNDEFINED)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_UNKNOWN)
 
-            // Relock the device
-            kosmos.sceneInteractor.snapToScene(Scenes.Lockscreen, "")
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.AOD)
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_AOD)
-        }
+        // Relock the device
+        setWakefulnessState(WakefulnessState.STARTING_TO_SLEEP)
+        kosmos.sceneInteractor.snapToScene(Scenes.Lockscreen, "")
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.AOD)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_AOD)
+    }
 
     @Test
     @DisableSceneContainer
-    fun displayStateChanges_withoutSceneContainer() =
-        testScope.runTest {
-            val displayState = collectLastValue(interactor.displayState)
+    fun displayStateChanges_withoutSceneContainer() = testScope.runTest {
+        val displayState = collectLastValue(interactor.displayState)
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.OFF)
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_NO_UI)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.OFF)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_NO_UI)
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.DOZING)
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_NO_UI)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.DOZING)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_NO_UI)
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.DREAMING)
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_SCREENSAVER)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.DREAMING)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_SCREENSAVER)
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.AOD)
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_AOD)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.AOD)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_AOD)
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.ALTERNATE_BOUNCER)
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.ALTERNATE_BOUNCER)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.PRIMARY_BOUNCER)
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.PRIMARY_BOUNCER)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.LOCKSCREEN)
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.LOCKSCREEN)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.GONE)
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_UNKNOWN)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.GONE)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_UNKNOWN)
 
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.OCCLUDED)
-            assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
-        }
-
-    @Test
-    fun isHardwareIgnoringTouchesChanges() =
-        testScope.runTest {
-            val isHardwareIgnoringTouches by collectLastValue(interactor.isHardwareIgnoringTouches)
-
-            udfpsOverlayInteractor.setHandleTouches(true)
-            assertThat(isHardwareIgnoringTouches).isFalse()
-
-            udfpsOverlayInteractor.setHandleTouches(false)
-            assertThat(isHardwareIgnoringTouches).isTrue()
-        }
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.OCCLUDED)
+        assertThat(displayState()).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
+    }
 
     @Test
-    fun foldStateChanges() =
-        testScope.runTest {
-            val foldState by collectLastValue(interactor.foldState)
+    fun isHardwareIgnoringTouchesChanges() = testScope.runTest {
+        val isHardwareIgnoringTouches by collectLastValue(interactor.isHardwareIgnoringTouches)
 
-            deviceStateRepository.emit(DeviceStateRepository.DeviceState.HALF_FOLDED)
-            assertThat(foldState).isEqualTo(FoldState.HALF_OPENED)
+        udfpsOverlayInteractor.setHandleTouches(true)
+        assertThat(isHardwareIgnoringTouches).isFalse()
 
-            deviceStateRepository.emit(DeviceStateRepository.DeviceState.CONCURRENT_DISPLAY)
-            assertThat(foldState).isEqualTo(FoldState.FULLY_OPENED)
-
-            deviceStateRepository.emit(DeviceStateRepository.DeviceState.UNFOLDED)
-            assertThat(foldState).isEqualTo(FoldState.FULLY_OPENED)
-
-            deviceStateRepository.emit(DeviceStateRepository.DeviceState.FOLDED)
-            assertThat(foldState).isEqualTo(FoldState.FULLY_CLOSED)
-
-            deviceStateRepository.emit(DeviceStateRepository.DeviceState.REAR_DISPLAY)
-            assertThat(foldState).isEqualTo(FoldState.FULLY_OPENED)
-
-            deviceStateRepository.emit(DeviceStateRepository.DeviceState.UNKNOWN)
-            assertThat(foldState).isEqualTo(FoldState.UNKNOWN)
-        }
+        udfpsOverlayInteractor.setHandleTouches(false)
+        assertThat(isHardwareIgnoringTouches).isTrue()
+    }
 
     @Test
-    fun contextSubscriberChanges() =
-        testScope.runTest {
-            deviceStateRepository.emit(DeviceStateRepository.DeviceState.FOLDED)
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.AOD)
+    fun foldStateChanges() = testScope.runTest {
+        val foldState by collectLastValue(interactor.foldState)
 
-            var folded: Int? = null
-            var displayState: Int? = null
-            var ignoreTouches: Boolean? = null
-            val job =
-                interactor.addBiometricContextListener(
-                    object : IBiometricContextListener.Stub() {
-                        override fun onFoldChanged(foldState: Int) {
-                            folded = foldState
-                        }
+        deviceStateRepository.emit(DeviceStateRepository.DeviceState.HALF_FOLDED)
+        assertThat(foldState).isEqualTo(FoldState.HALF_OPENED)
 
-                        override fun onDisplayStateChanged(newDisplayState: Int) {
-                            displayState = newDisplayState
-                        }
+        deviceStateRepository.emit(DeviceStateRepository.DeviceState.CONCURRENT_DISPLAY)
+        assertThat(foldState).isEqualTo(FoldState.FULLY_OPENED)
 
-                        override fun onHardwareIgnoreTouchesChanged(newIgnoreTouches: Boolean) {
-                            ignoreTouches = newIgnoreTouches
-                        }
+        deviceStateRepository.emit(DeviceStateRepository.DeviceState.UNFOLDED)
+        assertThat(foldState).isEqualTo(FoldState.FULLY_OPENED)
+
+        deviceStateRepository.emit(DeviceStateRepository.DeviceState.FOLDED)
+        assertThat(foldState).isEqualTo(FoldState.FULLY_CLOSED)
+
+        deviceStateRepository.emit(DeviceStateRepository.DeviceState.REAR_DISPLAY)
+        assertThat(foldState).isEqualTo(FoldState.FULLY_OPENED)
+
+        deviceStateRepository.emit(DeviceStateRepository.DeviceState.UNKNOWN)
+        assertThat(foldState).isEqualTo(FoldState.UNKNOWN)
+    }
+
+    @Test
+    fun contextSubscriberChanges() = testScope.runTest {
+        deviceStateRepository.emit(DeviceStateRepository.DeviceState.FOLDED)
+        setWakefulnessState(WakefulnessState.ASLEEP)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.AOD)
+
+        var folded: Int? = null
+        var displayState: Int? = null
+        var ignoreTouches: Boolean? = null
+        val job =
+            interactor.addBiometricContextListener(
+                object : IBiometricContextListener.Stub() {
+                    override fun onFoldChanged(foldState: Int) {
+                        folded = foldState
                     }
-                )
-            runCurrent()
 
-            assertThat(folded).isEqualTo(FoldState.FULLY_CLOSED)
-            assertThat(displayState).isEqualTo(AuthenticateOptions.DISPLAY_STATE_AOD)
-            assertThat(ignoreTouches).isFalse()
+                    override fun onDisplayStateChanged(newDisplayState: Int) {
+                        displayState = newDisplayState
+                    }
 
-            deviceStateRepository.emit(DeviceStateRepository.DeviceState.HALF_FOLDED)
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.LOCKSCREEN)
-            runCurrent()
+                    override fun onHardwareIgnoreTouchesChanged(newIgnoreTouches: Boolean) {
+                        ignoreTouches = newIgnoreTouches
+                    }
+                }
+            )
+        runCurrent()
 
-            assertThat(folded).isEqualTo(FoldState.HALF_OPENED)
-            assertThat(displayState).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
+        assertThat(folded).isEqualTo(FoldState.FULLY_CLOSED)
+        assertThat(displayState).isEqualTo(AuthenticateOptions.DISPLAY_STATE_AOD)
+        assertThat(ignoreTouches).isFalse()
 
-            udfpsOverlayInteractor.setHandleTouches(false)
-            runCurrent()
+        deviceStateRepository.emit(DeviceStateRepository.DeviceState.HALF_FOLDED)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.LOCKSCREEN)
+        runCurrent()
 
-            assertThat(ignoreTouches).isTrue()
+        assertThat(folded).isEqualTo(FoldState.HALF_OPENED)
+        assertThat(displayState).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
 
-            job.cancel()
+        udfpsOverlayInteractor.setHandleTouches(false)
+        runCurrent()
 
-            // stale updates should be ignored
-            deviceStateRepository.emit(DeviceStateRepository.DeviceState.UNFOLDED)
-            keyguardTransitionRepository.startTransitionTo(KeyguardState.AOD)
-            runCurrent()
+        assertThat(ignoreTouches).isTrue()
 
-            assertThat(folded).isEqualTo(FoldState.HALF_OPENED)
-            assertThat(displayState).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
-        }
+        job.cancel()
+
+        // stale updates should be ignored
+        deviceStateRepository.emit(DeviceStateRepository.DeviceState.UNFOLDED)
+        keyguardTransitionRepository.startTransitionTo(KeyguardState.AOD)
+        runCurrent()
+
+        assertThat(folded).isEqualTo(FoldState.HALF_OPENED)
+        assertThat(displayState).isEqualTo(AuthenticateOptions.DISPLAY_STATE_LOCKSCREEN)
+    }
+
+    private fun setWakefulnessState(wakefulnessState: WakefulnessState) {
+        powerRepository.updateWakefulness(
+            rawState = wakefulnessState,
+            lastWakeReason = WakeSleepReason.POWER_BUTTON,
+            lastSleepReason = WakeSleepReason.POWER_BUTTON,
+            powerButtonLaunchGestureTriggered = false,
+            asleepOrWakingFromPreviouslyEnteredDevice = false,
+        )
+    }
 }
 
 private suspend fun FakeKeyguardTransitionRepository.startTransitionTo(newState: KeyguardState) =
