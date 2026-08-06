@@ -22,7 +22,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.Flags.FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE
-import com.android.systemui.Flags.FLAG_UMO_HEADS_UP
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.flags.EnableSceneContainer
@@ -319,6 +318,7 @@ class NotificationsPlaceholderViewModelTest : SysuiTestCase() {
     @Test
     @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME)
     fun setStackScrollTop_goingToShadeWithMediaHun_isClamped() = kosmos.runTest {
+        enableSingleShade()
         shadeViewModel.activateIn(this.testScope)
 
         // Setup Media HUN
@@ -355,6 +355,7 @@ class NotificationsPlaceholderViewModelTest : SysuiTestCase() {
     @Test
     @EnableFlags(HeadlineUmo.FLAG_NAME, UmoHeadsUp.FLAG_NAME)
     fun setStackScrollTop_notGoingToShade_isNotClamped() = kosmos.runTest {
+        enableSingleShade()
         shadeViewModel.activateIn(this.testScope)
 
         // Setup Media HUN

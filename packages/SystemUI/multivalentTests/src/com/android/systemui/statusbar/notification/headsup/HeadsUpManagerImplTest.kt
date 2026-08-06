@@ -713,6 +713,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     @EnableFlags(SuppressReorderingAllowedDuringInteraction.FLAG_NAME)
     @EnableSceneContainer
     fun testIsSticky_userInteracting_true() = kosmos.runTest {
+        enableSingleShade()
         // GIVEN a notification is showing
         val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         underTest.showNotification(notifEntry)
@@ -745,6 +746,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     @DisableFlags(SuppressReorderingAllowedDuringInteraction.FLAG_NAME)
     @EnableSceneContainer
     fun testIsSticky_userInteracting_falseWhenFlagDisabled() = kosmos.runTest {
+        enableSingleShade()
         // GIVEN a notification is showing
         val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         underTest.showNotification(notifEntry)
@@ -1200,7 +1202,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     @EnableNotifBriefs
     fun getNewPinnedStatus_briefsEnabled_qsFullscreen_returnsRequested() = kosmos.runTest {
         // GIVEN
-        kosmos.enableSingleShade()
+        enableSingleShade()
         kosmos.shadeTestUtil.setQsFullscreen(true)
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         entry.row = kosmos.createRow()
