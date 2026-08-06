@@ -125,6 +125,18 @@ class MultiDisplayVeiledResizeTaskPositionerTest : ShellTestCase() {
         whenever(taskToken.asBinder()).thenReturn(taskBinder)
         whenever(mockWindowDecoration.display).thenReturn(mockDisplay)
         whenever(mockWindowDecoration.decorWindowContext).thenReturn(mContext)
+        whenever(mockWindowDecoration.createJankConfigBuilder(any(), any(), any()))
+            .doAnswer { invocation ->
+                val cujType = invocation.getArgument<Int>(0)
+                val timeoutMs = invocation.getArgument<Long>(1)
+                val handler = invocation.getArgument<Handler>(2)
+                InteractionJankMonitor.Configuration.Builder.withSurface(
+                    cujType,
+                    mContext,
+                    mockWindowDecoration.taskSurface ?: mockSurfaceControl,
+                    handler,
+                ).setTimeout(timeoutMs)
+            }
         resources = mContext.orCreateTestableResources
         val resourceConfiguration = Configuration()
         resourceConfiguration.uiMode = 0

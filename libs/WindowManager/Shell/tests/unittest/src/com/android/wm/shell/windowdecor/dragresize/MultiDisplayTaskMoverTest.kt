@@ -48,6 +48,7 @@ import org.mockito.Mockito
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.clearInvocations
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -96,6 +97,18 @@ class MultiDisplayTaskMoverTest : ShellTestCase() {
         whenever(mockWindowDecoration.taskSurface).thenReturn(mockSurfaceControl)
         whenever(mockWindowDecoration.display).thenReturn(mockDisplay)
         whenever(mockWindowDecoration.decorWindowContext).thenReturn(mContext)
+        whenever(mockWindowDecoration.createJankConfigBuilder(any(), any(), any()))
+            .doAnswer { invocation ->
+                val cujType = invocation.getArgument<Int>(0)
+                val timeoutMs = invocation.getArgument<Long>(1)
+                val handler = invocation.getArgument<Handler>(2)
+                InteractionJankMonitor.Configuration.Builder.withSurface(
+                    cujType,
+                    mContext,
+                    mockSurfaceControl,
+                    handler,
+                ).setTimeout(timeoutMs)
+            }
 
         resources = mContext.orCreateTestableResources
         spyDisplayLayout0 = DISPLAY_0.getSpyDisplayLayout(resources.resources)

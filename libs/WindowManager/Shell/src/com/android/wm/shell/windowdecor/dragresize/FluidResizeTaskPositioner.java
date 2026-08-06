@@ -128,8 +128,11 @@ public class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Tr
         mHasDragPositioningMoved = false;
         if (isResizing()) {
             // Capture CUJ for re-sizing window in DW mode.
-            mInteractionJankMonitor.begin(
-                    createLongTimeoutJankConfigBuilder(CUJ_DESKTOP_MODE_RESIZE_WINDOW));
+            final InteractionJankMonitor.Configuration.Builder builder =
+                    createLongTimeoutJankConfigBuilder(CUJ_DESKTOP_MODE_RESIZE_WINDOW);
+            if (builder != null) {
+                mInteractionJankMonitor.begin(builder);
+            }
         }
         mOnDragPositioningResult.repositionTaskBounds.set(mTaskBoundsAtDragStart);
         int rotation = mWindowDecoration
@@ -170,11 +173,17 @@ public class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Tr
         } else if (mCtrlType == CTRL_TYPE_UNDEFINED) {
             if (!mHasDragPositioningMoved) {
                 // Begin window drag CUJ instrumentation only when drag position moves.
-                mInteractionJankMonitor.begin(
-                        createLongTimeoutJankConfigBuilder(CUJ_DESKTOP_MODE_DRAG_WINDOW));
-                mInteractionJankMonitor.begin(
+                final InteractionJankMonitor.Configuration.Builder dragBuilder =
+                        createLongTimeoutJankConfigBuilder(CUJ_DESKTOP_MODE_DRAG_WINDOW);
+                if (dragBuilder != null) {
+                    mInteractionJankMonitor.begin(dragBuilder);
+                }
+                final InteractionJankMonitor.Configuration.Builder crossDisplayBuilder =
                         createLongTimeoutJankConfigBuilder(
-                                CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW));
+                                CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW);
+                if (crossDisplayBuilder != null) {
+                    mInteractionJankMonitor.begin(crossDisplayBuilder);
+                }
                 mHasDragPositioningMoved = true;
             }
             final SurfaceControl.Transaction t = mTransactionSupplier.get();
@@ -238,12 +247,10 @@ public class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Tr
                 || (mCtrlType & CTRL_TYPE_LEFT) != 0 || (mCtrlType & CTRL_TYPE_RIGHT) != 0;
     }
 
+    @Nullable
     private InteractionJankMonitor.Configuration.Builder createLongTimeoutJankConfigBuilder(
             @Cuj.CujType int cujType) {
-        return InteractionJankMonitor.Configuration.Builder
-                .withSurface(cujType, mWindowDecoration.getDecorWindowContext(),
-                        mWindowDecoration.getTaskSurface(), mHandler)
-                .setTimeout(LONG_CUJ_TIMEOUT_MS);
+        return mWindowDecoration.createJankConfigBuilder(cujType, LONG_CUJ_TIMEOUT_MS, mHandler);
     }
 
     @Override

@@ -23,7 +23,10 @@ import android.graphics.Rect
 import android.graphics.Region
 import android.graphics.RegionIterator
 import android.os.Binder
+import android.os.Handler
 import android.os.Trace
+import com.android.internal.jank.Cuj
+import com.android.internal.jank.InteractionJankMonitor
 import android.view.Display
 import android.view.MotionEvent
 import android.view.SurfaceControl
@@ -87,6 +90,20 @@ abstract class CaptionController<T>(
     private lateinit var decorWindowContext: Context
     private var windowDecorationInsets: WindowDecorationInsets? = null
     protected lateinit var display: Display
+
+    /**
+     * Creates an [InteractionJankMonitor.Configuration.Builder] for Jank tracking.
+     */
+    fun createJankConfigBuilder(
+        @Cuj.CujType cujType: Int,
+        timeoutMs: Long,
+        handler: Handler,
+    ): InteractionJankMonitor.Configuration.Builder? {
+        val view = windowDecorationViewHolder?.rootView ?: return null
+        return InteractionJankMonitor.Configuration.Builder
+            .withView(cujType, view)
+            .setTimeout(timeoutMs)
+    }
 
     @Deprecated("Use shouldShowCaption or CaptionLayoutResult.isCaptionVisible instead")
     protected var isCaptionVisible = false

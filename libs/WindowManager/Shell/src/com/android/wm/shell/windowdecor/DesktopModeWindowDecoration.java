@@ -2031,6 +2031,12 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
         return mResult.mCaptionX;
     }
 
+    @Override
+    @Nullable
+    View getRootView() {
+        return mResult != null ? mResult.mRootView : null;
+    }
+
     private static BiFunction<Context, Display, Integer> getCaptionHeightCalculator(
             @WindowingMode int windowingMode) {
         return (ctx, display) -> {

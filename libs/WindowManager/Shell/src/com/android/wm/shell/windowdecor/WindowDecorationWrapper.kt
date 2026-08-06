@@ -21,7 +21,10 @@ import android.content.Context
 import android.graphics.Point
 import android.graphics.Rect
 import android.graphics.Region
+import android.os.Handler
 import android.os.UserHandle
+import com.android.internal.jank.Cuj
+import com.android.internal.jank.InteractionJankMonitor
 import android.view.Display
 import android.view.InsetsState
 import android.view.MotionEvent
@@ -131,6 +134,25 @@ private constructor(
                 captionWindowDecoration != null -> requireCaptionWindowDecor().mDecorWindowContext
                 else -> error("Expected Non-null window decoration")
             }
+
+    /**
+     * Creates an [InteractionJankMonitor.Configuration.Builder] for Jank tracking.
+     */
+    fun createJankConfigBuilder(
+        @Cuj.CujType cujType: Int,
+        timeoutMs: Long,
+        handler: Handler,
+    ): InteractionJankMonitor.Configuration.Builder? {
+        return when {
+            defaultWindowDecor != null ->
+                requireDefaultWindowDecor().createJankConfigBuilder(cujType, timeoutMs, handler)
+            desktopWindowDecor != null ->
+                requireDesktopWindowDecor().createJankConfigBuilder(cujType, timeoutMs, handler)
+            captionWindowDecoration != null ->
+                requireCaptionWindowDecor().createJankConfigBuilder(cujType, timeoutMs, handler)
+            else -> error("Expected Non-null window decoration")
+        }
+    }
 
     /** Returns if the task associated with the window decor is focused. */
     val isFocused: Boolean
