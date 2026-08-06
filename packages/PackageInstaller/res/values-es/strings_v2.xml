@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Se necesita permiso"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Instalación bloqueada"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"¿Permitir que "<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>" instale aplicaciones?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Preparando la aplicación…"</string>
     <string name="title_install" msgid="6806728682404990326">"¿Instalar esta aplicación?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Instalando…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Por motivos de seguridad, de momento tu televisión no puede instalar apps desconocidas de esta fuente. Puedes cambiar esta opción en Ajustes."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Por motivos de seguridad, de momento tu reloj no puede instalar apps desconocidas de esta fuente. Puedes cambiar esta opción en Ajustes."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Por motivos de seguridad, de momento tu teléfono no puede instalar apps desconocidas de esta fuente. Puedes cambiar esta opción en Ajustes."</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"Tu dispositivo no está configurado para instalar aplicaciones de esta fuente. Si permites que esta fuente instale aplicaciones, puedes poner en riesgo tu dispositivo y tus datos. Puedes controlar este permiso en <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"Tu televisión no está configurada para instalar aplicaciones de esta fuente. Si permites que esta fuente instale aplicaciones, puedes poner en riesgo tu dispositivo y tus datos. Puedes controlar este permiso en <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"Tu reloj no está configurado para instalar aplicaciones de esta fuente. Si permites que esta fuente instale aplicaciones, puedes poner en riesgo tu dispositivo y tus datos. Puedes controlar este permiso en <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"Tu tablet no está configurada para instalar aplicaciones de esta fuente. Si permites que esta fuente instale aplicaciones, puedes poner en riesgo tu dispositivo y tus datos. Puedes controlar este permiso en <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Tu teléfono y tus datos personales son más vulnerables a los ataques de apps desconocidas. Al instalar esta app, aceptas ser responsable de cualquier daño que sufra tu teléfono o la pérdida de datos que se pueda derivar de su uso."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Tu tablet y tus datos personales son más vulnerables a los ataques de apps desconocidas. Al instalar esta app, aceptas ser responsable de cualquier daño que sufra tu tablet o la pérdida de datos que se pueda derivar de su uso."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"Tu TV y tus datos personales son más vulnerables a los ataques de apps desconocidas. Al instalar esta app, aceptas ser responsable de cualquier daño que sufra tu TV o la pérdida de datos que se pueda derivar de su uso."</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Desinstalar"</string>
     <string name="button_settings" msgid="3837571366246132287">"Ajustes"</string>
     <string name="button_retry" msgid="6736082260813816198">"Reintentar"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"Permitir siempre"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"Solo esta vez"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"No permitir"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"Clon de <xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>"</string>
 </resources>

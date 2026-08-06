@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Kailangan ang pahintulot"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Na-block ang pag-install"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"Payagan ang "<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>" na mag-install ng mga app?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Inihahanda ang app…"</string>
     <string name="title_install" msgid="6806728682404990326">"I-install ang app na ito?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Ini-install…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Para sa iyong seguridad, kasalukuyang hindi pinapayagan ang TV mo na mag-install ng mga hindi kilalang app mula sa source na ito. Mababago mo ito sa Mga Setting."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Para sa iyong seguridad, kasalukuyang hindi pinapayagan ang relo mo na mag-install ng mga hindi kilalang app mula sa source na ito. Mababago mo ito sa Mga Setting."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Para sa iyong seguridad, kasalukuyang hindi pinapayagan ang telepono mo na mag-install ng mga hindi kilalang app mula sa source na ito. Mababago mo ito sa Mga Setting."</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"Hindi naka-configure ang iyong device para mag-install ng mga app mula sa source na ito. Posibleng mailagay sa panganib ang iyong device at data kapag pinayagan ang source na ito na mag-install ng mga app. Puwede mong kontrolin ang pahintulot na ito sa <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"Hindi naka-configure ang iyong TV para mag-install ng mga app mula sa source na ito. Posibleng mailagay sa panganib ang iyong device at data kapag pinayagan ang source na ito na mag-install ng mga app. Puwede mong kontrolin ang pahintulot na ito sa <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"Hindi naka-configure ang iyong relo para mag-install ng mga app mula sa source na ito. Posibleng mailagay sa panganib ang iyong device at data kapag pinayagan ang source na ito na mag-install ng mga app. Puwede mong kontrolin ang pahintulot na ito sa <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"Hindi naka-configure ang iyong tablet para mag-install ng mga app mula sa source na ito. Posibleng mailagay sa panganib ang iyong device at data kapag pinayagan ang source na ito na mag-install ng mga app. Puwede mong kontrolin ang pahintulot na ito sa <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Mas nanganganib ang iyong telepono at personal na data sa mga attack mula sa mga hindi kilalang app. Sa pamamagitan ng pag-install ng app na ito, sumasang-ayon kang ikaw ang responsable sa anumang pinsala sa telepono mo o pagkawala ng data na posibleng idulot ng paggamit nito."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Mas nanganganib ang iyong tablet at personal na data sa mga attack mula sa mga hindi kilalang app. Sa pamamagitan ng pag-install ng app na ito, sumasang-ayon kang ikaw ang responsable sa anumang pinsala sa tablet mo o pagkawala ng data na posibleng idulot ng paggamit nito."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"Mas nanganganib ang iyong TV at personal na data sa mga attack mula sa mga hindi kilalang app. Sa pamamagitan ng pag-install ng app na ito, sumasang-ayon kang ikaw ang responsable sa anumang pinsala sa TV mo o pagkawala ng data na posibleng idulot ng paggamit nito."</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"I-uninstall ang mga update"</string>
     <string name="button_settings" msgid="3837571366246132287">"Mga Setting"</string>
     <string name="button_retry" msgid="6736082260813816198">"Subukan ulit"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"Palaging payagan"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"Sa pagkakataong ito lang"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"Huwag payagan"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"Clone ng <xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>"</string>
 </resources>

@@ -19,6 +19,8 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Потребна е дозвола"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Инсталирањето е блокирано"</string>
+    <!-- no translation found for title_three_button_unknown_source (1857617829027501998) -->
+    <skip />
     <string name="title_install_staging" msgid="6207460764383813714">"Се подготвува апликацијата…"</string>
     <string name="title_install" msgid="6806728682404990326">"Да се инсталира апликацијава?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Се инсталира…"</string>
@@ -71,6 +73,14 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"За ваша безбедност, телевизорот нема дозвола за инсталирање непознати апликации од изворов во моментов. Ова може да го промените во „Поставки“."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"За ваша безбедност, часовникот нема дозвола за инсталирање непознати апликации од изворов во моментов. Ова може да го промените во „Поставки“."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"За ваша безбедност, телефонот нема дозвола за инсталирање непознати апликации од изворов во моментов. Ова може да го промените во „Поставки“."</string>
+    <!-- no translation found for message_three_button_unknown_source (8810343065788265443) -->
+    <skip />
+    <!-- no translation found for message_three_button_unknown_source (4190660408075339067) -->
+    <skip />
+    <!-- no translation found for message_three_button_unknown_source (6156484914420469451) -->
+    <skip />
+    <!-- no translation found for message_three_button_unknown_source (3063758169136046431) -->
+    <skip />
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Телефонот и личните податоци се поподложни на напади од непознати апликации. Ако ја инсталирате апликацијава, се согласувате дека вие сте одговорни за каква било штета на телефонот или загуба на податоци поради нејзиното користење."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Таблетот и личните податоци се поподложни на напади од непознати апликации. Ако ја инсталирате апликацијава, се согласувате дека вие сте одговорни за каква било штета на таблетот или загуба на податоци поради нејзиното користење."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"Телевизорот и личните податоци се поподложни на напади од непознати апликации. Ако ја инсталирате апликацијава, се согласувате дека вие сте одговорни за каква било штета на телевизорот или загуба на податоци поради нејзиното користење."</string>
@@ -137,5 +147,11 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Деинсталирај ажурирања"</string>
     <string name="button_settings" msgid="3837571366246132287">"Поставки"</string>
     <string name="button_retry" msgid="6736082260813816198">"Обидете се повторно"</string>
+    <!-- no translation found for button_always_allow (3401056283520589832) -->
+    <skip />
+    <!-- no translation found for button_allow_once (3024677838600258707) -->
+    <skip />
+    <!-- no translation found for button_dont_allow (1666555952354189008) -->
+    <skip />
     <string name="string_cloned_app_label" msgid="3596634458716024562">"Клон на <xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>"</string>
 </resources>

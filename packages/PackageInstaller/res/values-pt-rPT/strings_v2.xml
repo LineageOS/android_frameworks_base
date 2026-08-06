@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Autorização necessária"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Instalação bloqueada"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"Permitir que a origem "<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>" instale apps?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"A preparar a app…"</string>
     <string name="title_install" msgid="6806728682404990326">"Instalar esta app?"</string>
     <string name="title_installing" msgid="3738380766257176010">"A instalar…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Para sua segurança, a TV não está atualmente autorizada a instalar apps desconhecidas a partir desta origem. Pode alterar esta opção nas Definições."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Para sua segurança, o relógio não está atualmente autorizado a instalar apps desconhecidas a partir desta origem. Pode alterar esta opção nas Definições."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Para sua segurança, o telemóvel não está atualmente autorizado a instalar apps desconhecidas a partir desta origem. Pode alterar esta opção nas Definições."</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"O dispositivo não está configurado para instalar apps desta origem. Permitir que esta origem instale apps pode colocar o seu dispositivo e dados em risco. Pode controlar esta autorização em <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"A TV não está configurada para instalar apps desta origem. Permitir que esta origem instale apps pode colocar o seu dispositivo e dados em risco. Pode controlar esta autorização em <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"O relógio não está configurado para instalar apps desta origem. Permitir que esta origem instale apps pode colocar o seu dispositivo e dados em risco. Pode controlar esta autorização em <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"O tablet não está configurado para instalar apps desta origem. Permitir que esta origem instale apps pode colocar o seu dispositivo e dados em risco. Pode controlar esta autorização em <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"O seu telemóvel e os dados pessoais estão mais vulneráveis a ataques por parte de apps desconhecidas. Ao instalar esta app, concorda que é responsável por quaisquer danos causados ao telemóvel ou pelas perdas de dados que possam resultar da utilização da mesma."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"O seu tablet e os dados pessoais estão mais vulneráveis a ataques por parte de apps desconhecidas. Ao instalar esta app, concorda que é responsável por quaisquer danos causados ao tablet ou pelas perdas de dados que possam resultar da utilização da mesma."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"A sua TV e os dados pessoais estão mais vulneráveis a ataques por parte de apps desconhecidas. Ao instalar esta app, concorda que é responsável por quaisquer danos causados à TV ou pelas perdas de dados que possam resultar da utilização da mesma."</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Desinstalar atualizações"</string>
     <string name="button_settings" msgid="3837571366246132287">"Definições"</string>
     <string name="button_retry" msgid="6736082260813816198">"Tentar novamente"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"Permitir sempre"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"Apenas desta vez"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"Não permitir"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"Clone de <xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>"</string>
 </resources>

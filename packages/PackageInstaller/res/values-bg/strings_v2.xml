@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Изисква се разрешение"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Инсталирането е блокирано"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"Да се разреши ли на "<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>" да инсталира приложения?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Приложението се подготвя…"</string>
     <string name="title_install" msgid="6806728682404990326">"Да се инсталира ли това приложение?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Инсталира се…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"От съображения за сигурност понастоящем на телевизора ви не могат да се инсталират неизвестни приложения от този източник. Можете да промените това от „Настройки“."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"От съображения за сигурност понастоящем на часовника ви не могат да се инсталират неизвестни приложения от този източник. Можете да промените това от „Настройки“."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"От съображения за сигурност понастоящем на телефона ви не могат да се инсталират неизвестни приложения от този източник. Можете да промените това от „Настройки“."</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"Устройството ви не е конфигурирано за инсталиране на приложения от този източник. Ако разрешите на този източник да инсталира приложения, устройството и данните ви може да бъдат изложени на риск. Можете да контролирате това разрешение от <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"Телевизорът ви не е конфигуриран за инсталиране на приложения от този източник. Ако разрешите на този източник да инсталира приложения, устройството и данните ви може да бъдат изложени на риск. Можете да контролирате това разрешение от <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"Часовникът ви не е конфигуриран за инсталиране на приложения от този източник. Ако разрешите на този източник да инсталира приложения, устройството и данните ви може да бъдат изложени на риск. Можете да контролирате това разрешение от <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"Таблетът ви не е конфигуриран за инсталиране на приложения от този източник. Ако разрешите на този източник да инсталира приложения, устройството и данните ви може да бъдат изложени на риск. Можете да контролирате това разрешение от <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Телефонът и личните ви данни са по-уязвими за атаки от неизвестни приложения. С инсталирането на това приложение приемате, че вие носите отговорност при евентуална повреда на телефона или загуба на информация вследствие на използването на приложението."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Таблетът и личните ви данни са по-уязвими за атаки от неизвестни приложения. С инсталирането на това приложение приемате, че вие носите отговорност при евентуална повреда на таблета или загуба на информация вследствие на използването на приложението."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"Телевизорът и личните ви данни са по-уязвими за атаки от неизвестни приложения. С инсталирането на това приложение приемате, че вие носите отговорност при евентуална повреда на телевизора или загуба на информация вследствие на използването на приложението."</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Деинсталиране"</string>
     <string name="button_settings" msgid="3837571366246132287">"Настройки"</string>
     <string name="button_retry" msgid="6736082260813816198">"Нов опит"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"Разрешаване винаги"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"Само този път"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"Забраняване"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"Копие на <xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>"</string>
 </resources>

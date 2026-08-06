@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Potrebna je dozvola"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Instaliranje je blokirano"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"Želite da dozvolite da "<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>" instalira aplikacije?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Priprema aplikacije…"</string>
     <string name="title_install" msgid="6806728682404990326">"Želite da instalirate ovu aplikaciju?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Instalira se…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Iz bezbednosnih razloga televizoru trenutno nije dozvoljeno da instalira nepoznate aplikacije iz ovog izvora. To možete da promenite u Podešavanjima."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Iz bezbednosnih razloga satu trenutno nije dozvoljeno da instalira nepoznate aplikacije iz ovog izvora. To možete da promenite u Podešavanjima."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Iz bezbednosnih razloga telefonu trenutno nije dozvoljeno da instalira nepoznate aplikacije iz ovog izvora. To možete da promenite u Podešavanjima."</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"Uređaj nije konfigurisan za instaliranje aplikacija iz ovog izvora. Ako dozvolite ovom izvoru da instalira aplikacije, možete da ugrozite uređaj i podatke. Ovu dozvolu možete da kontrolišete u odeljku <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"TV nije konfigurisan za instaliranje aplikacija iz ovog izvora. Ako dozvolite ovom izvoru da instalira aplikacije, možete da ugrozite uređaj i podatke. Ovu dozvolu možete da kontrolišete u odeljku <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"Sat nije konfigurisan za instaliranje aplikacija iz ovog izvora. Ako dozvolite ovom izvoru da instalira aplikacije, možete da ugrozite uređaj i podatke. Ovu dozvolu možete da kontrolišete u odeljku <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"Tablet nije konfigurisan za instaliranje aplikacija iz ovog izvora. Ako dozvolite ovom izvoru da instalira aplikacije, možete da ugrozite uređaj i podatke. Ovu dozvolu možete da kontrolišete u odeljku <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Telefon i lični podaci su podložniji napadu nepoznatih aplikacija. Ako instalirate ovu aplikaciju, prihvatate da ste odgovorni za eventualna oštećenja telefona ili gubitak podataka do kojih može da dođe zbog njenog korišćenja."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Tablet i lični podaci su podložniji napadu nepoznatih aplikacija. Ako instalirate ovu aplikaciju, prihvatate da ste odgovorni za eventualna oštećenja tableta ili gubitak podataka do kojih može da dođe zbog njenog korišćenja."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"TV i lični podaci su podložniji napadu nepoznatih aplikacija. Ako instalirate ovu aplikaciju, prihvatate da ste odgovorni za eventualna oštećenja TV-a ili gubitak podataka do kojih može da dođe zbog njenog korišćenja."</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Deinstaliraj ažuriranja"</string>
     <string name="button_settings" msgid="3837571366246132287">"Podešavanja"</string>
     <string name="button_retry" msgid="6736082260813816198">"Probaj ponovo"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"Uvek dozvoli"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"Samo ovaj put"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"Ne dozvoli"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"Klon aplikacije <xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>"</string>
 </resources>

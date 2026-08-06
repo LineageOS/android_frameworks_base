@@ -19,6 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Патрабуецца дазвол"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Усталяванне заблакіравана"</string>
+    <string name="title_three_button_unknown_source" msgid="1857617829027501998">"Дазволіць усталяванне праграм з гэтай крыніцы: "<b>"<xliff:g id="SOURCE_NAME">%1$s</xliff:g>"</b>"?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Ідзе падрыхтоўка праграмы…"</string>
     <string name="title_install" msgid="6806728682404990326">"Усталяваць праграму?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Ідзе ўсталяванне…"</string>
@@ -71,6 +72,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"У мэтах бяспекі вашаму тэлевізару забаронена ўсталёўваць невядомыя праграмы з гэтай крыніцы. Гэта можна змяніць у Наладах."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"У мэтах бяспекі вашаму гадзінніку забаронена ўсталёўваць невядомыя праграмы з гэтай крыніцы. Гэта можна змяніць у Наладах."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"У мэтах бяспекі вашаму тэлефону забаронена ўсталёўваць невядомыя праграмы з гэтай крыніцы. Гэта можна змяніць у Наладах."</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="8810343065788265443">"Прылада не наладжана для ўсталявання праграм з гэтай крыніцы. Дазвол на ўсталяванне праграм з гэтай крыніцы можа паставіць вашу прыладу і даныя пад пагрозу. Наладзіць гэты дазвол можна ў раздзеле \"<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>\"."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="4190660408075339067">"Тэлевізар не наладжаны для ўсталявання праграм з гэтай крыніцы. Дазвол на ўсталяванне праграм з гэтай крыніцы можа паставіць вашу прыладу і даныя пад пагрозу. Наладзіць гэты дазвол можна ў раздзеле \"<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>\"."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="6156484914420469451">"Гадзіннік не наладжаны для ўсталявання праграм з гэтай крыніцы. Дазвол на ўсталяванне праграм з гэтай крыніцы можа паставіць вашу прыладу і даныя пад пагрозу. Наладзіць гэты дазвол можна ў раздзеле \"<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>\"."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3063758169136046431">"Планшэт не наладжаны для ўсталявання праграм з гэтай крыніцы. Дазвол на ўсталяванне праграм з гэтай крыніцы можа паставіць вашу прыладу і даныя пад пагрозу. Наладзіць гэты дазвол можна ў раздзеле \"<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>\"."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Ваш тэлефон і асабістыя даныя больш прыступныя для атак невядомых праграм. Усталёўваючы гэту праграму, вы згаджаецеся з тым, што несяце адказнасць за любыя пашкоджанні тэлефона ці страту даных, якія могуць адбыцца ў выніку выкарыстання гэтай праграмы."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Ваш планшэт і асабістыя даныя больш прыступныя для атак невядомых праграм. Усталёўваючы гэту праграму, вы згаджаецеся з тым, што несяце адказнасць за любыя пашкоджанні планшэта ці страту даных, якія могуць адбыцца ў выніку выкарыстання гэтай праграмы."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"Ваш тэлевізар і асабістыя даныя больш прыступныя для атак невядомых праграм. Усталёўваючы гэту праграму, вы згаджаецеся з тым, што несяце адказнасць за любыя пашкоджанні тэлевізара ці страту даных, якія могуць адбыцца ў выніку выкарыстання гэтай праграмы."</string>
@@ -137,5 +142,8 @@
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Выдаліць абнаўленні"</string>
     <string name="button_settings" msgid="3837571366246132287">"Налады"</string>
     <string name="button_retry" msgid="6736082260813816198">"Паўтарыць спробу"</string>
+    <string name="button_always_allow" msgid="3401056283520589832">"Заўсёды дазваляць"</string>
+    <string name="button_allow_once" msgid="3024677838600258707">"Толькі ў гэты раз"</string>
+    <string name="button_dont_allow" msgid="1666555952354189008">"Не дазваляць"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"Клон \"<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>\""</string>
 </resources>
