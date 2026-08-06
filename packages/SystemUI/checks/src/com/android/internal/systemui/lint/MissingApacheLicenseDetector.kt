@@ -52,7 +52,7 @@ class MissingApacheLicenseDetector : Detector(), SourceCodeScanner {
                     val firstLineOfFile =
                         Location.create(
                             context.file,
-                            SourcePosition(/* lineNumber= */ 1, /* column= */ 1, /* offset= */ 0)
+                            SourcePosition(/* lineNumber= */ 0, /* column= */ 0, /* offset= */ 0),
                         )
                     context.report(
                         issue = ISSUE,
@@ -61,7 +61,7 @@ class MissingApacheLicenseDetector : Detector(), SourceCodeScanner {
                             "License header is missing\n" +
                                 "Please add the following copyright and license header to the" +
                                 " beginning of the file:\n\n" +
-                                copyrightHeader
+                                copyrightHeader,
                     )
                 }
             }
