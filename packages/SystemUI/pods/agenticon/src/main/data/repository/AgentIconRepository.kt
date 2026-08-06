@@ -91,6 +91,15 @@ constructor(
             com.android.internal.R.bool.config_doesAgentTaskFeatureSupportLaunching
         )
 
+    private val isAgentIconSettingEnabledDefault =
+        if (
+            resources.getBoolean(
+                com.android.internal.R.bool.config_isAgentTaskSettingEnabledDefault
+            )
+        )
+            1
+        else 0
+
     /** Whether or not the user has enabled the Agent Icon setting in the Settings app. */
     var isAgentIconSettingEnabled by mutableStateOf(false)
         private set
@@ -120,7 +129,7 @@ constructor(
             isAgentIconSettingEnabled =
                 secureSettings.getIntForUser(
                     Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
-                    1,
+                    isAgentIconSettingEnabledDefault,
                     userId,
                 ) == 1
         }
