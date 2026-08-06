@@ -361,9 +361,12 @@ public final class MediaQualityUtils {
                     }
                     break;
                 case PictureParameter.colorTune:
+                    bundle.putBoolean(PictureQuality.PARAMETER_COLOR_TUNE, pp.getColorTune());
+                    break;
+                case PictureParameter.colorTemperature:
                     if (pp.getColorTemperature() > -1) {
-                        bundle.putInt(PictureQuality.PARAMETER_COLOR_TUNE,
-                                pp.getColorTemperature());
+                        bundle.putString(PictureQuality.PARAMETER_COLOR_TEMPERATURE,
+                                mapColorTemperatureToString(pp.getColorTemperature()));
                     }
                     break;
                 case PictureParameter.globeDimming:
@@ -393,8 +396,9 @@ public final class MediaQualityUtils {
                     break;
                 case PictureParameter.levelRange:
                     if (pp.getLevelRange() > -1) {
-                        bundle.putInt(
-                                PictureQuality.PARAMETER_LEVEL_RANGE, pp.getLevelRange());
+                        bundle.putString(
+                                PictureQuality.PARAMETER_LEVEL_RANGE,
+                                mapLevelRangeToString(pp.getLevelRange()));
                     }
                     break;
                 case PictureParameter.gamutMapping:
@@ -434,13 +438,15 @@ public final class MediaQualityUtils {
                     break;
                 case PictureParameter.hdmiRgbRange:
                     if (pp.getHdmiRgbRange() > -1) {
-                        bundle.putInt(
-                                PictureQuality.PARAMETER_HDMI_RGB_RANGE, pp.getHdmiRgbRange());
+                        bundle.putString(
+                                PictureQuality.PARAMETER_HDMI_RGB_RANGE,
+                                mapHdmiRgbRangeToString(pp.getHdmiRgbRange()));
                     }
                     break;
                 case PictureParameter.colorSpace:
                     if (pp.getColorSpace() > -1) {
-                        bundle.putInt(PictureQuality.PARAMETER_COLOR_SPACE, pp.getColorSpace());
+                        bundle.putString(PictureQuality.PARAMETER_COLOR_SPACE,
+                                mapColorSpaceToString(pp.getColorSpace()));
                     }
                     break;
                 case PictureParameter.panelInitMaxLuminceNits:
@@ -460,7 +466,8 @@ public final class MediaQualityUtils {
                     break;
                 case PictureParameter.gamma:
                     if (pp.getGamma() > -1) {
-                        bundle.putInt(PictureQuality.PARAMETER_GAMMA, pp.getGamma());
+                        bundle.putString(PictureQuality.PARAMETER_GAMMA,
+                                mapGammaToString(pp.getGamma()));
                     }
                     break;
                 case PictureParameter.colorTemperatureRedGain:
@@ -1556,14 +1563,16 @@ public final class MediaQualityUtils {
                             sp.getSpeakersDelayMs());
                     break;
                 case SoundParameter.downmixMode:
-                    bundle.putInt(SoundQuality.PARAMETER_DOWN_MIX_MODE, sp.getDownmixMode());
+                    bundle.putString(SoundQuality.PARAMETER_DOWN_MIX_MODE,
+                            mapDownmixModeToString(sp.getDownmixMode()));
                     break;
                 case SoundParameter.soundStyle:
-                    bundle.putInt(SoundQuality.PARAMETER_SOUND_STYLE, sp.getSoundStyle());
+                    bundle.putString(SoundQuality.PARAMETER_SOUND_STYLE,
+                            mapSoundStyleToString(sp.getSoundStyle()));
                     break;
                 case SoundParameter.digitalOutput:
-                    bundle.putInt(SoundQuality.PARAMETER_DIGITAL_OUTPUT_MODE,
-                            sp.getDigitalOutput());
+                    bundle.putString(SoundQuality.PARAMETER_DIGITAL_OUTPUT_MODE,
+                            mapDigitalOutputModeToString(sp.getDigitalOutput()));
                     break;
                 case SoundParameter.dolbyDialogueEnhancer:
                     bundle.putString(SoundQuality.PARAMETER_DIALOGUE_ENHANCER,
@@ -1614,8 +1623,9 @@ public final class MediaQualityUtils {
                     break;
                 case SoundParameter.dolbyAudioProcessing:
                     if (sp.getDolbyAudioProcessing().soundMode > -1) {
-                        bundle.putInt(SoundQuality.PARAMETER_DOLBY_AUDIO_PROCESSING_SOUND_MODE,
-                                sp.getDolbyAudioProcessing().soundMode);
+                        bundle.putString(
+                                SoundQuality.PARAMETER_DOLBY_AUDIO_PROCESSING_SOUND_MODE,
+                                mapDolbySoundModeToString(sp.getDolbyAudioProcessing().soundMode));
                     }
                     if (sp.getDolbyAudioProcessing().volumeLeveler) {
                         bundle.putBoolean(SoundQuality
@@ -3201,6 +3211,116 @@ public final class MediaQualityUtils {
             case ThreeDMode.FRAME_PACKING -> MediaQualityContract.THREE_D_MODE_FRAME_PACKING;
             case ThreeDMode.OFF -> MediaQualityContract.THREE_D_MODE_OFF;
             default -> MediaQualityContract.THREE_D_MODE_UNKNOWN;
+        };
+    }
+
+    private static String mapLevelRangeToString(int range) {
+        return switch (range) {
+            case ColorRange.AUTO -> MediaQualityContract.LEVEL_RANGE_AUTO;
+            case ColorRange.LIMITED -> MediaQualityContract.LEVEL_RANGE_LIMITED;
+            case ColorRange.FULL -> MediaQualityContract.LEVEL_RANGE_FULL;
+            default -> MediaQualityContract.LEVEL_RANGE_UNKNOWN;
+        };
+    }
+
+    private static String mapHdmiRgbRangeToString(int range) {
+        return switch (range) {
+            case ColorRange.AUTO -> MediaQualityContract.HDMIRGB_RANGE_AUTO;
+            case ColorRange.LIMITED -> MediaQualityContract.HDMIRGB_RANGE_LIMITED;
+            case ColorRange.FULL -> MediaQualityContract.HDMIRGB_RANGE_FULL;
+            default -> MediaQualityContract.HDMIRGB_RANGE_UNKNOWN;
+        };
+    }
+
+    private static String mapColorSpaceToString(int colorSpace) {
+        return switch (colorSpace) {
+            case ColorSpace.AUTO -> MediaQualityContract.COLOR_SPACE_AUTO;
+            case ColorSpace.S_RGB_BT_709 -> MediaQualityContract.COLOR_SPACE_S_RGB_BT_709;
+            case ColorSpace.DCI -> MediaQualityContract.COLOR_SPACE_DCI;
+            case ColorSpace.ADOBE_RGB -> MediaQualityContract.COLOR_SPACE_ADOBE_RGB;
+            case ColorSpace.BT2020 -> MediaQualityContract.COLOR_SPACE_BT2020;
+            case ColorSpace.ON -> MediaQualityContract.COLOR_SPACE_ON;
+            case ColorSpace.OFF -> MediaQualityContract.COLOR_SPACE_OFF;
+            default -> MediaQualityContract.COLOR_SPACE_UNKNOWN;
+        };
+    }
+
+    private static String mapGammaToString(int gamma) {
+        return switch (gamma) {
+            case Gamma.DARK -> MediaQualityContract.GAMMA_DARK;
+            case Gamma.MIDDLE -> MediaQualityContract.GAMMA_MIDDLE;
+            case Gamma.BRIGHT -> MediaQualityContract.GAMMA_BRIGHT;
+            default -> MediaQualityContract.GAMMA_UNKNOWN;
+        };
+    }
+
+    private static String mapColorTemperatureToString(int temp) {
+        return switch (temp) {
+            case ColorTemperature.USER -> MediaQualityContract.COLOR_TEMP_USER;
+            case ColorTemperature.COOL -> MediaQualityContract.COLOR_TEMP_COOL;
+            case ColorTemperature.STANDARD -> MediaQualityContract.COLOR_TEMP_STANDARD;
+            case ColorTemperature.WARM -> MediaQualityContract.COLOR_TEMP_WARM;
+            case ColorTemperature.USER_HDR10PLUS -> MediaQualityContract.COLOR_TEMP_USER_HDR10PLUS;
+            case ColorTemperature.COOL_HDR10PLUS -> MediaQualityContract.COLOR_TEMP_COOL_HDR10PLUS;
+            case ColorTemperature.STANDARD_HDR10PLUS ->
+                    MediaQualityContract.COLOR_TEMP_STANDARD_HDR10PLUS;
+            case ColorTemperature.WARM_HDR10PLUS -> MediaQualityContract.COLOR_TEMP_WARM_HDR10PLUS;
+            case ColorTemperature.FMMSDR -> MediaQualityContract.COLOR_TEMP_FMMSDR;
+            case ColorTemperature.FMMHDR -> MediaQualityContract.COLOR_TEMP_FMMHDR;
+            default -> MediaQualityContract.COLOR_TEMP_UNKNOWN;
+        };
+    }
+
+    private static String mapDownmixModeToString(int mode) {
+        return switch (mode) {
+            case DownmixMode.STEREO -> MediaQualityContract.DOWN_MIX_MODE_STEREO;
+            case DownmixMode.SURROUND -> MediaQualityContract.DOWN_MIX_MODE_SURROUND;
+            default -> MediaQualityContract.DOWN_MIX_MODE_UNKNOWN;
+        };
+    }
+
+    private static String mapSoundStyleToString(int style) {
+        return switch (style) {
+            case SoundStyle.USER -> MediaQualityContract.SOUND_STYLE_USER;
+            case SoundStyle.STANDARD -> MediaQualityContract.SOUND_STYLE_STANDARD;
+            case SoundStyle.VIVID -> MediaQualityContract.SOUND_STYLE_VIVID;
+            case SoundStyle.SPORTS -> MediaQualityContract.SOUND_STYLE_SPORTS;
+            case SoundStyle.MOVIE -> MediaQualityContract.SOUND_STYLE_MOVIE;
+            case SoundStyle.MUSIC -> MediaQualityContract.SOUND_STYLE_MUSIC;
+            case SoundStyle.NEWS -> MediaQualityContract.SOUND_STYLE_NEWS;
+            case SoundStyle.AUTO -> MediaQualityContract.SOUND_STYLE_AUTO;
+            default -> MediaQualityContract.SOUND_STYLE_UNKNOWN;
+        };
+    }
+
+    private static String mapDigitalOutputModeToString(int mode) {
+        return switch (mode) {
+            case DigitalOutput.AUTO -> MediaQualityContract.DIGITAL_OUTPUT_MODE_AUTO;
+            case DigitalOutput.BYPASS -> MediaQualityContract.DIGITAL_OUTPUT_MODE_BYPASS;
+            case DigitalOutput.PCM -> MediaQualityContract.DIGITAL_OUTPUT_MODE_PCM;
+            case DigitalOutput.DolbyDigitalPlus ->
+                    MediaQualityContract.DIGITAL_OUTPUT_MODE_DOLBY_DIGITAL_PLUS;
+            case DigitalOutput.DolbyDigital ->
+                    MediaQualityContract.DIGITAL_OUTPUT_MODE_DOLBY_DIGITAL;
+            case DigitalOutput.DolbyMat -> MediaQualityContract.DIGITAL_OUTPUT_MODE_DOLBY_MAT;
+            default -> MediaQualityContract.DIGITAL_OUTPUT_MODE_UNKNOWN;
+        };
+    }
+
+    private static String mapDolbySoundModeToString(int mode) {
+        return switch (mode) {
+            case DolbyAudioProcessing.SoundMode.GAME -> MediaQualityContract.DOLBY_SOUND_MODE_GAME;
+            case DolbyAudioProcessing.SoundMode.MOVIE ->
+                    MediaQualityContract.DOLBY_SOUND_MODE_MOVIE;
+            case DolbyAudioProcessing.SoundMode.MUSIC ->
+                    MediaQualityContract.DOLBY_SOUND_MODE_MUSIC;
+            case DolbyAudioProcessing.SoundMode.NEWS -> MediaQualityContract.DOLBY_SOUND_MODE_NEWS;
+            case DolbyAudioProcessing.SoundMode.STANDARD ->
+                    MediaQualityContract.DOLBY_SOUND_MODE_STANDARD;
+            case DolbyAudioProcessing.SoundMode.STADIUM ->
+                    MediaQualityContract.DOLBY_SOUND_MODE_STADIUM;
+            case DolbyAudioProcessing.SoundMode.USER -> MediaQualityContract.DOLBY_SOUND_MODE_USER;
+            default -> MediaQualityContract.DOLBY_SOUND_MODE_UNKNOWN;
         };
     }
 
