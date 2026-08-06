@@ -562,7 +562,7 @@ public final class WMShell implements
         Log.d(TAG, "Dumping with args: " + String.join(", ", args));
 
         // Strip out the SysUI "dependency" arg before sending to WMShell
-        if (args[0].equals("dependency")) {
+        if (args.length > 0 && args[0].equals("dependency")) {
             args = Arrays.copyOfRange(args, 1, args.length);
         }
 
