@@ -538,6 +538,10 @@ public final class NotificationRecord {
     private int calculateInitialImportance() {
         final Notification n = getSbn().getNotification();
         int importance = getChannel().getImportance();  // Post-channels notifications use this
+        if (highlightsSectionUi()) {
+            // apps cannot highlight their own notifications
+            importance = Math.min(IMPORTANCE_HIGH, importance);
+        }
         mInitialImportanceExplanationCode = getChannel().hasUserSetImportance()
                 ? MetricsEvent.IMPORTANCE_EXPLANATION_USER
                 : MetricsEvent.IMPORTANCE_EXPLANATION_APP;

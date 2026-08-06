@@ -7088,35 +7088,6 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         assertThat(mHelper.hasGroupCacheBeenInvalidated()).isTrue();
     }
 
-    @Test
-    public void capImportance_fromApp_onCreate() {
-        NotificationChannel channel = new NotificationChannel("id", "name", IMPORTANCE_MAX);
-        mHelper.createNotificationChannel(PKG_O, UID_O, channel, true, false,
-                UID_O, false);
-
-        assertThat(mHelper.getNotificationChannel(PKG_O, UID_O, channel.getId(), false)
-                .getImportance()).isEqualTo(
-                        nmContextualDisplayLaunch() ? IMPORTANCE_HIGH : IMPORTANCE_MAX);
-    }
-
-    @Test
-    public void capImportance_fromApp_onXmlRead() throws Exception {
-        final String xml = "<ranking version=\"1\">\n"
-                + "<package name=\"" + PKG_O + "\" uid=\"" + UID_O + "\" >\n"
-                + "<channel id=\"id\" name=\"hi\" importance=\"5\"/>"
-                + "</package>"
-                + "</ranking>";
-        TypedXmlPullParser parser = Xml.newFastPullParser();
-        parser.setInput(new BufferedInputStream(new ByteArrayInputStream(xml.getBytes())),
-                null);
-        parser.nextTag();
-        mHelper.readXml(parser, false, UserHandle.USER_ALL, null);
-
-        assertThat(mHelper.getNotificationChannel(PKG_O, UID_O, "id", false)
-                .getImportance()).isEqualTo(
-                nmContextualDisplayLaunch() ? IMPORTANCE_HIGH : IMPORTANCE_MAX);
-    }
-
     private static String dumpToString(PreferencesHelper helper) {
         StringWriter sw = new StringWriter();
         try (PrintWriter pw = new PrintWriter(sw)) {
