@@ -494,6 +494,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             mWmService.mAccessibilityController.setFocusedDisplay(topFocusedDisplayId);
             mTaskSupervisor.getBackgroundActivityLaunchController()
                     .onFocusedDisplayChanged(topFocusedDisplayId);
+            mWmService.mFocusNotificationController.setFocusedDisplay(topFocusedDisplayId);
             mHandler.obtainMessage(MSG_TOP_FOCUSED_DISPLAY_CHANGED, topFocusedDisplayId, 0)
                     .sendToTarget();
             ProtoLog.d(WM_DEBUG_FOCUS_LIGHT, "New topFocusedDisplayId=%d", topFocusedDisplayId);
