@@ -130,6 +130,7 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 /**
@@ -2934,6 +2935,49 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
         verify(sectionOverlay).setCompositeShader(null);
     }
 
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI)
+    public void dispatchDraw_highlightsSectionEmpty_hidesSectionOverlay() {
+        // Given: SectionOverlay returned by NotificationSectionsManager, but section has no visible
+        // items
+        SectionOverlay sectionOverlay = setupSectionOverlayMock();
+        setupEmptyNotificationSectionMock();
+        when(mAmbientState.getExpansionFraction()).thenReturn(1.0f);
+
+        // When: dispatchDraw is called
+        Canvas canvas = mock(Canvas.class);
+        mStackScroller.dispatchDraw(canvas);
+
+        // Then: show is never called and hide(false) is called
+        verify(sectionOverlay, never()).show(anyBoolean());
+        verify(sectionOverlay).hide(/* animated= */ false);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI)
+    public void dispatchDraw_highlightsSectionHasItems_showsSectionOverlay() {
+        // Given: SectionOverlay returned by NotificationSectionsManager and section has visible
+        // items
+        SectionOverlay sectionOverlay = setupSectionOverlayMock();
+        setupNotificationSectionMock(100f, 600f);
+        when(mAmbientState.getExpansionFraction()).thenReturn(1.0f);
+
+        // When: dispatchDraw is called
+        Canvas canvas = mock(Canvas.class);
+        mStackScroller.dispatchDraw(canvas);
+
+        // Then: show(true) is called on the overlay, hide is never called
+        verify(sectionOverlay).show(/* animated= */ true);
+        verify(sectionOverlay, never()).hide(anyBoolean());
+    }
+
+    private void setupEmptyNotificationSectionMock() {
+        NotificationSection section = mock(NotificationSection.class);
+        when(section.getFirstVisibleChild()).thenReturn(null);
+        when(section.getLastVisibleChild()).thenReturn(null);
+        when(mNotificationSectionsManager.getSection(anyInt())).thenReturn(section);
+    }
+
     private void setupNotificationSectionMock(float top, float bottom) {
         NotificationSection section = mock(NotificationSection.class);
         ExpandableNotificationRow firstChild = mock(ExpandableNotificationRow.class);
@@ -2951,7 +2995,24 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
         SectionOverlay sectionOverlay = mock(SectionOverlay.class);
         Drawable mockDrawable = mock(Drawable.class);
         when(sectionOverlay.getDrawable()).thenReturn(mockDrawable);
-        when(sectionOverlay.isShowing()).thenReturn(true);
+
+        final AtomicBoolean showing = new AtomicBoolean(false);
+        when(sectionOverlay.isShowing()).thenAnswer(inv -> showing.get());
+        doAnswer(
+                        inv -> {
+                            showing.set(true);
+                            return null;
+                        })
+                .when(sectionOverlay)
+                .show(anyBoolean());
+        doAnswer(
+                        inv -> {
+                            showing.set(false);
+                            return null;
+                        })
+                .when(sectionOverlay)
+                .hide(anyBoolean());
+
         when(mNotificationSectionsManager.getSectionOverlay()).thenReturn(sectionOverlay);
         mStackScroller.mSectionOverlay = sectionOverlay;
         mStackScrollerInternal.mSectionOverlay = sectionOverlay;
