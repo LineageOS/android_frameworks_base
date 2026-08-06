@@ -17,6 +17,7 @@
 package com.android.systemui.keyguard;
 
 import android.util.Log;
+
 import com.android.internal.policy.IKeyguardDismissCallback;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.UiBackground;
@@ -41,12 +42,20 @@ public class DismissCallbackRegistry {
         mUiBgExecutor = uiBgExecutor;
     }
 
-    public void addCallback(IKeyguardDismissCallback callback) {
+    /**
+     * Adds a callback.
+     *
+     * @param callback The callback to add
+     */
+    public synchronized void addCallback(IKeyguardDismissCallback callback) {
         Log.d(TAG, "Adding callback: " + callback);
         mDismissCallbacks.add(new DismissCallbackWrapper(callback));
     }
 
-    public void notifyDismissCancelled() {
+    /**
+     * Notifies all registered callbacks that the dismiss request was cancelled.
+     */
+    public synchronized void notifyDismissCancelled() {
         Log.d(TAG, "notifyDismissCancelled(" + mDismissCallbacks.size() + ")");
         for (int i = mDismissCallbacks.size() - 1; i >= 0; i--) {
             DismissCallbackWrapper callback = mDismissCallbacks.get(i);
@@ -55,7 +64,10 @@ public class DismissCallbackRegistry {
         mDismissCallbacks.clear();
     }
 
-    public void notifyDismissSucceeded() {
+    /**
+     * Notifies all registered callbacks that the dismiss request succeeded.
+     */
+    public synchronized void notifyDismissSucceeded() {
         Log.d(TAG, "notifyDismissSucceeded(" + mDismissCallbacks.size() + ")");
         for (int i = mDismissCallbacks.size() - 1; i >= 0; i--) {
             DismissCallbackWrapper callback = mDismissCallbacks.get(i);
