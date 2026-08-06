@@ -243,6 +243,8 @@ fun CastControllerDisconnectButton(contentManager: MediaRouteControllerContentMa
 private fun customizeView(listView: ListView) {
     val context = listView.context
 
+    listView.itemsCanFocus = true
+
     // This code will run after the ListView has had a chance to complete its layout.
     listView.post {
         val visibleChildCount = listView.childCount
@@ -257,17 +259,28 @@ private fun customizeView(listView: ListView) {
             val child = listView.getChildAt(i) as LinearLayout
             val adapterPosition = listView.getPositionForView(child)
             if (adapterPosition != ListView.INVALID_POSITION) {
+                child.isFocusable = true
+                child.defaultFocusHighlightEnabled = false
+                child.background = null
                 val entry = child.getChildAt(0) as LinearLayout
                 entry.background =
                     when {
                         totalItemCount == 1 ->
-                            context.getDrawable(SystemUiR.drawable.settingslib_entry_bg_off)
+                            context
+                                .getDrawable(SystemUiR.drawable.settingslib_entry_bg_off)
+                                ?.mutate()
                         adapterPosition == 0 ->
-                            context.getDrawable(SystemUiR.drawable.settingslib_entry_bg_off_start)
+                            context
+                                .getDrawable(SystemUiR.drawable.settingslib_entry_bg_off_start)
+                                ?.mutate()
                         adapterPosition == totalItemCount - 1 ->
-                            context.getDrawable(SystemUiR.drawable.settingslib_entry_bg_off_end)
+                            context
+                                .getDrawable(SystemUiR.drawable.settingslib_entry_bg_off_end)
+                                ?.mutate()
                         else ->
-                            context.getDrawable(SystemUiR.drawable.settingslib_entry_bg_off_middle)
+                            context
+                                .getDrawable(SystemUiR.drawable.settingslib_entry_bg_off_middle)
+                                ?.mutate()
                     }
 
                 setPadding(context, child)
@@ -280,6 +293,18 @@ private fun customizeView(listView: ListView) {
                 subTitleTextView.setTextAppearance(
                     SystemUiR.style.TextAppearance_TileDetailsEntrySubTitle
                 )
+
+                // When child items are focusable, AbsListView skips default item click and
+                // press handling (!hasExplicitFocusable()). Explicitly attach an OnClickListener
+                // to trigger the touch ripple and forward clicks to ListView.performItemClick.
+                child.setOnClickListener {
+                    val position = listView.getPositionForView(child)
+                    if (position != ListView.INVALID_POSITION) {
+                        val currentAdapter = listView.adapter
+                        val id = currentAdapter?.getItemId(position) ?: position.toLong()
+                        listView.performItemClick(child, position, id)
+                    }
+                }
             }
         }
     }
