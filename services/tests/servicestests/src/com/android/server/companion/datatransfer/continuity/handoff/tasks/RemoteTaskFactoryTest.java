@@ -111,6 +111,57 @@ public class RemoteTaskFactoryTest extends TaskContinuityTest {
         assertThat(remoteTask.isTaskInForeground()).isTrue();
     }
 
+    @Test
+    public void testCreate_packageInstalledForDifferentUser_returnsNull() {
+        String packageName = "com.example.app";
+        String label = "label";
+        int otherUserId = USER_ID + 1;
+        setApplicationInfo(packageName, label, otherUserId);
+
+        assertThat(
+                        RemoteTaskFactory.create(
+                                mMockPackageManager,
+                                USER_ID,
+                                ASSOCIATION_ID,
+                                ASSOCIATION_DISPLAY_NAME,
+                                new RemoteTaskInfo(
+                                        1,
+                                        packageName,
+                                        true,
+                                        100,
+                                        new HandoffOptions(
+                                                /* handoffEnabled= */ true,
+                                                /* requirePackageInstalled= */ true))))
+                .isNull();
+    }
+
+    @Test
+    public void testCreate_packageInstalledForSpecifiedUser_returnsRemoteTask() {
+        String packageName = "com.example.app";
+        String label = "label";
+        int otherUserId = USER_ID + 1;
+        setApplicationInfo(packageName, label, otherUserId);
+
+        RemoteTask remoteTask =
+                RemoteTaskFactory.create(
+                        mMockPackageManager,
+                        otherUserId,
+                        ASSOCIATION_ID,
+                        ASSOCIATION_DISPLAY_NAME,
+                        new RemoteTaskInfo(
+                                1,
+                                packageName,
+                                true,
+                                100,
+                                new HandoffOptions(
+                                        /* handoffEnabled= */ true,
+                                        /* requirePackageInstalled= */ true)));
+
+        assertThat(remoteTask).isNotNull();
+        assertThat(remoteTask.getPackageName()).isEqualTo(packageName);
+        assertThat(remoteTask.getLabel()).isEqualTo(label);
+    }
+
     private RemoteTask tryCreate(RemoteTaskInfo remoteTaskInfo) {
         return RemoteTaskFactory.create(
                 mMockPackageManager,

@@ -24,11 +24,13 @@ import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageManagerInternal;
 import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.UserHandle;
+import android.os.Process;
 import android.util.Slog;
 
 import com.android.server.LocalServices;
@@ -41,9 +43,11 @@ public class HandoffActivityStarter {
 
     private static final String TAG = HandoffActivityStarter.class.getSimpleName();
 
+    private final int mUserId;
     private final Context mContext;
 
-    public HandoffActivityStarter(@NonNull Context context) {
+    public HandoffActivityStarter(int userId, @NonNull Context context) {
+        mUserId = userId;
         mContext = Objects.requireNonNull(context);
     }
 
@@ -112,7 +116,7 @@ public class HandoffActivityStarter {
                                     mContext.getAttributionTag(),
                                     intent,
                                     configuration,
-                                    UserHandle.USER_CURRENT);
+                                    mUserId);
             Slog.i(TAG, "Launched activity: " + result);
             return result == ActivityManager.START_SUCCESS;
         } catch (ActivityNotFoundException e) {
@@ -133,11 +137,22 @@ public class HandoffActivityStarter {
         }
 
         // Check if the package is installed on this device.
-        PackageManager packageManager = mContext.getPackageManager();
-        try {
-            packageManager.getActivityInfo(componentName, PackageManager.MATCH_DEFAULT_ONLY);
-        } catch (PackageManager.NameNotFoundException e) {
-            Slog.w(TAG, "Package not installed on device: " + componentName.getPackageName());
+        PackageManagerInternal packageManagerInternal =
+                LocalServices.getService(PackageManagerInternal.class);
+        ActivityInfo activityInfo =
+                packageManagerInternal.getActivityInfo(
+                        componentName,
+                        PackageManager.MATCH_DIRECT_BOOT_AWARE
+                                | PackageManager.MATCH_DIRECT_BOOT_UNAWARE,
+                        Process.SYSTEM_UID,
+                        mUserId);
+        if (activityInfo == null) {
+            Slog.w(
+                    TAG,
+                    "Package not installed on device for user "
+                            + mUserId
+                            + ": "
+                            + componentName.getPackageName());
             return null;
         }
 

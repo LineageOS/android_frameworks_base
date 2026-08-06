@@ -19,12 +19,14 @@ package com.android.server.companion.datatransfer.continuity.handoff;
 import android.annotation.NonNull;
 import android.companion.CompanionDeviceManager;
 import android.content.Context;
+
 import com.android.internal.os.BackgroundThread;
 import com.android.server.companion.datatransfer.continuity.MultiUserResourceCache;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.LocalTaskStore;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskListenerHolder;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskBroadcaster;
+
 import java.util.Objects;
 
 public class HandoffControllerCache extends MultiUserResourceCache<HandoffController> {
@@ -43,7 +45,8 @@ public class HandoffControllerCache extends MultiUserResourceCache<HandoffContro
                         CompanionDeviceManager.FLAG_TASK_CONTINUITY,
                         BackgroundThread.getExecutor());
         RemoteTaskListenerHolder remoteTaskListenerHolder = new RemoteTaskListenerHolder();
-        HandoffActivityStarter handoffActivityStarter = new HandoffActivityStarter(mContext);
+        HandoffActivityStarter handoffActivityStarter =
+                new HandoffActivityStarter(userId, mContext);
         LocalTaskStore localTaskStore = new LocalTaskStore(userId, mContext);
         return new HandoffController(
                 userId,

@@ -31,8 +31,8 @@ import android.app.HandoffActivityData;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageManagerInternal;
 import android.net.Uri;
 import android.os.PersistableBundle;
 import android.platform.test.annotations.Presubmit;
@@ -59,8 +59,10 @@ import java.util.UUID;
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 public class HandoffActivityStarterTest {
 
+    private static final int USER_ID = 0;
+
     @Mock private Context mMockContext;
-    @Mock private PackageManager mMockPackageManager;
+    @Mock private PackageManagerInternal mMockPackageManagerInternal;
     @Mock private ActivityTaskManagerInternal mMockActivityTaskManagerInternal;
 
     private HandoffActivityStarter mHandoffActivityStarter;
@@ -68,16 +70,19 @@ public class HandoffActivityStarterTest {
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
-        when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
+        when(mMockContext.getBasePackageName()).thenReturn("com.android.companion");
+        when(mMockContext.getAttributionTag()).thenReturn("tag");
         LocalServices.addService(
                 ActivityTaskManagerInternal.class, mMockActivityTaskManagerInternal);
+        LocalServices.addService(PackageManagerInternal.class, mMockPackageManagerInternal);
 
-        mHandoffActivityStarter = new HandoffActivityStarter(mMockContext);
+        mHandoffActivityStarter = new HandoffActivityStarter(USER_ID, mMockContext);
     }
 
     @After
     public void tearDown() {
         LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
+        LocalServices.removeServiceForTest(PackageManagerInternal.class);
     }
 
     @Test
@@ -182,6 +187,43 @@ public class HandoffActivityStarterTest {
         verifyActivityStartAttempted(attempts.get(0), fallbackUri);
     }
 
+    @Test
+    public void start_installedForDifferentUser_fallsBackToWeb() throws Exception {
+        int otherUserId = USER_ID + 1;
+        String packageName = "com.example." + UUID.randomUUID().toString();
+        ComponentName componentName = new ComponentName(packageName, packageName + ".Activity");
+        when(mMockPackageManagerInternal.getActivityInfo(
+                        eq(componentName),
+                        eq((long) (PackageManager.MATCH_DIRECT_BOOT_AWARE
+                                | PackageManager.MATCH_DIRECT_BOOT_UNAWARE)),
+                        anyInt(),
+                        eq(otherUserId)))
+                .thenReturn(new android.content.pm.ActivityInfo());
+        when(mMockPackageManagerInternal.getActivityInfo(
+                        eq(componentName),
+                        eq((long) (PackageManager.MATCH_DIRECT_BOOT_AWARE
+                                | PackageManager.MATCH_DIRECT_BOOT_UNAWARE)),
+                        anyInt(),
+                        eq(USER_ID)))
+                .thenReturn(null);
+
+        HandoffActivityData.Builder builder = new HandoffActivityData.Builder(componentName);
+        builder.setFallbackUri(Uri.parse("https://www.example.com"));
+        HandoffActivityDataMessage activityDataMessage =
+                new HandoffActivityDataMessage(builder.build(), List.of());
+
+        when(mMockActivityTaskManagerInternal.startActivityWithConfig(
+                        any(), any(), any(), any(), eq(USER_ID)))
+                .thenReturn(ActivityManager.START_SUCCESS);
+
+        boolean result = mHandoffActivityStarter.start(activityDataMessage);
+
+        assertThat(result).isTrue();
+        List<Intent> attempts = getActivityStartAttempts(1);
+        verifyActivityStartAttempted(
+                attempts.get(0), activityDataMessage.activity().getFallbackUri());
+    }
+
     private static void verifyActivityStartAttempted(Intent actual, Uri expectedUri) {
         assertThat(actual.getAction()).isEqualTo(Intent.ACTION_VIEW);
         assertThat(actual.getData()).isEqualTo(expectedUri);
@@ -201,7 +243,7 @@ public class HandoffActivityStarterTest {
     private List<Intent> getActivityStartAttempts(int expectedCount) {
         ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
         verify(mMockActivityTaskManagerInternal, times(expectedCount))
-                .startActivityWithConfig(any(), any(), intentCaptor.capture(), any(), anyInt());
+                .startActivityWithConfig(any(), any(), intentCaptor.capture(), any(), eq(USER_ID));
         return intentCaptor.getAllValues();
     }
 
@@ -211,13 +253,21 @@ public class HandoffActivityStarterTest {
         String packageName = "com.example." + UUID.randomUUID().toString();
         ComponentName componentName = new ComponentName(packageName, packageName + ".Activity");
         if (installed) {
-            when(mMockPackageManager.getActivityInfo(
-                            eq(componentName), eq(PackageManager.MATCH_DEFAULT_ONLY)))
-                    .thenReturn(new ActivityInfo());
+            when(mMockPackageManagerInternal.getActivityInfo(
+                            eq(componentName),
+                            eq((long) (PackageManager.MATCH_DIRECT_BOOT_AWARE
+                                    | PackageManager.MATCH_DIRECT_BOOT_UNAWARE)),
+                            anyInt(),
+                            eq(USER_ID)))
+                    .thenReturn(new android.content.pm.ActivityInfo());
         } else {
-            when(mMockPackageManager.getActivityInfo(
-                            eq(componentName), eq(PackageManager.MATCH_DEFAULT_ONLY)))
-                    .thenThrow(new PackageManager.NameNotFoundException());
+            when(mMockPackageManagerInternal.getActivityInfo(
+                            eq(componentName),
+                            eq((long) (PackageManager.MATCH_DIRECT_BOOT_AWARE
+                                    | PackageManager.MATCH_DIRECT_BOOT_UNAWARE)),
+                            anyInt(),
+                            eq(USER_ID)))
+                    .thenReturn(null);
         }
         HandoffActivityData.Builder builder = new HandoffActivityData.Builder(componentName);
         PersistableBundle extras = new PersistableBundle();
