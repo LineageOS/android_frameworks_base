@@ -399,6 +399,14 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
                 >= Build.VERSION_CODES.JELLY_BEAN;
     }
 
+    protected int resolveCallingUserId() {
+        // TODO(b/517676587): To ensure safety, concurrent user support is currently restricted
+        // to UiAutomation. Standard A11yServices will continue to hardcode the global current
+        // user until concurrent accessibility services are fully supported, at which point
+        // the UiAutomationService override will be lifted into this base class.
+        return mSystemSupport.getCurrentUserIdLocked();
+    }
+
     public boolean canReceiveEventsLocked() {
         return (mEventTypes != 0 && mClientBinder != null);
     }
@@ -564,7 +572,7 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
         int displayId = Display.INVALID_DISPLAY;
         if (windowId != AccessibilityWindowInfo.UNDEFINED_WINDOW_ID) {
             displayId = mA11yWindowManager.getDisplayIdByUserIdAndWindowId(
-                    mSystemSupport.getCurrentUserIdLocked(), windowId);
+                    resolveCallingUserId(), windowId);
         }
         synchronized (mLock) {
             ensureWindowsAvailableTimedLocked(displayId);
@@ -584,7 +592,7 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
             try {
                 AccessibilityWindowInfo window =
                         mA11yWindowManager.findA11yWindowInfoByIdLocked(
-                                mSystemSupport.getCurrentUserIdLocked(), windowId);
+                                resolveCallingUserId(), windowId);
                 if (window != null) {
                     AccessibilityWindowInfo windowClone = AccessibilityWindowInfo.obtain(window);
                     windowClone.setConnectionId(mId);
@@ -621,12 +629,12 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
             resolvedWindowId = resolveAccessibilityWindowIdLocked(accessibilityWindowId);
             final boolean permissionGranted =
                     mSecurityPolicy.canGetAccessibilityNodeInfoLocked(
-                            mSystemSupport.getCurrentUserIdLocked(), this, resolvedWindowId);
+                            resolveCallingUserId(), this, resolvedWindowId);
             if (!permissionGranted) {
                 return null;
             } else {
                 connection = mA11yWindowManager.getConnectionLocked(
-                        mSystemSupport.getCurrentUserIdLocked(), resolvedWindowId);
+                        resolveCallingUserId(), resolvedWindowId);
                 if (connection == null) {
                     return null;
                 }
@@ -697,12 +705,12 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
             resolvedWindowId = resolveAccessibilityWindowIdLocked(accessibilityWindowId);
             final boolean permissionGranted =
                     mSecurityPolicy.canGetAccessibilityNodeInfoLocked(
-                            mSystemSupport.getCurrentUserIdLocked(), this, resolvedWindowId);
+                            resolveCallingUserId(), this, resolvedWindowId);
             if (!permissionGranted) {
                 return null;
             } else {
                 connection = mA11yWindowManager.getConnectionLocked(
-                        mSystemSupport.getCurrentUserIdLocked(), resolvedWindowId);
+                        resolveCallingUserId(), resolvedWindowId);
                 if (connection == null) {
                     return null;
                 }
@@ -774,12 +782,12 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
             resolvedWindowId = resolveAccessibilityWindowIdLocked(accessibilityWindowId);
             final boolean permissionGranted =
                     mSecurityPolicy.canGetAccessibilityNodeInfoLocked(
-                            mSystemSupport.getCurrentUserIdLocked(), this, resolvedWindowId);
+                            resolveCallingUserId(), this, resolvedWindowId);
             if (!permissionGranted) {
                 return null;
             } else {
                 connection = mA11yWindowManager.getConnectionLocked(
-                        mSystemSupport.getCurrentUserIdLocked(), resolvedWindowId);
+                        resolveCallingUserId(), resolvedWindowId);
                 if (connection == null) {
                     return null;
                 }
@@ -853,12 +861,12 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
                     accessibilityWindowId, focusType);
             final boolean permissionGranted =
                     mSecurityPolicy.canGetAccessibilityNodeInfoLocked(
-                            mSystemSupport.getCurrentUserIdLocked(), this, resolvedWindowId);
+                            resolveCallingUserId(), this, resolvedWindowId);
             if (!permissionGranted) {
                 return null;
             } else {
                 connection = mA11yWindowManager.getConnectionLocked(
-                        mSystemSupport.getCurrentUserIdLocked(), resolvedWindowId);
+                        resolveCallingUserId(), resolvedWindowId);
                 if (connection == null) {
                     return null;
                 }
@@ -930,12 +938,12 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
             resolvedWindowId = resolveAccessibilityWindowIdLocked(accessibilityWindowId);
             final boolean permissionGranted =
                     mSecurityPolicy.canGetAccessibilityNodeInfoLocked(
-                            mSystemSupport.getCurrentUserIdLocked(), this, resolvedWindowId);
+                            resolveCallingUserId(), this, resolvedWindowId);
             if (!permissionGranted) {
                 return null;
             } else {
                 connection = mA11yWindowManager.getConnectionLocked(
-                        mSystemSupport.getCurrentUserIdLocked(), resolvedWindowId);
+                        resolveCallingUserId(), resolvedWindowId);
                 if (connection == null) {
                     return null;
                 }
@@ -1022,7 +1030,7 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
             }
             resolvedWindowId = resolveAccessibilityWindowIdLocked(accessibilityWindowId);
             if (!mSecurityPolicy.canGetAccessibilityNodeInfoLocked(
-                    mSystemSupport.getCurrentUserIdLocked(), this, resolvedWindowId)) {
+                    resolveCallingUserId(), this, resolvedWindowId)) {
                 return false;
             }
         }
@@ -1030,7 +1038,7 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
             return false;
         }
         return performAccessibilityActionInternal(
-                mSystemSupport.getCurrentUserIdLocked(), resolvedWindowId, accessibilityNodeId,
+                resolveCallingUserId(), resolvedWindowId, accessibilityNodeId,
                 action, arguments, interactionId, callback, mFetchFlags, interrogatingTid);
     }
 
@@ -1379,7 +1387,7 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
         final long identity = Binder.clearCallingIdentity();
         try {
             RemoteAccessibilityConnection connection = mA11yWindowManager.getConnectionLocked(
-                    mSystemSupport.getCurrentUserIdLocked(),
+                    resolveCallingUserId(),
                     resolveAccessibilityWindowIdLocked(accessibilityWindowId));
             if (connection == null) {
                 callback.sendTakeScreenshotOfWindowError(
@@ -2191,7 +2199,7 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
     private int resolveAccessibilityWindowIdLocked(int accessibilityWindowId) {
         if (accessibilityWindowId == AccessibilityWindowInfo.ACTIVE_WINDOW_ID) {
             final int focusedWindowId =
-                    mA11yWindowManager.getActiveWindowId(mSystemSupport.getCurrentUserIdLocked());
+                    mA11yWindowManager.getActiveWindowId(resolveCallingUserId());
             if (!mA11yWindowManager.windowIdBelongsToDisplayType(focusedWindowId, mDisplayTypes)) {
                 return AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
             }
@@ -2349,7 +2357,7 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
             IAccessibilityInteractionConnectionCallback originalCallback, int resolvedWindowId,
             int interactionId, int interrogatingPid, long interrogatingTid) {
         synchronized (mLock) {
-            final int currentUserId = mSystemSupport.getCurrentUserIdLocked();
+            final int currentUserId = resolveCallingUserId();
             final RemoteAccessibilityConnection pipActionReplacingConnection =
                     mA11yWindowManager.getPictureInPictureActionReplacingConnection(currentUserId);
             final AccessibilityWindowInfo windowInfo =
@@ -2836,7 +2844,7 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
             synchronized (mLock) {
                 RemoteAccessibilityConnection connection =
                         mA11yWindowManager.getConnectionLocked(
-                                mSystemSupport.getCurrentUserIdLocked(),
+                                resolveCallingUserId(),
                                 resolveAccessibilityWindowIdLocked(accessibilityWindowId));
                 if (connection == null) {
                     callback.sendAttachOverlayResult(

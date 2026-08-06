@@ -33,6 +33,7 @@ import static org.mockito.Mockito.when;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.AccessibilityTrace;
 import android.accessibilityservice.IAccessibilityServiceClient;
+import android.accessibilityservice.IAccessibilityServiceConnection;
 import android.app.UiAutomation;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
@@ -40,11 +41,14 @@ import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.hardware.display.DisplayManager;
 import android.os.IBinder;
+import android.os.RemoteException;
 import android.os.test.FakePermissionEnforcer;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.IAccessibilityInteractionConnectionCallback;
 
 import com.android.server.accessibility.test.MessageCapturingHandler;
 import com.android.server.wm.WindowManagerInternal;
@@ -70,7 +74,7 @@ public class UiAutomationManagerTest {
     MessageCapturingHandler mMessageCapturingHandler;
 
     @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock Context mMockContext;
     @Mock AccessibilityServiceInfo mMockServiceInfo;
@@ -232,6 +236,50 @@ public class UiAutomationManagerTest {
         verify(mMockWindowManagerInternal, times(displayCount)).addWindowToken(
                 any(), eq(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY),
                 anyInt(), eq(null));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    public void resolveCallingUserId_concurrentUiAutomationEnabled_returnsAssignedUser()
+            throws Exception {
+        IAccessibilityServiceConnection connection = registerAndGetConnection(0);
+        when(mMockSecurityPolicy.canGetAccessibilityNodeInfoLocked(anyInt(), any(), anyInt()))
+                .thenReturn(true);
+
+        connection.findAccessibilityNodeInfoByAccessibilityId(
+                1, 1, 1, mock(IAccessibilityInteractionConnectionCallback.class), 0, 1, null);
+
+        verify(mMockSecurityPolicy).canGetAccessibilityNodeInfoLocked(
+                eq(TEST_USER_ID), any(), anyInt());
+        verify(mMockA11yWindowManager).getConnectionLocked(eq(TEST_USER_ID), anyInt());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    public void resolveCallingUserId_concurrentUiAutomationDisabled_returnsCurrentUser()
+            throws Exception {
+        final int currentUser = 200;
+        when(mMockSystemSupport.getCurrentUserIdLocked()).thenReturn(currentUser);
+        IAccessibilityServiceConnection connection = registerAndGetConnection(0);
+        when(mMockSecurityPolicy.canGetAccessibilityNodeInfoLocked(anyInt(), any(), anyInt()))
+                .thenReturn(true);
+
+        connection.findAccessibilityNodeInfoByAccessibilityId(
+                1, 1, 1, mock(IAccessibilityInteractionConnectionCallback.class), 0, 1, null);
+
+        verify(mMockSecurityPolicy).canGetAccessibilityNodeInfoLocked(
+                eq(currentUser), any(), anyInt());
+        verify(mMockA11yWindowManager).getConnectionLocked(eq(currentUser), anyInt());
+    }
+
+    private IAccessibilityServiceConnection registerAndGetConnection(int flags)
+            throws RemoteException {
+        register(flags);
+        mMessageCapturingHandler.sendAllMessages();
+        ArgumentCaptor<IAccessibilityServiceConnection> connectionCaptor =
+                ArgumentCaptor.forClass(IAccessibilityServiceConnection.class);
+        verify(mMockAccessibilityServiceClient).init(connectionCaptor.capture(), anyInt(), any());
+        return connectionCaptor.getValue();
     }
 
     private void register(int flags) {
