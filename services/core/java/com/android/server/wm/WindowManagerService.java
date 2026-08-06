@@ -2838,7 +2838,7 @@ public class WindowManagerService extends IWindowManager.Stub
             // If we are not currently running the exit animation, we need to see about starting
             // one.
             // This must be called before the call to performSurfacePlacement.
-            if (!shouldRelayout && winAnimator.hasSurface() && !win.mAnimatingExit) {
+            if (!shouldRelayout && win.mHasSurface && !win.mAnimatingExit) {
                 if (DEBUG_VISIBILITY) {
                     Slog.i(TAG_WM,
                             "Relayout invis " + win + ": mAnimatingExit=" + win.mAnimatingExit);

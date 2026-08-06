@@ -638,7 +638,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
 
     final WindowStateAnimator mWinAnimator;
 
-    /** Whether the client surface is attached to this WindowState. */
+    /** Whether the client surface ({@code mWinAnimator.mSurfaceControl}) is attached. */
     boolean mHasSurface = false;
 
     // Whether this window is being moved via the resize API
@@ -5266,8 +5266,6 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
 
         mDestroying = true;
 
-        final boolean hasSurface = mWinAnimator.hasSurface();
-
         // Use pendingTransaction here so hide is done the same transaction as the other
         // animations when exiting
         mWinAnimator.hide(getPendingTransaction(), "onExitAnimationDone");
@@ -5282,10 +5280,8 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             } else {
                 destroySurface(false /* cleanupOnResume */, mActivityRecord.mAppStopped);
             }
-        } else {
-            if (hasSurface) {
-                mWmService.mDestroySurface.add(this);
-            }
+        } else if (mHasSurface) {
+            mWmService.mDestroySurface.add(this);
         }
         mAnimatingExit = false;
         ProtoLog.d(WM_DEBUG_ANIM, "Clear animatingExit: reason=exitAnimationDone win=%s", this);
@@ -6000,13 +5996,13 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             // relative layering of multiple APPLICATION_MEDIA/OVERLAY has never
             // been defined and so we can use static layers and leave it that way.
             if (w.mAttrs.type == TYPE_APPLICATION_MEDIA) {
-                if (mWinAnimator.hasSurface()) {
+                if (mWinAnimator.mSurfaceControl != null) {
                     w.assignRelativeLayer(t, mWinAnimator.mSurfaceControl, -2);
                 } else {
                     w.assignLayer(t, -2);
                 }
             } else if (w.mAttrs.type == TYPE_APPLICATION_MEDIA_OVERLAY) {
-                if (mWinAnimator.hasSurface()) {
+                if (mWinAnimator.mSurfaceControl != null) {
                     w.assignRelativeLayer(t, mWinAnimator.mSurfaceControl, -1);
                 } else {
                     w.assignLayer(t, -1);
