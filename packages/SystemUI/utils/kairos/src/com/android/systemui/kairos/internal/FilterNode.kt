@@ -173,15 +173,19 @@ internal class FilterActivator<A>(
         nameData.forceInit()
     }
 
-    fun activate(evalScope: EvalScope, lifecycle: FilterLifecycle<A>): FilterNode<A>? {
+    fun activate(
+        evalScope: EvalScope,
+        lifecycle: FilterLifecycle<A>,
+    ): Pair<FilterNode<A>, (() -> Unit)?>? {
         val filter = FilterNode(nameData, lifecycle, this, predicate)
-        return evalScope.getUpstream().activate(evalScope, filter)?.let { (conn, needsEval) ->
+        return evalScope.getUpstream().activate(evalScope, filter)?.let {
+            (conn, needsEval, postWork) ->
             filter.apply {
                 upstreamConnection = conn
                 if (needsEval && evalScope.predicate(conn.getPushEvent(logIndent = 0, evalScope))) {
                     updateEpoch(evalScope)
                 }
-            }
+            } to postWork
         }
     }
 
@@ -197,6 +201,8 @@ internal class FilterLifecycle<A>(
         nameData.forceInit()
     }
 
+    private var midActivation: SchedulableTarget? = null
+
     override fun activate(
         evalScope: EvalScope,
         downstream: SchedulableTarget,
@@ -211,25 +217,32 @@ internal class FilterLifecycle<A>(
                 ActivationResult(
                     connection = NodeConnection(state.node, state.node),
                     needsEval = state.node.hasCurrentValue(evalScope),
+                    followUpWork = null,
                 )
             }
 
             is FilterLifecycleState.Inactive -> {
+                check(midActivation == null) {
+                    "Cannot connect $downstream to FilterNode $nameData: mid-activation with $midActivation"
+                }
+                midActivation = downstream
                 state.spec
                     .activate(evalScope, this@FilterLifecycle)
                     .also { result ->
+                        midActivation = null
                         lifecycleState =
                             if (result == null) {
                                 FilterLifecycleState.Dead
                             } else {
-                                FilterLifecycleState.Active(result)
+                                FilterLifecycleState.Active(result.first)
                             }
                     }
-                    ?.let { filterNode ->
+                    ?.let { (filterNode, postWork) ->
                         filterNode.addDownstream(downstream)
                         ActivationResult(
                             connection = NodeConnection(filterNode, filterNode),
                             needsEval = filterNode.hasCurrentValue(evalScope),
+                            followUpWork = postWork,
                         )
                     }
             }

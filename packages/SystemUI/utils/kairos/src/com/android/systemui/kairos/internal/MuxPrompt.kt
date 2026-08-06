@@ -130,8 +130,9 @@ internal class MuxPromptNode<W, K, V, R>(
 
             // add new
             val newBranch = BranchNode(k)
-            newUpstream.activate(evalScope, newBranch)?.let { (conn, needsEval) ->
+            newUpstream.activate(evalScope, newBranch)?.let { (conn, needsEval, postWork) ->
                 newBranch.upstream = conn
+                postWork?.invoke()
                 switchedIn[k] = newBranch
                 if (needsEval) {
                     upstreamData[k] = newBranch.upstream.directUpstream
@@ -341,22 +342,24 @@ private class MuxPromptActivator<W, K, V, R>(
     override fun activate(
         evalScope: EvalScope,
         lifecycle: MuxLifecycle<W, K, V, R>,
-    ): Pair<MuxNode<W, K, V, R>, Nothing?>? {
+    ): Pair<MuxNode<W, K, V, R>, (() -> Boolean)?>? {
         // Initialize mux node and switched-in connections.
-        val movingNode =
-            MuxPromptNode(nameData, lifecycle, this, combiner).apply {
-                initializeUpstream(evalScope, getStorage, storeFactory)
+        val movingNode = MuxPromptNode(nameData, lifecycle, this, combiner)
+        val postWork: (() -> Boolean)? = movingNode.run {
+            initializeUpstream(evalScope, getStorage, storeFactory).let { postWork ->
                 // Setup patches connection
                 val patchNode = PatchNode()
-                getPatches(evalScope)
-                    .activate(evalScope = evalScope, downstream = patchNode)
-                    ?.let { (conn, needsEval) ->
-                        patchNode.upstream = conn
-                        patches = patchNode
-                        if (needsEval) {
-                            patchData = conn.getPushEvent(0, evalScope)
+                val moreWork =
+                    getPatches(evalScope)
+                        .activate(evalScope = evalScope, downstream = patchNode)
+                        ?.let { (conn, needsEval, postWork) ->
+                            patchNode.upstream = conn
+                            patches = patchNode
+                            if (needsEval) {
+                                patchData = conn.getPushEvent(0, evalScope)
+                            }
+                            postWork
                         }
-                    }
                 // Update depth based on all initial switched-in nodes.
                 initializeDepth()
                 // Update depth based on patches node.
@@ -379,7 +382,18 @@ private class MuxPromptActivator<W, K, V, R>(
                 }
                 // Reset all depth adjustments, since no downstream has been notified
                 depthTracker.reset(null)
+
+                if (postWork != null || moreWork != null) {
+                    {
+                        postWork?.invoke()
+                        moreWork?.invoke()
+                        true
+                    }
+                } else {
+                    null
+                }
             }
+        }
 
         // Schedule for evaluation if any switched-in nodes or the patches node have
         // already emitted within this transaction.
@@ -390,7 +404,7 @@ private class MuxPromptActivator<W, K, V, R>(
         return if (movingNode.patches == null && movingNode.switchedIn.isEmpty()) {
             null
         } else {
-            movingNode to null
+            movingNode to postWork
         }
     }
 

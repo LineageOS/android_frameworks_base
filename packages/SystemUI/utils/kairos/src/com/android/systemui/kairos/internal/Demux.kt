@@ -21,6 +21,7 @@ import com.android.systemui.kairos.internal.store.HashMapK
 import com.android.systemui.kairos.internal.store.MapHolderK
 import com.android.systemui.kairos.internal.store.MapK
 import com.android.systemui.kairos.internal.store.MutableMapK
+import com.android.systemui.kairos.internal.store.NoValue
 import com.android.systemui.kairos.internal.util.logDuration
 import com.android.systemui.kairos.util.NameData
 import com.android.systemui.kairos.util.forceInit
@@ -256,15 +257,18 @@ internal class DemuxActivator<W, K, A>(
         nameData.forceInit()
     }
 
-    fun activate(evalScope: EvalScope, lifecycle: DemuxLifecycle<K, A>): DemuxNode<W, K, A>? {
+    fun activate(
+        evalScope: EvalScope,
+        lifecycle: DemuxLifecycle<K, A>,
+    ): Pair<DemuxNode<W, K, A>, (() -> Unit)?>? {
         val demux = DemuxNode(nameData, storeFactory.create(numKeys), lifecycle, this)
-        return upstream.activate(evalScope, demux)?.let { (conn, needsEval) ->
+        return upstream.activate(evalScope, demux)?.let { (conn, needsEval, postWork) ->
             demux.apply {
                 upstreamConnection = conn
                 if (needsEval) {
                     updateEpoch(evalScope)
                 }
-            }
+            } to postWork
         }
     }
 
@@ -276,11 +280,12 @@ internal class DemuxImpl<in K, out A>(
     private val dmux: DemuxLifecycle<K, A>,
 ) {
     fun eventsForKey(key: K): EventsImpl<A> = EventsImplCheap { downstream ->
-        dmux.activate(evalScope = this, key)?.let { branchNode ->
+        dmux.activate(evalScope = this, key)?.let { (branchNode, postWork) ->
             branchNode.addDownstream(downstream)
             ActivationResult(
                 connection = NodeConnection(branchNode, branchNode),
                 needsEval = branchNode.hasCurrentValue(0, evalScope = this),
+                followUpWork = postWork,
             )
         }
     }
@@ -297,28 +302,40 @@ internal class DemuxLifecycle<K, A>(
         nameData.forceInit()
     }
 
-    fun activate(evalScope: EvalScope, key: K): DemuxNode<*, K, A>.BranchNode? =
+    var midActivation: Any? = NoValue
+
+    fun activate(
+        evalScope: EvalScope,
+        key: K,
+    ): Pair<DemuxNode<*, K, A>.BranchNode, (() -> Unit)?>? =
         when (val state = lifecycleState) {
             is DemuxLifecycleState.Dead -> {
                 null
             }
 
             is DemuxLifecycleState.Active -> {
-                state.node.getAndMaybeAddDownstream(evalScope, key)
+                state.node.getAndMaybeAddDownstream(evalScope, key) to null
             }
 
             is DemuxLifecycleState.Inactive -> {
+                check(midActivation === NoValue) {
+                    "Cannot connect key $key to Demux $nameData: mid-activation with $midActivation"
+                }
+                midActivation = key
                 state.spec
                     .activate(evalScope, this@DemuxLifecycle)
                     .also { result ->
+                        midActivation = NoValue
                         lifecycleState =
                             if (result == null) {
                                 DemuxLifecycleState.Dead
                             } else {
-                                DemuxLifecycleState.Active(result)
+                                DemuxLifecycleState.Active(result.first)
                             }
                     }
-                    ?.getAndMaybeAddDownstream(evalScope, key)
+                    ?.let { (node, postWork) ->
+                        node.getAndMaybeAddDownstream(evalScope, key) to postWork
+                    }
             }
         }
 

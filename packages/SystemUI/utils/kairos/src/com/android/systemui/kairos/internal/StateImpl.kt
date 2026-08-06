@@ -187,8 +187,10 @@ internal inline fun <A> activatedStateSource(
     val calm = distinctChanges(getChanges, nameData + "calm", store)
     evalScope.scheduleOutput(
         OneShot(nameData + "activateState") {
-            calm.activate(evalScope = this, downstream = store)?.let { (connection, needsEval) ->
+            calm.activate(evalScope = this, downstream = store)?.let {
+                (connection, needsEval, postWork) ->
                 store.upstreamConnection = connection
+                postWork?.invoke()
                 if (needsEval) {
                     store.schedule(0, this)
                 }
