@@ -275,3 +275,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "async_emergency_sms_mode"
+    namespace: "location"
+    description: "Track emergency SMS asynchronously for location bypass"
+    bug: "355384257"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
