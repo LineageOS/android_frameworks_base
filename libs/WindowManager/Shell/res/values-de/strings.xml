@@ -76,6 +76,8 @@
     <string name="bubble_accessibility_action_collapse_menu" msgid="2975310870146231463">"Menü minimieren"</string>
     <string name="bubble_accessibility_action_move_bar_left" msgid="4803535120353716759">"Nach links bewegen"</string>
     <string name="bubble_accessibility_action_move_bar_right" msgid="7686542531917510421">"Nach rechts bewegen"</string>
+    <!-- no translation found for bubble_accessibility_pane_title (5551863063839759152) -->
+    <skip />
     <string name="bubbles_app_settings" msgid="3617224938701566416">"Einstellungen für <xliff:g id="NOTIFICATION_TITLE">%1$s</xliff:g>"</string>
     <string name="bubble_dismiss_text" msgid="8816558050659478158">"Bubble schließen"</string>
     <string name="bubble_minimize_text" msgid="2352447195893849380">"Bubble minimieren"</string>
@@ -118,8 +120,7 @@
     <string name="restore_button_text" msgid="5377571986086775288">"<xliff:g id="APP_NAME">%1$s</xliff:g> wiederherstellen"</string>
     <string name="minimize_button_text" msgid="5213953162664451152">"<xliff:g id="APP_NAME">%1$s</xliff:g> minimieren"</string>
     <string name="exit_fullscreen_button_text" msgid="7970660979589417830">"Vollbildmodus für <xliff:g id="APP_NAME">%1$s</xliff:g> beenden"</string>
-    <!-- no translation found for exit_immersive_button_text (1120212604281703292) -->
-    <skip />
+    <string name="exit_immersive_button_text" msgid="1120212604281703292">"Immersiven Modus für <xliff:g id="APP_NAME">%1$s</xliff:g> beenden"</string>
     <string name="close_button_text" msgid="4544839489310949894">"<xliff:g id="APP_NAME">%1$s</xliff:g> schließen"</string>
     <string name="back_button_text" msgid="1469718707134137085">"Zurück"</string>
     <string name="handle_text" msgid="4419667835599523257">"App-Ziehpunkt"</string>
@@ -177,8 +178,7 @@
     <string name="app_header_talkback_action_minimize_button_text" msgid="7491054416186901764">"App-Fenster minimieren"</string>
     <string name="app_header_talkback_action_close_button_text" msgid="5159612596378268926">"App-Fenster schließen"</string>
     <string name="fullscreen_header_talkback_action_exit_fullscreen_button_text" msgid="5271884324741706388">"Vollbildmodus beenden"</string>
-    <!-- no translation found for fullscreen_header_talkback_action_exit_immersive_button_text (1351133215204470253) -->
-    <skip />
+    <string name="fullscreen_header_talkback_action_exit_immersive_button_text" msgid="1351133215204470253">"Immersiven Modus beenden"</string>
     <string name="open_by_default_settings_text" msgid="2526548548598185500">"Einstellungen für die Option „Standardmäßig öffnen“"</string>
     <string name="open_by_default_dialog_subheader_text" msgid="1729599730664063881">"Festlegen, wie Weblinks für diese App geöffnet werden"</string>
     <string name="open_by_default_dialog_in_app_text" msgid="6978022419634199806">"In der App"</string>
