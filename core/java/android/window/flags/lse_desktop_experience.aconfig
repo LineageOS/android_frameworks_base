@@ -408,6 +408,16 @@ flag {
 }
 
 flag {
+    name: "enable_desk_switch_keyboard_shortcuts_from_home"
+    namespace: "lse_desktop_experience"
+    description: "Allows desk-switch keyboard shortcuts to switch to desks from Home by treating Home as the default desk."
+    bug: "512877069"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_desktop_alttab_lastfocusedtime"
     namespace: "lse_desktop_experience"
     description: "Enables the use of lastFocusedTime on alt-tab."
