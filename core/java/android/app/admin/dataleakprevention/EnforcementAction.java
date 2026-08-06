@@ -33,6 +33,11 @@ import java.util.Objects;
 @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
 @RavenwoodKeepWholeClass
 public final class EnforcementAction implements Parcelable {
+    // Priorities for verdicts. Higher priority means more restrictive.
+    @Hide public static final int VERDICT_ALLOWED_PRIORITY = 100_000;
+    @Hide public static final int VERDICT_REDACTED_PRIORITY = 800_000;
+    @Hide public static final int VERDICT_BLOCKED_PRIORITY = 900_000;
+
     // LINT.IfChange
 
     @Hide
@@ -49,14 +54,13 @@ public final class EnforcementAction implements Parcelable {
     /**
      * Redacts matching Data Leak Prevention rules.
      *
-     * This typically indicates that the data was partially redacted prior to the transfer.
+     * <p>This typically indicates that the data was partially redacted prior to the transfer.
      * Currently, this is only applicable to screen capture events.
      */
     public static final int VERDICT_REDACTED = 3;
 
     /** The default enforcement action. Permits the data leak event and does not report it. */
-    @NonNull
-    @Hide
+    @NonNull @Hide
     public static final EnforcementAction DEFAULT_ALLOW =
             new EnforcementAction(VERDICT_ALLOWED, /* reportingEnabled= */ false);
 
@@ -66,8 +70,8 @@ public final class EnforcementAction implements Parcelable {
     /**
      * Creates an {@link EnforcementAction}.
      *
-     * @param verdict the verdict of the enforcement action, one of {@link #VERDICT_ALLOWED},
-     *     {@link #VERDICT_BLOCKED}, or {@link #VERDICT_REDACTED}.
+     * @param verdict the verdict of the enforcement action, one of {@link #VERDICT_ALLOWED}, {@link
+     *     #VERDICT_BLOCKED}, or {@link #VERDICT_REDACTED}.
      * @param reportingEnabled whether reporting is enabled for this action.
      */
     public EnforcementAction(@Verdict int verdict, boolean reportingEnabled) {
@@ -101,6 +105,34 @@ public final class EnforcementAction implements Parcelable {
      */
     public boolean isReportingEnabled() {
         return mReportingEnabled;
+    }
+
+    /**
+     * Returns the restrictiveness score of the enforcement action.
+     *
+     * <p>The restrictiveness score is used to compare enforcement actions. The higher the score,
+     * the more restrictive the action.
+     *
+     * @return the restrictiveness score of the action
+     */
+    @Hide
+    public int getRestrictivenessScore() {
+        int score =
+                switch (mVerdict) {
+                    case EnforcementAction.VERDICT_BLOCKED ->
+                            EnforcementAction.VERDICT_BLOCKED_PRIORITY;
+                    case EnforcementAction.VERDICT_REDACTED ->
+                            EnforcementAction.VERDICT_REDACTED_PRIORITY;
+                    case EnforcementAction.VERDICT_ALLOWED ->
+                            EnforcementAction.VERDICT_ALLOWED_PRIORITY;
+                    default -> {
+                        throw new IllegalArgumentException("Unrecognized verdict: " + mVerdict);
+                    }
+                };
+        if (mReportingEnabled) {
+            score += 100;
+        }
+        return score;
     }
 
     @Override
