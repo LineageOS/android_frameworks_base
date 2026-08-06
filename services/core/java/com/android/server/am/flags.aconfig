@@ -383,3 +383,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "fix_lru_position_with_single_activity"
+    namespace: "backstage_power"
+    description: "Fix service process LRU order when there is only one activity process in the LRU list"
+    bug: "541677282"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
