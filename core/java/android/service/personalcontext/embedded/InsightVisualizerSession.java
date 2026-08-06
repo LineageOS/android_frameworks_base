@@ -39,7 +39,7 @@ import java.util.Set;
  * <p>When a client app requests a visualization for the first time, {@link
  * ContextUnderstanderService#onUnderstand(UnderstandRequest)} will include an embedded destination
  * ({@link PersonalContextManager#DESTINATION_EMBEDDED}). In response, the understander may return
- * an instance of this class in {@link UnderstandResult#setVisualizerSession} if it wants to
+ * an instance of this class in {@link UnderstandResult.Builder#setVisualizerSession} if it wants to
  * generate visualizations for this client.
  *
  * <p>If a {@link InsightVisualizerSession} is not returned, the client session will be terminated.

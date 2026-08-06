@@ -242,18 +242,18 @@ public abstract class ContextUnderstanderService extends Service {
         // {@link #onUnderstand(UnderstandRequest)} in order to respond to
         // hints. Otherwise a default empty result is returned.
         if (Flags.restrictLegacyUnderstanderApi() && !mAllowLegacyUnderstand) {
-            return new UnderstandResult(request);
+            return new UnderstandResult.Builder(request).build();
         }
 
         final SparseArray<ContextInsight> legacyInsights =
                 callLegacyUnderstand(request.getHints(), request.getDestinations());
-        final UnderstandResult result = new UnderstandResult(request);
+        final UnderstandResult.Builder builder = new UnderstandResult.Builder(request);
         for (int i = 0; i < legacyInsights.size(); i++) {
-            result.setResponseForDestination(
+            builder.setResponseForDestination(
                     legacyInsights.keyAt(i),
                     HintConversionUtils.toApp(legacyInsights.valueAt(i)));
         }
-        return result;
+        return builder.build();
     }
 
     private SparseArray<ContextInsight> callLegacyUnderstand(

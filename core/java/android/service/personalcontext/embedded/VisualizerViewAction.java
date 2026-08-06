@@ -331,8 +331,8 @@ public final class VisualizerViewAction implements Parcelable {
          *
          * <p>The visualization session will use the feedback activity provided in same {@link
          * UnderstandResult} that the session was part of, using {@link
-         * UnderstandResult#setFeedbackActivity}. If a feedback activity was not provided, this
-         * action will not have any effect.
+         * UnderstandResult.Builder#setFeedbackActivity}. If a feedback activity was not provided,
+         * this action will not have any effect.
          *
          * @param feedbackRequest The {@link FeedbackRequest} containing feedback details.
          * @return this {@link Builder} instance.
