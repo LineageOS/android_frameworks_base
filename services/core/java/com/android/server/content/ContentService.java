@@ -68,7 +68,6 @@ import android.os.ResultReceiver;
 import android.os.ShellCallback;
 import android.os.UserHandle;
 import android.text.TextUtils;
-import android.text.format.DateUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Log;
@@ -79,7 +78,6 @@ import android.util.SparseIntArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.os.BackgroundThread;
 import com.android.internal.os.BinderDeathDispatcher;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.DumpUtils;
@@ -105,14 +103,6 @@ public final class ContentService extends IContentService.Stub {
 
     /** Do a WTF if a single observer is registered more than this times. */
     private static final int TOO_MANY_OBSERVERS_THRESHOLD = 1000;
-
-    /**
-     * Delay to apply to content change notifications dispatched to apps running
-     * in the background. This is used to help prevent stampeding when the user
-     * is performing CPU/RAM intensive foreground tasks, such as when capturing
-     * burst photos.
-     */
-    private static final long BACKGROUND_OBSERVER_DELAY = 10 * DateUtils.SECOND_IN_MILLIS;
 
     /**
      * Enables checking for account access for the calling uid on all sync-related APIs.
@@ -448,7 +438,7 @@ public final class ContentService extends IContentService.Stub {
         final int callingUserId = UserHandle.getCallingUserId();
 
         // Set of notification events that we need to dispatch
-        final ObserverCollector collector = new ObserverCollector();
+        final ContentObserverCollector collector = new ContentObserverCollector();
 
         // Set of content provider authorities that we've validated the caller
         // has access to, mapped to the package name hosting that provider
@@ -537,94 +527,6 @@ public final class ContentService extends IContentService.Stub {
                     uri, pid, uid, modeFlags, userHandle, null);
         } catch (RemoteException e) {
             return PackageManager.PERMISSION_DENIED;
-        }
-    }
-
-    /**
-     * Collection of detected change notifications that should be delivered.
-     * <p>
-     * To help reduce Binder transaction overhead, this class clusters together
-     * multiple {@link Uri} where all other arguments are identical.
-     */
-    @VisibleForTesting
-    public static class ObserverCollector {
-        private final ArrayMap<Key, List<Uri>> collected = new ArrayMap<>();
-
-        private static class Key {
-            final IContentObserver observer;
-            final int uid;
-            final boolean selfChange;
-            final int flags;
-            final int userId;
-
-            Key(IContentObserver observer, int uid, boolean selfChange, int flags, int userId) {
-                this.observer = observer;
-                this.uid = uid;
-                this.selfChange = selfChange;
-                this.flags = flags;
-                this.userId = userId;
-            }
-
-            @Override
-            public boolean equals(Object o) {
-                if (!(o instanceof Key)) {
-                    return false;
-                }
-                final Key other = (Key) o;
-                return Objects.equals(observer, other.observer)
-                        && (uid == other.uid)
-                        && (selfChange == other.selfChange)
-                        && (flags == other.flags)
-                        && (userId == other.userId);
-            }
-
-            @Override
-            public int hashCode() {
-                return Objects.hash(observer, uid, selfChange, flags, userId);
-            }
-        }
-
-        public void collect(IContentObserver observer, int uid, boolean selfChange, Uri uri,
-                int flags, int userId) {
-            final Key key = new Key(observer, uid, selfChange, flags, userId);
-            List<Uri> value = collected.get(key);
-            if (value == null) {
-                value = new ArrayList<>();
-                collected.put(key, value);
-            }
-            value.add(uri);
-        }
-
-        public int getObserverCount() {
-            return collected.size();
-        }
-
-        public void dispatch() {
-            for (int i = 0; i < collected.size(); i++) {
-                final Key key = collected.keyAt(i);
-                final List<Uri> value = collected.valueAt(i);
-
-                final Runnable task = () -> {
-                    try {
-                        key.observer.onChangeEtc(key.selfChange,
-                                value.toArray(new Uri[value.size()]), key.flags, key.userId);
-                    } catch (RemoteException ignored) {
-                    }
-                };
-
-                // Immediately dispatch notifications to foreground apps that
-                // are important to the user; all other background observers are
-                // delayed to avoid stampeding
-                final boolean noDelay = (key.flags & ContentResolver.NOTIFY_NO_DELAY) != 0;
-                @ProcessState final int procState = LocalServices.getService(
-                                ActivityManagerInternal.class)
-                        .getUidProcessState(key.uid);
-                if (procState <= ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND || noDelay) {
-                    task.run();
-                } else {
-                    BackgroundThread.getHandler().postDelayed(task, BACKGROUND_OBSERVER_DELAY);
-                }
-            }
         }
     }
 
@@ -1919,8 +1821,8 @@ public final class ContentService extends IContentService.Stub {
         }
 
         private void collectMyObserversLocked(Uri uri, boolean leaf, IContentObserver observer,
-                                              boolean observerWantsSelfNotifications, int flags,
-                                              int targetUserHandle, ObserverCollector collector) {
+                boolean observerWantsSelfNotifications, int flags,
+                int targetUserHandle, ContentObserverCollector collector) {
             int N = mObservers.size();
             IBinder observerBinder = observer == null ? null : observer.asBinder();
             for (int i = 0; i < N; i++) {
@@ -1969,7 +1871,7 @@ public final class ContentService extends IContentService.Stub {
         @VisibleForTesting
         public void collectObserversLocked(Uri uri, int index,
                 IContentObserver observer, boolean observerWantsSelfNotifications, int flags,
-                int targetUserHandle, ObserverCollector collector) {
+                int targetUserHandle, ContentObserverCollector collector) {
             collectObserversLocked(uri, countUriSegments(uri), index, observer,
                     observerWantsSelfNotifications, flags, targetUserHandle, collector);
         }
@@ -1979,7 +1881,7 @@ public final class ContentService extends IContentService.Stub {
          */
         public void collectObserversLocked(Uri uri, int segmentCount, int index,
                 IContentObserver observer, boolean observerWantsSelfNotifications, int flags,
-                int targetUserHandle, ObserverCollector collector) {
+                int targetUserHandle, ContentObserverCollector collector) {
             String segment = null;
             if (index >= segmentCount) {
                 // This is the leaf node, notify all observers
