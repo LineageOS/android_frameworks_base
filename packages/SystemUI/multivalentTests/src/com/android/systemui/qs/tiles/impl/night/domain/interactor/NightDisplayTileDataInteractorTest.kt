@@ -85,6 +85,7 @@ class NightDisplayTileDataInteractorTest : SysuiTestCase() {
             listenerBuilder,
             userScopedColorDisplayManager,
             locationController,
+            context,
         )
 
     private val underTest: NightDisplayTileDataInteractor =
@@ -109,11 +110,11 @@ class NightDisplayTileDataInteractorTest : SysuiTestCase() {
 
         val availability by collectLastValue(underTest.availability(testUser))
 
-        val shouldHideTile =
+        val isNightLightButtonNextToSlider =
             context.resources.getBoolean(
                 com.android.systemui.res.R.bool.config_qsShowNightLightButtonNextToBrightnessSlider
             )
-        assertThat(availability).isEqualTo(!shouldHideTile)
+        assertThat(availability).isEqualTo(!isNightLightButtonNextToSlider)
     }
 
     @Test
