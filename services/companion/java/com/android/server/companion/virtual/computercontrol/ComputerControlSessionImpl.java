@@ -50,6 +50,7 @@ import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceManager.VirtualDevice;
 import android.companion.virtual.VirtualDeviceParams;
 import android.companion.virtual.audio.VirtualAudioDevice;
+import android.companion.virtual.computercontrol.ComputerControlNotificationParams;
 import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.companion.virtual.computercontrol.ComputerControlUiSnapshot;
@@ -930,7 +931,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     }
 
     @Nullable
-    ComputerControlSessionParams.NotificationParams getNotificationParams() {
+    ComputerControlNotificationParams getNotificationParams() {
         return mRequest.params().getNotificationParams();
     }
 
@@ -1982,7 +1983,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     }
 
     private void postSessionNotification() {
-        ComputerControlSessionParams.NotificationParams notificationParams =
+        final ComputerControlNotificationParams notificationParams =
                 mRequest.params().getNotificationParams();
         if (notificationParams != null) {
             Notification notification = notificationParams.getNotification();
@@ -1995,7 +1996,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     }
 
     private void makeSessionNotificationCancellable() {
-        ComputerControlSessionParams.NotificationParams notificationParams =
+        final ComputerControlNotificationParams notificationParams =
                 mRequest.params().getNotificationParams();
         if (notificationParams != null) {
             LocalServices.getService(NotificationManagerInternal.class)

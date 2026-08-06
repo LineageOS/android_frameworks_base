@@ -44,6 +44,7 @@ import android.companion.CompanionDeviceManager;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceParams;
 import android.companion.virtual.computercontrol.ComputerControlConsentManager;
+import android.companion.virtual.computercontrol.ComputerControlNotificationParams;
 import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
 import android.companion.virtual.computercontrol.IComputerControlSession.IInteractionResultReceiver;
@@ -895,7 +896,7 @@ public final class ComputerControlSessionProcessor {
                 return false;
             }
 
-            final ComputerControlSessionParams.NotificationParams notificationParams =
+            final ComputerControlNotificationParams notificationParams =
                     request.params().getNotificationParams();
             if (notificationParams != null) {
                 final String channelId = notificationParams.getNotification().getChannelId();
@@ -1122,7 +1123,7 @@ public final class ComputerControlSessionProcessor {
                 ComputerControlSessionImpl session = mSessions.valueAt(i);
                 if (session.getOwnerUserId() == userId
                         && Objects.equals(session.getOwnerPackageName(), packageName)) {
-                    ComputerControlSessionParams.NotificationParams notificationParams =
+                    final ComputerControlNotificationParams notificationParams =
                             session.getNotificationParams();
                     if (notificationParams != null && Objects.equals(
                             notificationParams.getNotification().getChannelId(), channelId)) {
