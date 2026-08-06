@@ -1,0 +1,24 @@
+// Signature format: 6.0
+// - style=java
+package com.android.extensions.computercontrolperipheral {
+
+  public final class ComputerControlNotificationParams {
+    method @NonNull public android.app.Notification getNotification();
+    method public int getNotificationId();
+    method @Nullable public String getNotificationTag();
+  }
+
+  public static final class ComputerControlNotificationParams.Builder {
+    ctor public ComputerControlNotificationParams.Builder(@NonNull android.app.Notification, int);
+    method @NonNull public com.android.extensions.computercontrolperipheral.ComputerControlNotificationParams build();
+    method @NonNull public com.android.extensions.computercontrolperipheral.ComputerControlNotificationParams.Builder setNotificationTag(@Nullable String);
+  }
+
+  public final class ComputerControlPeripheralExtensions {
+    method public static int getVersion();
+    method public static boolean isAvailable(@NonNull android.content.Context);
+    method public static void setComputerControlSessionNotification(@NonNull android.content.Context, @NonNull java.util.UUID, @NonNull com.android.extensions.computercontrolperipheral.ComputerControlNotificationParams);
+  }
+
+}
+
