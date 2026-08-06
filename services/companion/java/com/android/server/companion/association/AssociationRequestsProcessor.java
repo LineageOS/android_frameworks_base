@@ -409,8 +409,11 @@ public class AssociationRequestsProcessor {
      * Grants requested extra runtime permissions to the specified package for the given user.
      */
     public void grantExtraPermissionsForNonProfile(@NonNull AssociationInfo association) {
-        String packageName = association.getPackageName();
         Set<String> permissionSetKeys = association.getExtraPermissions();
+        if (CollectionUtils.isEmpty(permissionSetKeys)) {
+            return;
+        }
+        String packageName = association.getPackageName();
         int userId = association.getUserId();
         Set<String> individualPermissionsToGrant =
                 getIndividualPermissionsFromKeys(permissionSetKeys);

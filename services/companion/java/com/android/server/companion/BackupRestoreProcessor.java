@@ -20,6 +20,7 @@ import static android.os.UserHandle.getCallingUserId;
 
 import static com.android.server.companion.association.AssociationDiskStore.readAssociationsFromPayload;
 import static com.android.server.companion.utils.RolesUtils.addRoleHolderForAssociation;
+import static com.android.server.companion.utils.RolesUtils.isRolelessProfile;
 
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
@@ -214,7 +215,8 @@ class BackupRestoreProcessor {
                     + "]. Restoring...");
         }
         for (AssociationInfo association : pendingAssociations) {
-            if (association.getDeviceProfile() == null) {
+            if (association.getDeviceProfile() == null
+                    || isRolelessProfile(association.getDeviceProfile())) {
                 try {
                     mAssociationRequestsProcessor
                             .grantExtraPermissionsForNonProfile(association);
