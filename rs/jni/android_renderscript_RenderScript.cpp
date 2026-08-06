@@ -303,13 +303,9 @@ private:
     jsize        mStringsLength;
 };
 
-// ---------------------------------------------------------------------------
-
-static jfieldID gContextId = 0;
-
 static void _nInit(JNIEnv *_env, jclass _this)
 {
-    gContextId             = _env->GetFieldID(_this, "mContext", "J");
+    _env->GetFieldID(_this, "mContext", "J");
 }
 
 // ---------------------------------------------------------------------------
