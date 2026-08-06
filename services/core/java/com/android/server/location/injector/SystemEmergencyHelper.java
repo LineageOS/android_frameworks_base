@@ -18,14 +18,19 @@ package com.android.server.location.injector;
 
 import static com.android.server.location.LocationManagerService.TAG;
 
+import android.annotation.NonNull;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.location.flags.Flags;
+import android.os.PersistableBundle;
 import android.os.SystemClock;
+import android.telephony.CarrierConfigManager;
 import android.telephony.TelephonyCallback;
 import android.telephony.TelephonyManager;
+import android.telephony.emergency.EmergencyNumber;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
@@ -39,9 +44,12 @@ import java.util.Objects;
  */
 public class SystemEmergencyHelper extends EmergencyHelper {
 
+    // The max timer value that the platform can be in emergency SMS mode (5 minutes).
+    private static final int EMERGENCY_SMS_TIMER_MAX_MS = 300000;
+
     private final Context mContext;
-    private final EmergencyCallTelephonyCallback mEmergencyCallTelephonyCallback =
-            new EmergencyCallTelephonyCallback();
+    private final EmergencyTelephonyCallback mEmergencyTelephonyCallback =
+            new EmergencyTelephonyCallback();
 
     TelephonyManager mTelephonyManager;
 
@@ -51,6 +59,8 @@ public class SystemEmergencyHelper extends EmergencyHelper {
     boolean mEmergencyCallbackMode;
     @GuardedBy("this")
     long mEmergencyCallEndRealtimeMs = Long.MIN_VALUE;
+    @GuardedBy("this")
+    long mEmergencySmsExpirationRealtimeMs = Long.MIN_VALUE;
 
     public SystemEmergencyHelper(Context context) {
         mContext = context;
@@ -68,7 +78,7 @@ public class SystemEmergencyHelper extends EmergencyHelper {
         // TODO: this doesn't account for multisim phones
 
         mTelephonyManager.registerTelephonyCallback(FgThread.getExecutor(),
-                mEmergencyCallTelephonyCallback);
+                mEmergencyTelephonyCallback);
         mContext.registerReceiver(new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
@@ -110,33 +120,60 @@ public class SystemEmergencyHelper extends EmergencyHelper {
     }
 
     @Override
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
     public boolean isInEmergency(long extensionTimeMs) {
         if (mTelephonyManager == null) {
             return false;
         }
-        boolean emergencyCallbackMode = false;
+
+        boolean emergencyCallbackMode;
+        boolean isInCallExtensionTime;
         boolean emergencySmsMode = false;
-        PackageManager pm = mContext.getPackageManager();
-        if (pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING)) {
-            emergencySmsMode = mTelephonyManager.isInEmergencySmsMode();
+
+        if (!Flags.asyncEmergencySmsMode()) {
+            PackageManager pm = mContext.getPackageManager();
+            if (pm != null && pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING)) {
+                emergencySmsMode = mTelephonyManager.isInEmergencySmsMode();
+            }
         }
-        boolean isInExtensionTime;
+
         synchronized (this) {
             emergencyCallbackMode = mEmergencyCallbackMode;
-            isInExtensionTime = mEmergencyCallEndRealtimeMs != Long.MIN_VALUE
-                    && (SystemClock.elapsedRealtime() - mEmergencyCallEndRealtimeMs)
-                    < extensionTimeMs;
+            isInCallExtensionTime =
+                    mEmergencyCallEndRealtimeMs != Long.MIN_VALUE
+                            && (SystemClock.elapsedRealtime() - mEmergencyCallEndRealtimeMs)
+                                    < extensionTimeMs;
+            if (Flags.asyncEmergencySmsMode()) {
+                emergencySmsMode =
+                        mEmergencySmsExpirationRealtimeMs != Long.MIN_VALUE
+                                && SystemClock.elapsedRealtime()
+                                        <= mEmergencySmsExpirationRealtimeMs;
+            }
             return mIsInEmergencyCall
-                    || isInExtensionTime
+                    || isInCallExtensionTime
                     || emergencyCallbackMode
                     || emergencySmsMode;
         }
     }
 
-    private class EmergencyCallTelephonyCallback extends TelephonyCallback implements
-            TelephonyCallback.CallStateListener{
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
+    private int getEmergencySmsModeTimerMs(int subId) {
+        CarrierConfigManager configManager = mContext.getSystemService(CarrierConfigManager.class);
+        if (configManager != null) {
+            PersistableBundle b = configManager.getConfigForSubId(subId,
+                    CarrierConfigManager.KEY_EMERGENCY_SMS_MODE_TIMER_MS_INT);
+            if (b != null) {
+                return b.getInt(CarrierConfigManager.KEY_EMERGENCY_SMS_MODE_TIMER_MS_INT, 0);
+            }
+        }
+        return 0;
+    }
 
-        EmergencyCallTelephonyCallback() {}
+    private class EmergencyTelephonyCallback extends TelephonyCallback implements
+            TelephonyCallback.CallStateListener,
+            TelephonyCallback.OutgoingEmergencySmsListener {
+
+        EmergencyTelephonyCallback() {}
 
         @Override
         public void onCallStateChanged(int state) {
@@ -150,6 +187,33 @@ public class SystemEmergencyHelper extends EmergencyHelper {
 
                 dispatchEmergencyStateChanged();
             }
+        }
+
+        @Override
+        @SuppressWarnings("AndroidFrameworkRequiresPermission")
+        public void onOutgoingEmergencySms(@NonNull EmergencyNumber sentEmergencyNumber,
+                int subscriptionId) {
+            if (!Flags.asyncEmergencySmsMode()) {
+                return;
+            }
+            long now = SystemClock.elapsedRealtime();
+            // This is identical to the logic in TelephonyManager.isInEmergencySmsMode(), where it
+            // reads the carrier config for extension time, and capps it at 5 minutes.
+            int eSmsTimerMs = getEmergencySmsModeTimerMs(subscriptionId);
+            synchronized (SystemEmergencyHelper.this) {
+                if (eSmsTimerMs > 0) {
+                    if (eSmsTimerMs > EMERGENCY_SMS_TIMER_MAX_MS) {
+                        eSmsTimerMs = EMERGENCY_SMS_TIMER_MAX_MS;
+                    }
+                    mEmergencySmsExpirationRealtimeMs = now + eSmsTimerMs;
+                } else {
+                    // Telephony explicitly treats emergency SMS mode as disabled when the timer is
+                    // not set or set to 0.
+                    mEmergencySmsExpirationRealtimeMs = Long.MIN_VALUE;
+                }
+            }
+
+            dispatchEmergencyStateChanged();
         }
     }
 }
