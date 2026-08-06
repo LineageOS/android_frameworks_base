@@ -2037,14 +2037,7 @@ public class DomainVerificationService extends SystemService
                 }
 
                 String domain = stateMap.keyAt(index);
-                // Ensure that a wildcard domain (e.g. *.xyz.com) only matches the following:
-                // 1. The domain itself (in this case xyz.com exactly)
-                // 2. Subdomains ending in the domain (such as abc.xyz.com)
-                // This should not match every single domain ending in this string (xyz.com) e.g.
-                // *.xyz.com should not match abcxyz.com.
-                if (domain.startsWith("*.")
-                        && (host.endsWith(domain.substring(1))
-                            || host.equals(domain.substring(2)))) {
+                if (isHostMatchedByLeadingWildcardDomain(host, domain)) {
                     if (debug) {
                         debugApproval(packageName, debugObject, userId, true,
                                 "host verified by wildcard");
@@ -2075,7 +2068,7 @@ public class DomainVerificationService extends SystemService
             int enabledHostsSize = enabledHosts.size();
             for (int index = 0; index < enabledHostsSize; index++) {
                 String domain = enabledHosts.valueAt(index);
-                if (domain.startsWith("*.") && host.endsWith(domain.substring(2))) {
+                if (isHostMatchedByLeadingWildcardDomain(host, domain)) {
                     if (debug) {
                         debugApproval(packageName, debugObject, userId, true,
                                 "host enabled by user through wildcard");
@@ -2089,6 +2082,17 @@ public class DomainVerificationService extends SystemService
             }
             return APPROVAL_LEVEL_NONE;
         }
+    }
+
+    private static boolean isHostMatchedByLeadingWildcardDomain(
+            @NonNull String host, @NonNull String domain) {
+        // Ensure that a leading wildcard domain (e.g. *.xyz.com) only matches the following:
+        // 1. The domain itself (in this case xyz.com exactly)
+        // 2. Subdomains ending in the domain (such as abc.xyz.com)
+        // This should not match every single domain ending in this string (xyz.com) e.g.
+        // *.xyz.com should not match abcxyz.com.
+        return domain.startsWith("*.") && (host.endsWith(domain.substring(1))
+                || host.equals(domain.substring(2)));
     }
 
     /**
