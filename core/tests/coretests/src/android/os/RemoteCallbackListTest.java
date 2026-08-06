@@ -34,6 +34,7 @@ import org.junit.runner.RunWith;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
@@ -144,8 +145,10 @@ public class RemoteCallbackListTest {
     }
 
     private static class TestBinder extends Binder {
-        private IBinder.FrozenStateChangeCallback mCallback;
-        private Executor mExecutor;
+        private volatile IBinder.FrozenStateChangeCallback mCallback;
+        private volatile Executor mExecutor;
+        private volatile CompletableFuture<Void> mStateChangeChain =
+                CompletableFuture.completedFuture(null);
 
         @Override
         public void addFrozenStateChangeCallback(Executor executor,
@@ -162,12 +165,28 @@ public class RemoteCallbackListTest {
         }
 
         private void triggerFrozenStateChange(int state) {
-            if (mCallback != null) {
-                if (mExecutor != null) {
-                    mExecutor.execute(() -> mCallback.onFrozenStateChanged(this, state));
+            final IBinder.FrozenStateChangeCallback callback = mCallback;
+            final Executor executor = mExecutor;
+            if (callback != null) {
+                if (executor != null) {
+                    mStateChangeChain = mStateChangeChain.thenRunAsync(
+                            () -> callback.onFrozenStateChanged(this, state),
+                            executor);
                 } else {
-                    mCallback.onFrozenStateChanged(this, state);
+                    callback.onFrozenStateChanged(this, state);
                 }
+            }
+        }
+
+        public void resetStateChangeChain() {
+            mStateChangeChain = CompletableFuture.completedFuture(null);
+        }
+
+        public void waitForStateChanges() {
+            try {
+                mStateChangeChain.get(5, TimeUnit.SECONDS);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
             }
         }
     }
@@ -292,7 +311,6 @@ public class RemoteCallbackListTest {
             Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION,
             Flags.FLAG_REMOTE_CALLBACK_LIST_UNFROZEN_CALLBACK
     })
-    @android.platform.test.annotations.DisabledOnRavenwood(reason = "Test too slow")
     public void testCallbackUnfrozen_Concurrency() throws Exception {
         final CountDownLatch callbackStartedLatch = new CountDownLatch(1);
         final CountDownLatch callbackBlockLatch = new CountDownLatch(1);
@@ -318,19 +336,25 @@ public class RemoteCallbackListTest {
 
             // 1. Transition to frozen state so that broadcasted callbacks are enqueued.
             binder.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_FROZEN);
+            binder.waitForStateChanges();
 
             // 2. Broadcast a callback. Since it is frozen, it gets enqueued.
-            list.broadcast((c) -> {
-                callbackStartedLatch.countDown();
-                try {
-                    // 4. Block Thread 1 inside the callback to simulate slow delivery.
-                    // At this point, Thread 1's shouldNotifyUnfrozen is true, but
-                    // mCurrentState is still STATE_FROZEN.
-                    callbackBlockLatch.await();
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
+            final CountDownLatch broadcastCompletedLatch = new CountDownLatch(1);
+            executor.execute(() -> {
+                list.broadcast((c) -> {
+                    callbackStartedLatch.countDown();
+                    try {
+                        // 4. Block Thread 1 inside the callback to simulate slow delivery.
+                        // At this point, Thread 1's shouldNotifyUnfrozen is true, but
+                        // mCurrentState is still STATE_FROZEN.
+                        callbackBlockLatch.await();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                });
+                broadcastCompletedLatch.countDown();
             });
+            assertTrue(broadcastCompletedLatch.await(5, TimeUnit.SECONDS));
 
             // 3. Transition to unfrozen state. This starts Thread 1 executing callbacks
             // outside the lock.
@@ -338,6 +362,9 @@ public class RemoteCallbackListTest {
 
             // Wait until Thread 1 starts executing the callback
             assertTrue(callbackStartedLatch.await(5, TimeUnit.SECONDS));
+
+            // Reset the serialization chain to simulate a new binder thread execution path
+            binder.resetStateChangeChain();
 
             // 5. Trigger FREEZE (Thread 2) and UNFREEZE (Thread 3) state changes concurrently.
             // Thread 2 will set mCurrentState = STATE_FROZEN.
