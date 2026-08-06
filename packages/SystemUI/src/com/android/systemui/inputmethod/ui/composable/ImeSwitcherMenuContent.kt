@@ -52,11 +52,13 @@ import com.android.systemui.res.R
  * The UI for the content of the IME Switcher Menu Dialog.
  *
  * @param viewModelFactory the factory to create a view model.
+ * @param testTag the tag used for testing.
  * @param dismissAction the action to invoke when the UI should be dismissed.
  */
 @Composable
 fun ImeSwitcherMenuContent(
     viewModelFactory: (context: Context) -> ImeSwitcherMenuViewModel,
+    testTag: String,
     /** Callback when the UI should be dismissed. */
     dismissAction: () -> Unit,
 ) {
@@ -77,7 +79,7 @@ fun ImeSwitcherMenuContent(
                 paneTitle = paneTitleDescription
                 testTagsAsResourceId = true
             }
-            .testTag("container")
+            .testTag(testTag)
     if (InputMethodFlags.imeSwitcherMenuSystemuiStyleUpdate()) {
         containerModifier =
             containerModifier
