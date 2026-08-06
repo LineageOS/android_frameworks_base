@@ -4330,8 +4330,8 @@ public final class PowerManager {
          */
         public void acquire(long timeout) {
             synchronized (mToken) {
-                acquireLocked(/* timed= */ timeout > 0);
-                if (timeout > 0) {
+                acquireLocked(/* timed= */ timeout >= 0);
+                if (timeout >= 0) {
                     long now = mClock.getAsLong();
                     long targetTime = now + timeout;
                     if (mRefCounted) {
