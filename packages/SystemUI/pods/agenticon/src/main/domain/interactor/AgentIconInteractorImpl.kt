@@ -546,6 +546,11 @@ constructor(
         }
     }
 
+    override fun dismissWhisper() {
+        cancelActiveWhisper(alsoRemoveAssociatedState = false)
+        backgroundScope.launch { processPendingStatesAfterWhisper() }
+    }
+
     private fun clearTaskWhisper() {
         if (shortWhisperSceneRepository.isShowingTaskWhisper == true) {
             cancelActiveWhisper(alsoRemoveAssociatedState = true)
