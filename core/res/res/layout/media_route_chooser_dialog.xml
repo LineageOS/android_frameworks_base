@@ -42,6 +42,7 @@
                 android:textAppearance="?android:attr/textAppearanceSmall"
                 android:drawableStart="@android:drawable/ic_media_route_cast_groups"
                 android:drawablePadding="8dp"
+                android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog"
                 android:visibility="gone">
 
             <!-- Inline state list for Text Color -->
