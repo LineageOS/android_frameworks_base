@@ -637,6 +637,11 @@ public final class AuthenticationPolicyManager {
      * <p>
      * Use {@link PROPERTY_CROSS_DEVICE_TRUSTED_CERTIFICATES} if the application is signed
      * with a different certificate on the remote device.
+     * <p>
+     * Using this API requires that the association has been granted a supported trust type via
+     * {@link android.companion.CompanionDeviceManager#requestDeviceTrustPairing} to ensure the
+     * user is informed that cross-device actions are allowed. Untrusted associations will always
+     * fail with an error.
      *
      * @param associationToken the association token of the remote device where this request will
      *                         be processed
