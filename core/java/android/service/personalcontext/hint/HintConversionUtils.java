@@ -25,7 +25,6 @@ import android.service.notification.NotificationListenerService.Ranking;
 import android.service.notification.NotificationListenerService.RankingMap;
 import android.service.personalcontext.Flags;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -84,9 +83,9 @@ public final class HintConversionUtils {
                 android.app.personalcontext.hint.ContextHint.createConstructorParams(
                         hint.getHintId(),
                         appTokens,
-                        Instant.ofEpochMilli(hint.getCreationTimeMillis()),
+                        hint.getCreationTime(),
                         hint.getPublishingPackage(),
-                        Instant.ofEpochMilli(hint.getPublishedTimeMillis()),
+                        hint.getPublishedTime(),
                         appAttributions,
                         appRenderTokens);
 
@@ -107,7 +106,7 @@ public final class HintConversionUtils {
                     appBaseParams,
                     autofillHint.getSessionId(),
                     autofillHint.getTaskId(),
-                    Instant.ofEpochMilli(autofillHint.getRequestTimestampMillis()),
+                    autofillHint.getRequestTimestamp(),
                     autofillHint.getActivityComponent(),
                     autofillHint.getFocusedId(),
                     autofillHint.getAutofillValue(),
@@ -223,9 +222,9 @@ public final class HintConversionUtils {
                 android.service.personalcontext.hint.ContextHint.createConstructorParams(
                         hint.getHintId(),
                         serviceTokens,
-                        Instant.ofEpochMilli(hint.getCreationTimeMillis()),
+                        hint.getCreationTime(),
                         hint.getPublishingPackage(),
-                        Instant.ofEpochMilli(hint.getPublishedTimeMillis()),
+                        hint.getPublishedTime(),
                         serviceAttributions,
                         serviceRenderTokens);
 
@@ -249,7 +248,7 @@ public final class HintConversionUtils {
                     serviceBaseParams,
                     autofillHint.getSessionId(),
                     autofillHint.getTaskId(),
-                    Instant.ofEpochMilli(autofillHint.getRequestTimestampMillis()),
+                    autofillHint.getRequestTimestamp(),
                     autofillHint.getActivityComponent(),
                     autofillHint.getFocusedId(),
                     autofillHint.getAutofillValue(),
@@ -335,8 +334,8 @@ public final class HintConversionUtils {
             return new android.app.personalcontext.hint.ContentCaptureConversationEvent
                     .ConversationEnterEvent(
                     event.getConversationSessionId(),
-                    Instant.ofEpochMilli(event.getClientEventTimestampMillis()),
-                    Instant.ofEpochMilli(event.getTimestampMillis()));
+                    event.getClientEventTimestamp(),
+                    event.getTimestamp());
         } else if (event
                 instanceof
                 android.service.personalcontext.hint.ContentCaptureConversationEvent
@@ -344,8 +343,8 @@ public final class HintConversionUtils {
             return new android.app.personalcontext.hint.ContentCaptureConversationEvent
                     .ConversationExitEvent(
                     event.getConversationSessionId(),
-                    Instant.ofEpochMilli(event.getClientEventTimestampMillis()),
-                    Instant.ofEpochMilli(event.getTimestampMillis()));
+                    event.getClientEventTimestamp(),
+                    event.getTimestamp());
         } else if (event
                 instanceof
                 android.service.personalcontext.hint.ContentCaptureConversationEvent
@@ -354,8 +353,8 @@ public final class HintConversionUtils {
             return new android.app.personalcontext.hint.ContentCaptureConversationEvent
                     .ConversationProcessingEvent(
                     event.getConversationSessionId(),
-                    Instant.ofEpochMilli(event.getClientEventTimestampMillis()),
-                    Instant.ofEpochMilli(event.getTimestampMillis()),
+                    event.getClientEventTimestamp(),
+                    event.getTimestamp(),
                     procEvent.getMessageAutofillId());
         } else if (event
                 instanceof
@@ -365,8 +364,8 @@ public final class HintConversionUtils {
             return new android.app.personalcontext.hint.ContentCaptureConversationEvent
                     .ConversationUpdateEvent(
                     event.getConversationSessionId(),
-                    Instant.ofEpochMilli(event.getClientEventTimestampMillis()),
-                    Instant.ofEpochMilli(event.getTimestampMillis()),
+                    event.getClientEventTimestamp(),
+                    event.getTimestamp(),
                     toApp(updateEvent.getConversationData()));
         }
         return null;
@@ -393,8 +392,8 @@ public final class HintConversionUtils {
             return new android.service.personalcontext.hint.ContentCaptureConversationEvent
                     .ConversationEnterEvent(
                     event.getConversationSessionId(),
-                    Instant.ofEpochMilli(event.getClientEventTimestampMillis()),
-                    Instant.ofEpochMilli(event.getTimestampMillis()));
+                    event.getClientEventTimestamp(),
+                    event.getTimestamp());
         } else if (event
                 instanceof
                 android.app.personalcontext.hint.ContentCaptureConversationEvent
@@ -402,8 +401,8 @@ public final class HintConversionUtils {
             return new android.service.personalcontext.hint.ContentCaptureConversationEvent
                     .ConversationExitEvent(
                     event.getConversationSessionId(),
-                    Instant.ofEpochMilli(event.getClientEventTimestampMillis()),
-                    Instant.ofEpochMilli(event.getTimestampMillis()));
+                    event.getClientEventTimestamp(),
+                    event.getTimestamp());
         } else if (event
                 instanceof
                 android.app.personalcontext.hint.ContentCaptureConversationEvent
@@ -412,8 +411,8 @@ public final class HintConversionUtils {
             return new android.service.personalcontext.hint.ContentCaptureConversationEvent
                     .ConversationProcessingEvent(
                     event.getConversationSessionId(),
-                    Instant.ofEpochMilli(event.getClientEventTimestampMillis()),
-                    Instant.ofEpochMilli(event.getTimestampMillis()),
+                    event.getClientEventTimestamp(),
+                    event.getTimestamp(),
                     procEvent.getMessageAutofillId());
         } else if (event
                 instanceof
@@ -423,8 +422,8 @@ public final class HintConversionUtils {
             return new android.service.personalcontext.hint.ContentCaptureConversationEvent
                     .ConversationUpdateEvent(
                     event.getConversationSessionId(),
-                    Instant.ofEpochMilli(event.getClientEventTimestampMillis()),
-                    Instant.ofEpochMilli(event.getTimestampMillis()),
+                    event.getClientEventTimestamp(),
+                    event.getTimestamp(),
                     toService(updateEvent.getConversationData()));
         }
         return null;
@@ -451,8 +450,8 @@ public final class HintConversionUtils {
         }
         return new android.app.personalcontext.hint.ConversationData(
                 data.getActivityId(),
-                Instant.ofEpochMilli(data.getProcessingStartTimestampMillis()),
-                Instant.ofEpochMilli(data.getProcessingEndTimestampMillis()),
+                data.getProcessingStartTimestamp(),
+                data.getProcessingEndTimestamp(),
                 data.getComponentName(),
                 data.getInputBoxAutofillId(),
                 data.getInputBoxText(),
@@ -483,8 +482,8 @@ public final class HintConversionUtils {
         }
         return new android.service.personalcontext.hint.ConversationData(
                 data.getActivityId(),
-                Instant.ofEpochMilli(data.getProcessingStartTimestampMillis()),
-                Instant.ofEpochMilli(data.getProcessingEndTimestampMillis()),
+                data.getProcessingStartTimestamp(),
+                data.getProcessingEndTimestamp(),
                 data.getComponentName(),
                 data.getInputBoxAutofillId(),
                 data.getInputBoxText(),
@@ -509,7 +508,7 @@ public final class HintConversionUtils {
         return new android.app.personalcontext.hint.ChatMessageData(
                 data.getText(),
                 data.getAuthor(),
-                Instant.ofEpochMilli(data.getReferenceTimeMillis()),
+                data.getReferenceTime(),
                 data.isOutgoingMessage(),
                 toApp(data.getContentCaptureData()));
     }
@@ -528,7 +527,7 @@ public final class HintConversionUtils {
         return new android.service.personalcontext.hint.ChatMessageData(
                 data.getText(),
                 data.getAuthor(),
-                Instant.ofEpochMilli(data.getReferenceTimeMillis()),
+                data.getReferenceTime(),
                 data.isOutgoingMessage(),
                 toService(data.getContentCaptureData()));
     }
@@ -725,19 +724,10 @@ public final class HintConversionUtils {
                 text.getViewId(),
                 text.getViewNodeBoundingBox(),
                 text.getResourceId(),
-                Instant.ofEpochMilli(text.getViewNodeLastUpdatedMillis()),
-                text.getViewNodeLastSeenMillis() == 0
-                        ? null
-                        : Instant.ofEpochMilli(text.getViewNodeLastSeenMillis()));
+                text.getViewNodeLastUpdated(),
+                text.getViewNodeLastSeen());
     }
 
-        /**
-     * Converts a app-side {@link android.app.personalcontext.hint.CapturedText} to its
-     * service-side {@link android.service.personalcontext.hint.CapturedText} equivalent.
-     *
-     * @param text the app-side object to convert
-     * @return the converted service-side object, or {@code null} if the input was null
-     */
     @Nullable
     public static android.service.personalcontext.hint.CapturedText toService(
             @Nullable android.app.personalcontext.hint.CapturedText text) {
@@ -748,10 +738,8 @@ public final class HintConversionUtils {
                 text.getViewId(),
                 text.getViewNodeBoundingBox(),
                 text.getResourceId(),
-                Instant.ofEpochMilli(text.getViewNodeLastUpdatedMillis()),
-                text.getViewNodeLastSeenMillis() == 0
-                        ? null
-                        : Instant.ofEpochMilli(text.getViewNodeLastSeenMillis()));
+                text.getViewNodeLastUpdated(),
+                text.getViewNodeLastSeen());
     }
 
         /**

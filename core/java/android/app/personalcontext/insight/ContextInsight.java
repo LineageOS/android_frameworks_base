@@ -235,7 +235,7 @@ public abstract class ContextInsight {
             @Nullable InsightBranding branding,
             @Nullable AttributionDetails attributionDetails,
             @Nullable java.util.UUID publisherComponentId,
-            @NonNull java.time.Instant publishedTimestamp) {
+            @Nullable java.time.Instant publishedTimestamp) {
         return new ConstructorParams(
                 id,
                 originHints,
@@ -281,7 +281,16 @@ public abstract class ContextInsight {
     @Hide
     @Nullable
     public Instant getPublishedTime() {
-        if (mPublishedTimestamp.toEpochMilli() == 0) return null;
+        if (mPublishedTimestamp == null || mPublishedTimestamp.toEpochMilli() == 0) return null;
+        return mPublishedTimestamp;
+    }
+
+    /**
+     * Gets the raw published timestamp.
+     */
+    @Hide
+    @Nullable
+    public Instant getPublishedTimestampInternal() {
         return mPublishedTimestamp;
     }
 
@@ -396,7 +405,7 @@ public abstract class ContextInsight {
     public ContextInsight attachPublisherInfo(@NonNull UUID publisherComponentId) {
         final Bundle bundle = toBundle();
         bundle.putString(KEY_PUBLISHING_COMPONENT_ID, publisherComponentId.toString());
-        bundle.putLong(KEY_PUBLISHED_TIMESTAMP, Instant.now().toEpochMilli());
+        bundle.putSerializable(KEY_PUBLISHED_TIMESTAMP, Instant.now());
 
         return createInsightFromBundle(bundle);
     }
@@ -419,7 +428,7 @@ public abstract class ContextInsight {
         } else {
             dest.writeBoolean(true);
             dest.writeString8(mPublisherComponentId.toString());
-            dest.writeLong(mPublishedTimestamp.toEpochMilli());
+            dest.writeLong(mPublishedTimestamp != null ? mPublishedTimestamp.toEpochMilli() : 0L);
         }
 
         writeImplementationDataToParcel(dest, flags, includeHints);
@@ -485,7 +494,7 @@ public abstract class ContextInsight {
         b.putParcelable(KEY_BRANDING, mBranding);
         b.putString(KEY_PUBLISHING_COMPONENT_ID,
                 mPublisherComponentId != null ? mPublisherComponentId.toString() : null);
-        b.putLong(KEY_PUBLISHED_TIMESTAMP, mPublishedTimestamp.toEpochMilli());
+        b.putSerializable(KEY_PUBLISHED_TIMESTAMP, mPublishedTimestamp);
         return b;
     }
 
@@ -536,7 +545,7 @@ public abstract class ContextInsight {
                 bundle.getParcelable(KEY_ATTRIBUTION, AttributionDetails.class),
                 bundle.getString(KEY_PUBLISHING_COMPONENT_ID) != null
                         ? UUID.fromString(bundle.getString(KEY_PUBLISHING_COMPONENT_ID)) : null,
-                Instant.ofEpochMilli(bundle.getLong(KEY_PUBLISHED_TIMESTAMP)));
+                (Instant) bundle.getSerializable(KEY_PUBLISHED_TIMESTAMP, Instant.class));
 
         try {
             return switch (type) {
@@ -673,7 +682,7 @@ public abstract class ContextInsight {
                 InsightBranding branding,
                 AttributionDetails attributionDetails,
                 UUID publisherComponentId,
-                Instant publishedTimestamp) {
+                @NonNull Instant publishedTimestamp) {
             mId = id;
             mOriginHints = originHints;
             mTokens = tokens;
