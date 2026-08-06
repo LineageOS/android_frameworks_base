@@ -120,16 +120,6 @@
     <public name="alternateLauncherLabels"/>
     <!-- @FlaggedApi(android.permission.flags.Flags.FLAG_PPD_MANIFEST_ENABLED) -->
     <public name="purposeString"/>
-    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
-    <public name="maxMb"/>
-    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
-    <public name="state"/>
-    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
-    <public name="feature"/>
-    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
-    <public name="additionalBytesPerDisplayPixel"/>
-    <!-- @FlaggedApi(android.app.Flags.FLAG_MEMORY_BUDGETS_ENABLED) -->
-    <public name="additionalMbPerDensity"/>
   </staging-public-group>
 
   <staging-public-group type="id" first-id="0x01930000">
