@@ -63,6 +63,7 @@ import android.platform.test.annotations.Presubmit;
 import androidx.test.filters.SmallTest;
 
 import com.android.server.wm.LaunchParamsController.LaunchParams;
+import com.android.window.flags.Flags;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -1132,5 +1133,64 @@ public class TaskDisplayAreaTests extends WindowTestsBase {
         verify(mAtm.getTaskChangeNotificationController()).notifyTaskMovedToFront(
                 taskInfoCaptor.capture());
         assertEquals(nextTopLeaf.mTaskId, taskInfoCaptor.getValue().taskId);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    public void testTopRunningActivity_focusedRootTaskIsBarrier_returnsNull() {
+        final TaskDisplayArea tda = mDefaultDisplay.getDefaultTaskDisplayArea();
+        final Task rootTask = new TaskBuilder(mSupervisor).setTaskDisplayArea(tda)
+                .setIsVisibilityBarrier(true).setOnTop(true).build();
+        spyOn(tda);
+        doReturn(rootTask).when(tda).getFocusedRootTask();
+
+        ActivityRecord top = tda.topRunningActivity(false /* considerKeyguardState */);
+
+        assertThat(top).isNull();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    public void testTopRunningActivity_focusedRootTaskIsBarrier_doesNotOccludeHigherTasks() {
+        final TaskDisplayArea tda = mDefaultDisplay.getDefaultTaskDisplayArea();
+        final Task barrierTask = new TaskBuilder(mSupervisor).setTaskDisplayArea(tda)
+                .setIsVisibilityBarrier(true).build();
+        final Task topTask = new TaskBuilder(mSupervisor).setTaskDisplayArea(tda)
+                .setCreateActivity(true).build();
+        tda.positionChildAt(WindowContainer.POSITION_TOP, topTask, false);
+        tda.positionChildAt(tda.mChildren.indexOf(topTask) - 1, barrierTask, false);
+
+        spyOn(tda);
+        doReturn(barrierTask).when(tda).getFocusedRootTask();
+
+        ActivityRecord top = tda.topRunningActivity(false /* considerKeyguardState */);
+
+        assertThat(top).isEqualTo(topTask.getTopMostActivity());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    public void testTopRunningActivity_stopsAtVisibilityBarrierSibling() {
+        final TaskDisplayArea tda = mDefaultDisplay.getDefaultTaskDisplayArea();
+        new TaskBuilder(mSupervisor).setTaskDisplayArea(tda)
+                .setCreateActivity(true).build();
+        new TaskBuilder(mSupervisor).setTaskDisplayArea(tda)
+                .setIsVisibilityBarrier(true).setOnTop(true).build();
+
+        spyOn(tda);
+        doReturn(null).when(tda).getFocusedRootTask();
+
+        ActivityRecord top = tda.topRunningActivity(false /* considerKeyguardState */);
+
+        // Should NOT return bottomTask because the barrier Task on top breaks the loop
+        assertThat(top).isNull();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PER_CONTAINER_VISIBILITY_BARRIER)
+    public void testTask_isTopActivityFocusable_visibilityBarrier_returnsFalse() {
+        final Task task = new TaskBuilder(mSupervisor).setIsVisibilityBarrier(true).build();
+
+        assertThat(task.isTopActivityFocusable()).isFalse();
     }
 }

@@ -1715,10 +1715,16 @@ public class WindowTestsBase extends SystemServiceTestsBase {
         private boolean mShouldIgnoreInsets = false;
         private boolean mDisableAppCompatRoundedCorners = false;
         private boolean mRemoveWithTaskOrganizer = false;
+        private boolean mIsVisibilityBarrier = false;
 
         TaskBuilder(ActivityTaskSupervisor supervisor) {
             mSupervisor = supervisor;
             mTaskDisplayArea = mSupervisor.mRootWindowContainer.getDefaultTaskDisplayArea();
+        }
+
+        TaskBuilder setIsVisibilityBarrier(boolean isVisibilityBarrier) {
+            mIsVisibilityBarrier = isVisibilityBarrier;
+            return this;
         }
 
         /**
@@ -1867,6 +1873,7 @@ public class WindowTestsBase extends SystemServiceTestsBase {
                     .setActivityInfo(mActivityInfo)
                     .setIntent(mIntent)
                     .setRemoveWithTaskOrganizer(mRemoveWithTaskOrganizer)
+                    .setIsVisibilityBarrier(mIsVisibilityBarrier)
                     .setOnTop(mOnTop)
                     .setVoiceSession(mVoiceSession)
                     .setCreatedByOrganizer(mCreatedByOrganizer)
