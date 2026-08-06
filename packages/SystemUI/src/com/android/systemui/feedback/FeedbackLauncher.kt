@@ -16,12 +16,12 @@
 
 package com.android.systemui.feedback
 
+import android.app.ActivityTaskManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.hardware.display.DisplayManager
@@ -31,9 +31,11 @@ import android.util.Log
 import android.view.Display
 import androidx.core.content.FileProvider
 import com.android.internal.annotations.VisibleForTesting
+import com.android.systemui.Flags
 import com.android.systemui.broadcast.BroadcastSender
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.display.data.repository.FocusedDisplayRepository
 import com.android.systemui.screenshot.ImageCapture
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.shade.ShadeDisplayAware
@@ -59,6 +61,7 @@ constructor(
     private val userTracker: UserTracker,
     private val broadcastSender: BroadcastSender,
     @Background private val backgroundExecutor: Executor,
+    private val focusedDisplayRepository: FocusedDisplayRepository? = null,
 ) {
     /** Finds the target system feedback activity component, if any. */
     fun getFeedbackActivityComponent(): ComponentName? {
@@ -69,13 +72,10 @@ constructor(
                 userTracker.userId,
             )
         for (resolveInfo in activities) {
-            val info = resolveInfo.activityInfo
             // Verify that target application belongs to a system package (FLAG_SYSTEM) to avoid
             // hidden framework APIs and prevent non-system intent hijacking.
-            if (
-                info?.applicationInfo != null &&
-                    (info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-            ) {
+            val info = resolveInfo.activityInfo
+            if (info?.applicationInfo != null && info.applicationInfo.isSystemApp) {
                 return ComponentName(info.packageName, info.name)
             }
         }
@@ -91,25 +91,41 @@ constructor(
                 userTracker.userId,
             )
         for (resolveInfo in receivers) {
-            val info = resolveInfo.activityInfo
             // Verify that target application belongs to a system package (FLAG_SYSTEM) to avoid
             // hidden framework APIs and prevent non-system intent hijacking.
-            if (
-                info?.applicationInfo != null &&
-                    (info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-            ) {
-                return ComponentName(info.packageName, info.name)
+            val info = resolveInfo.activityInfo
+            if (info?.applicationInfo != null && info.applicationInfo.isSystemApp) {
+                val component = ComponentName(info.packageName, info.name)
+                if (!isFeedbackReceiver(component)) {
+                    return component
+                }
             }
         }
         return null
     }
 
     /** Executes the feedback launch flow (activity with screenshots, or broadcast fallback). */
-    fun launchFeedback(fallbackReceiver: ComponentName?) {
-        backgroundExecutor.execute { executeFeedbackLaunchInternal(fallbackReceiver) }
+    @JvmOverloads
+    fun launchFeedback(fallbackReceiver: ComponentName?, onComplete: Runnable? = null) {
+        backgroundExecutor.execute {
+            try {
+                executeFeedbackLaunchInternal(fallbackReceiver)
+            } finally {
+                onComplete?.run()
+            }
+        }
     }
 
     private fun executeFeedbackLaunchInternal(fallbackReceiver: ComponentName?) {
+        if (!Flags.globalActionsFeedbackActivityScreenshot()) {
+            Log.i(
+                TAG,
+                "globalActionsFeedbackActivityScreenshot flag disabled; falling back to broadcast.",
+            )
+            sendLegacyFeedbackBroadcast(fallbackReceiver)
+            return
+        }
+
         val targetActivity = getFeedbackActivityComponent()
         if (targetActivity == null) {
             Log.w(TAG, "No activity found for feedback intent; falling back to broadcast.")
@@ -129,7 +145,7 @@ constructor(
 
     /** Sends the legacy feedback broadcast if fallbackReceiver is available. */
     fun sendLegacyFeedbackBroadcast(receiver: ComponentName?) {
-        if (receiver != null) {
+        if (receiver != null && !isFeedbackReceiver(receiver)) {
             val intent =
                 Intent(FEEDBACK_INTENT)
                     .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
@@ -138,6 +154,11 @@ constructor(
         } else {
             Log.e(TAG, "No receiver found for legacy feedback broadcast")
         }
+    }
+
+    private fun isFeedbackReceiver(component: ComponentName): Boolean {
+        return component.packageName == context.packageName &&
+            component.className == FeedbackReceiver::class.java.name
     }
 
     /**
@@ -173,9 +194,11 @@ constructor(
     /** Captures screenshots across active displays. */
     fun captureScreenshots(feedbackDir: File): List<Uri> {
         val screenshotUris = mutableListOf<Uri>()
-        val displays = displayManager?.displays ?: emptyArray()
-        val defaultDisplay = context.display
-        val defaultDisplayId = defaultDisplay?.displayId ?: Display.DEFAULT_DISPLAY
+        val dm = displayManager ?: context.getSystemService(DisplayManager::class.java)
+        val displays = dm?.displays ?: emptyArray()
+        // Retrieves the active/focused display ID so its screenshot can be placed first in the
+        // list. Falls back to the default display.
+        val activeDisplayId = resolveActiveDisplayId()
 
         cleanupStaleScreenshots(feedbackDir)
         feedbackDir.mkdirs()
@@ -185,14 +208,29 @@ constructor(
             val displayId = display.displayId
             val uri = captureDisplayScreenshotUri(displayId, feedbackDir)
             if (uri != null) {
-                if (displayId == defaultDisplayId) {
+                if (displayId == activeDisplayId) {
                     screenshotUris.add(0, uri)
                 } else {
                     screenshotUris.add(uri)
                 }
             }
         }
+        Log.i(TAG, "Captured ${screenshotUris.size} screenshot(s) for feedback intent")
         return screenshotUris
+    }
+
+    fun resolveActiveDisplayId(): Int {
+        val focusedTaskDisplayId =
+            try {
+                ActivityTaskManager.getService().focusedRootTaskInfo?.displayId
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to query focused root task info from ActivityTaskManager", e)
+                null
+            }
+        return focusedTaskDisplayId
+            ?: focusedDisplayRepository?.focusedDisplayId?.value
+            ?: context.display?.displayId
+            ?: Display.DEFAULT_DISPLAY
     }
 
     private fun captureDisplayScreenshotUri(displayId: Int, feedbackDir: File): Uri? {
