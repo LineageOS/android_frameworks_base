@@ -22288,30 +22288,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
             onCreateAndProvisionManagedProfileStarted(provisioningParams);
 
-            final Set<String> nonRequiredApps = provisioningParams.isLeaveAllSystemAppsEnabled()
-                    ? Collections.emptySet()
-                    : mOverlayPackagesProvider.getNonRequiredApps(
-                            admin, caller.getUserId(), ACTION_PROVISION_MANAGED_PROFILE);
-            if (nonRequiredApps.isEmpty()) {
-                Slogf.i(LOG_TAG, "No disallowed packages for the managed profile.");
-            } else {
-                for (String packageName : nonRequiredApps) {
-                    Slogf.i(LOG_TAG, "Disallowed package [" + packageName + "]");
-                }
-            }
-            try {
-                userInfo = mUserManagerInternal.createProfileForUserEvenWhenDisallowed(
-                        provisioningParams.getProfileName(),
-                        UserManager.USER_TYPE_PROFILE_MANAGED,
-                        UserInfo.FLAG_DISABLED,
-                        caller.getUserId(),
-                        nonRequiredApps.toArray(new String[nonRequiredApps.size()]),
-                        /* token= */ null,
-                        UserRestrictionsUtils.getDefaultEnabledForManagedProfiles()
-                                .toArray(new String[0]));
-            } catch (UserManager.CheckedUserOperationException e) {
-                userInfo = null;
-            }
+            userInfo = createProfileForUser(provisioningParams, caller.getUserId());
             if (userInfo == null) {
                 throw new ServiceSpecificException(
                         ERROR_PROFILE_CREATION_FAILED,
