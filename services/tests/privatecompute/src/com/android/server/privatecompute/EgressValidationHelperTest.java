@@ -63,6 +63,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
@@ -144,6 +145,14 @@ public class EgressValidationHelperTest {
         Bundle bundle = new Bundle();
         bundle.putString(key, value);
         return new BundleHint.Builder().setDataBundle(bundle).build();
+    }
+
+    private ContextHint createHintWithPublisher(String key, String value, String publisher) {
+        ContextHint hint = createSampleHint(key, value);
+        return hint.attachPublisherInfo(
+                publisher,
+                Collections.emptySet(),
+                Collections.emptySet());
     }
 
     private List<ContextHint> createSampleHints(int count) {
@@ -407,6 +416,32 @@ public class EgressValidationHelperTest {
             Bundle hintBundle = ((BundleHint) decodedHint).getDataBundle();
             assertThat(hintBundle.getString("key_" + i)).isEqualTo("val_" + i);
         }
+    }
+
+    @Test
+    public void testAuditing_withHints_populatesTrigger() throws Exception {
+        String sessionId = "audit_trigger_session";
+
+        List<ContextHint> hints = new ArrayList<>();
+        hints.add(createHintWithPublisher("k1", "v1", "pkg1"));
+        hints.add(createHintWithPublisher("k2", "v2", "pkg2"));
+        hints.add(createHintWithPublisher("k3", "v3", "pkg1"));
+
+        mLocalService.streamHints(TEST_USER_ID, sessionId, hints);
+
+        AssistantQueryRequest mockRequest = createMockRequest(sessionId);
+        mLocalService.onEgressSuccess(
+                TEST_USER_ID, TEST_CALLING_UID, TEST_TARGET_UID,
+                TEST_SANDBOX_PACKAGE_NAME, mockRequest);
+
+        ArgumentCaptor<PersistableBundle> bundleCaptor =
+                ArgumentCaptor.forClass(PersistableBundle.class);
+        verify(mMockPccManager).writeToAuditLog(
+                bundleCaptor.capture(), eq(TEST_SANDBOX_PACKAGE_NAME), eq(TEST_USER_ID));
+
+        PersistableBundle bundle = bundleCaptor.getValue();
+        assertThat(bundle.getString(AuditLogBundleKeys.TRIGGER)).isEqualTo("pkg1");
+        assertThat(bundle.containsKey(AuditLogBundleKeys.HINTS)).isTrue();
     }
 
     @Test
