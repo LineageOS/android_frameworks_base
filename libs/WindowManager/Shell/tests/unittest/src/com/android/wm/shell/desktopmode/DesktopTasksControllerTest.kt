@@ -486,6 +486,16 @@ class DesktopTasksControllerTest : ShellTestCase() {
         mockStartLaunchTransition()
         whenever(deskSwitchTransitionHandler.startTransition(any(), any(), any(), any(), any()))
             .thenReturn(Binder())
+        whenever(
+                deskSwitchTransitionHandler.startTransitionFromHome(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            )
+            .thenReturn(Binder())
         whenever(displayController.getDisplayLayout(anyInt())).thenReturn(displayLayout)
         whenever(displayController.getDisplayContext(anyInt())).thenReturn(mContext)
         whenever(displayController.getDisplay(anyInt())).thenReturn(display)
@@ -7311,6 +7321,14 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         verify(desksOrganizer).activateDesk(any(), eq(1), skipReorder = eq(false))
+        verify(deskSwitchTransitionHandler)
+            .startTransition(
+                any(),
+                eq(DEFAULT_USER_ID),
+                eq(DEFAULT_DISPLAY),
+                fromDeskId = eq(2),
+                toDeskId = eq(1),
+            )
     }
 
     @Test
@@ -7326,6 +7344,56 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         verify(desksOrganizer).activateDesk(any(), eq(2), skipReorder = eq(false))
+        verify(deskSwitchTransitionHandler)
+            .startTransition(
+                any(),
+                eq(DEFAULT_USER_ID),
+                eq(DEFAULT_DISPLAY),
+                fromDeskId = eq(1),
+                toDeskId = eq(2),
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESK_SWITCH_KEYBOARD_SHORTCUTS_FROM_HOME)
+    fun activateNextDesk_noDeskActive_activatesDeskAfterDefaultDesk() {
+        taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = 1)
+        taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = 2)
+        taskRepository.setDeskInactive(deskId = 0)
+
+        controller.activateNextDesk(
+            displayId = DEFAULT_DISPLAY,
+            userId = DEFAULT_USER_ID,
+            enterReason = EnterReason.KEYBOARD_SHORTCUT_ENTER,
+        )
+
+        verify(desksOrganizer).activateDesk(any(), eq(1), skipReorder = eq(false))
+        verify(deskSwitchTransitionHandler)
+            .startTransitionFromHome(
+                any(),
+                eq(DEFAULT_USER_ID),
+                eq(DEFAULT_DISPLAY),
+                syntheticFromDeskId = eq(0),
+                toDeskId = eq(1),
+            )
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_DESK_SWITCH_KEYBOARD_SHORTCUTS_FROM_HOME)
+    fun activateNextDesk_noDeskActive_flagDisabled_doesNotActivate() {
+        taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = 1)
+        taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = 2)
+        taskRepository.setDeskInactive(deskId = 0)
+
+        controller.activateNextDesk(
+            displayId = DEFAULT_DISPLAY,
+            userId = DEFAULT_USER_ID,
+            enterReason = EnterReason.KEYBOARD_SHORTCUT_ENTER,
+        )
+
+        verify(desksOrganizer, never()).activateDesk(any(), any(), any())
+        verify(deskSwitchTransitionHandler, never())
+            .startTransitionFromHome(any(), any(), any(), any(), any())
     }
 
     @Test
@@ -7356,6 +7424,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESK_SWITCH_KEYBOARD_SHORTCUTS_FROM_HOME)
     fun activatePreviousDesk_noDeskActive_doesNotActivate() {
         taskRepository.setDeskInactive(deskId = 0)
 
@@ -7366,10 +7435,13 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         verify(desksOrganizer, never()).activateDesk(any(), any(), any())
+        verify(deskSwitchTransitionHandler, never())
+            .startTransitionFromHome(any(), any(), any(), any(), any())
     }
 
     @Test
-    fun activateNextDesk_noDeskActive_doesNotActivate() {
+    @EnableFlags(Flags.FLAG_ENABLE_DESK_SWITCH_KEYBOARD_SHORTCUTS_FROM_HOME)
+    fun activateNextDesk_noDeskActive_singleDesk_doesNotActivate() {
         taskRepository.setDeskInactive(deskId = 0)
 
         controller.activateNextDesk(
@@ -7379,6 +7451,27 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         verify(desksOrganizer, never()).activateDesk(any(), any(), any())
+        verify(deskSwitchTransitionHandler, never())
+            .startTransitionFromHome(any(), any(), any(), any(), any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESK_SWITCH_KEYBOARD_SHORTCUTS_FROM_HOME)
+    fun activateNextDesk_noDeskActive_hasFullscreenTask_doesNotActivate() {
+        setUpFullscreenTask(displayId = DEFAULT_DISPLAY, visible = true, focused = true)
+        taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = 1)
+        taskRepository.addDesk(displayId = DEFAULT_DISPLAY, deskId = 2)
+        taskRepository.setDeskInactive(deskId = 0)
+
+        controller.activateNextDesk(
+            displayId = DEFAULT_DISPLAY,
+            userId = DEFAULT_USER_ID,
+            enterReason = EnterReason.KEYBOARD_SHORTCUT_ENTER,
+        )
+
+        verify(desksOrganizer, never()).activateDesk(any(), any(), any())
+        verify(deskSwitchTransitionHandler, never())
+            .startTransitionFromHome(any(), any(), any(), any(), any())
     }
 
     @Test
@@ -12590,6 +12683,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         aspectRatioOverrideApplied: Boolean = false,
         visible: Boolean = true,
         background: Boolean = false,
+        focused: Boolean = false,
     ): RunningTaskInfo {
         val task =
             createFullscreenTask(displayId).apply {
@@ -12653,6 +12747,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 }
             }
             isVisible = visible
+            isFocused = focused
         }
         if (background) {
             whenever(shellTaskOrganizer.getRunningTaskInfo(task.taskId)).thenReturn(null)

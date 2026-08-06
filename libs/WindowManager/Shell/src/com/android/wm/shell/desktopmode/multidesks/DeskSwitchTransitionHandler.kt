@@ -120,6 +120,20 @@ class DeskSwitchTransitionHandler(
         return transition
     }
 
+    /**
+     * Starts a transition to switch to a desk from Home in the same display.
+     *
+     * @param syntheticFromDeskId A desk id used as a reference point (e.g. the default desk) to
+     *   determine the relative direction and positioning for the animation.
+     */
+    fun startTransitionFromHome(
+        wct: WindowContainerTransaction,
+        userId: Int,
+        displayId: Int,
+        syntheticFromDeskId: Int,
+        toDeskId: Int,
+    ): IBinder = startTransition(wct, userId, displayId, syntheticFromDeskId, toDeskId)
+
     override fun startAnimation(
         transition: IBinder,
         info: TransitionInfo,
