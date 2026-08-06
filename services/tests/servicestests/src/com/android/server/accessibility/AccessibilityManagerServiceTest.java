@@ -4294,6 +4294,49 @@ public class AccessibilityManagerServiceTest {
         @Override
         public Intent registerReceiverAsUser(BroadcastReceiver receiver, UserHandle user,
                 IntentFilter filter, String broadcastPermission, Handler scheduler) {
+            trackReceiver(receiver, filter);
+            return null;
+        }
+
+        @Override
+        public Intent registerReceiverAsUser(BroadcastReceiver receiver, UserHandle user,
+                IntentFilter filter, String broadcastPermission, Handler scheduler, int flags) {
+            trackReceiver(receiver, filter);
+            return null;
+        }
+
+        @Override
+        public Intent registerReceiver(BroadcastReceiver receiver, IntentFilter filter) {
+            trackReceiver(receiver, filter);
+            return null;
+        }
+
+        @Override
+        public Intent registerReceiver(BroadcastReceiver receiver, IntentFilter filter,
+                String broadcastPermission, Handler scheduler) {
+            trackReceiver(receiver, filter);
+            return null;
+        }
+
+        @Override
+        public Intent registerReceiver(BroadcastReceiver receiver, IntentFilter filter, int flags) {
+            trackReceiver(receiver, filter);
+            return null;
+        }
+
+        @Override
+        public Intent registerReceiver(BroadcastReceiver receiver, IntentFilter filter,
+                String broadcastPermission, Handler scheduler, int flags) {
+            trackReceiver(receiver, filter);
+            return null;
+        }
+
+        @Override
+        public void unregisterReceiver(BroadcastReceiver receiver) {
+            mBroadcastReceivers.values().forEach(list -> list.remove(receiver));
+        }
+
+        private void trackReceiver(BroadcastReceiver receiver, IntentFilter filter) {
             Iterator<String> actions = filter.actionsIterator();
             if (actions != null) {
                 while (actions.hasNext()) {
@@ -4304,8 +4347,6 @@ public class AccessibilityManagerServiceTest {
                     mBroadcastReceivers.put(action, actionReceivers);
                 }
             }
-            return super.registerReceiverAsUser(
-                    receiver, user, filter, broadcastPermission, scheduler);
         }
 
         Context getMockContext() {

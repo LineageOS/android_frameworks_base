@@ -35,9 +35,7 @@ import static com.android.server.accessibility.FlashNotificationsController.SETT
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assume.assumeTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.mock;
+
 
 import static java.lang.Integer.max;
 
@@ -74,6 +72,13 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -357,7 +362,14 @@ public class FlashNotificationsControllerTest {
     }
 
     private void initController(Handler flashHandler) {
-        mController = new FlashNotificationsController(mTestableContext,
+        Context spyContext = spy(mTestableContext);
+        doReturn(null).when(spyContext).registerReceiver(any(), any());
+        doReturn(null).when(spyContext).registerReceiver(any(), any(), anyInt());
+        doReturn(null).when(spyContext).registerReceiver(any(), any(), any(), any());
+        doReturn(null).when(spyContext).registerReceiver(any(), any(), any(), any(), anyInt());
+        doNothing().when(spyContext).unregisterReceiver(any());
+
+        mController = new FlashNotificationsController(spyContext,
                 flashHandler, mTestHandler);
         mController.mFlashBroadcastReceiver.onReceive(mTestableContext,
                 new Intent(Intent.ACTION_BOOT_COMPLETED));
