@@ -56,17 +56,38 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 
 @SysUISingleton
-class AgentIconInteractorImpl
-@Inject
-constructor(
+class AgentIconInteractorImpl(
     private val agentIconRepository: AgentIconRepository,
     private val iconSceneRepository: IconSceneRepository,
     private val shortWhisperSceneRepository: ShortWhisperSceneRepository,
     private val timeSource: TimeSource,
-    @Background private val backgroundScope: CoroutineScope,
-    @Main private val mainDispatcher: CoroutineDispatcher,
-    @AgentIconLog logBuffer: LogBuffer,
+    private val backgroundScope: CoroutineScope,
+    private val mainDispatcher: CoroutineDispatcher,
+    logBuffer: LogBuffer,
+    /** Dispatcher for scene transitions; defaults to [mainDispatcher], overridable in tests. */
+    private val uiDispatcher: CoroutineDispatcher = mainDispatcher,
 ) : AgentIconInteractor, CoreStartable {
+
+    @Inject
+    constructor(
+        agentIconRepository: AgentIconRepository,
+        iconSceneRepository: IconSceneRepository,
+        shortWhisperSceneRepository: ShortWhisperSceneRepository,
+        timeSource: TimeSource,
+        @Background backgroundScope: CoroutineScope,
+        @Main mainDispatcher: CoroutineDispatcher,
+        @AgentIconLog logBuffer: LogBuffer,
+    ) : this(
+        agentIconRepository = agentIconRepository,
+        iconSceneRepository = iconSceneRepository,
+        shortWhisperSceneRepository = shortWhisperSceneRepository,
+        timeSource = timeSource,
+        backgroundScope = backgroundScope,
+        mainDispatcher = mainDispatcher,
+        logBuffer = logBuffer,
+        uiDispatcher = mainDispatcher,
+    )
+
     private val logger = Logger(logBuffer, tag = "Interactor")
 
     override fun start() {
@@ -391,7 +412,7 @@ constructor(
 
     private suspend fun transitionToScene(scene: SceneKey) {
         logSceneChange(newScene = scene)
-        withContext(mainDispatcher) {
+        withContext(uiDispatcher) {
             stlState.uiBoundState?.setTargetScene(scene) ?: stlState.snapTo(scene)
         }
     }
