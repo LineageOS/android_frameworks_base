@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,10 +21,8 @@ import android.content.res.Resources;
 import android.view.SurfaceControl.WorkDuration;
 
 import com.android.internal.R;
-import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.display.feature.flags.Flags;
 
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -110,176 +108,165 @@ import java.util.List;
  *          <earlyWorkDuration>16600000</earlyWorkDuration>
  *          <appWorkDuration>16600000</appWorkDuration>
  *      </lowPowerWorkDurations>
- *   </refreshRateConfigs>
+ *    </refreshRateConfigs>
  *  </displayConfiguration>
  * }
  * </pre>
  */
-public class RefreshRateData {
-    public static RefreshRateData DEFAULT_REFRESH_RATE_DATA = loadRefreshRateData(null, null);
-
-    private static final int DEFAULT_REFRESH_RATE = 60;
-    private static final int DEFAULT_PEAK_REFRESH_RATE = 0;
-    private static final int DEFAULT_REFRESH_RATE_IN_HBM = 0;
+public record RefreshRateData(
+        DefaultData defaults,
+        LowPowerData lowPower,
+        BlockingZoneData lowerBlockingZone
+) {
 
     /**
+     * Loads the {@link RefreshRateData} from the provided display device configuration,
+     * falling back to device resources if the configuration is unavailable or incomplete.
+     *
+     * @param config The parsed display device configuration, or {@code null}.
+     * @param resources The device resources to use as a fallback, or {@code null}.
+     * @return The populated {@link RefreshRateData} instance.
+     */
+    public static RefreshRateData load(
+            @Nullable DisplayConfiguration config, @Nullable Resources resources) {
+        RefreshRateConfigs refreshRateConfigs = config == null ? null : config.getRefreshRate();
+        return new RefreshRateData(
+                DefaultData.load(refreshRateConfigs, resources),
+                LowPowerData.load(refreshRateConfigs, resources),
+                BlockingZoneData.loadLower(refreshRateConfigs, resources)
+        );
+    }
+
+    /**
+     *
+     * @param refreshRate
      * The default refresh rate for a given device. This value sets the higher default
      * refresh rate. If the hardware composer on the device supports display modes with
      * a higher refresh rate than the default value specified here, the framework may use those
      * higher refresh rate modes if an app chooses one by setting preferredDisplayModeId or calling
      * setFrameRate(). We have historically allowed fallback to mDefaultPeakRefreshRate if
      * defaultRefreshRate is set to 0, but this is not supported anymore.
-     */
-    public final int defaultRefreshRate;
-
-    /**
+     * @param peakRefreshRate
      * The default peak refresh rate for a given device. This value prevents the framework from
      * using higher refresh rates, even if display modes with higher refresh rates are available
      * from hardware composer. Only has an effect if the value is non-zero.
-     */
-    public final int defaultPeakRefreshRate;
-
-    /**
+     * @param refreshRateInHbmHdr
      * Default refresh rate while the device has high brightness mode enabled for HDR.
-     */
-    public final int defaultRefreshRateInHbmHdr;
-
-    /**
+     * @param refreshRateInHbmSunlight
      * Default refresh rate while the device has high brightness mode enabled for Sunlight.
-     */
-    public final int defaultRefreshRateInHbmSunlight;
-
-    /**
+     * @param workDurations
      * Default work durations in nanoseconds.
      */
-    public final WorkDuration defaultWorkDurations;
+    public record DefaultData(
+            int refreshRate,
+            int peakRefreshRate,
+            int refreshRateInHbmHdr,
+            int refreshRateInHbmSunlight,
+            WorkDuration workDurations
+    ) {
+        private static final int DEFAULT_REFRESH_RATE = 60;
+        private static final int DEFAULT_PEAK_REFRESH_RATE = 0;
+        private static final int DEFAULT_REFRESH_RATE_IN_HBM = 0;
+        private static DefaultData load(
+                @Nullable RefreshRateConfigs refreshRateConfigs, @Nullable Resources resources) {
+            int refreshRate = loadRefreshRate(refreshRateConfigs, resources);
+            int peakRefreshRate = loadPeakRefreshRate(refreshRateConfigs, resources);
+            int refreshRateInHbmHdr = loadRefreshRateInHbm(
+                    refreshRateConfigs, resources);
+            int refreshRateInHbmSunlight = loadRefreshRateInHbmSunlight(
+                    refreshRateConfigs, resources);
 
-    public final List<SupportedModeData> lowPowerSupportedModes;
+            WorkDuration workDurations = refreshRateConfigs == null ? null
+                    : WorkDurationsConfigLoader.loadDefaultWorkDurations(refreshRateConfigs);
 
-    public final List<SupportedModeData> lowLightBlockingZoneSupportedModes;
-
-    /**
-     * Low power work durations in nanoseconds.
-     */
-    public final WorkDuration lowPowerWorkDurations;
-
-    @VisibleForTesting
-    public RefreshRateData(int defaultRefreshRate, int defaultPeakRefreshRate,
-                           int defaultRefreshRateInHbmHdr, int defaultRefreshRateInHbmSunlight,
-                           WorkDuration defaultWorkDurations,
-                           List<SupportedModeData> lowPowerSupportedModes,
-                           List<SupportedModeData> lowLightBlockingZoneSupportedModes,
-                           WorkDuration lowPowerWorkDurations) {
-        this.defaultRefreshRate = defaultRefreshRate;
-        this.defaultPeakRefreshRate = defaultPeakRefreshRate;
-        this.defaultRefreshRateInHbmHdr = defaultRefreshRateInHbmHdr;
-        this.defaultRefreshRateInHbmSunlight = defaultRefreshRateInHbmSunlight;
-        this.defaultWorkDurations = defaultWorkDurations;
-        this.lowPowerSupportedModes = Collections.unmodifiableList(lowPowerSupportedModes);
-        this.lowLightBlockingZoneSupportedModes =
-                Collections.unmodifiableList(lowLightBlockingZoneSupportedModes);
-        this.lowPowerWorkDurations = lowPowerWorkDurations;
-    }
-
-    @Override
-    public String toString() {
-        return "RefreshRateData {"
-                + "defaultRefreshRate: " + defaultRefreshRate
-                + ", defaultPeakRefreshRate: " + defaultPeakRefreshRate
-                + ", defaultRefreshRateInHbmHdr: " + defaultRefreshRateInHbmHdr
-                + ", defaultRefreshRateInHbmSunlight: " + defaultRefreshRateInHbmSunlight
-                + ", defaultWorkDurations=" + defaultWorkDurations
-                + ", lowPowerSupportedModes=" + lowPowerSupportedModes
-                + ", lowLightBlockingZoneSupportedModes=" + lowLightBlockingZoneSupportedModes
-                + ", lowPowerWorkDurations=" + lowPowerWorkDurations
-                + "} ";
-    }
-
-    /**
-     * Loads RefreshRateData from DisplayConfiguration and Resources
-     */
-    public static RefreshRateData loadRefreshRateData(
-            @Nullable DisplayConfiguration config, @Nullable Resources resources) {
-        RefreshRateConfigs refreshRateConfigs = config == null ? null : config.getRefreshRate();
-
-        int defaultRefreshRate = loadDefaultRefreshRate(refreshRateConfigs, resources);
-        int defaultPeakRefreshRate = loadDefaultPeakRefreshRate(refreshRateConfigs, resources);
-        int defaultRefreshRateInHbmHdr = loadDefaultRefreshRateInHbm(refreshRateConfigs, resources);
-        int defaultRefreshRateInHbmSunlight = loadDefaultRefreshRateInHbmSunlight(
-                refreshRateConfigs, resources);
-
-        // Retrieving the per-display work duration config.
-        WorkDuration defaultWorkDurations = refreshRateConfigs == null ? null
-                : WorkDurationsConfigLoader.loadDefaultWorkDurations(refreshRateConfigs);
-
-        if (Flags.enableGlobalDefaultWorkDurations() && defaultWorkDurations == null
-                && resources != null) {
-            int lateWorkDuration = resources.getInteger(
-                    R.integer.config_globalDefaultLateWorkDuration);
-            int earlyWorkDuration = resources.getInteger(
-                    R.integer.config_globalDefaultEarlyWorkDuration);
-            int appWorkDuration = resources.getInteger(
-                    R.integer.config_globalDefaultAppWorkDuration);
-            if (lateWorkDuration != -1 && earlyWorkDuration != -1 && appWorkDuration != -1) {
-                defaultWorkDurations = new WorkDuration(
-                        lateWorkDuration, earlyWorkDuration, appWorkDuration);
+            if (Flags.enableGlobalDefaultWorkDurations() && workDurations == null
+                    && resources != null) {
+                int lateWorkDuration = resources.getInteger(
+                        R.integer.config_globalDefaultLateWorkDuration);
+                int earlyWorkDuration = resources.getInteger(
+                        R.integer.config_globalDefaultEarlyWorkDuration);
+                int appWorkDuration = resources.getInteger(
+                        R.integer.config_globalDefaultAppWorkDuration);
+                if (lateWorkDuration != -1 && earlyWorkDuration != -1 && appWorkDuration != -1) {
+                    workDurations = new WorkDuration(
+                            lateWorkDuration, earlyWorkDuration, appWorkDuration);
+                }
             }
+            return new DefaultData(refreshRate, peakRefreshRate,
+                    refreshRateInHbmHdr, refreshRateInHbmSunlight,
+                    workDurations);
         }
-        NonNegativeFloatToFloatMap lowPowerModes =
-                refreshRateConfigs == null ? null : refreshRateConfigs.getLowPowerSupportedModes();
-        List<SupportedModeData> lowPowerSupportedModes = SupportedModeData.load(lowPowerModes);
 
-        BlockingZoneConfig lowerZoneConfig = refreshRateConfigs == null ? null
-                : refreshRateConfigs.getLowerBlockingZoneConfigs();
-        NonNegativeFloatToFloatMap lowerZoneModes =
-                lowerZoneConfig == null ? null : lowerZoneConfig.getSupportedModes();
-        List<SupportedModeData> lowLightSupportedModes = SupportedModeData.load(lowerZoneModes);
-        WorkDuration lowPowerWorkDurations = refreshRateConfigs == null ? null
-                : WorkDurationsConfigLoader.loadLowPowerWorkDurations(refreshRateConfigs);
-        return new RefreshRateData(defaultRefreshRate, defaultPeakRefreshRate,
-                defaultRefreshRateInHbmHdr, defaultRefreshRateInHbmSunlight, defaultWorkDurations,
-                lowPowerSupportedModes, lowLightSupportedModes, lowPowerWorkDurations);
+        private static int loadRefreshRate(
+                @Nullable RefreshRateConfigs refreshRateConfigs, @Nullable Resources resources) {
+            if (refreshRateConfigs != null && refreshRateConfigs.getDefaultRefreshRate() != null) {
+                return refreshRateConfigs.getDefaultRefreshRate().intValue();
+            } else if (resources != null) {
+                return resources.getInteger(R.integer.config_defaultRefreshRate);
+            }
+            return DEFAULT_REFRESH_RATE;
+        }
+
+        private static int loadPeakRefreshRate(
+                @Nullable RefreshRateConfigs refreshRateConfigs, @Nullable Resources resources) {
+            if (refreshRateConfigs != null
+                    && refreshRateConfigs.getDefaultPeakRefreshRate() != null) {
+                return refreshRateConfigs.getDefaultPeakRefreshRate().intValue();
+            } else if (resources != null) {
+                return resources.getInteger(R.integer.config_defaultPeakRefreshRate);
+            }
+            return DEFAULT_PEAK_REFRESH_RATE;
+        }
+
+        private static int loadRefreshRateInHbm(
+                @Nullable RefreshRateConfigs refreshRateConfigs, @Nullable Resources resources) {
+            if (refreshRateConfigs != null
+                    && refreshRateConfigs.getDefaultRefreshRateInHbmHdr() != null) {
+                return refreshRateConfigs.getDefaultRefreshRateInHbmHdr().intValue();
+            } else if (resources != null) {
+                return resources.getInteger(R.integer.config_defaultRefreshRateInHbmHdr);
+            }
+            return DEFAULT_REFRESH_RATE_IN_HBM;
+        }
+
+        private static int loadRefreshRateInHbmSunlight(
+                @Nullable RefreshRateConfigs refreshRateConfigs, @Nullable Resources resources) {
+            if (refreshRateConfigs != null
+                    && refreshRateConfigs.getDefaultRefreshRateInHbmSunlight() != null) {
+                return refreshRateConfigs.getDefaultRefreshRateInHbmSunlight().intValue();
+            } else if (resources != null) {
+                return resources.getInteger(R.integer.config_defaultRefreshRateInHbmSunlight);
+            }
+            return DEFAULT_REFRESH_RATE_IN_HBM;
+        }
     }
 
-    private static int loadDefaultRefreshRate(
-            @Nullable RefreshRateConfigs refreshRateConfigs, @Nullable Resources resources) {
-        if (refreshRateConfigs != null && refreshRateConfigs.getDefaultRefreshRate() != null) {
-            return refreshRateConfigs.getDefaultRefreshRate().intValue();
-        } else if (resources != null) {
-            return resources.getInteger(R.integer.config_defaultRefreshRate);
+    public record LowPowerData(
+            List<SupportedModeData> supportedModes,
+            WorkDuration workDurations
+    ) {
+        private static LowPowerData load(
+                @Nullable RefreshRateConfigs refreshRateConfigs, @Nullable Resources resources) {
+            NonNegativeFloatToFloatMap lowPowerModes =
+                    refreshRateConfigs == null
+                            ? null : refreshRateConfigs.getLowPowerSupportedModes();
+            List<SupportedModeData> supportedModes = SupportedModeData.load(lowPowerModes);
+            WorkDuration workDurations = refreshRateConfigs == null ? null
+                    : WorkDurationsConfigLoader.loadLowPowerWorkDurations(refreshRateConfigs);
+            return new LowPowerData(supportedModes, workDurations);
         }
-        return DEFAULT_REFRESH_RATE;
     }
 
-    private static int loadDefaultPeakRefreshRate(
-            @Nullable RefreshRateConfigs refreshRateConfigs, @Nullable Resources resources) {
-        if (refreshRateConfigs != null && refreshRateConfigs.getDefaultPeakRefreshRate() != null) {
-            return refreshRateConfigs.getDefaultPeakRefreshRate().intValue();
-        } else if (resources != null) {
-            return resources.getInteger(R.integer.config_defaultPeakRefreshRate);
+    public record BlockingZoneData(
+            List<SupportedModeData> supportedModes
+    ) {
+        private static BlockingZoneData loadLower(
+                @Nullable RefreshRateConfigs refreshRateConfigs, @Nullable Resources resources) {
+            BlockingZoneConfig lowerZoneConfig = refreshRateConfigs == null ? null
+                    : refreshRateConfigs.getLowerBlockingZoneConfigs();
+            NonNegativeFloatToFloatMap lowerZoneModes =
+                    lowerZoneConfig == null ? null : lowerZoneConfig.getSupportedModes();
+            return new BlockingZoneData(SupportedModeData.load(lowerZoneModes));
         }
-        return DEFAULT_PEAK_REFRESH_RATE;
-    }
-
-    private static int loadDefaultRefreshRateInHbm(
-            @Nullable RefreshRateConfigs refreshRateConfigs, @Nullable Resources resources) {
-        if (refreshRateConfigs != null
-                && refreshRateConfigs.getDefaultRefreshRateInHbmHdr() != null) {
-            return refreshRateConfigs.getDefaultRefreshRateInHbmHdr().intValue();
-        } else if (resources != null) {
-            return resources.getInteger(R.integer.config_defaultRefreshRateInHbmHdr);
-        }
-        return DEFAULT_REFRESH_RATE_IN_HBM;
-    }
-
-    private static int loadDefaultRefreshRateInHbmSunlight(
-            @Nullable RefreshRateConfigs refreshRateConfigs, @Nullable Resources resources) {
-        if (refreshRateConfigs != null
-                && refreshRateConfigs.getDefaultRefreshRateInHbmSunlight() != null) {
-            return refreshRateConfigs.getDefaultRefreshRateInHbmSunlight().intValue();
-        } else if (resources != null) {
-            return resources.getInteger(R.integer.config_defaultRefreshRateInHbmSunlight);
-        }
-        return DEFAULT_REFRESH_RATE_IN_HBM;
     }
 }

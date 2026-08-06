@@ -182,8 +182,8 @@ public final class DisplayDeviceConfigTest {
         assertNull(mDisplayDeviceConfig.getTempSensor().name);
         assertTrue(mDisplayDeviceConfig.isAutoBrightnessAvailable());
         assertEquals(0, mDisplayDeviceConfig.getIdleStylusTimeoutMillis());
-        assertNull(mDisplayDeviceConfig.getRefreshRateData().defaultWorkDurations);
-        assertNull(mDisplayDeviceConfig.getRefreshRateData().lowPowerWorkDurations);
+        assertNull(mDisplayDeviceConfig.getRefreshRateData().defaults().workDurations());
+        assertNull(mDisplayDeviceConfig.getRefreshRateData().lowPower().workDurations());
         assertThat(mDisplayDeviceConfig.getThermalThrottlingData()
                 .getThermalThrottlingWorkDurations()).isEmpty();
     }
@@ -256,15 +256,15 @@ public final class DisplayDeviceConfigTest {
         RefreshRateData refreshRateData = mDisplayDeviceConfig.getRefreshRateData();
         assertEquals(75, mDisplayDeviceConfig.getDefaultLowBlockingZoneRefreshRate());
         assertEquals(90, mDisplayDeviceConfig.getDefaultHighBlockingZoneRefreshRate());
-        assertEquals(85, refreshRateData.defaultPeakRefreshRate);
-        assertEquals(45, refreshRateData.defaultRefreshRate);
+        assertEquals(85, refreshRateData.defaults().peakRefreshRate());
+        assertEquals(45, refreshRateData.defaults().refreshRate());
         assertEquals(2, mDisplayDeviceConfig.getRefreshRangeProfiles().size());
         assertEquals(60, mDisplayDeviceConfig.getRefreshRange("test1").min, SMALL_DELTA);
         assertEquals(60, mDisplayDeviceConfig.getRefreshRange("test1").max, SMALL_DELTA);
         assertEquals(80, mDisplayDeviceConfig.getRefreshRange("test2").min, SMALL_DELTA);
         assertEquals(90, mDisplayDeviceConfig.getRefreshRange("test2").max, SMALL_DELTA);
-        assertEquals(82, refreshRateData.defaultRefreshRateInHbmHdr);
-        assertEquals(83, refreshRateData.defaultRefreshRateInHbmSunlight);
+        assertEquals(82, refreshRateData.defaults().refreshRateInHbmHdr());
+        assertEquals(83, refreshRateData.defaults().refreshRateInHbmSunlight());
 
         assertNotNull(mDisplayDeviceConfig.getHostUsiVersion());
         assertEquals(mDisplayDeviceConfig.getHostUsiVersion().getMajorVersion(), 2);
@@ -855,12 +855,14 @@ public final class DisplayDeviceConfigTest {
                 DEFAULT_LOW_BLOCKING_ZONE_REFRESH_RATE);
         assertEquals(mDisplayDeviceConfig.getDefaultHighBlockingZoneRefreshRate(),
                 DEFAULT_HIGH_BLOCKING_ZONE_REFRESH_RATE);
-        assertEquals(refreshRateData.defaultPeakRefreshRate, DEFAULT_PEAK_REFRESH_RATE);
-        assertEquals(refreshRateData.defaultRefreshRate, DEFAULT_REFRESH_RATE);
+        assertEquals(refreshRateData.defaults().peakRefreshRate(),
+                DEFAULT_PEAK_REFRESH_RATE);
+        assertEquals(refreshRateData.defaults().refreshRate(), DEFAULT_REFRESH_RATE);
         assertEquals(0, mDisplayDeviceConfig.getRefreshRangeProfiles().size());
-        assertEquals(refreshRateData.defaultRefreshRateInHbmSunlight,
+        assertEquals(refreshRateData.defaults().refreshRateInHbmSunlight(),
                 DEFAULT_REFRESH_RATE_IN_HBM_SUNLIGHT);
-        assertEquals(refreshRateData.defaultRefreshRateInHbmHdr, DEFAULT_REFRESH_RATE_IN_HBM_HDR);
+        assertEquals(refreshRateData.defaults().refreshRateInHbmHdr(),
+                DEFAULT_REFRESH_RATE_IN_HBM_HDR);
 
         assertEquals("test_light_sensor", mDisplayDeviceConfig.getAmbientLightSensor().type);
         assertEquals("", mDisplayDeviceConfig.getAmbientLightSensor().name);
@@ -1098,11 +1100,12 @@ public final class DisplayDeviceConfigTest {
 
         RefreshRateData refreshRateData = mDisplayDeviceConfig.getRefreshRateData();
         assertNotNull(refreshRateData);
-        assertThat(refreshRateData.lowPowerSupportedModes).hasSize(2);
-        SupportedModeData supportedModeData = refreshRateData.lowPowerSupportedModes.get(0);
+        assertThat(refreshRateData.lowPower().supportedModes()).hasSize(2);
+        SupportedModeData supportedModeData =
+                refreshRateData.lowPower().supportedModes().get(0);
         assertThat(supportedModeData.refreshRate).isEqualTo(60);
         assertThat(supportedModeData.vsyncRate).isEqualTo(60);
-        supportedModeData = refreshRateData.lowPowerSupportedModes.get(1);
+        supportedModeData = refreshRateData.lowPower().supportedModes().get(1);
         assertThat(supportedModeData.refreshRate).isEqualTo(60);
         assertThat(supportedModeData.vsyncRate).isEqualTo(120);
     }
@@ -1113,12 +1116,12 @@ public final class DisplayDeviceConfigTest {
 
         RefreshRateData refreshRateData = mDisplayDeviceConfig.getRefreshRateData();
         assertNotNull(refreshRateData);
-        assertThat(refreshRateData.lowLightBlockingZoneSupportedModes).hasSize(2);
+        assertThat(refreshRateData.lowerBlockingZone().supportedModes()).hasSize(2);
         SupportedModeData supportedModeData =
-                refreshRateData.lowLightBlockingZoneSupportedModes.get(0);
+                refreshRateData.lowerBlockingZone().supportedModes().get(0);
         assertThat(supportedModeData.refreshRate).isEqualTo(60);
         assertThat(supportedModeData.vsyncRate).isEqualTo(60);
-        supportedModeData = refreshRateData.lowLightBlockingZoneSupportedModes.get(1);
+        supportedModeData = refreshRateData.lowerBlockingZone().supportedModes().get(1);
         assertThat(supportedModeData.refreshRate).isEqualTo(240);
         assertThat(supportedModeData.vsyncRate).isEqualTo(240);
     }
