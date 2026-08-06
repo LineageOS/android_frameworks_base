@@ -34,6 +34,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.data.repository.agentIconRepository
+import com.android.systemui.agenticon.data.repository.setAgentIconSupported
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.common.data.repository.fakePackageChangeRepository
 import com.android.systemui.concurrency.fakeExecutor
@@ -59,7 +60,7 @@ import org.mockito.kotlin.whenever
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class CurrentAssistantInteractorTest : SysuiTestCase() {
-    private val kosmos = testKosmosNew()
+    private val kosmos = testKosmosNew().apply { setAgentIconSupported(true) }
 
     private val Kosmos.underTest by Kosmos.Fixture { currentAssistantInteractor }
 
@@ -104,6 +105,16 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
         assertThat(defaultState.icon.contentDescription).isEqualTo(ASSISTANT_APP_LABEL)
 
         assertThat(defaultState.clickAction!!.isImmutable).isFalse()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun featureDisabled_start_notRegisteredAndNoDefaultState() = kosmos.runTest {
+        enableAgentIconSetting()
+        verify(mockRoleManager, never())
+            .addOnRoleHoldersChangedListenerAsUser(eq(fakeExecutor), any(), eq(UserHandle.ALL))
+
+        assertThat(agentIconRepository.defaultState).isNull()
     }
 
     @Test

@@ -299,7 +299,10 @@ fun StatusBarRoot(
         }
 
     // TODO: b/532166531 - Re-enable agent icon UI on all displays, not just default display.
-    val shouldShowAgentIconUi = StatusBarAgentIcon.isEnabled && displayId == Display.DEFAULT_DISPLAY
+    val shouldShowAgentIconUi =
+        StatusBarAgentIcon.isEnabled &&
+            statusBarViewModel.isAgentIconSupported &&
+            displayId == Display.DEFAULT_DISPLAY
     val agentIconViewModel =
         if (shouldShowAgentIconUi) {
             rememberViewModel("AgentIconViewModel-statusBar") { agentIconViewModelFactory.create() }

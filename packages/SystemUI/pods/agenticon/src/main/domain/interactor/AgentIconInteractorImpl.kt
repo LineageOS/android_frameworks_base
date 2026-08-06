@@ -92,8 +92,11 @@ class AgentIconInteractorImpl(
 
     private val logger = Logger(logBuffer, tag = "Interactor")
 
+    override val isFeatureSupported
+        get() = agentIconRepository.isAgentIconFeatureSupported
+
     override fun start() {
-        if (!StatusBarAgentIcon.isEnabled) {
+        if (!StatusBarAgentIcon.isEnabled || !isFeatureSupported) {
             return
         }
 
@@ -160,6 +163,11 @@ class AgentIconInteractorImpl(
 
     override fun setDefaultAgentState(newDefaultState: AgentDefaultStateModel?) {
         StatusBarAgentIcon.expectInNewMode()
+
+        if (!isFeatureSupported) {
+            logger.i("Cannot set default state. Feature not supported")
+            return
+        }
 
         val oldDefaultState = defaultState
         defaultState =
@@ -618,6 +626,10 @@ class AgentIconInteractorImpl(
      * state).
      */
     private fun isErrorState(@UserIdInt userId: Int? = null): SetAgentTaskResultModel.Error? {
+        if (!isFeatureSupported) {
+            return SetAgentTaskResultModel.Error("Agent Icon feature not supported")
+        }
+
         if (!isAgentIconSettingEnabled) {
             return SetAgentTaskResultModel.Error(
                 "User has disabled Agent Icon setting; " +
