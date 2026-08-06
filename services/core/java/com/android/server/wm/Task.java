@@ -7636,7 +7636,11 @@ class Task extends TaskFragment {
         if (mWmService.getDisableSecureWindows()) {
             return false;
         }
-        return !DevicePolicyCache.getInstance().isScreenCaptureAllowed(mUserId);
+        if (mWmService.mDlpManagerInternal != null) {
+            return mWmService.mDlpManagerInternal.isScreenCaptureDisallowed(effectiveUid);
+        } else {
+            return !DevicePolicyCache.getInstance().isScreenCaptureAllowed(mUserId);
+        }
     }
 
     void setExcludeLayersFromTaskSnapshot(SurfaceControl[] layers) throws RemoteException {
