@@ -168,7 +168,7 @@ public final class MessageQueue {
     @Hide
     public static void setUseDeliQueue(boolean enable) {
         if (!sUseDeliQueueInitialized) {
-            if (!enable) {
+            if (!enable && !android.os.Flags.enableDeliqueueForAllApps()) {
                 sUseDeliQueue = false;
             } else {
                 final boolean useDeliQueue = computeUseDeliQueue(enable);
@@ -179,7 +179,8 @@ public final class MessageQueue {
     }
 
     private static boolean computeUseDeliQueue(boolean enable) {
-        if (CompatChanges.isChangeEnabled(USE_NEW_MESSAGEQUEUE)) {
+        if (android.os.Flags.enableDeliqueueForAllApps()
+                || CompatChanges.isChangeEnabled(USE_NEW_MESSAGEQUEUE)) {
             return true;
         }
 
