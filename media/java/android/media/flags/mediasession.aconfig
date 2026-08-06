@@ -52,9 +52,9 @@ flag {
 }
 
 flag {
-  name: "use_default_stream_type_for_media_session_volume"
+  name: "use_suggest_for_controller_activity_hw_vol_adjust"
   namespace: "media_solutions"
-  description: "Pass USE_DEFAULT_STREAM_TYPE to AudioService when adjusting volume for local MediaSession."
+  description: "Call AudioManager.adjustSuggestedStreamVolumeForUid instead of adjustStreamVolumeForUid when a volume adjustment originates from an Activity with an attached MediaController."
   bug: "524560288"
   metadata {
     purpose: PURPOSE_BUGFIX
