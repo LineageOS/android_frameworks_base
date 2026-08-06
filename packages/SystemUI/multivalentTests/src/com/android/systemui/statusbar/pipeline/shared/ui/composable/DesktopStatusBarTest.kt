@@ -32,6 +32,9 @@ import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.clock.ui.viewmodel.clockViewModelFactory
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.scene.ui.composable.WithSceneContainerPreloadedResources
+import com.android.systemui.scene.ui.viewmodel.sceneContainerPreloadedResourcesViewModel
+import com.android.systemui.statusbar.notification.ui.viewbinder.sharedNotificationContainerBinderNotifier
 import com.android.systemui.statusbar.phone.ui.TintedIconManager
 import com.android.systemui.statusbar.phone.ui.statusBarIconController
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.defaultDisplayHomeStatusBarViewModelFactory
@@ -52,6 +55,7 @@ import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
+@EnableFlags(Flags.FLAG_STATUS_BAR_FOR_DESKTOP)
 class DesktopStatusBarTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
 
@@ -69,20 +73,25 @@ class DesktopStatusBarTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_STATUS_BAR_FOR_DESKTOP)
     fun spacer_capturesClicksWithoutBeingFocusable() {
         val viewModel = kosmos.defaultDisplayHomeStatusBarViewModelFactory.create()
         composeTestRule.setContent {
-            DesktopStatusBar(
-                viewModel = viewModel,
-                largeScreenViewModel =
-                    kosmos.largeScreenStatusBarViewModelFactory.create(context.displayId),
-                clockViewModelFactory = kosmos.clockViewModelFactory,
-                statusBarIconController = kosmos.statusBarIconController,
-                iconManagerFactory = tintedIconManagerFactory,
-                iconViewStore = null,
-                modifier = Modifier.testTag(DESKTOP_STATUS_BAR_TAG),
-            )
+            WithSceneContainerPreloadedResources(
+                viewModel = kosmos.sceneContainerPreloadedResourcesViewModel,
+                sharedNotificationContainerBinderNotifier =
+                    kosmos.sharedNotificationContainerBinderNotifier,
+            ) {
+                DesktopStatusBar(
+                    viewModel = viewModel,
+                    largeScreenViewModel =
+                        kosmos.largeScreenStatusBarViewModelFactory.create(context.displayId),
+                    clockViewModelFactory = kosmos.clockViewModelFactory,
+                    statusBarIconController = kosmos.statusBarIconController,
+                    iconManagerFactory = tintedIconManagerFactory,
+                    iconViewStore = null,
+                    modifier = Modifier.testTag(DESKTOP_STATUS_BAR_TAG),
+                )
+            }
         }
 
         // We use performClick() which triggers the tap gesture if clickable modifier isn't present
@@ -96,20 +105,25 @@ class DesktopStatusBarTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_STATUS_BAR_FOR_DESKTOP)
     fun desktopStatusBar_ignoresNonMouseEventsForHover() {
         val viewModel = spy(kosmos.defaultDisplayHomeStatusBarViewModelFactory.create())
         composeTestRule.setContent {
-            DesktopStatusBar(
-                viewModel = viewModel,
-                largeScreenViewModel =
-                    kosmos.largeScreenStatusBarViewModelFactory.create(context.displayId),
-                clockViewModelFactory = kosmos.clockViewModelFactory,
-                statusBarIconController = kosmos.statusBarIconController,
-                iconManagerFactory = tintedIconManagerFactory,
-                iconViewStore = null,
-                modifier = Modifier.testTag(DESKTOP_STATUS_BAR_TAG),
-            )
+            WithSceneContainerPreloadedResources(
+                viewModel = kosmos.sceneContainerPreloadedResourcesViewModel,
+                sharedNotificationContainerBinderNotifier =
+                    kosmos.sharedNotificationContainerBinderNotifier,
+            ) {
+                DesktopStatusBar(
+                    viewModel = viewModel,
+                    largeScreenViewModel =
+                        kosmos.largeScreenStatusBarViewModelFactory.create(context.displayId),
+                    clockViewModelFactory = kosmos.clockViewModelFactory,
+                    statusBarIconController = kosmos.statusBarIconController,
+                    iconManagerFactory = tintedIconManagerFactory,
+                    iconViewStore = null,
+                    modifier = Modifier.testTag(DESKTOP_STATUS_BAR_TAG),
+                )
+            }
         }
 
         composeTestRule.onNodeWithTag(DESKTOP_STATUS_BAR_TAG).performTouchInput {
@@ -121,20 +135,25 @@ class DesktopStatusBarTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_STATUS_BAR_FOR_DESKTOP)
     fun desktopStatusBar_respondsToMouseEventsForHover() {
         val viewModel = spy(kosmos.defaultDisplayHomeStatusBarViewModelFactory.create())
         composeTestRule.setContent {
-            DesktopStatusBar(
-                viewModel = viewModel,
-                largeScreenViewModel =
-                    kosmos.largeScreenStatusBarViewModelFactory.create(context.displayId),
-                clockViewModelFactory = kosmos.clockViewModelFactory,
-                statusBarIconController = kosmos.statusBarIconController,
-                iconManagerFactory = tintedIconManagerFactory,
-                iconViewStore = null,
-                modifier = Modifier.testTag(DESKTOP_STATUS_BAR_TAG),
-            )
+            WithSceneContainerPreloadedResources(
+                viewModel = kosmos.sceneContainerPreloadedResourcesViewModel,
+                sharedNotificationContainerBinderNotifier =
+                    kosmos.sharedNotificationContainerBinderNotifier,
+            ) {
+                DesktopStatusBar(
+                    viewModel = viewModel,
+                    largeScreenViewModel =
+                        kosmos.largeScreenStatusBarViewModelFactory.create(context.displayId),
+                    clockViewModelFactory = kosmos.clockViewModelFactory,
+                    statusBarIconController = kosmos.statusBarIconController,
+                    iconManagerFactory = tintedIconManagerFactory,
+                    iconViewStore = null,
+                    modifier = Modifier.testTag(DESKTOP_STATUS_BAR_TAG),
+                )
+            }
         }
 
         composeTestRule.onNodeWithTag(DESKTOP_STATUS_BAR_TAG).performMouseInput { enter(center) }
