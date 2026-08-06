@@ -101,252 +101,244 @@ class CaptionControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun relayout_runBackgroundTaskBeforeSurfaceReleased() =
-        testScope.runTest {
-            val taskInfo = createFreeformTask()
+    fun relayout_runBackgroundTaskBeforeSurfaceReleased() = testScope.runTest {
+        val taskInfo = createFreeformTask()
 
-            val target =
-                TestCaptionController(
-                        captionType = CaptionController.CaptionType.APP_HEADER,
-                        taskInfo = taskInfo,
-                        windowDecorViewHostSupplier = mockViewHostSupplier,
-                        taskOrganizer = mockTaskOrganizer,
-                        testScope = testScope.backgroundScope,
-                    )
-                    .apply { shouldExcludeCaptionFromTaskSnapshotValue = true }
-
-            val params =
-                WindowDecoration2.RelayoutParams(
-                    runningTaskInfo = taskInfo,
-                    captionType = CaptionController.CaptionType.APP_HEADER,
-                )
-            target.relayout(
-                params = params,
-                parentContainer = mock<SurfaceControl>(),
-                display = mock<Display>(),
-                decorWindowContext = context,
-                startT = stubStartTransaction,
-                finishT = stubFinishTransaction,
-                wct = mock<WindowContainerTransaction>(),
-            )
-            runCurrent()
-
-            verify(mockTaskOrganizer).setExcludeLayersFromTaskSnapshot(any(), any())
-        }
-
-    @Test
-    fun relayout_runBackgroundTaskAfterSurfaceReleased() =
-        testScope.runTest {
-            val taskInfo = createFreeformTask()
-
-            val target =
-                TestCaptionController(
-                        captionType = CaptionController.CaptionType.APP_HEADER,
-                        taskInfo = taskInfo,
-                        windowDecorViewHostSupplier = mockViewHostSupplier,
-                        taskOrganizer = mockTaskOrganizer,
-                        testScope = testScope.backgroundScope,
-                    )
-                    .apply { shouldExcludeCaptionFromTaskSnapshotValue = true }
-
-            val params =
-                WindowDecoration2.RelayoutParams(
-                    runningTaskInfo = taskInfo,
-                    captionType = CaptionController.CaptionType.APP_HEADER,
-                )
-            target.relayout(
-                params = params,
-                parentContainer = mock<SurfaceControl>(),
-                display = mock<Display>(),
-                decorWindowContext = context,
-                startT = stubStartTransaction,
-                finishT = stubFinishTransaction,
-                wct = mock<WindowContainerTransaction>(),
-            )
-            doReturn(false).whenever(mockSurfaceControl).isValid
-            runCurrent()
-
-            verify(mockTaskOrganizer, never()).setExcludeLayersFromTaskSnapshot(any(), any())
-        }
-
-    @Test
-    fun relayout_excludeCaptionFromTaskSnapshot_doesNotExcludeLayers() =
-        testScope.runTest {
-            val taskInfo = createFreeformTask()
-
-            val target =
-                TestCaptionController(
-                        captionType = CaptionController.CaptionType.APP_HEADER,
-                        taskInfo = taskInfo,
-                        windowDecorViewHostSupplier = mockViewHostSupplier,
-                        taskOrganizer = mockTaskOrganizer,
-                        testScope = testScope.backgroundScope,
-                    )
-                    .apply { shouldExcludeCaptionFromTaskSnapshotValue = false }
-
-            val params =
-                WindowDecoration2.RelayoutParams(
-                    runningTaskInfo = taskInfo,
-                    captionType = CaptionController.CaptionType.APP_HEADER,
-                )
-            target.relayout(
-                params = params,
-                parentContainer = mock<SurfaceControl>(),
-                display = mock<Display>(),
-                decorWindowContext = context,
-                startT = stubStartTransaction,
-                finishT = stubFinishTransaction,
-                wct = mock<WindowContainerTransaction>(),
-            )
-            runCurrent()
-
-            verify(mockTaskOrganizer, never()).setExcludeLayersFromTaskSnapshot(any(), any())
-        }
-
-    @Test
-    fun relayout_viewHolderCreated_updateViewHolderCalled() =
-        testScope.runTest {
-            val taskInfo = createFreeformTask()
-            val target =
-                TestCaptionController(
+        val target =
+            TestCaptionController(
                     captionType = CaptionController.CaptionType.APP_HEADER,
                     taskInfo = taskInfo,
                     windowDecorViewHostSupplier = mockViewHostSupplier,
                     taskOrganizer = mockTaskOrganizer,
                     testScope = testScope.backgroundScope,
                 )
-            val params =
-                WindowDecoration2.RelayoutParams(
-                    runningTaskInfo = taskInfo,
-                    captionType = CaptionController.CaptionType.APP_HEADER,
-                )
+                .apply { shouldExcludeCaptionFromTaskSnapshotValue = true }
 
-            assertFalse(target.updateViewHolderCalled)
-
-            target.relayout(
-                params = params,
-                parentContainer = mock<SurfaceControl>(),
-                display = mock<Display>(),
-                decorWindowContext = context,
-                startT = stubStartTransaction,
-                finishT = stubFinishTransaction,
-                wct = mock<WindowContainerTransaction>(),
+        val params =
+            WindowDecoration2.RelayoutParams(
+                runningTaskInfo = taskInfo,
+                captionType = CaptionController.CaptionType.APP_HEADER,
             )
+        target.relayout(
+            params = params,
+            parentContainer = mock<SurfaceControl>(),
+            display = mock<Display>(),
+            decorWindowContext = context,
+            startT = stubStartTransaction,
+            finishT = stubFinishTransaction,
+            wct = mock<WindowContainerTransaction>(),
+        )
+        runCurrent()
 
-            assertTrue(target.updateViewHolderCalled)
-            assertFalse(target.updateViewHolderParamHasGlobalFocus)
-            assertFalse(target.updateViewHolderParamAnimatingTaskResizeOrReposition)
-        }
+        verify(mockTaskOrganizer).setExcludeLayersFromTaskSnapshot(any(), any())
+    }
 
     @Test
-    fun relayout_viewHolderExists_updateViewHolderNotCalled() =
-        testScope.runTest {
-            val taskInfo = createFreeformTask()
-            val target =
-                TestCaptionController(
+    fun relayout_runBackgroundTaskAfterSurfaceReleased() = testScope.runTest {
+        val taskInfo = createFreeformTask()
+
+        val target =
+            TestCaptionController(
                     captionType = CaptionController.CaptionType.APP_HEADER,
                     taskInfo = taskInfo,
                     windowDecorViewHostSupplier = mockViewHostSupplier,
                     taskOrganizer = mockTaskOrganizer,
                     testScope = testScope.backgroundScope,
                 )
-            val params =
-                WindowDecoration2.RelayoutParams(
-                    runningTaskInfo = taskInfo,
-                    captionType = CaptionController.CaptionType.APP_HEADER,
-                )
+                .apply { shouldExcludeCaptionFromTaskSnapshotValue = true }
 
-            // First relayout creates the view holder and calls updateViewHolder
-            target.relayout(
-                params = params,
-                parentContainer = mock<SurfaceControl>(),
-                display = mock<Display>(),
-                decorWindowContext = context,
-                startT = stubStartTransaction,
-                finishT = stubFinishTransaction,
-                wct = mock<WindowContainerTransaction>(),
+        val params =
+            WindowDecoration2.RelayoutParams(
+                runningTaskInfo = taskInfo,
+                captionType = CaptionController.CaptionType.APP_HEADER,
             )
-            assertTrue(target.updateViewHolderCalled)
+        target.relayout(
+            params = params,
+            parentContainer = mock<SurfaceControl>(),
+            display = mock<Display>(),
+            decorWindowContext = context,
+            startT = stubStartTransaction,
+            finishT = stubFinishTransaction,
+            wct = mock<WindowContainerTransaction>(),
+        )
+        doReturn(false).whenever(mockSurfaceControl).isValid
+        runCurrent()
 
-            // Reset the flag
-            target.updateViewHolderCalled = false
-
-            // Second relayout should NOT call updateViewHolder again in the base class
-            target.relayout(
-                params = params,
-                parentContainer = mock<SurfaceControl>(),
-                display = mock<Display>(),
-                decorWindowContext = context,
-                startT = stubStartTransaction,
-                finishT = stubFinishTransaction,
-                wct = mock<WindowContainerTransaction>(),
-            )
-            assertFalse(target.updateViewHolderCalled)
-        }
+        verify(mockTaskOrganizer, never()).setExcludeLayersFromTaskSnapshot(any(), any())
+    }
 
     @Test
-    fun onAnimatingTaskRepositioningOrResize_called() =
-        testScope.runTest {
-            val taskInfo = createFreeformTask()
-            val target =
-                TestCaptionController(
+    fun relayout_excludeCaptionFromTaskSnapshot_doesNotExcludeLayers() = testScope.runTest {
+        val taskInfo = createFreeformTask()
+
+        val target =
+            TestCaptionController(
                     captionType = CaptionController.CaptionType.APP_HEADER,
                     taskInfo = taskInfo,
                     windowDecorViewHostSupplier = mockViewHostSupplier,
                     taskOrganizer = mockTaskOrganizer,
                     testScope = testScope.backgroundScope,
                 )
+                .apply { shouldExcludeCaptionFromTaskSnapshotValue = false }
 
-            assertFalse(target.onAnimatingTaskRepositioningOrResizeCalled)
+        val params =
+            WindowDecoration2.RelayoutParams(
+                runningTaskInfo = taskInfo,
+                captionType = CaptionController.CaptionType.APP_HEADER,
+            )
+        target.relayout(
+            params = params,
+            parentContainer = mock<SurfaceControl>(),
+            display = mock<Display>(),
+            decorWindowContext = context,
+            startT = stubStartTransaction,
+            finishT = stubFinishTransaction,
+            wct = mock<WindowContainerTransaction>(),
+        )
+        runCurrent()
 
-            target.onAnimatingTaskRepositioningOrResize(true)
-
-            assertTrue(target.onAnimatingTaskRepositioningOrResizeCalled)
-        }
-
-    @Test
-    fun constructor_mainScopeImmediateNonNull_linkedAndNotSame() =
-        testScope.runTest {
-            val taskInfo = createFreeformTask()
-            val immediateDispatcher = StandardTestDispatcher(testScheduler)
-            val immediateScope = CoroutineScope(immediateDispatcher)
-            val target =
-                TestCaptionController(
-                    captionType = CaptionController.CaptionType.APP_HEADER,
-                    taskInfo = taskInfo,
-                    windowDecorViewHostSupplier = mockViewHostSupplier,
-                    taskOrganizer = mockTaskOrganizer,
-                    testScope = testScope.backgroundScope,
-                    mainScopeImmediate = immediateScope,
-                )
-
-            assertNotSame(target.testMainControllerScope, target.testMainControllerScopeImmediate)
-
-            // Verify they are active
-            assertTrue(target.testMainControllerScope.isActive)
-            assertTrue(target.testMainControllerScopeImmediate.isActive)
-
-            // Cancel parent scope (testMainControllerScope) and verify immediate scope is also
-            // cancelled
-            target.testMainControllerScope.cancel()
-            assertFalse(target.testMainControllerScopeImmediate.isActive)
-        }
+        verify(mockTaskOrganizer, never()).setExcludeLayersFromTaskSnapshot(any(), any())
+    }
 
     @Test
-    fun addCaptionInset_captionLayoutResultNotInitialized_doesNotCrash() =
-        testScope.runTest {
-            val target =
-                TestCaptionController(
-                    captionType = CaptionController.CaptionType.APP_HEADER,
-                    taskInfo = createFreeformTask(),
-                    windowDecorViewHostSupplier = mockViewHostSupplier,
-                    taskOrganizer = mockTaskOrganizer,
-                    testScope = testScope.backgroundScope,
-                )
-            // Verifies that calling addCaptionInset before relayout (when captionLayoutResult
-            // is not initialized) does not throw an UninitializedPropertyAccessException.
-            target.addCaptionInset(WindowContainerTransaction())
-        }
+    fun relayout_viewHolderCreated_updateViewHolderCalled() = testScope.runTest {
+        val taskInfo = createFreeformTask()
+        val target =
+            TestCaptionController(
+                captionType = CaptionController.CaptionType.APP_HEADER,
+                taskInfo = taskInfo,
+                windowDecorViewHostSupplier = mockViewHostSupplier,
+                taskOrganizer = mockTaskOrganizer,
+                testScope = testScope.backgroundScope,
+            )
+        val params =
+            WindowDecoration2.RelayoutParams(
+                runningTaskInfo = taskInfo,
+                captionType = CaptionController.CaptionType.APP_HEADER,
+            )
+
+        assertFalse(target.updateViewHolderCalled)
+
+        target.relayout(
+            params = params,
+            parentContainer = mock<SurfaceControl>(),
+            display = mock<Display>(),
+            decorWindowContext = context,
+            startT = stubStartTransaction,
+            finishT = stubFinishTransaction,
+            wct = mock<WindowContainerTransaction>(),
+        )
+
+        assertTrue(target.updateViewHolderCalled)
+        assertFalse(target.updateViewHolderParamHasGlobalFocus)
+        assertFalse(target.updateViewHolderParamAnimatingTaskResizeOrReposition)
+    }
+
+    @Test
+    fun relayout_viewHolderExists_updateViewHolderNotCalled() = testScope.runTest {
+        val taskInfo = createFreeformTask()
+        val target =
+            TestCaptionController(
+                captionType = CaptionController.CaptionType.APP_HEADER,
+                taskInfo = taskInfo,
+                windowDecorViewHostSupplier = mockViewHostSupplier,
+                taskOrganizer = mockTaskOrganizer,
+                testScope = testScope.backgroundScope,
+            )
+        val params =
+            WindowDecoration2.RelayoutParams(
+                runningTaskInfo = taskInfo,
+                captionType = CaptionController.CaptionType.APP_HEADER,
+            )
+
+        // First relayout creates the view holder and calls updateViewHolder
+        target.relayout(
+            params = params,
+            parentContainer = mock<SurfaceControl>(),
+            display = mock<Display>(),
+            decorWindowContext = context,
+            startT = stubStartTransaction,
+            finishT = stubFinishTransaction,
+            wct = mock<WindowContainerTransaction>(),
+        )
+        assertTrue(target.updateViewHolderCalled)
+
+        // Reset the flag
+        target.updateViewHolderCalled = false
+
+        // Second relayout should NOT call updateViewHolder again in the base class
+        target.relayout(
+            params = params,
+            parentContainer = mock<SurfaceControl>(),
+            display = mock<Display>(),
+            decorWindowContext = context,
+            startT = stubStartTransaction,
+            finishT = stubFinishTransaction,
+            wct = mock<WindowContainerTransaction>(),
+        )
+        assertFalse(target.updateViewHolderCalled)
+    }
+
+    @Test
+    fun onAnimatingTaskRepositioningOrResize_called() = testScope.runTest {
+        val taskInfo = createFreeformTask()
+        val target =
+            TestCaptionController(
+                captionType = CaptionController.CaptionType.APP_HEADER,
+                taskInfo = taskInfo,
+                windowDecorViewHostSupplier = mockViewHostSupplier,
+                taskOrganizer = mockTaskOrganizer,
+                testScope = testScope.backgroundScope,
+            )
+
+        assertFalse(target.onAnimatingTaskRepositioningOrResizeCalled)
+
+        target.onAnimatingTaskRepositioningOrResize(true)
+
+        assertTrue(target.onAnimatingTaskRepositioningOrResizeCalled)
+    }
+
+    @Test
+    fun constructor_mainScopeImmediateNonNull_linkedAndNotSame() = testScope.runTest {
+        val taskInfo = createFreeformTask()
+        val immediateDispatcher = StandardTestDispatcher(testScheduler)
+        val immediateScope = CoroutineScope(immediateDispatcher)
+        val target =
+            TestCaptionController(
+                captionType = CaptionController.CaptionType.APP_HEADER,
+                taskInfo = taskInfo,
+                windowDecorViewHostSupplier = mockViewHostSupplier,
+                taskOrganizer = mockTaskOrganizer,
+                testScope = testScope.backgroundScope,
+                mainScopeImmediate = immediateScope,
+            )
+
+        assertNotSame(target.testMainControllerScope, target.testMainControllerScopeImmediate)
+
+        // Verify they are active
+        assertTrue(target.testMainControllerScope.isActive)
+        assertTrue(target.testMainControllerScopeImmediate.isActive)
+
+        // Cancel parent scope (testMainControllerScope) and verify immediate scope is also
+        // cancelled
+        target.testMainControllerScope.cancel()
+        assertFalse(target.testMainControllerScopeImmediate.isActive)
+    }
+
+    @Test
+    fun addCaptionInset_captionLayoutResultNotInitialized_doesNotCrash() = testScope.runTest {
+        val target =
+            TestCaptionController(
+                captionType = CaptionController.CaptionType.APP_HEADER,
+                taskInfo = createFreeformTask(),
+                windowDecorViewHostSupplier = mockViewHostSupplier,
+                taskOrganizer = mockTaskOrganizer,
+                testScope = testScope.backgroundScope,
+            )
+        // Verifies that calling addCaptionInset before relayout (when captionLayoutResult
+        // is not initialized) does not throw an UninitializedPropertyAccessException.
+        target.addCaptionInset(WindowContainerTransaction())
+    }
 
     @Test
     fun checkTouchEventInCustomizableRegion_captionLayoutResultNotInitialized_returnsFalse() =
@@ -369,121 +361,161 @@ class CaptionControllerTest : ShellTestCase() {
         }
 
     @Test
-    fun relayout_captionHides_removesCaptionInsets() =
-        testScope.runTest {
-            val taskInfo = createFreeformTask()
-            taskInfo.isVisible = true
+    fun relayout_captionHides_removesCaptionInsets() = testScope.runTest {
+        val taskInfo = createFreeformTask()
+        taskInfo.isVisible = true
 
-            val target =
-                TestCaptionController(
-                    captionType = CaptionController.CaptionType.APP_HEADER,
-                    taskInfo = taskInfo,
-                    windowDecorViewHostSupplier = mockViewHostSupplier,
-                    taskOrganizer = mockTaskOrganizer,
-                    testScope = testScope.backgroundScope,
-                )
-
-            // Pass 1: Relayout with caption visible
-            val paramsVisible =
-                WindowDecoration2.RelayoutParams(
-                    runningTaskInfo = taskInfo,
-                    captionType = CaptionController.CaptionType.APP_HEADER,
-                    isCaptionVisible = true,
-                    shouldForceShowCaption = true,
-                    isInsetSource = true,
-                )
-            val wct1 = mock<WindowContainerTransaction>()
-            target.relayout(
-                params = paramsVisible,
-                parentContainer = mock<SurfaceControl>(),
-                display = mock<Display>(),
-                decorWindowContext = context,
-                startT = stubStartTransaction,
-                finishT = stubFinishTransaction,
-                wct = wct1,
+        val target =
+            TestCaptionController(
+                captionType = CaptionController.CaptionType.APP_HEADER,
+                taskInfo = taskInfo,
+                windowDecorViewHostSupplier = mockViewHostSupplier,
+                taskOrganizer = mockTaskOrganizer,
+                testScope = testScope.backgroundScope,
             )
-            runCurrent()
 
-            // Verify insets were added in Pass 1
-            verify(wct1)
-                .addInsetsSource(
-                    any<WindowContainerToken>(),
-                    any<IBinder>(),
-                    any<Int>(),
-                    eq(captionBar()),
-                    any<Insets>(),
-                    anyOrNull<Array<InsetsBoundingRect>>(),
-                    any<Int>(),
-                )
-            verify(wct1)
-                .addInsetsSource(
-                    any<WindowContainerToken>(),
-                    any<IBinder>(),
-                    any<Int>(),
-                    eq(mandatorySystemGestures()),
-                    any<Insets>(),
-                    anyOrNull<Array<InsetsBoundingRect>>(),
-                    any<Int>(),
-                )
-
-            // Pass 2: Relayout with caption hidden
-            taskInfo.isVisible = false
-            val paramsHidden =
-                WindowDecoration2.RelayoutParams(
-                    runningTaskInfo = taskInfo,
-                    captionType = CaptionController.CaptionType.APP_HEADER,
-                    isCaptionVisible = false,
-                    shouldForceShowCaption = false,
-                    isInsetSource = true,
-                )
-            val wct2 = mock<WindowContainerTransaction>()
-            target.relayout(
-                params = paramsHidden,
-                parentContainer = mock<SurfaceControl>(),
-                display = mock<Display>(),
-                decorWindowContext = context,
-                startT = stubStartTransaction,
-                finishT = stubFinishTransaction,
-                wct = wct2,
+        // Pass 1: Relayout with caption visible
+        val paramsVisible =
+            WindowDecoration2.RelayoutParams(
+                runningTaskInfo = taskInfo,
+                captionType = CaptionController.CaptionType.APP_HEADER,
+                isCaptionVisible = true,
+                shouldForceShowCaption = true,
+                isInsetSource = true,
             )
-            runCurrent()
+        val wct1 = mock<WindowContainerTransaction>()
+        target.relayout(
+            params = paramsVisible,
+            parentContainer = mock<SurfaceControl>(),
+            display = mock<Display>(),
+            decorWindowContext = context,
+            startT = stubStartTransaction,
+            finishT = stubFinishTransaction,
+            wct = wct1,
+        )
+        runCurrent()
 
-            // Verify insets were removed in Pass 2
-            verify(wct2).removeInsetsSource(any(), any(), any(), eq(captionBar()))
-            verify(wct2).removeInsetsSource(any(), any(), any(), eq(mandatorySystemGestures()))
+        // Verify insets were added in Pass 1
+        verify(wct1)
+            .addInsetsSource(
+                any<WindowContainerToken>(),
+                any<IBinder>(),
+                any<Int>(),
+                eq(captionBar()),
+                any<Insets>(),
+                anyOrNull<Array<InsetsBoundingRect>>(),
+                any<Int>(),
+            )
+        verify(wct1)
+            .addInsetsSource(
+                any<WindowContainerToken>(),
+                any<IBinder>(),
+                any<Int>(),
+                eq(mandatorySystemGestures()),
+                any<Insets>(),
+                anyOrNull<Array<InsetsBoundingRect>>(),
+                any<Int>(),
+            )
 
-            // Verify insets were NOT added in Pass 2
-            verify(wct2, never())
-                .addInsetsSource(
-                    any<WindowContainerToken>(),
-                    any<IBinder>(),
-                    any<Int>(),
-                    any<Int>(),
-                    any<Insets>(),
-                    anyOrNull<Array<InsetsBoundingRect>>(),
-                    any<Int>(),
-                )
-        }
+        // Pass 2: Relayout with caption hidden
+        taskInfo.isVisible = false
+        val paramsHidden =
+            WindowDecoration2.RelayoutParams(
+                runningTaskInfo = taskInfo,
+                captionType = CaptionController.CaptionType.APP_HEADER,
+                isCaptionVisible = false,
+                shouldForceShowCaption = false,
+                isInsetSource = true,
+            )
+        val wct2 = mock<WindowContainerTransaction>()
+        target.relayout(
+            params = paramsHidden,
+            parentContainer = mock<SurfaceControl>(),
+            display = mock<Display>(),
+            decorWindowContext = context,
+            startT = stubStartTransaction,
+            finishT = stubFinishTransaction,
+            wct = wct2,
+        )
+        runCurrent()
+
+        // Verify insets were removed in Pass 2
+        verify(wct2).removeInsetsSource(any(), any(), any(), eq(captionBar()))
+        verify(wct2).removeInsetsSource(any(), any(), any(), eq(mandatorySystemGestures()))
+
+        // Verify insets were NOT added in Pass 2
+        verify(wct2, never())
+            .addInsetsSource(
+                any<WindowContainerToken>(),
+                any<IBinder>(),
+                any<Int>(),
+                any<Int>(),
+                any<Insets>(),
+                anyOrNull<Array<InsetsBoundingRect>>(),
+                any<Int>(),
+            )
+    }
 
     @Test
-    fun relayout_captionInvisible_setsEmptyTouchableRegion() =
-        testScope.runTest {
-            val taskInfo = createFreeformTask()
-            val target =
-                TestCaptionController(
-                    captionType = CaptionController.CaptionType.APP_HEADER,
-                    taskInfo = taskInfo,
-                    windowDecorViewHostSupplier = mockViewHostSupplier,
-                    taskOrganizer = mockTaskOrganizer,
-                    testScope = testScope.backgroundScope,
-                )
-            val params =
-                WindowDecoration2.RelayoutParams(
-                    runningTaskInfo = taskInfo,
-                    captionType = CaptionController.CaptionType.APP_HEADER,
-                    isCaptionVisible = false,
-                )
+    fun relayout_captionInvisible_setsEmptyTouchableRegion() = testScope.runTest {
+        val taskInfo = createFreeformTask()
+        val target =
+            TestCaptionController(
+                captionType = CaptionController.CaptionType.APP_HEADER,
+                taskInfo = taskInfo,
+                windowDecorViewHostSupplier = mockViewHostSupplier,
+                taskOrganizer = mockTaskOrganizer,
+                testScope = testScope.backgroundScope,
+            )
+        val params =
+            WindowDecoration2.RelayoutParams(
+                runningTaskInfo = taskInfo,
+                captionType = CaptionController.CaptionType.APP_HEADER,
+                isCaptionVisible = false,
+            )
 
+        target.relayout(
+            params = params,
+            parentContainer = mock<SurfaceControl>(),
+            display = mock<Display>(),
+            decorWindowContext = context,
+            startT = stubStartTransaction,
+            finishT = stubFinishTransaction,
+            wct = mock<WindowContainerTransaction>(),
+        )
+        runCurrent()
+
+        // Verify updateView on viewHost was called with an empty touchable region
+        verify(mockViewHost)
+            .updateView(
+                eq(taskInfo.token),
+                any(),
+                any(),
+                any(),
+                check { region -> assertTrue(region?.isEmpty == true) },
+                anyOrNull(),
+                anyOrNull(),
+            )
+    }
+
+    @Test
+    fun relayout_propagatesWindowMatrixToViewHost() = testScope.runTest {
+        val taskInfo = createFreeformTask()
+        val target =
+            TestCaptionController(
+                captionType = CaptionController.CaptionType.APP_HEADER,
+                taskInfo = taskInfo,
+                windowDecorViewHostSupplier = mockViewHostSupplier,
+                taskOrganizer = mockTaskOrganizer,
+                testScope = testScope.backgroundScope,
+            )
+        val params =
+            WindowDecoration2.RelayoutParams(
+                runningTaskInfo = taskInfo,
+                captionType = CaptionController.CaptionType.APP_HEADER,
+            )
+
+        val layoutResult =
             target.relayout(
                 params = params,
                 parentContainer = mock<SurfaceControl>(),
@@ -493,61 +525,18 @@ class CaptionControllerTest : ShellTestCase() {
                 finishT = stubFinishTransaction,
                 wct = mock<WindowContainerTransaction>(),
             )
-            runCurrent()
 
-            // Verify updateView on viewHost was called with an empty touchable region
-            verify(mockViewHost)
-                .updateView(
-                    eq(taskInfo.token),
-                    any(),
-                    any(),
-                    any(),
-                    check { region -> assertTrue(region?.isEmpty == true) },
-                    anyOrNull(),
-                    anyOrNull(),
-                )
-        }
-
-    @Test
-    fun relayout_propagatesWindowMatrixToViewHost() =
-        testScope.runTest {
-            val taskInfo = createFreeformTask()
-            val target =
-                TestCaptionController(
-                    captionType = CaptionController.CaptionType.APP_HEADER,
-                    taskInfo = taskInfo,
-                    windowDecorViewHostSupplier = mockViewHostSupplier,
-                    taskOrganizer = mockTaskOrganizer,
-                    testScope = testScope.backgroundScope,
-                )
-            val params =
-                WindowDecoration2.RelayoutParams(
-                    runningTaskInfo = taskInfo,
-                    captionType = CaptionController.CaptionType.APP_HEADER,
-                )
-
-            val layoutResult =
-                target.relayout(
-                    params = params,
-                    parentContainer = mock<SurfaceControl>(),
-                    display = mock<Display>(),
-                    decorWindowContext = context,
-                    startT = stubStartTransaction,
-                    finishT = stubFinishTransaction,
-                    wct = mock<WindowContainerTransaction>(),
-                )
-
-            val expectedCaptionX = layoutResult.captionX
-            verify(mockViewHost)
-                .setWindowMatrix(
-                    argThat { matrix ->
-                        val values = FloatArray(9)
-                        matrix.getValues(values)
-                        values[Matrix.MTRANS_X] == expectedCaptionX.toFloat() &&
-                            values[Matrix.MTRANS_Y] == 0f
-                    }
-                )
-        }
+        val expectedCaptionX = layoutResult.captionX
+        verify(mockViewHost)
+            .setWindowMatrix(
+                argThat { matrix ->
+                    val values = FloatArray(9)
+                    matrix.getValues(values)
+                    values[Matrix.MTRANS_X] == expectedCaptionX.toFloat() &&
+                        values[Matrix.MTRANS_Y] == 0f
+                }
+            )
+    }
 
     private class TestCaptionView(context: Context) : View(context), TaskFocusStateConsumer {
         override fun setTaskFocusState(focused: Boolean) {}
