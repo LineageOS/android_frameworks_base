@@ -574,3 +574,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "bubbles_animate_snapshot_manually"
+    namespace: "multitasking"
+    description: "Animates the snapshot manually in BubbleBarAnimationHelper to prevent flickers"
+    bug: "535176519"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
