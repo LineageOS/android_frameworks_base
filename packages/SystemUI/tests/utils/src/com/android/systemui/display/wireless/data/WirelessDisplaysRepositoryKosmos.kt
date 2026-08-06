@@ -21,8 +21,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import kotlin.time.Duration.Companion.seconds
 
-val Kosmos.fakeWirelessDisplaysRepository by
-Kosmos.Fixture {
+val Kosmos.fakeWirelessDisplaysRepository by Kosmos.Fixture {
     FakeWirelessDisplaysRepository(
         applicationCoroutineScope,
         activeScanDelay = 0.seconds,

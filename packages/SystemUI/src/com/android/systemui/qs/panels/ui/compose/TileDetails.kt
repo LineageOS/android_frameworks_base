@@ -60,6 +60,8 @@ import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.bluetooth.qsdialog.BluetoothDetailsContent
 import com.android.systemui.bluetooth.ui.viewModel.BluetoothDetailsViewModel
+import com.android.systemui.display.wireless.ui.composable.WirelessConnectedDisplaysTileDetailsContent
+import com.android.systemui.display.wireless.ui.viewmodel.WirelessDisplaysTileDetailsViewModel
 import com.android.systemui.plugins.qs.TileDetailsViewModel
 import com.android.systemui.qs.flags.QsDetailedView
 import com.android.systemui.qs.panels.ui.viewmodel.DetailsViewModel
@@ -281,6 +283,10 @@ private fun MapTileDetailsContent(
         is ModesDetailsViewModel -> ModesDetailsContent(tileDetailsViewModel)
         is CastDetailsViewModel -> CastDetailsContent(tileDetailsViewModel, onContentReady)
         is AudioDetailsViewModel -> AudioDetailsContent(tileDetailsViewModel)
+        is WirelessDisplaysTileDetailsViewModel ->
+            WirelessConnectedDisplaysTileDetailsContent(
+                tileDetailsViewModel.wirelessDisplaysViewModelFactory
+            )
     }
 }
 
