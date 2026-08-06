@@ -27,6 +27,7 @@ import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.PersistableBundle;
 import android.util.Log;
+import android.util.Xml;
 
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
@@ -34,7 +35,10 @@ import com.android.modules.utils.TypedXmlSerializer;
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -132,8 +136,27 @@ public final class ClockDescription implements Parcelable {
         mSeedColor = (Integer) in.readValue(Integer.class.getClassLoader());
         mAssetNames = in.createStringArrayList();
 
-        PersistableBundle content = PersistableBundle.CREATOR.createFromParcel(in);
-        mContent = (content == null) ? new PersistableBundle() : content;
+        byte[] bytes = in.readBlob();
+        if (bytes != null && bytes.length > 0) {
+            PersistableBundle content = null;
+            try (ByteArrayInputStream bais = new ByteArrayInputStream(bytes)) {
+                TypedXmlPullParser parser = Xml.newBinaryPullParser();
+                parser.setInput(bais, StandardCharsets.UTF_8.name());
+                int type;
+                while ((type = parser.next()) != XmlPullParser.START_TAG
+                        && type != XmlPullParser.END_DOCUMENT) {
+                    // Position at root <content> tag
+                }
+                if (type == XmlPullParser.START_TAG && XML_TAG_CONTENT.equals(parser.getName())) {
+                    content = PersistableBundle.restoreFromXml(parser);
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to restore content from XML blob", e);
+            }
+            mContent = (content == null) ? new PersistableBundle() : content;
+        } else {
+            mContent = new PersistableBundle();
+        }
     }
 
     @Override
@@ -144,7 +167,22 @@ public final class ClockDescription implements Parcelable {
         dest.writeString8(mDescription);
         dest.writeValue(mSeedColor);
         dest.writeStringList(mAssetNames);
-        dest.writePersistableBundle(mContent);
+
+        try {
+            // writeBlob is used to avoid issues with aidl transfer size
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            TypedXmlSerializer out = Xml.newBinarySerializer();
+            out.setOutput(baos, StandardCharsets.UTF_8.name());
+            out.startDocument(null, true);
+            out.startTag(null, XML_TAG_CONTENT);
+            mContent.saveToXml(out);
+            out.endTag(null, XML_TAG_CONTENT);
+            out.endDocument();
+            dest.writeBlob(baos.toByteArray());
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to write content to XML blob", e);
+            dest.writeBlob(null);
+        }
     }
 
     ////// XML storage
