@@ -32,6 +32,7 @@ import com.android.internal.widget.MessagingLinearLayout
 import com.android.systemui.Flags.FLAG_VISUAL_STABILITY_USE_STACK_EXPANSION_FLOW
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceUntilIdle
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.plugins.statusbar.fakeStatusBarStateController
@@ -39,6 +40,7 @@ import com.android.systemui.plugins.statusbar.statusBarStateController
 import com.android.systemui.scene.data.repository.Idle
 import com.android.systemui.scene.data.repository.setSceneTransition
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.buildNotificationEntry
 import com.android.systemui.statusbar.notification.collection.notifcollection.commonNotifCollection
@@ -69,40 +71,42 @@ class AnimatedImageNotificationManagerTest : SysuiTestCase() {
     @JvmField @Rule val setFlagsRule = SetFlagsRule()
 
     private val kosmos = testKosmos()
-
-    private val manager by lazy { kosmos.animatedImageNotificationManager }
+    private val Kosmos.underTest by Kosmos.Fixture { animatedImageNotificationManager }
 
     @Before
     fun setUp() {
-        kosmos.headsUpManager = kosmos.mockHeadsUpManager
-        kosmos.statusBarStateController = kosmos.fakeStatusBarStateController
-        manager.bind()
+        with(kosmos) {
+            headsUpManager = mockHeadsUpManager
+            statusBarStateController = fakeStatusBarStateController
+            underTest.bind()
+        }
     }
 
     @Test
     @EnableFlags(FLAG_VISUAL_STABILITY_USE_STACK_EXPANSION_FLOW)
     fun bind_startsAnimationsOnVisibleStack_stopsOnInvisibleStack() = kosmos.runTest {
+        enableSingleShade()
         val animatedDrawable: AnimatedImageDrawable = mock()
         val (entry, _) = createRowAndEntry(animatedDrawable)
-        whenever(kosmos.commonNotifCollection.allNotifs).thenReturn(listOf(entry))
+        whenever(commonNotifCollection.allNotifs).thenReturn(listOf(entry))
 
         // When stack visibility changes to visible
-        kosmos.setSceneTransition(Idle(Scenes.Shade))
+        setSceneTransition(Idle(Scenes.Shade))
         advanceUntilIdle()
         verify(animatedDrawable).start()
 
         // When stack visibility changes to invisible
-        kosmos.setSceneTransition(Idle(Scenes.Gone))
+        setSceneTransition(Idle(Scenes.Gone))
         advanceUntilIdle()
         verify(animatedDrawable).stop()
 
         // When stack visibility changes to visible (Lockscreen)
-        kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
+        setSceneTransition(Idle(Scenes.Lockscreen))
         advanceUntilIdle()
         verify(animatedDrawable, times(2)).start()
 
         // When stack visibility changes to invisible (Gone)
-        kosmos.setSceneTransition(Idle(Scenes.Gone))
+        setSceneTransition(Idle(Scenes.Gone))
         advanceUntilIdle()
         verify(animatedDrawable, times(2)).stop()
     }
@@ -111,17 +115,18 @@ class AnimatedImageNotificationManagerTest : SysuiTestCase() {
     @EnableFlags(FLAG_VISUAL_STABILITY_USE_STACK_EXPANSION_FLOW)
     fun bind_startsAnimationsOnVisibleStack_stopsOnInvisibleStack_messagingLayout() =
         kosmos.runTest {
+            enableSingleShade()
             val animatedDrawable: AnimatedImageDrawable = mock()
             val (entry, _) = createRowAndEntry(animatedDrawable, useConversationLayout = false)
-            whenever(kosmos.commonNotifCollection.allNotifs).thenReturn(listOf(entry))
+            whenever(commonNotifCollection.allNotifs).thenReturn(listOf(entry))
 
             // When stack visibility changes to visible
-            kosmos.setSceneTransition(Idle(Scenes.Shade))
+            setSceneTransition(Idle(Scenes.Shade))
             advanceUntilIdle()
             verify(animatedDrawable).start()
 
             // When stack visibility changes to invisible
-            kosmos.setSceneTransition(Idle(Scenes.Gone))
+            setSceneTransition(Idle(Scenes.Gone))
             advanceUntilIdle()
             verify(animatedDrawable).stop()
         }
