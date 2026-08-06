@@ -186,3 +186,10 @@ flag {
     description: "Tuner V5.0 APIs for Android 18"
     bug: "541933929"
 }
+
+flag {
+    name: "media_quality_audio_session_id"
+    namespace: "tv_os"
+    description: "Propagate audio session ID to Audio and Codec HALs for Media Quality multi-playback AV sync"
+    bug: "436560003"
+}
