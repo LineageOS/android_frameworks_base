@@ -2188,17 +2188,19 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"Hindi available ang <xliff:g id="APP_NAME_0">%1$s</xliff:g> sa ngayon. Pinamamahalaan ito ng <xliff:g id="APP_NAME_1">%2$s</xliff:g>."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Matuto pa"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"I-unpause ang app"</string>
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"App lock"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Magdagdag ng screen lock"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Puwedeng PIN, pattern, o password ang iyong screen lock. Gagamitin mo ito para i-unlock ang iyong device at i-access ang mga naka-lock na app."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Una, magdagdag ng screen lock"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"Naka-lock ang <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"Hindi ma-lock ang <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"Inalis ang app lock"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Idaragdag ang app lock sa <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Aalisin ang app lock sa <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Pinoprotektahan ng app lock ang app na ito"</string>
+    <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"Pinoprotektahan ng app lock ang app na ito"</string>
+    <string name="locked_app_biometric_prompt_desc_two_apps" msgid="7882184246013717905">"Pinoprotektahan ng app lock ang <xliff:g id="APP1">%1$s</xliff:g> at <xliff:g id="APP2">%2$s</xliff:g>"</string>
+    <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"Pinoprotektahan ng app lock ang <xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g>, at <xliff:g id="APP3">%3$s</xliff:g>"</string>
+    <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{Pinoprotektahan ng app lock ang {app1}, {app2}, {app3}, at # pang app}one{Pinoprotektahan ng app lock ang {app1}, {app2}, {app3}, at # pang app}other{Pinoprotektahan ng app lock ang {app1}, {app2}, {app3}, at # pang app}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Para ma-access ang app sa display na ito, i-verify muna na ikaw ito sa isa mo pang device"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Magdagdag ng lock ng app sa <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Para sa iyong seguridad, ikaw lang ang makaka-access sa app na ito gamit ang PIN mo"</string>
@@ -2759,7 +2761,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Na-pause ang App"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Naabot mo na ang limitasyon sa oras para sa <xliff:g id="APP_NAME">%1$s</xliff:g> ngayong araw sa device na ito. Itinakda ng iyong magulang ang limitasyong ito at magsisimula ulit ito bukas."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Tingnan ang mga limitasyon ng app"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"Nagtakda ng <xliff:g id="TIME_LIMIT">%1$d</xliff:g> (na) minutong limitasyon para sa <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"Malapit nang mag-pause ang <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> (na) minuto na lang"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Mag-cast sa iba"</string>
@@ -2775,16 +2778,11 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Sync ng Huwag istorbohin"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Huwag istorbohin"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Naka-sync mula sa iyong kalapit na device"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"Inaasikaso ang pag-automate ng gawain sa <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"Ino-automate ng <xliff:g id="OWNER_APP">%1$s</xliff:g> ang <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Ihinto ang gawain"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Nadiskonekta sa <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Cross-device na screen automation"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kinopya sa iyong mga naka-sync na device"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Na-paste mula sa <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"Na-paste ang <xliff:g id="APP_NAME">%1$s</xliff:g> mula sa <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
@@ -2801,12 +2799,8 @@
     <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Matuto pa"</a>" tungkol sa mga nakarehistrong app store"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Tingnan ang mga tuntunin, patakaran, at suporta ng store"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Seguridad at privacy"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Data ng proactive na tulong"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Naka-on ang proactive na tulong, shine-share sa <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> ang data mula sa iyong mga app para sa mga suhestyon"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Huwag nang ipakita ulit"</string>
 </resources>

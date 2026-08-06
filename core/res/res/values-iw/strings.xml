@@ -2189,17 +2189,24 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"האפליקציה <xliff:g id="APP_NAME_0">%1$s</xliff:g> לא זמינה כרגע. אפשר לנהל זאת באפליקציה <xliff:g id="APP_NAME_1">%2$s</xliff:g>."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"מידע נוסף"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"ביטול ההשהיה של האפליקציה"</string>
+    <!-- no translation found for app_lock_feature_label (5968670905558721666) -->
+    <skip />
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"הוספת שיטה לפתיחת הנעילה"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"השיטה לפתיחת הנעילה יכולה להיות קוד אימות, קו פתיחת נעילה או סיסמה. הקוד הזה ישמש אותך לפתיחת הנעילה של המכשיר ולגישה לאפליקציות נעולות."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"קודם צריך להוסיף שיטה לפתיחת הנעילה"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"האפליקציה <xliff:g id="APP_NAME">%1$s</xliff:g> נעולה"</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"אי אפשר לנעול את <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"נעילת האפליקציה הוסרה"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"נעילת אפליקציה תתווסף אל <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"נעילת האפליקציה <xliff:g id="APP_NAME">%1$s</xliff:g> תוסר"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"האפליקציה הזו מוגנת באמצעות נעילה"</string>
+    <!-- no translation found for locked_app_biometric_prompt_desc_one_app (8866403918321403469) -->
+    <skip />
+    <!-- no translation found for locked_app_biometric_prompt_desc_two_apps (7882184246013717905) -->
+    <skip />
+    <!-- no translation found for locked_app_biometric_prompt_desc_three_apps (3590677738674355237) -->
+    <skip />
+    <!-- no translation found for locked_app_biometric_prompt_desc_four_or_more_apps (4843581760325558789) -->
+    <skip />
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"כדי לגשת לאפליקציה במסך הזה, קודם עליך לאמת את הזהות שלך במכשיר השני"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"להוסיף נעילת אפליקציות אל <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"מטעמי אבטחה, רק לך יש אפשרות לגשת לאפליקציה הזו באמצעות קוד האימות"</string>
@@ -2760,7 +2767,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"האפליקציה מושהית"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"הגעת למגבלת הזמן של <xliff:g id="APP_NAME">%1$s</xliff:g> להיום במכשיר הזה. המגבלה הזו הוגדרה על ידי ההורה שלך והיא תתאפס מחר."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"לצפייה במגבלות הזמן לשימוש באפליקציה"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"הוגדרה מגבלה של <xliff:g id="TIME_LIMIT">%1$d</xliff:g> דק\' לאפליקציה <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"האפליקציה <xliff:g id="APP_NAME">%1$s</xliff:g> תושהה בקרוב"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"יש עוד <xliff:g id="TIME_LEFT">%1$d</xliff:g> דק‘"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"‏הפעלת Cast למכשירים אחרים"</string>
@@ -2776,16 +2784,11 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"סנכרון של מצב \"נא לא להפריע\""</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"נא לא להפריע"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"בוצע סנכרון ממכשיר בקרבת מקום"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"המשימה בתהליך אוטומציה במכשיר <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"מתבצעת אוטומציה באפליקציה <xliff:g id="APP_LIST">%2$s</xliff:g> על ידי <xliff:g id="OWNER_APP">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"הפסקת המשימה"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"מנותק מ-<xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"משימות אוטומטיות במסך במכשירים מקושרים אחרים"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"הועתק למכשירים המסונכרנים"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"בוצעה הדבקה מ-<xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"האפליקציה <xliff:g id="APP_NAME">%1$s</xliff:g> הדביקה מ-<xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
@@ -2802,12 +2805,8 @@
     <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"מידע נוסף"</a>" על חנויות אפליקציות רשומות"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"מידע נוסף על התנאים, המדיניות והתמיכה לגבי החנות"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"הבנתי"</string>
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"אבטחה ופרטיות"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"נתונים של הצעות שימושיות"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"התכונה \"הצעות שימושיות\" מופעלת ונתונים מהאפליקציות שלך משותפים עם <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> כדי לתת לך הצעות"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"לא להציג את זה שוב"</string>
 </resources>

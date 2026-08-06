@@ -421,10 +421,8 @@
     <string name="capability_desc_canTakeScreenshot" msgid="7762297374317934052">"Може робити знімки екрана."</string>
     <string name="dream_preview_title" msgid="5570751491996100804">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> (попередній перегляд)"</string>
     <string name="dream_accessibility_action_click" msgid="7392398629967797805">"закрити"</string>
-    <!-- no translation found for permlab_startActivitiesOnLoginScreen (6582886820903958481) -->
-    <skip />
-    <!-- no translation found for permdesc_startActivitiesOnLoginScreen (597018434377314126) -->
-    <skip />
+    <string name="permlab_startActivitiesOnLoginScreen" msgid="6582886820903958481">"запускати дії на екрані входу"</string>
+    <string name="permdesc_startActivitiesOnLoginScreen" msgid="597018434377314126">"Дозволяє додатку запускати дії на екрані входу (у нейтральному просторі, де розміщено спеціальне меню входу; це не заблокований екран або екран перемикання користувачів)."</string>
     <string name="permlab_statusBar" msgid="8798267849526214017">"вимикати чи змін. рядок стану"</string>
     <string name="permdesc_statusBar" msgid="5809162768651019642">"Дозволяє програмі вимикати рядок стану чи додавати та видаляти піктограми системи."</string>
     <string name="permlab_statusBarService" msgid="2523421018081437981">"відображатися як рядок стану"</string>
@@ -2192,17 +2190,19 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"Додаток <xliff:g id="APP_NAME_0">%1$s</xliff:g> зараз недоступний. Керує додаток <xliff:g id="APP_NAME_1">%2$s</xliff:g>."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Докладніше"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Відновити доступ до додатка"</string>
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"Блокування доступу до додатків"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Додати спосіб розблокування екрана"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Ви можете використовувати PIN-код, ключ або пароль, щоб розблоковувати пристрій і отримувати доступ до заблокованих додатків."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Спершу додайте спосіб розблокування екрана"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"Доступ до додатка <xliff:g id="APP_NAME">%1$s</xliff:g> заблоковано"</string>
-    <!-- no translation found for enable_app_lock_failure_toast_message (1345949774115256643) -->
-    <skip />
-    <!-- no translation found for disable_app_lock_success_toast_message (2311589241958773549) -->
-    <skip />
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"Не вдається заблокувати доступ до додатка <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"Блокування доступу до додатка вимкнено"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Блокування доступу до додатка <xliff:g id="APP_NAME">%1$s</xliff:g> буде ввімкнено"</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Блокування доступу до додатка <xliff:g id="APP_NAME">%1$s</xliff:g> буде вимкнено"</string>
-    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Цей додаток захищено блокуванням доступу"</string>
+    <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"Цей додаток захищено блокуванням доступу"</string>
+    <string name="locked_app_biometric_prompt_desc_two_apps" msgid="7882184246013717905">"Додатки <xliff:g id="APP1">%1$s</xliff:g> і <xliff:g id="APP2">%2$s</xliff:g> захищено блокуванням доступу"</string>
+    <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"Додатки <xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> і <xliff:g id="APP3">%3$s</xliff:g> захищено блокуванням доступу"</string>
+    <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{Додатки {app1}, {app2}, {app3} і ще # захищено блокуванням доступу}one{Додатки {app1}, {app2}, {app3} і ще # захищено блокуванням доступу}few{Додатки {app1}, {app2}, {app3} і ще # захищено блокуванням доступу}many{Додатки {app1}, {app2}, {app3} і ще # захищено блокуванням доступу}other{Додатки {app1}, {app2}, {app3} і ще # захищено блокуванням доступу}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Щоб отримати доступ до додатка на цьому екрані, спершу підтвердьте свою особу на іншому пристрої"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Увімкнути блокування доступу до додатка <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"З міркувань безпеки лише ви матимете доступ до цього додатка за допомогою PIN-коду"</string>
@@ -2763,7 +2763,8 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Додаток призупинено"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Ліміт часу, установлений для додатка <xliff:g id="APP_NAME">%1$s</xliff:g> на цьому пристрої, на сьогодні вичерпано. Цей ліміт установили твої батьки. Новий відлік часу почнеться завтра."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Переглянути обмеження для додатків"</string>
-    <string name="supervision_app_time_limit_set_content" msgid="5042852017471133347">"Для додатка <xliff:g id="APP_NAME">%2$s</xliff:g> установлено ліміт використання: <xliff:g id="TIME_LIMIT">%1$d</xliff:g> хв"</string>
+    <!-- no translation found for supervision_app_time_limit_set_content (5476223029234650637) -->
+    <skip />
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"Додаток <xliff:g id="APP_NAME">%1$s</xliff:g> невдовзі буде призупинено"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Залишилося: <xliff:g id="TIME_LEFT">%1$d</xliff:g> хв"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Транслювати іншим"</string>
@@ -2779,51 +2780,29 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Синхронізація режиму \"Не турбувати\""</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Не турбувати"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Синхронізовано з пристрою поблизу"</string>
-    <!-- no translation found for computer_control_notification_title (8992885174364290126) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text (1360539701360779555) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_stop_action (7636849620827387208) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_text_disconnected (6294183934066576761) -->
-    <skip />
-    <!-- no translation found for computer_control_notification_channel_name (7001440258130055234) -->
-    <skip />
+    <string name="computer_control_notification_title" msgid="8992885174364290126">"Автоматизація завдання на пристрої <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="computer_control_notification_text" msgid="1360539701360779555">"<xliff:g id="OWNER_APP">%1$s</xliff:g> автоматизує додатки <xliff:g id="APP_LIST">%2$s</xliff:g>"</string>
+    <string name="computer_control_notification_stop_action" msgid="7636849620827387208">"Зупинити завдання"</string>
+    <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Відключено від пристрою (<xliff:g id="DEVICE_NAME">%1$s</xliff:g>)"</string>
+    <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Автоматичні дії для кількох пристроїв"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Скопійовано на синхронізовані пристрої"</string>
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Вставлено з пристрою <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"Додаток <xliff:g id="APP_NAME">%1$s</xliff:g> вставив дані з пристрою <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for ras_lost_dialog_title (5056602887283291569) -->
-    <skip />
-    <!-- no translation found for ras_lost_dialog_message (2427751689021356697) -->
-    <skip />
-    <!-- no translation found for ras_dialog_keep_in_mind_header (4955714328807260858) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_permission (8890691965119716052) -->
-    <skip />
-    <!-- no translation found for ras_lost_detail_risk (2835054817529870974) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_close (6580479460250255405) -->
-    <skip />
-    <!-- no translation found for ras_gained_dialog_title (9073994846175809375) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_registered (2103955040136686714) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer (7091704935206399760) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_developer_generic (118057759583989699) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_learn_more (5116178898861865802) -->
-    <skip />
-    <!-- no translation found for ras_gained_detail_terms (295051606305630418) -->
-    <skip />
-    <!-- no translation found for ras_dialog_button_got_it (6416230444775430621) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_substitute_app_name (8799975020136166683) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_title (3150542766211667020) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (2574933689915036945) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_action_do_not_show_again (1855877441764827510) -->
-    <skip />
+    <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Статус магазину змінено"</string>
+    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Цей магазин додатків більше не зареєстровано в Android. "<a href="https://support.google.com/android">"Докладніше."</a></string>
+    <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Важливо"</string>
+    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Цей додаток має дозвіл установлювати додатки на вашому пристрої і керувати ними."</string>
+    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Установлення додатків із ненадійних джерел може загрожувати безпеці вашого пристрою і даних. Ви можете будь-коли змінити цей параметр у "<annotation id="settings_link">"налаштуваннях"</annotation>"."</string>
+    <string name="ras_dialog_button_close" msgid="6580479460250255405">"Закрити"</string>
+    <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Цей магазин додатків тепер зареєстровано"</string>
+    <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Цей магазин додатків зареєстровано в Android, він може встановлювати додатки на вашому пристрої і керувати ними"</string>
+    <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Усіма відгуками, завантаженнями й оновленнями додатків керує розробник – %1$s."</string>
+    <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Усіма відгуками, завантаженнями й оновленнями додатків керує розробник."</string>
+    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Докладніше"</a>" про зареєстровані магазини додатків"</string>
+    <string name="ras_gained_detail_terms" msgid="295051606305630418">"Умови використання, правила й підтримка магазину"</string>
+    <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
+    <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Безпека й конфіденційність"</string>
+    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Дані для проактивної допомоги"</string>
+    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Проактивну допомогу ввімкнено, дані з ваших додатків надсилаються в <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> для отримання пропозицій"</string>
+    <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Більше не показувати"</string>
 </resources>
