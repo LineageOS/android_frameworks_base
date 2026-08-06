@@ -17,7 +17,7 @@ cc_library_shared {
 
     shared_libs: [
         "libandroid",
-        "libandroid_runtime_lazy",
+        "libandroid_runtime",
         "libbase",
         "libbinder",
         "liblog",

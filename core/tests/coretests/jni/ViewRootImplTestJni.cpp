@@ -19,7 +19,6 @@
 
 #include "jni.h"
 
-#include <android_util_Binder.h>
 #include <binder/IServiceManager.h>
 #include <nativehelper/JNIHelp.h>
 #include <utils/Log.h>

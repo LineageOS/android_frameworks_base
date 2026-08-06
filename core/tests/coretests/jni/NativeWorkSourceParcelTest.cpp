@@ -20,7 +20,6 @@
 #include "jni.h"
 #include "ParcelHelper.h"
 
-#include <android_util_Binder.h>
 #include <nativehelper/JNIHelp.h>
 #include <nativehelper/ScopedPrimitiveArray.h>
 #include <utils/Log.h>
