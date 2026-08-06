@@ -48,7 +48,11 @@ import android.app.admin.dataleakprevention.EnforcementAction;
 import android.app.admin.dataleakprevention.SourceMatcher;
 import android.app.admin.dataleakprevention.TransferAction;
 import android.app.admin.dataleakprevention.TransferActionMatcher;
+import android.app.admin.dataleakprevention.reporting.DataLeakPreventionEvent;
 import android.app.admin.dataleakprevention.reporting.DataTransferPayload;
+import android.app.admin.dataleakprevention.reporting.ScreenCaptureImagePayload;
+import android.app.admin.dataleakprevention.reporting.ScreenCaptureItem;
+import android.app.admin.dataleakprevention.reporting.ScreenCaptureVideoPayload;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
@@ -151,6 +155,8 @@ public class DataLeakPreventionServiceTest {
                         .startMocking();
         ExtendedMockito.doReturn(true)
                 .when(() -> DataLeakPreventionEventReporter.isReportingEnabled());
+        ExtendedMockito.doAnswer(invocation -> 0)
+                .when(() -> SecurityLog.writeDataLeakPreventionEvent(any()));
 
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
         when(mContext.createContextAsUser(any(), anyInt())).thenReturn(mContext);
@@ -967,6 +973,168 @@ public class DataLeakPreventionServiceTest {
                         ScreenRecordingSessionState.SCREEN_RECORDING_SESSION_START);
 
         assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckScreenRecordingAction_dlpPolicy_blocked_sessionUpdate_returnsRedact() {
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "screen_capture_block_rule",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenRecordingAction(
+                        /* sourceUids= */ List.of(SOURCE_UID),
+                        /* targetUid= */ TARGET_UID,
+                        ScreenRecordingSessionState.SCREEN_RECORDING_SESSION_UPDATE);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictRedact.class);
+        DataLeakPreventionVerdictRedact redactVerdict = (DataLeakPreventionVerdictRedact) verdict;
+        assertThat(redactVerdict.getRedactAppUids()).containsExactly(SOURCE_UID);
+    }
+
+    @Test
+    public void testCheckScreenRecordingAction_dlpPolicy_redact_returnsRedact() {
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "screen_capture_redact_rule",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_REDACTED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenRecordingAction(
+                        /* sourceUids= */ List.of(SOURCE_UID),
+                        /* targetUid= */ TARGET_UID,
+                        ScreenRecordingSessionState.SCREEN_RECORDING_SESSION_START);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictRedact.class);
+        DataLeakPreventionVerdictRedact redactVerdict = (DataLeakPreventionVerdictRedact) verdict;
+        assertThat(redactVerdict.getRedactAppUids()).containsExactly(SOURCE_UID);
+    }
+
+    @Test
+    public void testCheckScreenCaptureAction_dlpPolicy_reportingEnabled_reportsEvent() {
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "screen_capture_report_rule",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_ALLOWED, /* reportingEnabled= */ true));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        mInternalService.checkScreenCaptureAction(
+                /* sourceUids= */ List.of(SOURCE_UID), /* targetUid= */ TARGET_UID);
+
+        assertThat(mExecutor.executeCount).isEqualTo(1);
+    }
+
+    @Test
+    public void testCheckScreenRecordingAction_dlpPolicy_reportingEnabled_reportsEvent() {
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "screen_capture_report_rule",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_ALLOWED, /* reportingEnabled= */ true));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        mInternalService.checkScreenRecordingAction(
+                /* sourceUids= */ List.of(SOURCE_UID),
+                /* targetUid= */ TARGET_UID,
+                ScreenRecordingSessionState.SCREEN_RECORDING_SESSION_START);
+
+        assertThat(mExecutor.executeCount).isEqualTo(1);
+    }
+
+    @Test
+    public void testCheckScreenCaptureAction_multipleSourcePackagesSharingUid_reportsAllPackages() {
+        String package1 = "com.example.source1";
+        String package2 = "com.example.source2";
+        when(mPackageManager.getPackagesForUid(SOURCE_UID))
+                .thenReturn(new String[] {package1, package2});
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "screen_capture_block_rule",
+                        createSourceMatcher(package2),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenCaptureAction(
+                        /* sourceUids= */ List.of(SOURCE_UID), /* targetUid= */ TARGET_UID);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+
+        ArgumentCaptor<DataLeakPreventionEvent> captor =
+                ArgumentCaptor.forClass(DataLeakPreventionEvent.class);
+        ExtendedMockito.verify(() -> SecurityLog.writeDataLeakPreventionEvent(captor.capture()));
+
+        DataLeakPreventionEvent event = captor.getValue();
+        ScreenCaptureImagePayload payload = (ScreenCaptureImagePayload) event.getPayload();
+        List<String> reportedPackages =
+                payload.getItems().stream().map(ScreenCaptureItem::getPackageName).toList();
+        assertThat(reportedPackages).containsExactly(package1, package2);
+    }
+
+    @Test
+    public void testCheckScreenRecordingAction_sharedUid_sessionUpdate_redactsAllPackages() {
+        String package1 = "com.example.source1";
+        String package2 = "com.example.source2";
+        when(mPackageManager.getPackagesForUid(SOURCE_UID))
+                .thenReturn(new String[] {package1, package2});
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "screen_capture_block_rule",
+                        createSourceMatcher(package1),
+                        null,
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkScreenRecordingAction(
+                        /* sourceUids= */ List.of(SOURCE_UID),
+                        /* targetUid= */ TARGET_UID,
+                        ScreenRecordingSessionState.SCREEN_RECORDING_SESSION_UPDATE);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictRedact.class);
+        DataLeakPreventionVerdictRedact redactVerdict = (DataLeakPreventionVerdictRedact) verdict;
+        assertThat(redactVerdict.getRedactAppUids()).containsExactly(SOURCE_UID);
+
+        ArgumentCaptor<DataLeakPreventionEvent> captor =
+                ArgumentCaptor.forClass(DataLeakPreventionEvent.class);
+        ExtendedMockito.verify(() -> SecurityLog.writeDataLeakPreventionEvent(captor.capture()));
+
+        DataLeakPreventionEvent event = captor.getValue();
+        ScreenCaptureVideoPayload payload = (ScreenCaptureVideoPayload) event.getPayload();
+        List<String> reportedPackages =
+                payload.getItems().stream().map(ScreenCaptureItem::getPackageName).toList();
+        List<String> redactedPackages =
+                payload.getItems().stream()
+                        .filter(ScreenCaptureItem::isRedacted)
+                        .map(ScreenCaptureItem::getPackageName)
+                        .toList();
+        assertThat(reportedPackages).containsExactly(package1, package2);
+        assertThat(redactedPackages).containsExactly(package1, package2);
     }
 
     @Test
