@@ -650,7 +650,7 @@ public final class PersonalContextManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface OperatingMode { }
 
-    /** @hide */
+    /** Destination types where personal context insights or hints can be routed. */
     @Hide
     @IntDef(
             flag = true,
@@ -730,10 +730,10 @@ public final class PersonalContextManager {
      */
     public static final int DESTINATION_EMBEDDED = 1 << 5;
 
-    /** @hide */
+    /** Destination type for legacy render token. */
     @Hide public static final int DESTINATION_LEGACY_RENDER_TOKEN = 1 << 30;
 
-    /** @hide */
+    /** Destination type for legacy catch-all routing. */
     @Hide
     public static final int DESTINATION_LEGACY_CATCH_ALL = 1 << 31;
 
@@ -808,7 +808,6 @@ public final class PersonalContextManager {
      * @param renderTokens optional tokens indicating which renderers should be used to render
      *     results of this flow to the user; if empty, then this flow can be rendered by any
      *     Personal Context renderer
-     * @hide
      */
     @RequiresPermission(Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS)
     @UserHandleAware(
@@ -846,7 +845,6 @@ public final class PersonalContextManager {
      *     results of this flow to the user; if {@code null} or empty, then this flow can be
      *     rendered by any Personal Context renderer
      * @param attributionHints optional hints to use as attribution for {@code hints}
-     * @hide
      */
     @RequiresPermission(Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS)
     @UserHandleAware(

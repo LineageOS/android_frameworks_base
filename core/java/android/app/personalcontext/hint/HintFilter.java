@@ -776,8 +776,6 @@ public final class HintFilter implements Parcelable {
 
     /**
      * Filters the given set of hints and returns the interested hint clusters.
-     *
-     * @hide
      */
     @Hide
     @NonNull
