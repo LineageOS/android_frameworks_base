@@ -36,6 +36,8 @@ import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJob
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.NUM_PREVIOUS_ATTEMPTS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.NUM_RESCHEDULES_DUE_TO_ABANDONMENT;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.NUM_UNCOMPLETED_WORK_ITEMS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PENDING_DURATIONS_MS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PENDING_REASONS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PERIODIC_JOB_FLEX_INTERVAL_MS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PERIODIC_JOB_INTERVAL_MS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PROC_STATE;
@@ -48,7 +50,9 @@ import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJob
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -58,6 +62,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import org.mockito.ArgumentCaptor;
 
 import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
@@ -489,6 +495,18 @@ public class JobServiceContextTest {
                 .addField(
                         eq((long) BACK_OFF_POLICY_TYPE),
                         eq((long) job.getBackoffPolicy() + 1L));
+        ArgumentCaptor<int[]> reasonsCaptor = ArgumentCaptor.forClass(int[].class);
+        ArgumentCaptor<long[]> durationsCaptor = ArgumentCaptor.forClass(long[].class);
+        verify(mMockPerfettoTracer)
+                .addIntArrayField(eq((long) PENDING_REASONS), reasonsCaptor.capture());
+        verify(mMockPerfettoTracer)
+                .addLongArrayField(eq((long) PENDING_DURATIONS_MS), durationsCaptor.capture());
+        assertArrayEquals(
+                jobStatus.getPendingJobReasonLoggingStats().getReasons(),
+                reasonsCaptor.getValue());
+        assertArrayEquals(
+                jobStatus.getPendingJobReasonLoggingStats().getDurationsMs(),
+                durationsCaptor.getValue());
         verify(mMockPerfettoTracer)
                 .addField(
                         eq((long) INTERNAL_STOP_REASON),
@@ -613,6 +631,10 @@ public class JobServiceContextTest {
                 .addField(
                         eq((long) BACK_OFF_POLICY_TYPE),
                         eq((long) job.getBackoffPolicy() + 1L));
+        verify(mMockPerfettoTracer, never())
+                .addIntArrayField(eq((long) PENDING_REASONS), any());
+        verify(mMockPerfettoTracer, never())
+                .addLongArrayField(eq((long) PENDING_DURATIONS_MS), any());
         verify(mMockPerfettoTracer)
                 .addField(
                         eq((long) INTERNAL_STOP_REASON),

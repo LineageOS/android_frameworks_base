@@ -18,6 +18,15 @@ package com.android.server.job.controllers;
 
 import static android.app.usage.UsageStatsManager.REASON_MAIN_TIMEOUT;
 
+import static com.android.internal.FrameworksBaseInternedDataOuterClass.FrameworksBaseInternedData.ANDROID_JOB_NAME;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.JOB_ID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.JOB_NAME_IID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PENDING_DURATIONS_MS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PENDING_REASONS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PROC_STATE;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PROXY_UID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.SOURCE_UID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.STANDBY_BUCKET;
 import static com.android.server.job.JobSchedulerService.ACTIVE_INDEX;
 import static com.android.server.job.JobSchedulerService.EXEMPTED_INDEX;
 import static com.android.server.job.JobSchedulerService.NEVER_INDEX;
@@ -30,6 +39,7 @@ import android.annotation.ElapsedRealtimeLong;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.ActivityManager;
 import android.app.AppGlobals;
 import android.app.compat.CompatChanges;
 import android.app.job.JobInfo;
@@ -71,6 +81,7 @@ import com.android.internal.util.IntPair;
 import com.android.modules.expresslog.Counter;
 import com.android.server.LocalServices;
 import com.android.server.job.GrantedUriPermissions;
+import com.android.server.job.JobPerfettoTracer;
 import com.android.server.job.JobSchedulerInternal;
 import com.android.server.job.JobSchedulerService;
 import com.android.server.job.JobServerProtoEnums;
@@ -2783,20 +2794,28 @@ public final class JobStatus {
      * Aggregated statistics about the job pending reasons and duration spent
      * in each pending reason, suitable for logging.
      */
-    static final class PendingReasonStats {
+    @VisibleForTesting
+    public static final class PendingReasonStats {
         private final int[] mReasons;
         private final long[] mDurationsMs;
 
-        PendingReasonStats(int[] reasons, long[] durationsMs) {
+        public PendingReasonStats(@NonNull int[] reasons, @NonNull long[] durationsMs) {
+            if (reasons == null || durationsMs == null) {
+                throw new IllegalArgumentException("Reasons and durations must not be null");
+            }
+            if (reasons.length != durationsMs.length) {
+                throw new IllegalArgumentException(
+                        "Reasons and durations must have the same length");
+            }
             mReasons = reasons;
             mDurationsMs = durationsMs;
         }
 
-        int[] getReasons() {
+        public int[] getReasons() {
             return mReasons;
         }
 
-        long[] getDurationsMs() {
+        public long[] getDurationsMs() {
             return mDurationsMs;
         }
     }
@@ -2805,7 +2824,8 @@ public final class JobStatus {
      * Returns aggregated statistics about the job pending reasons and duration spent
      * in each pending reason, suitable for logging.
      */
-    PendingReasonStats getPendingJobReasonLoggingStats() {
+    @VisibleForTesting
+    public PendingReasonStats getPendingJobReasonLoggingStats() {
         final SparseLongArray statsArray = calculatePendingJobReasonStats();
         final int[] reasons = new int[statsArray.size()];
         final long[] durations = new long[statsArray.size()];
@@ -2816,10 +2836,43 @@ public final class JobStatus {
         return new PendingReasonStats(reasons, durations);
     }
 
+    private static boolean shouldSkipPendingJobReasonLoggingStats(int state) {
+        return state == FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__FINISHED
+                || state == FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__SCHEDULED;
+    }
+
+    /**
+     * Adds common fields of this job to a Perfetto trace event builder.
+     *
+     * Note: This method reads mutable internal collections and must be called while holding
+     * JobSchedulerService.mLock.
+     */
+    public JobPerfettoTracer addCommonTraceFields(
+            JobPerfettoTracer tracer,
+            int state,
+            @ActivityManager.ProcessState int procState) {
+        final boolean skipStats = shouldSkipPendingJobReasonLoggingStats(state);
+        final PendingReasonStats stats = skipStats ? null : getPendingJobReasonLoggingStats();
+
+        tracer = tracer.addField(JOB_ID, getLoggingJobId())
+                .addField(SOURCE_UID, getSourceUid())
+                .addField(PROXY_UID, isProxyJob() ? getUid() : -1)
+                .addField(STANDBY_BUCKET, getStandbyBucket())
+                .addField(PROC_STATE, ActivityManager.processStateAmToProto(procState));
+        if (stats != null) {
+            tracer = tracer.addIntArrayField(PENDING_REASONS, stats.getReasons())
+                    .addLongArrayField(PENDING_DURATIONS_MS, stats.getDurationsMs());
+        }
+        if (com.android.server.job.Flags.internJobNamesInPerfetto()) {
+            tracer = tracer.addFieldWithInterning(JOB_NAME_IID, getBatteryName(),
+                    ANDROID_JOB_NAME);
+        }
+        return tracer;
+    }
+
     /**
      * Logs the job state change to statsd.
      */
-    // TODO(b/511161359): Add new fields to Perfetto traces to maintain parity with statsd.
     public void logJobStateChanged(
             int state,
             int internalStopReason,
@@ -2832,9 +2885,7 @@ public final class JobStatus {
             long systemMeasuredSourceUploadBytes,
             long systemMeasuredCallingDownloadBytes,
             long systemMeasuredCallingUploadBytes) {
-        final boolean skipStats =
-                state == FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__FINISHED
-                || state == FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__SCHEDULED;
+        final boolean skipStats = shouldSkipPendingJobReasonLoggingStats(state);
         final PendingReasonStats stats = skipStats ? null : getPendingJobReasonLoggingStats();
 
         final boolean hasCharging =
@@ -2928,7 +2979,7 @@ public final class JobStatus {
                 getEstimatedNetworkDownloadBytes(),
                 getEstimatedNetworkUploadBytes(),
                 getWorkCount(),
-                android.app.ActivityManager.processStateAmToProto(procState),
+                ActivityManager.processStateAmToProto(procState),
                 getNamespaceHash(),
                 systemMeasuredSourceDownloadBytes,
                 systemMeasuredSourceUploadBytes,
