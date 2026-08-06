@@ -15,7 +15,6 @@
  */
 
 package com.android.server.personalcontext.component.client;
-
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -28,6 +27,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
+import android.app.personalcontext.IOpCallback;
+import android.app.personalcontext.destination.ContextDestination;
+import android.app.personalcontext.destination.UnknownDestinationSpec;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
@@ -40,12 +42,9 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.PersonalContextManager;
-import android.service.personalcontext.destination.ContextDestination;
-import android.service.personalcontext.destination.UnknownDestinationSpec;
 import android.service.personalcontext.hint.BundleHint;
-import android.service.personalcontext.hint.ContextHintWrapper;
+import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
@@ -173,7 +172,10 @@ public class ServiceClientUnderstanderTest {
 
         assertThat(mIUnderstander.mEgressSessionId).isEqualTo("test-session-id");
         assertThat(mIUnderstander.mInputHints).hasSize(1);
-        assertThat(mIUnderstander.mInputHints.get(0).getContextHint()).isEqualTo(hint);
+        assertThat(
+                HintConversionUtils.toService(
+                        mIUnderstander.mInputHints.get(0).getContextHint()))
+                .isEqualTo(hint);
 
         // Complete callback
         assertThat(mIUnderstander.mCallback).isNotNull();
@@ -287,16 +289,16 @@ public class ServiceClientUnderstanderTest {
     private static class TestIUnderstander extends IUnderstander.Stub {
         ParcelUuid mComponentId;
         String mEgressSessionId;
-        List<ContextHintWrapper> mInputHints;
-        List<ContextDestination> mDestinations;
+        List<android.app.personalcontext.hint.ContextHintWrapper> mInputHints;
+        List<android.app.personalcontext.destination.ContextDestination> mDestinations;
         IUnderstandCallback mCallback;
 
         @Override
         public void understand(
                 ParcelUuid componentId,
                 String egressSessionId,
-                List<ContextHintWrapper> inputHints,
-                List<ContextDestination> destinations,
+                List<android.app.personalcontext.hint.ContextHintWrapper> inputHints,
+                List<android.app.personalcontext.destination.ContextDestination> destinations,
                 IUnderstandCallback callback,
                 IOpCallback opCallback) {
             mComponentId = componentId;

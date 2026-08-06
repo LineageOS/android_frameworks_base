@@ -21,10 +21,9 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SystemApi;
+import android.app.personalcontext.hint.ContextHint;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
-import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.understander.ContextUnderstanderService;
 import android.service.personalcontext.understander.UnderstandRequest;
 import android.service.personalcontext.understander.UnderstandResult;
@@ -51,7 +50,6 @@ import java.util.Set;
  * <p>This session is live from the time it was created until {@link #close} is called, after which
  * no more visualizations will be requested.
  */
-@SystemApi
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public interface InsightVisualizerSession extends AutoCloseable {
 

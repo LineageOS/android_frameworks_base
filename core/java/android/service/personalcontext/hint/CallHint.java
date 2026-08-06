@@ -78,11 +78,11 @@ public final class CallHint extends ContextHint {
     @NonNull
     private final HashSet<Person> mParticipants;
 
-    /** Constructs a new {@link CallHint}. */
-    private CallHint(
+    @Hide
+    public CallHint(
             @NonNull ConstructorParams baseParams,
             @Modality int modality,
-            @NonNull Set<Person> participants) {
+            @NonNull Set<android.app.Person> participants) {
         super(baseParams);
         mModality = modality;
         mParticipants =

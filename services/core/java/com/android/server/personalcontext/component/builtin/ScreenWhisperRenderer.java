@@ -17,6 +17,10 @@
 package com.android.server.personalcontext.component.builtin;
 import android.annotation.Hide;
 import android.app.assist.ActivityId;
+import android.app.personalcontext.IOpCallback;
+import android.app.personalcontext.builtin.IScreenWhisperBridge;
+import android.app.personalcontext.destination.ScreenWhisperDestinationSpec;
+import android.app.personalcontext.insight.ContextInsightWrapper;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -26,11 +30,8 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
-import android.service.personalcontext.IOpCallback;
-import android.service.personalcontext.builtin.IScreenWhisperBridge;
-import android.service.personalcontext.destination.ScreenWhisperDestinationSpec;
+import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.insight.ContextInsight;
-import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
@@ -133,7 +134,8 @@ public final class ScreenWhisperRenderer
             runWithScopedBinder(
                     (binder, opCallback) -> {
                         try {
-                            binder.showWhisper(new ContextInsightWrapper(insight));
+                            binder.showWhisper(
+                                    new ContextInsightWrapper(HintConversionUtils.toApp(insight)));
                         } catch (RemoteException e) {
                             Slog.e(TAG, "Failed to call showWhisper", e);
                         } finally {
@@ -146,7 +148,7 @@ public final class ScreenWhisperRenderer
                         try {
                             ActivityId activityId = autofillSurface.getActivityId();
                             binder.showRemoteAutofill(
-                                    new ContextInsightWrapper(insight),
+                                    new ContextInsightWrapper(HintConversionUtils.toApp(insight)),
                                     autofillSurface.getAutofillId(),
                                     activityId.getToken(),
                                     activityId.getTaskId());

@@ -57,7 +57,9 @@ public final class ListInsight extends ContextInsight {
                         bundle.getParcelableArray(KEY_INSIGHTS, ContextInsightWrapper.class))));
     }
 
-    private ListInsight(
+    /** Constructor to facilitate conversion between app and service counterparts. */
+    @Hide
+    ListInsight(
             @NonNull ContextInsight.ConstructorParams baseParams,
             @NonNull List<ContextInsight> insights) {
         super(baseParams);

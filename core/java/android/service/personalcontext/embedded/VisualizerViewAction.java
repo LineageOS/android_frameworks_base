@@ -21,8 +21,8 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
-import android.annotation.SystemApi;
 import android.app.PendingIntent;
+import android.app.personalcontext.understander.FeedbackRequest;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Parcel;
@@ -31,7 +31,6 @@ import android.service.personalcontext.Flags;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.interaction.InsightEvent;
-import android.service.personalcontext.understander.FeedbackRequest;
 import android.service.personalcontext.understander.UnderstandResult;
 import android.widget.RemoteViews;
 
@@ -46,7 +45,6 @@ import java.util.Objects;
  * Actions can be attached to the UI with {@link #attach} or by directly attaching the intent
  * generated from {@link #createIntent} to a view using {@link RemoteViews#setOnClickResponse}.
  */
-@SystemApi
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class VisualizerViewAction implements Parcelable {
     /**
@@ -257,7 +255,6 @@ public final class VisualizerViewAction implements Parcelable {
      * <p>At most one action (egress, attribution, or feedback) can be configured. Any action can
      * also optionally close the session when triggered.
      */
-    @SystemApi
     @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public static final class Builder {
         private ContextInsight mEgressInsight = null;

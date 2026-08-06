@@ -55,6 +55,14 @@ public final class ReturnHintReport implements Parcelable {
         mRenderTokens = new ArrayList<>(requireNonNull(insight.getRenderTokens()));
     }
 
+    @Hide
+    public ReturnHintReport(
+            @NonNull InsightReferenceHint insightReferenceHint,
+            @NonNull List<RenderToken> renderTokens) {
+        mInsightReferenceHint = requireNonNull(insightReferenceHint);
+        mRenderTokens = new ArrayList<>(requireNonNull(renderTokens));
+    }
+
     private ReturnHintReport(@NonNull Parcel in) {
         final ContextHintWrapper hintWrapper =
                 requireNonNull(in.readTypedObject(ContextHintWrapper.CREATOR));

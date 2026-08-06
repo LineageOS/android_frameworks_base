@@ -69,7 +69,7 @@ public final class HintInvalidationHint extends ContextHint {
      * Creates a new {@link HintInvalidationHint}.
      */
     @Hide
-    HintInvalidationHint(
+    public HintInvalidationHint(
             @NonNull ConstructorParams baseParams, @NonNull UUID invalidatedHintId) {
         super(baseParams);
         mInvalidatedHintId = invalidatedHintId;

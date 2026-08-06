@@ -15,7 +15,6 @@
  */
 
 package android.service.personalcontext.embedded;
-
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -25,14 +24,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.personalcontext.IOpCallback;
+import android.app.personalcontext.RenderToken;
+import android.app.personalcontext.testutil.FakeExecutor;
 import android.content.Context;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
-import android.service.personalcontext.IOpCallback;
-import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
-import android.service.personalcontext.testutil.FakeExecutor;
 import android.view.Display;
 import android.view.SurfaceControlViewHost;
 import android.view.View;
@@ -49,7 +48,6 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.util.UUID;
-
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class InsightSurfaceVisualizerBinderTest {
@@ -93,7 +91,12 @@ public class InsightSurfaceVisualizerBinderTest {
                 mInsight, mClientInfo, mRenderToken, mResult, mOpCallback);
         mFakeExecutor.runAll();
 
-        verify(mHost).onCreateEmbeddedView(eq(mContext), any(), eq(mRenderToken), eq(mClientInfo));
+        verify(mHost)
+                .onCreateEmbeddedView(
+                        eq(mContext),
+                        any(),
+                        eq(mRenderToken.toServicePersonalContextPackageRenderToken()),
+                        eq(mClientInfo));
         verify(mHost).onClientConnected(mClientInfo);
         verify(mResult).onResult(true);
 
@@ -117,7 +120,12 @@ public class InsightSurfaceVisualizerBinderTest {
                 mInsight, mClientInfo, mRenderToken, mResult, mOpCallback);
         mFakeExecutor.runAll();
 
-        verify(mHost).onCreateEmbeddedView(eq(mContext), any(), eq(mRenderToken), eq(mClientInfo));
+        verify(mHost)
+                .onCreateEmbeddedView(
+                        eq(mContext),
+                        any(),
+                        eq(mRenderToken.toServicePersonalContextPackageRenderToken()),
+                        eq(mClientInfo));
         verify(mHost, never()).onClientConnected(any());
         // Not connected yet, so no disconnect callback
         verify(mHost, never()).onClientDisconnected(any());

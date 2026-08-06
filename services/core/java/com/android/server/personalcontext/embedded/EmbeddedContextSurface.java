@@ -16,7 +16,7 @@
 
 package com.android.server.personalcontext.embedded;
 
-import android.service.personalcontext.destination.EmbeddedDestinationSpec;
+import android.app.personalcontext.destination.EmbeddedDestinationSpec;
 import android.service.personalcontext.hint.ContextHint;
 
 import androidx.annotation.NonNull;

@@ -25,15 +25,16 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.Parcel;
 import android.os.PermissionEnforcer;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
+import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.hint.PublishedContextHintWrapper;
-import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.insight.interaction.InsightEvent;
@@ -103,8 +104,8 @@ public class ServiceClientRefinerLegacy
                 binder.getFilter(getParcelComponentId(), new IGetFilterCallback.Stub() {
                     @PermissionManuallyEnforced
                     @Override
-                    public void updateFilter(HintFilter filter) {
-                        mFilter = filter;
+                    public void updateFilter(android.app.personalcontext.hint.HintFilter filter) {
+                        mFilter = HintConversionUtils.toService(filter);
                     }
                 }, opCallback);
             } catch (RemoteException e) {
@@ -162,22 +163,39 @@ public class ServiceClientRefinerLegacy
                     @SuppressWarnings("MissingEnforcePermissionHelper")
                     @EnforcePermission(android.Manifest.permission.PERSONAL_CONTEXT_PUBLISH_HINTS)
                     @Override
-                    public void onHintsRefined(List<ContextHintWrapper> hints) {
-                        enforcePermissions(getCallingPid(), getCallingUid(),
+                    public void onHintsRefined(
+                            List<android.app.personalcontext.hint.ContextHintWrapper> hints) {
+                        enforcePermissions(
+                                getCallingPid(),
+                                getCallingUid(),
                                 AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
 
-                        callback.accept(ContextHintWrapper.unwrapInto(hints, new HashSet<>()));
+                        callback.accept(
+                                ContextHintWrapper.unwrapInto(
+                                        HintConversionUtils.toServiceList(hints), new HashSet<>()));
                     }
 
                     @PermissionManuallyEnforced
                     @Override
-                    public void onUnderstood(List<ContextInsightWrapper> insights) {
-                        enforcePermissions(getCallingPid(), getCallingUid(),
+                    public void onUnderstood(
+                            List<android.app.personalcontext.insight.ContextInsightWrapper>
+                                    insights) {
+                        enforcePermissions(
+                                getCallingPid(),
+                                getCallingUid(),
                                 AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION);
 
-                        insightCallback.accept(
-                                getComponentId(),
-                                ContextInsightWrapper.unwrapInto(insights, new HashSet<>()));
+                        Set<android.app.personalcontext.insight.ContextInsight> appInsights =
+                                android.app.personalcontext.insight.ContextInsightWrapper
+                                        .unwrapInto(insights, new HashSet<>());
+                        Set<android.service.personalcontext.insight.ContextInsight>
+                                serviceInsights = new HashSet<>();
+                        for (android.app.personalcontext.insight.ContextInsight appInsight :
+                                appInsights) {
+                            serviceInsights.add(HintConversionUtils.toService(appInsight));
+                        }
+
+                        insightCallback.accept(getComponentId(), serviceInsights);
                     }
                 };
 
@@ -186,7 +204,11 @@ public class ServiceClientRefinerLegacy
 
         runWithScopedBinder((binder, opCallback) -> {
             try {
-                binder.refine(getParcelComponentId(), hints, refinerCallback, opCallback);
+                binder.refine(
+                        getParcelComponentId(),
+                        HintConversionUtils.toAppPublishedList(hints),
+                        refinerCallback,
+                        opCallback);
             } catch (RemoteException e) {
                 Slog.w(TAG, this + " refine() failed", e);
                 callback.accept(Collections.emptySet());
@@ -196,26 +218,52 @@ public class ServiceClientRefinerLegacy
 
     @Override
     public void handleEvent(@NonNull String packageName, @NonNull InsightEvent event) {
-        runWithScopedBinder((binder, opCallback) -> {
-            try {
-                binder.handleEvent(getParcelComponentId(), packageName, event, opCallback);
-            } catch (RemoteException e) {
-                Slog.w(TAG, this + " handleEvent() failed", e);
-            }
-        });
+        runWithScopedBinder(
+                (binder, opCallback) -> {
+                    try {
+                        Parcel parcel = Parcel.obtain();
+                        android.app.personalcontext.insight.interaction.InsightEvent appEvent;
+                        try {
+                            event.writeToParcel(parcel, 0);
+                            parcel.setDataPosition(0);
+                            appEvent =
+                                    android.app.personalcontext.insight.interaction.InsightEvent
+                                            .CREATOR
+                                            .createFromParcel(parcel);
+                        } finally {
+                            parcel.recycle();
+                        }
+                        binder.handleEvent(
+                                getParcelComponentId(), packageName, appEvent, opCallback);
+                    } catch (RemoteException e) {
+                        Slog.w(TAG, this + " handleEvent() failed", e);
+                    }
+                });
     }
 
     @Override
     public void handleFeedback(PublishedContextInsight insight, Bundle feedback) {
-        runWithScopedBinder((binder, opCallback) -> {
-            try {
-                binder.handleFeedback(getParcelComponentId(),
-                        new PublishedContextInsightWrapper(insight),
-                        feedback,
-                        opCallback);
-            } catch (RemoteException e) {
-                Slog.w(TAG, this + " handleFeedback() failed", e);
-            }
-        });
+        runWithScopedBinder(
+                (binder, opCallback) -> {
+                    try {
+                        android.os.Parcel parcel = android.os.Parcel.obtain();
+                        android.app.personalcontext.insight.PublishedContextInsightWrapper
+                                appWrapper;
+                        try {
+                            new PublishedContextInsightWrapper(insight).writeToParcel(parcel, 0);
+                            parcel.setDataPosition(0);
+                            appWrapper =
+                                    android.app.personalcontext.insight
+                                            .PublishedContextInsightWrapper.CREATOR
+                                            .createFromParcel(parcel);
+                        } finally {
+                            parcel.recycle();
+                        }
+                        binder.handleFeedback(
+                                getParcelComponentId(), appWrapper, feedback, opCallback);
+                    } catch (RemoteException e) {
+                        Slog.w(TAG, this + " handleFeedback() failed", e);
+                    }
+                });
     }
 }

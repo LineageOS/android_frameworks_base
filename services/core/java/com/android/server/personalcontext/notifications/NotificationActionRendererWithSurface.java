@@ -18,10 +18,10 @@ package com.android.server.personalcontext.notifications;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.Notification;
+import android.app.personalcontext.destination.NotificationDestinationSpec;
 import android.os.Bundle;
 import android.service.notification.Adjustment;
 import android.service.notification.StatusBarNotification;
-import android.service.personalcontext.destination.NotificationDestinationSpec;
 import android.service.personalcontext.insight.ActionableInsight;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.DisplayInsight;
@@ -88,7 +88,8 @@ public class NotificationActionRendererWithSurface implements Renderer {
             return;
         }
 
-        if (!NotificationDestinationSpec.INSTANCE.validate(insight)) {
+        if (!NotificationDestinationSpec.INSTANCE.validate(
+                android.service.personalcontext.insight.InsightConversionUtils.toApp(insight))) {
             Slog.e(TAG, "Insight does not match expected structure: " + insight);
             return;
         }

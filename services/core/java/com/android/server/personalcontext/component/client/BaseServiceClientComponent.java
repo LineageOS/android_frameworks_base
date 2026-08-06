@@ -15,11 +15,11 @@
  */
 
 package com.android.server.personalcontext.component.client;
-
 import static android.service.personalcontext.Flags.debounceComponentServiceUnbind;
 
 import android.annotation.Hide;
 import android.annotation.RequiresNoPermission;
+import android.app.personalcontext.IOpCallback;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -34,7 +34,6 @@ import android.os.Trace;
 import android.os.UserHandle;
 import android.permission.PermissionManager;
 import android.service.personalcontext.Flags;
-import android.service.personalcontext.IOpCallback;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
@@ -50,7 +49,6 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
-
 /**
  * Base class for component service clients.
  *

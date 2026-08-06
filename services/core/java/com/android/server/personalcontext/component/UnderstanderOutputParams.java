@@ -20,7 +20,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.PendingIntent;
-import android.service.personalcontext.destination.ContextDestination;
+import android.app.personalcontext.destination.ContextDestination;
 import android.service.personalcontext.embedded.IInsightVisualizer;
 import android.service.personalcontext.insight.ContextInsight;
 

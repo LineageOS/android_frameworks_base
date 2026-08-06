@@ -17,10 +17,10 @@
 package com.android.systemui.personalcontext
 
 import android.app.Service
+import android.app.personalcontext.builtin.IScreenWhisperBridge
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.IBinder
-import android.service.personalcontext.builtin.IScreenWhisperBridge
 import android.service.personalcontext.insight.ActionableInsight
 import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.insight.ContextInsightWrapper
@@ -63,17 +63,27 @@ constructor(
     private val binder =
         object : IScreenWhisperBridge.Stub() {
             override fun showRemoteAutofill(
-                insight: ContextInsightWrapper,
+                insight: android.app.personalcontext.insight.ContextInsightWrapper,
                 autofillId: AutofillId,
                 activityToken: IBinder,
                 taskId: Int,
             ) {
-                val details = extractDetails(insight.contextInsight) ?: return
+                val serviceInsight =
+                    android.service.personalcontext.hint.HintConversionUtils.toService(
+                        insight.contextInsight
+                    ) ?: return
+                val details = extractDetails(serviceInsight) ?: return
                 publishToAgentIcon(details)
             }
 
-            override fun showWhisper(insight: ContextInsightWrapper) {
-                val details = extractDetails(insight.contextInsight) ?: return
+            override fun showWhisper(
+                insight: android.app.personalcontext.insight.ContextInsightWrapper
+            ) {
+                val serviceInsight =
+                    android.service.personalcontext.hint.HintConversionUtils.toService(
+                        insight.contextInsight
+                    ) ?: return
+                val details = extractDetails(serviceInsight) ?: return
                 publishToAgentIcon(details)
             }
 

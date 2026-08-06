@@ -52,7 +52,9 @@ public final class InsightReferenceHint extends ContextHint {
         this(new ConstructorParams.Builder().build(), insight.getInsightId());
     }
 
-    private InsightReferenceHint(ConstructorParams baseParams, UUID insightId) {
+    /** Public to aid in conversions between service and app package types. */
+    @Hide
+    public InsightReferenceHint(ConstructorParams baseParams, UUID insightId) {
         super(baseParams);
 
         mInsightId = insightId;

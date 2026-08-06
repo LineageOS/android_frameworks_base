@@ -20,17 +20,15 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.app.PendingIntent;
+import android.app.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.embedded.InsightVisualizerSession;
-import android.service.personalcontext.insight.ContextInsight;
 import android.util.SparseArray;
 
 /** Result data for {@link ContextUnderstanderService#onUnderstand}. */
-@SystemApi
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class UnderstandResult {
     private final UnderstandRequest mRequest;

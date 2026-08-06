@@ -99,7 +99,8 @@ public final class UserInputText implements Parcelable {
     @FieldType private final int mFieldType;
     @UserInputTextSource private final int mUserInputTextSource;
 
-    private UserInputText(
+    @Hide
+    public UserInputText(
             @NonNull String text,
             @NonNull Rect viewNodeBoundingBox,
             @FieldType int fieldType,

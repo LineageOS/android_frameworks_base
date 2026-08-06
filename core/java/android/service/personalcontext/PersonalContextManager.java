@@ -34,6 +34,8 @@ import android.annotation.SystemService;
 import android.annotation.TestApi;
 import android.annotation.UserHandleAware;
 import android.app.assist.ActivityId;
+import android.app.personalcontext.understander.FeedbackRequest;
+import android.app.personalcontext.understander.RegistrationResponse;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -50,6 +52,7 @@ import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.embedded.InsightVisualizerSession;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
+import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
@@ -58,8 +61,6 @@ import android.service.personalcontext.insight.PromptResponse;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.insight.interaction.ReturnHintReport;
-import android.service.personalcontext.understander.FeedbackRequest;
-import android.service.personalcontext.understander.RegistrationResponse;
 import android.util.Log;
 import android.view.autofill.AutofillId;
 
@@ -226,7 +227,7 @@ public final class PersonalContextManager {
 
     /**
      * The name of the extra passed to an activity that contains a
-     * {@link android.service.personalcontext.understander.RegistrationRequest} to reference
+     * {@link android.app.personalcontext.understander.RegistrationRequest} to reference
      * in responding the registration intro step.
      */
     @SystemApi
@@ -827,12 +828,19 @@ public final class PersonalContextManager {
             @NonNull List<ContextHint> hints,
             @Nullable List<RenderToken> renderTokens,
             @Nullable List<ContextHint> attributionHints) {
+        List<android.app.personalcontext.RenderToken> appRenderTokens = null;
+        if (renderTokens != null) {
+            appRenderTokens = new ArrayList<>();
+            for (RenderToken token : renderTokens) {
+                appRenderTokens.add(RenderToken.toApp(token));
+            }
+        }
         try {
             mService.publishTriggeringHint(
                     mMetadata,
-                    ContextHintWrapper.wrapList(hints),
-                    renderTokens,
-                    ContextHintWrapper.wrapList(attributionHints));
+                    HintConversionUtils.toAppList(ContextHintWrapper.wrapList(hints)),
+                    appRenderTokens,
+                    HintConversionUtils.toAppList(ContextHintWrapper.wrapList(attributionHints)));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -867,7 +875,7 @@ public final class PersonalContextManager {
         try {
             mService.publishRemoteAutofillHint(
                     mMetadata,
-                    new ContextHintWrapper(hint),
+                    HintConversionUtils.toApp(new ContextHintWrapper(hint)),
                     autofillId,
                     activityId.getToken(),
                     activityId.getTaskId());
@@ -968,11 +976,13 @@ public final class PersonalContextManager {
     public PublishedContextHint preparePublishedHint(
             @NonNull ContextHint hint, @Nullable List<ContextHint> attributionHints) {
         try {
-            return mService.signHint(
+            android.app.personalcontext.hint.PublishedContextHintWrapper signed =
+                    mService.signHint(
                             mMetadata,
-                            new ContextHintWrapper(hint),
-                            ContextHintWrapper.wrapList(attributionHints))
-                    .getPublishedContextHint();
+                            HintConversionUtils.toApp(new ContextHintWrapper(hint)),
+                            HintConversionUtils.toAppList(
+                                    ContextHintWrapper.wrapList(attributionHints)));
+            return HintConversionUtils.toService(signed.getPublishedContextHint());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -982,8 +992,6 @@ public final class PersonalContextManager {
      * Registers a client to receive embedded surfaces.
      *
      * @param clientInfo the {@link InsightSurfaceClientInfo} object for the client
-     * @param hints a list of {@link ContextHint}s from the client used to trigger a new refiner
-     *              workflow
      */
     @Hide
     @UserHandleAware(
@@ -1023,7 +1031,7 @@ public final class PersonalContextManager {
     @NonNull
     public Token mintToken() {
         try {
-            return mService.mintToken();
+            return Token.toService(mService.mintToken());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1042,7 +1050,7 @@ public final class PersonalContextManager {
         try {
             mService.publishInsightSurfaceHints(
                     mMetadata,
-                    ContextHintWrapper.wrapList(hints),
+                    HintConversionUtils.toAppList(ContextHintWrapper.wrapList(hints)),
                     clientInfo);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();

@@ -20,7 +20,7 @@ import android.os.ResultReceiver;
 import android.service.personalcontext.embedded.IVisualizationResult;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.insight.ContextInsightWrapper;
-import android.service.personalcontext.IOpCallback;
+import android.app.personalcontext.IOpCallback;
 import android.view.SurfaceControlViewHost;
 
 /**

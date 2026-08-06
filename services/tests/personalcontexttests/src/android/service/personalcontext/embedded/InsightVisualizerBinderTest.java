@@ -22,13 +22,13 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.personalcontext.testutil.FakeExecutor;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.RemoteException;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
-import android.service.personalcontext.testutil.FakeExecutor;
 import android.view.View;
 import android.widget.RemoteViews;
 

@@ -53,8 +53,9 @@ public final class InsightCollection extends ContextInsight implements Iterable<
 
     private final List<ContextInsight> mInsights;
 
-    /** Private constructor. Used by the builder. */
-    private InsightCollection(
+    /** Constructor to facilitate conversion between app and service counterparts. */
+    @Hide
+    InsightCollection(
             @NonNull ContextInsight.ConstructorParams baseParams,
             @NonNull Collection<ContextInsight> insights) {
         super(baseParams);

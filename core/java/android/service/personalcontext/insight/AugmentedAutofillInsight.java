@@ -19,6 +19,7 @@ package android.service.personalcontext.insight;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Bundle;
@@ -67,7 +68,9 @@ public final class AugmentedAutofillInsight extends ContextInsight {
                         AugmentedAutofillOptionInsight.class));
     }
 
-    private AugmentedAutofillInsight(
+    /** Constructor to facilitate conversion between app and service counterparts. */
+    @Hide
+    AugmentedAutofillInsight(
             @NonNull ConstructorParams baseParams,
             @NonNull List<AugmentedAutofillOptionInsight> insights) {
         super(baseParams);

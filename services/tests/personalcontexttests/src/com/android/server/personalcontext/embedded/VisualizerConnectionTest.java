@@ -295,7 +295,7 @@ public class VisualizerConnectionTest {
         verify(mVisualizer).createVisualizationForClient(
                 argThat(wrapper -> wrapper.getContextInsight() == insight),
                 any(),
-                eq(renderToken),
+                eq(RenderToken.toApp(renderToken)),
                 resultCaptor.capture(),
                 any());
         resultCaptor.getValue().onResult(shouldSucceed);
