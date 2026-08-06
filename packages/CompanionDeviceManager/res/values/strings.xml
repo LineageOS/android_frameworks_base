@@ -29,13 +29,13 @@
     <string name="message_discovery_hard_timeout">No devices found. Please try again later.</string>
 
     <!-- The discovery method name for Bluetooth [CHAR LIMIT=30] -->
-    <string name="discovery_bluetooth">Bluetooth</string>
+    <string name="discovery_bluetooth">Bluetooth and Location</string>
 
     <!-- The discovery method name for Wi-Fi [CHAR LIMIT=30] -->
-    <string name="discovery_wifi">Wi-Fi</string>
+    <string name="discovery_wifi">Wi-Fi and Location</string>
 
     <!-- The discovery method name for both Bluetooth and Wi-Fi [CHAR LIMIT=50] -->
-    <string name="discovery_mixed">Bluetooth and Wi-Fi</string>
+    <string name="discovery_mixed">Bluetooth, Wi-Fi, and Location</string>
 
     <!-- ================= DEVICE_PROFILE_WATCH and null profile ================= -->
 
