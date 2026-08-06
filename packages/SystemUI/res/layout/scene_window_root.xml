@@ -25,8 +25,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
-    android:focusable="true"
-    android:focusedByDefault="true"
     android:defaultFocusHighlightEnabled="false"
     android:importantForAccessibility="no">
 

@@ -103,6 +103,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Brush
@@ -135,6 +136,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -441,7 +443,10 @@ private fun CardCarouselContent(
 
                         HorizontalCenteredHeroCarousel(
                             state = carouselState,
-                            modifier = Modifier.sysuiResTag(MediaRes.MEDIA_CAROUSEL),
+                            modifier =
+                                Modifier.sysuiResTag(MediaRes.MEDIA_CAROUSEL).focusProperties {
+                                    canFocus = false
+                                },
                             userScrollEnabled = isSwipingEnabled,
                             itemSpacing = currentItemSpacing,
                             minSmallItemWidth = currentSmallItemWidth,
@@ -807,10 +812,13 @@ private fun ContentScope.CardForeground(
                 fillHeight = fillHeight,
                 colorScheme = colorScheme,
                 modifier =
-                    Modifier.layoutId(Media.LayoutId.CardForeground).graphicsLayer {
-                        compositingStrategy = CompositingStrategy.ModulateAlpha
-                        alpha = 1f - gutsAlphaAnimatable.value
-                    },
+                    Modifier.layoutId(Media.LayoutId.CardForeground)
+                        .focusProperties { canFocus = !isGutsVisible }
+                        .semantics { if (isGutsVisible) hideFromAccessibility() }
+                        .graphicsLayer {
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                            alpha = 1f - gutsAlphaAnimatable.value
+                        },
                 cornerShape = cornerShape,
             )
 
@@ -818,10 +826,13 @@ private fun ContentScope.CardForeground(
                 viewModel = viewModel.guts,
                 colorScheme = colorScheme,
                 modifier =
-                    Modifier.layoutId(Media.LayoutId.CardGuts).graphicsLayer {
-                        compositingStrategy = CompositingStrategy.ModulateAlpha
-                        alpha = gutsAlphaAnimatable.value
-                    },
+                    Modifier.layoutId(Media.LayoutId.CardGuts)
+                        .focusProperties { canFocus = isGutsVisible }
+                        .semantics { if (!isGutsVisible) hideFromAccessibility() }
+                        .graphicsLayer {
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                            alpha = gutsAlphaAnimatable.value
+                        },
             )
         },
         modifier = modifier,
@@ -2089,6 +2100,8 @@ private fun RevealedContent(
                         .layoutId(Media.LayoutId.CardRevealedContent)
                         .size(48.dp)
                         .padding(12.dp)
+                        .focusProperties { canFocus = revealAmount() != 0f }
+                        .semantics { if (revealAmount() == 0f) hideFromAccessibility() }
                         .clickable { viewModel.onClick() },
                 tint = MaterialTheme.colorScheme.onSurface,
             )
