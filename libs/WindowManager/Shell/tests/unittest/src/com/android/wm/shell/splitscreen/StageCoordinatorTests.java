@@ -111,7 +111,7 @@ import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.TestRunningTaskInfoBuilder;
 import com.android.wm.shell.TestShellExecutor;
-import com.android.wm.shell.bubbles.BubbleController;
+import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayImeController;
 import com.android.wm.shell.common.DisplayInsetsController;
@@ -191,7 +191,7 @@ public class StageCoordinatorTests extends ShellTestCase {
     @Mock
     private DesktopRepository mDesktopRepository;
     @Mock
-    private BubbleController mBubbleController;
+    private BubbleHelper mBubbleHelper;
     private FakeDesktopState mDesktopState;
     private IActivityTaskManager mIActivityTaskManager;
 
@@ -248,7 +248,7 @@ public class StageCoordinatorTests extends ShellTestCase {
                 Optional.of(mDesktopUserRepositories),
                 mRootTDAOrganizer,
                 mRootDisplayAreaOrganizer, mDesktopState, mIActivityTaskManager, mMSDLPlayer,
-                Optional.of(mBubbleController), Optional.empty()));
+                Optional.of(mBubbleHelper), Optional.empty()));
         mSplitScreenTransitions = spy(mStageCoordinator.getSplitTransitions());
         mSplitScreenListener = mock(SplitScreenListener.class);
         mStageCoordinator.setSplitTransitions(mSplitScreenTransitions);
@@ -272,7 +272,7 @@ public class StageCoordinatorTests extends ShellTestCase {
         when(mSplitLayout.applyTaskChanges(any(), any(), any())).thenReturn(true);
         when(mSplitLayout.getDividerLeash()).thenReturn(mDividerLeash);
 
-        when(mBubbleController.hasBubbles()).thenReturn(false);
+        when(mBubbleHelper.hasBubbles()).thenReturn(false);
 
         mSplitRootTaskInfo = new TestRunningTaskInfoBuilder("splitRootTaskInfo").build();
         mRootLeash = new SurfaceControl.Builder().setName("splitRoot").build();
@@ -799,7 +799,7 @@ public class StageCoordinatorTests extends ShellTestCase {
 
     @Test
     public void updateActivityOptions_withBubbles_setsLaunchBounds() {
-        when(mBubbleController.hasBubbles()).thenReturn(true);
+        when(mBubbleHelper.hasBubbles()).thenReturn(true);
         Bundle bundle = new Bundle();
 
         mStageCoordinator.updateActivityOptions(bundle, SPLIT_POSITION_TOP_OR_LEFT);
@@ -810,7 +810,7 @@ public class StageCoordinatorTests extends ShellTestCase {
 
     @Test
     public void updateActivityOptions_noBubbles_doesNotSetLaunchBounds() {
-        when(mBubbleController.hasBubbles()).thenReturn(false);
+        when(mBubbleHelper.hasBubbles()).thenReturn(false);
         Bundle bundle = new Bundle();
 
         mStageCoordinator.updateActivityOptions(bundle, SPLIT_POSITION_TOP_OR_LEFT);

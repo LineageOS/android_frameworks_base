@@ -60,4 +60,6 @@ open class FakeBubbleHelper : BubbleHelper {
     override fun containsBubbleSwitch(info: TransitionInfo): Boolean {
         return false
     }
+
+    override fun hasBubbles() = false
 }

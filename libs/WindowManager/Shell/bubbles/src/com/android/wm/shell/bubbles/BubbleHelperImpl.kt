@@ -91,4 +91,6 @@ constructor(private val bubbleRootTask: BubbleRootTask, private val bubbleData: 
 
     override fun containsBubbleSwitch(info: TransitionInfo): Boolean =
         getEnterBubbleTask(info) != null && getClosingBubbleTask(info) != null
+
+    override fun hasBubbles() = bubbleData.hasBubbles()
 }
