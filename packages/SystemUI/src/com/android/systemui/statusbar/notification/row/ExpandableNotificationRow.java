@@ -5409,14 +5409,21 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     @Override
     protected boolean usesTransparentBackground() {
-        // Row background should be opaque when it's displayed as a heads-up notification or
-        // displayed on keyguard.
-        // Also, for an unpinned HUN on the unlocked shade, the row bg should be transparent.
-        return super.usesTransparentBackground()
-                && !(mustStayOnScreen() && (!mOnKeyguard
-                    || !isLockscreenBlurForNotificationsEnabled()))
-                && !(isChildInGroup() && !mNotificationParent.usesTransparentBackground())
-                && !mHeadsupDisappearRunning;
+        // If the parent check determines that the background is opaque, it should be opaque.
+        if (!super.usesTransparentBackground()) {
+            return false;
+        }
+        // If it's a HUN unlocked, or lockscreen with face auth bypass, it should be opaque.
+        if (mustStayOnScreen() && (!isLockscreenBlurForNotificationsEnabled() || !mOnKeyguard
+                || mBypassController.isBypassEnabled())) {
+            return false;
+        }
+        // If it's a child notification, and its parent is opaque, it should be opaque.
+        if (isChildInGroup() && !mNotificationParent.usesTransparentBackground()) {
+            return false;
+        }
+        // If it's a HUN running disappearing animation, it should be opaque.
+        return !mHeadsupDisappearRunning;
     }
 
     /** Reason for notification expansion change. */
