@@ -32,6 +32,8 @@ import static android.view.Display.HdrCapabilities.HDR_TYPE_HDR10;
 
 import static com.android.server.display.TestUtilsKt.createSensor;
 import static com.android.server.display.TestUtilsKt.createSensorEvent;
+import static com.android.server.display.config.DisplayDeviceConfigTestUtilsKt.createDefaultRefreshRateData;
+import static com.android.server.display.config.DisplayDeviceConfigTestUtilsKt.createRefreshRateData;
 import static com.android.server.display.utils.TestUtilsKt.createLastValueAmbientFilter;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -44,7 +46,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -110,6 +111,7 @@ import com.android.server.testutils.FakeDeviceConfigInterface;
 import junitparams.JUnitParamsRunner;
 import junitparams.Parameters;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Rule;
@@ -124,6 +126,7 @@ import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
@@ -136,18 +139,12 @@ public class DisplayModeDirectorTest {
     @ClassRule
     public static final SetFlagsRule.ClassRule mClassRule = new SetFlagsRule.ClassRule();
     @Rule public final SetFlagsRule mSetFlagsRule = mClassRule.createSetFlagsRule();
-    private static final RefreshRateData EMPTY_REFRESH_RATE_DATA = new RefreshRateData(
-            new RefreshRateData.DefaultData(
-                    /* refreshRate= */ 0,
-                    /* peakRefreshRate= */ 0,
-                    /* refreshRateInHbmHdr= */ 0,
-                    /* refreshRateInHbmSunlight= */ 0,
-                    /* workDurations= */ null),
-            new RefreshRateData.LowPowerData(
-                    /* supportedModes= */ List.of(),
-                    /* workDurations= */ null),
-            new RefreshRateData.BlockingZoneData(
-                    /* supportedModes= */ List.of()));
+    private static final RefreshRateData EMPTY_REFRESH_RATE_DATA = createRefreshRateData(
+            createDefaultRefreshRateData(/* defaultRefreshRate= */ 0,
+                    /* defaultPeakRefreshRate= */ 0,
+                    /* defaultLowBlockingZoneRefreshRate= */ 0,
+                    /* defaultHighBlockingZoneRefreshRate= */ 0,
+                    /* workDurations= */ null));
 
     public static Collection<Object[]> getAppRequestedSizeTestCases() {
         var appRequestedSizeTestCases = Arrays.asList(new Object[][] {
@@ -330,6 +327,11 @@ public class DisplayModeDirectorTest {
         mHandler = new Handler(Looper.getMainLooper());
         mInjector.setEnabledDisplays(Map.of(DISPLAY_ID, Display.TYPE_INTERNAL,
                 DISPLAY_ID_2, Display.TYPE_INTERNAL));
+    }
+
+    @After
+    public void tearDown() {
+        waitForIdleSync();
     }
 
     private DisplayModeDirector createDirectorFromRefreshRateArray(
@@ -3337,18 +3339,13 @@ public class DisplayModeDirectorTest {
 
         // Notify that the default display is updated, such that DisplayDeviceConfig has new values
         DisplayDeviceConfig displayDeviceConfig = mock(DisplayDeviceConfig.class);
-        RefreshRateData refreshRateData = new RefreshRateData(
-                new RefreshRateData.DefaultData(
+        RefreshRateData refreshRateData = createRefreshRateData(
+                createDefaultRefreshRateData(
                         /* refreshRate= */ 60,
                         /* peakRefreshRate= */ 65,
                         /* refreshRateInHbmHdr= */ 65,
                         /* refreshRateInHbmSunlight= */ 75,
-                        /* workDurations= */ null),
-                new RefreshRateData.LowPowerData(
-                        /* supportedModes= */ List.of(),
-                        /* workDurations= */ null),
-                new RefreshRateData.BlockingZoneData(
-                        /* supportedModes= */ List.of()));
+                        /* workDurations= */ null));
         List<IdleScreenRefreshRateTimeoutLuxThresholdPoint>
                 idleScreenRefreshRateTimeoutLuxThresholdPoints =
                 List.of(getIdleScreenRefreshRateTimeoutLuxThresholdPoint(0, 1500),
@@ -3776,14 +3773,15 @@ public class DisplayModeDirectorTest {
             boolean expectVote,
             boolean expectedAllowHdr) {
 
-        doReturn(isUserPreferredHdrModeAllowed).when(mInjector).isUserPreferredHdrModeAllowed();
+        mInjector.setUserPreferredHdrModeAllowed(isUserPreferredHdrModeAllowed);
 
         mInjector.setEnabledDisplays(Map.of(DISPLAY_ID, displayType));
 
         DisplayModeDirector director = createDirectorFromFpsRange(60, 90);
         director.start(createMockSensorManager());
+        waitForIdleSync();
 
-        doReturn(userPreference).when(mInjector).getUserPreferredHdrMode(DISPLAY_ID);
+        mInjector.setUserPreferredHdrMode(DISPLAY_ID, userPreference);
         director.setUserPreferredHdrMode(DISPLAY_ID, userPreference);
         waitForIdleSync();
 
@@ -3808,11 +3806,12 @@ public class DisplayModeDirectorTest {
 
         DisplayModeDirector director = createDirectorFromModeArray(modes, sdrMode);
         director.start(createMockSensorManager());
+        waitForIdleSync();
         assertThat(director.getDesiredDisplayModeSpecs(DISPLAY_ID).baseModeId).isEqualTo(0);
 
         // Set preference to SDR_ONLY
         int sdrOnly = HDR_PREFERENCE_SDR_ONLY;
-        doReturn(sdrOnly).when(mInjector).getUserPreferredHdrMode(DISPLAY_ID);
+        mInjector.setUserPreferredHdrMode(DISPLAY_ID, sdrOnly);
         director.setUserPreferredHdrMode(DISPLAY_ID, sdrOnly);
         waitForIdleSync();
 
@@ -3820,7 +3819,7 @@ public class DisplayModeDirectorTest {
 
         // Set preference to allow both HDR and SDR mode
         int allowHdrSdr = HDR_PREFERENCE_HDR_ALLOWED;
-        doReturn(allowHdrSdr).when(mInjector).getUserPreferredHdrMode(DISPLAY_ID);
+        mInjector.setUserPreferredHdrMode(DISPLAY_ID, allowHdrSdr);
         director.setUserPreferredHdrMode(DISPLAY_ID, allowHdrSdr);
         waitForIdleSync();
 
@@ -3839,6 +3838,7 @@ public class DisplayModeDirectorTest {
 
         DisplayModeDirector director = createDirectorFromModeArray(modes, hdrMode);
         director.start(createMockSensorManager());
+        waitForIdleSync();
 
         SparseArray<Vote> votes = new SparseArray<>();
         // Inject a vote that allows HDR
@@ -3867,14 +3867,8 @@ public class DisplayModeDirectorTest {
         WorkDuration workDurations = new WorkDuration(10500000,
                 16600000, 16600000);
         DisplayDeviceConfig ddcMock = mock(DisplayDeviceConfig.class);
-        RefreshRateData rrd = new RefreshRateData(
-                new RefreshRateData.DefaultData(60, 65, 65, 75,
-                        /* workDurations= */ workDurations),
-                new RefreshRateData.LowPowerData(
-                        /* supportedModes= */ List.of(),
-                        /* workDurations= */ null),
-                new RefreshRateData.BlockingZoneData(
-                        /* supportedModes= */ List.of()));
+        RefreshRateData rrd = createRefreshRateData(
+                createDefaultRefreshRateData(60, 65, 65, 75, workDurations));
         when(ddcMock.getRefreshRateData()).thenReturn(rrd);
         SparseArray<DisplayDeviceConfig> configs = new SparseArray<>();
         configs.put(DISPLAY_ID, ddcMock);
@@ -4224,6 +4218,8 @@ public class DisplayModeDirectorTest {
 
         private ContentObserver mPeakRefreshRateObserver;
         private ContentObserver mMinRefreshRateObserver;
+        private boolean mUserPreferredHdrModeAllowed = true;
+        private final Map<Integer, Integer> mUserPreferredHdrModes = new HashMap<>();
 
         FakesInjector() {
             this(null, null, null);
@@ -4251,6 +4247,14 @@ public class DisplayModeDirectorTest {
             mEnabledDisplays = mDisplays.values().stream()
                 .filter(display -> enabledDisplayTypes.containsKey(display.getDisplayId()))
                 .toArray(size -> new Display[size]);
+        }
+
+        void setUserPreferredHdrModeAllowed(boolean allowed) {
+            mUserPreferredHdrModeAllowed = allowed;
+        }
+
+        void setUserPreferredHdrMode(int displayId, int userPreferredHdrMode) {
+            mUserPreferredHdrModes.put(displayId, userPreferredHdrMode);
         }
 
         @NonNull
@@ -4316,7 +4320,7 @@ public class DisplayModeDirectorTest {
 
         @Override
         public int getUserPreferredHdrMode(int displayId) {
-            return HDR_PREFERENCE_HDR_ALLOWED;
+            return mUserPreferredHdrModes.getOrDefault(displayId, HDR_PREFERENCE_HDR_ALLOWED);
         }
 
         @Override
@@ -4335,7 +4339,7 @@ public class DisplayModeDirectorTest {
 
         @Override
         public boolean isUserPreferredHdrModeAllowed() {
-            return true;
+            return mUserPreferredHdrModeAllowed;
         }
 
         @Override

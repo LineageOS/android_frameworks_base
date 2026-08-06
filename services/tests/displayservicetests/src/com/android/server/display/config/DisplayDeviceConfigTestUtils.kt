@@ -36,28 +36,45 @@ fun createSensorData(
     return SensorData(type, name, minRefreshRate, maxRefreshRate, supportedModes)
 }
 
-fun createRefreshRateData(
+@JvmOverloads
+fun createDefaultRefreshRateData(
     refreshRate: Int = 60,
     peakRefreshRate: Int = 60,
     refreshRateInHbmHdr: Int = 60,
     refreshRateInHbmSunlight: Int = 60,
-    workDurations: WorkDuration? = null,
-    lowPowerSupportedModes: List<SupportedModeData> = emptyList(),
-    lowLightBlockingZoneSupportedModes: List<SupportedModeData> = emptyList(),
-    lowPowerWorkDurations: WorkDuration? = null
-): RefreshRateData {
-    return RefreshRateData(
-        RefreshRateData.DefaultData(
-            refreshRate, peakRefreshRate,
-            refreshRateInHbmHdr, refreshRateInHbmSunlight, workDurations
-        ),
-        RefreshRateData.LowPowerData(
-            lowPowerSupportedModes, lowPowerWorkDurations
-        ),
-        RefreshRateData.BlockingZoneData(
-            lowLightBlockingZoneSupportedModes
-        )
+    workDurations: WorkDuration? = null
+): RefreshRateData.DefaultData {
+    return RefreshRateData.DefaultData(
+        refreshRate,
+        peakRefreshRate,
+        refreshRateInHbmHdr,
+        refreshRateInHbmSunlight,
+        workDurations
     )
+}
+
+@JvmOverloads
+fun createLowPowerData(
+    supportedModes: List<SupportedModeData> = emptyList(),
+    workDurations: WorkDuration? = null
+): RefreshRateData.LowPowerData {
+    return RefreshRateData.LowPowerData(supportedModes, workDurations)
+}
+
+@JvmOverloads
+fun createBlockingZoneData(
+    supportedModes: List<SupportedModeData> = emptyList()
+): RefreshRateData.BlockingZoneData {
+    return RefreshRateData.BlockingZoneData(supportedModes)
+}
+
+@JvmOverloads
+fun createRefreshRateData(
+    defaultData: RefreshRateData.DefaultData = createDefaultRefreshRateData(),
+    lowPowerData: RefreshRateData.LowPowerData = createLowPowerData(),
+    lowerBlockingZone: RefreshRateData.BlockingZoneData = createBlockingZoneData()
+): RefreshRateData {
+    return RefreshRateData(defaultData, lowPowerData, lowerBlockingZone)
 }
 
 @JvmOverloads
