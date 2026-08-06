@@ -79,7 +79,6 @@
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"भाषा परिवर्तन गर्नुहोस्"</string>
     <string name="hdmi_cec_set_menu_language_decline" msgid="7650721096558646011">"अहिलेको भाषा राख्नुहोस्"</string>
     <string name="share_wifi_button_text" msgid="1285273973812029240">"Wi‑Fi सेयर गर्नुहोस्"</string>
-    <string name="add_network_button_text" msgid="4046392140897987570">"नेटवर्क हाल्नुहोस्"</string>
     <string name="wifi_debugging_title" msgid="7300007687492186076">"यस नेटवर्कमा वायरलेस डिबगिङ सेवा प्रयोग गर्न दिने हो?"</string>
     <string name="wifi_debugging_message" msgid="5461204211731802995">"नेटवर्कको नाम (SSID)\n<xliff:g id="SSID_0">%1$s</xliff:g>\n\nWi‑Fi ठेगाना (BSSID)\n<xliff:g id="BSSID_1">%2$s</xliff:g>"</string>
     <string name="wifi_debugging_always" msgid="2968383799517975155">"यस नेटवर्कमा सधैँ अनुमति दिनुहोस्"</string>
@@ -1082,7 +1081,7 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"<xliff:g id="TIME_AMOUNT">%1$s</xliff:g> का लागि स्नुज गरियो"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# घण्टा}=2{# घण्टा}other{# घण्टा}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# मिनेट}other{# मिनेट}}"</string>
-    <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"डिमोसन मेनु खोल्न"</string>
+    <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"डिमोसन मेनु खोल्नुहोस्"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"<xliff:g id="APP_NAME">%1$s</xliff:g> बाट प्राप्त हुने समयमै सम्पन्न गर्नु पर्ने कार्यसम्बन्धी नोटिफिकेसनहरू हाइलाइट गर्नुहोस्"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"ब्याट्री सेभर"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"<xliff:g id="NAME">%1$s</xliff:g> बटन"</string>
@@ -1519,6 +1518,8 @@
     <string name="controls_media_active_session" msgid="3146882316024153337">"हालको मिडिया सत्र लुकाउन मिल्दैन।"</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"लुकाउनुहोस्"</string>
     <string name="controls_media_settings_button" msgid="2655026936750090374">"मिडियासम्बन्धी सेटिङ"</string>
+    <!-- no translation found for controls_media_playing_item_description_no_artist (7818195975843677755) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="ARTIST_NAME">%2$s</xliff:g> को <xliff:g id="SONG_NAME">%1$s</xliff:g> बोलको गीत <xliff:g id="APP_LABEL">%3$s</xliff:g> मा बज्दै छ"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="TOTAL_TIME">%2$s</xliff:g> मध्ये <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> चलिरहेको छ"</string>
@@ -1555,6 +1556,10 @@
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"अज्ञात एप"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"कास्ट गर्न छाड्नुहोस्"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"अडियो आउटपुटका लागि उपलब्ध डिभाइसहरू।"</string>
+    <!-- no translation found for media_input_dialog_accessibility_title (3550797072128388384) -->
+    <skip />
+    <!-- no translation found for media_output_and_input_dialog_accessibility_title (5624231345766281467) -->
+    <skip />
     <string name="media_output_dialog_accessibility_seekbar" msgid="5332843993805568978">"भोल्युम"</string>
     <string name="media_output_dialog_volume_percentage" msgid="1613984910585111798">"<xliff:g id="PERCENTAGE">%1$d</xliff:g>%%"</string>
     <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"थप डिभाइसहरू हेर्न तपाईंले <xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g> लाई अनुमति दिनु पर्ने हुन सक्छ"</string>
@@ -1704,12 +1709,9 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"तपाईं एप लन्च गर्ने बढीमा %1$d वटा सर्टकट बनाउन सक्नुहुन्छ। तपाईं थप %2$d वटा सर्टकट बनाउन सक्नुहुन्छ।\nएप लन्च गर्ने हालको सर्टकट कन्फिगर गर्न वा हटाउन उक्त सर्टकटमा केही बेर थिच्नुहोस्।"</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"तपाईंले एप लन्च गर्ने जति वटा सर्टकट बनाउन मिल्ने हो त्यति वटा सर्टकट बनाइसक्नुभएको छ। कृपया सर्वप्रथम एप लन्च गर्ने हालको सर्टकट मेटाउनुहोस्।\nएप लन्च गर्ने हालको सर्टकट कन्फिगर गर्न वा हटाउन उक्त सर्टकटमा केही बेर थिच्नुहोस्।"</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"एप चयन गर्नुहोस्"</string>
-    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
-    <skip />
+    <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"सर्टकट मेटाउने हो?"</string>
+    <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"तपाईंले यो “%1$s” मेटाउन खोज्नुभएकै हो?"</string>
+    <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"तपाईंले यो सर्टकट मेटाउन खोज्नुभएकै हो?"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"इन्स्टल गरिएका नोट एपहरूले तपाईंलाई लक स्क्रिनबाटै आफ्ना हालका नोटहरू एक्सेस गर्न दिन सक्छन्"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"ठिक छ"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"लक स्क्रिनमा देखिने नोटहरू"</string>

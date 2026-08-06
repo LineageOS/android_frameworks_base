@@ -79,7 +79,6 @@
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"Ndrysho gjuhën"</string>
     <string name="hdmi_cec_set_menu_language_decline" msgid="7650721096558646011">"Mbaj gjuhën aktuale"</string>
     <string name="share_wifi_button_text" msgid="1285273973812029240">"Ndaj Wi‑Fi"</string>
-    <string name="add_network_button_text" msgid="4046392140897987570">"Shto rrjet"</string>
     <string name="wifi_debugging_title" msgid="7300007687492186076">"Të lejohet korrigjimi përmes Wi-Fi në këtë rrjet?"</string>
     <string name="wifi_debugging_message" msgid="5461204211731802995">"Emri i rrjetit (SSID)\n<xliff:g id="SSID_0">%1$s</xliff:g>\n\nAdresa Wi‑Fi (BSSID)\n<xliff:g id="BSSID_1">%2$s</xliff:g>"</string>
     <string name="wifi_debugging_always" msgid="2968383799517975155">"Lejo gjithmonë në këtë rrjet"</string>
@@ -1082,7 +1081,8 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"U shty për <xliff:g id="TIME_AMOUNT">%1$s</xliff:g>"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# orë}=2{# orë}other{# orë}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# minutë}other{# minuta}}"</string>
-    <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"për të hapur menynë e uljes në nivel"</string>
+    <!-- no translation found for notification_promoted_ongoing_long_click (3990917152060198541) -->
+    <skip />
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"Thekso njoftimet me kohë të kufizuar nga aplikacioni \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"Kursyesi i baterisë"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"Butoni <xliff:g id="NAME">%1$s</xliff:g>"</string>
@@ -1519,6 +1519,8 @@
     <string name="controls_media_active_session" msgid="3146882316024153337">"Seanca aktuale e medias nuk mund të fshihet."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"Fshih"</string>
     <string name="controls_media_settings_button" msgid="2655026936750090374">"Cilësimet e medias"</string>
+    <!-- no translation found for controls_media_playing_item_description_no_artist (7818195975843677755) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="SONG_NAME">%1$s</xliff:g> nga <xliff:g id="ARTIST_NAME">%2$s</xliff:g> po luhet nga <xliff:g id="APP_LABEL">%3$s</xliff:g>"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> nga <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> po ekzekutohet"</string>
@@ -1555,6 +1557,10 @@
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"Aplikacion i panjohur"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"Ndalo transmetimin"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"Pajisjet që ofrohen për daljen e audios."</string>
+    <!-- no translation found for media_input_dialog_accessibility_title (3550797072128388384) -->
+    <skip />
+    <!-- no translation found for media_output_and_input_dialog_accessibility_title (5624231345766281467) -->
+    <skip />
     <string name="media_output_dialog_accessibility_seekbar" msgid="5332843993805568978">"Volumi"</string>
     <string name="media_output_dialog_volume_percentage" msgid="1613984910585111798">"<xliff:g id="PERCENTAGE">%1$d</xliff:g>%%"</string>
     <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"Për të parë më shumë pajisje, mund të të duhet të japësh leje për <xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g>"</string>
@@ -1704,12 +1710,9 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"Mund të krijosh deri në %1$d shkurtore për nisjen e aplikacioneve. Mund të krijosh %2$d shkurtore më shumë.\nMbaj shtypur gjatë mbi një shkurtore ekzistuese për nisjen e aplikacionit për ta konfiguruar ose hequr."</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"Ke arritur kufirin maksimal prej %1$d shkurtoresh për nisjen e aplikacioneve. Fshi fillimisht një shkurtore ekzistuese për nisjen e aplikacionit.\nMbaj shtypur gjatë mbi një shkurtore ekzistuese për nisjen e aplikacionit për ta konfiguruar ose hequr."</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"Zgjidh aplikacionin"</string>
-    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
-    <skip />
+    <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"Të fshihet shkurtorja?"</string>
+    <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"E konfirmon që dëshiron ta fshish “%1$s”?"</string>
+    <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"E konfirmon që dëshiron ta fshish këtë shkurtore?"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"Aplikacionet e instaluara të shënimeve mund të lejojnë qasjen te shënimet e tua ekzistuese në ekranin e kyçjes"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"Në rregull"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"Shënimet në ekranin e kyçjes"</string>

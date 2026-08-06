@@ -79,7 +79,6 @@
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"ဘာသာစကားပြောင်းရန်"</string>
     <string name="hdmi_cec_set_menu_language_decline" msgid="7650721096558646011">"လက်ရှိဘာသာစကားဆက်သုံးရန်"</string>
     <string name="share_wifi_button_text" msgid="1285273973812029240">"Wi‑Fi မျှဝေရန်"</string>
-    <string name="add_network_button_text" msgid="4046392140897987570">"ကွန်ရက်ထည့်ရန်"</string>
     <string name="wifi_debugging_title" msgid="7300007687492186076">"ဤကွန်ရက်တွင် ကြိုးမဲ့ အမှားရှာပြင်ခြင်းကို ခွင့်ပြုမလား။"</string>
     <string name="wifi_debugging_message" msgid="5461204211731802995">"ကွန်ရက်အမည် (SSID)\n<xliff:g id="SSID_0">%1$s</xliff:g>\n\nWi‑Fi လိပ်စာ (BSSID)\n<xliff:g id="BSSID_1">%2$s</xliff:g>"</string>
     <string name="wifi_debugging_always" msgid="2968383799517975155">"ဤကွန်ရက်ကို အမြဲခွင့်ပြုပါ"</string>
@@ -1082,7 +1081,7 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"<xliff:g id="TIME_AMOUNT">%1$s</xliff:g> ဆိုင်းငံ့ရန်"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# နာရီ}=2{# နာရီ}other{# နာရီ}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# မိနစ်}other{# မိနစ်}}"</string>
-    <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"အဆင့်ချမီနူး ဖွင့်ရန်"</string>
+    <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"အဆင့်ချမီနူး ဖွင့်ရန်"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"<xliff:g id="APP_NAME">%1$s</xliff:g> ထံမှ အချိန်နှင့်အမျှ အရေးပါသော အကြောင်းကြားချက်များကို မြင်သာအောင်လုပ်သည်"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"ဘက်ထရီ အားထိန်း"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"ခလုတ် <xliff:g id="NAME">%1$s</xliff:g>"</string>
@@ -1134,7 +1133,7 @@
     <string name="group_system_access_notification_shade" msgid="1619028907006553677">"အကြောင်းကြားချက်များ ကြည့်ရန်"</string>
     <string name="group_system_access_quick_settings_panel" msgid="1844771096582064926">"အမြန်ဆက်တင်များ ကြည့်ရန်"</string>
     <string name="group_system_full_screenshot" msgid="5742204844232667785">"ဖန်သားပြင်ပုံ ရိုက်ရန်"</string>
-    <string name="group_system_partial_screenshot" msgid="2114314797127648010">"ဖန်သားပြင်ပုံ တစ်စိတ်တစ်ပိုင်းရိုက်ခြင်း"</string>
+    <string name="group_system_partial_screenshot" msgid="2114314797127648010">"ဖန်သားပြင်ပုံ တစ်စိတ်တစ်ပိုင်းရိုက်ရန်"</string>
     <string name="group_system_access_system_app_shortcuts" msgid="8562482996626694026">"ဖြတ်လမ်းများ ပြရန်"</string>
     <string name="group_system_go_back" msgid="2730322046244918816">"ပြန်သွားရန်"</string>
     <string name="group_system_access_home_screen" msgid="4130366993484706483">"ပင်မစာမျက်နှာသို့သွားရန်"</string>
@@ -1519,6 +1518,8 @@
     <string name="controls_media_active_session" msgid="3146882316024153337">"လက်ရှိ မီဒီယာစက်ရှင်ကို ဝှက်၍မရပါ။"</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"ဖျောက်ထားမည်"</string>
     <string name="controls_media_settings_button" msgid="2655026936750090374">"မီဒီယာဆက်တင်များ"</string>
+    <!-- no translation found for controls_media_playing_item_description_no_artist (7818195975843677755) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="ARTIST_NAME">%2$s</xliff:g> ၏ <xliff:g id="SONG_NAME">%1$s</xliff:g> ကို <xliff:g id="APP_LABEL">%3$s</xliff:g> တွင် ဖွင့်ထားသည်"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="TOTAL_TIME">%2$s</xliff:g> အနက် <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> လုပ်ဆောင်နေသည်"</string>
@@ -1555,6 +1556,10 @@
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"အမည်မသိ အက်ပ်"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"ကာစ် ရပ်ရန်"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"အသံအထွက်အတွက် ရရှိနိုင်သောစက်များ။"</string>
+    <!-- no translation found for media_input_dialog_accessibility_title (3550797072128388384) -->
+    <skip />
+    <!-- no translation found for media_output_and_input_dialog_accessibility_title (5624231345766281467) -->
+    <skip />
     <string name="media_output_dialog_accessibility_seekbar" msgid="5332843993805568978">"အသံအတိုးအကျယ်"</string>
     <string name="media_output_dialog_volume_percentage" msgid="1613984910585111798">"<xliff:g id="PERCENTAGE">%1$d</xliff:g>%%"</string>
     <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"နောက်ထပ်စက်များ မြင်ရရန် <xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g> ကို ခွင့်ပြုချက်များ ပေးရမည်"</string>
@@ -1704,12 +1709,9 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"အက်ပ်စတင်ခြင်း ဖြတ်လမ်းလင့်ခ် %1$d ခုအထိ ပြုလုပ်နိုင်သည်။ နောက်ထပ် ဖြတ်လမ်းလင့်ခ် %2$d ခု ပြုလုပ်နိုင်သည်။\nစီစဉ်သတ်မှတ်ရန် (သို့) ဖယ်ရှားရန် ရှိပြီးသား အက်ပ်စတင်ခြင်း ဖြတ်လမ်းလင့်ခ်ကို ကြာကြာနှိပ်ပါ။"</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"အက်ပ်စတင်ခြင်း ဖြတ်လမ်းလင့်ခ် အများဆုံးကန့်သတ်ချက် %1$d ခု ပြည့်သွားပါပြီ။ ရှိပြီးသား အက်ပ်စတင်ခြင်း ဖြတ်လမ်းလင့်ခ်ကို ဦးစွာဖျက်ပါ။\nစီစဉ်သတ်မှတ်ရန် (သို့) ဖယ်ရှားရန် ရှိပြီးသား အက်ပ်စတင်ခြင်း ဖြတ်လမ်းလင့်ခ်ကို ကြာကြာနှိပ်ပါ။"</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"အက်ပ်ရွေးရန်"</string>
-    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
-    <skip />
+    <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"ဖြတ်လမ်းကို ဖျက်မလား"</string>
+    <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"“%1$s” ကို ဖျက်လိုသည်မှာ သေချာပါသလား"</string>
+    <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"ဤဖြတ်လမ်းကို ဖျက်လိုသည်မှာ သေချာပါသလား"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"ထည့်သွင်းထားသော မှတ်စုအက်ပ်များသည် လော့ခ်စခရင်ရှိ သင်၏လက်ရှိမှတ်စုများကို သုံးခွင့်ပြုနိုင်သည်"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"OK"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"လော့ခ်စခရင်ရှိ မှတ်စုများ"</string>
@@ -1994,7 +1996,7 @@
     <string name="floating_menu_more_options_label" msgid="7859269790323628599">"နောက်ထပ် ရွေးစရာများ"</string>
     <string name="dream_setup_title" msgid="7996530071414508238">"စခရင်နားချိန်ပုံ သတ်မှတ်ရန်"</string>
     <string name="dream_setup_button_not_now" msgid="8028385323668620805">"ယခုမလုပ်ပါ"</string>
-    <string name="dream_setup_button_setup" msgid="4755361016017554826">"စနစ်ထည့်သွင်းရန်"</string>
+    <string name="dream_setup_button_setup" msgid="4755361016017554826">"သတ်မှတ်ရန်"</string>
     <string name="ace_attribution_dialog_settings_label" msgid="8898211593287114433">"ဆက်တင်များ"</string>
     <string name="ace_attribution_dialog_title" msgid="5236154464063969824">"Magic Cue အကြံပြုချက်များ"</string>
     <string name="ace_attribution_dialog_description" msgid="1431906058759687758">"ဤအကြံပြုချက်တွင် ထည့်သွင်းစဉ်းစားထားသော ဖိုင်များ"</string>

@@ -79,7 +79,6 @@
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"שינוי שפה"</string>
     <string name="hdmi_cec_set_menu_language_decline" msgid="7650721096558646011">"השארת השפה הנוכחית"</string>
     <string name="share_wifi_button_text" msgid="1285273973812029240">"‏שיתוף Wi‑Fi"</string>
-    <string name="add_network_button_text" msgid="4046392140897987570">"הוספת רשת"</string>
     <string name="wifi_debugging_title" msgid="7300007687492186076">"לאשר ניפוי באגים אלחוטי ברשת הזו?"</string>
     <string name="wifi_debugging_message" msgid="5461204211731802995">"‏שם הרשת (SSID)\n<xliff:g id="SSID_0">%1$s</xliff:g>\n\nכתובת Wi‑Fi‏ (BSSID)\n<xliff:g id="BSSID_1">%2$s</xliff:g>"</string>
     <string name="wifi_debugging_always" msgid="2968383799517975155">"לאשר תמיד ברשת הזו"</string>
@@ -1082,7 +1081,8 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"נדחה לטיפול בעוד <xliff:g id="TIME_AMOUNT">%1$s</xliff:g>"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{שעה}=2{שעתיים}one{# שעות}other{# שעות}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{דקה}one{# דקות}two{# דקות}other{# דקות}}"</string>
-    <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"כדי לפתוח את תפריט ההורדה בדרגה"</string>
+    <!-- no translation found for notification_promoted_ongoing_long_click (3990917152060198541) -->
+    <skip />
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"הדגשת התראות דחופות מהאפליקציה <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"חיסכון בסוללה"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"כפתור <xliff:g id="NAME">%1$s</xliff:g>"</string>
@@ -1519,6 +1519,8 @@
     <string name="controls_media_active_session" msgid="3146882316024153337">"לא ניתן להסתיר את סשן המדיה הנוכחי."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"הסתרה"</string>
     <string name="controls_media_settings_button" msgid="2655026936750090374">"הגדרות המדיה"</string>
+    <!-- no translation found for controls_media_playing_item_description_no_artist (7818195975843677755) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="SONG_NAME">%1$s</xliff:g> של <xliff:g id="ARTIST_NAME">%2$s</xliff:g> מופעל מ-<xliff:g id="APP_LABEL">%3$s</xliff:g>"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> מתוך <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"אפליקציית <xliff:g id="APP_NAME">%1$s</xliff:g> פועלת"</string>
@@ -1555,6 +1557,10 @@
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"אפליקציה לא ידועה"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"‏עצירת ההעברה (casting)"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"מכשירים זמינים לפלט אודיו."</string>
+    <!-- no translation found for media_input_dialog_accessibility_title (3550797072128388384) -->
+    <skip />
+    <!-- no translation found for media_output_and_input_dialog_accessibility_title (5624231345766281467) -->
+    <skip />
     <string name="media_output_dialog_accessibility_seekbar" msgid="5332843993805568978">"עוצמת הקול"</string>
     <string name="media_output_dialog_volume_percentage" msgid="1613984910585111798">"‎<xliff:g id="PERCENTAGE">%1$d</xliff:g>%%‎‎"</string>
     <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"כדי לראות מכשירים נוספים, יכול להיות שצריך לתת הרשאות ל-<xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g>"</string>
@@ -1704,12 +1710,9 @@
     <string name="app_launch_quick_affordance_setup_enablement_explanation" msgid="3808545777987943592">"‏אפשר ליצור עד %1$d קיצורי דרך להפעלת אפליקציות. אפשר ליצור עוד %2$d קיצורי דרך.\nכדי להגדיר או להסיר קיצור דרך קיים להפעלת אפליקציה, צריך ללחוץ עליו לחיצה ארוכה."</string>
     <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="8501315938578823793">"‏הגעת למספר המקסימלי של קיצורי דרך להפעלת אפליקציות (%1$d). קודם צריך למחוק קיצור דרך קיים.\nכדי להגדיר או להסיר קיצור דרך קיים להפעלת אפליקציה, צריך ללחוץ עליו לחיצה ארוכה."</string>
     <string name="app_launch_quick_affordance_setup_enablement_action" msgid="5788075839962695352">"בחירת אפליקציה"</string>
-    <!-- no translation found for app_launch_quick_affordance_delete_title (3227093643426963348) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description_with_label (2704482555485922415) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_delete_description (8648403235903050884) -->
-    <skip />
+    <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"למחוק את קיצור הדרך?"</string>
+    <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"‏בחרת למחוק את \"%1$s\", להמשיך?"</string>
+    <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"בחרת למחוק את קיצור הדרך הזה, להמשיך?"</string>
     <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"אם התקנת אפליקציות פתקים, יכול להיות שתהיה לך גישה לפתקים ממסך הנעילה"</string>
     <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"אישור"</string>
     <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"פתקים במסך הנעילה"</string>
