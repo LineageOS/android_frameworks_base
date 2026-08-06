@@ -116,6 +116,7 @@ fun Kosmos.enableDualShade(wideLayout: Boolean? = null, enabledBySetting: Boolea
         )
         displayStateRepository.setIsWideScreen(wideLayout)
     }
+    fakeShadeModeInteractor.shadeMode = ShadeMode.Dual
 }
 
 // TODO(b/391578667): Make this user-aware once supported by FakeSecureSettingsRepository.
@@ -133,6 +134,7 @@ fun Kosmos.disableDualShade(disabledBySetting: Boolean = true) {
 fun Kosmos.enableSingleShade(wideLayout: Boolean = false, isLargeScreen: Boolean = false) {
     disableDualShade()
     configureSingleShadeResources(wideLayout, isLargeScreen)
+    fakeShadeModeInteractor.shadeMode = ShadeMode.Single
 }
 
 fun Kosmos.enableSplitShade() {
@@ -141,6 +143,7 @@ fun Kosmos.enableSplitShade() {
     }
     disableDualShade()
     configureSplitShadeResources()
+    fakeShadeModeInteractor.shadeMode = ShadeMode.Split
 }
 
 fun Kosmos.configureSingleShadeResources(

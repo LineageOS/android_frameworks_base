@@ -41,8 +41,7 @@ import com.android.systemui.qs.pipeline.domain.interactor.currentTilesInteractor
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.ui.composable.quickSettingsScene
 import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.shade.domain.interactor.fakeShadeModeInteractor
-import com.android.systemui.shade.shared.model.ShadeMode
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import org.junit.Before
@@ -81,7 +80,7 @@ class QsLayoutModeTest : AbstractQsLayoutModeTest() {
                 (it.getArgument(0) as Runnable).run()
             }
 
-            fakeShadeModeInteractor.shadeMode = ShadeMode.Single
+            enableSingleShade()
             currentTilesInteractor.setTiles(tiles)
 
             // Force initial ordering: BRIGHTNESS, TILES_GRID, MEDIA
