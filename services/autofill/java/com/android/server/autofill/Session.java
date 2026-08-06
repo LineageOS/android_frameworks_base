@@ -1894,7 +1894,7 @@ final class Session
                         if (mSessionFlags.mShowingSaveUi) {
                             mPresenter.hideFillDropdown(this);
                         } else {
-                            mPresenter.destroyAll(mPendingSaveUi, this, false);
+                            mPresenter.destroyAllUi(mPendingSaveUi, this, false);
                         }
                     }
                 };
@@ -5411,8 +5411,7 @@ final class Session
             case ACTION_VIEW_EXITED:
                 if (Objects.equals(mCurrentViewId, viewState.id)) {
                     if (sVerbose) Slog.v(TAG, "Exiting view " + id);
-                    mPresenter.hideFillDropdown(this);
-                    mPresenter.hideFillDialog(this);
+                    mPresenter.hideAllFillUi(this);
                     hideAugmentedAutofillLocked(viewState);
                     // We don't send an empty response to IME so that it doesn't cause UI flicker
                     // on the IME side if it arrives before the input view is finished on the IME.
@@ -7924,7 +7923,7 @@ final class Session
         unregisterDelayedFillBroadcastLocked();
 
         unlinkClientVultureLocked();
-        mPresenter.destroyAll(mPendingSaveUi, this, true);
+        mPresenter.destroyAllUi(mPendingSaveUi, this, true);
         mPresenter.clearCallback(this);
         if (mCurrentViewId != null) {
             mInlineSessionController.destroyLocked(mCurrentViewId);
@@ -8008,7 +8007,7 @@ final class Session
         final boolean isPendingSaveUi = isSaveUiPendingLocked();
         mPendingSaveUi = null;
         removeFromServiceLocked();
-        mPresenter.destroyAll(mPendingSaveUi, this, false);
+        mPresenter.destroyAllUi(mPendingSaveUi, this, false);
         if (!isPendingSaveUi) {
             try {
                 mClient.setSessionFinished(clientState, /* autofillableIds= */ null);

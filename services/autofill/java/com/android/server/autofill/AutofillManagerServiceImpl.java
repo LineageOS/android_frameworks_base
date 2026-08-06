@@ -1625,7 +1625,7 @@ final class AutofillManagerServiceImpl
     void forceRemoveAllSessionsLocked() {
         final int sessionCount = mSessions.size();
         if (sessionCount == 0) {
-            mPresenter.destroyAll(null, null, false);
+            mPresenter.destroyAllUi(null, null, false);
             return;
         }
 
