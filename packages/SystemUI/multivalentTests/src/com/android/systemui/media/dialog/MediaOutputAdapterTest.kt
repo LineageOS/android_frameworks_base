@@ -302,6 +302,30 @@ class MediaOutputAdapterTest : SysuiTestCase() {
     }
 
     @Test
+    fun onBindViewHolder_sliderChangeBackToInitialVolume_adjustsVolume() {
+        val initialVolume = 3
+        mMediaDevice1.stub {
+            on { maxVolume } doReturn TEST_MAX_VOLUME
+            on { currentVolume } doReturn initialVolume
+            on { state } doReturn STATE_CONNECTED
+        }
+        updateAdapterWithDevices(listOf(mMediaDevice1))
+
+        val listeners = SliderListeners()
+        val viewHolder = createViewHolderWithCustomSlider(position = 0, outListeners = listeners)
+
+        // Slide to volume 5
+        viewHolder.mSlider.value = 5f
+        listeners.changeListener?.onValueChange(viewHolder.mSlider, 5f, true)
+        verify(mMediaSwitchingController).adjustVolume(mMediaDevice1, 5)
+
+        // Slide back to initial volume 3
+        viewHolder.mSlider.value = 3f
+        listeners.changeListener?.onValueChange(viewHolder.mSlider, 3f, true)
+        verify(mMediaSwitchingController).adjustVolume(mMediaDevice1, 3)
+    }
+
+    @Test
     fun onBindViewHolder_dragSeekbar_logsInteraction() {
         mMediaDevice1
             .stub {
