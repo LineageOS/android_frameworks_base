@@ -197,10 +197,7 @@ public @interface SoftInputShowHideReason {
      */
     int HIDE_RECENTS_ANIMATION = ImeProtoEnums.REASON_HIDE_RECENTS_ANIMATION;
 
-    /**
-     * Hide soft input when {@link com.android.wm.shell.bubbles.BubbleController} is expanding,
-     * switching, or collapsing Bubbles.
-     */
+    /** Hide soft input when expanding, switching, or collapsing Bubbles. */
     int HIDE_BUBBLES = ImeProtoEnums.REASON_HIDE_BUBBLES;
 
     /**
