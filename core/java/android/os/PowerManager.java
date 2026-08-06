@@ -4330,26 +4330,25 @@ public final class PowerManager {
          */
         public void acquire(long timeout) {
             synchronized (mToken) {
-                acquireLocked(/* timed= */ timeout >= 0);
-                if (timeout >= 0) {
-                    long now = mClock.getAsLong();
-                    long targetTime = now + timeout;
-                    if (mRefCounted) {
-                        TimeoutRunnable r = new TimeoutRunnable(targetTime);
-                        mActiveTimeouts.add(r);
-                        mHandler.postAtTime(r, targetTime);
-                    } else {
-                        mLazyReleaser.setTarget(this);
-                        // Optimization: Avoid unnecessary Handler message queue removals and
-                        // insertions by using a lazy rescheduling strategy. We only post a new
-                        // message if no message is scheduled, or if the new timeout is earlier
-                        // than the scheduled one.
-                        mWakeLockTimeoutTime = targetTime;
-                        long scheduled = mMessageScheduledTime;
-                        if (scheduled == -1 || targetTime < scheduled) {
-                            mMessageScheduledTime = targetTime;
-                            mHandler.postAtTime(mLazyReleaser, targetTime);
-                        }
+                acquireLocked(/* timed= */ true);
+                long delay = Math.max(0, timeout);
+                long now = mClock.getAsLong();
+                long targetTime = now + delay;
+                if (mRefCounted) {
+                    TimeoutRunnable r = new TimeoutRunnable(targetTime);
+                    mActiveTimeouts.add(r);
+                    mHandler.postAtTime(r, targetTime);
+                } else {
+                    mLazyReleaser.setTarget(this);
+                    // Optimization: Avoid unnecessary Handler message queue removals and
+                    // insertions by using a lazy rescheduling strategy. We only post a new
+                    // message if no message is scheduled, or if the new timeout is earlier
+                    // than the scheduled one.
+                    mWakeLockTimeoutTime = targetTime;
+                    long scheduled = mMessageScheduledTime;
+                    if (scheduled == -1 || targetTime < scheduled) {
+                        mMessageScheduledTime = targetTime;
+                        mHandler.postAtTime(mLazyReleaser, targetTime);
                     }
                 }
             }
