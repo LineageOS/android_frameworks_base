@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
+import com.android.compose.modifiers.fadedEndEdge
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.ui.R
@@ -136,13 +137,18 @@ fun ContentScope.ShortWhisperScene(
                     WhisperIcons(viewModel.mainContent?.leadingIcons, viewModel)
 
                     if (text != null && !isEmptyText) {
+                        var isTextOverflowing by remember { mutableStateOf(false) }
                         Text(
                             text = text,
                             color = textColor,
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
+                            softWrap = false,
+                            overflow = TextOverflow.Clip,
+                            onTextLayout = { isTextOverflowing = it.hasVisualOverflow },
+                            modifier =
+                                Modifier.weight(1f, fill = false)
+                                    .fadedEndEdge(showFade = { isTextOverflowing }),
                         )
                     }
 
