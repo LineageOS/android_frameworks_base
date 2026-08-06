@@ -104,8 +104,8 @@ std::unique_ptr<FileCollection> FileCollection::Create(android::StringPiece root
     file::AppendPath(&prefix_path, entry->d_name);
 
     // The directory to iterate over looking for files
-    if (file::GetFileType(prefix_path) != file::FileType::kDirectory
-        || file::IsHidden(prefix_path)) {
+    if (file::IsHidden(prefix_path) ||
+        file::GetFileType(prefix_path) != file::FileType::kDirectory) {
       continue;
     }
 
@@ -120,8 +120,7 @@ std::unique_ptr<FileCollection> FileCollection::Create(android::StringPiece root
       file::AppendPath(&full_path, leaf_entry->d_name);
 
       // Do not add folders to the file collection
-      if (file::GetFileType(full_path) == file::FileType::kDirectory
-          || file::IsHidden(full_path)) {
+      if (file::IsHidden(full_path) || file::GetFileType(full_path) == file::FileType::kDirectory) {
         continue;
       }
 
