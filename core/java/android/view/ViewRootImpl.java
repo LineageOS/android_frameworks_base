@@ -4557,8 +4557,6 @@ public final class ViewRootImpl implements ViewParent,
                                 == RELAYOUT_RES_SURFACE_CHANGED;
 
                 if (mSurfaceControl.isValid()) {
-                    updateOpacity(mWindowAttributes, dragResizing,
-                            surfaceControlChanged /*forceUpdate */);
                     // No need to updateDisplayDecoration if it's a new SurfaceControl and
                     // mDisplayDecorationCached is false, since that's the default for a new
                     // SurfaceControl.
@@ -4719,6 +4717,15 @@ public final class ViewRootImpl implements ViewParent,
                         mLastPerformTraversalsSkipDrawReason = "oom_update_surface";
                         return;
                     }
+                }
+
+                // Update opacity after hardware accelaration is enabled to ensure transaction
+                // ordering. Otherwise, transactions updating opacity between frames may be
+                // applied with different tokens (i.e. one through BBQ and one not), resulting in
+                // nondeterministic ordering.
+                if (mSurfaceControl.isValid()) {
+                    updateOpacity(mWindowAttributes, dragResizing,
+                            surfaceControlChanged /*forceUpdate */);
                 }
 
                 if (mDragResizing != dragResizing) {
