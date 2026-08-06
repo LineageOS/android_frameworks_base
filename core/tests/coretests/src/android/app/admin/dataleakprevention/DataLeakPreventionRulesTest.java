@@ -20,12 +20,17 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertThrows;
 
+import android.app.dataleakprevention.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
+
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -38,6 +43,8 @@ import java.util.Set;
 @SmallTest
 @Presubmit
 public class DataLeakPreventionRulesTest {
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private static final String PACKAGE_1 = "com.example.app1";
     private static final String PACKAGE_2 = "com.example.app2";
@@ -254,6 +261,52 @@ public class DataLeakPreventionRulesTest {
                         EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true);
         EnforcementAction parceled = parcelAndUnparcel(original, EnforcementAction.CREATOR);
         assertThat(original).isEqualTo(parceled);
+    }
+
+    @Test
+    public void testEnforcementAction_getRestrictivenessScore() {
+        EnforcementAction allowWithoutReporting =
+                new EnforcementAction(
+                        EnforcementAction.VERDICT_ALLOWED, /* reportingEnabled= */ false);
+        EnforcementAction allowWithReporting =
+                new EnforcementAction(
+                        EnforcementAction.VERDICT_ALLOWED, /* reportingEnabled= */ true);
+        EnforcementAction redactWithoutReporting =
+                new EnforcementAction(
+                        EnforcementAction.VERDICT_REDACTED, /* reportingEnabled= */ false);
+        EnforcementAction redactWithReporting =
+                new EnforcementAction(
+                        EnforcementAction.VERDICT_REDACTED, /* reportingEnabled= */ true);
+        EnforcementAction blockWithoutReporting =
+                new EnforcementAction(
+                        EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false);
+        EnforcementAction blockWithReporting =
+                new EnforcementAction(
+                        EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true);
+
+        assertThat(allowWithoutReporting.getRestrictivenessScore())
+                .isEqualTo(EnforcementAction.VERDICT_ALLOWED_PRIORITY);
+        assertThat(allowWithReporting.getRestrictivenessScore())
+                .isEqualTo(EnforcementAction.VERDICT_ALLOWED_PRIORITY + 100);
+        assertThat(redactWithoutReporting.getRestrictivenessScore())
+                .isEqualTo(EnforcementAction.VERDICT_REDACTED_PRIORITY);
+        assertThat(redactWithReporting.getRestrictivenessScore())
+                .isEqualTo(EnforcementAction.VERDICT_REDACTED_PRIORITY + 100);
+        assertThat(blockWithoutReporting.getRestrictivenessScore())
+                .isEqualTo(EnforcementAction.VERDICT_BLOCKED_PRIORITY);
+        assertThat(blockWithReporting.getRestrictivenessScore())
+                .isEqualTo(EnforcementAction.VERDICT_BLOCKED_PRIORITY + 100);
+
+        assertThat(allowWithReporting.getRestrictivenessScore())
+                .isGreaterThan(allowWithoutReporting.getRestrictivenessScore());
+        assertThat(redactWithoutReporting.getRestrictivenessScore())
+                .isGreaterThan(allowWithReporting.getRestrictivenessScore());
+        assertThat(redactWithReporting.getRestrictivenessScore())
+                .isGreaterThan(redactWithoutReporting.getRestrictivenessScore());
+        assertThat(blockWithoutReporting.getRestrictivenessScore())
+                .isGreaterThan(redactWithReporting.getRestrictivenessScore());
+        assertThat(blockWithReporting.getRestrictivenessScore())
+                .isGreaterThan(blockWithoutReporting.getRestrictivenessScore());
     }
 
     @Test
@@ -927,6 +980,154 @@ public class DataLeakPreventionRulesTest {
                 () -> new DataLeakPreventionVerdictRedact((List<Integer>) null));
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testResolveMostRestrictive_firstNull_returnsSecond() {
+        DataLeakPreventionRule rule2 =
+                createRuleWithVerdict(
+                        "rule_2", EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true);
+        assertThat(DataLeakPreventionRule.resolveMostRestrictive(null, rule2)).isEqualTo(rule2);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testResolveMostRestrictive_secondNull_returnsFirst() {
+        DataLeakPreventionRule rule1 =
+                createRuleWithVerdict(
+                        "rule_1", EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ true);
+        assertThat(DataLeakPreventionRule.resolveMostRestrictive(rule1, null)).isEqualTo(rule1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testResolveMostRestrictive_blockedAndAllowed_returnsBlocked() {
+        DataLeakPreventionRule blockedRule =
+                createRuleWithVerdict(
+                        "blocked_rule",
+                        EnforcementAction.VERDICT_BLOCKED,
+                        /* reportingEnabled= */ false);
+        DataLeakPreventionRule allowedRule =
+                createRuleWithVerdict(
+                        "allowed_rule",
+                        EnforcementAction.VERDICT_ALLOWED,
+                        /* reportingEnabled= */ true);
+
+        assertThat(DataLeakPreventionRule.resolveMostRestrictive(blockedRule, allowedRule))
+                .isEqualTo(blockedRule);
+        assertThat(DataLeakPreventionRule.resolveMostRestrictive(allowedRule, blockedRule))
+                .isEqualTo(blockedRule);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testResolveMostRestrictive_blockedAndRedacted_returnsBlocked() {
+        DataLeakPreventionRule blockedRule =
+                createRuleWithVerdict(
+                        "blocked_rule",
+                        EnforcementAction.VERDICT_BLOCKED,
+                        /* reportingEnabled= */ false);
+        DataLeakPreventionRule redactedRule =
+                createRuleWithVerdict(
+                        "redacted_rule",
+                        EnforcementAction.VERDICT_REDACTED,
+                        /* reportingEnabled= */ true);
+
+        assertThat(DataLeakPreventionRule.resolveMostRestrictive(blockedRule, redactedRule))
+                .isEqualTo(blockedRule);
+        assertThat(DataLeakPreventionRule.resolveMostRestrictive(redactedRule, blockedRule))
+                .isEqualTo(blockedRule);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testResolveMostRestrictive_redactedAndAllowed_returnsRedacted() {
+        DataLeakPreventionRule allowedNoReport =
+                createRuleWithVerdict(
+                        "allowed_no_report",
+                        EnforcementAction.VERDICT_ALLOWED,
+                        /* reportingEnabled= */ false);
+        DataLeakPreventionRule redactedWithReport =
+                createRuleWithVerdict(
+                        "redacted_with_report",
+                        EnforcementAction.VERDICT_REDACTED,
+                        /* reportingEnabled= */ true);
+        DataLeakPreventionRule allowedWithReport =
+                createRuleWithVerdict(
+                        "allowed_with_report",
+                        EnforcementAction.VERDICT_ALLOWED,
+                        /* reportingEnabled= */ true);
+        DataLeakPreventionRule redactedNoReport =
+                createRuleWithVerdict(
+                        "redacted_no_report",
+                        EnforcementAction.VERDICT_REDACTED,
+                        /* reportingEnabled= */ false);
+
+        assertThat(
+                        DataLeakPreventionRule.resolveMostRestrictive(
+                                allowedNoReport, redactedWithReport))
+                .isEqualTo(redactedWithReport);
+        assertThat(
+                        DataLeakPreventionRule.resolveMostRestrictive(
+                                redactedNoReport, allowedWithReport))
+                .isEqualTo(redactedNoReport);
+
+        assertThat(
+                        DataLeakPreventionRule.resolveMostRestrictive(
+                                redactedWithReport, allowedNoReport))
+                .isEqualTo(redactedWithReport);
+        assertThat(
+                        DataLeakPreventionRule.resolveMostRestrictive(
+                                allowedWithReport, redactedWithReport))
+                .isEqualTo(redactedWithReport);
+
+        assertThat(DataLeakPreventionRule.resolveMostRestrictive(allowedNoReport, redactedNoReport))
+                .isEqualTo(redactedNoReport);
+        assertThat(DataLeakPreventionRule.resolveMostRestrictive(redactedNoReport, allowedNoReport))
+                .isEqualTo(redactedNoReport);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testResolveMostRestrictive_bothBlocked_prefersReportingEnabled() {
+        DataLeakPreventionRule blockedNoReport1 =
+                createRuleWithVerdict(
+                        "blocked_no_report_1",
+                        EnforcementAction.VERDICT_BLOCKED,
+                        /* reportingEnabled= */ false);
+        DataLeakPreventionRule blockedNoReport2 =
+                createRuleWithVerdict(
+                        "blocked_no_report_2",
+                        EnforcementAction.VERDICT_BLOCKED,
+                        /* reportingEnabled= */ false);
+        DataLeakPreventionRule blockedWithReport1 =
+                createRuleWithVerdict(
+                        "blocked_with_report_1",
+                        EnforcementAction.VERDICT_BLOCKED,
+                        /* reportingEnabled= */ true);
+        DataLeakPreventionRule blockedWithReport2 =
+                createRuleWithVerdict(
+                        "blocked_with_report_2",
+                        EnforcementAction.VERDICT_BLOCKED,
+                        /* reportingEnabled= */ true);
+
+        assertThat(
+                        DataLeakPreventionRule.resolveMostRestrictive(
+                                blockedNoReport1, blockedWithReport1))
+                .isEqualTo(blockedWithReport1);
+        assertThat(
+                        DataLeakPreventionRule.resolveMostRestrictive(
+                                blockedWithReport1, blockedNoReport1))
+                .isEqualTo(blockedWithReport1);
+        assertThat(
+                        DataLeakPreventionRule.resolveMostRestrictive(
+                                blockedWithReport1, blockedWithReport2))
+                .isEqualTo(blockedWithReport1);
+        assertThat(
+                        DataLeakPreventionRule.resolveMostRestrictive(
+                                blockedNoReport1, blockedNoReport2))
+                .isEqualTo(blockedNoReport1);
+    }
+
     private DataLeakPreventionRule createDefaultAppMatchingRule() {
         SourceMatcher sourceMatcher =
                 new AppSourceMatcher(new AppMatcher(Arrays.asList(PACKAGE_1)));
@@ -945,6 +1146,21 @@ public class DataLeakPreventionRulesTest {
                 .setDestinationMatcher(destMatcher)
                 .setTransferActionMatcher(transferActionMatcher)
                 .build();
+    }
+
+    private DataLeakPreventionRule createRuleWithVerdict(
+            String ruleId, int verdict, boolean reportingEnabled) {
+        EnforcementAction enforcement = new EnforcementAction(verdict, reportingEnabled);
+        DataLeakPreventionRule.Builder builder =
+                new DataLeakPreventionRule.Builder(ruleId, enforcement);
+        if (verdict == EnforcementAction.VERDICT_REDACTED) {
+            builder.setTransferActionMatcher(
+                    new TransferActionMatcher(
+                            Arrays.asList(
+                                    new TransferAction(
+                                            TransferAction.ACTION_TYPE_SCREEN_CAPTURE))));
+        }
+        return builder.build();
     }
 
     private static class CustomSourceMatcher implements SourceMatcher, Parcelable {
