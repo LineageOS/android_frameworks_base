@@ -46,7 +46,6 @@ import android.os.Message;
 import android.os.Process;
 import android.os.RemoteCallback;
 import android.os.UserHandle;
-import android.permission.flags.Flags;
 import android.provider.Settings;
 import android.util.ArraySet;
 import android.util.LongSparseArray;
@@ -203,11 +202,7 @@ final class LegacyHistoricalRegistry implements HistoricalRegistryInterface {
     LegacyHistoricalRegistry(@NonNull Object lock, Context context) {
         mInMemoryLock = lock;
         mContext = context;
-        if (Flags.enableSqliteAppopsAccesses()) {
-            mDiscreteRegistry = new DiscreteOpsSqlRegistry(context);
-        } else {
-            mDiscreteRegistry = new DiscreteOpsXmlRegistry(lock);
-        }
+        mDiscreteRegistry = new DiscreteOpsSqlRegistry(context);
     }
 
     LegacyHistoricalRegistry(@NonNull LegacyHistoricalRegistry other) {
@@ -259,40 +254,19 @@ final class LegacyHistoricalRegistry implements HistoricalRegistryInterface {
             }
         }
 
-        if (Flags.enableSqliteAppopsAccesses()) {
-            DiscreteOpsSqlRegistry sqlRegistry = (DiscreteOpsSqlRegistry) mDiscreteRegistry;
-            if (DiscreteOpsXmlRegistry.getDiscreteOpsDir().exists()) {
-                Slog.i(LOG_TAG, "migrate discrete ops from xml to sqlite.");
-                DiscreteOpsXmlRegistry xmlRegistry = new DiscreteOpsXmlRegistry(mInMemoryLock);
-                xmlRegistry.systemReady();
-                DiscreteOpsMigrationHelper.migrateFromXmlToSqlite(
-                        xmlRegistry, sqlRegistry);
-            } else if (HistoricalRegistry.getDiscreteOpsDatabaseFile().exists()) {
-                // roll back from unified schema sqlite to discrete ops sqlite.
-                Slog.i(LOG_TAG, "rollback discrete ops from unified sqlite to sqlite.");
-                AppOpHistoryHelper appOpHistoryHelper = getAppOpHistoryHelper();
-                DiscreteOpsMigrationHelper.rollbackFromUnifiedSchemaSqliteToSqlite(
-                        appOpHistoryHelper, sqlRegistry);
-            }
-        } else {
-            if (HistoricalRegistry.getDiscreteOpsDatabaseFile().exists()) {
-                Slog.i(LOG_TAG, "rollback discrete ops from unified sqlite to xml.");
-                DiscreteOpsXmlRegistry xmlRegistry = new DiscreteOpsXmlRegistry(mInMemoryLock);
-                AppOpHistoryHelper appOpHistoryHelper = getAppOpHistoryHelper();
-                DiscreteOpsMigrationHelper.rollbackFromUnifiedSchemaSqliteToXml(
-                        appOpHistoryHelper, xmlRegistry);
-                if (HistoricalRegistry.historicalOpsDbExist()) {
-                    HistoricalRegistry.deleteHistoricalOpsDb(mContext);
-                }
-            } else if (DiscreteOpsDbHelper.getDatabaseFile().exists()) {
-                Slog.i(LOG_TAG, "rollback discrete ops from sqlite to xml.");
-                DiscreteOpsSqlRegistry sqlRegistry = new DiscreteOpsSqlRegistry(mContext);
-                sqlRegistry.systemReady();
-                DiscreteOpsXmlRegistry xmlRegistry = (DiscreteOpsXmlRegistry) mDiscreteRegistry;
-                DiscreteOpsMigrationHelper.rollbackFromSqliteToXml(sqlRegistry, xmlRegistry);
-            }
-
-
+        DiscreteOpsSqlRegistry sqlRegistry = (DiscreteOpsSqlRegistry) mDiscreteRegistry;
+        if (DiscreteOpsXmlRegistry.getDiscreteOpsDir().exists()) {
+            Slog.i(LOG_TAG, "migrate discrete ops from xml to sqlite.");
+            DiscreteOpsXmlRegistry xmlRegistry = new DiscreteOpsXmlRegistry(mInMemoryLock);
+            xmlRegistry.systemReady();
+            DiscreteOpsMigrationHelper.migrateFromXmlToSqlite(
+                    xmlRegistry, sqlRegistry);
+        } else if (HistoricalRegistry.getDiscreteOpsDatabaseFile().exists()) {
+            // roll back from unified schema sqlite to discrete ops sqlite.
+            Slog.i(LOG_TAG, "rollback discrete ops from unified sqlite to sqlite.");
+            AppOpHistoryHelper appOpHistoryHelper = getAppOpHistoryHelper();
+            DiscreteOpsMigrationHelper.rollbackFromUnifiedSchemaSqliteToSqlite(
+                    appOpHistoryHelper, sqlRegistry);
         }
     }
 
