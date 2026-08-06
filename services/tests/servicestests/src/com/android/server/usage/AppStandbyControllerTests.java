@@ -57,6 +57,7 @@ import static com.android.server.usage.AppStandbyController.MINIMUM_SCREEN_TIME_
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.junit.Assume.assumeTrue;
@@ -93,8 +94,10 @@ import android.hardware.display.DisplayManager;
 import android.os.BatteryStats;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -865,6 +868,62 @@ public class AppStandbyControllerTests {
         mController.setAppStandbyBucket(PACKAGE_UNKNOWN, USER_ID, STANDBY_BUCKET_ACTIVE,
                 REASON_MAIN_TIMEOUT);
         isPackageInstalled = true; // Reset mocked variable for other tests
+        waitAndAssertBucket(STANDBY_BUCKET_NEVER, PACKAGE_UNKNOWN);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_IGNORE_NON_EXISTENT_PACKAGE_IN_SET_STANDBY)
+    public void testSetAppStandbyBuckets_doesNotThrowExceptionWithUnknownPackage()
+            throws Exception {
+        // Mock package as not installed
+        doReturn(Process.INVALID_UID).when(mInjector.mPackageManagerInternal)
+                .getPackageUid(eq(PACKAGE_UNKNOWN), anyLong(), anyInt());
+
+        List<AppStandbyInfo> buckets = new ArrayList<>();
+        buckets.add(new AppStandbyInfo(PACKAGE_UNKNOWN, STANDBY_BUCKET_ACTIVE));
+
+        // Should ignore silently and not throw exception
+        mController.setAppStandbyBuckets(buckets, USER_ID, android.os.Process.SYSTEM_UID, 0);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_IGNORE_NON_EXISTENT_PACKAGE_IN_SET_STANDBY)
+    public void testSetAppStandbyBuckets_throwsExceptionWithUnknownPackage() throws Exception {
+        // Mock package as not installed
+        doReturn(Process.INVALID_UID).when(mInjector.mPackageManagerInternal)
+                .getPackageUid(eq(PACKAGE_UNKNOWN), anyLong(), anyInt());
+
+        List<AppStandbyInfo> buckets = new ArrayList<>();
+        buckets.add(new AppStandbyInfo(PACKAGE_UNKNOWN, STANDBY_BUCKET_ACTIVE));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> mController.setAppStandbyBuckets(buckets, USER_ID,
+                        android.os.Process.SYSTEM_UID, 0));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_IGNORE_NON_EXISTENT_PACKAGE_IN_SET_STANDBY)
+    public void testSetAppStandbyBuckets_mixedPackagesSuccess() throws Exception {
+        // Mock PACKAGE_UNKNOWN as not installed
+        doReturn(Process.INVALID_UID).when(mInjector.mPackageManagerInternal)
+                .getPackageUid(eq(PACKAGE_UNKNOWN), anyLong(), anyInt());
+        // Mock PACKAGE_1 and PACKAGE_2 as installed (return valid UIDs)
+        doReturn(UID_1).when(mInjector.mPackageManagerInternal)
+                .getPackageUid(eq(PACKAGE_1), anyLong(), anyInt());
+        doReturn(UID_2).when(mInjector.mPackageManagerInternal)
+                .getPackageUid(eq(PACKAGE_2), anyLong(), anyInt());
+
+        List<AppStandbyInfo> buckets = new ArrayList<>();
+        buckets.add(new AppStandbyInfo(PACKAGE_1, STANDBY_BUCKET_ACTIVE));
+        buckets.add(new AppStandbyInfo(PACKAGE_UNKNOWN, STANDBY_BUCKET_ACTIVE));
+        buckets.add(new AppStandbyInfo(PACKAGE_2, STANDBY_BUCKET_WORKING_SET));
+
+        mController.setAppStandbyBuckets(buckets, USER_ID, android.os.Process.SYSTEM_UID, 0);
+
+        // Verify PACKAGE_1 & PACKAGE_2 are set to expected buckets, while PACKAGE_UNKNOWN
+        // is skipped
+        waitAndAssertBucket(STANDBY_BUCKET_ACTIVE, PACKAGE_1);
+        waitAndAssertBucket(STANDBY_BUCKET_WORKING_SET, PACKAGE_2);
         waitAndAssertBucket(STANDBY_BUCKET_NEVER, PACKAGE_UNKNOWN);
     }
 
