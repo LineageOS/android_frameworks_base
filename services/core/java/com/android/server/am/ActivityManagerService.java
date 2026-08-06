@@ -135,7 +135,6 @@ import static android.os.Process.setThreadScheduler;
 import static android.provider.Settings.Global.ALWAYS_FINISH_ACTIVITIES;
 import static android.provider.Settings.Global.DEBUG_APP;
 import static android.provider.Settings.Global.WAIT_FOR_DEBUGGER;
-import static android.security.Flags.preventIntentRedirect;
 import static android.server.Flags.enableThemeService;
 import static android.util.FeatureFlagUtils.SETTINGS_ENABLE_MONITOR_PHANTOM_PROCS;
 import static android.view.Display.DEFAULT_DISPLAY;
@@ -21799,7 +21798,6 @@ public class ActivityManagerService extends IActivityManager.Stub
      */
     public void addCreatorToken(@Nullable Intent intent, String creatorPackage,
             boolean alwaysStamp) {
-        if (!preventIntentRedirect()) return;
         if (intent == null) return;
 
         int callingUid = Binder.getCallingUid();
