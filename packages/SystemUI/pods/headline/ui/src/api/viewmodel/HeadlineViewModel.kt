@@ -93,6 +93,7 @@ interface HeadlineViewModel {
 }
 
 sealed interface HeadlineItemContent {
+    object Spacer : HeadlineItemContent
 
     sealed interface TextBasedContent : HeadlineItemContent {
 
