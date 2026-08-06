@@ -1,6 +1,12 @@
 package: "com.android.server.accessibility"
 container: "system"
 
+# NOTE: This aconfig should ONLY be used to store flags that are exclusive to
+#       accessibility logic in the system_server process. If the flag needs to
+#       be read by other callers like SystemUI, the Settings app, or other
+#       classes in frameworks/base/core/* then prefer to use the other aconfig:
+#           frameworks/base/core/java/android/view/accessibility/flags/accessibility_flags.aconfig
+
 # go/keep-sorted start block=yes newline_separated=yes by_regex=name:\s*"([^"]+)"
 flag {
     name: "always_disable_magnification_on_drag_end"
