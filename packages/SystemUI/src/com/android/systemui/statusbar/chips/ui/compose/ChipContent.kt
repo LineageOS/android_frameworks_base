@@ -22,12 +22,16 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -51,8 +55,13 @@ fun ChipContent(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val locale: Locale? = LocalConfiguration.current.locales[0]
-    val textStyle = MaterialTheme.typography.labelLargeEmphasized
+    val config = LocalConfiguration.current
+    val isBoldTextEnabled by remember(config) { derivedStateOf { config.fontWeightAdjustment > 0 } }
+    val locale: Locale? = config.locales[0]
+    val textStyle =
+        MaterialTheme.typography.labelLargeEmphasized.let {
+            if (isBoldTextEnabled) it.copy(fontWeight = FontWeight.ExtraBold) else it
+        }
     val textColor = Color(colors.text(context))
     val maxTextWidth = dimensionResource(id = R.dimen.ongoing_activity_chip_max_text_width)
     val startPadding =
