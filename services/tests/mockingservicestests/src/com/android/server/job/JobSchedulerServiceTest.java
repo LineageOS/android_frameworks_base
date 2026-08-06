@@ -42,6 +42,8 @@ import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJob
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.NUM_PREVIOUS_ATTEMPTS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.NUM_RESCHEDULES_DUE_TO_ABANDONMENT;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.NUM_UNCOMPLETED_WORK_ITEMS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PENDING_DURATIONS_MS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PENDING_REASONS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PERIODIC_JOB_FLEX_INTERVAL_MS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PERIODIC_JOB_INTERVAL_MS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PROC_STATE;
@@ -76,8 +78,11 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import org.mockito.ArgumentCaptor;
 
 import android.app.Activity;
 import android.app.ActivityManager;
@@ -3155,6 +3160,10 @@ public class JobSchedulerServiceTest {
                 .addField(
                         eq((long) BACK_OFF_POLICY_TYPE),
                         eq((long) JobInfo.BACKOFF_POLICY_EXPONENTIAL + 1));
+        verify(mMockPerfettoTracer, never())
+                .addIntArrayField(eq((long) PENDING_REASONS), any());
+        verify(mMockPerfettoTracer, never())
+                .addLongArrayField(eq((long) PENDING_DURATIONS_MS), any());
         verify(mMockPerfettoTracer)
                 .addField(
                         eq((long) INTERNAL_STOP_REASON),
@@ -3205,6 +3214,8 @@ public class JobSchedulerServiceTest {
                         | JobStatus.JOB_STATE_FLAG_HAS_FLEXIBILITY_CONSTRAINT;
 
         mService.scheduleAsPackage(job, null, TEST_UID, null, 0, "JSSTest", "");
+        final JobStatus scheduledJob = mService.getJobStore().getJobByUidAndJobId(
+                TEST_UID, "JSSTest", job.getId());
         Mockito.clearInvocations(mMockPerfettoTracer);
         mService.cancelJobsForUid(
                 TEST_UID,
@@ -3236,6 +3247,18 @@ public class JobSchedulerServiceTest {
                         eq((long) PROC_STATE),
                         eq((long) ActivityManager.processStateAmToProto(
                                         ActivityManager.PROCESS_STATE_TOP)));
+        ArgumentCaptor<int[]> reasonsCaptor = ArgumentCaptor.forClass(int[].class);
+        ArgumentCaptor<long[]> durationsCaptor = ArgumentCaptor.forClass(long[].class);
+        verify(mMockPerfettoTracer)
+                .addIntArrayField(eq((long) PENDING_REASONS), reasonsCaptor.capture());
+        verify(mMockPerfettoTracer)
+                .addLongArrayField(eq((long) PENDING_DURATIONS_MS), durationsCaptor.capture());
+        assertArrayEquals(
+                scheduledJob.getPendingJobReasonLoggingStats().getReasons(),
+                reasonsCaptor.getValue());
+        assertArrayEquals(
+                scheduledJob.getPendingJobReasonLoggingStats().getDurationsMs(),
+                durationsCaptor.getValue());
         verify(mMockPerfettoTracer)
                 .addField(
                         eq((long) INTERNAL_STOP_REASON),

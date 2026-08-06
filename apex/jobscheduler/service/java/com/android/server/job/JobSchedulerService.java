@@ -24,14 +24,11 @@ import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
 import static android.text.format.DateUtils.HOUR_IN_MILLIS;
 import static android.text.format.DateUtils.MINUTE_IN_MILLIS;
 
-import static com.android.internal.FrameworksBaseInternedDataOuterClass.FrameworksBaseInternedData.ANDROID_JOB_NAME;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.BACK_OFF_POLICY_TYPE;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.DEADLINE_MS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.DELAY_MS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.EFFECTIVE_PRIORITY;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.INTERNAL_STOP_REASON;
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.JOB_ID;
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.JOB_NAME_IID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.JOB_START_LATENCY_MS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.JOB_STATE_FLAGS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.NUM_PREVIOUS_ATTEMPTS;
@@ -39,12 +36,8 @@ import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJob
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.NUM_UNCOMPLETED_WORK_ITEMS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PERIODIC_JOB_FLEX_INTERVAL_MS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PERIODIC_JOB_INTERVAL_MS;
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PROC_STATE;
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PROXY_UID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PUBLIC_STOP_REASON;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.REQUESTED_PRIORITY;
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.SOURCE_UID;
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.STANDBY_BUCKET;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.STATE;
 
 import android.Manifest;
@@ -2624,24 +2617,10 @@ public class JobSchedulerService extends com.android.server.SystemService
     }
 
     @GuardedBy("mLock")
-    private JobPerfettoTracer addCommonTraceFieldsLocked(JobPerfettoTracer tracer, JobStatus job) {
-        tracer = tracer.addField(JOB_ID, job.getLoggingJobId())
-                .addField(SOURCE_UID, job.getSourceUid())
-                .addField(PROXY_UID, job.isProxyJob() ? job.getUid() : -1)
-                .addField(STANDBY_BUCKET, job.getStandbyBucket())
-                .addField(PROC_STATE,
-                        ActivityManager.processStateAmToProto(mUidProcStates.get(job.getUid())));
-        if (Flags.internJobNamesInPerfetto()) {
-            tracer = tracer.addFieldWithInterning(JOB_NAME_IID, job.getBatteryName(),
-                    ANDROID_JOB_NAME);
-        }
-        return tracer;
-    }
-
-    @GuardedBy("mLock")
     private void logAndTraceJobScheduledLocked(JobStatus jobStatus) {
         final long scheduledJobStateFlags = JobStatus.packStatesToBits(jobStatus)
                 & JobStatus.JOB_STATE_FLAGS_TO_CLEAR_ON_SCHEDULE;
+        final int procState = getUidProcState(jobStatus.getUid());
 
         jobStatus.logJobStateChanged(
                 FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__SCHEDULED,
@@ -2649,7 +2628,7 @@ public class JobSchedulerService extends com.android.server.SystemService
                 JobProtoEnums.STOP_REASON_UNDEFINED,
                 scheduledJobStateFlags,
                 /* jobStartLatencyMs */ 0,
-                mUidProcStates.get(jobStatus.getUid()),
+                procState,
                 shouldUseAggressiveBackoff(
                         jobStatus.getNumAbandonedFailures(), jobStatus.getSourceUid()),
                 /* systemMeasuredSourceDownloadBytes */ 0,
@@ -2665,7 +2644,8 @@ public class JobSchedulerService extends com.android.server.SystemService
                 ? JobPerfettoTracer.JOB_SCHEDULER_EVENT_NAME
                 : jobStatus.getBatteryName();
         JobPerfettoTracer tracer = mPerfettoTracer.startEvent(eventName);
-        addCommonTraceFieldsLocked(tracer, jobStatus)
+        jobStatus.addCommonTraceFields(
+                tracer, scheduledState, procState)
             .addField(STATE, scheduledState)
             .addField(REQUESTED_PRIORITY, jobStatus.getJob().getPriority())
             .addField(EFFECTIVE_PRIORITY, jobStatus.getEffectivePriority())
@@ -2742,6 +2722,7 @@ public class JobSchedulerService extends com.android.server.SystemService
             @JobParameters.StopReason int reason, int internalReasonCode) {
         final long cancelledJobStateFlags = JobStatus.packStatesToBits(cancelled)
                 & JobStatus.JOB_STATE_FLAGS_TO_CLEAR_ON_CANCEL;
+        final int procState = getUidProcState(cancelled.getUid());
 
         cancelled.logJobStateChanged(
                 FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__CANCELLED,
@@ -2749,7 +2730,7 @@ public class JobSchedulerService extends com.android.server.SystemService
                 reason,
                 cancelledJobStateFlags,
                 /* jobStartLatencyMs */ 0,
-                mUidProcStates.get(cancelled.getUid()),
+                procState,
                 shouldUseAggressiveBackoff(
                         cancelled.getNumAbandonedFailures(), cancelled.getSourceUid()),
                 /* systemMeasuredSourceDownloadBytes */ 0,
@@ -2767,7 +2748,8 @@ public class JobSchedulerService extends com.android.server.SystemService
                 : cancelled.getBatteryName();
         JobPerfettoTracer tracer = mPerfettoTracer.startEvent(eventName);
 
-        addCommonTraceFieldsLocked(tracer, cancelled)
+        cancelled.addCommonTraceFields(
+                tracer, cancelledState, procState)
             .addField(STATE, cancelledState)
             .addField(INTERNAL_STOP_REASON, internalReasonCode)
             .addField(PUBLIC_STOP_REASON, reason)

@@ -117,6 +117,10 @@ message AndroidJobSchedulerJob {
   optional int64 job_state_flags = 20;
   // Interned Job name.
   optional uint64 job_name_iid = 21;
+  // Aggregated pending reasons until the job was started.
+  repeated int32 pending_reasons = 22;
+  // Cumulative duration (in milliseconds) spent in each corresponding pending reason.
+  repeated int64 pending_durations_ms = 23;
 }
 
 // Information about an android.graphics.Bitmap.

@@ -53,16 +53,32 @@ import static com.android.server.job.controllers.JobStatus.CONSTRAINT_WITHIN_QUO
 import static com.android.server.job.controllers.JobStatus.NO_EARLIEST_RUNTIME;
 import static com.android.server.job.controllers.JobStatus.NO_LATEST_RUNTIME;
 
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.JOB_ID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PENDING_DURATIONS_MS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PENDING_REASONS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PROC_STATE;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.PROXY_UID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.SOURCE_UID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidJobSchedulerJob.STANDBY_BUCKET;
+
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import android.app.ActivityManager;
+import com.android.server.job.JobPerfettoTracer;
+import org.mockito.ArgumentCaptor;
+import java.time.Duration;
 
 import android.app.job.JobInfo;
 import android.app.job.JobParameters;
@@ -2371,5 +2387,74 @@ public class JobStatusTest {
                 1000L,
                 android.app.ActivityManager.PROCESS_STATE_TOP,
                 false, 0L, 0L, 0L, 0L);
+    }
+
+    @Test
+    public void testAddCommonTraceFields_withUnsatisfiedConstraintsAndDuration() {
+        final long delayMs = 5000L;
+        final JobInfo job = new JobInfo.Builder(101, TEST_JOB_COMPONENT)
+                .setRequiresCharging(true)
+                .build();
+        final JobStatus jobStatus = JobStatus.createFromJobInfo(
+                job, SOURCE_USER_ID, SOURCE_PACKAGE, 0, TEST_TRACE_TAG, null);
+        // Advance clock by 5 seconds to simulate pending duration
+        JobSchedulerService.sElapsedRealtimeClock = Clock.offset(
+                JobSchedulerService.sElapsedRealtimeClock, Duration.ofMillis(delayMs));
+        final JobPerfettoTracer mockTracer = mock(JobPerfettoTracer.class);
+        when(mockTracer.addField(anyLong(), anyLong())).thenReturn(mockTracer);
+        when(mockTracer.addIntArrayField(anyLong(), any())).thenReturn(mockTracer);
+        when(mockTracer.addLongArrayField(anyLong(), any())).thenReturn(mockTracer);
+        when(mockTracer.addFieldWithInterning(anyLong(), anyString(), anyLong()))
+                .thenReturn(mockTracer);
+
+        final int procState = ActivityManager.PROCESS_STATE_TOP;
+        jobStatus.addCommonTraceFields(mockTracer,
+                FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__STARTED, procState);
+
+        verify(mockTracer).addField(eq((long) JOB_ID), eq(jobStatus.getLoggingJobId()));
+        verify(mockTracer).addField(eq((long) SOURCE_UID), eq((long) jobStatus.getSourceUid()));
+        verify(mockTracer).addField(eq((long) PROXY_UID),
+                eq(jobStatus.isProxyJob() ? (long) jobStatus.getUid() : -1L));
+        verify(mockTracer).addField(
+                eq((long) STANDBY_BUCKET), eq((long) jobStatus.getStandbyBucket()));
+        verify(mockTracer).addField(eq((long) PROC_STATE),
+                eq((long) ActivityManager.processStateAmToProto(procState)));
+        ArgumentCaptor<int[]> reasonsCaptor = ArgumentCaptor.forClass(int[].class);
+        ArgumentCaptor<long[]> durationsCaptor = ArgumentCaptor.forClass(long[].class);
+        verify(mockTracer).addIntArrayField(
+                eq((long) PENDING_REASONS), reasonsCaptor.capture());
+        verify(mockTracer).addLongArrayField(
+                eq((long) PENDING_DURATIONS_MS), durationsCaptor.capture());
+        final JobStatus.PendingReasonStats expectedStats =
+                jobStatus.getPendingJobReasonLoggingStats();
+        assertArrayEquals(expectedStats.getReasons(), reasonsCaptor.getValue());
+        assertArrayEquals(expectedStats.getDurationsMs(), durationsCaptor.getValue());
+    }
+
+    @Test
+    public void testAddCommonTraceFields_skipsPendingStatsForScheduledAndFinished() {
+        final JobInfo job = new JobInfo.Builder(101, TEST_JOB_COMPONENT)
+                .setRequiresCharging(true)
+                .build();
+        final JobStatus jobStatus = JobStatus.createFromJobInfo(
+                job, SOURCE_USER_ID, SOURCE_PACKAGE, 0, TEST_TRACE_TAG, null);
+        final JobPerfettoTracer mockTracer = mock(JobPerfettoTracer.class);
+        when(mockTracer.addField(anyLong(), anyLong())).thenReturn(mockTracer);
+        when(mockTracer.addFieldWithInterning(anyLong(), anyString(), anyLong()))
+                .thenReturn(mockTracer);
+
+        final int procState = ActivityManager.PROCESS_STATE_TOP;
+
+        // SCHEDULED state -> skip pending stats
+        jobStatus.addCommonTraceFields(mockTracer,
+                FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__SCHEDULED, procState);
+        verify(mockTracer, never()).addIntArrayField(eq((long) PENDING_REASONS), any());
+        verify(mockTracer, never()).addLongArrayField(eq((long) PENDING_DURATIONS_MS), any());
+
+        // FINISHED state -> skip pending stats
+        jobStatus.addCommonTraceFields(mockTracer,
+                FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__FINISHED, procState);
+        verify(mockTracer, never()).addIntArrayField(eq((long) PENDING_REASONS), any());
+        verify(mockTracer, never()).addLongArrayField(eq((long) PENDING_DURATIONS_MS), any());
     }
 }
