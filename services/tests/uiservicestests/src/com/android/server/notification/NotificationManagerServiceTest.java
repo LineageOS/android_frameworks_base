@@ -22986,4 +22986,59 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         assertFalse(allowed.contains(oldDefault));
     }
 
+    @Test
+    public void testAppsCanCreateMaxChannels() throws Exception {
+        NotificationChannel max = new NotificationChannel("max", "max", IMPORTANCE_MAX);
+        mChannels.put(max.getId(), max);
+        mBinderService.createNotificationChannels(mPkg, new ParceledListSlice(Arrays.asList(max)));
+
+        assertThat(mBinderService.getNotificationChannel(
+                mPkg, mContext.getUserId(), mPkg, max.getId())
+                .getImportance()).isEqualTo(IMPORTANCE_MAX);
+    }
+
+    @Test
+    @DisableFlags(FLAG_HIGHLIGHTS_SECTION_UI)
+    public void testAppsUseMaxBeforeHighlightsLaunch() throws Exception {
+        NotificationChannel max = new NotificationChannel("max", "max", IMPORTANCE_MAX);
+        mChannels.put(max.getId(), max);
+        mBinderService.createNotificationChannels(mPkg, new ParceledListSlice(Arrays.asList(max)));
+
+        assertThat(mBinderService.getNotificationChannel(
+                        mPkg, mContext.getUserId(), mPkg, max.getId())
+                .getImportance()).isEqualTo(IMPORTANCE_MAX);
+
+
+        final NotificationRecord r = generateNotificationRecord(max, 0, null, false);
+
+        mBinderService.enqueueNotificationWithTag(mPkg, mPkg, r.getSbn().getTag(),
+                r.getSbn().getId(), r.getSbn().getNotification(), r.getSbn().getUserId());
+        waitForPost();
+
+        NotificationRecord posted = mService.getNotificationRecord(r.getKey());
+        assertThat(posted.getImportance()).isEqualTo(IMPORTANCE_MAX);
+    }
+
+    @Test
+    @EnableFlags(FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    @EnableFlags(FLAG_HIGHLIGHTS_SECTION_UI)
+    public void testAppsCannotHighlightNotifications() throws Exception {
+        NotificationChannel max = new NotificationChannel("max", "max", IMPORTANCE_MAX);
+        mChannels.put(max.getId(), max);
+        mBinderService.createNotificationChannels(mPkg, new ParceledListSlice(Arrays.asList(max)));
+
+        assertThat(mBinderService.getNotificationChannel(
+                mPkg, mContext.getUserId(), mPkg, max.getId())
+                .getImportance()).isEqualTo(IMPORTANCE_MAX);
+
+
+        final NotificationRecord r = generateNotificationRecord(max, 0, null, false);
+
+        mBinderService.enqueueNotificationWithTag(mPkg, mPkg, r.getSbn().getTag(),
+                r.getSbn().getId(), r.getSbn().getNotification(), r.getSbn().getUserId());
+        waitForPost();
+
+        NotificationRecord posted = mService.getNotificationRecord(r.getKey());
+        assertThat(posted.getImportance()).isEqualTo(IMPORTANCE_HIGH);
+    }
 }

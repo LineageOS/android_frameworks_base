@@ -491,10 +491,6 @@ public class PreferencesHelper implements RankingConfig {
             String channelName = parser.getAttributeValue(null, ATT_NAME);
             int channelImportance = parser.getAttributeInt(
                     null, ATT_IMPORTANCE, DEFAULT_IMPORTANCE);
-            if (nmContextualDisplayLaunch()) {
-                // apps cannot highlight their own notifications
-                channelImportance = Math.min(IMPORTANCE_HIGH, channelImportance);
-            }
             if (!TextUtils.isEmpty(id) && !TextUtils.isEmpty(channelName)) {
                 NotificationChannel channel = new NotificationChannel(
                         id, channelName, channelImportance);
@@ -1213,11 +1209,6 @@ public class PreferencesHelper implements RankingConfig {
                     channel.setImportantConversation(false);
                 }
                 clearLockedFieldsLocked(channel);
-
-                if (nmContextualDisplayLaunch()) {
-                    // apps cannot highlight their own notifications
-                    channel.setImportance(Math.min(IMPORTANCE_HIGH, channel.getImportance()));
-                }
 
                 // Verify that the app has permission to read the sound Uri
                 // Only check for new channels, as regular apps can only set sound
