@@ -11055,9 +11055,10 @@ public class TelephonyManager {
         *
         * @param telephonyManager the TelephonyManager the callback is registered to.
         * @param request the USSD request sent to the mobile network.
-        * @param failureCode failure code indicating why the request failed.  Will be either
-        *        {@link TelephonyManager#USSD_RETURN_FAILURE} or
-        *        {@link TelephonyManager#USSD_ERROR_SERVICE_UNAVAIL}.
+        * @param failureCode failure code indicating why the request failed.  Will be one of
+        *        {@link TelephonyManager#USSD_RETURN_FAILURE},
+        *        {@link TelephonyManager#USSD_ERROR_SERVICE_UNAVAIL}, or
+        *        {@link TelephonyManager#USSD_ERROR_NOT_ALLOWED}.
         **/
        public void onReceiveUssdResponseFailed(final TelephonyManager telephonyManager,
                                                String request, int failureCode) {};
@@ -11068,6 +11069,11 @@ public class TelephonyManager {
      * informs the caller of the response via the supplied {@code callback}.
      * <p>Carriers define USSD codes which can be sent by the user to request information such as
      * the user's current data balance or minutes balance.
+     * <p>Note: Call forwarding USSD requests are restricted to protect user security. Callers must
+     * have carrier privileges, be a system app, hold the call screening role, hold the device
+     * policy management role, or be running on a fully managed device to perform these actions.
+     * Otherwise, the request will fail and the callback will be invoked with
+     * {@link #USSD_ERROR_NOT_ALLOWED}.
      * <p>Requires permission:
      * {@link android.Manifest.permission#CALL_PHONE}
      * @param ussdRequest the USSD command to be executed.
