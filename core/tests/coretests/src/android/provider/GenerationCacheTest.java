@@ -20,6 +20,7 @@ import android.util.MemoryIntArray;
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 import java.io.IOException;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.Test;
 import org.junit.Assert;
@@ -193,8 +194,8 @@ public class GenerationCacheTest {
         final String key = "test_key";
         final int NUM_WRITES = 500;
         final AtomicBoolean running = new AtomicBoolean(true);
-        final java.util.concurrent.CopyOnWriteArrayList<Throwable> errors =
-                new java.util.concurrent.CopyOnWriteArrayList<>();
+        final CopyOnWriteArrayList<Throwable> errors =
+                new CopyOnWriteArrayList<>();
 
         int numReaders = 4;
         Thread[] readers = new Thread[numReaders];
@@ -285,6 +286,87 @@ public class GenerationCacheTest {
             Assert.assertFalse(array2.isClosed());
         } finally {
             cache.clear();
+        }
+    }
+
+    @Test
+    public void testMonotonicallyIncreasingGeneration() throws Exception {
+        final GenerationCache<String, String> cache = new GenerationCache<>(key -> {});
+        final String key = "test_key";
+        final int NUM_ITERATIONS = 10000;
+        final AtomicBoolean running = new AtomicBoolean(true);
+        final CopyOnWriteArrayList<Throwable> errors =
+                new CopyOnWriteArrayList<>();
+
+        try (MemoryIntArray array = new MemoryIntArray(1)) {
+            cache.registerTracker(key, array, 0);
+
+            // Thread 1: putIfUnchanged
+            Thread thread1 = new Thread(() -> {
+                for (int i = 0; i < NUM_ITERATIONS && running.get(); i++) {
+                    try {
+                        array.set(0, i);
+                        cache.putIfUnchanged(key, "val1_" + i, i);
+                        Thread.yield();
+                    } catch (Throwable t) {
+                        errors.add(t);
+                        running.set(false);
+                        break;
+                    }
+                }
+            });
+
+            // Thread 2: putIfUnchanged (simulating concurrent conditional updates)
+            Thread thread2 = new Thread(() -> {
+                for (int i = 0; i < NUM_ITERATIONS && running.get(); i++) {
+                    try {
+                        cache.putIfUnchanged(key, "val2_" + i, i);
+                        Thread.yield();
+                    } catch (Throwable t) {
+                        errors.add(t);
+                        running.set(false);
+                        break;
+                    }
+                }
+            });
+
+            // Thread 3: Reader (verifies monotonicity)
+            Thread reader = new Thread(() -> {
+                int lastSeenGen = -1;
+                while (running.get()) {
+                    GenerationCache.CacheEntry<String> entry = cache.getCacheEntry(key);
+                    if (entry != null) {
+                        if (entry.generation < lastSeenGen) {
+                            errors.add(new AssertionError("Generation went backwards! "
+                                    + "Last seen: " + lastSeenGen + ", Current: " + entry.generation
+                                    + " (value: " + entry.value + ")"));
+                            running.set(false);
+                            break;
+                        }
+                        lastSeenGen = entry.generation;
+                    }
+                }
+            });
+
+            reader.start();
+            thread1.start();
+            thread2.start();
+
+            thread1.join();
+            thread2.join();
+            running.set(false); // Stop reader
+            reader.join();
+
+        } finally {
+            cache.clear();
+        }
+
+        if (!errors.isEmpty()) {
+            StringBuilder sb = new StringBuilder("Monotonicity test failed:\n");
+            for (Throwable t : errors) {
+                sb.append(t.toString()).append("\n");
+            }
+            Assert.fail(sb.toString());
         }
     }
 }
