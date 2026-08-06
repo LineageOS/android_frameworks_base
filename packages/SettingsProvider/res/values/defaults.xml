@@ -81,6 +81,11 @@
     <integer name="def_lockscreen_sounds_enabled">1</integer>
     <string name="def_lock_sound" translatable="false">/product/media/audio/ui/Lock.ogg</string>
     <string name="def_unlock_sound" translatable="false">/product/media/audio/ui/Unlock.ogg</string>
+    <string name="def_keypress_standard_sound" translatable="false">/product/media/audio/ui/KeypressStandard.ogg</string>
+    <string name="def_keypress_spacebar_sound" translatable="false">/product/media/audio/ui/KeypressSpacebar.ogg</string>
+    <string name="def_keypress_return_sound" translatable="false">/product/media/audio/ui/KeypressReturn.ogg</string>
+    <string name="def_keypress_delete_sound" translatable="false">/product/media/audio/ui/KeypressDelete.ogg</string>
+    <string name="def_tap_low_emphasis_sound" translatable="false">/product/media/audio/ui/Effect_Tick.ogg</string>
     <string name="def_trusted_sound" translatable="false">/product/media/audio/ui/Trusted.ogg</string>
     <string name="def_wireless_charging_started_sound" translatable="false">/product/media/audio/ui/WirelessChargingStarted.ogg</string>
     <string name="def_charging_started_sound" translatable="false">/product/media/audio/ui/ChargingStarted.ogg</string>

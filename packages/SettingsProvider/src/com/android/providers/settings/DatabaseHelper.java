@@ -2381,6 +2381,16 @@ final class DatabaseHelper extends SQLiteOpenHelper {
                     R.string.def_lock_sound);
             loadStringSetting(stmt, Settings.Global.UNLOCK_SOUND,
                     R.string.def_unlock_sound);
+            loadStringSetting(stmt, Settings.Global.KEYPRESS_STANDARD_SOUND,
+                    R.string.def_keypress_standard_sound);
+            loadStringSetting(stmt, Settings.Global.KEYPRESS_SPACEBAR_SOUND,
+                    R.string.def_keypress_spacebar_sound);
+            loadStringSetting(stmt, Settings.Global.KEYPRESS_RETURN_SOUND,
+                    R.string.def_keypress_return_sound);
+            loadStringSetting(stmt, Settings.Global.KEYPRESS_DELETE_SOUND,
+                    R.string.def_keypress_delete_sound);
+            loadStringSetting(stmt, Settings.Global.TAP_LOW_EMPHASIS_SOUND,
+                    R.string.def_tap_low_emphasis_sound);
             loadStringSetting(stmt, Settings.Global.TRUSTED_SOUND,
                     R.string.def_trusted_sound);
             loadIntegerSetting(stmt, Settings.Global.POWER_SOUNDS_ENABLED,
