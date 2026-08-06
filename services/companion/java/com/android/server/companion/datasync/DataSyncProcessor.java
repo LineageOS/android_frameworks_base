@@ -255,12 +255,15 @@ public class DataSyncProcessor {
 
             // Update the metadata sent time after receiving ACK.
             for (int associationId : associationIds) {
-                results.get(associationId).thenRunAsync(() -> {
-                    mAssociationStore.updateAssociation(associationId,
-                            a -> (new AssociationInfo.Builder(a))
-                                    .setTimeMetadataSent(System.currentTimeMillis())
-                                    .build());
-                });
+                CompletableFuture<byte[]> future = results.get(associationId);
+                if (future != null) {
+                    future.thenRunAsync(() -> {
+                        mAssociationStore.updateAssociation(associationId,
+                                a -> (new AssociationInfo.Builder(a))
+                                        .setTimeMetadataSent(System.currentTimeMillis())
+                                        .build());
+                    });
+                }
             }
 
         } catch (IOException e) {
