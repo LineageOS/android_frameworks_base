@@ -66,7 +66,7 @@ public final class TrustTokenManagerServicePerfTest {
         mDatabase =
                 TrustTokenSqliteDatabase.create(
                         mContext, mContext.getDatabasePath(DATABASE_NAME), mClock);
-        mMasterKey = TrustTokenMasterKey.generateMasterKey(MASTER_KEY_PREFIX);
+        mMasterKey = TrustTokenMasterKey.generateMasterKey(mContext, MASTER_KEY_PREFIX);
         mService = new TrustTokenManagerService(mContext, mMasterKey, mDatabase, mClock);
         mManager = new TrustTokenManager(ITrustTokenManager.Stub.asInterface(mService.getBinder()));
         mInternal = mService.getInternal();

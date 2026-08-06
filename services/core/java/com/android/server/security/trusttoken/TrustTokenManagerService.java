@@ -251,9 +251,12 @@ public class TrustTokenManagerService extends SystemService {
                     // Update the incarnation in the database before generating the key to avoid
                     // leaked keys.
                     database.updateMasterKeyIncarnation(incarnation);
-                    masterKey = TrustTokenMasterKey.generateMasterKey(masterKeyPrefix(incarnation));
+                    masterKey =
+                            TrustTokenMasterKey.generateMasterKey(
+                                    context, masterKeyPrefix(incarnation));
                 } else {
-                    masterKey = TrustTokenMasterKey.fromKeyStore(masterKeyPrefix(incarnation));
+                    masterKey =
+                            TrustTokenMasterKey.fromKeyStore(context, masterKeyPrefix(incarnation));
                     if (masterKey == null) {
                         scheduleRepair(context);
                     }
@@ -629,12 +632,14 @@ public class TrustTokenManagerService extends SystemService {
             try {
                 byte[] incarnation = mDatabase.getMasterKeyIncarnation();
                 if (incarnation != null) {
-                    TrustTokenMasterKey.removeFromKeyStore(masterKeyPrefix(incarnation));
+                    TrustTokenMasterKey.removeFromKeyStore(mContext, masterKeyPrefix(incarnation));
                 }
                 // Creates a new master key.
                 incarnation = newIncarnation();
                 mDatabase.updateMasterKeyIncarnation(incarnation);
-                mMasterKey = TrustTokenMasterKey.generateMasterKey(masterKeyPrefix(incarnation));
+                mMasterKey =
+                        TrustTokenMasterKey.generateMasterKey(
+                                mContext, masterKeyPrefix(incarnation));
             } finally {
                 mMasterKeyLock.writeLock().unlock();
             }
