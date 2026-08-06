@@ -67,6 +67,7 @@ import android.metrics.LogMaker;
 import android.net.Uri;
 import android.os.Build;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.permission.PermissionManager;
 import android.provider.Settings;
 import android.service.notification.ConversationChannelWrapper;
@@ -228,6 +229,7 @@ public class PreferencesHelper implements RankingConfig {
     private final UriGrantsManagerInternal mUgmInternal;
     private final NotificationManagerPrivate mNmPrivate;
     private final ContextualModeManagerInternal mContextualModeManagerInternal;
+    private final UserManager mUserManager;
 
     private SparseBooleanArray mBadgingEnabled;
     private SparseBooleanArray mBubblesEnabled;
@@ -254,6 +256,7 @@ public class PreferencesHelper implements RankingConfig {
         mRankingHandler = rankingHandler;
         mPermissionHelper = permHelper;
         mPermissionManager = permManager;
+        mUserManager = context.getSystemService(UserManager.class);
         mPm = pm;
         mNotificationChannelLogger = notificationChannelLogger;
         mAppOps = appOpsManager;
@@ -336,6 +339,12 @@ public class PreferencesHelper implements RankingConfig {
                             }
                         }
                     }
+                }
+            }
+            if (forRestore && migrateToPermission) {
+                UserInfo user = mUserManager.getUserInfo(userId);
+                if (user != null) {
+                    migrateNotificationPermissions(List.of(user));
                 }
             }
         }
