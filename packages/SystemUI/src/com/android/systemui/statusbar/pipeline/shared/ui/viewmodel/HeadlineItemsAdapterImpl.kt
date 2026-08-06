@@ -19,7 +19,9 @@ package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 import com.android.internal.logging.InstanceId
 import com.android.systemui.activity.data.repository.ActivityManagerRepository
 import com.android.systemui.animation.Expandable
+import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Text
+import com.android.systemui.common.shared.model.copy
 import com.android.systemui.display.dagger.DisplayAware
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.headline.shared.HeadlineHunAnimation
@@ -207,9 +209,16 @@ private fun mediaChip(
     clickBehavior: ClickBehavior,
     longClickBehavior: ClickBehavior,
 ): HeadlineChipItemViewModel {
+    val contentDescription = ContentDescription.Loaded(interactor.contentDescription)
     val startContent =
-        interactor.background?.let { artwork -> IconBasedContent.ClippedIconItem(icon = artwork) }
-            ?: IconBasedContent.IconItem(interactor.appIconModel.appIcon)
+        interactor.background?.let { artwork ->
+            IconBasedContent.ClippedIconItem(
+                icon = artwork.copy(contentDescription = contentDescription)
+            )
+        }
+            ?: IconBasedContent.IconItem(
+                interactor.appIconModel.appIcon.copy(contentDescription = contentDescription)
+            )
     val endContent =
         IconBasedContent.AnimatedIconItem(
             playingRes = R.raw.audio_bars_playing_small,

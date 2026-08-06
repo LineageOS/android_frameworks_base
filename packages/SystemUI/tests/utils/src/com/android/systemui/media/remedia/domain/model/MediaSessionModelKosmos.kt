@@ -46,6 +46,7 @@ class FakeMediaSessionModel(
     override val colorScheme: MediaColorScheme? = null,
     override val title: String = "Title",
     override val subtitle: String = "Subtitle",
+    override val contentDescription: String = "Content Description",
     override val isExplicit: Boolean = true,
     override val onClick: (Expandable?) -> Unit = {},
     override val isActive: Boolean = true,
