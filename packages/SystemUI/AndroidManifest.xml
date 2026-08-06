@@ -513,6 +513,17 @@
             </intent-filter>
         </receiver>
 
+        <!-- Called from PhoneWindowManager / BugReportHandlerUtil for hardware feedback
+            shortcut -->
+        <receiver android:name=".feedback.FeedbackReceiver"
+            android:permission="android.permission.DUMP"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.android.internal.intent.action.BUGREPORT_REQUESTED" />
+                <action android:name="com.android.internal.intent.action.REQUEST_FEEDBACK" />
+            </intent-filter>
+        </receiver>
+
         <activity android:name=".screenshot.scroll.LongScreenshotActivity"
                   android:theme="@style/LongScreenshotActivity"
                   android:process=":screenshot"
